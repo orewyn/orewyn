@@ -4,6 +4,7 @@
 
 mod display;
 mod entities;
+mod loot;
 mod players;
 mod rest;
 mod worlds;
@@ -109,6 +110,7 @@ pub(crate) fn link(
             worlds::worlds(import)
         }
         "host:blocks/write" => worlds::blocks(import),
+        "host:loot/tables" => loot::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" | "host:entities/write" => entities::entities(import),
         "host:npcs/write" => entities::npcs(import),

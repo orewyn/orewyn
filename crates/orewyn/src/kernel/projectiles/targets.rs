@@ -21,7 +21,7 @@ impl State {
         let there = self.members.get(&player).is_some_and(|w| w == world);
         let mode = self.worlds.client_of(player).map(|c| c.mode);
         let sneaking = self.bodies.get(&player).is_some_and(|b| b.stance.sneaking);
-        let at = self.parts.positions.get(&player)?.block();
+        let at = self.activity.positions.get(&player)?.block();
         let height = if sneaking { SNEAKING } else { STANDING };
         (there && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(player))
             .then(|| Aabb::of_entity(at, PLAYER, height))

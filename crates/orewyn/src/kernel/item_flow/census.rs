@@ -106,7 +106,7 @@ impl State {
                 continue;
             };
             let world = self.members.get(&player).map_or("", String::as_str);
-            let at = self.parts.positions.get(&player);
+            let at = self.activity.positions.get(&player);
             let at = at.map_or([0.0; 3], |p| p.block().map(f64::from));
             // The first slot of each grid shows what a craft would make.
             let menu = inventory.menu.as_ref().map(|m| m.held().1);

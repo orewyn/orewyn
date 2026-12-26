@@ -121,7 +121,7 @@ impl State {
             .chunks
             .get(e.world())
             .is_none_or(|c| c.full(ChunkPos::of_block(x, z)).is_some());
-        loaded && self.parts.in_footprint(e.world(), x, z)
+        loaded && self.activity.in_footprint(e.world(), x, z)
     }
 
     fn step_loose(&mut self, id: EntityId) {

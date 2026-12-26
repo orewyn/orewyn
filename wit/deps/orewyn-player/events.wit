@@ -395,7 +395,7 @@ interface events {
   record command-source {
     /// The player who sent the line; none for standard input, RCON and the functions
     /// that run by themselves.
-    sender: option<player-handle>,
+    sender: option<command-entity>,
     /// What `@s` means: an entity or a player, or nothing.
     executor: option<command-entity>,
     /// The ID of the world.

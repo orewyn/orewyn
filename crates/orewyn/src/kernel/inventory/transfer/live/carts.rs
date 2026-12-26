@@ -19,7 +19,7 @@ impl State {
             .collect();
         for (world, cart, at) in carts {
             let [x, _, z] = block_of(at);
-            if !self.parts.in_footprint(&world, x, z) {
+            if !self.activity.in_footprint(&world, x, z) {
                 continue;
             }
             let items = Arc::clone(&self.inventories.data);

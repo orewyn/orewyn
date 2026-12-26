@@ -58,6 +58,8 @@ fn a_world_is_visited_on_its_own_and_all_worlds_by_name_then_id() {
     assert_eq!(tables.of("b").count(), 1);
     tables.remove(&EntityId(3));
     tables.forget("b");
+    // What left with a world that is gone is still told to whoever publishes it.
+    assert!(tables.take_changed().contains(&EntityId(3)));
     tables.insert(EntityId(4), in_world("c"));
     assert_eq!(ids(&tables), [1, 2, 4]);
 }

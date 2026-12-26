@@ -8,7 +8,7 @@ use super::{Bobber, Phase, between, block_of};
 use crate::kernel::drops::Loose;
 use crate::kernel::entity_acts::Decided;
 use crate::kernel::events::wire::Change;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, ItemTable};
@@ -42,10 +42,14 @@ impl State {
             return 0;
         };
         let (world, position) = (e.world().clone(), e.position);
+        let was_baited = bobber.baited.is_some();
         let mut cost = 0;
         let (mut catch, mut points) = (Vec::new(), 0);
         if let Phase::Hooked(target) = bobber.phase {
             cost = self.pull(player, &world, &bobber, target, rod);
+        } else if let Some(baited) = bobber.baited.take() {
+            (catch, points) = (baited.catch, baited.experience);
+            cost = baited.wear;
         } else if bobber.nibble > 0 {
             (catch, points) = match decided.drops {
                 Some(_) => (Vec::new(), 0),
@@ -58,11 +62,13 @@ impl State {
             (catch, points) = (drops, decided.experience.unwrap_or_default());
         }
         self.bring_up(player, &world, position, rod, (catch, points));
-        if bobber.on_ground {
+        // A plugin that baited the line set what it costs.
+        if bobber.on_ground && !was_baited {
             cost = 2;
         }
+        self.show_line(player, None);
         self.remove_entity(bobber.entity);
-        let at = self.parts.positions.get(&player).map(Position::block);
+        let at = self.activity.positions.get(&player).map(Position::block);
         if let Some(at) = at {
             let pitch = 0.4 / (between(&mut bobber.random, 0.0, 0.4) + 0.8);
             let name = "entity.fishing_bobber.retrieve";
@@ -81,7 +87,7 @@ impl State {
         rod: &ItemStack,
     ) -> u32 {
         let hook = self.entities.all.get(&bobber.entity).map(|e| e.position);
-        let at = self.parts.positions.get(&player).map(Position::block);
+        let at = self.activity.positions.get(&player).map(Position::block);
         let (Some(hook), Some(at)) = (hook, at) else {
             return 0;
         };
@@ -133,7 +139,7 @@ impl State {
         rod: &ItemStack,
         (catch, points): (Vec<ItemStack>, u32),
     ) {
-        let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         let way = [0, 1, 2].map(|a| at[a] - position[a]);
@@ -191,6 +197,7 @@ impl State {
         let luck = bobber.luck + effect(Effect::Luck) - effect(Effect::Unluck);
         #[expect(clippy::cast_precision_loss, reason = "a few levels")]
         let loot = FishingLoot {
+            table: "minecraft:gameplay/fishing",
             world,
             world_seed: seed,
             tool: &tool,

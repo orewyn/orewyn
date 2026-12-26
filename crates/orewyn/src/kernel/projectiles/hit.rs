@@ -133,7 +133,7 @@ impl State {
         }) else {
             return;
         };
-        let Some(at) = self.parts.positions.get(&owner).copied() else {
+        let Some(at) = self.activity.positions.get(&owner).copied() else {
             return;
         };
         if unit(random) < f64::from(0.05_f32) {

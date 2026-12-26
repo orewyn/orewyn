@@ -40,7 +40,7 @@ impl State {
             .get(&world)
             .is_some_and(|c| c.dimension() == Dimension::NETHER);
         if nether {
-            let yaw = self.parts.positions.get(&player).map_or(0.0, |p| p.yaw);
+            let yaw = self.activity.positions.get(&player).map_or(0.0, |p| p.yaw);
             let point = RespawnPoint {
                 dimension: world,
                 pos,

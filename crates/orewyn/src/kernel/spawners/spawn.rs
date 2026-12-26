@@ -11,7 +11,7 @@ use super::SPAWNED;
 const MOST: i32 = 64;
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::entity_tracking::EntityKind;
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::tick::State;
 use crate::model::item::{SpawnEntry, SpawnerSettings};
 use crate::model::{Difficulty, GameMode};
@@ -80,7 +80,7 @@ impl State {
                 let mode = self.worlds.client_of(**p).map(|c| c.mode);
                 *w == world && mode != Some(GameMode::Spectator) && !self.deaths.is_dead(**p)
             })
-            .filter_map(|(p, _)| self.parts.positions.get(p).map(Position::block))
+            .filter_map(|(p, _)| self.activity.positions.get(p).map(Position::block))
             .collect();
         let (_, bodies) = self.living_in(world, &players);
         let Some(view) = self.chunks.get(world) else {

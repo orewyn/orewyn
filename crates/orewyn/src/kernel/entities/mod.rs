@@ -87,8 +87,6 @@ pub(crate) struct Entities {
     pub owned: BTreeMap<EntityKey, EntityId>,
     /// What one mob of each step on the workers cost so far.
     pub paces: Paces,
-    /// Whether plugins read any of them now.
-    pub published: bool,
     /// The vehicles whose riders changed since the last tracking.
     pub rides_changed: Vec<EntityId>,
     /// Who sits on which vehicle that is no entity here, such as a boat.

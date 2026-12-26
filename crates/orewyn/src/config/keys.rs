@@ -136,16 +136,8 @@ const REST: &[Key] = &[
         doc: "Keep what each tick answered as text, not only its digest, so that a replay can show how a differing tick differs. Files get larger.",
     },
     Key {
-        name: "regions.merge-buffer-sections",
-        doc: "Sections (128 blocks) under which two regions merge, and at or over which a gap can split a region. At least 1. Merges happen at the start of a tick, before any region ticks.",
-    },
-    Key {
-        name: "regions.split-delay-ticks",
-        doc: "Ticks that a gap inside a region must last before the region splits (600 is 30 seconds). A gap that closes first resets the timer.",
-    },
-    Key {
         name: "regions.simulation-distance-chunks",
-        doc: "Chunks around a player that tick, vanilla's `simulation-distance`; the sections of a player's square are its footprint, which regions are made of. The management method `serversettings/simulation_distance/set` changes it until the instance stops.",
+        doc: "Chunks around a player that tick, vanilla's `simulation-distance`; the sections of a player's square are its footprint, which is active. The management method `serversettings/simulation_distance/set` changes it until the instance stops.",
     },
     Key {
         name: "tick.workers",

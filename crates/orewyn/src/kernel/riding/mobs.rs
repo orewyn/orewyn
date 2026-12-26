@@ -45,7 +45,7 @@ impl State {
 
     /// Takes a rider along with its vehicle.
     pub(crate) fn carry(&mut self, rider: EntityId, seat: [f64; 3]) {
-        if let Some(at) = self.parts.positions.get(&rider).copied() {
+        if let Some(at) = self.activity.positions.get(&rider).copied() {
             self.set_position(rider, at.moved(Some(seat), None));
         } else if let Some(e) = self.entities.all.get_mut(&rider) {
             e.position = seat;

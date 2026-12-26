@@ -44,7 +44,7 @@ impl State {
         if let Some(e) = self.entities.all.get(&id) {
             return Some((e.world().clone(), e.position, e.rotation));
         }
-        let p = self.parts.positions.get(&id)?;
+        let p = self.activity.positions.get(&id)?;
         let world = self.members.get(&id)?.clone();
         Some((world, p.block(), [p.yaw, p.pitch]))
     }

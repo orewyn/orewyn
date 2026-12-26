@@ -1,9 +1,9 @@
-//! A spatial grid over the entities of one region
+//! A spatial grid over the entities of one world
 //! ([ADR 0218](../../../docs/adr/0218-spatial-grid-and-tracking.md)).
 //!
 //! The grid holds points: the position of each entity, by ID. It is not a
 //! second entity model; the store owns the entities, and the owner of the
-//! grid feeds it their positions. One grid serves one region.
+//! grid feeds it their positions. One grid serves one world.
 //!
 //! Queries give the same answer in every run: results are in entity-ID order
 //! and [`SpatialGrid::nearest`] breaks a tie with the lower ID. All tests are
@@ -40,7 +40,7 @@ fn cell(position: [f64; 3]) -> Cell {
     [at(x), at(z), at(y)]
 }
 
-/// The positions of the entities of one region, in cells of 16 blocks.
+/// The positions of the entities of one world, in cells of 16 blocks.
 #[derive(Debug, Default, Clone)]
 pub struct SpatialGrid {
     /// The entries of each cell that has any, in no fixed order.

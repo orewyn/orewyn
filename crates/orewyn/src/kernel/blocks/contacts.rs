@@ -131,9 +131,10 @@ impl State {
     fn touchers(&self) -> BTreeMap<&str, Vec<(Toucher, Option<EntityId>)>> {
         let mut all: BTreeMap<&str, Vec<(Toucher, Option<EntityId>)>> = BTreeMap::new();
         for &player in self.players.values() {
-            let (Some(world), Some(p)) =
-                (self.members.get(&player), self.parts.positions.get(&player))
-            else {
+            let (Some(world), Some(p)) = (
+                self.members.get(&player),
+                self.activity.positions.get(&player),
+            ) else {
                 continue;
             };
             let mode = self.worlds.client_of(player).map(|c| c.mode);
@@ -170,12 +171,12 @@ impl State {
                 .or_default()
                 .extend(chunks.carts.iter().filter_map(|(_, c)| {
                     let [x, _, z] = c.position.map(floor);
-                    self.parts.region_at(world, x, z)?;
+                    self.activity.is_active(world, x, z).then_some(())?;
                     Some((cart_toucher(c, Some(&self.inventories.data)), None))
                 }));
             let simulated = chunks.falls.iter().filter(|(_, f)| {
                 let [x, _, z] = f.position.map(floor);
-                self.parts.region_at(world, x, z).is_some()
+                self.activity.is_active(world, x, z)
             });
             all.entry(world)
                 .or_default()

@@ -1,8 +1,6 @@
 //! The entities that plugins spawn, and the events of every entity
 //! ([ADR i0194](../../../../docs/adr/i0194-plugin-entities.md)).
 
-use std::collections::BTreeMap;
-
 use orewyn_shared::world::MobBody;
 use uuid::Uuid;
 
@@ -11,7 +9,7 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::plugin_input::{EventEntity, WorldEvent};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{EntityChange, EntityKey, EntityView};
+use crate::kernel::worlds::{EntityChange, EntityKey};
 use crate::plugin::contracts::Handle;
 
 /// The event of an entity appearing.
@@ -39,9 +37,8 @@ impl State {
         if e.kind.info().is_none() {
             return;
         }
-        if event == SPAWNED && self.worlds.wants_named_entities() {
-            let name = (e.world().clone(), e.uuid);
-            self.worlds.publish_named_entity(name, e.values.clone());
+        if event == SPAWNED {
+            self.reads.name_spawned(&self.worlds, id, e);
         }
         self.pending_events.push(WorldEvent {
             event,
@@ -144,47 +141,6 @@ impl State {
             self.remove_entity(id);
         }
         self.worlds.forget_entities(|k| k.plugin == plugin);
-    }
-
-    /// The health of a mob that no hit reached: its type's, by the world's native mobs.
-    fn full_health(&self, e: &Entity) -> Option<f32> {
-        if let Some(body) = &e.body {
-            return Some(body.health);
-        }
-        let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
-        mobs.health(e.kind.info()?.name, e.tame.is_some())
-    }
-
-    /// Publishes what plugins read of their entities in the next tick.
-    pub(crate) fn publish_entities(&mut self) {
-        if self.entities.owned.is_empty() && !self.entities.published {
-            return;
-        }
-        let views: BTreeMap<EntityKey, EntityView> = self
-            .entities
-            .owned
-            .iter()
-            .filter_map(|(key, id)| {
-                let e = self.entities.all.get(id)?;
-                let view = EntityView {
-                    kind: e.kind.info()?.name.to_owned(),
-                    position: e.position,
-                    rotation: e.rotation,
-                    components: self
-                        .store
-                        .rows_of(*id)
-                        .map(|(name, row)| (name.to_owned(), row.to_vec()))
-                        .collect(),
-                    values: e.values.clone(),
-                    velocity: e.velocity,
-                    on_ground: e.on_ground,
-                    health: e.wounds.health.or_else(|| self.full_health(e)),
-                };
-                Some((key.clone(), view))
-            })
-            .collect();
-        self.entities.published = !views.is_empty();
-        self.worlds.publish_entities(views);
     }
 }
 

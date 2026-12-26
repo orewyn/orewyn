@@ -63,6 +63,9 @@ async fn the_config_of_a_vanilla_folder_starts_and_the_folder_stays() {
     // The world is made where a copy of the config points, so the folder of
     // the fixture gains it only when the instance runs.
     let text = std::fs::read_to_string(&target).unwrap();
+    // The written config names the plugin that makes new chunks, which is not installed here.
+    assert!(text.contains("fallow:world-gen"), "{text}");
+    let text = text.replace("fallow:world-gen", "orewyn:flat");
     let mut config = Config::from_toml(&format!("data-dir = {DATA:?}\n{text}")).unwrap();
     config.plugins.dir = temp.path().join("plugins");
     let instance = Instance::start(&config).await.expect("instance starts");

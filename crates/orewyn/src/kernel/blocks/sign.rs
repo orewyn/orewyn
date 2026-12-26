@@ -60,7 +60,7 @@ impl State {
     }
 
     fn facing_front(&self, player: EntityId, world: &str, pos: Pos) -> bool {
-        let Some(at) = self.parts.positions.get(&player) else {
+        let Some(at) = self.activity.positions.get(&player) else {
             return true;
         };
         let turned = self.property(world, pos, "rotation");

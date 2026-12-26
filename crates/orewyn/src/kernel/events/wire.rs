@@ -66,7 +66,7 @@ pub struct ClientEvent {
     /// What it did.
     pub action: ClientAction,
     /// The declaration that the line of an `orewyn:player/command` matched, unless built in.
-    pub command: Option<CommandCall>,
+    pub command: Option<Box<CommandCall>>,
     /// For `orewyn:player/attack` and `interact-entity`: what is hit or used.
     pub target: Option<HitTarget>,
     /// For `swing`, `dig`, `use-on-block` and `use-item`: what was clicked.

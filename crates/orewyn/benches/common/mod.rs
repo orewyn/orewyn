@@ -41,7 +41,7 @@ pub fn limits() -> PluginLimits {
         hard_deadline: Duration::from_secs(5),
         memory_mib: 256,
         traps_before_disable: 3,
-        entities: 1024,
+        entities: 20_000,
         job_deadline: Duration::from_secs(10),
     }
 }

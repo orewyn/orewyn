@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use uuid::Uuid;
 
 use crate::kernel::events::wire::{Teleport, TeleportCause};
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
@@ -58,7 +58,7 @@ impl State {
     /// their own numbering and are not found; upgrade path: make them store entities.
     pub(crate) fn spot(&self, uuid: Uuid) -> Option<Spot> {
         if let Some(&player) = self.players.get(&uuid) {
-            let p = self.parts.positions.get(&player)?;
+            let p = self.activity.positions.get(&player)?;
             return Some(Spot {
                 tracked: player,
                 world: self.members.get(&player)?.clone(),
@@ -96,7 +96,7 @@ impl State {
         let Some(spot) = self.spot(target).filter(|s| s.pickable) else {
             return;
         };
-        let Some(from) = self.parts.positions.get(&player).map(Position::block) else {
+        let Some(from) = self.activity.positions.get(&player).map(Position::block) else {
             return;
         };
         let [x, y, z] = spot.position;
@@ -131,7 +131,7 @@ impl State {
         let Some(spot) = self.spot_for(player, target) else {
             return;
         };
-        let look = self.parts.positions.get(&player);
+        let look = self.activity.positions.get(&player);
         let look = look.map_or(spot.rotation, |p| [p.yaw, p.pitch]);
         // The teleport ends the camera that the player had.
         self.move_spectator(player, &spot.world, spot.position, look);
@@ -207,7 +207,7 @@ impl State {
                 self.set_back(player);
                 continue;
             };
-            if let Some(old) = self.parts.positions.get(&player).copied() {
+            if let Some(old) = self.activity.positions.get(&player).copied() {
                 self.set_position(player, old.moved(Some(spot.position), Some(spot.rotation)));
             }
         }

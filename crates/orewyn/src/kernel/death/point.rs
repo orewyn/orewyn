@@ -13,7 +13,7 @@ impl super::Deaths {
 impl State {
     /// Keeps where a player died.
     pub(super) fn mark_death(&mut self, player: EntityId, world: &str) {
-        let Some(at) = self.parts.positions.get(&player) else {
+        let Some(at) = self.activity.positions.get(&player) else {
             return;
         };
         #[expect(clippy::cast_possible_truncation, reason = "a block position")]

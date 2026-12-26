@@ -62,7 +62,7 @@ impl State {
         };
         let (Some(world), Some(at)) = (
             self.members.get(&player).cloned(),
-            self.parts.positions.get(&player).copied(),
+            self.activity.positions.get(&player).copied(),
         ) else {
             return false;
         };

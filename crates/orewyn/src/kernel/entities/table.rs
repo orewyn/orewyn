@@ -86,6 +86,8 @@ pub(crate) struct Table {
     dirty: Vec<EntityId>,
     /// All of them were handed out.
     all_dirty: bool,
+    /// Those that came, went or were handed out since [`Table::take_changed`].
+    changed: Vec<EntityId>,
 }
 
 #[expect(
@@ -95,11 +97,13 @@ pub(crate) struct Table {
 impl Table {
     pub(crate) fn insert(&mut self, id: EntityId, entity: Entity) {
         self.rows.insert(id, entity);
+        self.changed.push(id);
         self.reindex(id);
     }
 
     pub(crate) fn remove(&mut self, id: &EntityId) -> Option<Entity> {
         let gone = self.rows.remove(id);
+        self.changed.push(*id);
         self.reindex(*id);
         gone
     }
@@ -120,7 +124,8 @@ impl Table {
         self.rows.iter()
     }
 
-    /// Every entity, to change what no [`Role`] reads, such as where it is.
+    /// Every entity, to change what no [`Role`] reads and no plugin, such as which values
+    /// tracking has sent. What is changed here is not published (module `reads`).
     pub(crate) fn iter_mut_in_place(&mut self) -> btree_map::IterMut<'_, EntityId, Entity> {
         self.rows.iter_mut()
     }
@@ -155,6 +160,13 @@ impl Table {
         ids
     }
 
+    /// Those that came, went or were handed out to be changed since the last call, in any
+    /// order and perhaps more than once. The tick publishes them (module `reads`).
+    pub(crate) fn take_changed(&mut self) -> Vec<EntityId> {
+        self.refresh();
+        std::mem::take(&mut self.changed)
+    }
+
     fn refresh(&mut self) {
         if std::mem::take(&mut self.all_dirty) {
             self.dirty.clear();
@@ -162,6 +174,7 @@ impl Table {
         }
         let mut dirty = std::mem::take(&mut self.dirty);
         while let Some(id) = dirty.pop() {
+            self.changed.push(id);
             self.reindex(id);
         }
         // The buffer is kept, so that a tick does not allocate it again.

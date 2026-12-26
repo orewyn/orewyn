@@ -29,10 +29,10 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Adapter | The edge code for one variant. |
 | World | A map plus its rules. A world is persistent or temporary. |
 | Quasi-connectivity | A vanilla quirk: a piston, dropper or dispenser also counts the power that the block above it would get. A door reads both of its halves. |
-| Section | 8 × 8 chunks (128 blocks): the unit of a region. Not the same as a chunk section. |
+| Section | 8 × 8 chunks (128 blocks): the unit of what is active. Not the same as a chunk section. |
 | Dimension type | The vanilla description of a kind of world, such as `minecraft:the_nether`: its height, sky light, ceiling and ambient light. A world names one with `type`. |
 | Chunk | A 16 × 16 column of blocks from the bottom to the top of a dimension, made of chunk sections, with heightmaps, light, block entities and a status. |
-| Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the region unit. |
+| Chunk section | 16 × 16 × 16 blocks, with block states and biomes in paletted containers. Always write "chunk section": "section" alone is the 8 × 8 unit. |
 | Block update | A neighbour changed: vanilla's `neighborChanged`. A block may react, as a redstone component does. |
 | Display entity | An entity that only shows a block, an item or a text, with its own size and rotation. It does not move by itself or collide. |
 | Interaction entity | An invisible box that a player can click. |
@@ -58,11 +58,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Reference chunk | A chunk recorded from the vanilla server, to compare orewyn's generation with (0.1.0). |
 | Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR 0220](adr/0220-pure-combat-rules.md)). `orewyn:player/damage` carries them ([ADR i0196](adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). |
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
-| Region | A connected set of active sections of one world. One thread owns a region at a time. |
-| Region key | The stable 64-bit ID of a region in its world. |
+| Active section | A section in the footprint of a player or a chunk ticket, or of a circuit that reaches into one. |
 | Footprint | The sections that a player keeps active around its position. |
-| Merge buffer | The distance, in sections, under which two regions merge. |
-| Split delay | The ticks that a gap lasts before a region splits. |
 | Pool | The work-stealing threads that run the lanes of a phase. |
 | Shard | The part of a world that one game instance owns. |
 | Advancement | A goal in a tree, completed when its requirements are met; also how recipes are unlocked. |

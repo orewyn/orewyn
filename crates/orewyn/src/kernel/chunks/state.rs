@@ -147,7 +147,7 @@ impl State {
     pub(crate) fn viewer_chunks(&self) -> BTreeMap<String, Vec<ChunkPos>> {
         let mut viewers: BTreeMap<String, Vec<ChunkPos>> = BTreeMap::new();
         for (entity, world) in &self.members {
-            if let Some(p) = self.parts.positions.get(entity)
+            if let Some(p) = self.activity.positions.get(entity)
                 && !self.generates_nothing(*entity, world)
             {
                 let at = chunk_of(p.x, p.z);

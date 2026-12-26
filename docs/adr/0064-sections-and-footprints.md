@@ -1,6 +1,6 @@
 # 0064. A section is 8 × 8 chunks, and a footprint is the sections of a simulation distance
 
-Status: accepted
+Status: accepted; superseded by [ADR i1583](i1583-the-kernel-keeps-active-sections-not-regions.md) where it is about regions
 
 ## Context
 

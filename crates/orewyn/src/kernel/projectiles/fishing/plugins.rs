@@ -87,6 +87,12 @@ impl State {
             let mut line = Line::default();
             match bobber.phase {
                 Phase::Hooked(target) => line.hooked = Some(target),
+                _ if bobber.baited.is_some() => {
+                    if let Some(baited) = &bobber.baited {
+                        line.catch.clone_from(&baited.catch);
+                        line.experience = baited.experience;
+                    }
+                }
                 _ if bobber.nibble > 0 => {
                     let hauled = st.haul(player, &world, &mut bobber, position, rod);
                     (line.catch, line.experience) = hauled;
@@ -129,6 +135,7 @@ impl State {
 
     pub(super) fn end_bite(&mut self, bobber: &mut Bobber) {
         bobber.nibble = 0;
+        bobber.baited = None;
         bobber.until_lured = 0;
         bobber.until_hooked = 0;
         self.show_biting(bobber, false);

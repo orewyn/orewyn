@@ -19,6 +19,8 @@ pub(crate) struct Tables {
     /// The slot that holds each entity. It stays as it is while a table is away, so that
     /// taking one out and putting it back reads no row.
     at: BTreeMap<EntityId, usize>,
+    /// What [`Table::take_changed`] still had of the tables of worlds that are gone.
+    left: Vec<EntityId>,
 }
 
 #[expect(
@@ -116,6 +118,16 @@ impl Tables {
             .collect()
     }
 
+    /// Those that came, went or were handed out in any world since the last call, in any
+    /// order and perhaps more than once.
+    pub(crate) fn take_changed(&mut self) -> Vec<EntityId> {
+        let mut changed = std::mem::take(&mut self.left);
+        for &slot in self.slots.values() {
+            changed.append(&mut self.slotted[slot].take_changed());
+        }
+        changed
+    }
+
     /// Hands out the table of `world`. Until [`Tables::put`], its entities are not found.
     #[cfg_attr(
         not(test),
@@ -145,6 +157,7 @@ impl Tables {
         if self.slots.get(world).is_some_and(empty)
             && let Some(slot) = self.slots.remove(world)
         {
+            self.left.append(&mut self.slotted[slot].take_changed());
             self.slotted[slot] = Table::default();
             self.free.push(slot);
         }

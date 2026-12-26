@@ -193,6 +193,10 @@ pub trait Handlers {
     /// A timer of this copy is due ([`crate::schedule`], `#[orewyn::timer]`).
     fn timer(&mut self, _ctx: &mut Ctx, _name: &str) {}
 
+    /// A command line that this plugin ran with a tag gave its result
+    /// (`#[orewyn::command_ran]`).
+    fn command_ran(&mut self, _ctx: &mut Ctx, _ran: &crate::cmd::Ran) {}
+
     /// The database answered a request of this copy.
     fn database(&mut self, _ctx: &mut Ctx, _reply: &crate::db::Reply) {}
 

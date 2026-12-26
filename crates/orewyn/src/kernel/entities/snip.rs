@@ -57,7 +57,7 @@ impl State {
             (boat.position, boat::WIDTH, boat::HEIGHT)
         } else {
             let there = self.members.get(&target).is_some_and(|w| *w == world);
-            let Some(at) = self.parts.positions.get(&target).filter(|_| there) else {
+            let Some(at) = self.activity.positions.get(&target).filter(|_| there) else {
                 return false;
             };
             ([at.x, at.y, at.z], PLAYER.0, PLAYER.1)

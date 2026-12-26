@@ -54,7 +54,7 @@ impl State {
 
     /// What the body of a player is in; the eyes and the armour are left out.
     pub(super) fn in_blocks(&self, player: EntityId) -> Option<Surroundings> {
-        let p = self.parts.positions.get(&player)?;
+        let p = self.activity.positions.get(&player)?;
         let height = self.player_height(player);
         Some(
             self.cells_of(player)?
@@ -80,7 +80,7 @@ impl State {
     /// What is around a player now; `None` without a position or a world of blocks.
     pub(super) fn surroundings(&self, player: EntityId) -> Option<Surroundings> {
         let mut at = self.in_blocks(player)?;
-        let p = self.parts.positions.get(&player)?;
+        let p = self.activity.positions.get(&player)?;
         let cells_of = self.cells_of(player)?;
         let stance = self
             .bodies
