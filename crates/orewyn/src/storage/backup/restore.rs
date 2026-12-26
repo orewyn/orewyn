@@ -1,6 +1,6 @@
 //! Putting a backup back. What is in the way is renamed, never removed.
 
-use crate::storage::file::{MAX_JSON, read_text_within};
+use crate::storage::file::{MAX_JSON, private_options, read_text_within};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -48,7 +48,12 @@ pub fn restore(
         if let Some(parent) = path.parent() {
             std::fs::create_dir_all(parent)?;
         }
-        copy::tree(&from, &path).map_err(|e| {
+        let put = if copied.database {
+            database(&from, &path)
+        } else {
+            copy::tree(&from, &path)
+        };
+        put.map_err(|e| {
             let was = previous.as_ref().map_or_else(String::new, |p| {
                 format!("; what was there is in {}", p.display())
             });
@@ -62,6 +67,15 @@ pub fn restore(
         )));
     }
     Ok(done)
+}
+
+/// Copies the content of a database, not its mode: a backup of an earlier version can be
+/// readable by other users.
+fn database(from: &Path, to: &Path) -> io::Result<()> {
+    let mut from = std::fs::File::open(from)?;
+    // Not `create_new`: `to` may be a link to a file that is gone.
+    let mut to = private_options().create(true).truncate(true).open(to)?;
+    io::copy(&mut from, &mut to).map(drop)
 }
 
 fn set_aside(path: &Path, backup: &str) -> io::Result<Option<PathBuf>> {

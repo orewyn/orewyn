@@ -5,7 +5,6 @@
 //! ([ADR-0330](../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
 use std::fmt::Write as _;
-use std::fs::OpenOptions;
 use std::io::{self, BufWriter, Write as _};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -16,6 +15,7 @@ use tokio::sync::oneshot;
 
 use crate::config::Config;
 use crate::kernel::KernelStats;
+use crate::storage::file::private_options;
 
 use crate::instance::watchdog::{self, Failure};
 use crate::instance::{Instance, redact};
@@ -241,9 +241,5 @@ fn copy(from: &Path, to: &Path) -> anyhow::Result<usize> {
 
 /// A new file that only the instance's user can read.
 pub(crate) fn private_file(path: &Path) -> io::Result<std::fs::File> {
-    let mut options = OpenOptions::new();
-    options.write(true).create_new(true);
-    #[cfg(unix)]
-    std::os::unix::fs::OpenOptionsExt::mode(&mut options, 0o600);
-    options.open(path)
+    private_options().create_new(true).open(path)
 }
