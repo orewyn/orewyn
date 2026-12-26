@@ -12,7 +12,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | Who runs it, as whom and where | `cmd.source()`, `cmd.executor()`, `cmd.world()`, `cmd.position()`, `cmd.rotation()` | |
 | Answer and result | the return value, `cmd.reply`, `cmd.set_result` | Telling operators: [#1748](https://github.com/orewyn/orewyn/issues/1748) |
 | Running another command | `cmd.run`, `ctx.run_command`, `#[orewyn::command_ran]` | Levels 3 and 4: [#1749](https://github.com/orewyn/orewyn/issues/1749) |
-| Targets that are players | the `PlayerHandle` of each entity of `<x:entities>` or `<x:players>` | Everyone, with no argument: [#1733](https://github.com/orewyn/orewyn/issues/1733) |
+| Targets that are players | the `PlayerHandle` of each entity of `<x:entities>` or `<x:players>`; its name with `ctx.player_name` | Everyone, with no argument: [#1733](https://github.com/orewyn/orewyn/issues/1733) |
 | Targets that are other entities | only the plugin's own (`ctx.teleport_entity`, `ctx.remove_entity`) | [#1722](https://github.com/orewyn/orewyn/issues/1722) |
 
 ## Command by command

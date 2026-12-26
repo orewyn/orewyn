@@ -25,6 +25,8 @@ use crate::kernel::store::EntityId;
 /// What the kernel knows about a player's client.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ClientRow {
+    /// The name the player joined with.
+    pub name: String,
     /// The game mode.
     pub mode: GameMode,
     /// The abilities.
