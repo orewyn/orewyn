@@ -1,4 +1,4 @@
-//! Walks of the vanilla player, which `cargo xtask movement-record` records in
+//! Walks of the vanilla player, recorded in
 //! `tests/movement`: the world and the moves of a case.
 
 #![allow(
@@ -97,12 +97,8 @@ fn names_in(set: &str) -> Vec<String> {
 fn read(kind: &str, name: &str) -> Value {
     let (set, name) = name.split_once('/').unwrap_or(("", name));
     let path = directory(set, kind).join(format!("{name}.json"));
-    let text = std::fs::read_to_string(&path).unwrap_or_else(|_| {
-        panic!(
-            "{} is missing: run `cargo xtask movement-record --accept-eula`",
-            path.display()
-        )
-    });
+    let text =
+        std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing", path.display()));
     serde_json::from_str(&text).unwrap()
 }
 

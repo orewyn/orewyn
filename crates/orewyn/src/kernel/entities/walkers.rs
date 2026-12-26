@@ -1,8 +1,8 @@
-//! The living entities that move as vanilla's `travel` moves them, of version
-//! 26.4.1, from the server jar: the step height attribute. Their sizes are in [`super::sizes`].
+//! The living entities that walk as in vanilla 26.4.1, with their step height
+//! attribute. Their sizes are in [`super::sizes`].
 //!
-//! `ponytail:` copied by hand, so a version change means reading the jar
-//! again; let `cargo xtask extract-data` write them as a report. Left out, and so held
+//! `ponytail:` a table in the source, so a version change means updating
+//! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
 //! where they are: those that fly but the bee, those that swim but the fish and
 //! the squids, those that walk on lava,
 //! the parrot with its slow fall, slimes with their sizes, the shulker

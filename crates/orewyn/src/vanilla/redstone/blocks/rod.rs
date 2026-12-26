@@ -1,4 +1,4 @@
-//! The lightning rod, which a strike powers for a moment (`LightningRodBlock`).
+//! The lightning rod, which a strike powers for a moment.
 
 use orewyn_shared::world::BlockPos;
 

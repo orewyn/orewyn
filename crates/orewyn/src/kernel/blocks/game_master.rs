@@ -1,5 +1,5 @@
 //! Vanilla's game master blocks: only a creative player of operator level 2 or more places or
-//! breaks them (`Player.canUseGameMasterBlocks`). Plugins write them as they like.
+//! breaks them. Plugins write them as they like.
 
 use std::sync::Arc;
 
@@ -11,7 +11,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// The blocks whose class is a `GameMasterBlock` in 26.4.1.
+/// The blocks that only a game master may place or break, as in vanilla 26.4.1.
 const BLOCKS: [&str; 7] = [
     "minecraft:command_block",
     "minecraft:chain_command_block",
@@ -22,8 +22,8 @@ const BLOCKS: [&str; 7] = [
     "minecraft:test_instance_block",
 ];
 
-/// The block entity types whose `onlyOpCanSetNbt` is true in 26.4.1: only those players
-/// apply data to them from an item.
+/// The block entity types whose data only an operator may set, as in vanilla 26.4.1: only those
+/// players apply data to them from an item.
 const OP_DATA: [&str; 6] = [
     "minecraft:command_block",
     "minecraft:lectern",

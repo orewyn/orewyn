@@ -1,5 +1,5 @@
-//! The block entities of a chunk packet: their type and what of their data the client sees,
-//! which is each type's `getUpdateTag` in the vanilla server.
+//! The block entities of a chunk packet: their type and what of their data the client sees, which
+//! is what the vanilla server sends of each type.
 
 use crate::protocol::generated::play::clientbound::BlockEntityData;
 use crate::protocol::generated::types::ChunkBlockEntity;
@@ -8,7 +8,7 @@ use orewyn_shared::world::{BlockEntity, BlockPos, BlockRegistry, Chunk};
 
 use crate::edge::error::EdgeError;
 
-/// The saved keys that name a block entity or hold what `getUpdateTag` leaves out.
+/// The saved keys that name a block entity or hold what the client is not sent.
 const NEVER: [&str; 6] = ["id", "x", "y", "z", "components", "keepPacked"];
 
 /// Whether the client sees the saved key `key` of a block entity of type `kind`. Most types

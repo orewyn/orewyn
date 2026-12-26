@@ -9,11 +9,11 @@ use super::place::Place;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
 impl Place<'_> {
-    /// `SpawnPlacements.checkSpawnRules` for the natural cycle, or for a spawner.
+    /// The spawn rules of the mob for the natural cycle, or for a spawner.
     // complexity: 22, from before the limit (#1446)
     pub(super) fn allows(&self, kind: &Kind, random: &mut LegacyRandom) -> bool {
         let below = self.below();
-        // `Mob.checkMobSpawnRules` asks nothing of the block below for a spawner.
+        // The rule that all mobs share asks nothing of the block below for a spawner.
         let ground = || self.spawner || below.block().on & kind.bit != 0;
         match kind.traits.rule {
             Rule::Any => true,
@@ -71,7 +71,7 @@ impl Place<'_> {
         self.raw_light_at_noon() > 8
     }
 
-    /// `Mob.checkSpawnRules`: a mob refuses a place that it would walk away from.
+    /// A mob refuses a place that it would walk away from.
     pub(super) fn liked(&self, kind: &Kind) -> bool {
         match kind.traits.likes {
             Likes::Anything => true,
@@ -85,7 +85,7 @@ impl Place<'_> {
                     && (below.named("minecraft:grass_block")
                         || below.name().is_some_and(|n| n.ends_with("_leaves")))
             }
-            // The blocks of vanilla's `InfestedBlock`, by the block that each hides in.
+            // The infested blocks, by the block that each hides in.
             Likes::HostBlock => {
                 let host = |n: &str| {
                     matches!(
@@ -221,7 +221,7 @@ impl Place<'_> {
     }
 }
 
-/// Whether slimes spawn below ground in the chunk: `WorldgenRandom.seedSlimeChunk`.
+/// Whether slimes spawn below ground in the chunk.
 pub(super) fn is_slime_chunk(x: i32, z: i32, seed: i64) -> bool {
     let sum = seed
         .wrapping_add(i64::from(x.wrapping_mul(x).wrapping_mul(4_987_142)))

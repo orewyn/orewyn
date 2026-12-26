@@ -84,7 +84,7 @@ pub(super) fn biome(minecraft: &Path, name: &str, kinds: &[Kind]) -> Result<Biom
     let spawns = &json["attributes"]["minecraft:gameplay/natural_mob_spawns"]["argument"];
     let chance = &json["attributes"]["minecraft:gameplay/creature_world_gen_spawn_probability"];
     let mut biome = Biome {
-        // `EnvironmentAttributes.CREATURE_WORLD_GEN_SPAWN_PROBABILITY` without a value.
+        // No value for the chance of animals in a new chunk.
         animals: chance.as_f64().map_or(0.1, d2f),
         ..Biome::default()
     };

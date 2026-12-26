@@ -1,4 +1,4 @@
-//! `LootTable.fill`: where the stacks of a roll go in a container.
+//! Where the stacks of a roll go in a container.
 
 use crate::vanilla::loot::item::ItemStack;
 use crate::vanilla::loot::random::{LootRandom, between, shuffle};
@@ -19,7 +19,7 @@ pub fn fill(
     slots.zip(stacks).collect()
 }
 
-/// `shuffleAndSplitItems`.
+/// Shuffles the stacks and splits them over the free slots.
 fn split(stacks: &mut Vec<ItemStack>, slots: usize, random: &mut dyn LootRandom) {
     stacks.retain(|s| !s.is_empty());
     let (mut large, small): (Vec<_>, Vec<_>) = std::mem::take(stacks)

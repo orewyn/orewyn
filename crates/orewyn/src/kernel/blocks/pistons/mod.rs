@@ -122,7 +122,7 @@ impl WorldChunks {
 }
 
 impl Editor<'_> {
-    /// Vanilla's `runBlockEvents`, for the chunks that tick. The others keep theirs.
+    /// Runs the block events, for the chunks that tick. The others keep theirs.
     pub(crate) fn run_block_events(&mut self, active: &BTreeSet<ChunkPos>) {
         let mut later = VecDeque::new();
         while let Some(event) = self.chunks.live.pistons.events.pop_front() {

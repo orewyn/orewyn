@@ -1,5 +1,5 @@
-//! What a hit costs the weapon of the attacker, and the shield and the armour of the one it
-//! lands on, as vanilla's `postHurtEnemy`, `hurtBlockingItem`, `hurtArmor` and `hurtHelmet`.
+//! What a hit costs the weapon of the attacker, and the shield and the armour of the one it lands
+//! on, as vanilla does.
 
 use crate::model::{EquipmentSlot, GameMode, Hand};
 

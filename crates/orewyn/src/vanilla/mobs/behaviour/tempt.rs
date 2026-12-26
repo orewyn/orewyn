@@ -1,5 +1,5 @@
-//! Following food, as `TemptGoal` of 26.4.1: the nearest player within the `tempt_range`
-//! attribute who holds it in a hand, up to 2.5 blocks.
+//! Following food, as vanilla does: the nearest player within the `tempt_range` attribute who holds
+//! it in a hand, up to 2.5 blocks.
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, reduced_tick_delay};
 use orewyn_shared::world::mobs::MobPlayer;

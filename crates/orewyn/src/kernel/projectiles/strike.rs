@@ -1,5 +1,5 @@
-//! What a projectile does to the block that it hits (`Projectile.onHitBlock`), and what a
-//! block feels of an arrow that is in it (`Entity.checkInsideBlocks`).
+//! What a projectile does to the block that it hits, and what a block feels of an arrow that is in
+//! it.
 
 use super::{Shot, Struck};
 use crate::kernel::blocks::toucher::Toucher;

@@ -90,7 +90,7 @@ fn narrow(w: &World<'_>, pos: Pos, tip: Side, reaction: &mut Reaction) {
     }
 }
 
-/// Whether a drop, and so a new stalagmite, passes a block (`canDripThrough`).
+/// Whether a drop, and so a new stalagmite, passes a block.
 pub(super) fn drips_through(w: &World<'_>, state: State) -> bool {
     let column = |min: f64, max: f64| min < 10.0 / 16.0 && max > 6.0 / 16.0;
     let blocked = || {
@@ -135,7 +135,7 @@ fn fed(w: &World<'_>, kind: Kind, pos: Pos) -> bool {
     }
 }
 
-/// `growStalactiteOrStalagmiteIfPossible`, behind vanilla's chance.
+/// Grows the column where it can, behind vanilla's chance.
 pub(super) fn grow(
     w: &World<'_>,
     kind: Kind,

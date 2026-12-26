@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "steps": [
  [[-2,0,2,"minecraft:end_portal_frame[eye=false,facing=east]"]],
  [[-2,0,2,"minecraft:end_portal_frame[eye=true,facing=east]"]],

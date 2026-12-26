@@ -1,8 +1,8 @@
 //! Which keys each kind of entity has, and where each goes in its entity data.
-//! The indices are those of the server jar of version 26.4.1.
+//! The indices are those of vanilla 26.4.1.
 //!
-//! `ponytail:` copied from the jar by hand, like the entity sizes; a version
-//! change means reading it again. Upgrade path: a report of `cargo xtask extract-data`.
+//! `ponytail:` a table in the source, like the entity sizes; a version
+//! change means updating it. Upgrade path: a report of `cargo xtask extract-data`.
 
 use orewyn_shared::world::tag::{Compound, Tag};
 

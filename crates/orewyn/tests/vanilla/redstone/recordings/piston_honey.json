@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:honey_block": {"conductor":false,"sturdy":262143,"push":"push_pull","fixed":false,"entity":false},
  "minecraft:moving_piston[facing=east,type=normal]": {"conductor":false,"sturdy":0,"push":"immoveable","fixed":true,"entity":true},

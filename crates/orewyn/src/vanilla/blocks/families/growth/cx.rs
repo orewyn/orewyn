@@ -30,7 +30,7 @@ impl Dice<'_> {
         self.below(bound) == 0
     }
 
-    /// Whether `nextFloat()` is below `chance`.
+    /// Whether the next float is below `chance`.
     pub fn chance(&mut self, chance: f32) -> bool {
         const STEPS: u16 = 10_000;
         let at = u16::try_from(self.below(u32::from(STEPS))).unwrap_or(0);
@@ -57,7 +57,7 @@ impl Cx<'_> {
         sky.max(block)
     }
 
-    /// `getMaxLocalRawBrightness`: sky light dimmed by the time of day.
+    /// Sky light dimmed by the time of day.
     pub fn daylight(&self, pos: Pos) -> u8 {
         let (sky, block) = self.w.view.light(pos).unwrap_or((0, 0));
         sky.saturating_sub(self.w.view.sky_darken()).max(block)

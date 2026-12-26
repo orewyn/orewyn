@@ -3,7 +3,7 @@
 use crate::vanilla::worldgen::math::java;
 use crate::vanilla::worldgen::random::RandomSource;
 
-/// A direction, in the order of `Direction.values()`: down, up, north, south, west, east.
+/// A direction, in vanilla's order: down, up, north, south, west, east.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Dir {
     /// -Y.
@@ -21,7 +21,7 @@ pub enum Dir {
 }
 
 impl Dir {
-    /// All directions, in `Direction.values()` order.
+    /// All directions, in vanilla's order.
     pub const ALL: [Dir; 6] = [
         Dir::Down,
         Dir::Up,
@@ -75,7 +75,7 @@ impl Dir {
         }
     }
 
-    /// `Direction.getClockWise()`; a vertical direction stays as it is.
+    /// A quarter turn clockwise; a vertical direction stays as it is.
     #[must_use]
     pub fn clockwise(self) -> Self {
         match self {

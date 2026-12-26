@@ -56,7 +56,7 @@ fn hollow(region: &Region, [x, y, z]: [i32; 3]) -> bool {
         || matches!(registry.name(state), "minecraft:water" | "minecraft:lava")
 }
 
-/// `isCircleMostlyEmbeddedInStone`.
+/// Whether most of the circle is inside stone.
 fn embedded(region: &Region, center: [i32; 3], radius: i32) -> bool {
     if hollow(region, center) {
         return false;
@@ -84,7 +84,7 @@ pub(super) struct Cone {
 }
 
 impl Cone {
-    /// `getSpeleothemHeight` at a distance from the axis.
+    /// The height at a distance from the axis.
     fn height_at(&self, distance: f32) -> i32 {
         let radius = f64::from(self.radius);
         let r = f64::from(distance).max(self.bluntness) / radius * 0.384;

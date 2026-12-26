@@ -1,4 +1,4 @@
-//! Composters: vanilla's `ComposterBlock`. Items add layers, and a full one makes bone meal.
+//! Composters, as in vanilla. Items add layers, and a full one makes bone meal.
 
 use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Used, Vary};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};

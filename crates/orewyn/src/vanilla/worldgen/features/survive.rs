@@ -1,4 +1,4 @@
-//! `BlockState.canSurvive`: the survival rules of plants and other blocks that features place.
+//! The survival rules of plants and other blocks that features place.
 //!
 //! The rules follow the Java class of each block (`block_classes.json`). A class without a rule
 //! survives anywhere, as vanilla's default does.
@@ -150,7 +150,7 @@ pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
     }
     if reg.is_class(state, "FireBlock") {
         // ponytail: vanilla also lets fire stand beside a flammable block, and no feature places
-        // fire there. Upgrade path: the burn odds of `FireBlock` in `BlockReport.java`.
+        // fire there. Upgrade path: the burn odds in the block report.
         return sturdy(region, support, Dir::Up);
     }
     if reg.is_class(state, "SoulFireBlock") {
@@ -177,8 +177,8 @@ pub fn can_survive(region: &dyn Level, state: State, pos: [i32; 3]) -> bool {
         return !reg.has(support, flag::AIR);
     }
     if reg.is_class(state, "SeaPickleBlock") {
-        // ponytail: a partial collision shape that reaches the top of its block counts only
-        // when its face is sturdy. Upgrade path: a top face flag in `BlockReport.java`.
+        // ponytail: a partial collision shape that reaches the top of its block counts only when
+        // its face is sturdy. Upgrade path: a top face flag in the block report.
         return sturdy(region, support, Dir::Up) || reg.has(support, flag::FULL_COLLISION);
     }
     if reg.is_class(state, "VegetationBlock") {

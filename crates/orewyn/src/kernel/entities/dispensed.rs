@@ -1,5 +1,5 @@
-//! What a dispenser puts on a mob: gear, as vanilla's `canEquipWithDispenser` lets it, and
-//! the chest of a donkey, mule or llama (`EquipChestBehavior`).
+//! What a dispenser puts on a mob: gear, as vanilla allows it, and the chest of a donkey, mule or
+//! llama.
 
 use orewyn_shared::world::behaviour::Pos;
 

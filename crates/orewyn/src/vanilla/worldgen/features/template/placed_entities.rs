@@ -1,4 +1,4 @@
-//! The entities of a template (`StructureTemplate.placeEntities`): armour stands
+//! The entities of a template: armour stands
 //! ([ADR-0428](../../../../../../../../docs/adr/ADR-0428-template-armour-stands.md)) and mobs
 //! ([ADR-0277](../../../../../../../../docs/adr/ADR-0277-plugin-mobs-of-structure-templates.md)).
 //! Cushions are left out.
@@ -103,7 +103,7 @@ fn hang(nbt: &mut Compound, block: [i32; 3], placement: &Placement) {
     nbt.insert("block_pos".into(), Tag::IntArray(block.to_vec()));
 }
 
-/// The face that `HangingEntity.rotate`, then `mirror`, make of `face`.
+/// The face that rotating, then mirroring a hanging entity makes of `face`.
 fn turned_face(face: u8, placement: &Placement) -> u8 {
     let turned = placement
         .mirror
@@ -111,7 +111,7 @@ fn turned_face(face: u8, placement: &Placement) -> u8 {
     (0..6).find(|&to| normal(to) == turned).unwrap_or(face)
 }
 
-/// `StructureTemplate.transform` of a point: as of a block, but about the middle of blocks.
+/// The transform of a point: as of a block, but about the middle of blocks.
 fn transform([mut x, y, mut z]: [f64; 3], placement: &Placement) -> [f64; 3] {
     match placement.mirror {
         Mirror::None => {}
@@ -127,7 +127,7 @@ fn transform([mut x, y, mut z]: [f64; 3], placement: &Placement) -> [f64; 3] {
     }
 }
 
-/// `Entity.rotate`, then `Entity.mirror`, of a yaw in degrees.
+/// A yaw in degrees, rotated and then mirrored.
 fn turn(yaw: f32, placement: &Placement) -> f32 {
     let wrapped = (yaw + 180.0).rem_euclid(360.0) - 180.0;
     let turned = wrapped

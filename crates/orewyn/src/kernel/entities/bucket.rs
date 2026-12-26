@@ -1,5 +1,4 @@
-//! Scooping a mob up with a water bucket and letting it out again (vanilla's `Bucketable`
-//! and `MobBucketItem`).
+//! Scooping a mob up with a water bucket and letting it out again, as in vanilla.
 
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::Released;

@@ -1,5 +1,5 @@
-//! Firework rockets: lit on a block, from an elytra or out of a crossbow, and burst when their
-//! time is over or when they meet something, as vanilla's `FireworkRocketEntity`.
+//! Firework rockets: lit on a block, from an elytra or out of a crossbow, and burst when their time
+//! is over or when they meet something, as vanilla does.
 
 use std::sync::Arc;
 

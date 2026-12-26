@@ -1,6 +1,6 @@
 //! Hunger, eating and healing go as they did in vanilla: the same health, food, saturation,
 //! exhaustion and use of an item on every tick of every difficulty, bit for bit. Cases and
-//! recordings are in `tests/vanilla/food`; `cargo xtask food-record` writes the recordings.
+//! recordings are in `tests/vanilla/food`.
 
 use std::fs;
 use std::path::Path;
@@ -70,7 +70,7 @@ impl Player {
         }
     }
 
-    /// What the packets of a tick do, as `FoodOracle.act`.
+    /// What the packets of a tick do, as vanilla does.
     fn act(&mut self, action: &Value, tick: u64) {
         let at = number(&action["at"]);
         let until = action.get("until").map_or(at, number);
@@ -208,9 +208,13 @@ fn every_difficulty_starves_feeds_and_heals_as_vanilla_did() {
         let recording = read(&dir.join("recordings").join(&name));
         let cases = cases["cases"].as_array().unwrap();
         let seen = recording["cases"].as_array().unwrap();
-        assert_eq!(cases.len(), seen.len(), "{file}: record it again");
+        assert_eq!(
+            cases.len(),
+            seen.len(),
+            "{file}: does not match its recording"
+        );
         for (case, seen) in cases.iter().zip(seen) {
-            assert_eq!(case, &seen["spec"], "{file}: record it again");
+            assert_eq!(case, &seen["spec"], "{file}: does not match its recording");
             for (key, difficulty) in DIFFICULTIES {
                 let rows = seen["runs"][key].as_array().unwrap();
                 if let Some(why) = differs(case, difficulty, rows) {

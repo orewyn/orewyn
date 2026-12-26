@@ -2,7 +2,7 @@
 
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 
-/// `WorldgenRandom.setLargeFeatureSeed`.
+/// The seed of a large feature.
 #[must_use]
 pub fn large_feature_random(seed: i64, x: i32, z: i32) -> LegacyRandom {
     let mut random = LegacyRandom::new(seed);

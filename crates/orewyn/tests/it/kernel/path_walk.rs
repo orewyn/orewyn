@@ -1,5 +1,4 @@
-//! Walking and climbing paths. The expected paths follow from vanilla's
-//! `WalkNodeEvaluator` and `PathFinder` rules.
+//! Walking and climbing paths. The expected paths follow from vanilla's walking and search rules.
 #![allow(clippy::expect_used, reason = "tests")]
 
 use crate::kernel::path_common;

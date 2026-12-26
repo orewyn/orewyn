@@ -57,7 +57,7 @@ impl Nodes {
         self.heap.clear();
     }
 
-    /// The node at `pos`, created on first use (`NodeEvaluator.getNode`).
+    /// The node at `pos`, created on first use.
     pub(super) fn get(&mut self, pos: BlockPos) -> u32 {
         let key = pack(pos);
         if let Some(i) = self.index.get(key) {

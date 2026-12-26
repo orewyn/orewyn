@@ -1,4 +1,4 @@
-//! The crafter, as vanilla's `CrafterBlock` makes what its nine slots hold.
+//! The crafter, which makes what its nine slots hold, as in vanilla.
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 

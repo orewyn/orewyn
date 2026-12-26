@@ -19,7 +19,7 @@ pub struct Single {
     radius3: f32,
 }
 
-/// `Direction.getRandom`.
+/// A random direction.
 fn any_direction(ctx: &mut Ctx) -> Dir {
     Dir::ALL[java::index(ctx.random.next_int_bounded(6))]
 }

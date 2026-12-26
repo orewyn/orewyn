@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask projectile-record --accept-eula",
 "flights": [
 [
  [2.5,100.24000000000001,66.5,0.0,0.09,0.0],

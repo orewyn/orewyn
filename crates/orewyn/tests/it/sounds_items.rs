@@ -74,7 +74,7 @@ async fn others_hear_a_bucket_empty_and_fill() {
 async fn others_hear_powder_snow_poured_from_a_bucket() {
     let (instance, [mut ann, mut bob, _carl]) = start_three().await;
     place(&mut ann, "powder_snow_bucket", [2, 62, 0], 1).await;
-    // Vanilla's `BlockItem` plays the bucket's sound lower than it was recorded.
+    // Vanilla plays the bucket's sound lower than it was recorded.
     let poured = sound("item.bucket.empty_powder_snow", (2.5, 63.5, 0.5), 1.0, 0.8);
     assert_eq!(heard(&mut bob).await, [poured]);
     assert_eq!(heard(&mut ann).await, []);

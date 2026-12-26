@@ -1,5 +1,4 @@
-//! A mob that may pick up items takes better gear from the ground, as `Mob.aiStep` of
-//! 26.4.1.
+//! A mob that may pick up items takes better gear from the ground, as in vanilla 26.4.1.
 //!
 //! `ponytail:` the item goes without flying to the mob, and plugins do not hear of it.
 //! Upgrade path: a pickup that names an entity, not a player, and an event for it.
@@ -129,7 +128,7 @@ impl State {
         }
     }
 
-    /// Whether a mob takes `new` for `old` in `slot`, as `canReplaceCurrentItem`.
+    /// Whether a mob takes `new` for `old` in `slot`, as vanilla does.
     fn beats(&self, new: &ItemStack, old: Option<&ItemStack>, slot: EquipmentSlot) -> bool {
         let Some(old) = old else {
             return true;

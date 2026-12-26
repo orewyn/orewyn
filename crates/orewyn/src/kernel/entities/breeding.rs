@@ -20,7 +20,7 @@ use crate::model::{Deed, GameMode, Hand, Metadata, MetadataValue};
 
 /// The first metadata index after those of `Entity`, such as its name, which are its own.
 const OWN: u8 = 8;
-/// The metadata index of `AgeableMob`'s baby flag.
+/// The metadata index of the baby flag of a young animal.
 const BABY: u8 = 16;
 /// The entity event that shows hearts.
 const HEARTS: i8 = 18;

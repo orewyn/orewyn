@@ -15,7 +15,7 @@ pub struct NoiseStack {
 }
 
 impl NoiseStack {
-    /// `NoiseStack.builder()`.
+    /// A builder of a noise stack.
     #[must_use]
     pub fn builder() -> NoiseStackBuilder {
         NoiseStackBuilder { layers: Vec::new() }
@@ -42,7 +42,7 @@ impl Noise for NoiseStack {
     }
 }
 
-/// `NoiseStack.Builder`.
+/// The builder of a noise stack.
 pub struct NoiseStackBuilder {
     layers: Vec<Layer>,
 }

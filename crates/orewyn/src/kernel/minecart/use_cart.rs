@@ -1,5 +1,5 @@
 //! What a player does to a cart: putting one on a rail with the item, using it, hitting it and
-//! walking into it (`MinecartItem.useOn`).
+//! walking into it.
 
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::Pos;
@@ -87,9 +87,8 @@ impl State {
         away <= reach * reach
     }
 
-    /// A player uses a cart with `hand`: its screen opens, or a furnace cart takes fuel
-    /// (`Entity.interact`).
-    /// `queued` is the hotbar slot at the time of a use that waited for the plugins.
+    /// A player uses a cart with `hand`: its screen opens, or a furnace cart takes fuel. `queued`
+    /// is the hotbar slot at the time of a use that waited for the plugins.
     pub(crate) fn use_cart(
         &mut self,
         player: EntityId,

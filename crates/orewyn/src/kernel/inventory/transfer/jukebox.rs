@@ -1,5 +1,5 @@
-//! Jukeboxes that play, as vanilla's `JukeboxSongPlayer` does: while a song runs, the jukebox
-//! gives a signal, which holds the hoppers beside it.
+//! Jukeboxes that play, as vanilla does: while a song runs, the jukebox gives a signal, which holds
+//! the hoppers beside it.
 
 use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
 

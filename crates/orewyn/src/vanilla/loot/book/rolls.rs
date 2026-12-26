@@ -114,7 +114,7 @@ impl State {
         Ok(out.iter().map(neutral).collect())
     }
 
-    /// The roll of `FishingHook.retrieve`.
+    /// The roll of a fishing catch.
     pub(super) fn fishing(&mut self, loot: FishingLoot<'_>) -> Result<Vec<LootStack>, Refused> {
         let name = id(loot.table);
         let table = self
@@ -145,7 +145,7 @@ impl State {
         Ok(out.iter().map(neutral).collect())
     }
 
-    /// `Block.getDrops`.
+    /// The drops of a broken block.
     pub(super) fn block_drops(&mut self, loot: BlockLoot<'_>) -> Vec<LootStack> {
         let (space, path) = loot.block.split_once(':').unwrap_or_default();
         let name = id(&format!("{space}:blocks/{path}"));
@@ -176,7 +176,7 @@ impl State {
         out.iter().map(neutral).collect()
     }
 
-    /// `RandomizableContainer.unpackLootTable`, without the player's luck.
+    /// The roll of a container's table, without the player's luck.
     pub(super) fn fill(
         &mut self,
         loot: ContainerLoot<'_>,

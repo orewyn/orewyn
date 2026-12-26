@@ -56,7 +56,7 @@ pub(super) fn of(animal: &Animal) -> Goals {
         goals.add_boxed(8, Box::new(Stroll::new(animal.stroll)));
         let range = animal.hare.map_or(look::RANGE, |h| h.look);
         goals.add_boxed(9, Box::new(look::AtPlayer::new(range)));
-        // `Rabbit` has no `RandomLookAroundGoal`.
+        // A rabbit does not look around at random.
         if animal.hare.is_none() {
             goals.add_boxed(10, Box::new(look::Around::default()));
         }

@@ -1,8 +1,8 @@
-//! The size of each living entity that is no player, of version 26.4.1, from the server
-//! jar: `getDimensions()` of each entity type that has default attributes.
+//! The size of each living entity that is no player, of version 26.4.1, for each entity type that
+//! has default attributes.
 //!
-//! `ponytail:` adults of the smallest size only, copied by a script, so a version change
-//! means reading the jar again; let `cargo xtask extract-data` write them as a report.
+//! `ponytail:` adults of the smallest size only, held in the source, so a version change means
+//! updating them; let `cargo xtask extract-data` write them as a report.
 
 use crate::kernel::entities::Entity;
 use crate::model::MetadataValue;

@@ -106,7 +106,7 @@ impl World<'_> {
         self.flag(state, 1 << (flag::CENTER_SHIFT + dir_index(side)))
     }
 
-    /// Whether the top of the block below `pos` holds a rail (`canSupportRigidBlock`).
+    /// Whether the top of the block below `pos` holds a rail.
     pub fn rigid_below(&self, pos: Pos) -> bool {
         let below = self.get(Side::Down.from(pos));
         self.flag(below, 1 << (flag::RIGID_SHIFT + dir_index(Side::Up)))

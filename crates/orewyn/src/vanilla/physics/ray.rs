@@ -1,5 +1,5 @@
-//! What a line and a small box meet: vanilla's `BlockGetter.clip` with the collision or the
-//! outline shapes and the fluids, and the water that a box is in.
+//! What a line and a small box meet: the hit on collision or outline shapes and fluids, and the
+//! water that a box is in.
 
 use orewyn_shared::world::behaviour::Side;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
@@ -125,7 +125,7 @@ impl VanillaPhysics {
         if !named {
             return None;
         }
-        // Vanilla's `FlowingFluid.getHeight`: full below more of the same fluid.
+        // Full below more of the same fluid.
         let above = self
             .traits_of(blocks.block(x, y.saturating_add(1), z))
             .fluid;

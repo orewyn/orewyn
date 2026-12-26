@@ -1,4 +1,4 @@
-//! `PoolElementStructurePiece.postProcess`: a jigsaw piece as blocks.
+//! A jigsaw piece as blocks.
 
 use std::sync::Arc;
 
@@ -20,7 +20,7 @@ pub(super) struct PoolElement {
 }
 
 impl PoolElement {
-    /// `SinglePoolElement.getSettings`, from the element's data.
+    /// The placement settings, from the element's data.
     pub(super) fn load(lib: &Library, element: &Element, legacy: bool) -> Result<Self, DataError> {
         let json: Value = serde_json::from_str(&element.source)
             .map_err(|e| DataError::invalid(format!("pool element: {e}")))?;
@@ -69,7 +69,7 @@ struct Spot<'a> {
     keep_jigsaws: bool,
 }
 
-/// `StructurePoolElement.place`; false stops a list element.
+/// Places the element; false stops a list element.
 fn place_element(ctx: &mut Ctx<'_>, element: &Element, spot: &Spot) -> Result<bool, DataError> {
     Ok(match &element.kind {
         ElementKind::Single { template, legacy } => {

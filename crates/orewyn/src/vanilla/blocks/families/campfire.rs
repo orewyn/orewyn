@@ -1,5 +1,5 @@
-//! Campfires: they face the way who places them looks, smoke high over a hay bale, and a
-//! shovel or water puts them out (`CampfireBlock`).
+//! Campfires: they face the way who places them looks, smoke high over a hay bale, and a shovel or
+//! water puts them out.
 
 use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Side, Used};
 use orewyn_shared::world::ticks::Reaction;

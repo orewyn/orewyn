@@ -787,9 +787,8 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
-            /// Whether rain falls on the block at positions, as vanilla's `isRainingAt`: one byte for
-            /// each, 1 when it does and 0 when it does not or the chunk cannot be read. It takes
-            /// positions as `blocks` does.
+            /// Whether rain falls on the block at positions, as vanilla does: one byte for each, 1 when it
+            /// does and 0 when it does not or the chunk cannot be read. It takes positions as `blocks` does.
             #[allow(async_fn_in_trait)]
             pub fn rain(
                 target: WorldHandle,
@@ -17930,10 +17929,10 @@ pub mod host {
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
-            /// The properties of a block state as `key=value` lines: `solid` (vanilla's `blocksMotion`),
-            /// `full-cube` (its collision box is a whole block), `replaceable`, `air`, `liquid` (holds a
-            /// fluid), `requires-tool` (drops nothing without the right tool), `hardness` (-1 for
-            /// unbreakable), `light-emission` and `light-opacity` (0 to 15).
+            /// The properties of a block state as `key=value` lines: `solid`, `full-cube` (its collision box
+            /// is a whole block), `replaceable`, `air`, `liquid` (holds a fluid), `requires-tool` (drops
+            /// nothing without the right tool), `hardness` (-1 for unbreakable), `light-emission` and
+            /// `light-opacity` (0 to 15).
             #[allow(async_fn_in_trait)]
             pub fn block(state: u32) -> ::core::result::Result<_rt::String, _rt::String> {
                 unsafe {

@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 const SCALE: f64 = 10_430.378_350_470_453;
 
-/// `Mth.SIN`.
+/// Vanilla's sine table.
 #[expect(
     clippy::cast_possible_truncation,
     reason = "Java stores the sines as floats"
@@ -32,13 +32,13 @@ fn entry(angle: f64, offset: f64) -> f32 {
     SIN.get(i).copied().unwrap_or(0.0)
 }
 
-/// `Mth.sin`.
+/// Sine from the table.
 pub(crate) fn sin(angle: f32) -> f32 {
     let v = entry(f64::from(angle), 0.0);
     if angle >= 0.0 { v } else { -v }
 }
 
-/// `Mth.cos`.
+/// Cosine from the table.
 pub(crate) fn cos(angle: f32) -> f32 {
     entry(f64::from(angle), 16_384.0)
 }
@@ -66,7 +66,7 @@ pub(crate) fn length_squared([x, y, z]: [f64; 3]) -> f64 {
     x * x + y * y + z * z
 }
 
-/// `Vec3.normalize`: a vector that is about zero stays zero.
+/// A vector that is about zero stays zero.
 pub(crate) fn normalize(v: [f64; 3]) -> [f64; 3] {
     let length = length_squared(v).sqrt();
     if length < f64::from(1.0e-5_f32) {
@@ -76,7 +76,7 @@ pub(crate) fn normalize(v: [f64; 3]) -> [f64; 3] {
     }
 }
 
-/// `Mth.floor`.
+/// The floor of `v` as an `i32`.
 #[expect(
     clippy::cast_possible_truncation,
     reason = "a block coordinate; saturates"

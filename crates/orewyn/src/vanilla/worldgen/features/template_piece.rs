@@ -2,7 +2,7 @@
 
 use crate::vanilla::worldgen::structure::{BBox, Mirror, Pos, Rotation};
 
-/// `StructureTemplate.getBoundingBox` of a template of `size`.
+/// The bounding box of a template of `size`.
 #[allow(
     dead_code,
     reason = "end cities and mansions build their boxes with it"

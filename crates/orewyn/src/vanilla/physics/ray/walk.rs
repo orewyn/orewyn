@@ -1,4 +1,4 @@
-//! The blocks that a line crosses, as vanilla's `BlockGetter.traverseBlocks` walks them.
+//! The blocks that a line crosses, in vanilla's order.
 
 /// Vanilla moves both ends of a line by this share of it, outwards.
 const NUDGE: f64 = 1.0e-7;

@@ -9,14 +9,14 @@ use crate::kernel::EntityId;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum Mode {
-    /// `GroundPathNavigation`: walk, step, jump and drop.
+    /// Walk, step, jump and drop.
     Walk,
-    /// `WaterBoundPathNavigation`: swim.
+    /// Swim.
     Swim,
-    /// `FlyingPathNavigation`: fly.
+    /// Fly.
     Fly,
-    /// `WallClimberNavigation` (spiders): a walking path, then straight up
-    /// the wall towards the target ([`Path::climb_to`]).
+    /// Wall climbers (spiders): a walking path, then straight up the wall towards the target
+    /// ([`Path::climb_to`]).
     Climb,
 }
 
@@ -37,7 +37,7 @@ pub struct Mover {
     pub height: f32,
     /// The `step_height` attribute.
     pub step_height: f32,
-    /// `getMaxFallDistance`: 3 without an attack target.
+    /// 3 without an attack target.
     pub max_fall: i32,
     /// The `follow_range` attribute, or the longer path length that the mob
     /// requires (48 for a bee).
@@ -58,7 +58,7 @@ pub struct Mover {
     pub can_breach: bool,
     /// Costs of the path types.
     pub malus: Malus,
-    /// `maxVisitedNodesMultiplier`.
+    /// The factor on the limit of visited nodes.
     pub visit_factor: f32,
     /// Seed for the random start cells of a small flying mob.
     pub seed: u64,
@@ -95,7 +95,7 @@ impl Mover {
         }
     }
 
-    /// `getMaxPathLength`: the follow range, at least 16.
+    /// The follow range, at least 16.
     pub(super) fn max_length(&self) -> f32 {
         self.follow_range.max(16.0)
     }

@@ -61,7 +61,7 @@ fn bottom(w: &World<'_>, state: State) -> bool {
     w.prop(state, "bottom") == "true"
 }
 
-/// The sides that the carpet at `pos` climbs, with the walls around it (`getUpdatedState`).
+/// The sides that the carpet at `pos` climbs, with the walls around it.
 fn climbed(w: &World<'_>, pos: Pos, state: State, force: bool) -> State {
     let base = force || bottom(w, state);
     let above = w.get(Side::Up.from(pos));

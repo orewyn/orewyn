@@ -1,4 +1,4 @@
-//! `attemptUseCharge` of the three behaviours: sculk, sculk vein and every other block.
+//! How a charge is used by the three behaviours: sculk, sculk vein and every other block.
 
 use super::Blocks;
 use super::vein::Spreader;
@@ -10,14 +10,14 @@ use crate::vanilla::worldgen::features::registry::flag;
 use crate::vanilla::worldgen::math::java;
 use crate::vanilla::worldgen::random::RandomSource;
 
-// `SculkSpreader.createWorldGenSpreader`.
+// The spreader that world generation uses.
 const GROWTH_COST: i32 = 50;
 const NO_GROWTH_RADIUS: i32 = 1;
 const CHARGE_DECAY_RATE: i32 = 5;
 const ADDITIONAL_DECAY_RATE: i32 = 10;
 const REPLACEABLE: &str = "minecraft:sculk_replaceable_world_gen";
 
-/// `SculkShriekerBlock` chance: one growth in this many.
+/// Shrieker chance: one growth in this many.
 const SHRIEKER_RATE: i32 = 11;
 
 impl Blocks {
@@ -81,7 +81,7 @@ impl Blocks {
         }
     }
 
-    /// `attemptPlaceSculk`: turns one block behind the vein into sculk.
+    /// Turns one block behind the vein into sculk.
     fn place_sculk(&self, ctx: &mut Ctx, pos: [i32; 3]) -> bool {
         let state = ctx.region.get(pos[0], pos[1], pos[2]);
         let mut supports = Dir::ALL;
@@ -112,7 +112,7 @@ impl Blocks {
     }
 }
 
-/// `canPlaceGrowth`: room above, and at most two sensors or shriekers around.
+/// Room above, and at most two sensors or shriekers around.
 fn can_grow(ctx: &Ctx, [x, y, z]: [i32; 3]) -> bool {
     let registry = &ctx.region.shared.registry;
     let above = ctx.region.get(x, y + 1, z);
@@ -141,7 +141,7 @@ fn can_grow(ctx: &Ctx, [x, y, z]: [i32; 3]) -> bool {
     inhibitors <= 2
 }
 
-/// `getDecayPenalty`, from the squared distance to the origin.
+/// The decay of a charge, from the squared distance to the origin.
 fn penalty(distance: i64, charge: i32) -> i32 {
     let outer = java::d2f(java::l2d(distance).sqrt()) - java::i2f(NO_GROWTH_RADIUS);
     let reach = java::i2f((24 - NO_GROWTH_RADIUS).pow(2));

@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:heavy_weighted_pressure_plate[power=0]": {"conductor":false,"sturdy":0,"push":"popped","fixed":false,"entity":false},
  "minecraft:heavy_weighted_pressure_plate[power=1]": {"conductor":false,"sturdy":0,"push":"popped","fixed":false,"entity":false},

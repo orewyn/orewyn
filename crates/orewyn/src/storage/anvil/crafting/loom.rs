@@ -1,5 +1,4 @@
-//! What a loom makes, as `LoomMenu` of 26.4.1 does: one more layer on a banner, in the
-//! colour of the dye.
+//! What a loom makes, as vanilla does: one more layer on a banner, in the colour of the dye.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

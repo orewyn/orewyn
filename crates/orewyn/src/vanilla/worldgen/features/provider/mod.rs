@@ -47,7 +47,7 @@ pub(super) fn type_of(v: &Value) -> &str {
     ty.strip_prefix("minecraft:").unwrap_or(ty)
 }
 
-/// A list of values with weights, drawn as `WeightedList.getRandomOrThrow` does.
+/// A list of values with weights, drawn as vanilla does.
 #[derive(Clone, Debug)]
 pub struct Weighted<T> {
     items: Vec<(T, i32)>,
@@ -85,7 +85,7 @@ impl<T> Weighted<T> {
     }
 }
 
-/// `Mth.randomBetweenInclusive`.
+/// A number from `min` to `max`, both included.
 pub fn random_between<R: RandomSource>(random: &mut R, min: i32, max: i32) -> i32 {
     random.next_int_bounded(max - min + 1) + min
 }
@@ -99,7 +99,7 @@ pub fn next_int<R: RandomSource>(random: &mut R, min: i32, max: i32) -> i32 {
     }
 }
 
-/// `Util.shuffle`.
+/// A shuffle with vanilla's draws.
 pub fn shuffle<T, R: RandomSource>(list: &mut [T], random: &mut R) {
     for i in (2..=list.len()).rev() {
         let to = java::index(random.next_int_bounded(java::count(i)));

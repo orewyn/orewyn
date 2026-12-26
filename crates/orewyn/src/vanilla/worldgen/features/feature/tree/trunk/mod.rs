@@ -83,7 +83,7 @@ impl Trunk {
             + random.next_int_bounded(self.rand_b + 1)
     }
 
-    /// `validTreePos`.
+    /// Whether a log may go here.
     pub(super) fn valid_tree_pos(&self, p: &Placer, pos: Pos) -> bool {
         p.valid_tree_pos(pos)
             || match &self.shape {
@@ -92,7 +92,7 @@ impl Trunk {
             }
     }
 
-    /// `isFree`.
+    /// Whether the position is free for the trunk.
     pub(super) fn is_free(&self, p: &Placer, pos: Pos) -> bool {
         self.valid_tree_pos(p, pos) || p.in_tag(pos, "logs")
     }
@@ -111,7 +111,7 @@ impl Trunk {
         true
     }
 
-    /// `placeLogIfFree`.
+    /// Places a log where the position is free.
     pub(super) fn place_log_if_free(&self, p: &mut Placer, pos: Pos) {
         if self.is_free(p, pos) {
             self.place_log(p, pos, None);
@@ -128,7 +128,7 @@ impl Trunk {
         }
     }
 
-    /// `placeTrunk`.
+    /// Places the trunk.
     pub fn place(&self, p: &mut Placer, tree_height: i32, origin: Pos) -> Vec<Attachment> {
         match &self.shape {
             Shape::Straight(width) => straight::place(self, p, width, tree_height, origin),

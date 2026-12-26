@@ -1,5 +1,5 @@
-//! Loading a crossbow and shooting it, as vanilla's `CrossbowItem`. The arrow stays in the
-//! item's `charged_projectiles` component in between.
+//! Loading a crossbow and shooting it, as vanilla does. The arrow stays in the item's
+//! `charged_projectiles` component in between.
 //!
 //! A firework rocket is taken from a hand only, as in vanilla.
 //!

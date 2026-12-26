@@ -7,7 +7,7 @@ use super::{direction, holds, is_tip, kind};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::State;
 
-/// The whole column from `pos` down falls (`spawnFallingStalactite`).
+/// The whole column from `pos` down falls.
 pub(super) fn fall(w: &World<'_>, pos: Pos) -> Reaction {
     let mut falls = Vec::new();
     let mut at = pos;
@@ -28,7 +28,7 @@ pub(super) fn fall(w: &World<'_>, pos: Pos) -> Reaction {
     }
 }
 
-/// Whether an icicle at `pos` is too warm (`IcicleBlock.wouldMelt`).
+/// Whether an icicle at `pos` is too warm.
 pub(super) fn melts(w: &World<'_>, pos: Pos) -> bool {
     let lit = w.view.light(pos).is_some_and(|(_, block)| block > 4);
     let below = Side::Down.from(pos);

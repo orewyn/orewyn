@@ -1,4 +1,4 @@
-//! Spreading light: the rules of vanilla's `propagateIncrease`, run level by level.
+//! Spreading light: vanilla's rules, run level by level.
 //!
 //! A cell passes `level - max(1, dampening)` on to each neighbour, unless the facing shapes of
 //! the two states close the gap. Vanilla runs a queue in the order that light arrives; the

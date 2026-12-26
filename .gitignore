@@ -19,7 +19,6 @@
 /crates/*/logs/
 /crates/*/exports/
 /crates/*/worlds/
-/crates/*/reference/**/logs/
 
 # Leftovers of a merge.
 *.orig

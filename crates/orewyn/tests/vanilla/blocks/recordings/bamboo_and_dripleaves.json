@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "steps": [
  [[-3,0,0,"minecraft:bamboo_sapling"]],
  [[-3,0,0,"minecraft:bamboo[age=0,leaves=none,stage=0]"],[-3,1,0,"minecraft:bamboo[age=0,leaves=none,stage=0]"]],

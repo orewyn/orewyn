@@ -1,5 +1,5 @@
-//! Bone meal on a plant (`performBonemeal` of the 26.4.1 classes). A use that vanilla accepts
-//! costs the bone meal even when its roll fails.
+//! Bone meal on a plant (as in vanilla 26.4.1). A use that vanilla accepts costs the bone meal even
+//! when its roll fails.
 
 mod crops;
 mod decor;
@@ -63,7 +63,7 @@ pub(crate) fn bonemeal(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
     }
 }
 
-/// `generateTree`: the tree or huge mushroom of the plant at once, with no roll and no light.
+/// The tree or huge mushroom of the plant at once, with no roll and no light.
 pub(crate) fn tree_now(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
     let is = |class| cx.w.is(cx.state, class);
     let hanging = is("MangrovePropaguleBlock") && cx.w.prop(cx.state, "hanging") == "true";

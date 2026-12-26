@@ -15,7 +15,7 @@ pub const MAX_CHAIN: u32 = 1_000_000;
 /// One update that waits.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Update {
-    /// Vanilla's `neighborChanged`: the block at `pos` is told that `source` changed.
+    /// The block at `pos` is told that `source` changed.
     Neighbour {
         /// Who is told.
         pos: Pos,
@@ -24,7 +24,7 @@ pub enum Update {
         /// The index in the block registry of the block that changed.
         block: u32,
     },
-    /// Vanilla's `updateShape`: the block at `pos` is told that the block on `side` changed.
+    /// The block at `pos` is told that the block on `side` changed.
     Shape {
         /// Who is told.
         pos: Pos,

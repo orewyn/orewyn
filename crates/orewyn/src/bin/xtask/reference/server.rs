@@ -160,15 +160,6 @@ impl Server {
         Ok(())
     }
 
-    /// Waits for a server that halts by itself, and fails if it did not exit cleanly.
-    pub fn wait(mut self) -> Result<()> {
-        let status = self.child.wait()?;
-        if !status.success() {
-            bail!("the server failed with {status}: {:#?}", self.problems());
-        }
-        Ok(())
-    }
-
     /// Stops the server and waits for it to save and exit. Fails if it ran out of memory or
     /// did not exit cleanly, because what it saved may then be incomplete.
     pub fn stop(&mut self) -> Result<()> {

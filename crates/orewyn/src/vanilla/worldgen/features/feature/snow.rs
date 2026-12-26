@@ -22,7 +22,7 @@ fn climate(ctx: &Ctx, biome: &str) -> Climate {
     Some((temperature, precipitation))
 }
 
-/// `SnowAndFreezeFeature`: ice on cold water and snow on cold ground, over the chunk.
+/// Ice on cold water and snow on cold ground, over the chunk.
 // ponytail: block light counts as 0, as no light runs before the features step. Upgrade path: read
 // the light engine when a lit neighbour can be in the region.
 pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
@@ -48,7 +48,7 @@ pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     true
 }
 
-/// `Biome.shouldFreeze` at `pos`, without the neighbour check: the biome there is cold and the
+/// Whether water freezes at `pos`, without the neighbour check: the biome there is cold and the
 /// block is a water source.
 pub(super) fn should_freeze(ctx: &Ctx, [x, y, z]: [i32; 3]) -> bool {
     let biome = ctx.region.biome(x, y, z);
@@ -71,7 +71,7 @@ fn freeze(ctx: &mut Ctx, pos: [i32; 3]) {
     }
 }
 
-/// `Biome.shouldSnow` and the snowy state of the block below.
+/// Places snow where it may lie and sets the snowy state of the block below.
 fn snow(ctx: &mut Ctx, pos: [i32; 3]) {
     let [x, y, z] = pos;
     let here = ctx.region.get(x, y, z);

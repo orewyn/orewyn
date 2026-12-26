@@ -1,5 +1,5 @@
 //! `vanilla:physics` traces blocks as vanilla's clip does: each ray of `tests/rays` against
-//! what vanilla hit (`cargo xtask ray-record`; `cargo xtask extract-data` makes the data).
+//! what vanilla hit (`cargo xtask extract-data` makes the data).
 
 use std::collections::BTreeMap;
 

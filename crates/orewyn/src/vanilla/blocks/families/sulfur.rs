@@ -1,5 +1,5 @@
-//! Potent sulfur: vanilla's `PotentSulfurBlock`. Under water it gives off a noxious gas, and
-//! on magma or lava it is the root of a geyser.
+//! Potent sulfur, as in vanilla. Under water it gives off a noxious gas, and on magma or lava it is
+//! the root of a geyser.
 
 use orewyn_shared::world::behaviour::{Effect, Pos, Side, Sound, Vary};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};

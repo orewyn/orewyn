@@ -1,5 +1,5 @@
-//! What a grindstone makes, as `GrindstoneMenu` of 26.4.1 does: an item loses every
-//! enchantment but its curses, and two of one kind become one with their durability added.
+//! What a grindstone makes, as vanilla does: an item loses every enchantment but its curses, and
+//! two of one kind become one with their durability added.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

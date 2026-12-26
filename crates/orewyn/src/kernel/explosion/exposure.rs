@@ -1,4 +1,4 @@
-//! How much of a box an explosion sees: vanilla's `getSeenPercent`.
+//! How much of a box an explosion sees, as in vanilla.
 
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, Physics};

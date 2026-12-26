@@ -1,6 +1,5 @@
-//! The anger of a mob that turns on whoever hurts it, as `NeutralMob`, `HurtByTargetGoal`
-//! and `Mob.doHurtTarget` of 26.4.1. Whom it goes for and how it looks angry are here; the
-//! run and the reach are the mob's.
+//! The anger of a mob that turns on whoever hurts it, as vanilla does. Whom it goes for and how it
+//! looks angry are here; the run and the reach are the mob's.
 //!
 //! `ponytail:` kept in memory only, so a restart calms every mob. Upgrade path: vanilla's
 //! `anger_end_time` and `angry_at` of the entity.

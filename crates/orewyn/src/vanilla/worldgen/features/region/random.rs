@@ -1,5 +1,5 @@
-//! `WorldGenRegion.getRandom()`: one source for each decorated chunk, apart from the source that
-//! features are given. `MossyCarpetBlock.placeAt` draws from it.
+//! One source for each decorated chunk, apart from the source that features are given. Pale moss
+//! carpets draw from it.
 
 use super::Region;
 use crate::vanilla::worldgen::random::{PositionalFactory, WorldFactory, WorldRandom};

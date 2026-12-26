@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:bone_block[axis=y]": {"conductor":true,"sturdy":262143,"instrument":9,"push":"push_pull","fixed":false,"entity":false},
  "minecraft:clay": {"conductor":true,"sturdy":262143,"instrument":5,"push":"push_pull","fixed":false,"entity":false},

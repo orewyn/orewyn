@@ -1,5 +1,4 @@
-//! Every case of `tests/vanilla/anvil`, compared with what vanilla's anvil made of it;
-//! `cargo xtask anvil-record` writes the recordings.
+//! Every case of `tests/vanilla/anvil`, compared with what vanilla's anvil made of it.
 
 use std::path::PathBuf;
 

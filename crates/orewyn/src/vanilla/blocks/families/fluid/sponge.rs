@@ -1,5 +1,4 @@
-//! Vanilla's `SpongeBlock` and `WetSpongeBlock`: a sponge next to water takes up the water
-//! around it, and a wet sponge dries in the Nether.
+//! A sponge next to water takes up the water around it, and a wet sponge dries in the Nether.
 
 use std::collections::{BTreeSet, VecDeque};
 
@@ -60,7 +59,7 @@ struct Absorbing<'a> {
 }
 
 impl Absorbing<'_> {
-    /// Vanilla's `removeWaterBreadthFirstSearch`. Returns whether it took any water.
+    /// Removes water, nearest first. Returns whether it took any water.
     ///
     /// A sponge that was just placed is told of the first water that it takes beside itself,
     /// and searches once more from the start before the first search goes on: `nests`.

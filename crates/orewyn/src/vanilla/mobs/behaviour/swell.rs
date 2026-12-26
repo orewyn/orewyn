@@ -1,5 +1,5 @@
-//! Swelling beside a player and exploding, as `SwellGoal` and `Creeper.tick` of 26.4.1: the
-//! goal says whether the fuse runs, and the fuse counts.
+//! Swelling beside a player and exploding, as vanilla does: the goal says whether the fuse runs,
+//! and the fuse counts.
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
 use orewyn_shared::world::mobs::{Fuse, MobSenses};
@@ -9,7 +9,7 @@ use super::{Body, Mind, Wanted};
 /// The square of the blocks within which it starts to swell, and past which it stops.
 const NEAR_SQ: f64 = 9.0;
 const FAR_SQ: f64 = 49.0;
-/// The ticks from the hiss to the explosion, `Creeper.maxSwell`.
+/// The ticks from the hiss to the explosion.
 const TICKS: u16 = 30;
 
 /// It stands still while its target is near and in sight, or once it is lit.

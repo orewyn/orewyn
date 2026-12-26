@@ -1,5 +1,4 @@
-//! What vanilla's `saveToBucketTag` puts on the item of a mob's bucket, and what
-//! `loadFromBucketTag` and the components take back.
+//! What a mob's bucket item keeps, and what the mob takes back from it and from the components.
 
 use super::super::held::CUSTOM_NAME;
 use super::{decode, number};

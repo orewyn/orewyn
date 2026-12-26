@@ -1,4 +1,4 @@
-//! A case and its recording, as `BlockOracle.java` reads and writes them.
+//! A case and its recording, as the recordings hold them.
 
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -170,7 +170,11 @@ impl Case {
             .collect();
         let steps = list(&case["steps"]);
         let seen = list(&recording["steps"]);
-        assert_eq!(steps.len(), seen.len(), "{name}: record it again");
+        assert_eq!(
+            steps.len(),
+            seen.len(),
+            "{name}: does not match its recording"
+        );
         let steps = steps
             .iter()
             .zip(seen)

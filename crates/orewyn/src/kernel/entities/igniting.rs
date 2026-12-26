@@ -1,5 +1,5 @@
-//! Lighting a creeper with flint and steel or a fire charge, as `Creeper.mobInteract` of
-//! 26.4.1: it swells from then on and nothing calms it.
+//! Lighting a creeper with flint and steel or a fire charge, as in vanilla 26.4.1: it swells from
+//! then on and nothing calms it.
 
 use super::native::IGNITED;
 use crate::kernel::store::EntityId;

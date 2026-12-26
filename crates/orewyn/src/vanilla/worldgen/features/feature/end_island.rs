@@ -4,7 +4,7 @@ use super::Ctx;
 use crate::vanilla::worldgen::math::java;
 use crate::vanilla::worldgen::random::RandomSource;
 
-/// `EndIslandFeature.place`.
+/// Places a small end island.
 pub(super) fn place(ctx: &mut Ctx, origin: [i32; 3]) -> bool {
     let Some(stone) = ctx
         .region

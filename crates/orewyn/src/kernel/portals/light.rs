@@ -1,5 +1,4 @@
-//! A fire in an obsidian frame fills the frame with portal blocks (vanilla's
-//! `BaseFireBlock.onPlace`).
+//! A fire in an obsidian frame fills the frame with portal blocks.
 
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::Pos;

@@ -8,7 +8,7 @@ use super::host::side_of;
 use crate::vanilla::redstone::{BlockId, Direction, offset};
 
 impl RedstoneLive {
-    /// `updateNeighbourForOutputSignal`: tells the comparators that read `pos`.
+    /// Tells the comparators that read `pos`.
     pub(super) fn tell_comparators(
         &self,
         level: &mut dyn BlockLevel,

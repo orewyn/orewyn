@@ -1,4 +1,4 @@
-//! The smash of a mace that falls on its target, as vanilla's `MaceItem`.
+//! The smash of a mace that falls on its target, as vanilla does.
 
 use crate::kernel::combat::{CombatData, Enchantment};
 use crate::kernel::store::EntityId;

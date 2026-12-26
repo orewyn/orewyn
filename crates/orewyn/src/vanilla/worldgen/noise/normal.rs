@@ -9,7 +9,7 @@ pub(super) const INPUT_FACTOR: f64 = 1.018_126_888_217_522_7;
 const TARGET_DEVIATION: f64 = 0.333_333_333_333_333_3;
 const PERLIN_STANDARD_DEVIATION: f64 = 0.270_224_783_124_521_1;
 
-/// `NormalNoise.Normalization`.
+/// How a noise is normalised.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Normalization {
     /// No normalisation.
@@ -139,8 +139,7 @@ impl NormalNoise {
         }
     }
 
-    /// `NormalNoise.createParity(firstOctave, amplitudes)`: the old `firstOctave` and
-    /// `amplitudes` form of a noise definition.
+    /// The noise of the old `firstOctave` and `amplitudes` form of a noise definition.
     #[must_use]
     pub fn create_parity(first_octave: i32, amplitudes: &[f64]) -> Option<Self> {
         if amplitudes.is_empty() {

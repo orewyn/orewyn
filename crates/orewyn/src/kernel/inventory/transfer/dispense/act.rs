@@ -98,7 +98,7 @@ fn floor([x, y, z]: Pos) -> [f64; 3] {
     [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5]
 }
 
-/// The way that a stand looks, as vanilla's `Direction.toYRot`.
+/// The way that a stand looks, as vanilla does.
 const fn yaw(facing: Side) -> f32 {
     match facing {
         Side::South => 0.0,

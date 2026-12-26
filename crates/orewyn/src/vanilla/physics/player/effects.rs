@@ -163,7 +163,7 @@ impl Step<'_> {
         }
     }
 
-    /// `applyEffectsFromBlocks`.
+    /// Applies what the blocks inside the box do to the body.
     pub(super) fn effects(&mut self) {
         if self.body.on_ground {
             self.step_on();

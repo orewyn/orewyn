@@ -1,4 +1,4 @@
-//! The ticks of a moving block (`PistonMovingBlockEntity`).
+//! The ticks of a moving block.
 
 use orewyn_shared::world::BlockPos;
 
@@ -49,7 +49,7 @@ impl Redstone {
         }
     }
 
-    /// `finalTick`: the block lands at once; the arm of a piston that contracts vanishes.
+    /// The block lands at once; the arm of a piston that contracts vanishes.
     pub(super) fn final_tick<H: Host>(&self, h: &mut H, pos: BlockPos) {
         let Some(moving) = h.moving(pos) else {
             return;

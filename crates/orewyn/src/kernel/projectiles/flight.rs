@@ -1,8 +1,7 @@
-//! The flight of a projectile in one tick. A thrown thing is vanilla's
-//! `ThrowableProjectile.tick`: gravity, then drag, then the way there, which ends at the first
-//! block or entity on it. An arrow is `AbstractArrow.tick`: the way first, then drag and gravity,
-//! and it stays in the block that it hits. The recordings in `tests/vanilla/projectiles` hold
-//! both to vanilla, tick for tick.
+//! The flight of a projectile in one tick. A thrown thing moves as in vanilla: gravity, then drag,
+//! then the way there, which ends at the first block or entity on it. An arrow moves the way first,
+//! then drag and gravity, and it stays in the block that it hits. The recordings in
+//! `tests/vanilla/projectiles` hold both to vanilla, tick for tick.
 
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 

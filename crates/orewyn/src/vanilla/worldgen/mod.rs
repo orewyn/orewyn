@@ -11,8 +11,8 @@
     clippy::excessive_precision,
     clippy::float_cmp,
     reason = "Java narrows and widens numbers silently and compares floats exactly, and vanilla's \
-              output depends on that, so these casts are the behaviour we copy. Ported routines \
-              keep the names and constants of their Java or C source for a line by line comparison"
+              output depends on that, so these casts are part of the behaviour. The maths routines \
+              keep the constants of fdlibm"
 )]
 
 pub(crate) mod biome;

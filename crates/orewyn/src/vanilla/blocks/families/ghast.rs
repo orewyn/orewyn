@@ -1,5 +1,5 @@
-//! The dried ghast: in water it soaks up, step by step, and hatches a happy ghast; out of water
-//! it dries again (`DriedGhastBlock`).
+//! The dried ghast: in water it soaks up, step by step, and hatches a happy ghast; out of water it
+//! dries again.
 
 use orewyn_shared::world::behaviour::{Effect, Pos, Vary};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};

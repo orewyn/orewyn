@@ -1,6 +1,5 @@
-//! Water and lava as vanilla's `FlowingFluid`, `LiquidBlock`, `WaterFluid` and `LavaFluid`
-//! have them: the fluid that a block state holds, the values of each fluid, and the hooks that
-//! `vanilla:blocks` answers with.
+//! Water and lava as in vanilla: the fluid that a block state holds, the values of each fluid, and
+//! the hooks that `vanilla:blocks` answers with.
 
 mod bubble;
 mod bucket;
@@ -119,7 +118,7 @@ impl Fluid {
         })
     }
 
-    /// Vanilla's `getType`: the ID of the fluid, which its scheduled ticks name.
+    /// The ID of the fluid, which its scheduled ticks name.
     pub(crate) const fn id(self) -> &'static str {
         match (self.kind, self.source) {
             (Kind::Water, true) => "minecraft:water",
@@ -129,7 +128,7 @@ impl Fluid {
         }
     }
 
-    /// Vanilla's `createLegacyBlock`: the state of the fluid's own block.
+    /// The state of the fluid's own block.
     pub(crate) fn state(self, w: &World<'_>) -> State {
         let level = if self.source {
             0
@@ -155,7 +154,7 @@ pub(crate) fn tick_after_update(
     Some((fluid.kind.rules(w.view).delay, TickPriority::Normal))
 }
 
-/// Vanilla's `FlowingFluid.tick`.
+/// The tick of a flowing fluid.
 pub(crate) fn tick(w: &World<'_>, pos: Pos, state: State) -> Reaction {
     flow::tick(w, pos, state)
 }

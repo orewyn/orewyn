@@ -1,5 +1,4 @@
-//! The A* of `PathFinder`, and the checks `PathNavigation.createPath` makes
-//! before it.
+//! The A* search, and the checks before it.
 
 use orewyn_shared::world::BlockPos;
 
@@ -68,7 +67,7 @@ pub fn find_path<W: PathWorld + ?Sized>(
 }
 
 impl<W: PathWorld + ?Sized> Ctx<'_, W> {
-    /// `GroundPathNavigation.findSurfacePosition`.
+    /// The surface position that a walking mob heads for.
     fn surface(&mut self, mut pos: BlockPos) -> BlockPos {
         if self.block(pos).air {
             let mut down = offset(pos, 0, -1, 0);

@@ -19,7 +19,7 @@ const SHAPE_PROPERTIES: [&str; 10] = [
     "west",
 ];
 
-/// `withPropertiesOf`: the default state of `name` with the properties of `from`.
+/// The default state of `name` with the properties of `from`.
 fn like(registry: &StateRegistry, name: &str, from: State) -> State {
     let mut state = registry.default_state(name).unwrap_or(from);
     for property in SHAPE_PROPERTIES {

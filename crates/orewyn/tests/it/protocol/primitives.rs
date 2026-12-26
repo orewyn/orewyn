@@ -102,8 +102,8 @@ fn deeply_nested_nbt_fails() {
 
 #[test]
 fn bitset_is_a_byte_array_as_vanilla_sends_it() {
-    // Vanilla's BitSet codec writes `BitSet.toByteArray()` with a VarInt
-    // length: bits 0 and 2 are one byte, 0x05.
+    // Vanilla's BitSet codec writes the bytes of the set with a VarInt length: bits 0 and 2 are one
+    // byte, 0x05.
     let bytes = [0x01, 0x05];
     let set: BitSet = decode_exact(&bytes).unwrap();
     assert!(set.get(0) && !set.get(1) && set.get(2) && !set.get(8));

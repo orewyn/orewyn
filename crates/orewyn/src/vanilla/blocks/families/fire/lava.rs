@@ -1,4 +1,4 @@
-//! Lava sets fire to what lies near it: vanilla's `LavaFluid.randomTick`.
+//! Lava sets fire to what lies near it, as in vanilla.
 
 use crate::vanilla::worldgen::features::flag;
 use orewyn_shared::world::behaviour::Pos;

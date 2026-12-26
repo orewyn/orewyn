@@ -1,4 +1,4 @@
-//! `updateShape` of the blocks that structures place: fences, iron bars, torches, ladders and
+//! The shape updates of the blocks that structures place: fences, iron bars, torches, ladders and
 //! wall banners.
 
 use super::{Dir, Region, State, removed};
@@ -55,7 +55,7 @@ fn index(dir: Dir) -> u32 {
     java::count(Dir::ALL.iter().position(|d| *d == dir).unwrap_or(0)).cast_unsigned()
 }
 
-/// `isExceptionForConnection`: whether a sturdy face of `name` still joins nothing.
+/// Whether a sturdy face of `name` still joins nothing.
 fn never_joins(region: &Region, state: State) -> bool {
     let reg = &region.shared.registry;
     reg.is_class(state, "LeavesBlock")
@@ -73,7 +73,7 @@ fn never_joins(region: &Region, state: State) -> bool {
             .contains("shulker_boxes", reg.name(state))
 }
 
-/// `FenceBlock.connectsTo`.
+/// Whether a fence connects to the neighbour.
 fn fence_joins(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> bool {
     let reg = &region.shared.registry;
     let tags = &region.shared.blocks;
@@ -92,7 +92,7 @@ fn fence_joins(region: &Region, state: State, pos: [i32; 3], towards: Dir) -> bo
     solid || same || gate
 }
 
-/// `IronBarsBlock.attachsTo`.
+/// Whether a pane or bar attaches to the neighbour.
 fn bars_join(region: &Region, pos: [i32; 3], towards: Dir) -> bool {
     let reg = &region.shared.registry;
     let at = towards.from(pos);

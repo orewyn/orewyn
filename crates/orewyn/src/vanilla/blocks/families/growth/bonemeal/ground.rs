@@ -62,7 +62,7 @@ fn nylium(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
     Some(cx.grow(vec![(cx.pos, cx.default_of(block))]))
 }
 
-/// `GrassBlock.performBonemeal`: 128 short walks over grass, each ending in a tuft of grass.
+/// 128 short walks over grass, each ending in a tuft of grass.
 fn meadow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
     let library = &cx.trees.0;
     let Ok(tuft) = library.placed("minecraft:grass_bonemeal") else {

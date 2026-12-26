@@ -1,5 +1,5 @@
-//! The spawn overrides of structures: inside their bounds, their lists replace those of the
-//! biome, as `ChunkGenerator.getMobsAt` and `NaturalSpawner.mobsAt` have it.
+//! The spawn overrides of structures: inside their bounds, their lists replace those of the biome,
+//! as vanilla does.
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -15,8 +15,7 @@ use super::error::SpawnDataError;
 use crate::wire::codec::Decode;
 use crate::wire::{Nbt, NbtCompound};
 
-/// `Structure.adjustBoundingBox`: a structure that shapes the terrain reaches this much
-/// farther than its pieces.
+/// A structure that shapes the terrain reaches this much farther than its pieces.
 const ADAPTATION_REACH: i32 = 12;
 
 /// The one structure with a rule of its own: its list holds on nether bricks anywhere within
@@ -137,7 +136,7 @@ pub(super) fn decode(opaque: &[u8]) -> ChunkBounds {
     out
 }
 
-/// `ChunkPos.unpack`: x in the low half, z in the high one.
+/// X in the low half, z in the high one.
 fn unpack(packed: i64) -> ChunkPos {
     let bytes = packed.to_le_bytes();
     let (halves, _) = bytes.as_chunks::<4>();

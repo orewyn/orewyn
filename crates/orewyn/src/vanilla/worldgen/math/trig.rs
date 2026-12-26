@@ -1,4 +1,4 @@
-//! `Mth.sin` and `Mth.cos`: a table of 65,536 floats, as vanilla uses them.
+//! A table of 65,536 floats, as vanilla uses them.
 
 use crate::vanilla::worldgen::math::java;
 use std::sync::OnceLock;

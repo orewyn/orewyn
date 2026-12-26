@@ -34,8 +34,8 @@ impl WorldFolder {
         Ok(name.and_then(Difficulty::parse))
     }
 
-    /// Whether `level.dat` says that the world is hardcore. A level that was not upgraded
-    /// yet keeps the flag as `Data.hardcore`.
+    /// Whether `level.dat` says that the world is hardcore. A level that was not upgraded yet keeps
+    /// the flag as vanilla does.
     ///
     /// # Errors
     ///

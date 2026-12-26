@@ -35,7 +35,6 @@ jobs:
       CARGO_INCREMENTAL: "0"
       DATA_PATHS: |
         data/vanilla
-        .cache/slime-tool
     steps:
       - uses: actions/checkout@v7.0.1
         with:

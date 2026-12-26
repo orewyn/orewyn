@@ -47,8 +47,7 @@ proptest! {
     }
 }
 
-/// Vectors and their bytes from vanilla's `LpVec3.write`, with what
-/// vanilla's `LpVec3.read` gives back.
+/// Vectors and their bytes from vanilla, with what reading them gives back.
 type Xyz = (f64, f64, f64);
 
 const VANILLA: [(Xyz, &[u8], Xyz); 7] = [

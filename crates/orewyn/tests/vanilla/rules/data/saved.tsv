@@ -1,5 +1,5 @@
 # file, key, NBT type, value
-# Java Edition 26.4.1. Recorded by xtask/java/WorldRulesOracle.java.
+# Java Edition 26.4.1.
 path	weather	minecraft:weather
 path	game_rules	minecraft:game_rules
 path	world_border	minecraft:world_border

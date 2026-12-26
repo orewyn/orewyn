@@ -1,8 +1,7 @@
-//! Going for whom it is angry at, as `MeleeAttackGoal` of 26.4.1: it runs after them and
-//! bites once a second what it reaches. Who it is angry at, and for how long, is the
-//! kernel's.
+//! Going for whom it is angry at, as vanilla does: it runs after them and bites once a second what
+//! it reaches. Who it is angry at, and for how long, is the kernel's.
 //!
-//! `ponytail:` no `LeapAtTargetGoal`, and it bites through a corner that hides its target.
+//! `ponytail:` it does not leap at its target, and it bites through a corner that hides its target.
 //! Upgrade path: the leap, and a ray from its eyes.
 
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
@@ -11,7 +10,7 @@ use super::{Body, Wanted};
 
 /// The ticks between two bites.
 const COOLDOWN: u32 = 20;
-/// `Mob.DEFAULT_ATTACK_REACH`: how far past its own box it reaches to the sides.
+/// How far past its own box it reaches to the sides.
 const REACH: f64 = 0.828_285_7;
 /// The half width and the height of a player.
 const PLAYER: [f64; 2] = [0.3, 1.8];

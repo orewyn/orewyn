@@ -1,4 +1,4 @@
-//! The food and drink of vanilla, copied from `Foods` and `Consumables`.
+//! The food and drink of vanilla.
 
 use super::food::FoodData;
 use super::living::Living;

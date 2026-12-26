@@ -100,10 +100,10 @@ pub trait WorldGenerator: Send + Sync {
     /// The spawn point, if the generator finds one.
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)>;
 
-    /// `findNearestMapStructure`: the position of the nearest start of `structure`
-    /// (`namespace:name`) from `from`, searching `radius` placement cells in each direction, or
-    /// `None` when there is none in reach or the world has structures off. It reads nothing of
-    /// the world: it answers for chunks that were never generated.
+    /// The position of the nearest start of `structure` (`namespace:name`) from `from`, searching
+    /// `radius` placement cells in each direction, or `None` when there is none in reach or the
+    /// world has structures off. It reads nothing of the world: it answers for chunks that were
+    /// never generated.
     ///
     /// # Errors
     ///

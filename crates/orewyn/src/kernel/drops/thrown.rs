@@ -23,8 +23,7 @@ impl State {
         self.spawn_loose(world, position, velocity, loose);
     }
 
-    /// Throws a stack out of the front of the dispenser or dropper at `pos`, as vanilla's
-    /// `DefaultDispenseItemBehavior` does.
+    /// Throws a stack out of the front of the dispenser or dropper at `pos`, as vanilla does.
     pub(crate) fn throw_from_block(
         &mut self,
         world: &str,
@@ -48,8 +47,7 @@ impl State {
         self.spawn_loose(world, position, velocity, loose);
     }
 
-    /// Pops a stack out of the top of the jukebox at `pos`, as vanilla's
-    /// `JukeboxBlockEntity` does.
+    /// Pops a stack out of the top of the jukebox at `pos`, as vanilla does.
     pub(crate) fn pop_above(&mut self, world: &str, [x, y, z]: Pos, stack: ItemStack) {
         let mut random = self.drop_random();
         let mut spread = |width: f64| (unit(&mut random) - 0.5) * width;

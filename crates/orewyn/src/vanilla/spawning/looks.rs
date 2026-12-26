@@ -1,6 +1,6 @@
-//! What `finalizeSpawn` of 26.4.1 draws for a new mob: its variant or colour, and whether it
-//! is a baby. The variants of cows, pigs, chickens, wolves and frogs are those whose
-//! `spawn_conditions` hold in the biome, as the data says.
+//! What vanilla 26.4.1 draws for a new mob: its variant or colour, and whether it is a baby. The
+//! variants of cows, pigs, chickens, wolves and frogs are those whose `spawn_conditions` hold in
+//! the biome, as the data says.
 
 use orewyn_shared::world::spawning::{Cycle, Group, Looks, SpawnView};
 use orewyn_shared::world::tag::Tag;
@@ -154,7 +154,7 @@ impl VanillaSpawning {
     }
 }
 
-/// `getRandomRabbitVariant`.
+/// The variant of a new rabbit, by its biome.
 fn rabbit(in_tag: &dyn Fn(&str) -> bool, random: &mut LegacyRandom) -> &'static str {
     let roll = random.next_int_bounded(100);
     if in_tag("spawns_white_rabbits") {

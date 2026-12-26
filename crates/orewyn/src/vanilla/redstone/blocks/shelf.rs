@@ -1,5 +1,4 @@
-//! Wooden shelves: powered ones that face the same way join into chains of up to three
-//! (`ShelfBlock` and `SideChainPartBlock`).
+//! Wooden shelves: powered ones that face the same way join into chains of up to three.
 
 use orewyn_shared::world::BlockPos;
 
@@ -91,7 +90,7 @@ impl Redstone {
         }
     }
 
-    /// `onPlace`: a powered shelf joins its neighbours, another one leaves them.
+    /// A powered shelf joins its neighbours, another one leaves them.
     pub(crate) fn shelf_placed<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32, old: u32) {
         let i = self.table.info(state);
         if !i.powered {

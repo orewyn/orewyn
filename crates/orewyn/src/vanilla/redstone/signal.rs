@@ -16,7 +16,7 @@ pub enum Wires {
 }
 
 impl Redstone {
-    /// The weak signal that the block at `pos` gives by itself (`BlockState.getSignal`).
+    /// The weak signal that the block at `pos` gives by itself.
     fn emitted<H: Host>(
         &self,
         h: &H,
@@ -35,7 +35,7 @@ impl Redstone {
         }
     }
 
-    /// The signal of a source with no regard to direction (`getOwnSignal`).
+    /// The signal of a source with no regard to direction.
     pub(crate) fn own_signal<H: Host>(h: &H, pos: BlockPos, i: &Info) -> u8 {
         match i.kind {
             Kind::RedstoneBlock => 15,
@@ -64,8 +64,8 @@ impl Redstone {
         }
     }
 
-    /// The strong signal of the block at `pos` towards `dir` (`getDirectSignal`), which is what
-    /// passes through a conductor.
+    /// The strong signal of the block at `pos` towards `dir`, which is what passes through a
+    /// conductor.
     #[must_use]
     pub fn direct_signal<H: Host>(&self, h: &H, pos: BlockPos, dir: Direction, wires: Wires) -> u8 {
         self.strong(h, pos, h.state(pos), dir, wires)
@@ -99,7 +99,7 @@ impl Redstone {
         }
     }
 
-    /// The strongest strong signal into `pos` (`getDirectSignalTo`).
+    /// The strongest strong signal into `pos`.
     #[must_use]
     pub fn direct_signal_to<H: Host>(&self, h: &H, pos: BlockPos, wires: Wires) -> u8 {
         use Direction::{Down, East, North, South, Up, West};
@@ -113,8 +113,7 @@ impl Redstone {
         best
     }
 
-    /// The signal that the block at `pos` gives towards `dir`, its own or conducted
-    /// (`getSignal`).
+    /// The signal that the block at `pos` gives towards `dir`, its own or conducted.
     #[must_use]
     pub fn signal<H: Host>(&self, h: &H, pos: BlockPos, dir: Direction, wires: Wires) -> u8 {
         let state = h.state(pos);
@@ -126,7 +125,7 @@ impl Redstone {
         }
     }
 
-    /// The strongest signal from the six neighbours (`getBestNeighborSignal`).
+    /// The strongest signal from the six neighbours.
     #[must_use]
     pub fn best_neighbor_signal<H: Host>(&self, h: &H, pos: BlockPos, wires: Wires) -> u8 {
         let mut best = 0;
@@ -139,7 +138,7 @@ impl Redstone {
         best
     }
 
-    /// Whether any neighbour powers `pos` (`hasNeighborSignal`).
+    /// Whether any neighbour powers `pos`.
     #[must_use]
     pub fn has_neighbor_signal<H: Host>(&self, h: &H, pos: BlockPos) -> bool {
         Direction::ALL
@@ -154,7 +153,7 @@ impl Redstone {
         self.has_neighbor_signal(h, pos) || self.has_neighbor_signal(h, offset(pos, Direction::Up))
     }
 
-    /// The signal into the side of a diode (`getControlInputSignal`).
+    /// The signal into the side of a diode.
     pub(crate) fn side_input<H: Host>(
         &self,
         h: &H,

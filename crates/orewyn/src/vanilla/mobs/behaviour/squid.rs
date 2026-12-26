@@ -1,8 +1,8 @@
-//! A squid, as `Squid` of 26.4.1: its tentacles beat, each stroke pushes it the way it
-//! wants and it glides until the next. Hurt in water, it swims from the player who did it.
+//! A squid, as in vanilla 26.4.1: its tentacles beat, each stroke pushes it the way it wants and it
+//! glides until the next. Hurt in water, it swims from the player who did it.
 //!
-//! `ponytail:` it rests only when no player is near enough to run it, not after
-//! `getNoActionTime` of 100 ticks. Upgrade path: the no action time of spawned mobs.
+//! `ponytail:` it rests only when no player is near enough to run it, not after 100 ticks without
+//! an action. Upgrade path: the no action time of spawned mobs.
 
 use std::f32::consts::{PI, TAU};
 
@@ -11,10 +11,9 @@ use orewyn_shared::world::mobs::{Jet, MobAction, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
-/// `SquidRandomMovementGoal`: one chance in this many ticks of a new way.
+/// One chance in this many ticks of a new way.
 const TURNS: u32 = 50;
-/// `SquidFleeGoal`: how near the attacker must be, and the speed, which falls off from
-/// this far away.
+/// How near the attacker must be, and the speed, which falls off from this far away.
 const FEARS: f64 = 10.0;
 const FLEE: f64 = 3.0;
 const EASES: f64 = 5.0;

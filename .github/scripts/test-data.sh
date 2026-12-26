@@ -21,4 +21,3 @@ chunks --quick --set structures --seed 12345 --preset flat
 
 # Without --java the old servers take the oldest Java of the machine.
 cargo xtask reference-upgrades --accept-eula --java "${JAVA:-java}"
-cargo xtask slime-tool

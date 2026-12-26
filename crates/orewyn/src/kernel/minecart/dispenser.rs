@@ -1,4 +1,4 @@
-//! The cart that a dispenser puts on a rail (`PlaceMinecartDispenseBehavior`).
+//! The cart that a dispenser puts on a rail.
 
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};

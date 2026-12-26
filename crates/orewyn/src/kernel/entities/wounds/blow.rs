@@ -1,6 +1,5 @@
-//! A hit that reaches a mob, by a swing, a thrown thing or a blast: health, knockback and
-//! panic, as `LivingEntity.hurtServer` of 26.4.1. The stages of a hit are those of players
-//! ([`crate::kernel::combat`]).
+//! A hit that reaches a mob, by a swing, a thrown thing or a blast: health, knockback and panic, as
+//! vanilla does. The stages of a hit are those of players ([`crate::kernel::combat`]).
 //!
 //! `ponytail:` no kill is counted. Upgrade path: the statistics (#931).
 
