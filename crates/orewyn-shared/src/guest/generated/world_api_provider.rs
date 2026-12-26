@@ -13704,6 +13704,30 @@ pub mod host {
 
             use super::super::super::_rt;
             pub type PlayerHandle = super::super::super::host::types::handles::PlayerHandle;
+            /// Where a player respawns: a block of a world, and the way the player then looks.
+            /// Unless `forced`, a point with no bed and no charged respawn anchor at respawn time
+            /// is dropped.
+            #[derive(Clone)]
+            pub struct RespawnPointRow {
+                pub world_id: _rt::String,
+                pub x: i32,
+                pub y: i32,
+                pub z: i32,
+                pub yaw: f32,
+                pub forced: bool,
+            }
+            impl ::core::fmt::Debug for RespawnPointRow {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    f.debug_struct("RespawnPointRow")
+                        .field("world-id", &self.world_id)
+                        .field("x", &self.x)
+                        .field("y", &self.y)
+                        .field("z", &self.z)
+                        .field("yaw", &self.yaw)
+                        .field("forced", &self.forced)
+                        .finish()
+                }
+            }
             /// How a player's body is. `progress` is of the next level, 0 to below 1,
             /// and `total` is the experience points ever collected.
             #[repr(C)]
@@ -13730,6 +13754,197 @@ pub mod host {
                         .field("progress", &self.progress)
                         .field("total", &self.total)
                         .finish()
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The player's respawn point; `none` for the spawn point of the world.
+            #[allow(async_fn_in_trait)]
+            pub fn respawn_point(
+                player: PlayerHandle,
+            ) -> ::core::result::Result<::core::option::Option<RespawnPointRow>, _rt::String>
+            {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>;
+                            16 + 5 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            16 + 5 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:players/state@0.3.0")]
+                      unsafe extern "C" {
+                        #[link_name = "respawn-point"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result16 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = i32::from(
+                                    *ptr1.add(::core::mem::size_of::<*const u8>()).cast::<u8>(),
+                                );
+
+                                match l4 {
+                                    0 => None,
+                                    1 => {
+                                        let e = {
+                                            let l5 = *ptr1
+                                                .add(2 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<*mut u8>();
+                                            let l6 = *ptr1
+                                                .add(3 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<usize>();
+                                            let len7 = l6;
+                                            let bytes7 =
+                                                _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+                                            let l8 = *ptr1
+                                                .add(4 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<i32>();
+                                            let l9 = *ptr1
+                                                .add(4 + 4 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<i32>();
+                                            let l10 = *ptr1
+                                                .add(8 + 4 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<i32>();
+                                            let l11 = *ptr1
+                                                .add(12 + 4 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<f32>();
+                                            let l12 = i32::from(
+                                                *ptr1
+                                                    .add(
+                                                        16 + 4 * ::core::mem::size_of::<*const u8>(
+                                                        ),
+                                                    )
+                                                    .cast::<u8>(),
+                                            );
+
+                                            RespawnPointRow {
+                                                world_id: _rt::string_lift(bytes7),
+                                                x: l8,
+                                                y: l9,
+                                                z: l10,
+                                                yaw: l11,
+                                                forced: _rt::bool_lift(l12 as u8),
+                                            }
+                                        };
+                                        Some(e)
+                                    }
+                                    _ => _rt::invalid_enum_discriminant(),
+                                }
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l13 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l14 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len15 = l14;
+                                let bytes15 = _rt::Vec::from_raw_parts(l13.cast(), len15, len15);
+
+                                _rt::string_lift(bytes15)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result16
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The head of the bed that the player lies in, as `x`, `y` and `z`, or `none`.
+            #[allow(async_fn_in_trait)]
+            pub fn bed(
+                player: PlayerHandle,
+            ) -> ::core::result::Result<::core::option::Option<(i32, i32, i32)>, _rt::String>
+            {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>;
+                            16 + 1 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            16 + 1 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:players/state@0.3.0")]
+                      unsafe extern "C" {
+                        #[link_name = "bed"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result11 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = i32::from(
+                                    *ptr1.add(::core::mem::size_of::<*const u8>()).cast::<u8>(),
+                                );
+
+                                match l4 {
+                                    0 => None,
+                                    1 => {
+                                        let e = {
+                                            let l5 = *ptr1
+                                                .add(4 + 1 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<i32>();
+                                            let l6 = *ptr1
+                                                .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<i32>();
+                                            let l7 = *ptr1
+                                                .add(12 + 1 * ::core::mem::size_of::<*const u8>())
+                                                .cast::<i32>();
+
+                                            (l5, l6, l7)
+                                        };
+                                        Some(e)
+                                    }
+                                    _ => _rt::invalid_enum_discriminant(),
+                                }
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l8 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l9 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len10 = l9;
+                                let bytes10 = _rt::Vec::from_raw_parts(l8.cast(), len10, len10);
+
+                                _rt::string_lift(bytes10)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result11
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
@@ -14051,6 +14266,7 @@ pub mod host {
 
             use super::super::super::_rt;
             pub type PlayerHandle = super::super::super::host::types::handles::PlayerHandle;
+            pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
             #[allow(unused_unsafe, clippy::all)]
             /// Sets hit points; 0 kills, and more than the maximum gives the maximum.
             #[allow(async_fn_in_trait)]
@@ -14856,6 +15072,264 @@ pub mod host {
                         _rt::as_f64(&z),
                         ptr1,
                     );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Lays the player in the bed that has a half at `x`, `y`, `z` in the player's world.
+            /// The plugin decides when: light, monsters and reach are not asked, and no
+            /// `orewyn:player/sleep` is raised. Does nothing when the block is no bed, the bed is
+            /// taken, or the player already sleeps, is dead or is a spectator. With `vanilla:sleep` on, the player gets up at
+            /// daylight as any sleeper.
+            #[allow(async_fn_in_trait)]
+            pub fn sleep(
+                player: PlayerHandle,
+                x: i32,
+                y: i32,
+                z: i32,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:players/change@0.3.0")]
+                      unsafe extern "C" {
+                        #[link_name = "sleep"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: *mut u8, );
+                      }
+                    }
+                    wit_import2(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(&x),
+                        _rt::as_i32(&y),
+                        _rt::as_i32(&z),
+                        ptr1,
+                    );
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Gets a sleeper up. No `orewyn:player/wake` is raised.
+            #[allow(async_fn_in_trait)]
+            pub fn wake(player: PlayerHandle) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:players/change@0.3.0")]
+                      unsafe extern "C" {
+                        #[link_name = "wake"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Sets where the player respawns, silently and with no `orewyn:player/respawn-point`.
+            /// Works for a dead player, before the client asks to respawn. See `respawn-point-row`
+            /// for `yaw` and `forced`.
+            #[allow(async_fn_in_trait)]
+            pub fn set_respawn_point(
+                player: PlayerHandle,
+                target: WorldHandle,
+                x: i32,
+                y: i32,
+                z: i32,
+                yaw: f32,
+                forced: bool,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = target;
+                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:players/change@0.3.0")]
+                      unsafe extern "C" {
+                        #[link_name = "set-respawn-point"]
+                        fn wit_import3(arg0: i32, arg1: i32, arg2: i32, arg3: i32, arg4: i32, arg5: i32, arg6: i32, arg7: f32, arg8: i32, arg9: *mut u8, );
+                      }
+                    }
+                    wit_import3(
+                        _rt::as_i32(slot0),
+                        _rt::as_i32(generation0),
+                        _rt::as_i32(slot1),
+                        _rt::as_i32(generation1),
+                        _rt::as_i32(&x),
+                        _rt::as_i32(&y),
+                        _rt::as_i32(&z),
+                        _rt::as_f32(&yaw),
+                        match &forced {
+                            true => 1,
+                            false => 0,
+                        },
+                        ptr2,
+                    );
+                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
+                    let result8 = match l4 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l5 = *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len7 = l6;
+                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
+
+                                _rt::string_lift(bytes7)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Makes the player respawn at the spawn point of the world again.
+            #[allow(async_fn_in_trait)]
+            pub fn clear_respawn_point(
+                player: PlayerHandle,
+            ) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::PlayerHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = player;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:players/change@0.3.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clear-respawn-point"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
                     let l3 = i32::from(*ptr1.add(0).cast::<u8>());
                     let result7 = match l3 {
                         0 => {
@@ -18477,6 +18951,23 @@ pub mod host {
             use super::super::super::_rt;
             pub type PlayerHandle = super::super::super::host::types::handles::PlayerHandle;
             pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
+            /// How the day clock of a world runs. `rate` is ticks of day time for each tick of the
+            /// world. A paused clock stands still, as does any clock while the game rule
+            /// `advance_time` or `vanilla:daylight` is off.
+            #[repr(C)]
+            #[derive(Clone, Copy)]
+            pub struct ClockRow {
+                pub rate: f32,
+                pub paused: bool,
+            }
+            impl ::core::fmt::Debug for ClockRow {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    f.debug_struct("ClockRow")
+                        .field("rate", &self.rate)
+                        .field("paused", &self.paused)
+                        .finish()
+                }
+            }
             /// The world border. It changes its width from `size` to `target-size` over
             /// `ticks-left` ticks.
             #[repr(C)]
@@ -18864,6 +19355,139 @@ pub mod host {
                         _ => _rt::invalid_enum_discriminant(),
                     };
                     result8
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The dimension type of a world, such as `minecraft:the_nether`, from the world's
+            /// first tick on.
+            #[allow(async_fn_in_trait)]
+            pub fn dimension(
+                target: WorldHandle,
+            ) -> ::core::result::Result<_rt::String, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:worlds/read@0.5.0")]
+                      unsafe extern "C" {
+                        #[link_name = "dimension"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result10 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l7 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l8 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len9 = l8;
+                                let bytes9 = _rt::Vec::from_raw_parts(l7.cast(), len9, len9);
+
+                                _rt::string_lift(bytes9)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result10
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// The day clock of a world, from the world's first tick on.
+            #[allow(async_fn_in_trait)]
+            pub fn clock(target: WorldHandle) -> ::core::result::Result<ClockRow, _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot0,
+                        generation: generation0,
+                    } = target;
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:worlds/read@0.5.0")]
+                      unsafe extern "C" {
+                        #[link_name = "clock"]
+                        fn wit_import2(arg0: i32, arg1: i32, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(_rt::as_i32(slot0), _rt::as_i32(generation0), ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result9 = match l3 {
+                        0 => {
+                            let e = {
+                                let l4 =
+                                    *ptr1.add(::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                let l5 = i32::from(
+                                    *ptr1
+                                        .add(4 + 1 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>(),
+                                );
+
+                                ClockRow {
+                                    rate: l4,
+                                    paused: _rt::bool_lift(l5 as u8),
+                                }
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l6 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len8 = l7;
+                                let bytes8 = _rt::Vec::from_raw_parts(l6.cast(), len8, len8);
+
+                                _rt::string_lift(bytes8)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result9
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
@@ -41481,6 +42105,17 @@ mod _rt {
             unsafe { core::hint::unreachable_unchecked() }
         }
     }
+    pub unsafe fn bool_lift(val: u8) -> bool {
+        if cfg!(debug_assertions) {
+            match val {
+                0 => false,
+                1 => true,
+                _ => panic!("invalid bool discriminant"),
+            }
+        } else {
+            val != 0
+        }
+    }
 
     pub fn as_i64<T: AsI64>(t: T) -> i64 {
         t.as_i64()
@@ -41507,17 +42142,6 @@ mod _rt {
         #[inline]
         fn as_i64(self) -> i64 {
             self as i64
-        }
-    }
-    pub unsafe fn bool_lift(val: u8) -> bool {
-        if cfg!(debug_assertions) {
-            match val {
-                0 => false,
-                1 => true,
-                _ => panic!("invalid bool discriminant"),
-            }
-        } else {
-            val != 0
         }
     }
 
@@ -41567,8 +42191,8 @@ macro_rules! __export_world_api_provider_impl {
       #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-provider:imports and exports"))]
       #[doc(hidden)]
       #[allow(clippy::octal_escapes)]
-      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 23962] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x90\xba\x01\x01A\x02\
+      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 24324] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xfa\xbc\x01\x01A\x02\
 \x01A\x9b\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -41592,64 +42216,73 @@ l\x01\x0f\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x06target\x03\x06numbery\x06view
 er\x01\x05colors\0\x04\x04\0\x07outline\x01\x13\x04\0\x0dclear-outline\x01\x12\x01\
 @\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x14\x04\
 \0\x15clear-outline-for-all\x01\x0f\x03\0\x19host:entities/write@0.1.0\x05\x03\x01\
-B\x0d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01r\x08\x06healthv\x0a\
-max-healthv\x0aabsorptionv\x04foody\x0asaturationv\x05levely\x08progressv\x05tot\
-aly\x04\0\x0avitals-row\x03\0\x02\x01j\x01\x03\x01s\x01@\x01\x06player\x01\0\x04\
-\x04\0\x06vitals\x01\x05\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x06\x04\0\x07ef\
-fects\x01\x07\x01j\x01u\x01s\x01@\x02\x06player\x01\x04names\0\x08\x04\0\x09attr\
-ibute\x01\x09\x03\0\x18host:players/state@0.3.0\x05\x04\x01B\"\x02\x03\x02\x01\x01\
-\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\
-\x01r\x09\x08center-xu\x08center-zu\x04sizeu\x0btarget-sizeu\x0aticks-leftx\x10d\
-amage-per-blocku\x09safe-zoneu\x0ewarning-blocksz\x0dwarning-ticksz\x04\0\x0abor\
-der-row\x03\0\x04\x01j\x01s\x01s\x01@\0\0\x06\x04\0\x03all\x01\x07\x01j\x01\x03\x01\
-s\x01@\x01\x0aworld-names\0\x08\x04\0\x06lookup\x01\x09\x01@\x01\x06target\x03\0\
-\x06\x04\0\x02id\x01\x0a\x04\0\x04kind\x01\x0a\x01o\x03uuu\x01j\x01\x0b\x01s\x01\
-@\x01\x06target\x03\0\x0c\x04\0\x05spawn\x01\x0d\x01j\x01w\x01s\x01@\x01\x06targ\
-et\x03\0\x0e\x04\0\x04time\x01\x0f\x04\0\x07weather\x01\x0a\x04\0\x0adifficulty\x01\
-\x0a\x01@\x02\x06target\x03\x04names\0\x06\x04\0\x04rule\x01\x10\x01j\x01\x05\x01\
-s\x01@\x01\x06target\x03\0\x11\x04\0\x06border\x01\x12\x01j\x01y\x01s\x01@\x01\x06\
-target\x03\0\x13\x04\0\x0cplayer-count\x01\x14\x01@\x01\x06player\x01\0\x08\x04\0\
-\x08world-of\x01\x15\x03\0\x16host:worlds/read@0.5.0\x05\x05\x01B$\x02\x03\x02\x01\
-\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
-\0\x02\x01o\x03uuu\x01k\x04\x01j\x01\x03\x01s\x01@\x05\x0aworld-names\x05spawn\x05\
-\x08templates\x09generators\x04seeds\0\x06\x04\0\x06create\x01\x07\x01j\0\x01s\x01\
-@\x01\x06target\x03\0\x08\x04\0\x05reset\x01\x09\x04\0\x06unload\x01\x09\x01@\x02\
-\x06target\x03\x08day-timew\0\x08\x04\0\x08set-time\x01\x0a\x01@\x03\x06target\x03\
-\x07weathers\x05ticksy\0\x08\x04\0\x0bset-weather\x01\x0b\x01@\x02\x06target\x03\
-\x0adifficultys\0\x08\x04\0\x0eset-difficulty\x01\x0c\x01@\x03\x06target\x03\x04\
-names\x05values\0\x08\x04\0\x08set-rule\x01\x0d\x01@\x03\x06target\x03\x01xu\x01\
-zu\0\x08\x04\0\x11set-border-center\x01\x0e\x01@\x03\x06target\x03\x04sizeu\x05t\
-icksw\0\x08\x04\0\x0fset-border-size\x01\x0f\x01@\x05\x06target\x03\x10damage-pe\
-r-blocku\x09safe-zoneu\x0ewarning-blocksy\x0dwarning-ticksy\0\x08\x04\0\x0fset-b\
-order-harm\x01\x10\x01@\x04\x06target\x03\x01xu\x01yu\x01zu\0\x08\x04\0\x09set-s\
-pawn\x01\x11\x01@\x02\x06player\x01\x06target\x03\0\x08\x04\0\x0bmove-player\x01\
-\x12\x01@\x05\x06player\x01\x06target\x03\x01xu\x01yu\x01zu\0\x08\x04\0\x0emove-\
-player-to\x01\x13\x01@\x03\x06target\x03\x01xz\x01zz\0\x08\x04\0\x0akeep-chunk\x01\
-\x14\x04\0\x0drelease-chunk\x01\x14\x03\0\x18host:worlds/manage@0.5.0\x05\x06\x01\
-B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06\
-player\x01\x04texts\0\x02\x04\0\x04send\x01\x03\x03\0\x1ahost:players/message@0.\
-3.0\x05\x07\x01B\x1d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01\
-s\x01@\x02\x06player\x01\x06healthv\0\x02\x04\0\x0aset-health\x01\x03\x01@\x02\x06\
-player\x01\x04foody\0\x02\x04\0\x08set-food\x01\x04\x01@\x02\x06player\x01\x0asa\
-turationv\0\x02\x04\0\x0eset-saturation\x01\x05\x01@\x02\x06player\x01\x05levely\
-\0\x02\x04\0\x09set-level\x01\x06\x01@\x02\x06player\x01\x08progressv\0\x02\x04\0\
-\x0cset-progress\x01\x07\x01@\x03\x06player\x01\x04kinds\x06amountv\0\x02\x04\0\x06\
-damage\x01\x08\x01@\x02\x06player\x01\x06pointsy\0\x02\x04\0\x0fgive-experience\x01\
-\x09\x01@\x05\x06player\x01\x06effects\x09amplifiery\x08durationz\x09particles\x7f\
-\0\x02\x04\0\x0aadd-effect\x01\x0a\x01@\x02\x06player\x01\x06effects\0\x02\x04\0\
-\x0dremove-effect\x01\x0b\x01@\x01\x06player\x01\0\x02\x04\0\x0dclear-effects\x01\
-\x0c\x01@\x03\x06player\x01\x04names\x05valueu\0\x02\x04\0\x0dset-attribute\x01\x0d\
-\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0freset-attribute\x01\x0e\x01@\x04\
-\x06player\x01\x01xu\x01yu\x01zu\0\x02\x04\0\x0cset-velocity\x01\x0f\x03\0\x19ho\
-st:players/change@0.3.0\x05\x08\x01B\x07\x01j\0\x01s\x01@\x02\x04names\x05ticksy\
-\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01j\x01\x7f\x01s\x01@\x01\x04\
-names\0\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:schedule/timers@0.1.0\x05\x09\x01\
-B\x04\x01p}\x01j\0\x01s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05p\
-lace\0\x05level}\x05heard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x03\0\x17\
-host:commands/run@0.1.0\x05\x0a\x01B\x1a\x02\x03\x02\x01\x01\x04\0\x0dplayer-han\
-dle\x03\0\0\x01r\x06\x0cinvulnerable\x7f\x06flying\x7f\x07may-fly\x7f\x0ainstabu\
-ild\x7f\x09fly-speedv\x0awalk-speedv\x04\0\x0dabilities-row\x03\0\x02\x01r\x05\x08\
-sneaking\x7f\x09sprinting\x7f\x08swimming\x7f\x07gliding\x7f\x0ausing-item\x7f\x04\
+B\x18\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01r\x06\x08world-ids\x01\
+xz\x01yz\x01zz\x03yawv\x06forced\x7f\x04\0\x11respawn-point-row\x03\0\x02\x01r\x08\
+\x06healthv\x0amax-healthv\x0aabsorptionv\x04foody\x0asaturationv\x05levely\x08p\
+rogressv\x05totaly\x04\0\x0avitals-row\x03\0\x04\x01k\x03\x01j\x01\x06\x01s\x01@\
+\x01\x06player\x01\0\x07\x04\0\x0drespawn-point\x01\x08\x01o\x03zzz\x01k\x09\x01\
+j\x01\x0a\x01s\x01@\x01\x06player\x01\0\x0b\x04\0\x03bed\x01\x0c\x01j\x01\x05\x01\
+s\x01@\x01\x06player\x01\0\x0d\x04\0\x06vitals\x01\x0e\x01j\x01s\x01s\x01@\x01\x06\
+player\x01\0\x0f\x04\0\x07effects\x01\x10\x01j\x01u\x01s\x01@\x02\x06player\x01\x04\
+names\0\x11\x04\0\x09attribute\x01\x12\x03\0\x18host:players/state@0.3.0\x05\x04\
+\x01B(\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\
+\0\x0cworld-handle\x03\0\x02\x01r\x02\x04ratev\x06paused\x7f\x04\0\x09clock-row\x03\
+\0\x04\x01r\x09\x08center-xu\x08center-zu\x04sizeu\x0btarget-sizeu\x0aticks-left\
+x\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksz\x0dwarning-ticksz\x04\0\x0a\
+border-row\x03\0\x06\x01j\x01s\x01s\x01@\0\0\x08\x04\0\x03all\x01\x09\x01j\x01\x03\
+\x01s\x01@\x01\x0aworld-names\0\x0a\x04\0\x06lookup\x01\x0b\x01@\x01\x06target\x03\
+\0\x08\x04\0\x02id\x01\x0c\x04\0\x04kind\x01\x0c\x01o\x03uuu\x01j\x01\x0d\x01s\x01\
+@\x01\x06target\x03\0\x0e\x04\0\x05spawn\x01\x0f\x01j\x01w\x01s\x01@\x01\x06targ\
+et\x03\0\x10\x04\0\x04time\x01\x11\x04\0\x09dimension\x01\x0c\x01j\x01\x05\x01s\x01\
+@\x01\x06target\x03\0\x12\x04\0\x05clock\x01\x13\x04\0\x07weather\x01\x0c\x04\0\x0a\
+difficulty\x01\x0c\x01@\x02\x06target\x03\x04names\0\x08\x04\0\x04rule\x01\x14\x01\
+j\x01\x07\x01s\x01@\x01\x06target\x03\0\x15\x04\0\x06border\x01\x16\x01j\x01y\x01\
+s\x01@\x01\x06target\x03\0\x17\x04\0\x0cplayer-count\x01\x18\x01@\x01\x06player\x01\
+\0\x0a\x04\0\x08world-of\x01\x19\x03\0\x16host:worlds/read@0.5.0\x05\x05\x01B$\x02\
+\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cwor\
+ld-handle\x03\0\x02\x01o\x03uuu\x01k\x04\x01j\x01\x03\x01s\x01@\x05\x0aworld-nam\
+es\x05spawn\x05\x08templates\x09generators\x04seeds\0\x06\x04\0\x06create\x01\x07\
+\x01j\0\x01s\x01@\x01\x06target\x03\0\x08\x04\0\x05reset\x01\x09\x04\0\x06unload\
+\x01\x09\x01@\x02\x06target\x03\x08day-timew\0\x08\x04\0\x08set-time\x01\x0a\x01\
+@\x03\x06target\x03\x07weathers\x05ticksy\0\x08\x04\0\x0bset-weather\x01\x0b\x01\
+@\x02\x06target\x03\x0adifficultys\0\x08\x04\0\x0eset-difficulty\x01\x0c\x01@\x03\
+\x06target\x03\x04names\x05values\0\x08\x04\0\x08set-rule\x01\x0d\x01@\x03\x06ta\
+rget\x03\x01xu\x01zu\0\x08\x04\0\x11set-border-center\x01\x0e\x01@\x03\x06target\
+\x03\x04sizeu\x05ticksw\0\x08\x04\0\x0fset-border-size\x01\x0f\x01@\x05\x06targe\
+t\x03\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksy\x0dwarning-ticksy\0\x08\
+\x04\0\x0fset-border-harm\x01\x10\x01@\x04\x06target\x03\x01xu\x01yu\x01zu\0\x08\
+\x04\0\x09set-spawn\x01\x11\x01@\x02\x06player\x01\x06target\x03\0\x08\x04\0\x0b\
+move-player\x01\x12\x01@\x05\x06player\x01\x06target\x03\x01xu\x01yu\x01zu\0\x08\
+\x04\0\x0emove-player-to\x01\x13\x01@\x03\x06target\x03\x01xz\x01zz\0\x08\x04\0\x0a\
+keep-chunk\x01\x14\x04\0\x0drelease-chunk\x01\x14\x03\0\x18host:worlds/manage@0.\
+5.0\x05\x06\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01\
+s\x01@\x02\x06player\x01\x04texts\0\x02\x04\0\x04send\x01\x03\x03\0\x1ahost:play\
+ers/message@0.3.0\x05\x07\x01B%\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x02\x06p\
+layer\x01\x06healthv\0\x04\x04\0\x0aset-health\x01\x05\x01@\x02\x06player\x01\x04\
+foody\0\x04\x04\0\x08set-food\x01\x06\x01@\x02\x06player\x01\x0asaturationv\0\x04\
+\x04\0\x0eset-saturation\x01\x07\x01@\x02\x06player\x01\x05levely\0\x04\x04\0\x09\
+set-level\x01\x08\x01@\x02\x06player\x01\x08progressv\0\x04\x04\0\x0cset-progres\
+s\x01\x09\x01@\x03\x06player\x01\x04kinds\x06amountv\0\x04\x04\0\x06damage\x01\x0a\
+\x01@\x02\x06player\x01\x06pointsy\0\x04\x04\0\x0fgive-experience\x01\x0b\x01@\x05\
+\x06player\x01\x06effects\x09amplifiery\x08durationz\x09particles\x7f\0\x04\x04\0\
+\x0aadd-effect\x01\x0c\x01@\x02\x06player\x01\x06effects\0\x04\x04\0\x0dremove-e\
+ffect\x01\x0d\x01@\x01\x06player\x01\0\x04\x04\0\x0dclear-effects\x01\x0e\x01@\x03\
+\x06player\x01\x04names\x05valueu\0\x04\x04\0\x0dset-attribute\x01\x0f\x01@\x02\x06\
+player\x01\x04names\0\x04\x04\0\x0freset-attribute\x01\x10\x01@\x04\x06player\x01\
+\x01xu\x01yu\x01zu\0\x04\x04\0\x0cset-velocity\x01\x11\x01@\x04\x06player\x01\x01\
+xz\x01yz\x01zz\0\x04\x04\0\x05sleep\x01\x12\x04\0\x04wake\x01\x0e\x01@\x07\x06pl\
+ayer\x01\x06target\x03\x01xz\x01yz\x01zz\x03yawv\x06forced\x7f\0\x04\x04\0\x11se\
+t-respawn-point\x01\x13\x04\0\x13clear-respawn-point\x01\x0e\x03\0\x19host:playe\
+rs/change@0.3.0\x05\x08\x01B\x07\x01j\0\x01s\x01@\x02\x04names\x05ticksy\0\0\x04\
+\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01j\x01\x7f\x01s\x01@\x01\x04names\0\
+\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:schedule/timers@0.1.0\x05\x09\x01B\x04\
+\x01p}\x01j\0\x01s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05place\0\
+\x05level}\x05heard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x03\0\x17hos\
+t:commands/run@0.1.0\x05\x0a\x01B\x1a\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\
+\x03\0\0\x01r\x06\x0cinvulnerable\x7f\x06flying\x7f\x07may-fly\x7f\x0ainstabuild\
+\x7f\x09fly-speedv\x0awalk-speedv\x04\0\x0dabilities-row\x03\0\x02\x01r\x05\x08s\
+neaking\x7f\x09sprinting\x7f\x08swimming\x7f\x07gliding\x7f\x0ausing-item\x7f\x04\
 \0\x0astance-row\x03\0\x04\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x06\x04\0\x09\
 game-mode\x01\x07\x01j\x01\x03\x01s\x01@\x01\x06player\x01\0\x08\x04\0\x09abilit\
 ies\x01\x09\x04\0\x0bclient-info\x01\x07\x01j\x01z\x01s\x01@\x01\x06player\x01\0\
@@ -42139,8 +42772,8 @@ pub use __export_world_api_provider_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 23596] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x82\xb7\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 23958] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xec\xb9\x01\x01A\x02\
 \x01A\x94\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -42164,64 +42797,73 @@ l\x01\x0f\x04\0\x0bshow-to-all\x01\x0f\x01@\x04\x06target\x03\x06numbery\x06view
 er\x01\x05colors\0\x04\x04\0\x07outline\x01\x13\x04\0\x0dclear-outline\x01\x12\x01\
 @\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0foutline-for-all\x01\x14\x04\
 \0\x15clear-outline-for-all\x01\x0f\x03\0\x19host:entities/write@0.1.0\x05\x03\x01\
-B\x0d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01r\x08\x06healthv\x0a\
-max-healthv\x0aabsorptionv\x04foody\x0asaturationv\x05levely\x08progressv\x05tot\
-aly\x04\0\x0avitals-row\x03\0\x02\x01j\x01\x03\x01s\x01@\x01\x06player\x01\0\x04\
-\x04\0\x06vitals\x01\x05\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x06\x04\0\x07ef\
-fects\x01\x07\x01j\x01u\x01s\x01@\x02\x06player\x01\x04names\0\x08\x04\0\x09attr\
-ibute\x01\x09\x03\0\x18host:players/state@0.3.0\x05\x04\x01B\"\x02\x03\x02\x01\x01\
-\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\
-\x01r\x09\x08center-xu\x08center-zu\x04sizeu\x0btarget-sizeu\x0aticks-leftx\x10d\
-amage-per-blocku\x09safe-zoneu\x0ewarning-blocksz\x0dwarning-ticksz\x04\0\x0abor\
-der-row\x03\0\x04\x01j\x01s\x01s\x01@\0\0\x06\x04\0\x03all\x01\x07\x01j\x01\x03\x01\
-s\x01@\x01\x0aworld-names\0\x08\x04\0\x06lookup\x01\x09\x01@\x01\x06target\x03\0\
-\x06\x04\0\x02id\x01\x0a\x04\0\x04kind\x01\x0a\x01o\x03uuu\x01j\x01\x0b\x01s\x01\
-@\x01\x06target\x03\0\x0c\x04\0\x05spawn\x01\x0d\x01j\x01w\x01s\x01@\x01\x06targ\
-et\x03\0\x0e\x04\0\x04time\x01\x0f\x04\0\x07weather\x01\x0a\x04\0\x0adifficulty\x01\
-\x0a\x01@\x02\x06target\x03\x04names\0\x06\x04\0\x04rule\x01\x10\x01j\x01\x05\x01\
-s\x01@\x01\x06target\x03\0\x11\x04\0\x06border\x01\x12\x01j\x01y\x01s\x01@\x01\x06\
-target\x03\0\x13\x04\0\x0cplayer-count\x01\x14\x01@\x01\x06player\x01\0\x08\x04\0\
-\x08world-of\x01\x15\x03\0\x16host:worlds/read@0.5.0\x05\x05\x01B$\x02\x03\x02\x01\
-\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
-\0\x02\x01o\x03uuu\x01k\x04\x01j\x01\x03\x01s\x01@\x05\x0aworld-names\x05spawn\x05\
-\x08templates\x09generators\x04seeds\0\x06\x04\0\x06create\x01\x07\x01j\0\x01s\x01\
-@\x01\x06target\x03\0\x08\x04\0\x05reset\x01\x09\x04\0\x06unload\x01\x09\x01@\x02\
-\x06target\x03\x08day-timew\0\x08\x04\0\x08set-time\x01\x0a\x01@\x03\x06target\x03\
-\x07weathers\x05ticksy\0\x08\x04\0\x0bset-weather\x01\x0b\x01@\x02\x06target\x03\
-\x0adifficultys\0\x08\x04\0\x0eset-difficulty\x01\x0c\x01@\x03\x06target\x03\x04\
-names\x05values\0\x08\x04\0\x08set-rule\x01\x0d\x01@\x03\x06target\x03\x01xu\x01\
-zu\0\x08\x04\0\x11set-border-center\x01\x0e\x01@\x03\x06target\x03\x04sizeu\x05t\
-icksw\0\x08\x04\0\x0fset-border-size\x01\x0f\x01@\x05\x06target\x03\x10damage-pe\
-r-blocku\x09safe-zoneu\x0ewarning-blocksy\x0dwarning-ticksy\0\x08\x04\0\x0fset-b\
-order-harm\x01\x10\x01@\x04\x06target\x03\x01xu\x01yu\x01zu\0\x08\x04\0\x09set-s\
-pawn\x01\x11\x01@\x02\x06player\x01\x06target\x03\0\x08\x04\0\x0bmove-player\x01\
-\x12\x01@\x05\x06player\x01\x06target\x03\x01xu\x01yu\x01zu\0\x08\x04\0\x0emove-\
-player-to\x01\x13\x01@\x03\x06target\x03\x01xz\x01zz\0\x08\x04\0\x0akeep-chunk\x01\
-\x14\x04\0\x0drelease-chunk\x01\x14\x03\0\x18host:worlds/manage@0.5.0\x05\x06\x01\
-B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01@\x02\x06\
-player\x01\x04texts\0\x02\x04\0\x04send\x01\x03\x03\0\x1ahost:players/message@0.\
-3.0\x05\x07\x01B\x1d\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01\
-s\x01@\x02\x06player\x01\x06healthv\0\x02\x04\0\x0aset-health\x01\x03\x01@\x02\x06\
-player\x01\x04foody\0\x02\x04\0\x08set-food\x01\x04\x01@\x02\x06player\x01\x0asa\
-turationv\0\x02\x04\0\x0eset-saturation\x01\x05\x01@\x02\x06player\x01\x05levely\
-\0\x02\x04\0\x09set-level\x01\x06\x01@\x02\x06player\x01\x08progressv\0\x02\x04\0\
-\x0cset-progress\x01\x07\x01@\x03\x06player\x01\x04kinds\x06amountv\0\x02\x04\0\x06\
-damage\x01\x08\x01@\x02\x06player\x01\x06pointsy\0\x02\x04\0\x0fgive-experience\x01\
-\x09\x01@\x05\x06player\x01\x06effects\x09amplifiery\x08durationz\x09particles\x7f\
-\0\x02\x04\0\x0aadd-effect\x01\x0a\x01@\x02\x06player\x01\x06effects\0\x02\x04\0\
-\x0dremove-effect\x01\x0b\x01@\x01\x06player\x01\0\x02\x04\0\x0dclear-effects\x01\
-\x0c\x01@\x03\x06player\x01\x04names\x05valueu\0\x02\x04\0\x0dset-attribute\x01\x0d\
-\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0freset-attribute\x01\x0e\x01@\x04\
-\x06player\x01\x01xu\x01yu\x01zu\0\x02\x04\0\x0cset-velocity\x01\x0f\x03\0\x19ho\
-st:players/change@0.3.0\x05\x08\x01B\x07\x01j\0\x01s\x01@\x02\x04names\x05ticksy\
-\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01j\x01\x7f\x01s\x01@\x01\x04\
-names\0\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:schedule/timers@0.1.0\x05\x09\x01\
-B\x04\x01p}\x01j\0\x01s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05p\
-lace\0\x05level}\x05heard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x03\0\x17\
-host:commands/run@0.1.0\x05\x0a\x01B\x1a\x02\x03\x02\x01\x01\x04\0\x0dplayer-han\
-dle\x03\0\0\x01r\x06\x0cinvulnerable\x7f\x06flying\x7f\x07may-fly\x7f\x0ainstabu\
-ild\x7f\x09fly-speedv\x0awalk-speedv\x04\0\x0dabilities-row\x03\0\x02\x01r\x05\x08\
-sneaking\x7f\x09sprinting\x7f\x08swimming\x7f\x07gliding\x7f\x0ausing-item\x7f\x04\
+B\x18\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01r\x06\x08world-ids\x01\
+xz\x01yz\x01zz\x03yawv\x06forced\x7f\x04\0\x11respawn-point-row\x03\0\x02\x01r\x08\
+\x06healthv\x0amax-healthv\x0aabsorptionv\x04foody\x0asaturationv\x05levely\x08p\
+rogressv\x05totaly\x04\0\x0avitals-row\x03\0\x04\x01k\x03\x01j\x01\x06\x01s\x01@\
+\x01\x06player\x01\0\x07\x04\0\x0drespawn-point\x01\x08\x01o\x03zzz\x01k\x09\x01\
+j\x01\x0a\x01s\x01@\x01\x06player\x01\0\x0b\x04\0\x03bed\x01\x0c\x01j\x01\x05\x01\
+s\x01@\x01\x06player\x01\0\x0d\x04\0\x06vitals\x01\x0e\x01j\x01s\x01s\x01@\x01\x06\
+player\x01\0\x0f\x04\0\x07effects\x01\x10\x01j\x01u\x01s\x01@\x02\x06player\x01\x04\
+names\0\x11\x04\0\x09attribute\x01\x12\x03\0\x18host:players/state@0.3.0\x05\x04\
+\x01B(\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\
+\0\x0cworld-handle\x03\0\x02\x01r\x02\x04ratev\x06paused\x7f\x04\0\x09clock-row\x03\
+\0\x04\x01r\x09\x08center-xu\x08center-zu\x04sizeu\x0btarget-sizeu\x0aticks-left\
+x\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksz\x0dwarning-ticksz\x04\0\x0a\
+border-row\x03\0\x06\x01j\x01s\x01s\x01@\0\0\x08\x04\0\x03all\x01\x09\x01j\x01\x03\
+\x01s\x01@\x01\x0aworld-names\0\x0a\x04\0\x06lookup\x01\x0b\x01@\x01\x06target\x03\
+\0\x08\x04\0\x02id\x01\x0c\x04\0\x04kind\x01\x0c\x01o\x03uuu\x01j\x01\x0d\x01s\x01\
+@\x01\x06target\x03\0\x0e\x04\0\x05spawn\x01\x0f\x01j\x01w\x01s\x01@\x01\x06targ\
+et\x03\0\x10\x04\0\x04time\x01\x11\x04\0\x09dimension\x01\x0c\x01j\x01\x05\x01s\x01\
+@\x01\x06target\x03\0\x12\x04\0\x05clock\x01\x13\x04\0\x07weather\x01\x0c\x04\0\x0a\
+difficulty\x01\x0c\x01@\x02\x06target\x03\x04names\0\x08\x04\0\x04rule\x01\x14\x01\
+j\x01\x07\x01s\x01@\x01\x06target\x03\0\x15\x04\0\x06border\x01\x16\x01j\x01y\x01\
+s\x01@\x01\x06target\x03\0\x17\x04\0\x0cplayer-count\x01\x18\x01@\x01\x06player\x01\
+\0\x0a\x04\0\x08world-of\x01\x19\x03\0\x16host:worlds/read@0.5.0\x05\x05\x01B$\x02\
+\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cwor\
+ld-handle\x03\0\x02\x01o\x03uuu\x01k\x04\x01j\x01\x03\x01s\x01@\x05\x0aworld-nam\
+es\x05spawn\x05\x08templates\x09generators\x04seeds\0\x06\x04\0\x06create\x01\x07\
+\x01j\0\x01s\x01@\x01\x06target\x03\0\x08\x04\0\x05reset\x01\x09\x04\0\x06unload\
+\x01\x09\x01@\x02\x06target\x03\x08day-timew\0\x08\x04\0\x08set-time\x01\x0a\x01\
+@\x03\x06target\x03\x07weathers\x05ticksy\0\x08\x04\0\x0bset-weather\x01\x0b\x01\
+@\x02\x06target\x03\x0adifficultys\0\x08\x04\0\x0eset-difficulty\x01\x0c\x01@\x03\
+\x06target\x03\x04names\x05values\0\x08\x04\0\x08set-rule\x01\x0d\x01@\x03\x06ta\
+rget\x03\x01xu\x01zu\0\x08\x04\0\x11set-border-center\x01\x0e\x01@\x03\x06target\
+\x03\x04sizeu\x05ticksw\0\x08\x04\0\x0fset-border-size\x01\x0f\x01@\x05\x06targe\
+t\x03\x10damage-per-blocku\x09safe-zoneu\x0ewarning-blocksy\x0dwarning-ticksy\0\x08\
+\x04\0\x0fset-border-harm\x01\x10\x01@\x04\x06target\x03\x01xu\x01yu\x01zu\0\x08\
+\x04\0\x09set-spawn\x01\x11\x01@\x02\x06player\x01\x06target\x03\0\x08\x04\0\x0b\
+move-player\x01\x12\x01@\x05\x06player\x01\x06target\x03\x01xu\x01yu\x01zu\0\x08\
+\x04\0\x0emove-player-to\x01\x13\x01@\x03\x06target\x03\x01xz\x01zz\0\x08\x04\0\x0a\
+keep-chunk\x01\x14\x04\0\x0drelease-chunk\x01\x14\x03\0\x18host:worlds/manage@0.\
+5.0\x05\x06\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01\
+s\x01@\x02\x06player\x01\x04texts\0\x02\x04\0\x04send\x01\x03\x03\0\x1ahost:play\
+ers/message@0.3.0\x05\x07\x01B%\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x02\x06p\
+layer\x01\x06healthv\0\x04\x04\0\x0aset-health\x01\x05\x01@\x02\x06player\x01\x04\
+foody\0\x04\x04\0\x08set-food\x01\x06\x01@\x02\x06player\x01\x0asaturationv\0\x04\
+\x04\0\x0eset-saturation\x01\x07\x01@\x02\x06player\x01\x05levely\0\x04\x04\0\x09\
+set-level\x01\x08\x01@\x02\x06player\x01\x08progressv\0\x04\x04\0\x0cset-progres\
+s\x01\x09\x01@\x03\x06player\x01\x04kinds\x06amountv\0\x04\x04\0\x06damage\x01\x0a\
+\x01@\x02\x06player\x01\x06pointsy\0\x04\x04\0\x0fgive-experience\x01\x0b\x01@\x05\
+\x06player\x01\x06effects\x09amplifiery\x08durationz\x09particles\x7f\0\x04\x04\0\
+\x0aadd-effect\x01\x0c\x01@\x02\x06player\x01\x06effects\0\x04\x04\0\x0dremove-e\
+ffect\x01\x0d\x01@\x01\x06player\x01\0\x04\x04\0\x0dclear-effects\x01\x0e\x01@\x03\
+\x06player\x01\x04names\x05valueu\0\x04\x04\0\x0dset-attribute\x01\x0f\x01@\x02\x06\
+player\x01\x04names\0\x04\x04\0\x0freset-attribute\x01\x10\x01@\x04\x06player\x01\
+\x01xu\x01yu\x01zu\0\x04\x04\0\x0cset-velocity\x01\x11\x01@\x04\x06player\x01\x01\
+xz\x01yz\x01zz\0\x04\x04\0\x05sleep\x01\x12\x04\0\x04wake\x01\x0e\x01@\x07\x06pl\
+ayer\x01\x06target\x03\x01xz\x01yz\x01zz\x03yawv\x06forced\x7f\0\x04\x04\0\x11se\
+t-respawn-point\x01\x13\x04\0\x13clear-respawn-point\x01\x0e\x03\0\x19host:playe\
+rs/change@0.3.0\x05\x08\x01B\x07\x01j\0\x01s\x01@\x02\x04names\x05ticksy\0\0\x04\
+\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01j\x01\x7f\x01s\x01@\x01\x04names\0\
+\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:schedule/timers@0.1.0\x05\x09\x01B\x04\
+\x01p}\x01j\0\x01s\x01@\x09\x04lines\x06senders\x08executors\x05worlds\x05place\0\
+\x05level}\x05heard}\x07consoley\x03tagy\0\x01\x04\0\x03run\x01\x02\x03\0\x17hos\
+t:commands/run@0.1.0\x05\x0a\x01B\x1a\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\
+\x03\0\0\x01r\x06\x0cinvulnerable\x7f\x06flying\x7f\x07may-fly\x7f\x0ainstabuild\
+\x7f\x09fly-speedv\x0awalk-speedv\x04\0\x0dabilities-row\x03\0\x02\x01r\x05\x08s\
+neaking\x7f\x09sprinting\x7f\x08swimming\x7f\x07gliding\x7f\x0ausing-item\x7f\x04\
 \0\x0astance-row\x03\0\x04\x01j\x01s\x01s\x01@\x01\x06player\x01\0\x06\x04\0\x09\
 game-mode\x01\x07\x01j\x01\x03\x01s\x01@\x01\x06player\x01\0\x08\x04\0\x09abilit\
 ies\x01\x09\x04\0\x0bclient-info\x01\x07\x01j\x01z\x01s\x01@\x01\x06player\x01\0\

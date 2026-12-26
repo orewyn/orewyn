@@ -1,5 +1,5 @@
 //! Which heightmaps follow a write during decoration, what the block flags say about fluids and
-//! what a promoted chunk does with its marked blocks.
+//!
 
 use crate::vanilla::worldgen::math::java;
 use std::path::Path;
@@ -10,7 +10,6 @@ use orewyn_shared::world::Dimension;
 use super::{ChunkData, Region, Shared};
 use crate::vanilla::worldgen::biome::ChunkBiomes;
 use crate::vanilla::worldgen::features::heightmap::Heightmap;
-use crate::vanilla::worldgen::features::promote::promote;
 use crate::vanilla::worldgen::features::registry::flag;
 use crate::vanilla::worldgen::features::survive::can_survive;
 use crate::vanilla::worldgen::state::Anchors;
@@ -64,48 +63,6 @@ fn lava_is_flagged_as_lava_and_water_is_not() {
     }
     let flowing = registry.with(state("minecraft:lava"), "level", "3");
     assert!(registry.has(flowing, flag::LAVA));
-}
-
-/// `updateFromNeighbourShapes` of the marked blocks: a plant without soil breaks, one on soil
-/// stays, and a block that was not marked is left alone.
-#[test]
-fn a_promoted_chunk_updates_only_its_marked_blocks() {
-    let Some(shared) = shared() else { return };
-    let registry = |name: &str| shared.registry.default_state(name).unwrap();
-    let [air, grass, dirt] =
-        ["minecraft:air", "minecraft:short_grass", "minecraft:dirt"].map(registry);
-    let mut region = air_region(Arc::clone(&shared));
-    region.set(2, 70, 0, dirt);
-    for x in 0..3 {
-        region.set(x, 71, 0, grass);
-    }
-    region.mark(0, 71, 0);
-    region.mark(2, 71, 0);
-    promote(&mut region, (0, 0));
-    assert_eq!(region.get(0, 71, 0), air);
-    assert_eq!(region.get(1, 71, 0), grass);
-    assert_eq!(region.get(2, 71, 0), grass);
-}
-
-#[test]
-fn a_block_keeps_its_entity_when_only_its_state_changes() {
-    let Some(shared) = shared() else {
-        return;
-    };
-    let chest = shared.registry.parse("minecraft:chest[facing=north]");
-    let turned = shared.registry.parse("minecraft:chest[facing=east]");
-    let stone = shared.registry.parse("minecraft:stone");
-    let mut region = air_region(shared);
-    region.set(1, 4, 1, chest.unwrap_or_default());
-    region.set_loot([1, 4, 1], "minecraft:chests/igloo_chest", 7);
-    region.set(1, 4, 1, turned.unwrap_or_default());
-    assert!(
-        region
-            .block_entity(1, 4, 1)
-            .is_some_and(|e| e.contains_key("LootTable"))
-    );
-    region.set(1, 4, 1, stone.unwrap_or_default());
-    assert!(region.block_entity(1, 4, 1).is_none());
 }
 
 /// A hanging propagule stands on the leaves above it, not on the soil below: the leaf update at a

@@ -12,7 +12,7 @@ fn integers_keep_their_low_bits() {
 #[test]
 fn floats_saturate_toward_zero() {
     assert_eq!((d2i(-1.9), d2i(f64::NAN), d2i(1e20)), (-1, 0, i32::MAX));
-    assert_eq!((f2i(-1e20), f2l(1.9), d2l(-1e20)), (i32::MIN, 1, i64::MIN));
+    assert_eq!((f2i(-1e20), d2l(-1e20)), (i32::MIN, i64::MIN));
 }
 
 #[test]

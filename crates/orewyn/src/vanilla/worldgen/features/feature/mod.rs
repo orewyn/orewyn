@@ -150,7 +150,7 @@ pub enum Feature {
     /// `fallen_tree`.
     FallenTree(Box<tree::Fallen>),
     /// A type that is not implemented yet: it places nothing.
-    Unsupported(String),
+    Unsupported,
 }
 
 impl Feature {
@@ -198,7 +198,7 @@ impl Feature {
             Self::EndPlatform(p) => p.place(ctx, origin),
             Self::Tree(t) => t.place(ctx, origin),
             Self::FallenTree(t) => t.place(ctx, origin),
-            Self::Unsupported(_) => false,
+            Self::Unsupported => false,
         }
     }
 }

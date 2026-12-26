@@ -32,7 +32,6 @@ orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 
 | ID | What `false` stops |
 |---|---|
-| `vanilla:worldgen` | The vanilla generators; one, such as `vanilla:nether`, turns off alone. A world that names one that is off stops the start. |
 | `vanilla:mobs` | What mobs do; natural spawning, the animals of new chunks, monster spawners and phantoms. `/summon`, spawn eggs and the spawn rules of plugins still work. `vanilla:mobs/<name>` stops only what that mob does. |
 | `vanilla:redstone` | Circuits, pistons, hoppers and dispensers. |
 | `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching and bone meal. A plant still breaks when its support goes. |
@@ -40,7 +39,8 @@ orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:copper` | Copper ageing. An axe and wax still work. |
 | `vanilla:crafting` | The vanilla recipes, so furnaces, brewing stands, stonecutters, smithing tables, grindstones, looms and campfires make nothing; anvils, enchanting tables, cartography tables and beacons do nothing. Screens still open and hold items, and recipes of plugins still work. A plugin that claims a furnace, brewing stand or enchanting table runs it ([stations](sdk/blocks.md#station-blocks)). |
 | `vanilla:hunger` | Exhaustion, starving, the healing from food and on peaceful, and the food and saturation of eating and of the saturation effect. A food that can be eaten is still used up with its effects, and plugins still hear [`orewyn:player/exertion`](sdk/events.md) and set the food. |
-| `vanilla:daylight` | The day cycle, weather that changes by itself, and beds, which set no respawn point either. `/time`, `/weather`, plugins and the game rules still set the values. |
+| `vanilla:daylight` | The day cycle and weather that changes by itself. `/time`, `/weather`, plugins and the game rules still set the values. |
+| `vanilla:sleep` | Beds, which then do nothing and set no respawn point, and the night that sleepers skip. A plugin still [puts players to bed and sets respawn points](sdk/events.md#sleep-and-respawn-points). |
 | `vanilla:advancements` | Vanilla's advancements. Those of plugins stay. |
 | `vanilla:statistics` | Counting vanilla's statistics. Plugins still change statistics. |
 | `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |

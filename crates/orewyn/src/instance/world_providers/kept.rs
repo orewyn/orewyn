@@ -1,31 +1,41 @@
 //! What a stored world keeps when the config names no world.
 
-use std::borrow::Cow;
-
 use orewyn_shared::world::Preset;
 
-use crate::config::{Config, WorldDef};
-use crate::instance::world_providers::WorldProviders;
+use crate::config::{Config, FALLOW_GENERATOR, WorldDef};
 use crate::kernel::Providers;
 use crate::model::world_storage::WorldMeta;
-use crate::vanilla::worldgen::stem::Stem;
 
-/// `w`, or for the world of a config that names none, `w` with `vanilla:overworld` when its
-/// storage holds a world that the flat generator of the core did not make
+/// Stops the start when a world names a generator that the core had before
+/// ([ADR i1535](../../../../docs/adr/i1535-the-core-does-not-generate-vanilla-terrain.md)).
+pub(super) fn check_named(w: &WorldDef, p: &super::WorldProviders) -> anyhow::Result<()> {
+    let removed = ["vanilla:overworld", "vanilla:nether", "vanilla:end"];
+    let named = w.generator.as_deref();
+    if let Some(id) = named.filter(|id| removed.contains(id) && !p.generators.contains_key(*id)) {
+        anyhow::bail!(
+            "world `{}` has `generator = \"{id}\"`, which orewyn no longer has: install the \
+             plugin `{FALLOW_GENERATOR}` and name it instead",
+            w.id
+        );
+    }
+    Ok(())
+}
+
+/// Stops the start when the config names no world and storage holds one that the flat
+/// generator of the core did not make
 /// ([ADR i1527](../../../../docs/adr/i1527-the-core-has-a-flat-generator.md)).
-pub(super) fn as_stored<'a>(
+pub(super) fn check_stored(
     config: &Config,
-    w: &'a WorldDef,
+    w: &WorldDef,
     providers: &Providers,
     meta: &WorldMeta,
-    linked: &WorldProviders,
-) -> anyhow::Result<Cow<'a, WorldDef>> {
+) -> anyhow::Result<()> {
     let Some(storage) = providers
         .storage
         .as_ref()
         .filter(|_| config.worlds.fallback)
     else {
-        return Ok(Cow::Borrowed(w));
+        return Ok(());
     };
     let preset = storage
         .preset(&w.id)
@@ -38,19 +48,13 @@ pub(super) fn as_stored<'a>(
     let ours = matches!(&preset, Some(Preset::Flat(flat))
         if !flat.features && !flat.lakes && flat.structure_sets.as_ref().is_some_and(Vec::is_empty));
     if new || ours {
-        return Ok(Cow::Borrowed(w));
+        return Ok(());
     }
-    let overworld = Stem::OVERWORLD.id;
-    anyhow::ensure!(
-        linked.generators.contains_key(overworld),
-        "world `{}`: `{}` holds a world that `orewyn:flat` did not make, so it needs \
-         `{overworld}`, which `[plugins]` turns off",
+    anyhow::bail!(
+        "world `{}`: `{}` holds a world that `orewyn:flat` did not make: install the plugin \
+         `{FALLOW_GENERATOR}` and name it in `[worlds.\"{}\"] generator`",
         w.id,
-        w.path
+        w.path,
+        w.id
     );
-    Ok(Cow::Owned(WorldDef {
-        generator: Some(overworld.to_owned()),
-        preset: Preset::Normal,
-        ..w.clone()
-    }))
 }

@@ -1,5 +1,4 @@
-//! What the world no longer does by itself: the day, mobs, fishing, commands and the vanilla
-//! generators.
+//! What the world no longer does by itself: the day, mobs, fishing and commands.
 
 use std::time::Duration;
 
@@ -11,7 +10,7 @@ use super::off;
 use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use common::beds::{bed, said, stand};
-use common::building::{joined, plain, providers, start, world};
+use common::building::{joined, start, world};
 use common::lists::Lists;
 use common::worlds::seen;
 
@@ -25,7 +24,7 @@ fn day(client: &TestClient) -> i64 {
 }
 
 #[tokio::test]
-async fn without_daylight_the_sun_stands_still_and_a_bed_does_nothing() {
+async fn without_daylight_the_sun_stands_still() {
     let instance = started("survival", "vanilla:daylight").await;
     let mut ann = stand(&instance, "Ann", 0.5).await;
     seen(&mut ann, 1_500).await;
@@ -36,13 +35,20 @@ async fn without_daylight_the_sun_stands_still_and_a_bed_does_nothing() {
     instance.command("time set night");
     seen(&mut ann, 500).await;
     assert_eq!(day(&ann), 13_000);
+    instance.shutdown().await;
+}
 
+#[tokio::test]
+async fn without_sleep_a_bed_does_nothing() {
+    let instance = started("survival", "vanilla:sleep").await;
+    let mut ann = stand(&instance, "Ann", 0.5).await;
+    instance.command("time set night");
     bed(&instance, "red_bed");
     seen(&mut ann, 300).await;
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
     let got = seen(&mut ann, 1_500).await;
     assert!(!said(&got, "block.minecraft.set_spawn"), "{got:?}");
-    assert_eq!(day(&ann), 13_000);
+    assert!(!said(&got, "sleep.skipping_night"), "{got:?}");
     instance.shutdown().await;
 }
 
@@ -106,16 +112,4 @@ async fn without_commands_only_those_that_run_the_instance_are_left() {
     let listed = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("Ann"));
     assert!(got.iter().any(listed), "{got:?}");
     instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn without_the_generators_a_world_that_names_one_does_not_start() {
-    let text = format!(
-        "[worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\n{}",
-        off(&["vanilla:worldgen"])
-    );
-    let config = plain(&text);
-    let started = Instance::start_full(&config, Vec::new(), None, &providers("stone")).await;
-    let why = started.err().expect("no start").to_string();
-    assert!(why.contains("turns off"), "{why}");
 }

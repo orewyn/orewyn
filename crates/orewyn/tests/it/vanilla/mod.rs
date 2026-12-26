@@ -6,4 +6,3 @@ mod loot;
 mod progress;
 mod redstone;
 mod rules;
-mod worldgen;

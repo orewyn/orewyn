@@ -1,7 +1,7 @@
 //! The pools and templates that assembly reads, of the data packs and of one data directory.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -24,7 +24,6 @@ pub struct Library {
     pools: RefCell<BTreeMap<String, Option<Rc<Pool>>>>,
     templates: RefCell<BTreeMap<String, Rc<Template>>>,
     max_sizes: RefCell<BTreeMap<String, i32>>,
-    pub(super) tags: RefCell<BTreeMap<String, Rc<BTreeSet<String>>>>,
 }
 
 impl Library {
@@ -37,7 +36,6 @@ impl Library {
             pools: RefCell::default(),
             templates: RefCell::default(),
             max_sizes: RefCell::default(),
-            tags: RefCell::default(),
         }
     }
 

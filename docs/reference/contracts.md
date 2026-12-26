@@ -353,6 +353,10 @@ Version 0.3.0; implemented by the host.
 - `set-attribute(player: Handle, name: String, value: f64) -> ()`
 - `reset-attribute(player: Handle, name: String) -> ()`
 - `set-velocity(player: Handle, x: f64, y: f64, z: f64) -> ()`
+- `sleep(player: Handle, x: i32, y: i32, z: i32) -> ()`
+- `wake(player: Handle) -> ()`
+- `set-respawn-point(player: Handle, target: Handle, x: i32, y: i32, z: i32, yaw: f32, forced: bool) -> ()`
+- `clear-respawn-point(player: Handle) -> ()`
 
 ## `host:players/message`
 
@@ -364,6 +368,8 @@ Version 0.3.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
+- `respawn-point(player: Handle) -> Option<respawn-point-row>`
+- `bed(player: Handle) -> Option<(i32, i32, i32)>`
 - `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
@@ -536,6 +542,8 @@ Version 0.5.0; implemented by the host.
 - `kind(target: Handle) -> String`
 - `spawn(target: Handle) -> (f64, f64, f64)`
 - `time(target: Handle) -> u64`
+- `dimension(target: Handle) -> String`
+- `clock(target: Handle) -> clock-row`
 - `weather(target: Handle) -> String`
 - `difficulty(target: Handle) -> String`
 - `rule(target: Handle, name: String) -> String`
