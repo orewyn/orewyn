@@ -13,6 +13,7 @@ use crate::config::network::{compression, positive, refuse_unsupported};
 use crate::config::plugins::{self, PluginSettings};
 use crate::config::templates::{self, TemplateSettings};
 use crate::config::worlds::{self, WorldSettings};
+use crate::secret::Secret;
 
 /// Whether players are checked with Mojang.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,7 +63,7 @@ pub struct Config {
     pub pre_play_timeout: Duration,
     pub max_packets_per_second: u32,
     pub max_logins_per_address_per_minute: u32,
-    pub services_discovery_url: String,
+    pub services_discovery_url: Secret,
     pub session_timeout: Duration,
     pub data_dir: PathBuf,
     pub ops_file: PathBuf,

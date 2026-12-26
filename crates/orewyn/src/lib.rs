@@ -21,6 +21,7 @@ pub mod net;
 pub mod plugin;
 #[cfg(feature = "java")]
 pub mod protocol;
+pub mod secret;
 pub mod storage;
 pub mod telemetry;
 pub mod tools;
