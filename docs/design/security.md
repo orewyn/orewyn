@@ -38,7 +38,6 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
 - [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
-- [#1839](https://github.com/orewyn/orewyn/issues/1839): the session client follows redirects and one lookup logs its URL.
 - [#1840](https://github.com/orewyn/orewyn/issues/1840): a replay of a crash report keeps HTTP data, and an RCON write has no timeout.
 - [#1841](https://github.com/orewyn/orewyn/issues/1841): database namespaces and database TLS are not checked.
 - [#1875](https://github.com/orewyn/orewyn/issues/1875): while the definer of an event is off, another plugin of its namespace can define it.
@@ -91,7 +90,7 @@ The code does not meet the model in these places yet. The change that closes one
 ### Identity and encryption
 
 - **test**: online mode is the default. The login is the 26.4 key exchange ([ADR-0017](../adr/ADR-0017-login-key-exchange.md)): a fresh X25519 key pair for each login from the operating system's randomness, a refused weak key, the integrity digest compared in constant time, then the session check, then AES/CFB8 with a key for each direction.
-- **test**: the session service is reached over TLS. `services-discovery-url` must be `https`; `http` is accepted only for a loopback address, and a discovery document read over `https` cannot name an `http` endpoint. An answer is read up to 256 KiB.
+- **test**: the session service is reached over TLS. `services-discovery-url` must be `https`; `http` is accepted only for a loopback address, and a discovery document read over `https` cannot name an `http` endpoint. No redirect is followed. A discovery answer that lacks the endpoint or names one that is not `https` is not kept. An answer is read up to 256 KiB.
 - **test**: a session service failure refuses the login. No path lets a player in without a verified profile while online mode is on.
 - **review**: secrets (keys, shared secrets, passwords, tokens) never reach a log, an error message, a replay, a crash report or a `Debug` output. A type that holds key material writes its own `Debug`. Compare secrets in constant time.
 - **test** (`net/auth_session.rs`, `config/secure_defaults.rs`, `log_files.rs` in `crates/orewyn/tests/it`): an error of the session or profile service holds no URL, which names the player and the server ID and can hold a credential. The forwarding secret and a database URL other than a `sqlite:` path are given to the redaction module, and the database settings leave the URL out of `Debug` (CWE-532).
