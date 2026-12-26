@@ -44,6 +44,7 @@ mod profiler;
 mod recipes;
 mod report;
 mod resolve;
+mod said;
 mod selector;
 mod sound;
 mod source;
@@ -73,6 +74,7 @@ pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
 pub(crate) use placing::Placements;
 pub use report::Success;
+pub(crate) use said::Said;
 pub(crate) use source::{Heard, Source};
 pub(crate) use specs::SpecTables;
 
