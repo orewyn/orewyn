@@ -5,9 +5,7 @@ use std::path::Path;
 pub use crate::tools::witgen::ty::Ty;
 use crate::tools::witgen::ty::ty_of;
 use anyhow::{Context, Result, bail};
-use wit_parser::{
-    Function, InterfaceId, PackageId, Resolve, Type, TypeDefKind, WorldId,
-};
+use wit_parser::{Function, InterfaceId, PackageId, Resolve, Type, TypeDefKind, WorldId};
 
 /// One function of a contract.
 pub struct Func {

@@ -1,7 +1,10 @@
 //! The providers of the world generator, storage and lighting that are linked into the server, and the
 //! step that gives each world its providers, seed and settings from the config.
 
+mod pick;
 mod set;
+
+use pick::{generator, pick};
 
 pub use set::WorldProviders;
 
@@ -14,9 +17,9 @@ use crate::instance::vanilla::read_dimension_type;
 use crate::kernel::{ChunkWorld, Providers, TemplateWorlds};
 use crate::model::RegistrySync;
 use crate::plugin::host::WasmGenerator;
-use anyhow::Context as _;
 use orewyn_shared::world::physics::Physics;
-use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, check_dimension};
+use orewyn_shared::world::preset::Preset;
+use orewyn_shared::world::provider::{WorldCtx, check_dimension};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType, Formats, Strategy};
 
 /// What the config and the providers decided for the worlds.
@@ -35,34 +38,6 @@ pub(crate) struct Chunked {
     pub templates: TemplateWorlds,
     /// The generators that are plugins, by plugin ID; the host binds them when it loads the plugins.
     pub generators: BTreeMap<String, Arc<WasmGenerator>>,
-}
-
-fn pick<T: ?Sized>(
-    map: &BTreeMap<String, Arc<T>>,
-    world: &str,
-    key: &str,
-    id: &str,
-) -> anyhow::Result<Arc<T>> {
-    map.get(id).cloned().with_context(|| {
-        format!("world `{world}` has `{key} = \"{id}\"`, but no plugin with that ID provides it")
-    })
-}
-
-/// The generator that a world names: one linked into the server, or else a plugin, which the host
-/// finds when it loads the plugins and refuses to start without.
-fn generator(
-    p: &WorldProviders,
-    wasm: &mut BTreeMap<String, Arc<WasmGenerator>>,
-    id: &str,
-) -> Arc<dyn WorldGenerator> {
-    if let Some(g) = p.generators.get(id) {
-        return Arc::clone(g);
-    }
-    let g = wasm
-        .entry(id.to_owned())
-        .or_insert_with(|| WasmGenerator::new(id));
-    let generator: Arc<dyn WorldGenerator> = Arc::<WasmGenerator>::clone(g);
-    generator
 }
 
 /// Gives each world that names a provider its providers, seed and settings.
@@ -208,27 +183,33 @@ fn one_world(
         world: w.id.clone(),
         seed,
         structures: w.structures,
+        dimension: dimension.id.clone(),
         preset: crate::instance::world_preset::preset_of(&providers, w)?,
     };
     // A plugin generator is checked by the host, once the plugins have loaded.
     if let (Some(id), Some(g)) = (&w.generator, &providers.generator) {
         match wasm.get(id) {
-            Some(plugin) => plugin.serves(&ctx, &dimension.id),
+            Some(plugin) => {
+                plugin.serves(&ctx, &dimension.id, !w.spawn_set && meta.spawn.is_none());
+            }
             None => check_dimension(g.as_ref(), id, &ctx, &dimension.id)
                 .map_err(|e| anyhow::anyhow!(e))?,
         }
     }
     let mut found_spawn = None;
     if !w.spawn_set {
-        let found = meta
+        found_spawn = meta
             .spawn
             .or_else(|| providers.generator.as_ref().and_then(|g| g.spawn(&ctx)));
-        found_spawn = found;
-        spawn = found.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
+        spawn = found_spawn.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
     }
-    if let Some(s) = providers.storage.as_ref().filter(|_| !w.read_only) {
-        s.world_ready(&w.id, seed, found_spawn, &ctx.preset)
-            .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
+    // A plugin generator that gives the spawn point is asked once the plugins have loaded,
+    // and the storage keeps the seed and the spawn point together then.
+    let spawn_later = !w.spawn_set
+        && meta.spawn.is_none()
+        && w.generator.as_ref().is_some_and(|id| wasm.contains_key(id));
+    if !spawn_later {
+        keep(&providers, w, seed, found_spawn, &ctx.preset)?;
     }
     let mut settings = crate::instance::templates::settings(sh, &dimension)?;
     settings.read_only = w.read_only;
@@ -243,4 +224,19 @@ fn one_world(
         },
         spawn,
     ))
+}
+
+/// Has the storage of a world that it may write keep the seed and the spawn point.
+fn keep(
+    providers: &Providers,
+    w: &crate::config::WorldDef,
+    seed: i64,
+    spawn: Option<(i32, i32, i32)>,
+    preset: &Preset,
+) -> anyhow::Result<()> {
+    if let Some(s) = providers.storage.as_ref().filter(|_| !w.read_only) {
+        s.world_ready(&w.id, seed, spawn, preset)
+            .map_err(|e| anyhow::anyhow!("world `{}` could not keep its seed: {e}", w.id))?;
+    }
+    Ok(())
 }

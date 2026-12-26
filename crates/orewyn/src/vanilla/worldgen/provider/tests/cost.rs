@@ -16,6 +16,7 @@ fn chunk_cost() {
         world: "minecraft:overworld".into(),
         seed: 1,
         structures: true,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
     };
     // A block of neighbouring chunks, as a player's view is.

@@ -218,6 +218,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         disabled.extend(crate::kernel::game_commands());
     }
     CommandEnv {
+        replaying: false,
         functions: Arc::new(crate::instance::functions::of(config, parts)),
         disabled,
         permissions: config.commands.permissions.clone(),

@@ -202,6 +202,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-crops"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-data"
 version = "0.0.2"
 dependencies = [
@@ -482,6 +489,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-rides"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-route"
 version = "0.0.2"
 dependencies = [
@@ -504,6 +518,13 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-screens"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-sections"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",

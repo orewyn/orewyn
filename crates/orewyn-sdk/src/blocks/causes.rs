@@ -1,7 +1,6 @@
 //! What a plugin causes in a world, through `host:blocks/write`. Each happens at the end of
 //! the tick and raises the events that vanilla's own cause raises.
 
-
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -61,13 +60,7 @@ impl Ctx {
         harmless: bool,
     ) -> Result<(), Error> {
         let [x, y, z] = at;
-        Ok(write::strike_lightning(
-            world.to_wit(),
-            x,
-            y,
-            z,
-            harmless,
-        )?)
+        Ok(write::strike_lightning(world.to_wit(), x, y, z, harmless)?)
     }
 
     /// Breaks a block into its drops, and drops what it holds.

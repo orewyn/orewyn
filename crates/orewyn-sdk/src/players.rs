@@ -14,7 +14,6 @@
 //! # let _ = refresh;
 //! ```
 
-
 mod effects;
 
 pub use effects::StatusEffect;

@@ -50,8 +50,12 @@ fn take_pose(input: &mut &[u8]) -> Option<([f64; 3], [f32; 2])> {
 }
 
 fn put_pose(position: [f64; 3], rotation: [f32; 2], out: &mut Vec<u8>) {
-    position.iter().for_each(|v| v.put(out));
-    rotation.iter().for_each(|v| v.put(out));
+    for v in position {
+        v.put(out);
+    }
+    for v in rotation {
+        v.put(out);
+    }
 }
 
 impl Wire for EntityPlace {

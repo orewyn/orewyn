@@ -17,7 +17,12 @@ fn weather(name: &str) -> Result<Weather, ContractError> {
 }
 
 /// A player's own border.
-pub(in crate::plugin::host) fn border(x: f64, z: f64, size: f64, warning: u32) -> Result<EnvironmentChange, ContractError> {
+pub(in crate::plugin::host) fn border(
+    x: f64,
+    z: f64,
+    size: f64,
+    warning: u32,
+) -> Result<EnvironmentChange, ContractError> {
     // NaN and the infinities are in neither range.
     let center = -MAX_CENTER..=MAX_CENTER;
     if !center.contains(&x) || !center.contains(&z) || !(1.0..=MAX_SIZE).contains(&size) {

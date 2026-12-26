@@ -77,12 +77,16 @@ pub struct Worlds {
     folders: settings::Folders,
     /// The chunks that plugins read, published by the kernel.
     chunks: RwLock<blocks::Snapshot>,
+    /// The version of each section of `chunks`.
+    versions: RwLock<blocks::sections::Versions>,
     /// The chunks that `fetch` brought, for the reads of one tick.
     fetched: RwLock<blocks::Snapshot>,
     /// The block states, for the names that plugins use.
     registry: RwLock<Option<std::sync::Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: RwLock<Option<std::sync::Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    /// The storage of each world that has one, for `host:old-chunks`.
+    old_chunks: old_chunks::Storages,
     /// The advancements and statistics that plugins reach.
     progress: advancements::Progress,
     /// The facts of blocks and items that `host:registry` answers with.
@@ -170,6 +174,7 @@ mod entities;
 mod http;
 mod new;
 mod npcs;
+mod old_chunks;
 mod op;
 mod paths;
 mod rays;
@@ -185,12 +190,12 @@ mod inventory;
 mod jobs;
 mod limits;
 pub use limits::WorldLimits;
+mod entity_reads;
 mod offers;
 mod owned;
 mod permissions;
 mod placeholders;
 mod plugin_data;
-mod entity_reads;
 mod plugin_entities;
 mod world_data;
 pub(crate) use plugin_data::NamedValues;

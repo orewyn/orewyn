@@ -63,6 +63,7 @@ impl TemplateWorlds {
             world: world.to_owned(),
             seed: req.seed.or_else(|| template?.seed).unwrap_or(0),
             structures: true,
+            dimension: self.settings.as_ref()?.dimension_type.clone(),
             preset: template.map(|t| t.preset.clone()).unwrap_or_default(),
         };
         let chunks = self.chunks(ctx, req.generator.as_deref(), None)?;
@@ -84,6 +85,7 @@ impl TemplateWorlds {
             world: world.to_owned(),
             seed: record.seed,
             structures: true,
+            dimension: self.settings.as_ref()?.dimension_type.clone(),
             preset: Preset::default(),
         };
         self.chunks(ctx, record.generator.as_deref(), Some(storage))

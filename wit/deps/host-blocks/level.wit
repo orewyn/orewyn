@@ -1,0 +1,33 @@
+package host:blocks@0.2.0;
+
+/// The blocks that a plugin with a claim in `[plugin.blocks]` reads and writes while the host
+/// calls its behaviour (`orewyn:block/behaviour`). Needs the permission `host:blocks/behaviour`.
+/// Outside such a call every function fails.
+///
+/// A position is packed in a `u64`: x in the top 26 bits, z in the next 26, y in the low 12,
+/// each in two's complement. A section is packed the same way from its section coordinates
+/// (block coordinates divided by 16, rounded down): x in the top 22 bits, z in the next 22, y
+/// in the low 20. A section's blocks are 1024 words with four block state IDs of 16 bits each,
+/// the lowest bits first, in the order y, z, x.
+///
+/// Not a contract with a trait: the host answers it from the call that runs.
+///
+/// orewyn:contract hook
+interface level {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// A copy of a section: its version and its blocks.
+  record section-data {
+    version: u64,
+    states: list<u64>,
+  }
+
+  /// The section at `at`. `version` is that of the copy the plugin holds, or 0 for none:
+  /// while the copy is current the answer is `none`. A section that is not loaded is an error.
+  section: func(target: world-handle, at: u64, version: u64) -> result<option<section-data>, string>;
+
+  /// Sets a block with vanilla's update flags in `updates` (3: neighbours and clients). It applies at
+  /// once, and the blocks of the core around it react before the call returns. The answer is
+  /// the packed sections whose copies are stale because of it, beside the block that was set.
+  set: func(target: world-handle, at: u64, state: u32, updates: u32) -> result<list<u64>, string>;
+}

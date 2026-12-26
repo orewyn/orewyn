@@ -342,6 +342,7 @@ world world-plugin {
   import host:progress/write@0.1.0;
   import host:registry/read@0.1.0;
   import host:vanilla-data/files@0.1.0;
+  import host:old-chunks/read@0.1.0;
   import host:templates/write@0.1.0;
   import host:saved-worlds/manage@0.1.0;
   import host:saved-worlds/delete@0.1.0;
@@ -413,4 +414,12 @@ world unroutable-provider {
 world scoped-plugin {
   include region-plugin;
   export orewyn:lifecycle/state@0.1.0;
+}
+
+/// A plugin that claims vanilla blocks (`[plugin.blocks]`): it gets their ticks in one call for
+/// each world, and reads and writes the blocks by section.
+world block-plugin {
+  include world-plugin;
+  import host:blocks/level@0.2.0;
+  export orewyn:block/behaviour@0.1.0;
 }

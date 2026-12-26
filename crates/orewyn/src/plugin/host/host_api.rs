@@ -13,7 +13,7 @@ use crate::plugin::host::ctx::{Caller, Ctx};
 pub(crate) use crate::plugin::host::region_guard::outside_region;
 
 pub(crate) use crate::plugin::host_contracts::{
-    CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, PROFILES, REGISTRY, STRUCTURES,
+    CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY, STRUCTURES,
     TELEMETRY, VANILLA_DATA,
 };
 pub use crate::plugin::host_contracts::{HOST_CONTRACTS, read_only};
@@ -152,7 +152,7 @@ pub fn call(
     }
 }
 
-/// The contracts of what plugins store: values on chunks and blocks, and placeholders.
+/// The contracts of what plugins store: old chunks, values on chunks and blocks, placeholders.
 fn stored(
     worlds: &Worlds,
     by: &Sender<'_>,
@@ -162,6 +162,9 @@ fn stored(
 ) -> Result<Value, ContractError> {
     match contract {
         "host:data/read" | "host:data/write" => host_plugin_data::call(worlds, by, function, args),
+        "host:old-chunks/read" => {
+            crate::plugin::host::host_old_chunks::call(worlds, function, args)
+        }
         "host:placeholders/read" | "host:placeholders/write" => {
             host_placeholders::call(worlds, by, function, args)
         }

@@ -8,11 +8,7 @@ use super::{Call, Id, Import, handle};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_display::{environment, particles, sound};
 
-fn show(
-    call: &Call<'_>,
-    player: Id,
-    command: PlayerCommand,
-) -> Result<(), ContractError> {
+fn show(call: &Call<'_>, player: Id, command: PlayerCommand) -> Result<(), ContractError> {
     let (worlds, by): (&Worlds, Sender<'_>) = call.at([player])?;
     worlds
         .client_op(&by, handle(player), ClientOp::Show(command))
@@ -35,12 +31,12 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 worlds.play_sound(&by, handle(p), at, named).map_err(failed)
             },
         ),
-        "player-border" => import.answer(
-            |call, (p, x, z, size, warning): (Id, f64, f64, f64, u32)| {
+        "player-border" => {
+            import.answer(|call, (p, x, z, size, warning): (Id, f64, f64, f64, u32)| {
                 let change = environment::border(x, z, size, warning)?;
                 show(call, p, PlayerCommand::Environment(change))
-            },
-        ),
+            })
+        }
         _ => return None,
     })
 }

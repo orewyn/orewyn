@@ -20,6 +20,7 @@ mod border;
 pub(crate) mod changes;
 mod chat;
 mod chunks;
+mod claims;
 mod client_ops;
 mod clock;
 mod cluster;
@@ -102,6 +103,7 @@ mod spectate;
 mod spread;
 mod statistics;
 mod stats;
+mod step_times;
 mod store;
 pub(crate) mod structure_blocks;
 mod targets;
@@ -174,6 +176,7 @@ pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
+pub use claims::Level;
 pub use commands::CommandEnv;
 pub(crate) use commands::game_commands;
 pub use config::KernelConfig;
@@ -193,6 +196,7 @@ pub use runner::{Kernel, KernelParts, Recording};
 pub use save_health::SaveStats;
 pub use slot::PluginSlot;
 pub use stats::{Gauges, KernelStats, PluginTime};
+pub use step_times::StepTimes;
 pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};

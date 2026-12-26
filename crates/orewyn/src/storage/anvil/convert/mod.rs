@@ -9,6 +9,7 @@ pub(in crate::storage::anvil) mod entities;
 mod equipment;
 mod extras;
 mod falling;
+mod generated;
 mod light;
 mod minecart;
 mod noise_biomes;
@@ -29,6 +30,7 @@ use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension};
 
 pub use entities::saved_mob;
 pub(super) use extras::write_opaque;
+pub use generated::take_entities;
 pub use placed::placed_entity;
 pub(in crate::storage::anvil) use placed::stand_with;
 pub use registries::Registries;

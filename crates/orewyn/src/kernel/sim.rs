@@ -46,6 +46,7 @@ impl Sim {
             world: "sim".to_owned(),
             seed: 0,
             structures: false,
+            dimension: settings.dimension_type.clone(),
             preset: orewyn_shared::world::Preset::Normal,
         };
         let chunks = WorldChunks::new(ctx, providers, settings);

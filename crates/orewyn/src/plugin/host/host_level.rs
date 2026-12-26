@@ -1,0 +1,90 @@
+//! The host contract `host:blocks/level`: the blocks of the world that a claim call is for
+//! ([ADR i1532](../../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)). Typed
+//! calls, so that a section moves as words.
+
+use crate::kernel::Level;
+use crate::plugin::contracts::Handle;
+use wasmtime::StoreContextMut;
+use wasmtime::component::{ComponentType, Lift, LinkerInstance, Lower};
+
+use crate::plugin::host::ctx::Ctx;
+use crate::plugin::host::host_api::bad;
+
+/// The functions of the contract.
+pub(crate) const FUNCTIONS: &[&str] = &["section", "set"];
+
+/// The version of the contract.
+pub(crate) const VERSION: &str = "0.2.0";
+
+/// A `world-handle`.
+#[derive(ComponentType, Lift, Lower, Clone, Copy)]
+#[component(record)]
+pub(crate) struct WitWorld {
+    #[component(name = "slot")]
+    pub slot: u32,
+    #[component(name = "generation")]
+    pub generation: u32,
+}
+
+impl From<WitWorld> for Handle {
+    fn from(w: WitWorld) -> Self {
+        Self {
+            slot: w.slot,
+            generation: w.generation,
+        }
+    }
+}
+
+impl From<Handle> for WitWorld {
+    fn from(h: Handle) -> Self {
+        Self {
+            slot: h.slot,
+            generation: h.generation,
+        }
+    }
+}
+
+#[derive(ComponentType, Lower)]
+#[component(record)]
+struct SectionData {
+    #[component(name = "version")]
+    version: u64,
+    #[component(name = "states")]
+    states: Vec<u64>,
+}
+
+fn level<'a>(store: &'a mut StoreContextMut<'_, Ctx>) -> Result<&'a mut Level, String> {
+    store
+        .data_mut()
+        .level
+        .as_deref_mut()
+        .ok_or_else(|| "blocks are read and set only while the host calls a claim".to_owned())
+}
+
+type SectionAnswer = (Result<Option<SectionData>, String>,);
+
+/// Defines one function of the contract.
+pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtime::Result<()> {
+    match function {
+        "section" => def.func_wrap(
+            function,
+            |mut store: StoreContextMut<'_, Ctx>,
+             (target, at, version): (WitWorld, u64, u64)|
+             -> wasmtime::Result<SectionAnswer> {
+                let found = level(&mut store).and_then(|l| l.section(target.into(), at, version));
+                let data = |(version, states)| SectionData { version, states };
+                Ok((found.map(|f| f.map(data)),))
+            },
+        ),
+        "set" => def.func_wrap(
+            function,
+            |mut store: StoreContextMut<'_, Ctx>,
+             (target, at, state, updates): (WitWorld, u64, u32, u32)|
+             -> wasmtime::Result<(Result<Vec<u64>, String>,)> {
+                let set = level(&mut store).and_then(|l| l.set(target.into(), at, state, updates));
+                Ok((set,))
+            },
+        ),
+        other => Err(bad(other).into()),
+    }
+}

@@ -5,7 +5,6 @@
 //! as `key=value` lines. `ponytail:` text instead of records. Upgrade path:
 //! record and float values in `orewyn-contracts`, then a record in the WIT.
 
-
 /// A game mode, by its vanilla name.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
 #[serde(rename_all = "kebab-case")]

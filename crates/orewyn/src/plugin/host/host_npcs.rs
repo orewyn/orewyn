@@ -96,7 +96,9 @@ pub(crate) fn pose(
     [yaw, pitch]: [f32; 2],
 ) -> Result<([f64; 3], [f32; 2]), ContractError> {
     let [x, y, z] = position;
-    if !position.iter().all(|v| v.is_finite() && v.abs() <= MAX_COORDINATE)
+    if !position
+        .iter()
+        .all(|v| v.is_finite() && v.abs() <= MAX_COORDINATE)
         || !yaw.is_finite()
         || !pitch.is_finite()
     {
@@ -186,10 +188,14 @@ mod tests {
         assert!(skin("aGk=").is_err());
         assert!(skin("not base64! aGk=").is_err());
         assert!(skin(&format!("{} aGk=", "a".repeat(MAX_SKIN_VALUE + 1))).is_err());
-        assert!(pose([1.0, 2.0, 3.0], [450.0, 100.0]).is_ok_and(|(_, r)| {
-            r.map(f32::to_bits) == [90_f32.to_bits(); 2]
-        }));
-        for (at, turn) in [([4.0e7, 2.0, 3.0], [0.0, 0.0]), ([1.0, 2.0, 3.0], [f32::NAN, 0.0])] {
+        assert!(
+            pose([1.0, 2.0, 3.0], [450.0, 100.0])
+                .is_ok_and(|(_, r)| { r.map(f32::to_bits) == [90_f32.to_bits(); 2] })
+        );
+        for (at, turn) in [
+            ([4.0e7, 2.0, 3.0], [0.0, 0.0]),
+            ([1.0, 2.0, 3.0], [f32::NAN, 0.0]),
+        ] {
             assert!(pose(at, turn).is_err(), "{at:?} {turn:?}");
         }
     }

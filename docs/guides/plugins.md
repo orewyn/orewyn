@@ -71,6 +71,7 @@ Permissions in 0.0.2:
 | `host:http/serve` | Answering the HTTP requests for the plugin's own path ([Serve HTTP](#serve-http)). |
 | `host:http/send` | Sending HTTP requests to the hosts that the config lists ([Send HTTP](#send-http)). |
 | `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit, instance name and the plugins that run with their versions. |
+| `host:old-chunks/read` | Reading the chunks of an older version, for a generator that blends with them. |
 | `host:registry/read` | Reading tags and properties of blocks and items. |
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. |
@@ -270,6 +271,7 @@ The instance does not start, and the message names the plugin, when:
 | `host:rays/query` | `host:rays/read` | `trace`: the first block, fluid, entity or player on each of many lines, with the point and the side, in the call; decide may call it ([rays](sdk/data.md#rays)) |
 | `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed); decide may call them |
 | `host:vanilla-data/files` | `host:vanilla-data/read` | `list`, `size` and `read` (at most 1 MiB from an offset) of the files of `data/vanilla/<version>`; works in a generator and a job; decide may call them ([Vanilla data](sdk/data.md#vanilla-data)) |
+| `host:old-chunks/read` | `host:old-chunks/read` | `old`: the stored chunk of an older version at a position, or no bytes; for a generator ([generators](sdk/generators.md#blend-with-old-chunks)) |
 | `host:placeholders/read` | `host:placeholders/read` | `get`: the named texts that plugins set for a player, at most 64 keys, as the last tick left them; decide may call it ([guide](sdk/data.md#show-other-plugins-values)) |
 | `host:placeholders/write` | `host:placeholders/write` | `set` and `clear`: the plugin's own values for a player, at the end of the tick; one line of at most 256 bytes, 64 names for each plugin and player ([ADR i0534](../adr/i0534-placeholders.md)) |
 | `host:profiles/lookup` | `host:profiles/read` | `by-name` and `by-uuid`: the UUID, name and signed skin of a player, online or not; the answer comes in a later tick ([guide](sdk/data.md#look-up-profiles)); at most 8 open for each plugin; decide cannot call it |

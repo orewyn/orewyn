@@ -17,6 +17,7 @@ Version 0.2.0; implemented by the host.
 - `state-id(state: String) -> u32`
 - `state-name(state: u32) -> String`
 - `blocks(target: Handle, positions: Vec<u8>) -> Vec<u8>`
+- `section(target: Handle, x: i32, y: i32, z: i32, known: u64) -> Vec<u8>`
 - `biomes(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `height(target: Handle, kind: u8, columns: Vec<u8>) -> Vec<u8>`
 - `collide(target: Handle, moves: Vec<u8>) -> Vec<u8>`
@@ -31,8 +32,8 @@ Version 0.2.0; implemented by the host.
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
 - `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
 - `wake() -> ()`
-- `explode(target: Handle, at: String, power: u32, fire: bool, breaks: bool) -> ()`
-- `strike-lightning(target: Handle, at: String, harmless: bool) -> ()`
+- `explode(target: Handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> ()`
+- `strike-lightning(target: Handle, x: f64, y: f64, z: f64, harmless: bool) -> ()`
 - `break-naturally(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
@@ -49,9 +50,9 @@ Version 0.3.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `kick(player: Handle, reason: String) -> ()`
-- `teleport(player: Handle, position: String) -> ()`
+- `teleport(player: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `set-game-mode(player: Handle, mode: String) -> ()`
-- `set-abilities(player: Handle, abilities: String) -> ()`
+- `set-abilities(player: Handle, invulnerable: bool, flying: bool, may_fly: bool, instabuild: bool, fly_speed: f32, walk_speed: f32) -> ()`
 - `ping(player: Handle, number: i32) -> ()`
 - `send-payload(player: Handle, channel: String, data: Vec<u8>) -> ()`
 - `store-cookie(player: Handle, key: String, data: Vec<u8>) -> ()`
@@ -63,10 +64,11 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `game-mode(player: Handle) -> String`
-- `abilities(player: Handle) -> String`
+- `abilities(player: Handle) -> abilities-row`
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
-- `stance(player: Handle) -> String`
+- `stance(player: Handle) -> stance-row`
+- `riding(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
@@ -139,11 +141,11 @@ Version 0.1.0; implemented by the host.
 - `reset-player-time(player: Handle) -> ()`
 - `player-weather(player: Handle, weather: String) -> ()`
 - `reset-player-weather(player: Handle) -> ()`
-- `player-border(player: Handle, square: String, warning: u32) -> ()`
+- `player-border(player: Handle, x: f64, z: f64, size: f64, warning: u32) -> ()`
 - `reset-player-border(player: Handle) -> ()`
-- `particle(player: Handle, particle: String, at: String, count: u32) -> ()`
+- `particle(player: Handle, particle: String, x: f64, y: f64, z: f64, dx: f64, dy: f64, dz: f64, count: u32) -> ()`
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
-- `sound(player: Handle, sound: String, category: String, at: String, volume: u32, pitch: u32, seed: i64) -> ()`
+- `sound(player: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64) -> ()`
 - `player-sound(player: Handle, source: Handle, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `stop-sound(player: Handle, sound: String, category: String) -> ()`
@@ -173,7 +175,9 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
-- `entity(target: Handle, number: u32) -> String`
+- `entity(target: Handle, number: u32) -> Option<entity-row>`
+- `places(target: Handle, numbers: Vec<u8>) -> Vec<u8>`
+- `components(target: Handle, numbers: Vec<u8>, component: String) -> Vec<u8>`
 - `entities(target: Handle) -> Vec<u8>`
 - `component(target: Handle, number: u32, component: String) -> Vec<u8>`
 
@@ -181,11 +185,12 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
-- `spawn(target: Handle, number: u32, kind: String, pose: String) -> ()`
+- `spawn(target: Handle, number: u32, kind: String, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `restore(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>) -> ()`
 - `restore-tagged(target: Handle, x: i32, y: i32, z: i32, entities: Vec<u8>, tag: u32) -> ()`
 - `remove-restored(target: Handle, tag: u32) -> ()`
-- `teleport(target: Handle, number: u32, pose: String) -> ()`
+- `teleport(target: Handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
+- `teleport-many(target: Handle, moves: Vec<u8>) -> ()`
 - `describe(target: Handle, number: u32, data: Vec<u8>) -> ()`
 - `drive(target: Handle, drives: Vec<u8>) -> ()`
 - `remove(target: Handle, number: u32) -> ()`
@@ -287,14 +292,14 @@ Version 0.2.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
-- `spawn(target: Handle, npc: u32, name: String, pose: String, skin: String, skin_parts: u8) -> ()`
+- `spawn(target: Handle, npc: u32, name: String, x: f64, y: f64, z: f64, yaw: f32, pitch: f32, sneaking: bool, skin: String, skin_parts: u8) -> ()`
 - `remove(target: Handle, npc: u32) -> ()`
 - `equip(target: Handle, npc: u32, items: Vec<u8>) -> ()`
 - `look(target: Handle, npc: u32, kind: String, data: Vec<u8>) -> ()`
 - `name-shown(target: Handle, npc: u32, shown: bool) -> ()`
 - `viewer-skin(target: Handle, npc: u32, on: bool) -> ()`
 - `animate(target: Handle, npc: u32, animation: String) -> ()`
-- `turn(target: Handle, npc: u32, viewer: Handle, angles: String) -> ()`
+- `turn(target: Handle, npc: u32, viewer: Handle, yaw: f32, pitch: f32) -> ()`
 - `hide(target: Handle, number: u32, viewer: Handle) -> ()`
 - `show(target: Handle, number: u32, viewer: Handle) -> ()`
 - `hide-from-all(target: Handle, number: u32) -> ()`
@@ -303,6 +308,13 @@ Version 0.1.0; implemented by the host.
 - `clear-outline(target: Handle, number: u32, viewer: Handle) -> ()`
 - `outline-for-all(target: Handle, number: u32, color: String) -> ()`
 - `clear-outline-for-all(target: Handle, number: u32) -> ()`
+
+## `host:old-chunks/read`
+
+Version 0.1.0; implemented by the host.
+
+- `old(target: Handle, x: i32, z: i32) -> Vec<u8>`
+- `keep-heights(target: Handle, x: i32, z: i32, heights: Vec<u8>) -> ()`
 
 ## `host:paths/query`
 
@@ -327,15 +339,19 @@ Version 0.1.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
-- `set-vitals(player: Handle, vitals: String) -> ()`
-- `damage(player: Handle, kind: String, amount: String) -> ()`
+- `set-health(player: Handle, health: f32) -> ()`
+- `set-food(player: Handle, food: u32) -> ()`
+- `set-saturation(player: Handle, saturation: f32) -> ()`
+- `set-level(player: Handle, level: u32) -> ()`
+- `set-progress(player: Handle, progress: f32) -> ()`
+- `damage(player: Handle, kind: String, amount: f32) -> ()`
 - `give-experience(player: Handle, points: u32) -> ()`
 - `add-effect(player: Handle, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
 - `remove-effect(player: Handle, effect: String) -> ()`
 - `clear-effects(player: Handle) -> ()`
-- `set-attribute(player: Handle, name: String, value: String) -> ()`
+- `set-attribute(player: Handle, name: String, value: f64) -> ()`
 - `reset-attribute(player: Handle, name: String) -> ()`
-- `set-velocity(player: Handle, velocity: String) -> ()`
+- `set-velocity(player: Handle, x: f64, y: f64, z: f64) -> ()`
 
 ## `host:players/message`
 
@@ -347,9 +363,9 @@ Version 0.3.0; implemented by the host.
 
 Version 0.3.0; implemented by the host.
 
-- `vitals(player: Handle) -> String`
+- `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
-- `attribute(player: Handle, name: String) -> String`
+- `attribute(player: Handle, name: String) -> f64`
 
 ## `host:profiles/lookup`
 
@@ -416,7 +432,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
-- `create(world_name: String, spawn: String, generator: String, seed: String) -> Handle`
+- `create(world_name: String, spawn: Option<(f64, f64, f64)>, generator: String, seed: String) -> Handle`
 - `load(world_name: String) -> Handle`
 - `copy(source: String, target: String) -> ()`
 - `all() -> String`
@@ -466,7 +482,7 @@ Version 0.1.0; implemented by the host.
 
 - `save-world(target: Handle) -> ()`
 - `set-stored-blocks(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
-- `export-world(target: Handle, format: String, path: String, region: Vec<u8>) -> ()`
+- `export-world(target: Handle, codec: String, path: String, region: Vec<u8>) -> ()`
 - `export-status(path: String) -> bool`
 
 ## `host:structures/query`
@@ -502,19 +518,19 @@ Version 0.1.0; implemented by the host.
 
 Version 0.5.0; implemented by the host.
 
-- `create(world_name: String, spawn: String, template: String, generator: String, seed: String) -> Handle`
+- `create(world_name: String, spawn: Option<(f64, f64, f64)>, template: String, generator: String, seed: String) -> Handle`
 - `reset(target: Handle) -> ()`
 - `unload(target: Handle) -> ()`
 - `set-time(target: Handle, day_time: u64) -> ()`
 - `set-weather(target: Handle, weather: String, ticks: u32) -> ()`
 - `set-difficulty(target: Handle, difficulty: String) -> ()`
 - `set-rule(target: Handle, name: String, value: String) -> ()`
-- `set-border-center(target: Handle, center: String) -> ()`
-- `set-border-size(target: Handle, size: String, ticks: u64) -> ()`
-- `set-border-harm(target: Handle, harm: String, warning_blocks: u32, warning_ticks: u32) -> ()`
-- `set-spawn(target: Handle, position: String) -> ()`
+- `set-border-center(target: Handle, x: f64, z: f64) -> ()`
+- `set-border-size(target: Handle, size: f64, ticks: u64) -> ()`
+- `set-border-harm(target: Handle, damage_per_block: f64, safe_zone: f64, warning_blocks: u32, warning_ticks: u32) -> ()`
+- `set-spawn(target: Handle, x: f64, y: f64, z: f64) -> ()`
 - `move-player(player: Handle, target: Handle) -> ()`
-- `move-player-to(player: Handle, target: Handle, position: String) -> ()`
+- `move-player-to(player: Handle, target: Handle, x: f64, y: f64, z: f64) -> ()`
 - `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
 - `release-chunk(target: Handle, x: i32, z: i32) -> ()`
 
@@ -526,23 +542,33 @@ Version 0.5.0; implemented by the host.
 - `lookup(world_name: String) -> Handle`
 - `id(target: Handle) -> String`
 - `kind(target: Handle) -> String`
-- `spawn(target: Handle) -> String`
+- `spawn(target: Handle) -> (f64, f64, f64)`
 - `time(target: Handle) -> u64`
 - `weather(target: Handle) -> String`
 - `difficulty(target: Handle) -> String`
 - `rule(target: Handle, name: String) -> String`
-- `border(target: Handle) -> String`
+- `border(target: Handle) -> border-row`
 - `player-count(target: Handle) -> u32`
 - `world-of(player: Handle) -> Handle`
 
 ## `orewyn:world-gen/api`
 
-Version 0.1.0; exclusive: one provider.
+Version 0.2.0; exclusive: one provider.
 
-- `statuses(target: Handle) -> Vec<u8>`
-- `generate(target: Handle, seed: i64, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
-- `spawn(target: Handle, seed: i64) -> Vec<u8>`
-- `dimension-types(target: Handle) -> String`
+- `statuses(target: Handle, about: Vec<u8>) -> Vec<u8>`
+- `generate(target: Handle, about: Vec<u8>, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
+- `spawn(target: Handle, about: Vec<u8>) -> Vec<u8>`
+- `dimension-types(target: Handle, about: Vec<u8>) -> String`
+
+## `orewyn:world-gen/structures`
+
+Version 0.2.0; exclusive: one provider.
+
+- `find(target: Handle, about: Vec<u8>, biome: bool, sought: String, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `locate(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32, radius: i32) -> Vec<u8>`
+- `place-area(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `place(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32, around: Vec<u8>) -> Vec<u8>`
+- `animals(target: Handle, about: Vec<u8>) -> bool`
 
 ## `test:engine-collision/api`
 
@@ -577,3 +603,5 @@ Version 1.0.0; exclusive: one provider.
 - `where-is(who: Handle) -> String`
 - `answer-for(target: Handle) -> String`
 - `players(target: Handle, times: u32) -> u32`
+- `moves(target: Handle, times: u32) -> u32`
+- `health(who: Handle, times: u32) -> u32`

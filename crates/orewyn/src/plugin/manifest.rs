@@ -1,6 +1,6 @@
 //! The manifest of one plugin.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::spawning::SpawnRule;
 use semver::{Version, VersionReq};
@@ -11,6 +11,7 @@ use crate::plugin::error::ManifestError;
 use crate::plugin::events::{EventDef, build_event, host_events};
 use crate::plugin::id::PluginId;
 
+mod blocks;
 mod check;
 mod commands;
 mod cookies;
@@ -21,6 +22,7 @@ mod spawns;
 mod subscription;
 
 pub use crate::model::is_identifier;
+pub use blocks::BlockHook;
 pub(crate) use commands::{CodeCommand, declare};
 pub use commands::{CommandDecl, CommandSyntax};
 pub use kinds::{ENGINE_CONTRACTS, Kinds};
@@ -83,6 +85,8 @@ struct Raw {
     cookies: Vec<String>,
     #[serde(default)]
     spawns: BTreeMap<String, spawns::RawSpawns>,
+    #[serde(default)]
+    blocks: BTreeMap<String, BTreeSet<BlockHook>>,
 }
 
 fn default_roles() -> Vec<Role> {
@@ -137,6 +141,8 @@ pub struct Manifest {
     pub cookies: Vec<String>,
     /// How its mobs appear by themselves (`[plugin.spawns.<type>]`).
     pub spawns: Vec<SpawnRule>,
+    /// The hooks of vanilla blocks that it claims (`[plugin.blocks]`).
+    pub blocks: BTreeMap<String, BTreeSet<BlockHook>>,
 }
 
 impl Manifest {
@@ -218,6 +224,7 @@ impl Manifest {
             defines,
             band: raw.band,
             spawns,
+            blocks: raw.blocks,
             components: raw.components,
             dropped: raw.dropped,
         })

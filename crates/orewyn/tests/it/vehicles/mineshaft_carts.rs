@@ -37,6 +37,7 @@ fn first_cart() -> [f64; 3] {
         world: "orewyn:world".to_owned(),
         seed: SEED,
         structures: true,
+        dimension: "minecraft:overworld".to_owned(),
         preset: Preset::Normal,
     };
     let generator = VanillaOverworld::new(crate::common::vanilla::dir(), blocks, biomes)

@@ -33,10 +33,9 @@ fn accessor(t: Ty) -> &'static str {
         Ty::S32 => "s32",
         Ty::S64 => "s64",
         Ty::Str => "string",
-        Ty::Bytes => "bytes",
         Ty::Handle => "handle",
         // Not reached: a contract with these has no adapter.
-        Ty::F32 | Ty::F64 | Ty::Host(_) => "bytes",
+        Ty::Bytes | Ty::F32 | Ty::F64 | Ty::Host(_) => "bytes",
     }
 }
 

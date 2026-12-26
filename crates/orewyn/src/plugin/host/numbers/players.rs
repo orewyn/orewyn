@@ -24,6 +24,7 @@ struct VitalsRow {
     total: u32,
 }
 
+#[allow(clippy::struct_excessive_bools, reason = "the fields of a WIT record")]
 #[derive(ComponentType, Lift, Lower)]
 #[component(record)]
 struct AbilitiesRow {
@@ -38,6 +39,7 @@ struct AbilitiesRow {
     walk_speed: f32,
 }
 
+#[allow(clippy::struct_excessive_bools, reason = "the fields of a WIT record")]
 #[derive(ComponentType, Lift, Lower)]
 #[component(record)]
 struct StanceRow {

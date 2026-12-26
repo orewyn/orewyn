@@ -14,6 +14,7 @@ use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
 use crate::model::structure_id;
+use orewyn_shared::world::provider::{WorldCtx, WorldGenerator};
 
 /// The place of `... <seed> strict` among the syntaxes: its word is no argument.
 const STRICT_SYNTAX: usize = 12;
@@ -21,7 +22,16 @@ const STRICT_SYNTAX: usize = 12;
 /// What keeps the random numbers of `place feature` apart from other uses of the tick.
 const FEATURE_SALT: u64 = 0x91AC_E000;
 
-const UNLOADED: &str = "That position is not loaded";
+/// What one placement of a structure is.
+#[derive(Clone)]
+pub(super) struct Order {
+    pub generator: Arc<dyn WorldGenerator>,
+    pub world: WorldCtx,
+    pub structure: String,
+    pub at: Pos,
+}
+
+pub(super) const UNLOADED: &str = "That position is not loaded";
 
 /// The name that an argument gives, with its namespace.
 fn name(i: &Invocation, arg: &str) -> Result<String, String> {
@@ -29,7 +39,7 @@ fn name(i: &Invocation, arg: &str) -> Result<String, String> {
     structure_id(&full_id(typed)).ok_or_else(|| format!("Invalid ID: {typed}"))
 }
 
-fn at_text([x, y, z]: Pos) -> String {
+pub(super) fn at_text([x, y, z]: Pos) -> String {
     format!("{x}, {y}, {z}")
 }
 
@@ -50,7 +60,7 @@ impl State {
     }
 
     /// Writes what was built; false when nothing was.
-    fn put_built(&mut self, world: &str, built: Option<Built>) -> Result<bool, String> {
+    pub(super) fn put_built(&mut self, world: &str, built: Option<Built>) -> Result<bool, String> {
         let Some(built) = built else {
             return Ok(false);
         };
@@ -126,23 +136,32 @@ impl State {
         Ok(format!("Generated jigsaw at {}", at_text(pos)))
     }
 
-    fn place_structure(&mut self, by: &Source, i: &Invocation) -> Result<String, String> {
+    fn place_structure(&mut self, by: &Source, i: &Invocation) -> Result<(), String> {
         let structure = name(i, "structure")?;
         let pos = self.place_pos(by, i)?;
         let chunks = self.chunks.get(&by.world).ok_or(UNLOADED)?;
-        let (generator, ctx) = chunks
+        let (generator, world) = chunks
             .generator()
             .ok_or("The generator of this world has no structures")?;
-        // ponytail: the layout is worked out on the tick, which one command can afford.
-        // Upgrade path: on a thread of its own, as `locate` searches.
-        let built = generator.place_structure(&ctx, &structure, pos, chunks)?;
-        if !self.put_built(&by.world, built)? {
-            return Err("Failed to place structure".to_owned());
+        let order = Order {
+            generator,
+            world,
+            structure,
+            at: pos,
+        };
+        if order.generator.slow() {
+            return if self.may_answer_later(by.player.is_some()) {
+                self.place_beside(by, order)
+            } else {
+                self.place_now(by, &order)
+            };
         }
-        Ok(format!(
-            "Generated structure \"{structure}\" at {}",
-            at_text(pos)
-        ))
+        // ponytail: a native layout is worked out on the tick, which one command can afford.
+        let built =
+            order
+                .generator
+                .place_structure(&order.world, &order.structure, order.at, chunks)?;
+        self.placed(by, &order, built)
     }
 
     fn place_template(&mut self, by: &Source, i: &Invocation) -> Result<String, String> {
@@ -207,7 +226,11 @@ pub(super) fn place(st: &mut State, by: &Source, i: &Invocation) {
     } else if i.args.contains_key("pool") {
         st.place_jigsaw(by, i)
     } else if i.args.contains_key("structure") {
-        st.place_structure(by, i)
+        // It tells the sender itself, when it is done.
+        match st.place_structure(by, i) {
+            Ok(()) => return,
+            Err(why) => Err(why),
+        }
     } else {
         st.place_template(by, i)
     };

@@ -48,16 +48,16 @@ fn place(chunk: &mut Chunk, heights: &mut [u16; 256], name: &str, x: i32, y: i32
     Ok(())
 }
 
-#[orewyn::provides("orewyn:world-gen/api@0.1")]
+#[orewyn::provides("orewyn:world-gen/api@0.2")]
 impl Islands {
-    fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+    fn statuses(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())
     }
 
     fn generate(
         &mut self,
         _world: WorldHandle,
-        _seed: i64,
+        _about: Vec<u8>,
         chunk: Vec<u8>,
         status: u8,
         _neighbours: Vec<u8>,
@@ -89,11 +89,11 @@ impl Islands {
         Ok(encode_chunk(&chunk))
     }
 
-    fn dimension_types(&mut self, _world: WorldHandle) -> Result<String, String> {
+    fn dimension_types(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<String, String> {
         Ok("minecraft:overworld\nminecraft:the_nether".to_string())
     }
 
-    fn spawn(&mut self, _world: WorldHandle, _seed: i64) -> Result<Vec<u8>, String> {
+    fn spawn(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
         Ok(encode_spawn(Some((0, Y + 1, 0))))
     }
 }

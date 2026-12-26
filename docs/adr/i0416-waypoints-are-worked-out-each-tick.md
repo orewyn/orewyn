@@ -1,6 +1,6 @@
 # i0416. Waypoints are worked out each tick
 
-Status: accepted
+Status: accepted. [i1592](i1592-the-locator-bar-looks-only-at-pairs-that-changed.md) replaces its cost: not every pair is worked out in each tick.
 
 ## Context
 

@@ -11,6 +11,7 @@ use crate::plugin::error::ManifestError;
 /// this list and the marks agree.
 pub const ENGINE_CONTRACTS: &[&str] = &[
     "orewyn:world-gen/api",
+    "orewyn:world-gen/structures",
     "test:engine-motion/api",
     "test:engine-collision/api",
     "test:greeter/api",

@@ -40,6 +40,7 @@ pub struct KernelStats {
     players: AtomicU64,
     busy_ns: AtomicU64,
     tick_ns: Mutex<Vec<u64>>,
+    pub(crate) steps: crate::kernel::step_times::StepTimes,
     /// Where the duration of each tick is recorded; empty without metrics.
     instruments: OnceLock<Instruments>,
     chunks: AtomicU64,
@@ -78,6 +79,12 @@ impl KernelStats {
             .lock()
             .map(|mut t| std::mem::take(&mut *t))
             .unwrap_or_default()
+    }
+
+    /// The time of each step of the ticks, for benchmarks.
+    #[must_use]
+    pub const fn steps(&self) -> &crate::kernel::step_times::StepTimes {
+        &self.steps
     }
 
     /// Time the kernel thread has spent running ticks, for benchmarks.

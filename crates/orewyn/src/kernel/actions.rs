@@ -47,6 +47,9 @@ pub(crate) struct Actions {
     ordered: BTreeMap<EntityId, u32>,
     /// Players whose moves do not count until the client confirms a teleport.
     pub(crate) held: BTreeMap<EntityId, u32>,
+    /// Drivers whose vehicle moves do not count until the client is at this place, where a
+    /// cancel put the vehicle back.
+    pub(crate) ride_held: BTreeMap<EntityId, [f64; 3]>,
 }
 
 impl Actions {
@@ -140,8 +143,7 @@ impl State {
                 continue;
             }
             let mut action = a.action;
-            self.locate_window(player, &mut action);
-            let Some(event) = action.event() else {
+            let (true, Some(event)) = (self.add_facts(player, &mut action), action.event()) else {
                 continue;
             };
             let seen = *watched.entry(event).or_insert_with(|| self.watched(event));
@@ -158,6 +160,15 @@ impl State {
         }
         self.queue_figures(figures, &mut last);
         self.all_taken(last);
+    }
+
+    /// Adds to an action what the kernel knows and plugins see. False ends the action.
+    fn add_facts(&mut self, player: EntityId, action: &mut ClientAction) -> bool {
+        self.locate_window(player, action);
+        match action {
+            ClientAction::VehicleMove(m) => self.driven(player, m),
+            _ => true,
+        }
     }
 
     fn is_flying(&self, player: EntityId) -> bool {

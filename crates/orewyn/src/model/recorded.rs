@@ -58,6 +58,11 @@ pub enum Input {
         /// What it found.
         found: crate::model::directory::Lookup,
     },
+    /// The thread of a `/place structure` answered; a replay waits for its own.
+    Placed {
+        /// Which placement, counted from the start of the instance.
+        ticket: u64,
+    },
     /// Something a client did: a movement, a pong.
     Acted(Acted),
     /// A login waited for decisions.
@@ -142,6 +147,10 @@ impl EdgeLink {
             }
             Input::Looked { ticket, found } => {
                 self.looked(ticket, found);
+                Fed::Nothing
+            }
+            Input::Placed { ticket } => {
+                self.placed(ticket);
                 Fed::Nothing
             }
             Input::Acted(acted) => {

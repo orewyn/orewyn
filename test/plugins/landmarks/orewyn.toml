@@ -1,0 +1,13 @@
+# The generator of the search test (ADR i1529): stone up to y 62, a tower that `/locate` and
+# `/place` know, and in the first chunk a chest, an armour stand and a structure start.
+[[plugin]]
+id = "test:landmarks"
+version = "0.1.0"
+kind = "foundation"
+
+[plugin.provides]
+"orewyn:world-gen/api" = "0.2"
+"orewyn:world-gen/structures" = "0.2"
+
+[plugin.permissions]
+request = ["host:blocks/read", "host:old-chunks/read"]

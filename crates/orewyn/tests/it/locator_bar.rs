@@ -128,6 +128,36 @@ async fn a_client_follows_another_player_at_every_distance() {
 }
 
 #[tokio::test]
+async fn a_player_who_stands_still_hears_of_every_change_that_concerns_it() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    let mut bob = joined(&instance, "Bob").await;
+    assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, block(0))]);
+    // A third player who comes and goes changes nothing about the second.
+    let cal = joined(&instance, "Cal").await;
+    assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, block(0))]);
+    drop(cal);
+    assert_eq!(next(&mut ann, 1).await, [gone()]);
+
+    // Only the receiver moves: a block is kept, and a chunk that comes into view is not.
+    let away = run(&instance, &mut ann, "tp Ann 100.5 63 0.5", 0).await;
+    assert!(away.is_empty(), "{away:?}");
+    bob.sneak(true).await.unwrap();
+    assert_eq!(next(&mut ann, 1).await, [gone()]);
+    bob.sneak(false).await.unwrap();
+    assert_eq!(next(&mut ann, 1).await, [plain(Op::Track, chunk(0))]);
+    let near = run(&instance, &mut ann, "tp Ann 1.5 63 0.5", 1).await;
+    assert_eq!(near, [plain(Op::Track, block(0))]);
+
+    // Only spectators see a spectator.
+    let hidden = run(&instance, &mut ann, "gamemode spectator Bob", 1).await;
+    assert_eq!(hidden, [gone()]);
+    let seen_again = run(&instance, &mut ann, "gamemode spectator Ann", 1).await;
+    assert_eq!(seen_again, [plain(Op::Track, block(0))]);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn the_waypoint_command_changes_an_icon_that_is_saved() {
     let dir = tempfile::tempdir().unwrap();
     let extra = world("creative", 0.5, Some(dir.path()));

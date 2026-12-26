@@ -5,11 +5,11 @@ use alloc::string::{String, ToString};
 use core::fmt::Display;
 
 use super::{BorderHarm, Difficulty, WorldBorder};
-use crate::position::spawn_of;
 use crate::ctx::Ctx;
 use crate::display::Weather;
 use crate::error::Error;
 use crate::handles::WorldHandle;
+use crate::position::spawn_of;
 use crate::world::host::worlds::{manage, read};
 
 fn unknown(what: &str, text: &str) -> Error {
@@ -171,8 +171,7 @@ impl Ctx {
     ///
     /// When the position does not parse.
     pub fn set_world_spawn(&mut self, world: WorldHandle, position: &str) -> Result<(), Error> {
-        let (x, y, z) =
-            spawn_of(position)?.ok_or_else(|| Error::new("a position is `x y z`"))?;
+        let (x, y, z) = spawn_of(position)?.ok_or_else(|| Error::new("a position is `x y z`"))?;
         Ok(manage::set_spawn(world.to_wit(), x, y, z)?)
     }
 }

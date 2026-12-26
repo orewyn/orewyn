@@ -5,8 +5,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::config::{InstanceMode, PluginSettings};
 use crate::plugin::contracts::generated::CONTRACTS;
 use crate::plugin::{
-    Approvals, ContractCatalog, Manifest, PluginId, Resolved, Role, Toggles, field_conflicts,
-    missing_approvals, resolve,
+    Approvals, ContractCatalog, Manifest, PluginId, Resolved, Role, Toggles, block_conflicts,
+    field_conflicts, missing_approvals, resolve,
 };
 
 use crate::plugin::host::error::BootError;
@@ -99,6 +99,7 @@ pub fn plan(
         .filter(|m| graph.enabled.contains(&m.id))
         .collect();
     field_conflicts(&on)?;
+    block_conflicts(&on)?;
     let report = crate::plugin::host::events::report(manifests, &graph, settings, events)?;
     Ok((graph, report))
 }

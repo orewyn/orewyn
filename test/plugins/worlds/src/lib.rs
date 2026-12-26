@@ -146,6 +146,8 @@ impl State {
                     place_at(input, target);
                 } else if let Some(target) = other.strip_prefix("test:world-mover2-") {
                     self.mover(input, target, true);
+                } else if let Some(n) = other.strip_prefix("test:world-spread-") {
+                    self.spread(input, n.parse().unwrap_or(1));
                 }
             }
         }
@@ -320,6 +322,26 @@ impl State {
                     }
                 }
                 Err(err) => log(3, &format!("lookup failed: {err}")),
+            }
+        }
+    }
+
+    /// For benchmarks: the k-th player to join goes to `bench:w{k % n}`; world 0 is the default.
+    fn spread(&mut self, input: &TickInput, n: u32) {
+        for e in input
+            .events
+            .iter()
+            .filter(|e| e.event == ENTERED && e.other_world.is_empty())
+        {
+            let at = self.global % n.max(1);
+            self.global += 1;
+            if at == 0 {
+                continue;
+            }
+            let moved = read::lookup(&format!("bench:w{at}"))
+                .and_then(|w| manage::move_player(e.player, w));
+            if let Err(err) = moved {
+                log(3, &format!("move failed: {err}"));
             }
         }
     }

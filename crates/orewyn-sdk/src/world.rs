@@ -3,28 +3,39 @@
 //! Hidden from the docs: the SDK wraps every type of it, and plugin code
 //! does not name them.
 
+#[cfg(all(not(orewyn_custom_world), feature = "block-plugin"))]
+pub use orewyn_shared::guest::block_plugin::*;
 #[cfg(all(
     not(orewyn_custom_world),
     feature = "extension",
     not(any(
         feature = "logging-extension",
         feature = "world-plugin",
-        feature = "scoped-plugin"
+        feature = "scoped-plugin",
+        feature = "block-plugin"
     ))
 ))]
 pub use orewyn_shared::guest::extension::*;
 #[cfg(all(
     not(orewyn_custom_world),
     feature = "logging-extension",
-    not(any(feature = "world-plugin", feature = "scoped-plugin"))
+    not(any(
+        feature = "world-plugin",
+        feature = "scoped-plugin",
+        feature = "block-plugin"
+    ))
 ))]
 pub use orewyn_shared::guest::logging_extension::*;
-#[cfg(all(not(orewyn_custom_world), feature = "scoped-plugin"))]
+#[cfg(all(
+    not(orewyn_custom_world),
+    feature = "scoped-plugin",
+    not(feature = "block-plugin")
+))]
 pub use orewyn_shared::guest::scoped_plugin::*;
 #[cfg(all(
     not(orewyn_custom_world),
     feature = "world-plugin",
-    not(feature = "scoped-plugin")
+    not(any(feature = "scoped-plugin", feature = "block-plugin"))
 ))]
 pub use orewyn_shared::guest::world_plugin::*;
 

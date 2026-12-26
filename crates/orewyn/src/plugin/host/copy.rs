@@ -57,6 +57,7 @@ impl Copy {
                 ticks: shared.clock.ticks(),
                 deadline_at: 0,
                 spans: OpenSpans::default(),
+                level: None,
                 shared: Arc::clone(shared),
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),

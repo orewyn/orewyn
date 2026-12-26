@@ -4,22 +4,22 @@
 //! The plugin provides the contract and hands each function on:
 //!
 //! ```rust,ignore
-//! #[orewyn::provides("orewyn:world-gen/api@0.1")]
+//! #[orewyn::provides("orewyn:world-gen/api@0.2")]
 //! impl Arena {
-//!     fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+//!     fn statuses(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
 //!         Ok(orewyn::baked::statuses())
 //!     }
 //!
-//!     fn generate(&mut self, _world: WorldHandle, _seed: i64, chunk: Vec<u8>, status: u8,
+//!     fn generate(&mut self, _world: WorldHandle, _about: Vec<u8>, chunk: Vec<u8>, status: u8,
 //!         _neighbours: Vec<u8>) -> Result<Vec<u8>, String> {
 //!         orewyn::baked::generate(&chunk, status, |chunk, state| self.paint(chunk, state))
 //!     }
 //!
-//!     fn dimension_types(&mut self, _world: WorldHandle) -> Result<String, String> {
+//!     fn dimension_types(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<String, String> {
 //!         Ok(orewyn::baked::DIMENSION_TYPES.into())
 //!     }
 //!
-//!     fn spawn(&mut self, _world: WorldHandle, _seed: i64) -> Result<Vec<u8>, String> {
+//!     fn spawn(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
 //!         Ok(orewyn::baked::spawn([0, 64, 0]))
 //!     }
 //! }

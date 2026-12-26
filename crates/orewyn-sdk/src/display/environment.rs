@@ -112,13 +112,7 @@ mod calls {
             warning: u32,
         ) -> Result<(), Error> {
             let (x, z) = center;
-            Ok(write::player_border(
-                player.to_wit(),
-                x,
-                z,
-                size,
-                warning,
-            )?)
+            Ok(write::player_border(player.to_wit(), x, z, size, warning)?)
         }
 
         /// Shows this player the world's own border again.

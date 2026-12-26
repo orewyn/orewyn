@@ -16,12 +16,13 @@
 //! # let _ = back;
 //! ```
 
-
 mod info;
+mod riding;
 mod stance;
 #[cfg(orewyn_worlds)]
 mod travel;
 pub use info::ClientInfo;
+pub use riding::Ride;
 pub use stance::Stance;
 
 /// A game mode.
@@ -87,7 +88,6 @@ pub struct Abilities {
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::format;
-
 
     use super::{Abilities, GameMode};
     use crate::ctx::Ctx;

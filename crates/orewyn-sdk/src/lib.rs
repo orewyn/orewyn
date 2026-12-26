@@ -35,6 +35,7 @@
 //! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
 //! | [`loot`], [`recipe`] | Loot tables and recipes |
 //! | `vanilla_data` | The extracted vanilla data: tags, structures, loot tables |
+//! | `old_chunks` | The chunks of an older version, for a generator that blends |
 //! | [`http`] | Serving HTTP through the instance |
 //! | [`instance`] | Facts about the instance: offline mode |
 //! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
@@ -107,6 +108,8 @@ pub mod menus;
 pub mod messages;
 pub mod mobs;
 pub mod npcs;
+#[cfg(orewyn_worlds)]
+pub mod old_chunks;
 pub mod particles;
 pub mod paths;
 pub mod placeholders;
@@ -191,7 +194,7 @@ pub mod prelude {
     #[cfg(orewyn_worlds)]
     pub use crate::blocks::Explosion;
     pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};
-    pub use crate::clients::{Abilities, ClientInfo, GameMode, Stance};
+    pub use crate::clients::{Abilities, ClientInfo, GameMode, Ride, Stance};
     pub use crate::cmd::Command;
     pub use crate::commands::Level;
     pub use crate::components::{Row, Rows};
@@ -206,21 +209,22 @@ pub mod prelude {
         AdvancementDone, AdvancementLoad, AdvancementRevoke, AdvancementReward, BlockBurn,
         BlockDecay, BlockDrop, BlockExplode, BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow,
         BlockIgnite, BlockPiston, BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions,
-        DialogValue, DigStage, EventEntity, GameModeCause, Hand, HitTarget, Kind, LightningCause,
-        LightningStrike, LootLoad, Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerChat,
-        PlayerCommand, PlayerCommandSuggest, PlayerConnection, PlayerConsumeItem,
-        PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag,
-        PlayerContainerOpen, PlayerCustomClick, PlayerDamage, PlayerDamageItem, PlayerDeath,
-        PlayerDialogAnswer, PlayerDig, PlayerDropItem, PlayerEffectChange, PlayerExertion,
-        PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteractEntity, PlayerJoin, PlayerJump,
-        PlayerLogin, PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMessageClick,
-        PlayerMove, PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal,
-        PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings,
-        PlayerSignAnswer, PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport,
-        PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
-        PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerWake, PortalKind, Reaction,
-        RecipeLoad, SampleEntry, StatisticChange, StatusPing, StatusView, Step, TargetEntity,
-        TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind, WorldSetting,
+        DialogValue, DigStage, DismountReason, EventEntity, GameModeCause, Hand, HitTarget, Kind,
+        LightningCause, LightningStrike, LootLoad, Modifier, PackState, PlayerAttack,
+        PlayerBreakBlock, PlayerChat, PlayerCommand, PlayerCommandSuggest, PlayerConnection,
+        PlayerConsumeItem, PlayerContainerClick, PlayerContainerClose, PlayerContainerCraft,
+        PlayerContainerDrag, PlayerContainerOpen, PlayerCustomClick, PlayerDamage,
+        PlayerDamageItem, PlayerDeath, PlayerDialogAnswer, PlayerDig, PlayerDismount,
+        PlayerDropItem, PlayerEffectChange, PlayerExertion, PlayerGameMode, PlayerHeldSlot,
+        PlayerIgnite, PlayerInteractEntity, PlayerJoin, PlayerJump, PlayerLogin, PlayerMenuClick,
+        PlayerMenuClosed, PlayerMenuText, PlayerMessageClick, PlayerMount, PlayerMove,
+        PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPong, PlayerPortal, PlayerPush,
+        PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerSignAnswer,
+        PlayerSleep, PlayerSwapHands, PlayerSwing, PlayerTeleport, PlayerToggleFlight,
+        PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint, PlayerUseBucket, PlayerUseItem,
+        PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, PortalKind, Reaction, RecipeLoad,
+        SampleEntry, StatisticChange, StatusPing, StatusView, Step, TargetEntity, TeleportCause,
+        Value, WakeReason, WorldEvent, WorldEventKind, WorldSetting,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
     pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};

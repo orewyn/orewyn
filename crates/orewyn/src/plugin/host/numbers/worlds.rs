@@ -75,9 +75,9 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 warning_ticks: border.warning_time,
             })
         }),
-        "set-border-center" => import.answer(|call, (w, x, z): (Id, f64, f64)| {
-            set(call, w, border_center(x, z)?)
-        }),
+        "set-border-center" => {
+            import.answer(|call, (w, x, z): (Id, f64, f64)| set(call, w, border_center(x, z)?))
+        }
         "set-border-size" => import.answer(|call, (w, size, ticks): (Id, f64, u64)| {
             set(call, w, border_size(size, ticks)?)
         }),
@@ -95,6 +95,13 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let at = point(x, y, z)?;
             done_unit(worlds.move_player(&by, handle(p), handle(w), Some(at)))
         }),
+        _ => return creating(import, saved),
+    })
+}
+
+/// The `create` of `host:worlds` and of `host:saved-worlds/manage`.
+fn creating(import: Import<'_, '_>, saved: bool) -> Option<wasmtime::Result<()>> {
+    Some(match import.function {
         "create" if saved => import.answer(
             |call, (id, spawn, generator, seed): (String, Spawn, String, String)| {
                 let (worlds, by) = call.at([])?;
@@ -107,20 +114,29 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 worlds.create_saved(&by, new).map(super::id).map_err(failed)
             },
         ),
-        "create" => import.answer(
-            |call, (id, spawn, template, generator, seed): (String, Spawn, String, String, String)| {
-                let (worlds, by) = call.at([])?;
-                let from = CopyRequest {
-                    template: given(&template),
-                    generator: given(&generator),
-                    seed: seed_from_text(&seed),
-                };
-                worlds
-                    .create(&by, &id, spawn_point(spawn)?, from)
-                    .map(super::id)
-                    .map_err(failed)
-            },
-        ),
+        "create" => {
+            import.answer(
+                |call,
+                 (id, spawn, template, generator, seed): (
+                    String,
+                    Spawn,
+                    String,
+                    String,
+                    String,
+                )| {
+                    let (worlds, by) = call.at([])?;
+                    let from = CopyRequest {
+                        template: given(&template),
+                        generator: given(&generator),
+                        seed: seed_from_text(&seed),
+                    };
+                    worlds
+                        .create(&by, &id, spawn_point(spawn)?, from)
+                        .map(super::id)
+                        .map_err(failed)
+                },
+            )
+        }
         _ => return None,
     })
 }
@@ -132,16 +148,25 @@ pub(super) fn blocks(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             |call, (w, x, y, z, power, fire, breaks): (Id, f64, f64, f64, u32, bool, bool)| {
                 let (x, y, z) = point(x, y, z)?;
                 let at = [x, y, z];
-                cause(call, w, Deed::Explode { at, power, fire, breaks })
+                cause(
+                    call,
+                    w,
+                    Deed::Explode {
+                        at,
+                        power,
+                        fire,
+                        breaks,
+                    },
+                )
             },
         ),
-        "strike-lightning" => import.answer(
-            |call, (w, x, y, z, harmless): (Id, f64, f64, f64, bool)| {
+        "strike-lightning" => {
+            import.answer(|call, (w, x, y, z, harmless): (Id, f64, f64, f64, bool)| {
                 let (x, y, z) = point(x, y, z)?;
                 let at = [x, y, z];
                 cause(call, w, Deed::Lightning { at, harmless })
-            },
-        ),
+            })
+        }
         _ => return None,
     })
 }

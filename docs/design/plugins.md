@@ -34,6 +34,7 @@ Milestone 0.0.3 adds worlds and world scope. Guide: [worlds](../guides/worlds.md
 - A `custom` click event of a sign, or of a dialog or text that is none of the instance's own, is the `custom-click` event, and a plugin command that a sign runs is the `command` event with the sign ([ADR i1129](../adr/i1129-signs-reach-plugins.md)).
 - `host:dialogs/write` shows any vanilla dialog; a click that answers is the `dialog-answer` event, taken only for a dialog that was shown. A button that runs a command runs it as the player and needs no permission of its own: the client asks first when the command needs an operator level ([ADR i0443](../adr/i0443-plugin-dialogs.md), [ADR i0561](../adr/i0561-every-kind-of-dialog.md), [ADR i0979](../adr/i0979-the-client-asks-before-a-click-runs-an-operator-command.md)).
 - `host:vanilla-data/read` gives a plugin the files of the extracted vanilla data, in a call, a generator and a job ([ADR i1528](../adr/i1528-plugins-read-the-vanilla-data.md)).
+- A generator plugin may also provide `orewyn:world-gen/structures` to be searched and to place structures, and reads old chunks with `host:old-chunks/read` ([ADR i1529](../adr/i1529-plugin-generators-answer-searches.md)).
 - `host:dialogs/write` also opens a written book and a sign editor with nothing in the world; what is typed is the `sign-answer` event ([ADR i0532](../adr/i0532-books-and-sign-editors-with-nothing-in-the-world.md)).
 - `host:resource-packs/write` offers a player resource packs in play and removes them; the client's status is the `resource-pack` event ([ADR i0442](../adr/i0442-plugin-resource-packs.md)).
 - 0.0.12 adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR 0128](../adr/0128-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR 0129](../adr/0129-operator-levels.md)).
@@ -266,3 +267,5 @@ Each converted plugin gets a memory quota, because it carries Java runtime code.
 ## Skills
 
 Agent skills for building plugins live in `skills/` ([ADR 0098](../adr/0098-skills-in-skills-with-symlinks.md)). `cargo orewyn new` installs them into a plugin crate ([ADR 0099](../adr/0099-installing-skills-with-cargo-orewyn-new.md)), and `cargo xtask skills` fails a commit when they fall behind the SDK ([ADR 0100](../adr/0100-the-skills-drift-check.md)). See the [skills guide](../guides/sdk/skills.md).
+
+A generator plugin is asked with its world's settings, and its calls run on spare copies with the deadline of a job ([ADR i1614](../adr/i1614-plugin-generators-get-their-world-and-time.md)).

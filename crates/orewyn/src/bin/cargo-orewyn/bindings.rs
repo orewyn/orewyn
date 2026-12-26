@@ -16,7 +16,9 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
     let scoped = manifests
         .iter()
         .any(|m| m.scaling.safe.iter().any(|s| s != "instance"));
-    if scoped {
+    if wants("host:blocks/behaviour") {
+        "block-plugin"
+    } else if scoped {
         "scoped-plugin"
     } else if [
         "host:worlds/read",
@@ -48,6 +50,7 @@ pub fn base_world(manifests: &[Manifest]) -> &'static str {
         "host:progress/write",
         "host:registry/read",
         "host:vanilla-data/read",
+        "host:old-chunks/read",
         "host:templates/write",
         "host:saved-worlds/manage",
         "host:saved-worlds/delete",

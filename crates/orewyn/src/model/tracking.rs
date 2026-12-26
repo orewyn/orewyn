@@ -108,7 +108,6 @@ impl Stance {
             (SLEEPING_POS, MetadataValue::OptionalPos(self.sleeping)),
         ]
     }
-
 }
 
 /// A place on a body that others see.

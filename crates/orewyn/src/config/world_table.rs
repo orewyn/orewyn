@@ -40,7 +40,7 @@ pub struct WorldTable {
     pub hardcore: bool,
     /// Whether the generator places structures (vanilla's `generate-structures`).
     pub structures: bool,
-    /// The vanilla world preset of `vanilla:overworld`: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset other than `normal` that storage holds wins over this key.
+    /// The vanilla world preset of an overworld, which its generator must have: `normal` (or empty), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. A preset other than `normal` that storage holds wins over this key.
     pub preset: String,
     /// The biome of the `flat` and `single_biome_surface` presets. Empty: `minecraft:plains`.
     pub biome: String,
@@ -220,9 +220,9 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
     }
     let preset = preset::parse(&t.preset, &t.biome, t.flat.as_ref())
         .map_err(|e| bad(format!("`{id}`: {e}")))?;
-    if preset != Preset::Normal && t.generator != "vanilla:overworld" {
+    if preset != Preset::Normal && t.generator.is_empty() {
         return Err(bad(format!(
-            "`{id}` has a `preset`, which needs `generator = \"vanilla:overworld\"`"
+            "`{id}` has a `preset`, which needs a `generator` that has it"
         )));
     }
     let spawn = t.spawn.map_or(FALLBACK_SPAWN, |s| (s[0], s[1], s[2]));

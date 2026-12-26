@@ -105,7 +105,15 @@ mod calls {
         ) -> Result<(), Error> {
             let [x, y, z] = position;
             let [yaw, pitch] = rotation;
-            Ok(write::teleport(world.to_wit(), number, x, y, z, yaw, pitch)?)
+            Ok(write::teleport(
+                world.to_wit(),
+                number,
+                x,
+                y,
+                z,
+                yaw,
+                pitch,
+            )?)
         }
 
         /// Removes an entity of this plugin. Does nothing when there is none.
