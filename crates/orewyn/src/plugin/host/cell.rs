@@ -1,12 +1,11 @@
 //! A plugin ID's copy, renewed after a trap, behind a lock that both the
 //! kernel (ticks) and callers of its contracts (provider calls) use.
 
-use std::collections::BTreeMap;
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU32, Ordering};
-use std::sync::{Arc, Mutex, RwLock};
 
 use crate::kernel::reload::StateEntry;
-use crate::kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
+use crate::kernel::{PluginFault, TickInput, TickOutput};
 use crate::plugin::contracts::{ContractError, Value};
 
 use crate::plugin::host::copy::{Copy, Shared};
@@ -15,7 +14,6 @@ use crate::plugin::host::spares::Spares;
 /// The copy of one plugin and its trap count.
 pub struct Cell {
     pub(crate) shared: Arc<Shared>,
-    pub(crate) context: ScopeContext,
     pub(crate) copy: Option<Copy>,
     /// Outside the lock, so the kernel can read it while a provider call runs.
     traps: Arc<AtomicU32>,
@@ -30,7 +28,6 @@ pub(crate) struct Pending {
     pub(crate) shared: Arc<Shared>,
     pub(crate) copy: Copy,
     pub(crate) saved: Option<(String, Vec<StateEntry>)>,
-    pub(crate) hooks: bool,
 }
 
 impl Cell {
@@ -39,33 +36,17 @@ impl Cell {
     /// # Errors
     ///
     /// Why the plugin did not load.
-    pub fn new(
-        shared: Arc<Shared>,
-        traps: Arc<AtomicU32>,
-        context: ScopeContext,
-    ) -> Result<Self, String> {
-        let mut copy = Copy::new(&shared, &context)?;
-        let spares = Arc::new(Spares::new(context.clone(), Arc::clone(&traps)));
+    pub fn new(shared: Arc<Shared>, traps: Arc<AtomicU32>) -> Result<Self, String> {
+        let mut copy = Copy::new(&shared)?;
+        let spares = Arc::new(Spares::new(Arc::clone(&traps)));
         spares.follow(&mut copy);
         Ok(Self {
             shared,
-            context,
             copy: Some(copy),
             traps,
             saved: None,
             spares,
         })
-    }
-
-    /// Takes the place of this cell with the code of a reload. The spares stay the same
-    /// object, so a provider that a world already holds does not answer from the old code.
-    pub(crate) fn replace(&mut self, mut next: Self) {
-        next.spares = Arc::clone(&self.spares);
-        match next.copy.as_mut() {
-            Some(copy) => next.spares.follow(copy),
-            None => next.spares.close(),
-        }
-        *self = next;
     }
 
     /// After a trap the old memory is gone: start a fresh copy and run `init`,
@@ -82,7 +63,7 @@ impl Cell {
     }
 
     fn start_copy(&self) -> Option<Copy> {
-        Copy::new(&self.shared, &self.context)
+        Copy::new(&self.shared)
             .inspect_err(|e| {
                 tracing::error!(
                     plugin.id = %self.shared.manifest.id,
@@ -179,40 +160,4 @@ impl Cell {
         }
         r
     }
-}
-
-/// The cells of the copies of a world-scope plugin, by world ID, so a
-/// contract call can reach the copy of its world.
-#[derive(Default)]
-pub struct Routes(pub RwLock<BTreeMap<String, Arc<Mutex<Cell>>>>);
-
-impl Routes {
-    /// The cell of a world's copy.
-    pub fn get(&self, world: &str) -> Option<Arc<Mutex<Cell>>> {
-        self.0.read().ok()?.get(world).cloned()
-    }
-
-    pub(crate) fn remove(&self, world: &str) {
-        if let Ok(mut m) = self.0.write() {
-            m.remove(world);
-        }
-    }
-}
-
-/// The interface of the hooks, and its version.
-pub const HOOKS: &str = "host:scope/region-hooks";
-/// The version of the hooks interface.
-pub const HOOKS_VERSION: &str = "0.1.0";
-
-/// The sections as a hook gets them: x then z, little-endian s32, 8 bytes each.
-pub(crate) fn section_bytes(sections: &[crate::model::Section]) -> Vec<u8> {
-    sections
-        .iter()
-        .flat_map(|s| {
-            let mut b = [0u8; 8];
-            b[..4].copy_from_slice(&s.x.to_le_bytes());
-            b[4..].copy_from_slice(&s.z.to_le_bytes());
-            b
-        })
-        .collect()
 }

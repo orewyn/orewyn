@@ -33,7 +33,7 @@ fn spawned(of: &[Other]) -> (i32, (f64, f64, f64)) {
 #[tokio::test]
 async fn a_world_with_a_game_mode_gives_it_to_the_player() {
     // A test package with no plugin that does anything.
-    let instance = common::plugins::start(&only("", ""), WORLDS).await;
+    let instance = common::plugins::start(&only(""), WORLDS).await;
     let (mut ann, joined) = join(&instance, "Ann").await;
     let got = seen(&mut ann, 500).await;
     assert!(got.contains(&Seen::GameMode(2)), "{joined:?} {got:?}");
@@ -43,7 +43,7 @@ async fn a_world_with_a_game_mode_gives_it_to_the_player() {
 #[tokio::test]
 async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
     // A test package with no plugin that does anything.
-    let instance = common::plugins::start(&only("", ""), WORLDS).await;
+    let instance = common::plugins::start(&only(""), WORLDS).await;
     let (mut ann, ann_joined) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
 
@@ -108,7 +108,7 @@ async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
 #[tokio::test]
 async fn a_glide_ends_on_the_players_own_client_when_it_lands() {
     // A test package with no plugin that does anything.
-    let instance = common::plugins::start(&only("", ""), WORLDS).await;
+    let instance = common::plugins::start(&only(""), WORLDS).await;
     let (mut bob, joined) = join(&instance, "Bob").await;
     wear_elytra(&instance, &mut bob, "Bob").await;
     bob.glide().await.unwrap();
@@ -127,7 +127,7 @@ async fn a_glide_ends_on_the_players_own_client_when_it_lands() {
 
 #[tokio::test]
 async fn an_elytra_put_on_with_a_right_click_glides() {
-    let instance = common::plugins::start(&only("", ""), WORLDS).await;
+    let instance = common::plugins::start(&only(""), WORLDS).await;
     let (mut bob, joined) = join(&instance, "Bob").await;
     instance.command("give Bob elytra");
     others(&mut bob).await;

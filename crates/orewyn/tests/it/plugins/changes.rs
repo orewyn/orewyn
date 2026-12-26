@@ -15,9 +15,6 @@ use common::inventory::{Player, some, wear_elytra};
 use common::plugins::{self, Dir};
 use common::worlds::{join, seen};
 
-/// Instance, world and region scope.
-const SCOPES: [&str; 3] = ["", "scope = \"world\"", "scope = \"region\""];
-
 /// Ann, joined and standing on the floor of a world of `mode`, and what she saw on the way.
 async fn standing(dir: &Dir, mode: &str) -> (Instance, TestClient, Vec<Seen>) {
     let config = plugins::config(dir, &world(mode, 0.5, None));
@@ -64,68 +61,66 @@ async fn leave_floor(ann: &mut TestClient, y: f64) {
 
 #[tokio::test]
 async fn a_plugin_hears_each_change_once() {
-    for scope in SCOPES {
-        let dir = only("test:changes-see", scope);
-        let (instance, mut ann, got) = standing(&dir, "creative").await;
-        assert_eq!(lines(&got), ["mode World spectator creative"], "{scope}");
+    let dir = only("test:changes-see");
+    let (instance, mut ann, got) = standing(&dir, "creative").await;
+    assert_eq!(lines(&got), ["mode World spectator creative"]);
 
-        ann.sneak(true).await.unwrap();
-        ann.sneak(true).await.unwrap();
-        assert_eq!(said(&mut ann).await, ["sneak true"], "{scope}");
-        ann.sneak(false).await.unwrap();
-        assert_eq!(said(&mut ann).await, ["sneak false"], "{scope}");
-        ann.sprint(true).await.unwrap();
-        assert_eq!(said(&mut ann).await, ["sprint true"], "{scope}");
-        ann.sprint(false).await.unwrap();
-        assert_eq!(said(&mut ann).await, ["sprint false"], "{scope}");
+    ann.sneak(true).await.unwrap();
+    ann.sneak(true).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["sneak true"]);
+    ann.sneak(false).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["sneak false"]);
+    ann.sprint(true).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["sprint true"]);
+    ann.sprint(false).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["sprint false"]);
 
-        // A client sends one move a tick, so the test does too.
-        leave_floor(&mut ann, 63.4).await;
-        assert_eq!(said(&mut ann).await, ["jump"], "{scope}");
-        leave_floor(&mut ann, 63.7).await;
-        ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-        assert_eq!(said(&mut ann).await, Vec::<String>::new(), "{scope}");
+    // A client sends one move a tick, so the test does too.
+    leave_floor(&mut ann, 63.4).await;
+    assert_eq!(said(&mut ann).await, ["jump"]);
+    leave_floor(&mut ann, 63.7).await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    assert_eq!(said(&mut ann).await, Vec::<String>::new());
 
-        ann.set_flying(true).await.unwrap();
-        ann.set_flying(true).await.unwrap();
-        assert_eq!(said(&mut ann).await, ["flight true"], "{scope}");
-        ann.set_flying(false).await.unwrap();
-        assert_eq!(said(&mut ann).await, ["flight false"], "{scope}");
+    ann.set_flying(true).await.unwrap();
+    ann.set_flying(true).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["flight true"]);
+    ann.set_flying(false).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["flight false"]);
 
-        ann.set_view_distance(4).await.unwrap();
-        assert_eq!(said(&mut ann).await, ["settings Some(4)"], "{scope}");
+    ann.set_view_distance(4).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["settings Some(4)"]);
 
-        wear_elytra(&instance, &mut ann, "Ann").await;
-        leave_floor(&mut ann, 70.0).await;
-        seen(&mut ann, 500).await;
-        ann.glide().await.unwrap();
-        assert_eq!(said(&mut ann).await, ["glide true"], "{scope}");
-        ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-        assert_eq!(said(&mut ann).await, ["glide false"], "{scope}");
+    wear_elytra(&instance, &mut ann, "Ann").await;
+    leave_floor(&mut ann, 70.0).await;
+    seen(&mut ann, 500).await;
+    ann.glide().await.unwrap();
+    assert_eq!(said(&mut ann).await, ["glide true"]);
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    assert_eq!(said(&mut ann).await, ["glide false"]);
 
-        ann.swap_hands().await.unwrap();
-        assert_eq!(said(&mut ann).await, ["swap"], "{scope}");
+    ann.swap_hands().await.unwrap();
+    assert_eq!(said(&mut ann).await, ["swap"]);
 
-        instance.command("gamemode survival Ann");
-        let got = said(&mut ann).await;
-        assert!(
-            got.contains(&"mode Command creative survival".to_owned()),
-            "{scope} {got:?}"
-        );
+    instance.command("gamemode survival Ann");
+    let got = said(&mut ann).await;
+    assert!(
+        got.contains(&"mode Command creative survival".to_owned()),
+        "{got:?}"
+    );
 
-        instance.command("tp Ann 5.5 64.0 0.5");
-        let got = said(&mut ann).await;
-        assert!(
-            got.contains(&"teleport Command 5.5 64 0.5 orewyn:world".to_owned()),
-            "{scope} {got:?}"
-        );
-        instance.shutdown().await;
-    }
+    instance.command("tp Ann 5.5 64.0 0.5");
+    let got = said(&mut ann).await;
+    assert!(
+        got.contains(&"teleport Command 5.5 64 0.5 orewyn:world".to_owned()),
+        "{got:?}"
+    );
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_teleport_and_game_mode_are_heard_with_their_cause() {
-    let dir = only("test:changes-see", "")
+    let dir = only("test:changes-see")
         .toggle("test:setback", true)
         .toggle("test:creative", true);
     let (instance, _ann, got) = standing(&dir, "survival").await;
@@ -140,7 +135,7 @@ async fn a_plugin_teleport_and_game_mode_are_heard_with_their_cause() {
 
 #[tokio::test]
 async fn a_thrown_ender_pearl_raises_a_teleport() {
-    let dir = only("test:changes-see", "");
+    let dir = only("test:changes-see");
     let (instance, mut ann, _) = standing(&dir, "creative").await;
     ann.set_creative_slot(HOTBAR, item("ender_pearl"))
         .await
@@ -161,52 +156,44 @@ async fn a_thrown_ender_pearl_raises_a_teleport() {
 
 #[tokio::test]
 async fn a_refused_flight_hand_swap_teleport_and_game_mode_change_nothing() {
-    for scope in SCOPES {
-        // `changes-see` hears nothing of what was refused.
-        let mut dir = only("test:changes-stop", scope).toggle("test:changes-see", true);
-        if !scope.is_empty() {
-            dir = dir.set("test:changes-see", scope);
-        }
-        let (instance, mut ann, got) = standing(&dir, "creative").await;
-        // The world's own game mode was allowed.
-        assert!(got.contains(&Seen::GameMode(1)), "{scope} {got:?}");
+    // `changes-see` hears nothing of what was refused.
+    let dir = only("test:changes-stop").toggle("test:changes-see", true);
+    let (instance, mut ann, got) = standing(&dir, "creative").await;
+    // The world's own game mode was allowed.
+    assert!(got.contains(&Seen::GameMode(1)), "{got:?}");
 
-        ann.set_flying(true).await.unwrap();
-        let got = seen(&mut ann, 700).await;
-        assert!(
-            got.iter()
-                .any(|s| matches!(s, Seen::Abilities { flying: false, .. })),
-            "{scope} {got:?}"
-        );
+    ann.set_flying(true).await.unwrap();
+    let got = seen(&mut ann, 700).await;
+    assert!(
+        got.iter()
+            .any(|s| matches!(s, Seen::Abilities { flying: false, .. })),
+        "{got:?}"
+    );
 
-        instance.command("gamemode survival Ann");
-        instance.command("tp Ann 5.5 64.0 0.5");
-        let got = seen(&mut ann, 700).await;
-        assert!(
-            !got.iter()
-                .any(|s| matches!(s, Seen::GameMode(_) | Seen::Teleport { .. })),
-            "{scope} {got:?}"
-        );
+    instance.command("gamemode survival Ann");
+    instance.command("tp Ann 5.5 64.0 0.5");
+    let got = seen(&mut ann, 700).await;
+    assert!(
+        !got.iter()
+            .any(|s| matches!(s, Seen::GameMode(_) | Seen::Teleport { .. })),
+        "{got:?}"
+    );
 
-        // A glide that was refused never began, so its landing is not told either.
-        wear_elytra(&instance, &mut ann, "Ann").await;
-        leave_floor(&mut ann, 70.0).await;
-        seen(&mut ann, 500).await;
-        ann.glide().await.unwrap();
-        let mut got = said(&mut ann).await;
-        ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-        got.extend(said(&mut ann).await);
-        assert!(
-            !got.iter().any(|l| l.starts_with("glide")),
-            "{scope} {got:?}"
-        );
+    // A glide that was refused never began, so its landing is not told either.
+    wear_elytra(&instance, &mut ann, "Ann").await;
+    leave_floor(&mut ann, 70.0).await;
+    seen(&mut ann, 500).await;
+    ann.glide().await.unwrap();
+    let mut got = said(&mut ann).await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    got.extend(said(&mut ann).await);
+    assert!(!got.iter().any(|l| l.starts_with("glide")), "{got:?}");
 
-        ann.set_creative_slot(HOTBAR, item("stone")).await.unwrap();
-        seen(&mut ann, 300).await;
-        ann.swap_hands().await.unwrap();
-        let mut ann = Player::new(ann);
-        ann.until(|p| p.own.at(36) == some("stone", 1)).await;
-        assert_eq!(ann.own.at(45), None, "{scope}");
-        instance.shutdown().await;
-    }
+    ann.set_creative_slot(HOTBAR, item("stone")).await.unwrap();
+    seen(&mut ann, 300).await;
+    ann.swap_hands().await.unwrap();
+    let mut ann = Player::new(ann);
+    ann.until(|p| p.own.at(36) == some("stone", 1)).await;
+    assert_eq!(ann.own.at(45), None);
+    instance.shutdown().await;
 }

@@ -71,7 +71,7 @@ async fn start(plugin: &str, extra: &str) -> (Instance, Dir) {
     let states = [state("minecraft:stone_slab"), state("minecraft:oak_stairs")];
     let providers =
         WorldProviders::default().generator("test:course", Arc::new(Course(flat(), states)));
-    let dir = only(plugin, "");
+    let dir = only(plugin);
     let config = common::plugins::config(&dir, extra);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await

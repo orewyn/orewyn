@@ -60,7 +60,6 @@ The line is written at once, and when traces are on it carries the trace of the 
 
 - Units are [UCUM](https://ucum.org/): seconds (`s`), bytes (`By`), or what is counted, in braces. The unit is not in the name: the Prometheus endpoint adds it, and serves `rounds` as `acme_arena_rounds_total`.
 - **Every set of attributes is a time series that is kept for as long as the instance runs.** Use values from a small set, such as a mode or a map. Never a player, a position, a message or the ID of a temporary world. The host leaves out attributes of the instance that have many values, such as `user.id`.
-- A gauge that several copies of a plugin set at world or region scope has the value that was set last. Add an attribute that tells the copies apart, or count with counters.
 
 A plugin has no clock, so it measures a duration in ticks (`ctx.tick()`), or lets a span measure it.
 

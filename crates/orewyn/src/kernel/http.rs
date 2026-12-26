@@ -6,15 +6,13 @@ use orewyn_shared::world::http::{Request, Response};
 
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::tick::State;
-use crate::kernel::{BusMessage, HTTP_PERMISSION, HTTP_SENDER};
+use crate::kernel::{HTTP_PERMISSION, HTTP_SENDER, HostMessage};
 
 /// Headers that carry a secret: a recording holds no secret.
 const SECRET: [&str; 3] = ["authorization", "cookie", "proxy-authorization"];
 
 impl State {
     /// Puts a request into the inbox of the plugin whose prefix its path has.
-    // ponytail: the instance-scope copy serves; to serve from world or region
-    // copies, a request has to name the world.
     pub(crate) fn http_request(&mut self, call: HttpCall) {
         let HttpCall {
             mut request,
@@ -39,20 +37,16 @@ impl State {
         };
         // Noted only when delivered, so a replay has no refusal to repeat.
         self.note(|| Input::Http(Box::new(recorded(&request, &full))));
-        self.inboxes
-            .entry((plugin, String::new(), 0))
-            .or_default()
-            .push(BusMessage {
-                from: HTTP_SENDER.to_owned(),
-                from_region: None,
-                seq: number,
-                payload: orewyn_shared::world::db::encode(&request),
-            });
+        self.inboxes.entry(plugin).or_default().push(HostMessage {
+            from: HTTP_SENDER.to_owned(),
+            seq: number,
+            payload: orewyn_shared::world::db::encode(&request),
+        });
     }
 }
 
 fn serves(slot: &PluginSlot) -> bool {
-    slot.on && slot.world.is_none() && slot.manifest.permissions.request.contains(HTTP_PERMISSION)
+    slot.on && slot.manifest.permissions.request.contains(HTTP_PERMISSION)
 }
 
 /// The path below `/<namespace>/<name>`, for the plugin `namespace:name`.

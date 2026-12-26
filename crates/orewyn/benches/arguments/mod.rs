@@ -31,7 +31,7 @@ pub fn joined() -> Input {
 
 /// As `host_calls`, for a host call that takes or gives numbers. The calls of one
 /// contract call stay under what one tick queues.
-pub fn argument_calls(scope: &str, label: &str, call: impl Fn(u32) -> Result<u32, ContractError>) {
+pub fn argument_calls(label: &str, call: impl Fn(u32) -> Result<u32, ContractError>) {
     const EACH: u32 = 100;
     const RUNS: u32 = 200;
     let measure = |times: u32| {
@@ -52,7 +52,7 @@ pub fn argument_calls(scope: &str, label: &str, call: impl Fn(u32) -> Result<u32
     let calls = f64::from(RUNS * EACH);
     let ns = some.saturating_sub(none).as_nanos() as f64 / calls;
     let allocations = some_allocations.saturating_sub(none_allocations) as f64 / calls;
-    println!("{scope:<8} {label:<8}: {ns:.0} ns, {allocations:.2} allocations per call");
+    println!("{label:<8}: {ns:.0} ns, {allocations:.2} allocations per call");
 }
 
 /// The chunk at the origin, with a floor and some other blocks in its lowest section at y 0.

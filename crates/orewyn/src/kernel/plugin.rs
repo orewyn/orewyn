@@ -3,23 +3,9 @@
 //! [`PluginInstance`], so the kernel never knows which it runs.
 
 use crate::kernel::events::wire::{ApplyRequest, Batch, BatchDecisions, Reaction, Verdict};
-
 use crate::kernel::reload::{Code, Prepared, StateEntry};
 
-pub use crate::kernel::plugin_hook::Hook;
-pub use crate::kernel::plugin_input::{
-    BusMessage, ColumnInput, QueryInput, ScopeContext, WorldEvent,
-};
-
-/// Makes the copies of a world-scope plugin, one for each world.
-pub trait CopyFactory: Send {
-    /// Starts a copy for a world and runs its `start` with the context.
-    ///
-    /// # Errors
-    ///
-    /// Why the copy did not start; the world runs without it.
-    fn start(&self, context: &ScopeContext) -> Result<Box<dyn PluginInstance>, String>;
-}
+pub use crate::kernel::plugin_input::{ColumnInput, HostMessage, QueryInput, WorldEvent};
 
 /// Everything for one plugin call.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -36,8 +22,8 @@ pub struct TickInput {
     pub apply: Option<ApplyRequest>,
     /// The world events that the plugin subscribes to, for the worlds it sees.
     pub events: Vec<WorldEvent>,
-    /// Bus messages sent in the last tick, sorted by source world, then sequence.
-    pub messages: Vec<BusMessage>,
+    /// The answers of host services and the due timers.
+    pub messages: Vec<HostMessage>,
 }
 
 /// New rows for one component of one query.
@@ -124,13 +110,6 @@ pub trait PluginInstance: Send {
     /// The kernel turned the plugin off. Stop providing contracts.
     fn disabled(&mut self) {}
 
-    /// Whether the copy exports the merge and split hooks. A copy without
-    /// them loses its in-memory state when it is dropped
-    /// ([ADR 0069](../../docs/adr/0069-merge-and-split-hooks.md)).
-    fn has_hooks(&self) -> bool {
-        false
-    }
-
     /// Calls the save hook of the live copy and returns its entries. `None`
     /// means the plugin exports no save hook.
     ///
@@ -194,19 +173,5 @@ pub trait PluginInstance: Send {
     fn restore_state(&mut self, from: &str, entries: Vec<StateEntry>) -> Result<(), String> {
         let _ = (from, entries);
         Ok(())
-    }
-
-    /// Calls a hook of a region copy. The `-out` hooks return bytes; the
-    /// `-in` hooks return none.
-    ///
-    /// # Errors
-    ///
-    /// The copy has no hooks, trapped or returned an error. A trap loses the
-    /// state of this copy only.
-    fn hook(&mut self, hook: &Hook<'_>) -> Result<Vec<u8>, PluginFault> {
-        let _ = hook;
-        Err(PluginFault::Failed(
-            "the plugin has no region hooks".to_owned(),
-        ))
     }
 }

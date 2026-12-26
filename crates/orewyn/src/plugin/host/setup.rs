@@ -34,7 +34,6 @@ pub(crate) fn reload_context(
         worlds,
         world_set: world_set.clone(),
         limits,
-        max_rounds: pipeline.regions.max_call_rounds,
         services: Arc::clone(&pipeline.services),
         settings: pipeline.reload,
         config_path: pipeline.config_path.clone(),
@@ -63,19 +62,10 @@ pub(crate) fn checked_plan(
 
 pub(crate) fn make_engine(
     settings: &PluginSettings,
-    limits: PluginLimits,
-    world_set: &WorldSet,
     graph: &crate::plugin::Resolved,
-    placements: &BTreeMap<PluginId, crate::plugin::host::placement::Placement>,
     spares: usize,
 ) -> Result<Arc<HostEngine>, BootError> {
-    let world_scoped = placements
-        .values()
-        .filter(|p| p.scope == crate::plugin::Scope::World)
-        .count();
-    let world_copies = (world_set.max * world_scoped).min(limits.max_copies as usize);
-    let others = graph.enabled.len().saturating_sub(world_scoped) + world_copies + spares;
-    let copies = others + crate::plugin::host::jobs::THREADS;
+    let copies = graph.enabled.len() + spares + crate::plugin::host::jobs::THREADS;
     HostEngine::new(copies, &settings.cache_dir)
         .map(Arc::new)
         .map_err(|e| BootError::Engine(format!("{e:#}")))
@@ -93,14 +83,12 @@ pub(crate) fn kernel_config(
         tick,
         status_batch: 256,
         traps_before_disable: limits.traps_before_disable,
-        max_copies: limits.max_copies as usize,
         merge_buffer: pipeline.regions.merge_buffer_sections,
         split_delay: pipeline.regions.split_delay_ticks,
         simulation_distance: pipeline.regions.simulation_distance_chunks,
         random_tick_speed: pipeline.regions.random_tick_speed,
         workers: pipeline.regions.workers as usize,
         generation_threads: pipeline.regions.generation_threads as usize,
-        max_call_rounds: pipeline.regions.max_call_rounds,
         reload_budget: Some(pipeline.reload.budget),
         save_interval: pipeline.reload.save_interval_ticks,
     }
@@ -110,7 +98,7 @@ pub(crate) fn kernel_config(
 pub(crate) struct Start {
     pub(crate) manifests: Vec<crate::plugin::Manifest>,
     pub(crate) graph: crate::plugin::Resolved,
-    pub(crate) placements: BTreeMap<PluginId, crate::plugin::host::placement::Placement>,
+    pub(crate) placements: BTreeMap<PluginId, crate::plugin::WorldSelect>,
     pub(crate) providers: BTreeMap<PluginId, crate::plugin::host::start::Provider>,
     pub(crate) natives: std::collections::BTreeSet<PluginId>,
 }

@@ -31,19 +31,14 @@ impl State {
 
     fn damage_event(&mut self, blow: Blow) -> Option<New> {
         let data = self.player_settings.combat.clone()?;
-        let (event, hit, world, region, mob) = if let Some(mut mob) = self.mob_at(blow.target) {
+        let (event, hit, world, mob) = if let Some(mut mob) = self.mob_at(blow.target) {
             let hit = self.prepare_wound(&data, &mut mob, &blow)?;
-            let [x, _, z] = mob.position;
-            #[expect(clippy::cast_possible_truncation, reason = "a block position")]
-            let (x, z) = (x.floor() as i32, z.floor() as i32);
-            let region = self.parts.region_at(&mob.world, x, z);
             let entity = self.entities.all.get(&blow.target).and_then(event_entity)?;
-            (MOB_DAMAGE, hit, mob.world, region, Some(entity))
+            (MOB_DAMAGE, hit, mob.world, Some(entity))
         } else {
             let hit = self.prepare_blow(&blow)?;
             let world = self.members.get(&blow.target)?.clone();
-            let region = self.parts.region_of(blow.target).map(|(_, k)| *k);
-            (DAMAGE, hit, world, region, None)
+            (DAMAGE, hit, world, None)
         };
         self.melee.numbered += 1;
         let seq = self.melee.numbered;
@@ -74,7 +69,6 @@ impl State {
         Some(New {
             event: event.to_owned(),
             world,
-            region,
             body: Body::Damage(call),
             reply: None,
         })

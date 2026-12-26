@@ -7,7 +7,7 @@ use crate::common;
 
 use std::path::Path;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
 use orewyn::instance::Instance;
@@ -62,15 +62,13 @@ async fn the_time_of_a_saved_world_survives_a_restart() {
 
 #[tokio::test]
 async fn a_plugin_reads_the_time_of_a_world() {
-    for scope in SCOPES {
-        let dir = only("test:commands", scope);
-        let instance = plugins::start(&dir, TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        instance.command("time set 48000");
-        // The console sets the default world, where Ann is.
-        seen(&mut ann, 400).await;
-        ann.command("clock").await.unwrap();
-        assert_eq!(seen(&mut ann, 800).await, [message("day 2")], "{scope}");
-        instance.shutdown().await;
-    }
+    let dir = only("test:commands");
+    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    instance.command("time set 48000");
+    // The console sets the default world, where Ann is.
+    seen(&mut ann, 400).await;
+    ann.command("clock").await.unwrap();
+    assert_eq!(seen(&mut ann, 800).await, [message("day 2")]);
+    instance.shutdown().await;
 }

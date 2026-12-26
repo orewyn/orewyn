@@ -118,7 +118,7 @@ async fn setbacks(name: String) -> (String, Vec<Seen>) {
          spawn = {:?}\ngame-mode = \"{mode}\"\n",
         trace.start
     );
-    let dir = only("", "");
+    let dir = only("");
     let config = common::plugins::config(&dir, &extra);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await

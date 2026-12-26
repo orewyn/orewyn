@@ -23,12 +23,12 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
-        ("set-world", true),
-        ("set-chunk", true),
-        ("set-block", true),
-        ("set-player", false),
-        ("set-entity", true),
-        ("set-any-entity", true),
+        "set-world",
+        "set-chunk",
+        "set-block",
+        "set-player",
+        "set-entity",
+        "set-any-entity",
     ],
 };
 

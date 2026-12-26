@@ -97,7 +97,7 @@ pub(crate) fn prepare(
     let graph = checked_plan(&manifests, &off, settings, pipeline)?;
     let placements = placement::decide(&manifests, &graph.enabled, settings, world_set)?;
     let spares = spares::room(&manifests, &graph.enabled, &pipeline.regions);
-    let engine = make_engine(settings, limits, world_set, &graph, &placements, spares)?;
+    let engine = make_engine(settings, &graph, spares)?;
     let natives_ids = native_ids(&origins);
     let handles = SharedHandles::new();
     let worlds = Arc::new(worlds_for(&handles, world_set, &limits, pipeline));
@@ -116,7 +116,6 @@ pub(crate) fn prepare(
             placements: &placements,
             raised: &settings.raised,
             worlds: Arc::clone(&worlds),
-            max_rounds: pipeline.regions.max_call_rounds,
             state_max: pipeline.reload.state_max_bytes,
         },
         &engine,
@@ -130,7 +129,6 @@ pub(crate) fn prepare(
         events,
         commands: pipeline.commands.clone(),
         slots: loaded.slots,
-        world_plugins: loaded.world_plugins,
         worlds,
         world_set: world_set.clone(),
         chunk_worlds: BTreeMap::new(),
@@ -174,7 +172,6 @@ pub(crate) fn prepare(
 
 /// Gives the kernel the folder of each plugin that runs, and gives the
 /// digests of their files.
-/// digests of their files.
 fn load_folders(
     settings: &PluginSettings,
     manifests: &[crate::plugin::Manifest],
@@ -212,8 +209,6 @@ fn worlds_for(
         world_set.default.clone(),
         WorldLimits {
             max_worlds: world_set.max,
-            bus_payload: limits.bus_payload_bytes as usize,
-            bus_per_tick: limits.bus_messages_per_tick,
             entities: limits.entities as usize,
         },
     );

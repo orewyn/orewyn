@@ -15,13 +15,10 @@ use common::building::{joined, providers, registry_id, world};
 use common::clients::only;
 use common::plugins;
 
-/// Instance, world and region scope.
-const SCOPES: [&str; 3] = ["", "scope = \"world\"", "scope = \"region\""];
-
 /// The directory of the plugins must live as long as the instance.
-async fn flat(scope: &str, game_mode: &str) -> (plugins::Dir, Instance) {
+async fn flat(game_mode: &str) -> (plugins::Dir, Instance) {
     common::logs::capture();
-    let dir = only("test:lightning-stop", scope);
+    let dir = only("test:lightning-stop");
     let config = plugins::config(&dir, &world(game_mode, 0.5, None));
     let providers = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers).await;
@@ -39,27 +36,25 @@ async fn bolt_appears(client: &mut TestClient) -> bool {
 
 #[tokio::test]
 async fn a_cancelled_strike_leaves_no_bolt() {
-    for scope in SCOPES {
-        let (_dir, instance) = flat(scope, "creative").await;
-        let mut ann = joined(&instance, "Ann").await;
-        instance.command("summon lightning_bolt 0.5 63 0.5");
-        assert!(
-            !bolt_appears(&mut ann).await,
-            "cancelled: {scope} {:#?}",
-            common::logs::lines()
-                .iter()
-                .filter(|l| format!("{l:?}").contains("lightning"))
-                .collect::<Vec<_>>()
-        );
-        instance.command("summon lightning_bolt 5.5 63 0.5");
-        assert!(bolt_appears(&mut ann).await, "let through: {scope}");
-        instance.shutdown().await;
-    }
+    let (_dir, instance) = flat("creative").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("summon lightning_bolt 0.5 63 0.5");
+    assert!(
+        !bolt_appears(&mut ann).await,
+        "cancelled: {:#?}",
+        common::logs::lines()
+            .iter()
+            .filter(|l| format!("{l:?}").contains("lightning"))
+            .collect::<Vec<_>>()
+    );
+    instance.command("summon lightning_bolt 5.5 63 0.5");
+    assert!(bolt_appears(&mut ann).await, "let through");
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
-    let (_dir, instance) = flat("", "survival").await;
+    let (_dir, instance) = flat("").await;
     instance.command("gamerule spawn_monsters false");
     let mut ann = ann(&instance).await;
     let mut bob = joined(&instance, "Bob").await;

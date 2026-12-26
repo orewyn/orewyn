@@ -11,7 +11,7 @@ pub use orewyn_shared::guest::block_plugin::*;
     not(any(
         feature = "logging-extension",
         feature = "world-plugin",
-        feature = "scoped-plugin",
+        feature = "stateful-world-plugin",
         feature = "block-plugin"
     ))
 ))]
@@ -21,21 +21,21 @@ pub use orewyn_shared::guest::extension::*;
     feature = "logging-extension",
     not(any(
         feature = "world-plugin",
-        feature = "scoped-plugin",
+        feature = "stateful-world-plugin",
         feature = "block-plugin"
     ))
 ))]
 pub use orewyn_shared::guest::logging_extension::*;
 #[cfg(all(
     not(orewyn_custom_world),
-    feature = "scoped-plugin",
+    feature = "stateful-world-plugin",
     not(feature = "block-plugin")
 ))]
-pub use orewyn_shared::guest::scoped_plugin::*;
+pub use orewyn_shared::guest::stateful_world_plugin::*;
 #[cfg(all(
     not(orewyn_custom_world),
     feature = "world-plugin",
-    not(any(feature = "scoped-plugin", feature = "block-plugin"))
+    not(any(feature = "stateful-world-plugin", feature = "block-plugin"))
 ))]
 pub use orewyn_shared::guest::world_plugin::*;
 

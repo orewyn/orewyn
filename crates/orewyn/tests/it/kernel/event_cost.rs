@@ -14,7 +14,6 @@ fn core(id: u64, event: &str, world: &str) -> Core {
         id,
         event: event.to_owned(),
         world: world.to_owned(),
-        region: None,
         parent: None,
         depth: 1,
         chain: Vec::new(),

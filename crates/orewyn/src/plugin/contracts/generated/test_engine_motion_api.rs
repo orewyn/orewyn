@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "1.0.0",
     exclusive: true,
     engine: true,
-    functions: &[("speed-of", true), ("boost", true)],
+    functions: &["speed-of", "boost"],
 };
 
 /// The contract `test:engine-motion/api`.

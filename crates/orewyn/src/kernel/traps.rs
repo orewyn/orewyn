@@ -13,19 +13,14 @@ impl State {
         }
     }
 
-    /// Whether a copy of the plugin is on. What a plugin asked in the tick that stopped it
+    /// Whether the plugin is on. What a plugin asked in the tick that stopped it
     /// must not stay: nothing would take it away again.
     pub(crate) fn plugin_runs(&self, plugin: &str) -> bool {
         let runs = |id: &PluginId| id.as_str() == plugin;
-        let slot = self.slots.iter().any(|s| s.on && runs(&s.manifest.id));
-        slot || self
-            .world_plugins
-            .iter()
-            .any(|w| w.on && runs(&w.manifest.id))
+        self.slots.iter().any(|s| s.on && runs(&s.manifest.id))
     }
 
-    /// Counts traps over all copies of a plugin, and turns the plugin off
-    /// everywhere after too many.
+    /// Counts the traps of each plugin, and turns it off after too many.
     pub(crate) fn settle_traps(&mut self) {
         let limit = self.cfg.traps_before_disable;
         let mut off: Vec<PluginId> = Vec::new();
@@ -40,10 +35,8 @@ impl State {
                 if let Some(profiler) = &mut self.diagnostics.profiler {
                     profiler.trapped(&id, n);
                 }
-                let world = slot.world.clone().unwrap_or_default();
                 tracing::warn!(
                     plugin.id = %id,
-                    minecraft.world.id = %world,
                     plugin.traps = *total,
                     minecraft.operation.limit = limit,
                     "the plugin trapped; a new copy runs it"
@@ -58,7 +51,7 @@ impl State {
         }
     }
 
-    /// Turns a plugin off in every world, and every plugin that cannot run without it.
+    /// Turns a plugin off, and every plugin that cannot run without it.
     fn disable(&mut self, id: &PluginId) {
         for gone in self.graph.disabling(id) {
             let mut was_on = false;
@@ -69,14 +62,6 @@ impl State {
             {
                 slot.on = false;
                 slot.instance.disabled();
-                was_on = true;
-            }
-            for wp in self
-                .world_plugins
-                .iter_mut()
-                .filter(|w| w.manifest.id == gone && w.on)
-            {
-                wp.on = false;
                 was_on = true;
             }
             if !was_on {
@@ -90,7 +75,7 @@ impl State {
             self.drop_packs(gone.as_str());
             self.drop_fakes(gone.as_str());
             self.drop_entities_of(gone.as_str());
-            self.worlds.drop_timers(|(p, _)| p == gone.as_str());
+            self.worlds.drop_timers(|p| p == gone.as_str());
             self.drop_chunk_tickets_of(gone.as_str());
             let total = self.diagnostics.trap_totals.get(id).copied().unwrap_or(0);
             let why = if &gone == id {

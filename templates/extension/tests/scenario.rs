@@ -25,6 +25,5 @@ fn the_plugin_gives_the_same_answers_in_every_scope_it_declares() {
         .player("alice")
         .steps(6)
         .status_at(3)
-        .at_every_declared_scope()
         .assert(|_| {});
 }

@@ -157,23 +157,3 @@ async fn a_restore_that_traps_counts_toward_the_disable_limit() {
     assert!(off.iter().any(|(p, _)| p == id), "{off:?}");
     run.shutdown().await;
 }
-
-#[tokio::test]
-async fn a_scope_that_the_plugin_cannot_run_at_is_refused_and_it_keeps_running() {
-    common::logs::capture();
-    let id = "test:reload/rescope";
-    let safe = "[scaling]\nsafe = [\"world\"]\n";
-    let dir = stage(&[(
-        "orewyn_test_reload_counter_v1",
-        &[pings(id, &["motd"], &[], safe)],
-    )]);
-    let extra = format!("{}{}", common::worlds::TWO_WORLDS, reload::FAST);
-    let mut run = reload::start(dir, &extra).await;
-    pings_of(&run, 2).await;
-    run.dir = run.dir.set(id, common::worlds::WORLD_SCOPE);
-    run.save_config();
-    run.wait_for_log(&["reload refused", id, "an event that has no world"])
-        .await;
-    run.wait_for("v1 frame").await;
-    run.shutdown().await;
-}

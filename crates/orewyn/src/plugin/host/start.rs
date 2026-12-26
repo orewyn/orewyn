@@ -1,39 +1,25 @@
-//! Starts one WebAssembly plugin: its instance or its copy factory.
+//! Starts one WebAssembly plugin: its one copy, and its contracts.
 
 use std::collections::BTreeSet;
 use std::sync::atomic::AtomicU32;
 use std::sync::{Arc, Mutex};
 
 use crate::config::PluginLimits;
-use crate::kernel::{PluginSlot, ScopeContext, WorldPlugin, Worlds};
-use crate::plugin::Manifest;
+use crate::kernel::{PluginSlot, Worlds};
 use crate::plugin::contracts::Registry;
+use crate::plugin::{Manifest, WorldSelect};
 use wasmtime::component::Component;
 
-use crate::plugin::host::cell::{Cell, Routes};
+use crate::plugin::host::cell::Cell;
 use crate::plugin::host::copy::Shared;
 use crate::plugin::host::engine::HostEngine;
-use crate::plugin::host::factory::{Started, WasmFactory};
 use crate::plugin::host::linker;
-use crate::plugin::host::placement::Placement;
 use crate::plugin::host::wasm_plugin::WasmPlugin;
 
 mod provide;
 
 pub(crate) use provide::Provider;
-use provide::{own_copy, provide_all};
-
-/// Whether the component exports the merge and split hooks.
-pub(crate) fn has_region_hooks(engine: &HostEngine, component: &Component) -> bool {
-    has_hooks(engine, component)
-}
-
-fn has_hooks(engine: &HostEngine, component: &Component) -> bool {
-    component
-        .component_type()
-        .exports(engine.engine())
-        .any(|(name, _)| name.split('@').next() == Some(crate::plugin::host::cell::HOOKS))
-}
+use provide::provide_all;
 
 fn exports(engine: &HostEngine, component: &Component, (name, version): (&str, &str)) -> bool {
     let name = format!("{name}@{version}");
@@ -71,7 +57,7 @@ fn check_claims(
 
 /// A started WebAssembly plugin and the handle to register its contracts.
 pub(crate) struct Wasm {
-    pub(crate) started: Started,
+    pub(crate) slot: PluginSlot,
     pub(crate) provider: Provider,
 }
 
@@ -83,7 +69,6 @@ pub(crate) struct Env<'a> {
     pub(crate) raised: &'a BTreeSet<String>,
     pub(crate) registry: &'a Arc<Registry>,
     pub(crate) worlds: &'a Arc<Worlds>,
-    pub(crate) max_rounds: u32,
     pub(crate) state_max: usize,
     pub(crate) services: &'a Arc<crate::plugin::host::HostServices>,
 }
@@ -114,7 +99,6 @@ pub(crate) fn code(
         linker,
         manifest: manifest.clone(),
         limits: limits_of(env, manifest),
-        max_rounds: env.max_rounds,
         telemetry: Arc::clone(&env.services.telemetry),
         clock: env.engine.clock(),
         state_max: env.state_max,
@@ -163,73 +147,21 @@ pub(crate) fn wasm(
     env: &Env<'_>,
     component: &Component,
     manifest: &Manifest,
-    placement: Option<&Placement>,
+    select: Option<&WorldSelect>,
 ) -> Result<Wasm, String> {
-    let (engine, registry, worlds) = (env.engine, env.registry, env.worlds);
-    check_claims(engine, component, manifest)?;
+    check_claims(env.engine, component, manifest)?;
     let shared = code(env, component, manifest)?;
-    let scope = placement.map_or(crate::plugin::Scope::Instance, |p| p.scope);
-    let world_scope = scope != crate::plugin::Scope::Instance;
-    let hooks = has_hooks(engine, component);
-    let routes = Arc::new(Routes::default());
+    let select = select.cloned().unwrap_or(WorldSelect::All);
     let traps = Arc::new(AtomicU32::new(0));
-    let cell = if world_scope {
-        None
-    } else {
-        Some(Arc::new(Mutex::new(Cell::new(
-            Arc::clone(&shared),
-            Arc::clone(&traps),
-            ScopeContext::instance(),
-        )?)))
-    };
-    let own = own_copy(&shared, manifest, scope)?.map(|c| Arc::new(Mutex::new(c)));
+    let cell = Arc::new(Mutex::new(Cell::new(shared, Arc::clone(&traps))?));
     let provider = Provider {
-        cell: cell.clone(),
-        routes: Arc::clone(&routes),
-        scope,
-        own,
-        next_own: None,
+        cell: Arc::clone(&cell),
+        select: select.clone(),
     };
-    provide_all(manifest, registry, worlds, &provider)?;
-    let started = match (cell, placement) {
-        (Some(cell), p) => {
-            let mut slot = PluginSlot::new(
-                manifest.clone(),
-                Box::new(WasmPlugin {
-                    cell,
-                    traps,
-                    route: None,
-                    hooks,
-                }),
-            );
-            if let Some(p) = p {
-                slot = slot.selecting(p.select.clone());
-            }
-            Started::Slot(slot)
-        }
-        (None, Some(p)) => {
-            let wp = WorldPlugin::new(
-                manifest.clone(),
-                p.select.clone(),
-                Box::new(WasmFactory {
-                    shared,
-                    routes,
-                    hooks,
-                }),
-            );
-            if scope == crate::plugin::Scope::Region {
-                if !hooks {
-                    tracing::info!(
-                        plugin.id = %manifest.id,
-                        "the plugin exports no region hooks: a copy that is dropped in a merge or split loses its in-memory state; components survive"
-                    );
-                }
-                Started::World(wp.at_region())
-            } else {
-                Started::World(wp)
-            }
-        }
-        (None, None) => return Err("no placement".to_owned()),
-    };
-    Ok(Wasm { started, provider })
+    provide_all(manifest, env.registry, env.worlds, &provider)?;
+    let slot = PluginSlot::new(manifest.clone(), Box::new(WasmPlugin { cell, traps }));
+    Ok(Wasm {
+        slot: slot.selecting(select),
+        provider,
+    })
 }

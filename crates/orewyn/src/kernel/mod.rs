@@ -29,7 +29,6 @@ pub mod combat;
 mod commands;
 mod component_defs;
 mod config;
-mod copies;
 mod copy_ops;
 mod crystal;
 mod death;
@@ -79,7 +78,6 @@ mod placed;
 mod places;
 mod player_settings;
 mod plugin;
-mod plugin_hook;
 mod plugin_input;
 mod plugin_progress;
 mod presence;
@@ -124,7 +122,6 @@ mod world_events;
 pub(crate) mod anvil {
     pub(crate) use super::inventory::anvil::rules::{Inputs, forge};
 }
-mod world_plugin;
 mod world_settings;
 mod world_values;
 mod worlds;
@@ -192,8 +189,8 @@ pub use liveness::{Life, Liveness};
 pub use pace::Pace;
 pub use player_settings::PlayerSettings;
 pub use plugin::{
-    BusMessage, ColumnInput, Command, CopyFactory, Hook, PluginFault, PluginInstance, QueryInput,
-    ScopeContext, TickInput, TickOutput, WorldEvent, WriteColumn,
+    ColumnInput, Command, HostMessage, PluginFault, PluginInstance, QueryInput, TickInput,
+    TickOutput, WorldEvent, WriteColumn,
 };
 pub use query::{QueryState, matching_rows, pack_column};
 pub use runner::{Kernel, KernelParts, Recording};
@@ -204,12 +201,11 @@ pub use step_times::StepTimes;
 pub use store::{ComponentArray, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
-pub use world_plugin::WorldPlugin;
 pub use worlds::{
     BoxMove, Catalog, ClientOp, ClientRow, DataOwner, Edited, EntityChange, EntityKey, EntityView,
     ExportRequest, FakeChange, FolderWrite, MAX_STORED_CHUNKS, NewWorld, NpcChange, NpcGesture,
-    PluginFolder, Sender, Sent, Setting, Shared, WeatherKind, WorldLimits, WorldRow, WorldState,
-    Worlds, check_template_path,
+    PluginFolder, Sender, Setting, Shared, WeatherKind, WorldLimits, WorldRow, WorldState, Worlds,
+    check_template_path,
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};

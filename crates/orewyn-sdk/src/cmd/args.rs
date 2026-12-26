@@ -23,12 +23,35 @@ pub enum Arg {
     Decimal(f64),
     /// A time, in whole ticks.
     Duration(Duration),
+    /// Yaw and pitch.
+    Rotation([f32; 2]),
+    /// Two coordinates, `x z`.
+    Pair([f64; 2]),
+    /// The two ends of a range.
+    Range(Range),
     /// The entities meant, at least one.
     Entities(Vec<Entity>),
     /// One player, online or not.
     Profile(Profile),
     /// An optional argument that was left out.
     Absent,
+}
+
+/// The two ends of a range, such as `2..5`, `..5` or `3..`; a lone number is both.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Range {
+    /// The least value, if the range has one.
+    pub min: Option<f64>,
+    /// The greatest value, if the range has one.
+    pub max: Option<f64>,
+}
+
+impl Range {
+    /// Whether `value` is inside, both ends included.
+    #[must_use]
+    pub fn holds(&self, value: f64) -> bool {
+        self.min.is_none_or(|m| value >= m) && self.max.is_none_or(|m| value <= m)
+    }
 }
 
 /// An entity that a command names, as it was when the command ran.
@@ -69,6 +92,11 @@ pub mod kind {
     pub struct Entity;
     pub struct Entities;
     pub struct Profile;
+    pub struct BlockPos;
+    pub struct Rotation;
+    pub struct Vec2;
+    pub struct Column;
+    pub struct Range;
     /// An argument that may be left out.
     pub struct Optional<K>(K);
 }
@@ -109,6 +137,11 @@ from_arg!(Duration, Duration, Arg::Duration(d) => *d);
 from_arg!(Entities, &'a [Entity], Arg::Entities(e) => e);
 from_arg!(Entities, Vec<Entity>, Arg::Entities(e) => e.clone());
 from_arg!(Profile, Profile, Arg::Profile(p) => p.clone());
+from_arg!(Rotation, [f32; 2], Arg::Rotation(r) => *r);
+from_arg!(Vec2, [f64; 2], Arg::Pair(p) => *p);
+from_arg!(Range, Range, Arg::Range(r) => *r);
+from_arg!(BlockPos, [i32; 3], Arg::Position(p) => p.map(whole));
+from_arg!(Column, [i32; 2], Arg::Pair(p) => p.map(whole));
 
 impl<'a> FromArg<'a, kind::Entity> for Entity {
     fn from_arg(arg: &'a Arg) -> Option<Self> {
@@ -135,6 +168,15 @@ impl<'a> FromArg<'a, kind::Player> for PlayerHandle {
             _ => None,
         }
     }
+}
+
+/// A whole number that the instance sent as a float.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the instance sends whole numbers within `i32`"
+)]
+fn whole(v: f64) -> i32 {
+    v as i32
 }
 
 /// The argument at `at` as the type of the method's parameter. For the macro.

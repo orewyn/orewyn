@@ -9,11 +9,7 @@ use crate::plugin::Manifest;
 
 impl State {
     pub(super) fn manifests(&self) -> impl Iterator<Item = &Manifest> {
-        self.slots
-            .iter()
-            .filter(|s| s.on)
-            .map(|s| &s.manifest)
-            .chain(self.world_plugins.iter().map(|w| &w.manifest))
+        self.slots.iter().filter(|s| s.on).map(|s| &s.manifest)
     }
 
     /// The level that each named permission needs: what the config says, or

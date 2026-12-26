@@ -2,6 +2,7 @@
 //! A new test file is a module here (`cargo xtask check` enforces it).
 
 mod file;
+mod removed_keys;
 mod secure_defaults;
 mod templates;
 mod world_keys;

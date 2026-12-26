@@ -33,7 +33,7 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 
 ## Reactions and world events
 
-`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned`, `entity-removed` and the [events of worlds and chunks](#worlds-and-chunks). Boats raise the entity events too. The entity events have no player: `event.entity` holds the type, the position, the `uuid` and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick; `#[orewyn::message]` handles a message from another copy of the plugin ([scopes](scopes.md)).
+`#[orewyn::react]` handles an event after the decisions are made, without deciding. `#[orewyn::on_world]` handles `orewyn:world/player-entered`, `player-left`, `reset`, `entity-spawned`, `entity-removed` and the [events of worlds and chunks](#worlds-and-chunks). Boats raise the entity events too. The entity events have no player: `event.entity` holds the type, the position, the `uuid` and, for an entity that a plugin spawned, that plugin's ID and number ([entities](data.md#entities-of-a-plugin)). `#[orewyn::tick]` runs a system each tick.
 
 ## Worlds and chunks
 
@@ -65,7 +65,7 @@ fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
 
 ## Timers
 
-A `world-plugin` or `scoped-plugin` crate with `host:schedule/timers` in `[plugin.permissions] request` runs code later or on a repeat. `ctx.after(name, ticks)` runs the timer handler once, `ticks` ticks from now; `ctx.every(name, ticks)` runs it every `ticks` ticks until it is cancelled; `ctx.cancel(name)` cancels one and returns `false` when nothing was pending. No decide handler may call them. The handler is a method of the `#[orewyn::handlers]` block, `#[orewyn::timer] fn timer(&mut self, ctx: &mut Ctx, name: &str)`, and it gets every timer that is due for the copy.
+A `world-plugin` or `stateful-world-plugin` crate with `host:schedule/timers` in `[plugin.permissions] request` runs code later or on a repeat. `ctx.after(name, ticks)` runs the timer handler once, `ticks` ticks from now; `ctx.every(name, ticks)` runs it every `ticks` ticks until it is cancelled; `ctx.cancel(name)` cancels one and returns `false` when nothing was pending. No decide handler may call them. The handler is a method of the `#[orewyn::handlers]` block, `#[orewyn::timer] fn timer(&mut self, ctx: &mut Ctx, name: &str)`, and it gets every timer that is due for the copy.
 
 The name identifies a timer and carries its data, such as `respawn:7`. Scheduling a name again replaces it, so a timer scheduled in `#[orewyn::start]` does not pile up after a reload or a trap: `after` starts its delay again, and `every` at the same period keeps its ticks.
 
@@ -86,13 +86,13 @@ fn run(name: &str) {
 # let _ = (schedule, run);
 ```
 
-`ticks` is at least 1, a name at most 256 bytes, and a plugin has at most 1024 pending timers in a world (or at instance scope).
+`ticks` is at least 1, a name at most 256 bytes, and a plugin has at most 1024 pending timers.
 
-A timer belongs to the copy that made it at instance and world scope. At region scope it belongs to the world, and every region copy is told when it is due: see [scopes](scopes.md#timers). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A copy with nothing due is not called, and no query is needed, unlike `#[orewyn::tick]`. A timer is dropped when its world unloads, the plugin is disabled or removed, or a reload changes the plugin's scope. It is not kept across an instance restart.
+A timer belongs to the plugin, so its name must say which world or player it is about ([worlds](scopes.md#timers)). The host keeps it, so it survives a [reload](reload.md) and a trap with no hooks; new code must understand the old names. A plugin with nothing due is not called, and no query is needed, unlike `#[orewyn::tick]`. A timer is dropped when the plugin is disabled or removed. It is not kept across an instance restart.
 
 ## Loot tables
 
-A `world-plugin` or `scoped-plugin` crate with `host:loot/write` adds and changes vanilla's loot tables. React to `orewyn:loot/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only.
+A `world-plugin` or `stateful-world-plugin` crate with `host:loot/write` adds and changes vanilla's loot tables. React to `orewyn:loot/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only.
 
 ```rust
 use orewyn::events::{LootLoad, Reaction};
@@ -109,7 +109,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
 
 ## Recipes
 
-A `world-plugin` or `scoped-plugin` crate with `host:recipes/write` adds recipes and removes vanilla ones. React to `orewyn:recipe/load`, raised like `orewyn:loot/load`.
+A `world-plugin` or `stateful-world-plugin` crate with `host:recipes/write` adds recipes and removes vanilla ones. React to `orewyn:recipe/load`, raised like `orewyn:loot/load`.
 
 ```rust
 use orewyn::events::{Reaction, RecipeLoad};
@@ -128,7 +128,7 @@ The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting
 
 ## Advancements
 
-A `world-plugin` or `scoped-plugin` crate with `host:advancements/write` adds advancements of its own. React to `orewyn:advancement/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only. The JSON is that of a data pack, and an advancement completes from the same deeds as vanilla's.
+A `world-plugin` or `stateful-world-plugin` crate with `host:advancements/write` adds advancements of its own. React to `orewyn:advancement/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only. The JSON is that of a data pack, and an advancement completes from the same deeds as vanilla's.
 
 ```rust
 use orewyn::events::{AdvancementLoad, Reaction};
@@ -165,7 +165,7 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 
 ## A player's progress and toasts
 
-With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `scoped-plugin` crate. Changes apply after the plugin calls of the tick.
+With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `stateful-world-plugin` crate. Changes apply after the plugin calls of the tick.
 
 ```rust
 # use orewyn::prelude::*;
@@ -191,7 +191,7 @@ ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
 
 ## Health, food, effects and movement
 
-With `host:players/state` a plugin reads a player, and with `host:players/change` it changes one (a `world-plugin` or `scoped-plugin` crate). A change applies after the plugin calls of the tick, so a read in the same tick still sees the old value, and it does nothing to a player who is dead.
+With `host:players/state` a plugin reads a player, and with `host:players/change` it changes one (a `world-plugin` or `stateful-world-plugin` crate). A change applies after the plugin calls of the tick, so a read in the same tick still sees the old value, and it does nothing to a player who is dead.
 
 | Call | What it does |
 |---|---|
@@ -640,7 +640,7 @@ The manifest asks with `sets = ["cancel"]`, and `decide = { duration = ["modify"
 
 ### Hands, slot and payloads
 
-A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client does. Each event has `player` and `seq`, which orders the events of a client across types; events of one type arrive in one batch, so compare `seq` when the order between types matters.
+A `world-plugin` or `stateful-world-plugin` crate subscribes to what a player's client does. Each event has `player` and `seq`, which orders the events of a client across types; events of one type arrive in one batch, so compare `seq` when the order between types matters.
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
@@ -832,7 +832,7 @@ impl Warps {
 }
 ```
 
-That is all. Nothing is declared in `orewyn.toml` except the permissions that the code uses (`host:display/write` for replies), and the plugin builds with `features = ["world-plugin"]` (or `scoped-plugin`) on `orewyn`.
+That is all. Nothing is declared in `orewyn.toml` except the permissions that the code uses (`host:display/write` for replies), and the plugin builds with `features = ["world-plugin"]` (or `stateful-world-plugin`) on `orewyn`.
 
 The instance does the rest for each command:
 
@@ -858,6 +858,17 @@ The instance does the rest for each command:
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
 | `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
+| `<x:block_pos>` | `[i32; 3]` |
+| `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
+| `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `[f32; 2]`, `f64` |
+| `<x:int_range>`, `<x:float_range>` (`5`, `1..5`, `..5`, `3..`) | `orewyn::cmd::Range` |
+| `<x:message>` (last; selectors become names for operators) | `&str` or `String` |
+| `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` (the client completes the registry) | `&str` or `String`, with its namespace |
+| `<x:string>` (a word or quoted text), `<x:uuid>`, `<x:swizzle>` | `&str` or `String` |
+| `<x:component>`, `<x:nbt>`, `<x:nbt_tag>` (SNBT, checked), `<x:nbt_path>` | `&str` or `String` |
+| `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str` or `String`, as typed |
+
+The registries of `resource` and `resource_or_tag` are `attribute`, `banner_pattern`, `block`, `damage_type`, `enchantment`, `entity_type`, `game_rule`, `item`, `mob_effect`, `particle_type`, `point_of_interest_type`, `potion`, `sound_event`, `worldgen/biome`, `worldgen/configured_feature` and `worldgen/structure`. The instance does not check that an entry is in the registry. Vanilla's other argument types are choices, such as `<mode:survival|creative|adventure|spectator>`, or words, such as a team or an objective of your own.
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found", and other wrong values with vanilla's words; the method is not called. An `Entity` is what the entity was when the command ran: UUID, type, position and, for a player, its handle.
 

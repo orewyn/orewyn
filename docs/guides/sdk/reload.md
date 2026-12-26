@@ -8,7 +8,7 @@ A restart of the instance loses this state, and a [backup](../worlds.md#back-up-
 
 ## Save and restore
 
-The hooks exist only in the `scoped-plugin` world, so set `features = ["scoped-plugin"]` on `orewyn` in `Cargo.toml`, also for a plugin that only runs at instance scope. A hook method in another world does not compile. A plugin with its own WIT also needs a scope beyond instance in `[plugin.scaling] safe`.
+The hooks exist only in the `stateful-world-plugin` world, so set `features = ["stateful-world-plugin"]` on `orewyn` in `Cargo.toml`. A hook method in another world does not compile.
 
 ```rust
 use orewyn::prelude::*;
@@ -35,7 +35,7 @@ impl StateHooks for Counter {
 # let _ = Counter::default();
 ```
 
-In a `#[orewyn::handlers]` block the same methods carry `#[orewyn::save]` and `#[orewyn::restore]`. Entries are keyed by owner: the instance, a world, or a section of a world, so a copy at world or region scope saves its own share.
+In a `#[orewyn::handlers]` block the same methods carry `#[orewyn::save]` and `#[orewyn::restore]`. Entries are keyed by owner: the instance, a world, or a section of a world.
 
 State that lives in components needs no hooks. [Timers](events.md#timers) need none either: the host keeps them, so the new code must understand the names that the old code scheduled. If you change a component's layout, write a migration ([plugins design](../../design/plugins.md)).
 

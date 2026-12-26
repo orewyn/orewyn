@@ -61,13 +61,11 @@ impl State {
     }
 
     /// Delivers the message that `host:blocks/write.wake` asked for.
-    pub(crate) fn wake(&mut self, plugin: String, world: String, region: u64) {
+    pub(crate) fn wake(&mut self, plugin: String) {
         self.host_reply(
             SENDER,
             HostReply {
                 plugin,
-                world,
-                region,
                 ticket: 0,
                 bytes: Vec::new(),
             },

@@ -106,10 +106,6 @@ pub enum Op {
     Wake {
         /// The plugin of the copy.
         plugin: String,
-        /// Its world; empty at instance scope.
-        world: String,
-        /// Its region key; 0 below region scope.
-        region: u64,
     },
     /// Chunks to bring to the reads, from `host:blocks/read.fetch`.
     Fetch(Fetch),

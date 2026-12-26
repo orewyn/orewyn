@@ -51,7 +51,7 @@ async fn a_book_is_written_and_signed_as_the_answer_says() {
         (STOP, "writable_book", "", ""),
     ];
     for (id, kind, text, message) in cases {
-        let (instance, mut ann, _dir) = ann_with(id, "").await;
+        let (instance, mut ann, _dir) = ann_with(id).await;
         instance.command("give Ann writable_book");
         ann.until(|p| p.own.at(36) == some("writable_book", 1))
             .await;
@@ -69,7 +69,7 @@ async fn a_book_is_written_and_signed_as_the_answer_says() {
 #[tokio::test]
 async fn a_lectern_keeps_its_book_when_a_plugin_refuses() {
     for (id, books) in [(SEE, 1), (STOP, 0)] {
-        let (instance, mut ann, _dir) = ann_with(id, "").await;
+        let (instance, mut ann, _dir) = ann_with(id).await;
         instance.command(concat!(
             "setblock 1 63 1 lectern[has_book=true]{Book:{id:\"minecraft:writable_book\",",
             "count:1}}"
@@ -111,12 +111,12 @@ async fn enchant(
 ) {
     let folder = tempfile::tempdir().unwrap();
     let save = folder.path().join("world");
-    let (instance, _dir) = start(id, "", "survival", Some(&save)).await;
+    let (instance, _dir) = start(id, "survival", Some(&save)).await;
     drop(joined(&instance, "Ann").await);
     instance.shutdown().await;
     set_experience(&save, 30, 42);
 
-    let (instance, dir) = start(id, "", "survival", Some(&save)).await;
+    let (instance, dir) = start(id, "survival", Some(&save)).await;
     let mut ann = Player::new(join(&instance, "Ann").await.0);
     for item in ["enchanting_table", "diamond_sword", "lapis_lazuli 5"] {
         instance.command(&format!("give Ann {item}"));

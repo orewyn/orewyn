@@ -49,9 +49,7 @@ impl State {
     /// Lists the plugins that are on, for `host:instance`.
     pub(crate) fn publish_running(&self) {
         let slots = self.slots.iter().filter(|s| s.on).map(|s| &s.manifest);
-        let worlds = self.world_plugins.iter().filter(|w| w.on);
         let running: BTreeMap<String, String> = slots
-            .chain(worlds.map(|w| &w.manifest))
             .map(|m| (m.id.to_string(), m.version.to_string()))
             .collect();
         self.facts.set_plugins(&running);

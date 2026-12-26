@@ -4,8 +4,6 @@
 
 mod apply;
 mod migrate;
-mod rescope;
-mod route;
 mod swap;
 
 use std::any::Any;
@@ -14,11 +12,7 @@ use std::sync::mpsc;
 
 use crate::plugin::{Manifest, PluginId, Resolved};
 
-use crate::kernel::plugin::CopyFactory;
 use crate::kernel::slot::PluginSlot;
-use crate::kernel::world_plugin::WorldPlugin;
-
-pub use route::{Owner, route};
 
 /// The owner of a piece of plugin state: the instance, a world, or a section of a world.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -50,7 +44,7 @@ pub struct StateEntry {
 /// The new code of a plugin, as the host made it. The kernel only passes it on.
 pub type Code = Arc<dyn Any + Send + Sync>;
 
-/// A new copy that is made and has restored its state, but is not live yet.
+/// A new instance that is made and has restored its state, but is not live yet.
 pub type Prepared = Box<dyn Any + Send>;
 
 /// One plugin of a reload set.
@@ -59,34 +53,17 @@ pub type Prepared = Box<dyn Any + Send>;
     reason = "one value for each plugin of a reload, built once"
 )]
 pub enum Change {
-    /// Same ID and same scope, new code or manifest: every copy is replaced.
+    /// Same ID and same worlds, new code or manifest.
     Replace {
         /// The new manifest.
         manifest: Manifest,
         /// The new code.
         code: Code,
-        /// Makes copies of a world or region plugin that start later.
-        factory: Option<Box<dyn CopyFactory>>,
     },
     /// A plugin that was not running.
-    Add {
-        /// The plugin ID.
-        id: PluginId,
-        /// An instance-scope plugin, started.
-        slot: Option<PluginSlot>,
-        /// A world-scope plugin, whose copies start in the loaded worlds.
-        world: Option<WorldPlugin>,
-    },
-    /// A plugin that changes scope or worlds: its copies go, new ones start,
-    /// and the saved state is routed to the copy that owns each key.
-    Rescope {
-        /// The plugin ID.
-        id: PluginId,
-        /// The new instance-scope copy, started.
-        slot: Option<PluginSlot>,
-        /// The new world-scope plugin, whose copies start in the loaded worlds.
-        world: Option<WorldPlugin>,
-    },
+    Add(PluginSlot),
+    /// A plugin whose worlds change: it starts again, with its saved state.
+    Restart(PluginSlot),
     /// A plugin that is removed, with the state that it keeps for a later start.
     Remove(PluginId),
 }
@@ -97,7 +74,8 @@ impl Change {
     pub fn id(&self) -> &PluginId {
         match self {
             Self::Replace { manifest, .. } => &manifest.id,
-            Self::Add { id, .. } | Self::Rescope { id, .. } | Self::Remove(id) => id,
+            Self::Add(slot) | Self::Restart(slot) => slot.id(),
+            Self::Remove(id) => id,
         }
     }
 }

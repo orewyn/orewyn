@@ -7,9 +7,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use crate::kernel::{
-    BusMessage, Command, JOB_DONE_EVENT, JOB_INPUT_SENDER, ScopeContext, TickInput,
-};
+use crate::kernel::{Command, HostMessage, JOB_DONE_EVENT, JOB_INPUT_SENDER, TickInput};
 use crate::model::{EdgeLink, HostReply};
 use orewyn_shared::world::images::{decode_rendered, encode_rendered};
 
@@ -41,7 +39,6 @@ fn capped(mut text: String, max: usize) -> String {
 /// One job, with the reply that waits for it.
 pub(crate) struct Work {
     pub(crate) shared: Arc<Shared>,
-    pub(crate) context: ScopeContext,
     pub(crate) input: Vec<u8>,
     pub(crate) reply: HostReply,
     /// `host:vanilla-data`, the one contract besides the log and the telemetry.
@@ -118,11 +115,10 @@ fn run(job: &Work) -> Result<Vec<u8>, String> {
         crate::plugin::host::linker::build_job(&code.engine, &code.component, &plugin, &job.files)
             .map_err(|e| format!("linking the job: {e}"))?;
     let shared = code.for_job(linker);
-    let mut copy = Copy::unstarted(&shared, &job.context)?;
+    let mut copy = Copy::unstarted(&shared)?;
     let input = TickInput {
-        messages: vec![BusMessage {
+        messages: vec![HostMessage {
             from: JOB_INPUT_SENDER.to_owned(),
-            from_region: None,
             seq: job.reply.ticket,
             payload: job.input.clone(),
         }],

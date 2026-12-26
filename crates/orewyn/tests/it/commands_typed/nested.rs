@@ -10,7 +10,7 @@ use orewyn::tools::testclient::TestClient;
 
 use crate::common;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::lists::{Lists, run};
 use common::plugins;
 use common::rcon::Rcon;
@@ -44,11 +44,7 @@ fn worlds(folder: &Path) -> String {
     )
 }
 
-async fn served(
-    folder: &Path,
-    name: &str,
-    scope: &str,
-) -> (plugins::Dir, Instance, TestClient, Rcon) {
+async fn served(folder: &Path, name: &str) -> (plugins::Dir, Instance, TestClient, Rcon) {
     pack(folder);
     let lists = Lists::new(name);
     let toml = format!(
@@ -56,7 +52,7 @@ async fn served(
         lists.toml(),
         worlds(folder)
     );
-    let dir = only("test:commands", scope);
+    let dir = only("test:commands");
     let instance = plugins::start(&dir, &toml).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     seen(&mut ann, 600).await;
@@ -67,38 +63,54 @@ async fn served(
 
 #[tokio::test]
 async fn execute_and_functions_run_a_plugin_command_at_their_place() {
-    for scope in SCOPES {
-        let folder = tempfile::tempdir().unwrap();
-        let (_dir, instance, mut ann, mut console) = served(folder.path(), "nested", scope).await;
+    let folder = tempfile::tempdir().unwrap();
+    let (_dir, instance, mut ann, mut console) = served(folder.path(), "nested").await;
+    assert_eq!(
+        console.run("execute run whoami").await,
+        "nothing at 0.0 0.0 0.0 in orewyn:lobby",
+    );
+    assert_eq!(
+        console
+            .run("execute as Ann positioned 3 70 3 run whoami")
+            .await,
+        "minecraft:player at 3.5 70.0 3.5 in orewyn:lobby",
+    );
+    assert_eq!(
+        run(&mut ann, "execute positioned 1 2 3 run whoami").await,
+        [message("minecraft:player at 1.5 2.0 3.5 in orewyn:lobby")],
+    );
+    assert_eq!(
+        console.run("execute run hello").await,
+        "The command hello needs a player",
+    );
+    for (function, result) in [("score", 7), ("fail", 0), ("mark", 1)] {
         assert_eq!(
-            console.run("execute run whoami").await,
-            "nothing at 0.0 0.0 0.0 in orewyn:lobby",
-            "{scope}"
+            console.run(&format!("function t:{function}")).await,
+            format!("Running function t:{function}\nFunction t:{function} returned {result}"),
         );
-        assert_eq!(
-            console
-                .run("execute as Ann positioned 3 70 3 run whoami")
-                .await,
-            "minecraft:player at 3.5 70.0 3.5 in orewyn:lobby",
-            "{scope}"
-        );
-        assert_eq!(
-            run(&mut ann, "execute positioned 1 2 3 run whoami").await,
-            [message("minecraft:player at 1.5 2.0 3.5 in orewyn:lobby")],
-            "{scope}"
-        );
-        assert_eq!(
-            console.run("execute run hello").await,
-            "The command hello needs a player",
-            "{scope}"
-        );
-        for (function, result) in [("score", 7), ("fail", 0), ("mark", 1)] {
-            assert_eq!(
-                console.run(&format!("function t:{function}")).await,
-                format!("Running function t:{function}\nFunction t:{function} returned {result}"),
-                "{scope}"
-            );
-        }
-        instance.shutdown().await;
     }
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_kinds_of_vanilla_commands_reach_a_plugin_typed() {
+    let folder = tempfile::tempdir().unwrap();
+    let (_dir, instance, _ann, mut console) = served(folder.path(), "kinds").await;
+    assert_eq!(
+        console
+            .run("execute positioned 10 64 20 rotated 90 10 run kinds ~1 ~ ~ 3 ~ 5 7 ~ ~5 ~-90 ..4")
+            .await,
+        "[11, 64, 20] [3, 20] [5.5, 7.5] [90.0, 15.0] 0 None Some(4.0)"
+    );
+    assert_eq!(
+        console
+            .run("names speed diamond \"a b\" {Count:2} hello @a[limit=1] there")
+            .await,
+        "minecraft:speed minecraft:diamond [a b] {Count:2} hello Ann there"
+    );
+    assert_eq!(
+        console.run("names speed Bad \"x\" {} hi").await,
+        "Not an ID: Bad"
+    );
+    instance.shutdown().await;
 }

@@ -38,13 +38,6 @@ Version 0.2.0; implemented by the host.
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
 
-## `host:bus/send`
-
-Version 0.3.0; implemented by the host.
-
-- `send(to: Handle, payload: Vec<u8>) -> ()`
-- `send-region(to: u64, payload: Vec<u8>) -> ()`
-
 ## `host:clients/manage`
 
 Version 0.1.0; implemented by the host.
@@ -447,15 +440,6 @@ Version 0.1.0; implemented by the host.
 - `every(name: String, ticks: u32) -> ()`
 - `cancel(name: String) -> bool`
 
-## `host:scope/region-hooks`
-
-Version 0.1.0; implemented by the host.
-
-- `merge-out() -> Vec<u8>`
-- `merge-in(source: u64, state: Vec<u8>) -> ()`
-- `split-out(target: u64, sections: Vec<u8>) -> Vec<u8>`
-- `split-in(source: u64, state: Vec<u8>) -> ()`
-
 ## `host:sensors/query`
 
 Version 0.1.0; implemented by the host.
@@ -591,12 +575,6 @@ Version 1.0.0; exclusive: one provider.
 
 - `greet(who: Handle, greeting: String) -> String`
 - `count() -> u32`
-
-## `test:unroutable/api`
-
-Version 1.0.0; exclusive: one provider.
-
-- `ping(n: u32) -> u32`
 
 ## `test:world-api/api`
 

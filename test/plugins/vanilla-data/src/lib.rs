@@ -34,7 +34,7 @@ fn stone() -> Result<String, Error> {
 
 #[orewyn::handlers(id = "test:vanilla-data")]
 impl VanillaData {
-    #[orewyn::command("vanilla <what:read|job|escape>", needs_player)]
+    #[orewyn::command("vanilla <what:read|job|escape|report>", needs_player)]
     fn run(&mut self, ctx: &mut Ctx, cmd: &Command, what: &str) -> Result<(), Error> {
         let player = cmd.player()?;
         let said = match what {
@@ -46,6 +46,13 @@ impl VanillaData {
                 Ok(_) => "read outside".into(),
                 Err(e) => String::from(e.message()),
             },
+            // The largest report, some MiB, in one call and under its deadline.
+            "report" => {
+                let path = "reports/blocks.json";
+                let bytes = vanilla_data::read(path)?;
+                let whole = vanilla_data::size(path)? == bytes.len() as u64;
+                format!("whole={whole}")
+            }
             _ => stone()?,
         };
         ctx.tell(player, &said)

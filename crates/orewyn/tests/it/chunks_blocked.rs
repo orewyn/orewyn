@@ -69,7 +69,7 @@ async fn the_instance_ticks_and_answers_while_the_generator_is_blocked() {
     });
     let providers =
         WorldProviders::default().generator("test:latched", Arc::<Latched>::clone(&generator));
-    let dir = only("", "");
+    let dir = only("");
     let config = common::plugins::config(&dir, WORLD);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await

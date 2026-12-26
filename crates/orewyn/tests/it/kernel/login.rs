@@ -158,7 +158,7 @@ async fn header_text(settings: EventSettings) -> String {
         header("t:one", "gameplay", "A"),
         header("t:two", "gameplay", "B"),
     ];
-    let run = start_full(slots, Vec::new(), WorldSet::default(), 3, settings);
+    let run = start_full(slots, WorldSet::default(), 3, settings);
     let (_, mut rx) = join_rx(&run.link, "Alex");
     let mut out = String::new();
     while let Some(cmd) = tokio::time::timeout(PATIENCE, rx.recv())

@@ -1,6 +1,5 @@
-//! The inputs that the kernel gives a plugin: query rows, columns, events, bus messages and scope.
+//! The inputs that the kernel gives a plugin: query rows, columns, events, host messages.
 
-use crate::plugin::Scope;
 use crate::plugin::contracts::Handle;
 
 /// The rows of one query, as packed for one plugin.
@@ -34,8 +33,6 @@ pub struct WorldEvent {
     pub player: Handle,
     /// The world where it happened.
     pub world: String,
-    /// The region of that world, when the player was in one.
-    pub region: Option<crate::model::RegionKey>,
     /// The world the player came from (entered) or goes to (left); empty at
     /// join and at disconnect.
     pub other: String,
@@ -63,44 +60,13 @@ pub struct EventEntity {
 /// A position of an entity is finite.
 impl Eq for EventEntity {}
 
-/// A message from another copy of the same plugin.
+/// An answer of a host service, a due timer or a change of the plugin's folder.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub struct BusMessage {
-    /// The world of the sending copy.
+pub struct HostMessage {
+    /// The host service that sent it, such as `host:database`.
     pub from: String,
-    /// The region of the sending copy, at region scope.
-    pub from_region: Option<crate::model::RegionKey>,
-    /// The sender's sequence number.
+    /// The number of the request that this answers, or 0.
     pub seq: u64,
     /// The bytes.
     pub payload: Vec<u8>,
-}
-
-/// What a copy learns once, when it starts.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ScopeContext {
-    /// The scope the copy runs at.
-    pub scope: Scope,
-    /// The world ID; empty at instance scope.
-    pub world: String,
-    /// The world handle; meaningless at instance scope.
-    pub handle: Handle,
-    /// The region key at region scope; `None` at the other scopes.
-    pub region: Option<crate::model::RegionKey>,
-}
-
-impl ScopeContext {
-    /// The context of the one copy at instance scope.
-    #[must_use]
-    pub const fn instance() -> Self {
-        Self {
-            scope: Scope::Instance,
-            world: String::new(),
-            handle: Handle {
-                slot: u32::MAX,
-                generation: 0,
-            },
-            region: None,
-        }
-    }
 }

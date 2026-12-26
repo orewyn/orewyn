@@ -4,11 +4,11 @@
 use crate::model::{FolderChange, Input};
 
 use crate::kernel::tick::State;
-use crate::kernel::{BusMessage, SETTINGS_SENDER};
+use crate::kernel::{HostMessage, SETTINGS_SENDER};
 
 impl State {
-    /// Takes the new folder at this tick and tells every copy that reads it:
-    /// the plugin's own and those of its child IDs.
+    /// Takes the new folder at this tick and tells every plugin that reads it:
+    /// its own and its child IDs.
     pub(crate) fn folder_changed(&mut self, change: FolderChange) {
         let paths = self.worlds.change_plugin_folder(&change);
         if paths.is_empty() {
@@ -42,24 +42,17 @@ impl State {
         }
     }
 
-    /// Tells the copies of `plugin` and of its child IDs which files differ.
+    /// Tells `plugin` and its child IDs which files differ.
     fn tell_readers(&mut self, plugin: &str, paths: &[String]) {
-        let readers: Vec<(String, String, u64)> = self
+        let readers: Vec<String> = self
             .slots
             .iter()
             .filter(|s| s.on && reads(s.id().as_str(), plugin))
-            .map(|s| {
-                (
-                    s.id().as_str().to_owned(),
-                    s.world.clone().unwrap_or_default(),
-                    s.region.map_or(0, |r| r.0),
-                )
-            })
+            .map(|s| s.id().as_str().to_owned())
             .collect();
-        for copy in readers {
-            self.inboxes.entry(copy).or_default().push(BusMessage {
+        for reader in readers {
+            self.inboxes.entry(reader).or_default().push(HostMessage {
                 from: SETTINGS_SENDER.to_owned(),
-                from_region: None,
                 seq: 0,
                 payload: paths.join("\n").into_bytes(),
             });
