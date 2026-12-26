@@ -62,7 +62,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Codegen | `cargo xtask codegen` (`--check` to verify) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
 | Record reference chunks | `cargo xtask reference-chunks --accept-eula`, for each `--dimension`, and once with `--entities` (after `extract-data`; the full `cargo xtask check` fails without them and without the reference upgrades, and takes `--quick` for every set; [guide](docs/guides/reference-chunks.md#what-the-full-check-needs)) |
-| Lock files of the plugin crates | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
+| Lock files outside the workspace | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
 | Check that vanilla opens a world with plugin values (by hand, accepts the EULA) | `OREWYN_VANILLA_JAVA=<Java 25> cargo nextest run -p orewyn vanilla_opens_a_world_with_values` (after `extract-data` and `plugins`) |
 | Record reference upgrades | `cargo xtask reference-upgrades --accept-eula` (after `extract-data`; for the upgrade parity tests) |
 | Extract vanilla data | `cargo xtask extract-data` (needs Java 25+ and network; run it once before the tests) |
@@ -71,7 +71,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Record vanilla Query answers | `cargo xtask query-record --accept-eula` (after `extract-data`; after a change to `crates/orewyn/tests/query/cases.json`) |
 | Record vanilla traffic | `cargo xtask capture --accept-eula` (after `extract-data`; for the capture tests) |
 | Fuzz (by hand) | `cargo xtask fuzz [--seconds N] [targets...]` (needs nightly and cargo-fuzz; [test/fuzz/README.md](test/fuzz/README.md)) |
-| Licences, advisories (by hand) | `cargo deny check` |
+| Licences, advisories (by hand) | `.github/scripts/deny.sh`: `cargo deny` over each lock file |
 | Benchmarks (by hand) | `cargo bench -p orewyn -p orewyn` |
 | Mutants, coverage (by hand) | `cargo mutants -p orewyn`, `cargo llvm-cov nextest --workspace` |
 | Benchmarks: gate, full suite (by hand) | `cargo xtask bench --gate` checks the growth curves and codecs, `cargo xtask bench [--accept]` runs every scenario; no check or merge depends on either ([guide](docs/guides/benchmarks.md)) |
