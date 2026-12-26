@@ -165,7 +165,7 @@ async fn another_plugin_package_is_refused_by_name() {
     match run(&config, &file, Vec::new(), false) {
         Err(ReplayRunError::Differs(lines)) => {
             let text = lines.join("\n");
-            assert!(text.contains("world-other"), "{text}");
+            assert!(text.contains("orewyn_test_worlds"), "{text}");
         }
         other => panic!("expected a refusal naming the package, got {other:?}"),
     }

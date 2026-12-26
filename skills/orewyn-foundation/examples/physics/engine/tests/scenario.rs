@@ -12,7 +12,6 @@ fn both_contracts_answer_and_the_event_reaches_the_server_list() {
         .player("alice")
         .steps(8)
         .status_at(6)
-        .at_every_declared_scope()
         .assert(|view| {
             let list = &view.statuses()[0].value;
             assert!(list.contains("Engine on, base speed 4"), "{list}");

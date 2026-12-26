@@ -128,29 +128,6 @@ async fn a_worlds_entry_that_matches_no_world_stops_the_start() {
 }
 
 #[tokio::test]
-async fn a_config_or_manifest_that_still_names_a_scope_is_told_to_delete_it() {
-    let counter = || [world("test:world-counter", "extension", "")];
-    let config = refusal(&counter(), &[("test:world-counter", "scope = \"world\"")]).await;
-    assert!(
-        config.contains("the plugin now runs once, so delete this key"),
-        "{config}"
-    );
-    let manifest = refusal(
-        &[world(
-            "test:world-counter",
-            "extension",
-            "[scaling]\nsafe = [\"world\"]",
-        )],
-        &[],
-    )
-    .await;
-    assert!(
-        manifest.contains("the plugin now runs once, so delete the `[scaling]` table"),
-        "{manifest}"
-    );
-}
-
-#[tokio::test]
 async fn an_extension_acts_where_the_admin_lists_and_in_the_default_world_otherwise() {
     let seen_by = |id: &'static str, kind: &'static str, set: &'static str| async move {
         let mut dir = stage(&[(

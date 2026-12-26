@@ -40,3 +40,5 @@ A component that an old version defined and the new one does not is listed in `d
 ## Does not cover
 
 Tests: `orewyn-testing`. Docs: [reload guide](../../docs/guides/sdk/reload.md).
+
+The hook types are in `orewyn::hooks` (`StateHooks`, `StateEntry`, `StateKey`).
