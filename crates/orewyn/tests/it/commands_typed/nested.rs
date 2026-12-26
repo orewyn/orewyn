@@ -16,7 +16,7 @@ use common::plugins;
 use common::rcon::Rcon;
 use common::worlds::{join, message, seen};
 
-const FUNCTIONS: [(&str, &str); 4] = [
+const FUNCTIONS: [(&str, &str); 7] = [
     ("score", "return run score 7\nsay not"),
     ("fail", "return run fail\nsay not"),
     // The block that the plugin puts is there for the next line.
@@ -25,6 +25,12 @@ const FUNCTIONS: [(&str, &str); 4] = [
         "mark 3 70 3\nreturn run execute if block 3 70 3 stone",
     ),
     ("as", "execute as @a run whoami"),
+    ("ran", "return run rerun score 9"),
+    (
+        "ordered",
+        "rerun mark 5 70 5\nreturn run execute if block 5 70 5 stone",
+    ),
+    ("failed", "return run rerun fail"),
 ];
 
 fn pack(folder: &Path) {
@@ -126,5 +132,37 @@ async fn a_plugin_takes_the_name_of_a_vanilla_command() {
         assert_eq!(console.run(line).await, "1 heard hi", "{line}");
     }
     assert_eq!(console.run("execute run msg Ann hi").await, "1 heard hi");
+    instance.shutdown().await;
+}
+
+/// A plugin runs another command as `execute` does, reads its result and cannot pass the
+/// level of who it runs for.
+#[tokio::test]
+async fn a_plugin_runs_another_command_and_reads_its_result() {
+    let folder = tempfile::tempdir().unwrap();
+    let (_dir, instance, mut ann, mut console) = served(folder.path(), "run").await;
+    assert_eq!(
+        console.run("rerun whoami").await,
+        "nothing at 0.0 0.0 0.0 in orewyn:lobby"
+    );
+    assert_eq!(console.run("ran").await, "Some((5, 1, true))");
+    assert_eq!(console.run("rerun fail").await, "it failed");
+    assert_eq!(console.run("ran").await, "Some((5, 0, false))");
+    assert_eq!(
+        run(&mut ann, "each @a[name=Ann] whoami").await,
+        [message("minecraft:player at 0.5 64.0 0.5 in orewyn:lobby")]
+    );
+    for (function, result) in [("ran", 9), ("ordered", 1), ("failed", 0)] {
+        assert_eq!(
+            console.run(&format!("function t:{function}")).await,
+            format!("Running function t:{function}\nFunction t:{function} returned {result}"),
+        );
+    }
+    // A line that a player's command runs has the level of a function at most.
+    run(&mut ann, "each @a[name=Ann] kick Ann").await;
+    assert_eq!(run(&mut ann, "msg Ann hi").await.len(), 1);
+    // Bounded, and the instance goes on.
+    console.run("forever").await;
+    assert_eq!(console.run("ran").await, "Some((5, 1, true))");
     instance.shutdown().await;
 }

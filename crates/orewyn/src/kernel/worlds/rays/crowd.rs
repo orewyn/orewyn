@@ -92,7 +92,7 @@ impl Crowd {
     /// The first of `what` on the way of `ray`, with the share of the way that lies before it.
     ///
     /// `ponytail:` looks at every box between the ends of the ray along x. Upgrade path: the
-    /// spatial grids of the regions, once they hold sizes.
+    /// spatial grids of the worlds, once they hold sizes.
     pub(super) fn first(
         &self,
         ray: &Ray,

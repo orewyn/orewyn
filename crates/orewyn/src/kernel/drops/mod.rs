@@ -144,7 +144,7 @@ impl State {
     pub(crate) fn throw_item(&mut self, player: EntityId, stack: ItemStack) {
         let (Some(world), Some(at)) = (
             self.members.get(&player).cloned(),
-            self.parts.positions.get(&player).copied(),
+            self.activity.positions.get(&player).copied(),
         ) else {
             return;
         };
@@ -174,7 +174,7 @@ impl State {
     pub(crate) fn scatter_item(&mut self, player: EntityId, stack: ItemStack) {
         let (Some(world), Some(at)) = (
             self.members.get(&player).cloned(),
-            self.parts.positions.get(&player).copied(),
+            self.activity.positions.get(&player).copied(),
         ) else {
             return;
         };

@@ -4,7 +4,7 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
-use crate::kernel::reload::{Code, Prepared, StateEntry};
+use crate::kernel::reload::{Code, Prepared};
 use crate::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
 
 use crate::plugin::host::cell::{Cell, Pending};
@@ -42,7 +42,7 @@ impl PluginInstance for WasmPlugin {
         held.map_or(0, |bytes| u64::try_from(bytes).unwrap_or(u64::MAX))
     }
 
-    fn save_state(&mut self) -> Result<Option<Vec<StateEntry>>, PluginFault> {
+    fn save_state(&mut self) -> Result<Option<Vec<u8>>, PluginFault> {
         match self.cell.lock() {
             Ok(mut c) => c.save(),
             Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
@@ -55,24 +55,19 @@ impl PluginInstance for WasmPlugin {
         }
     }
 
-    fn prepare(
-        &mut self,
-        code: &Code,
-        from: &str,
-        entries: Vec<StateEntry>,
-    ) -> Result<Prepared, String> {
+    fn prepare(&mut self, code: &Code, from: &str, state: Vec<u8>) -> Result<Prepared, String> {
         let shared = Arc::clone(code)
             .downcast::<Shared>()
             .map_err(|_| "the code is not a WebAssembly package".to_owned())?;
         let mut copy =
             Copy::new(&shared).map_err(|e| format!("the new copy did not start: {e}"))?;
         let id = &shared.manifest.id;
-        let saved = if entries.is_empty() {
+        let saved = if state.is_empty() {
             None
         } else if copy.has_state() {
-            copy.restore(from, &entries)
+            copy.restore(from, &state)
                 .map_err(|e| format!("the new copy did not restore its state: {e}"))?;
-            Some((from.to_owned(), entries))
+            Some((from.to_owned(), state))
         } else {
             tracing::warn!(
                 plugin.id = %id,
@@ -115,7 +110,7 @@ impl PluginInstance for WasmPlugin {
         }
     }
 
-    fn restore_state(&mut self, from: &str, entries: Vec<StateEntry>) -> Result<(), String> {
+    fn restore_state(&mut self, from: &str, state: Vec<u8>) -> Result<(), String> {
         let mut c = self
             .cell
             .lock()
@@ -123,11 +118,11 @@ impl PluginInstance for WasmPlugin {
         let Some(copy) = c.copy.as_mut() else {
             return Err("no live copy".to_owned());
         };
-        if entries.is_empty() || !copy.has_state() {
+        if state.is_empty() || !copy.has_state() {
             return Ok(());
         }
-        copy.restore(from, &entries)?;
-        c.saved = Some((from.to_owned(), entries));
+        copy.restore(from, &state)?;
+        c.saved = Some((from.to_owned(), state));
         Ok(())
     }
 

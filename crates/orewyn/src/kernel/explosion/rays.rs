@@ -89,10 +89,10 @@ pub(crate) fn exploded(
 mod tests {
     use super::*;
 
-    /// One tick of TNT stays within the merge buffer of a region (ADR 0065), one section,
-    /// so it reaches no block or entity of another region.
+    /// One tick of TNT reaches far less than one section, so it stays in the active sections
+    /// around the player or the circuit that lit it.
     #[test]
-    fn tnt_reaches_no_further_than_the_merge_buffer() {
+    fn tnt_reaches_no_further_than_a_chunk() {
         assert!(reach(TNT_RADIUS) <= 16.0);
     }
 }

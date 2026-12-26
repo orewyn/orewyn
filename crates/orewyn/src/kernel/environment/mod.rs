@@ -90,7 +90,7 @@ impl State {
 
     /// What the border of a player's world does to it now.
     fn border_harm(&mut self, player: EntityId) -> Option<f32> {
-        let p = *self.parts.positions.get(&player)?;
+        let p = *self.activity.positions.get(&player)?;
         let height = self.player_height(player);
         let body = Aabb::of_entity([p.x, p.y, p.z], surroundings::WIDTH, height);
         let area = Bounds {

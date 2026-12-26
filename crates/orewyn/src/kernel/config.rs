@@ -13,10 +13,6 @@ pub struct KernelConfig {
     pub status_batch: usize,
     /// Traps before a plugin is disabled.
     pub traps_before_disable: u32,
-    /// Sections under which regions merge.
-    pub merge_buffer: u32,
-    /// Ticks that a gap lasts before its region splits.
-    pub split_delay: u64,
     /// Chunks around a player that keep sections active.
     pub simulation_distance: u32,
     /// Random ticks in each chunk section in each tick, vanilla's `random_tick_speed`.
@@ -41,8 +37,6 @@ impl Default for KernelConfig {
             tick: Duration::from_millis(50),
             status_batch: 256,
             traps_before_disable: 3,
-            merge_buffer: 1,
-            split_delay: 600,
             simulation_distance: 2,
             random_tick_speed: 3,
             workers: 1,

@@ -342,6 +342,7 @@ world world-plugin {
   import host:players/state@0.3.0;
   import host:players/change@0.3.0;
   import host:schedule/timers@0.1.0;
+  import host:commands/run@0.1.0;
   import host:clients/read@0.1.0;
   import host:clients/manage@0.1.0;
   import host:settings/read@0.1.0;

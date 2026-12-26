@@ -106,6 +106,21 @@ impl Worlds {
         }
     }
 
+    /// Whether a state has a collision box in the physics of a world.
+    ///
+    /// # Errors
+    ///
+    /// A world without physics.
+    pub fn has_collision(&self, world: &str, state: u32) -> Result<bool, String> {
+        let physics = self
+            .physics
+            .read()
+            .map_err(|_| super::lock_err())?
+            .of(world);
+        let physics = physics.ok_or_else(|| format!("world `{world}` has no physics"))?;
+        Ok(!physics.boxes(state).is_empty())
+    }
+
     /// The motion that is left of each move when the blocks of a world have stopped it.
     ///
     /// # Errors

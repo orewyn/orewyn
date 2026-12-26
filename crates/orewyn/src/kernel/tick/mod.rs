@@ -9,7 +9,6 @@ mod names;
 mod phases;
 pub mod pool;
 mod raise;
-mod region_log;
 mod stances;
 mod views;
 mod world;
@@ -56,8 +55,8 @@ pub(crate) struct State {
     pub pace: pool::Pace,
     /// The group of each plugin that can reach others through contracts.
     pub components: BTreeMap<PluginId, usize>,
-    /// Region maps, positions and the partitions that follow.
-    pub parts: crate::kernel::partition::Partitions,
+    /// Player positions and the sections of each world that are active.
+    pub activity: crate::kernel::region::Activity,
     /// The partition: the world of each player entity.
     pub members: BTreeMap<EntityId, String>,
     /// The chunks of the worlds that load them.
@@ -70,7 +69,7 @@ pub(crate) struct State {
     /// Reload sets that wait for the next tick boundary.
     pub reload: Option<crate::kernel::reload::ReloadReceiver>,
     /// The last state of plugin copies that a reload removed, by plugin, world and region.
-    pub parked: BTreeMap<PluginId, (String, Vec<crate::kernel::reload::StateEntry>)>,
+    pub parked: BTreeMap<PluginId, (String, Vec<u8>)>,
     pub pending_events: Vec<WorldEvent>,
     /// Whether the next tick asks plugins for their loot, recipe and advancement edits.
     pub data_load: bool,
@@ -146,6 +145,7 @@ pub(crate) struct State {
     pub plugin_commands: Vec<crate::model::command::CommandSpec>,
     /// The plugin commands of the console and RCON that are not answered yet.
     pub consoles: crate::kernel::commands::Consoles,
+    pub asked: crate::kernel::commands::Runs,
     /// The commands that wait for who a name belongs to.
     pub lookups: crate::kernel::commands::Lookups,
     /// The functions of the data packs and the one that runs.

@@ -76,7 +76,7 @@ impl State {
     }
 
     fn in_gas(&self, player: EntityId) -> bool {
-        let (Some(p), Some(cells)) = (self.parts.positions.get(&player), self.cells_of(player))
+        let (Some(p), Some(cells)) = (self.activity.positions.get(&player), self.cells_of(player))
         else {
             return false;
         };

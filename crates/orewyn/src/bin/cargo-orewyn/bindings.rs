@@ -24,6 +24,7 @@ pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
         "host:players/state",
         "host:players/change",
         "host:schedule/timers",
+        "host:commands/run",
         "host:clients/read",
         "host:clients/manage",
         "host:settings/read",

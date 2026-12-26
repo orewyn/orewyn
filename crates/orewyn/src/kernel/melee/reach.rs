@@ -7,7 +7,7 @@ use crate::model::item::ItemStack;
 use crate::model::{EquipmentSlot, GameMode};
 
 use crate::kernel::combat::{self, Equipment};
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -28,7 +28,7 @@ impl State {
 
     /// The box of a player, by its pose.
     pub(crate) fn box_of(&self, player: EntityId) -> Option<(Position, Aabb, f64)> {
-        let at = *self.parts.positions.get(&player)?;
+        let at = *self.activity.positions.get(&player)?;
         let stance = self
             .bodies
             .get(&player)
@@ -64,9 +64,10 @@ impl State {
 
     /// Whether the feet of a player are in water.
     pub(super) fn in_water(&self, player: EntityId) -> bool {
-        let (Some(physics), Some(at)) =
-            (self.physics_of(player), self.parts.positions.get(&player))
-        else {
+        let (Some(physics), Some(at)) = (
+            self.physics_of(player),
+            self.activity.positions.get(&player),
+        ) else {
             return false;
         };
         #[expect(

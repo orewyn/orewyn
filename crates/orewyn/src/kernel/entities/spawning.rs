@@ -52,7 +52,7 @@ impl State {
             if client.is_some_and(|c| c.mode == GameMode::Spectator) {
                 continue;
             }
-            if let Some(p) = self.parts.positions.get(entity) {
+            if let Some(p) = self.activity.positions.get(entity) {
                 players
                     .entry(world.clone())
                     .or_default()
@@ -127,7 +127,7 @@ impl State {
                     let [bx, bz] = [x << 4, z << 4];
                     if dx * dx + dz * dz < 128.0 * 128.0
                         && chunks.full(ChunkPos { x, z }).is_some()
-                        && self.parts.in_footprint(world, bx, bz)
+                        && self.activity.in_footprint(world, bx, bz)
                     {
                         near.insert((x, z));
                     }

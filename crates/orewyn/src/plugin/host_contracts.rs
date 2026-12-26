@@ -47,6 +47,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:players/state", "host:players/state"),
     ("host:players/change", "host:players/change"),
     ("host:schedule/timers", "host:schedule/timers"),
+    ("host:commands/run", "host:commands/run"),
     ("host:clients/read", "host:clients/read"),
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
@@ -100,7 +101,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         return false;
     }
     if contract == "host:loot/tables" {
-        return matches!(function, "vanilla" | "roll");
+        return matches!(function, "vanilla" | "roll" | "roll-fishing");
     }
     matches!(
         contract,

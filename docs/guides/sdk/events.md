@@ -538,6 +538,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 | `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
 
 - `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
+- To run fishing yourself, see [Run fishing](#run-fishing).
 - `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
 - `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
 - A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
@@ -556,6 +557,24 @@ fn keep_the_sheep(ev: &PlayerShearEntity) -> Decisions<PlayerShearEntity> {
 ```
 
 The manifest lists the kinds that the plugin uses, such as `sets = ["cancel"]` or `decide = { catch = ["add", "remove"], experience = ["set"] }` under `[plugin.events."orewyn:player/fish"]`. While a plugin watches one of these events, the act happens one tick later than in vanilla.
+
+## Run fishing
+
+Turn `vanilla:fishing` off in `orewyn.toml`. The rod still casts, floats and reels, and no fish bites.
+
+1. Hear the cast in `orewyn:player/fish`, or `orewyn:world/entity-spawned` with the kind `fishing_bobber`.
+2. Read the bobber with `ctx.fishing_line(player)`: where it is, how fast, how deep in water, and the rod's Lure and Luck of the Sea. Open water is yours to check, with `ctx.blocks` and `ctx.has_collision`; `ctx.rains_at` says where rain falls.
+3. When your fish bites, roll the catch with `ctx.roll_fishing` and hang it on the line with `ctx.bite(player, &catch, experience, wear)`. Vanilla costs the rod 1. Show the splash yourself.
+4. When it gets away, call `ctx.end_bite(player)`.
+
+A reel brings up what hangs on the line. It raises `fishing_rod_hooked` and counts `fish_caught` as vanilla does.
+
+| Call | Permission |
+|---|---|
+| `fishing_line` | `host:players/state` |
+| `bite`, `end_bite` | `host:players/change` |
+| `roll_fishing` | `host:loot/write` |
+| `has_collision`, `rains_at` | `host:blocks/read` |
 
 ### Sleep and respawn points
 
@@ -928,6 +947,10 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 **Where it runs:** `/execute` and functions run plugin commands as they run built-in ones. `cmd.executor()` is the entity or player that `@s` means, or `None`; `cmd.player()` is that player, which `execute as` changes, while `cmd.sender` stays who sent the line. `cmd.world()`, `cmd.position()`, `cmd.rotation()` and `cmd.level()` give the rest of the source. In a function nobody hears the command: `cmd.reply` and the returned message say nothing.
 
 **Result:** `return run` and `execute` read a number from a command: 1 when the method returns no error, 0 when it returns one. `cmd.set_result(ctx, n)` gives another, as a command that counts does. What the method changes is applied before the next line of a function runs. Both need `host:display/write`.
+
+**Running a command:** `cmd.run(ctx, source, line, tag)` runs a line as `execute` does, after the method returns. Start from `cmd.source()` and change what differs: the executor, the place, the world, who hears it. Outside a command, `ctx.run_command(&CommandSource::server(world), line, tag)` does the same. With a `tag` other than 0, a method with `#[orewyn::command_ran]` gets a `Ran` with the tag, the result and `success()`; a line run for a waiting command passes its result on with `ctx.command_result(console, result)` when `ran.console` is `Some`. A result is what `return run` would read. Both need `host:commands/run`; `command_result` needs `host:display/write`.
+
+The level is the lowest of what `source` says and that of the command of standard input, RCON or a function that waits for the line; with none, it is at most 2, also for an operator who typed it. A command that runs commands goes at most 32 deep and a tick runs at most 65,536 lines; a line past the limit is not run, is logged and gets no answer.
 
 **From a sign:** a click on a sign can run a command, at operator level 2 and with `~` at the middle of the sign. `cmd.sign` is then the sign's position, and `cmd.reply` and the returned message say nothing, as vanilla runs it in silence. A method that messages the sender another way checks `cmd.sign`.
 

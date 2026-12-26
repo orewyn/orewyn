@@ -21,7 +21,7 @@ Traces are off by default ([guide](../guides/telemetry.md#traces)). A span witho
 | `minecraft.server.stop` | internal |  | The stop, with the last save. |
 | `minecraft.tick` | internal |  | One tick. Exported with all that is in it when it took at least `otlp.slow-tick-ms`. |
 | `minecraft.tick.events` | internal | `minecraft.tick` | The events of the tick and the plugins that handle them. |
-| `minecraft.tick.prepare` | internal | `minecraft.tick` | What clients did, and the map of the regions. |
+| `minecraft.tick.prepare` | internal | `minecraft.tick` | What clients did, and the active sections of the worlds. |
 | `minecraft.tick.save` | internal | `minecraft.tick` | The periodic saves and the backup. |
 | `minecraft.tick.send` | internal | `minecraft.tick` | The requests of the plugins, and what the clients are told. |
 | `minecraft.tick.systems` | internal | `minecraft.tick` | The systems of the plugins. |
@@ -102,9 +102,6 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `minecraft.world.export.lost` | string | What the format of an exported world cannot hold. |
 | `minecraft.world.id` | string | A world. |
 | `minecraft.world.persistent` | boolean | Whether a world is saved. |
-| `minecraft.world.region.from` | string | The regions that a merge or a split starts from. |
-| `minecraft.world.region.id` | string | A region of a world. |
-| `minecraft.world.region.into` | string | The regions that a merge or a split results in. |
 | `minecraft.world.template.id` | string | A world template. |
 | `plugin.attributes` | string | What a plugin adds to its own line; written as attributes of their own. |
 | `plugin.event.id` | string | An event of the host or a plugin. |

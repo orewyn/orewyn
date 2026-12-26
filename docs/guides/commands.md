@@ -268,5 +268,7 @@ A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin gu
 
 [`/execute`](#execute) and [functions](#functions) run plugin commands too, as the entity, at the place and in the world that they set, and `return run` reads their result ([ADR i1543](../adr/i1543-plugin-commands-run-where-they-stand.md)).
 
+A plugin with `host:commands/run` runs command lines itself and reads their results, at level 2 at most unless a command of standard input, RCON or a function with a higher level waits for them ([ADR i1543.3](../adr/i1543.3-a-plugin-runs-a-command.md)).
+
 - RCON answers with what the plugin says while it runs the command, up to 64 KiB. What the plugin says later, such as after a database reply, reaches the log only.
 - The plugin gets the command.

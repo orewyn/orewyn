@@ -22,7 +22,7 @@ impl State {
             {
                 continue;
             }
-            let Some(at) = self.parts.positions.get(&entity) else {
+            let Some(at) = self.activity.positions.get(&entity) else {
                 continue;
             };
             let held = |hand| self.in_hand(entity, hand).map(|(_, item)| item);
@@ -59,7 +59,7 @@ impl State {
         ids.iter()
             .filter_map(|&id| {
                 let by = self.entities.all.get(&id)?.wounds.hurt_by()?;
-                Some((id, self.parts.positions.get(&by)?.block()))
+                Some((id, self.activity.positions.get(&by)?.block()))
             })
             .collect()
     }

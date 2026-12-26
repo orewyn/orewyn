@@ -63,7 +63,7 @@ pub struct CommandCall {
 pub struct CommandSource {
     /// The player who sent the line; `None` for standard input, RCON and functions that
     /// run by themselves.
-    pub sender: Option<PlayerHandle>,
+    pub sender: Option<Entity>,
     /// What `@s` means; `None` for nothing.
     pub executor: Option<Entity>,
     /// The ID of the world.
@@ -76,6 +76,23 @@ pub struct CommandSource {
     pub level: u8,
     /// Who hears what the command says.
     pub heard: CommandHeard,
+}
+
+impl CommandSource {
+    /// The source of a command that no one sends: nothing executes it, at the origin of
+    /// `world`, as an operator of level 2, saying nothing. Change its fields to suit.
+    #[must_use]
+    pub fn server(world: &str) -> Self {
+        Self {
+            sender: None,
+            executor: None,
+            world: world.into(),
+            position: [0.0; 3],
+            rotation: [0.0; 2],
+            level: 2,
+            heard: CommandHeard::Nothing,
+        }
+    }
 }
 
 /// Who hears what a command says.

@@ -3,7 +3,7 @@
 //! `ponytail:` a full frame does not attack hostile mobs, as mobs have no health yet.
 //! Upgrade path: mob combat.
 
-use crate::kernel::partition::Position;
+use crate::kernel::region::Position;
 use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance};
 use orewyn_shared::world::behaviour::{BlockView, Pos};
@@ -91,7 +91,7 @@ impl State {
         let low = centre.map(|v| v - f64::from(range));
         let high = centre.map(|v| v + f64::from(range) + 1.0);
         for player in self.players_in(world, low, high) {
-            let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
+            let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
                 continue;
             };
             // Between the blocks, as vanilla measures: the player's block to the conduit.

@@ -4,8 +4,8 @@
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{self, ContractError, Handle, Value};
 use crate::plugin::host::{
-    host_data, host_placeholders, host_plugin_data, host_queued, host_storage, host_world_read,
-    host_world_settings, host_worlds,
+    host_commands, host_data, host_placeholders, host_plugin_data, host_queued, host_storage,
+    host_world_read, host_world_settings, host_worlds,
 };
 
 use crate::plugin::host::ctx::{Caller, Ctx};
@@ -101,6 +101,7 @@ pub fn call(
             player(worlds, &by, contract, f, *p, rest)
         }
         ("host:schedule/timers", f, args) => host_queued::timers(worlds, &by, f, args),
+        ("host:commands/run", f, args) => host_commands::call(worlds, &by, f, args),
         ("host:blocks/read", "state-id", [Value::Str(s)]) => {
             worlds.state_id(s).map(Value::U32).map_err(failed)
         }

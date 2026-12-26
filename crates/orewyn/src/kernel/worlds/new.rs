@@ -38,6 +38,7 @@ impl Worlds {
             player_data: Table::default(),
             named: plugin_data::NamedEntities::default(),
             searchable: Table::default(),
+            biomes: Arc::default(),
             physics: Table::default(),
             paths: Arc::default(),
             senses: Arc::default(),

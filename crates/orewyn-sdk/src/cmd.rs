@@ -64,9 +64,11 @@
 
 mod args;
 mod reply;
+pub(crate) mod run;
 
 pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, Range, kind};
 pub use reply::IntoReply;
+pub use run::Ran;
 
 #[cfg(orewyn_worlds)]
 use crate::ctx::Ctx;
@@ -101,6 +103,13 @@ pub struct Command<'a> {
 }
 
 impl<'a> Command<'a> {
+    /// Who runs it, as whom and where: a plugin that runs another command clones it and
+    /// changes what differs, as `execute` does.
+    #[must_use]
+    pub fn source(&self) -> Option<&'a CommandSource> {
+        self.source
+    }
+
     /// The player who runs it, for a command that declares `needs_player`: the player
     /// that `@s` means, which `execute as` changes. The instance refuses such a command
     /// when that is no player.
@@ -190,6 +199,23 @@ impl Command<'_> {
             // Fails only without the grant.
             let _ = ctx.command_result(console, value);
         }
+    }
+
+    /// Runs `line` as part of this command: what it says goes where this command's does.
+    /// Its result reaches `#[orewyn::command_ran]` when `tag` is not 0. Needs
+    /// `host:commands/run`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::run_command`].
+    pub fn run(
+        &self,
+        ctx: &mut Ctx,
+        source: &CommandSource,
+        line: &str,
+        tag: u32,
+    ) -> Result<(), Error> {
+        ctx.run_line(source, line, self.console.unwrap_or(0), tag)
     }
 
     /// Sends what a command method returned, and tells the instance of a failure.
