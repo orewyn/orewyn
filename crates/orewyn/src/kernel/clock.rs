@@ -153,10 +153,11 @@ impl State {
         let Some(tx) = self.clients.get(&entity) else {
             return false;
         };
-        let sent = tx.try_send(command).is_ok();
-        if !sent {
-            tracing::warn!("a player's command queue is full; a command was dropped");
-        }
-        sent
+        let Err(dropped) = tx.try_send(command) else {
+            return true;
+        };
+        tracing::warn!("a player's command queue is full; a command was dropped");
+        self.owe_dropped(entity, &dropped.into_inner());
+        false
     }
 }

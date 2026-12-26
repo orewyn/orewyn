@@ -35,6 +35,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "rain",
         "block-entities",
         "fetch",
+        "find-points",
     ],
 };
 
@@ -119,6 +120,20 @@ pub trait BlocksRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn fetch(&self, target: Handle, columns: Vec<u8>) -> Result<u64, ContractError>;
+    /// `find-points`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn find_points(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        radius: u32,
+        kind: String,
+    ) -> Result<u64, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -200,6 +215,20 @@ impl BlocksRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.fetch(target, columns)
+    }
+    fn find_points(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        radius: u32,
+        kind: String,
+    ) -> Result<u64, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.find_points(target, x, y, z, radius, kind)
     }
 }
 
@@ -295,6 +324,19 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.fetch(target, columns).map(Value::from)
             }
+            "find-points" => {
+                let mut a = Args::new("find-points", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                let radius = a.u32()?;
+                let kind = a.string()?;
+                a.done()?;
+                self.0
+                    .find_points(target, x, y, z, radius, kind)
+                    .map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -382,6 +424,27 @@ impl BlocksRead for Proxy {
             self.0
                 .call("fetch", vec![Value::from(target), Value::from(columns)])?,
         )
+    }
+    fn find_points(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        radius: u32,
+        kind: String,
+    ) -> Result<u64, ContractError> {
+        from_value(self.0.call(
+            "find-points",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
+                Value::from(radius),
+                Value::from(kind),
+            ],
+        )?)
     }
 }
 

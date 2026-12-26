@@ -8,6 +8,39 @@ pub use crate::db::Ticket;
 use crate::error::Error;
 
 pub(crate) const SENDER: &str = "host:blocks";
+pub(crate) const POINTS: &str = "host:blocks/points";
+
+/// The answer of a [`Ctx::find_points`](crate::Ctx) of this copy.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Points {
+    /// The ticket that the call returned.
+    pub ticket: Ticket,
+    /// Where the points are, in no order that matters; or why the search failed.
+    pub result: Result<Vec<[i32; 3]>, Error>,
+}
+
+pub(crate) fn points(ticket: u64, bytes: &[u8]) -> Points {
+    let invalid = || Error::new("the answer of the search is not valid");
+    let result = match bytes.split_first() {
+        Some((0, at)) => match at.as_chunks::<12>() {
+            (at, []) => Ok(at
+                .iter()
+                .map(|p| {
+                    let (words, _) = p.as_chunks::<4>();
+                    let word = |i: usize| words.get(i).copied().unwrap_or_default();
+                    [0, 1, 2].map(|i| i32::from_le_bytes(word(i)))
+                })
+                .collect()),
+            _ => Err(invalid()),
+        },
+        Some((1, why)) => Err(Error::new(String::from_utf8_lossy(why))),
+        _ => Err(invalid()),
+    };
+    Points {
+        ticket: Ticket(ticket),
+        result,
+    }
+}
 
 /// The answer of a [`Ctx::fetch_chunks`](crate::Ctx) of this copy.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -99,6 +132,27 @@ mod calls {
             at: &[[i32; 2]],
         ) -> Result<Ticket, Error> {
             Ok(Ticket(read::fetch(world.to_wit(), &columns(at))?))
+        }
+
+        /// Asks for the points of interest of `kind` within `radius` blocks of `center` on x
+        /// and z, such as `"minecraft:nether_portal"`, also in chunks that are not loaded.
+        /// The answer arrives in the next tick at `#[orewyn::points_found]`. A radius is at
+        /// most 128, and a plugin searches at most 4 times in one tick.
+        ///
+        /// # Errors
+        ///
+        /// When the world handle is stale, the kind is unknown, a limit is passed or the
+        /// permission is missing.
+        pub fn find_points(
+            &mut self,
+            world: WorldHandle,
+            center: [i32; 3],
+            radius: u32,
+            kind: &str,
+        ) -> Result<Ticket, Error> {
+            let [x, y, z] = center;
+            let ticket = read::find_points(world.to_wit(), x, y, z, radius, kind)?;
+            Ok(Ticket(ticket))
         }
 
         /// The light at positions, in order; `None` where the chunk cannot be read or is not

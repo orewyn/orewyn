@@ -8,6 +8,7 @@ use std::time::Duration;
 use crate::model::PlayerCommand;
 use crate::model::time::TimeShown;
 
+use crate::kernel::due::Held;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -104,6 +105,18 @@ impl Ticking {
     /// Whether the game stands still in this tick: only players and plugins act.
     pub(crate) fn stands(&self) -> bool {
         self.stands
+    }
+
+    /// What a client is told of the ticks as they are now: the step for
+    /// [`Held::TickStep`], else the rate and whether the game stands still.
+    pub(crate) fn shown(&self, held: Held) -> TimeShown {
+        if held == Held::TickStep {
+            return TimeShown::Step(self.set.step);
+        }
+        TimeShown::Ticking {
+            rate: self.set.rate,
+            frozen: self.set.stands(),
+        }
     }
 }
 

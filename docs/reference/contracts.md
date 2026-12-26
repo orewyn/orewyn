@@ -26,6 +26,7 @@ Version 0.2.0; implemented by the host.
 - `rain(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
 - `fetch(target: Handle, columns: Vec<u8>) -> u64`
+- `find-points(target: Handle, x: i32, y: i32, z: i32, radius: u32, kind: String) -> u64`
 
 ## `host:blocks/write`
 

@@ -66,6 +66,11 @@ impl State {
         })
     }
 
+    /// How hard it rains and thunders in a world.
+    pub(crate) fn weather_levels(&self, world: &str) -> WeatherLevels {
+        self.weather.levels.get(world).copied().unwrap_or_default()
+    }
+
     /// Whether it rains in a world, as far as the rules care.
     pub(crate) fn raining(&self, world: &str) -> bool {
         self.weather
@@ -166,7 +171,7 @@ impl State {
             .map(|(p, w)| (*p, w.clone()))
             .collect();
         for (player, world) in due {
-            let levels = self.weather.levels.get(&world).copied().unwrap_or_default();
+            let levels = self.weather_levels(&world);
             // The client built the level anew with a clear sky, so only rain is
             // worth telling, as vanilla does.
             self.weather.shown.insert(player, world);

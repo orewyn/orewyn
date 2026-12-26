@@ -53,6 +53,7 @@ mod world;
 pub use export::{ExportFormat, ExportJob, Exporter, Region};
 pub use factory::{CopyRequest, TemplateWorlds};
 pub(crate) use held::Write;
+pub(crate) use points::Survey;
 pub(crate) use portals::NETHER_PORTAL;
 pub use providers::Providers;
 pub(crate) use relight::Relit;

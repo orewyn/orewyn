@@ -5,8 +5,8 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
-use orewyn::kernel::EventSettings;
 use orewyn::kernel::replay::{Stepper, TickRecord};
+use orewyn::kernel::{EventSettings, PlayerSettings};
 use orewyn::model::{EdgeLink, Fed, PlayerCommand, WorldSet};
 use orewyn_shared::world::ChunkPos;
 
@@ -15,6 +15,7 @@ use tokio::sync::mpsc::Receiver;
 use crate::kernel::circuit_regions::world;
 use crate::kernel::common::{join_rx, parts_full};
 
+mod held;
 mod settings;
 
 /// More than a player's command queue holds.
@@ -22,6 +23,11 @@ const MORE_THAN_QUEUE: usize = 300;
 
 /// A kernel with one world of chunks, and the link to it.
 fn kernel() -> (Stepper, EdgeLink) {
+    kernel_with(PlayerSettings::default())
+}
+
+/// [`kernel`] with these settings of players.
+fn kernel_with(players: PlayerSettings) -> (Stepper, EdgeLink) {
     let worlds = WorldSet::default();
     let id = worlds.default.clone();
     let (mut parts, link) = parts_full(Vec::new(), worlds, 3, EventSettings::default());
@@ -29,6 +35,7 @@ fn kernel() -> (Stepper, EdgeLink) {
     // As an instance does, so that the recording says which chunk steps each tick ran.
     chunks.settings.beside_ticks = true;
     parts.chunk_worlds = BTreeMap::from([(id, chunks)]);
+    parts.players = players;
     (Stepper::new(parts, true), link)
 }
 
@@ -48,6 +55,44 @@ fn change_until_told(stepper: &mut Stepper, link: &EdgeLink, into: &mut Vec<Tick
             return;
         }
     }
+}
+
+/// Fills the queue, makes a change while it is full, then reads: the command that `told`
+/// matches comes in the next tick, before any chunk, and only once. Returns the ticks.
+fn sent_again(
+    stepper: &mut Stepper,
+    link: &EdgeLink,
+    queue: &mut Receiver<PlayerCommand>,
+    change: impl FnOnce(),
+    told: fn(&PlayerCommand) -> bool,
+) -> Vec<TickRecord> {
+    let mut ticks = Vec::new();
+    for message in 0..MORE_THAN_QUEUE {
+        link.console(format!("say {message}"));
+        if message % 20 == 19 {
+            ticks.push(stepper.step().unwrap());
+        }
+    }
+    change();
+    // Long enough for rain to start to show.
+    for _ in 0..40 {
+        ticks.push(stepper.step().unwrap());
+    }
+    assert!(!drain(queue).iter().any(told), "the queue was not full");
+    ticks.push(stepper.step().unwrap());
+    let sent = drain(queue);
+    let value = sent.iter().position(told);
+    let chunks = sent
+        .iter()
+        .position(|c| matches!(c, PlayerCommand::Chunks(_)));
+    assert!(value.is_some(), "not sent again");
+    assert!(
+        chunks.is_none_or(|at| value < Some(at)),
+        "chunks came first"
+    );
+    ticks.push(stepper.step().unwrap());
+    assert!(!drain(queue).iter().any(told), "sent twice");
+    ticks
 }
 
 #[test]
@@ -75,7 +120,12 @@ fn a_recording_with_a_full_command_queue_replays_the_same_ticks() {
 
 /// Runs the recorded inputs in a new kernel, which has no client, and compares each tick.
 fn assert_replays(recorded: &[TickRecord]) {
-    let (mut again, link) = kernel();
+    assert_replays_in(PlayerSettings::default(), recorded);
+}
+
+/// [`assert_replays`] in a kernel with these settings of players.
+fn assert_replays_in(players: PlayerSettings, recorded: &[TickRecord]) {
+    let (mut again, link) = kernel_with(players);
     let mut held = Vec::new();
     for record in recorded {
         for input in &record.inputs {
