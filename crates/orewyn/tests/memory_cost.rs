@@ -102,6 +102,7 @@ impl World {
                 world: "orewyn:world".to_owned(),
                 seed: 1,
                 structures: true,
+                dimension: "minecraft:overworld".to_owned(),
                 preset: orewyn_shared::world::Preset::Normal,
             },
         }

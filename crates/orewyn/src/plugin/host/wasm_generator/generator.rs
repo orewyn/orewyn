@@ -1,11 +1,11 @@
 //! The [`WorldGenerator`] that a bound plugin generator is.
 
-use orewyn_shared::world::behaviour::{BlockView, Built};
+use orewyn_shared::world::behaviour::{BlockView, Built, Snapshot};
 use orewyn_shared::world::codec::{
-    Neighbour, decode_chunk, decode_spawn, encode_chunk, encode_neighbours,
+    Neighbour, decode_chunk, decode_spawn, encode_chunk, encode_neighbours, encode_world,
 };
 use orewyn_shared::world::provider::{Found, NeighbourRef, Sought, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, Status, StatusPlan};
+use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan};
 
 use super::WasmGenerator;
 
@@ -22,7 +22,7 @@ fn keep_unsent(before: Chunk, made: &mut Chunk) {
 
 impl WorldGenerator for WasmGenerator {
     fn plan(&self, world: &WorldCtx) -> StatusPlan {
-        self.call(world, |api, h| api.statuses(h))
+        self.call(world, |api, h| api.statuses(h, encode_world(world)))
             .and_then(|b| StatusPlan::decode(&b).map_err(|e| e.to_string()))
             .unwrap_or_else(|e| {
                 tracing::error!(
@@ -51,8 +51,9 @@ impl WorldGenerator for WasmGenerator {
             })
             .collect();
         let near = encode_neighbours(&near);
+        let about = encode_world(world);
         let out = self.call(world, |api, h| {
-            api.generate(h, world.seed, bytes.clone(), status as u8, near.clone())
+            api.generate(h, about.clone(), bytes.clone(), status as u8, near.clone())
         })?;
         let mut made = decode_chunk(&out).map_err(|e| e.to_string())?;
         keep_unsent(chunk, &mut made);
@@ -61,7 +62,10 @@ impl WorldGenerator for WasmGenerator {
     }
 
     fn animals(&self, world: &WorldCtx) -> bool {
-        matches!(self.search(world, |api, h| api.animals(h)), Some(Ok(true)))
+        matches!(
+            self.search(world, |api, h, about| api.animals(h, about)),
+            Some(Ok(true))
+        )
     }
 
     fn find(
@@ -83,23 +87,50 @@ impl WorldGenerator for WasmGenerator {
         self.locate_one(world, structure, from, radius)
     }
 
-    fn place_structure(
+    fn slow(&self) -> bool {
+        true
+    }
+
+    fn place_area(
         &self,
         world: &WorldCtx,
         structure: &str,
         at: [i32; 3],
+    ) -> Result<Option<(ChunkPos, ChunkPos)>, String> {
+        self.area_of(world, structure, at)
+    }
+
+    fn place_structure(
+        &self,
+        _world: &WorldCtx,
+        _structure: &str,
+        _at: [i32; 3],
         _view: &dyn BlockView,
     ) -> Result<Option<Built>, String> {
-        self.place_one(world, structure, at)
+        Err("a plugin places a structure from a copy of the chunks".into())
+    }
+
+    fn place_copied(
+        &self,
+        world: &WorldCtx,
+        structure: &str,
+        at: [i32; 3],
+        around: &Snapshot,
+    ) -> Result<Option<Built>, String> {
+        self.place_one(world, structure, at, around)
     }
 
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)> {
-        let bytes = self.call(world, |api, h| api.spawn(h, world.seed)).ok()?;
+        let about = encode_world(world);
+        let bytes = self
+            .call(world, |api, h| api.spawn(h, about.clone()))
+            .ok()?;
         decode_spawn(&bytes).ok().flatten()
     }
 
     fn dimension_types(&self, world: &WorldCtx) -> Result<Vec<String>, String> {
-        let types = self.call(world, |api, h| api.dimension_types(h))?;
+        let about = encode_world(world);
+        let types = self.call(world, |api, h| api.dimension_types(h, about.clone()))?;
         Ok(types.lines().map(str::to_owned).collect())
     }
 }

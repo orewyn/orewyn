@@ -211,6 +211,8 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         plugin_commands: Vec::new(),
         consoles: crate::kernel::commands::Consoles::default(),
         locating: None,
+        placements: crate::kernel::commands::Placements::default(),
+        held: None,
         lookups: crate::kernel::commands::Lookups::default(),
         functions: crate::kernel::commands::function::FunctionState::default(),
         clocks: crate::kernel::clock::Clocks::default(),

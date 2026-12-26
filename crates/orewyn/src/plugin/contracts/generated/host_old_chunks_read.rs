@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("old", true)],
+    functions: &[("old", true), ("keep-heights", true)],
 };
 
 /// The contract `host:old-chunks/read`.
@@ -33,6 +33,18 @@ pub trait OldChunksRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn old(&self, target: Handle, x: i32, z: i32) -> Result<Vec<u8>, ContractError>;
+    /// `keep-heights`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn keep_heights(
+        &self,
+        target: Handle,
+        x: i32,
+        z: i32,
+        heights: Vec<u8>,
+    ) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -47,6 +59,18 @@ impl OldChunksRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.old(target, x, z)
+    }
+    fn keep_heights(
+        &self,
+        target: Handle,
+        x: i32,
+        z: i32,
+        heights: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.keep_heights(target, x, z, heights)
     }
 }
 
@@ -64,6 +88,15 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.old(target, x, z).map(Value::from)
             }
+            "keep-heights" => {
+                let mut a = Args::new("keep-heights", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let z = a.s32()?;
+                let heights = a.bytes()?;
+                a.done()?;
+                self.0.keep_heights(target, x, z, heights).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -77,6 +110,23 @@ impl OldChunksRead for Proxy {
         from_value(self.0.call(
             "old",
             vec![Value::from(target), Value::from(x), Value::from(z)],
+        )?)
+    }
+    fn keep_heights(
+        &self,
+        target: Handle,
+        x: i32,
+        z: i32,
+        heights: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "keep-heights",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(z),
+                Value::from(heights),
+            ],
         )?)
     }
 }

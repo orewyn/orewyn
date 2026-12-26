@@ -12,7 +12,6 @@ use orewyn_shared::world::provider::{Found, Sought};
 
 use super::Source;
 use super::block_arg::full_id;
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 mod poi;
@@ -20,7 +19,8 @@ mod poi;
 /// A search of a player that runs.
 #[derive(Debug)]
 pub(crate) struct Locating {
-    player: EntityId,
+    by: Source,
+    pub(super) reply: super::Reply,
     asked: Asked,
     answer: Receiver<Result<Option<Found>, String>>,
 }
@@ -130,12 +130,19 @@ impl State {
             What::Structure | What::Biome => self.generator_search(by, what, name.clone(), from)?,
         };
         let asked = Asked { name, what, from };
-        let Some(player) = by.player else {
+        let slow = what != What::Poi
+            && self
+                .chunks
+                .get(&by.world)
+                .and_then(crate::kernel::chunks::WorldChunks::generator)
+                .is_some_and(|(g, _)| g.slow());
+        let later = by.player.is_some() || (slow && self.may_answer_later(false));
+        if !later {
             // The console and RCON read the words; only a player can click.
             let answer = search();
             self.say_to(by, &asked.say(answer).to_plain());
             return Ok(());
-        };
+        }
         // One search at a time: a search can take seconds of a core.
         if self.locating.is_some() {
             return Err("Another search is running".to_owned());
@@ -147,10 +154,12 @@ impl State {
         })
         .map_err(|e| format!("The search did not start: {e}"))?;
         self.locating = Some(Locating {
-            player,
+            by: by.clone(),
+            reply: None,
             asked,
             answer,
         });
+        self.held = Some(super::Held::Locate);
         Ok(())
     }
 
@@ -189,14 +198,20 @@ impl State {
             }
             Err(TryRecvError::Disconnected) => Err("The search failed".to_owned()),
         };
+        let Some(player) = search.by.player else {
+            self.answer_later(search.reply, |st| {
+                st.say_to(&search.by, &search.asked.say(answer).to_plain());
+            });
+            return;
+        };
         // As vanilla, the rule hides what was found, and no failure.
-        let by = self.source(Some(search.player));
+        let by = self.source(Some(player));
         if matches!(answer, Ok(Some(_))) && !self.feedback_on(&by) {
             return;
         }
         let said = search.asked.say(answer);
         // When the search ends depends on the machine, so no replay records it.
-        self.send_unrecorded(search.player, PlayerCommand::Message(said));
+        self.send_unrecorded(player, PlayerCommand::Message(said));
     }
 }
 
