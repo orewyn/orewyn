@@ -1,0 +1,17 @@
+# Keeps the pinned actions current. A new release waits a week, so that a bad
+# one is found before it gets here. The crates are not in here: a new version
+# needs `cargo xtask sync-locks` too.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directories: [/, /.github/actions/*]
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+    groups:
+      actions:
+        patterns: ["*"]
+    commit-message:
+      prefix: ci
+    labels: [internal]

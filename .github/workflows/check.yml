@@ -1,0 +1,311 @@
+# The checks of a pull request, and of main after each merge. Who can start a
+# run, and why the workflow is built as it is: docs/guides/github-actions.md.
+name: Check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Each job asks for what it needs, which is never more than reading the code.
+permissions: {}
+
+concurrency:
+  # A push to a pull request ends its older run. On main the running one ends
+  # first, and of those that wait only the latest runs.
+  group: check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  CARGO_TERM_COLOR: always
+  CARGO_INCREMENTAL: "0"
+  # What the vanilla data job keeps for the jobs that run tests.
+  DATA_PATHS: |
+    data/vanilla
+    .cache/slime-tool
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  # Every other job needs this one, so what it refuses never runs. A pull
+  # request from a fork is refused: only someone who can push to this repository
+  # opens one from a branch of it. While the repository is private nothing runs,
+  # because its minutes are paid.
+  gate:
+    name: Gate
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name != 'pull_request' ||
+       github.event.pull_request.head.repo.full_name == github.repository)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tests: ${{ steps.paths.outputs.tests }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          filter: blob:none
+          persist-credentials: false
+      - name: Decide whether the change needs the tests
+        id: paths
+        run: |
+          tests=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            # The checked out commit is the pull request merged into main.
+            tests=$(git diff --name-only --no-renames HEAD^1 HEAD | .github/scripts/needs-tests.sh)
+          fi
+          echo "tests=$tests" | tee -a "$GITHUB_OUTPUT"
+
+  lint:
+    name: Lint
+    needs: gate
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - run: .github/scripts/install-tool.sh actionlint zizmor deny
+      - name: Workflows
+        run: |
+          # actionlint 1.7.12 does not know $/, the repository's own actions.
+          actionlint -ignore 'specifying action "\$/'
+          zizmor --offline --persona pedantic .github
+      - uses: $/.github/actions/rust
+        with:
+          cache: lint
+          save: true
+      # Advisories are not checked here: a new one would fail a change that has
+      # nothing to do with it. advisories.yml looks for them each day.
+      - name: Dependencies
+        run: cargo deny --locked check bans licenses sources
+      - name: Format, lints, generated code and standards
+        run: cargo xtask check --fast
+      - name: Title of the pull request
+        if: github.event_name == 'pull_request'
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+        run: |
+          # The title becomes the commit on main. The check reads the staged
+          # diff, so the whole change is staged on main.
+          printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
+          git reset --quiet --soft HEAD^1
+          cargo xtask commit-msg "$RUNNER_TEMP/title"
+
+  # Mojang's data and the recordings of the vanilla server. They change only
+  # with the code that makes them, so nearly every run finds them in the cache.
+  data:
+    name: Vanilla data
+    needs: gate
+    if: needs.gate.outputs.tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    outputs:
+      key: ${{ steps.key.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Name the data after what makes it
+        id: key
+        env:
+          SOURCES: ${{ hashFiles('.github/scripts/test-data.sh', 'crates/orewyn/java/**', 'crates/orewyn/src/version.rs', 'crates/orewyn/src/bin/xtask/files.rs', 'crates/orewyn/src/bin/xtask/slime_tool.rs', 'crates/orewyn/src/bin/xtask/vanilla.rs', 'crates/orewyn/src/bin/xtask/capture/**', 'crates/orewyn/src/bin/xtask/extract_data/**', 'crates/orewyn/src/bin/xtask/reference/**', 'crates/orewyn/src/bin/xtask/upgrades/**') }}
+        run: echo "key=vanilla-$SOURCES" >> "$GITHUB_OUTPUT"
+      - name: Look for the data
+        id: cache
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.key.outputs.key }}
+          path: ${{ env.DATA_PATHS }}
+          lookup-only: true
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: $/.github/actions/java
+      - if: steps.cache.outputs.cache-hit != 'true'
+        uses: $/.github/actions/rust
+        with:
+          cache: lint
+      - name: Record the data
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: .github/scripts/test-data.sh
+      # A pull request writes only to its own cache, which main never reads.
+      - name: Keep the data
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ steps.key.outputs.key }}
+          path: ${{ env.DATA_PATHS }}
+
+  # The tests written in or beside the changed files, as `cargo xtask check
+  # --changed` picks them: the first answer on a change.
+  changed:
+    name: Tests of the change
+    needs: [gate, data]
+    if: github.event_name == 'pull_request' && needs.gate.outputs.tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          filter: blob:none
+          persist-credentials: false
+      - run: .github/scripts/install-tool.sh nextest
+      - uses: $/.github/actions/java
+      - uses: $/.github/actions/rust
+        with:
+          cache: tests
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ needs.data.outputs.key }}
+          path: ${{ env.DATA_PATHS }}
+          fail-on-cache-miss: true
+      - run: cargo xtask check --changed --tests
+
+  # Builds every test once. The shards run what this job made.
+  build:
+    name: Build the tests
+    needs: gate
+    if: needs.gate.outputs.tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/scripts/install-tool.sh nextest
+      - uses: $/.github/actions/rust
+        with:
+          cache: tests
+          save: true
+      - name: Build the plugins that the tests load
+        run: cargo xtask plugins
+      - name: Build the tests
+        run: >-
+          cargo nextest archive --locked --workspace --all-features
+          --config profile.dev.package.orewyn.opt-level=2
+          --archive-file tests.tar.zst
+      # Anyone can download an artifact, so none holds Mojang's data.
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: tests
+          path: |
+            tests.tar.zst
+            test/plugins/target/packages
+            test/plugins/target/wasm32-wasip2/release/*.wasm
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  test:
+    name: Full suite (${{ matrix.shard }} of 4)
+    needs: [data, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      # Every shard reports, so one run shows all that is broken.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/scripts/install-tool.sh nextest
+      - run: rustup toolchain install
+      - uses: $/.github/actions/java
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ needs.data.outputs.key }}
+          path: ${{ env.DATA_PATHS }}
+          fail-on-cache-miss: true
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: tests
+      - name: Run the shard
+        env:
+          # A test whose recording is missing fails instead of passing.
+          OREWYN_PARITY_REQUIRE: "1"
+          SHARD: ${{ matrix.shard }}
+        run: >-
+          cargo nextest run --archive-file tests.tar.zst --extract-to . --extract-overwrite
+          --no-fail-fast --partition "slice:$SHARD/4"
+
+  # What the full check runs beside the tests.
+  examples:
+    name: ${{ matrix.name }}
+    needs: [gate, data]
+    if: needs.gate.outputs.tests == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Doc tests
+            command: cargo test --locked --all-features --doc --workspace
+          - name: Templates
+            command: cargo xtask templates
+          - name: Skill examples
+            command: cargo xtask skills-examples
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: $/.github/actions/rust
+        with:
+          cache: tests
+      - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: ${{ needs.data.outputs.key }}
+          path: ${{ env.DATA_PATHS }}
+          fail-on-cache-miss: true
+      - name: Run
+        env:
+          COMMAND: ${{ matrix.command }}
+        run: $COMMAND
+
+  # The one result that a ruleset requires. It runs even when the gate refused
+  # the run, because GitHub counts a skipped job as passed.
+  result:
+    name: Result
+    if: always() && !github.event.repository.private
+    needs: [gate, lint, data, changed, build, test, examples]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions: {}
+    steps:
+      - name: Every job that had to run passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
+          jq -e --arg event "$GITHUB_EVENT_NAME" '
+            .gate.outputs.tests as $tests
+            | with_entries(.value |= .result)
+            | .gate == "success" and .lint == "success"
+              and (if $tests == "false" then true
+                   else ([.data, .build, .test, .examples] | all(. == "success"))
+                     and (.changed == "success" or $event != "pull_request")
+                   end)
+          ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run (docs/guides/github-actions.md)"; exit 1; }
