@@ -15,7 +15,7 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Full suite | Runs what was built, in shards. When the recordings are there, a missing one fails |
 | Doc tests, Templates, Skill examples | The rest of the full check |
 
-The last three rows inform and block nothing ([ADR-0609](../adr/ADR-0609-only-the-tests-of-the-change-block-a-merge.md)). They show as failed on the pull request when something else broke.
+The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md)). They show as failed on the pull request when something else broke.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves.
 
