@@ -2,14 +2,18 @@
 //! transaction that is synced before it returns, so a kill at any point leaves
 //! every value whole and every write either made or not.
 
+mod rows;
+
 use std::path::Path;
 
 use anyhow::{Context as _, ensure};
+use sqlx::SqlitePool;
 use sqlx::sqlite::SqliteSynchronous;
 use sqlx::sqlite::{SqliteConnectOptions, SqliteJournalMode, SqlitePoolOptions};
-use sqlx::{SqliteConnection, SqlitePool};
 
+use self::rows::{current, store, unhold};
 use super::storage::{Answer, Claim, ServiceStorage, WriteId};
+use crate::model::access::SHARED;
 
 pub(super) struct Sqlite(SqlitePool);
 
@@ -66,6 +70,11 @@ impl Sqlite {
         holder: &str,
         gone: &(dyn Fn(&str) -> bool + Send + Sync),
     ) -> anyhow::Result<Claim> {
+        // A claim raises the epoch, and these are always written with 0.
+        ensure!(
+            !key.starts_with(SHARED),
+            "an entry of an access list has no holder"
+        );
         let mut transaction = self.0.begin().await?;
         let held: Option<String> = sqlx::query_scalar("SELECT holder FROM holders WHERE key = ?")
             .bind(key)
@@ -123,10 +132,13 @@ impl Sqlite {
                     .await?;
             return Ok(refused.is_none());
         }
-        let written = match value {
-            Some(value) => store(&mut transaction, key, epoch, value).await?,
-            None => unhold(&mut transaction, key, epoch).await?,
-        };
+        let written = current(&mut transaction, key, epoch).await?;
+        if written {
+            match value {
+                Some(value) => store(&mut transaction, key, epoch, value).await?,
+                None => unhold(&mut transaction, key).await?,
+            }
+        }
         sqlx::query("DELETE FROM refused WHERE writer = ? AND seq < ?")
             .bind(write.writer)
             .bind(oldest)
@@ -150,43 +162,6 @@ impl Sqlite {
         transaction.commit().await?;
         Ok(written)
     }
-}
-
-/// Writes a value, unless a newer epoch is stored.
-async fn store(
-    transaction: &mut SqliteConnection,
-    key: &str,
-    epoch: i64,
-    value: &[u8],
-) -> anyhow::Result<bool> {
-    let done = sqlx::query(
-        "INSERT INTO storage (key, epoch, value) VALUES (?, ?, ?) \
-         ON CONFLICT (key) DO UPDATE SET epoch = excluded.epoch, value = excluded.value \
-         WHERE excluded.epoch >= storage.epoch",
-    )
-    .bind(key)
-    .bind(epoch)
-    .bind(value)
-    .execute(transaction)
-    .await?;
-    Ok(done.rows_affected() > 0)
-}
-
-/// Ends the hold on a key, unless a newer epoch is stored.
-async fn unhold(transaction: &mut SqliteConnection, key: &str, epoch: i64) -> anyhow::Result<bool> {
-    let newer: bool =
-        sqlx::query_scalar("SELECT EXISTS (SELECT 1 FROM storage WHERE key = ? AND epoch > ?)")
-            .bind(key)
-            .bind(epoch)
-            .fetch_one(&mut *transaction)
-            .await?;
-    if !newer {
-        sqlx::query("DELETE FROM holders WHERE key = ?")
-            .bind(key)
-            .execute(transaction)
-            .await?;
-    }
-    Ok(!newer)
 }
 
 impl ServiceStorage for Sqlite {

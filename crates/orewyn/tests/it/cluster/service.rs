@@ -71,7 +71,7 @@ async fn a_restored_backup_holds_the_storage_of_its_time() {
         oldest: 1,
     };
     let storage = open_service_storage(&config.service).await.unwrap();
-    assert!(storage.put(write(1), "a", 1, b"one").await.unwrap());
+    assert!(storage.put(write(1), "a", 0, b"one").await.unwrap());
 
     let service = Service::start(&config).await.unwrap();
     let first = newer_backup(&folder, None).await;
@@ -82,7 +82,7 @@ async fn a_restored_backup_holds_the_storage_of_its_time() {
         backup::list(&folder).unwrap(),
         std::slice::from_ref(&second)
     );
-    assert!(storage.put(write(2), "a", 1, b"two").await.unwrap());
+    assert!(storage.put(write(2), "a", 0, b"two").await.unwrap());
     storage.close().await.unwrap();
 
     let done = restore_backup(&config, &second).unwrap();

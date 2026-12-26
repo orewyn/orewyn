@@ -9,6 +9,7 @@ mod crashes;
 mod drain;
 mod external;
 mod failover;
+mod fences;
 mod identity;
 mod lists;
 mod logins;

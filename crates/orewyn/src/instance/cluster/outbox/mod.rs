@@ -101,7 +101,7 @@ pub struct Delivery {
 
 impl Delivery {
     /// Waits for the answer: whether the value was written, or refused because
-    /// its epoch is older than the stored one.
+    /// its epoch is not the stored one.
     ///
     /// # Errors
     ///
