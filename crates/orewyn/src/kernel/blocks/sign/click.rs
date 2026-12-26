@@ -1,5 +1,5 @@
-//! The click events of a sign's text, as vanilla runs them ([ADR
-//! i1129](../../../../../../docs/adr/i1129-signs-reach-plugins.md)).
+//! The click events of a sign's text, as vanilla runs them
+//! ([ADR-0469](../../../../../../docs/adr/ADR-0469-signs-reach-plugins.md)).
 
 use orewyn_shared::world::behaviour::Pos;
 

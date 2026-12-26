@@ -1,4 +1,4 @@
-//! Two pull requests for one issue can each add its ADR number and pass alone,
+//! Two pull requests can each take the same free ADR number and pass alone,
 //! so the merge compares the added ADRs with main as it is now.
 
 use anyhow::{Result, ensure};
@@ -22,7 +22,7 @@ pub(super) fn free_numbers(number: u64) -> Result<()> {
     let taken = clashes(&added, &main);
     ensure!(
         taken.is_empty(),
-        "main already has an ADR with the number of {}: name it after its issue, iNNNN-title.md, or iNNNN.2-title.md for a second one",
+        "main already has an ADR with the number of {}: take the next free one",
         taken.join(", ")
     );
     Ok(())
@@ -50,9 +50,9 @@ fn clashes<'a>(added: &'a str, main: &str) -> Vec<&'a str> {
         .collect()
 }
 
-/// The number of `docs/adr/NNNN-title.md`.
+/// The number of `docs/adr/ADR-NNNN-title.md`.
 fn number(path: &str) -> Option<&str> {
-    path.strip_prefix("docs/adr/")?
+    path.strip_prefix("docs/adr/ADR-")?
         .split_once('-')
         .map(|(n, _)| n)
 }
@@ -73,11 +73,11 @@ mod tests {
 
     #[test]
     fn a_number_that_main_uses_clashes() {
-        let main = "docs/adr/0284-a.md\ndocs/adr/0285-b.md";
+        let main = "docs/adr/ADR-0284-a.md\ndocs/adr/ADR-0285-b.md";
         assert_eq!(
-            clashes("docs/adr/0284-c.md\nsrc/x.rs", main),
-            ["docs/adr/0284-c.md"]
+            clashes("docs/adr/ADR-0284-c.md\nsrc/x.rs", main),
+            ["docs/adr/ADR-0284-c.md"]
         );
-        assert!(clashes("docs/adr/0286-c.md", main).is_empty());
+        assert!(clashes("docs/adr/ADR-0286-c.md", main).is_empty());
     }
 }

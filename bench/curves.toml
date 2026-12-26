@@ -20,7 +20,7 @@ memory = 200.0
 
 [scenario."core:chat-fanout"]
 default = "linear"
-# The players join at one spot, so each is shown to all the others (ADR 0200).
+# The players join at one spot, so each is shown to all the others (ADR-0151).
 packets-out = "quadratic"
 bytes-out = "quadratic"
 
@@ -62,7 +62,7 @@ default = "linear"
 [scenario."core:login-events"]
 default = "linear"
 # The players log in at one spot, so each is shown to all the others, as in
-# vanilla (ADR 0200).
+# vanilla (ADR-0151).
 packets-out = "quadratic"
 
 [scenario."core:plugin-calls"]
@@ -93,16 +93,16 @@ packets-out = "quadratic"
 [scenario."core:active-sections-clustered"]
 default = "linear"
 # Every player stands in every other's view, so each move goes to every
-# client, as in vanilla (ADR 0200). The spread scenario stays linear.
+# client, as in vanilla (ADR-0151). The spread scenario stays linear.
 packets-out = "quadratic"
 
 [scenario."core:active-sections-spread"]
 default = "linear"
 
 # Worlds (0.1.0): chunks are made by `test:flat`, a copy of it for each pool worker
-# ([ADR 0400](docs/adr/0400-a-generator-copy-for-each-worker.md)). New chunks per second grow with
+# ([ADR-0201](docs/adr/ADR-0201-a-generator-copy-for-each-worker.md)). New chunks per second grow with
 # the players, so the cost is linear; shared chunks at spawn keep a join burst under that.
-# No tick waits for a chunk (docs/adr/i1505-chunks-are-made-beside-the-ticks.md).
+# No tick waits for a chunk (docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md).
 [scenario."world:explore"]
 default = "linear"
 
@@ -130,7 +130,7 @@ default = "linear"
 
 [scenario."world:player-walk"]
 default = "linear"
-# The players cross near the spawn point, so each is shown to all the others (ADR 0200).
+# The players cross near the spawn point, so each is shown to all the others (ADR-0151).
 packets-out = "quadratic"
 bytes-out = "quadratic"
 

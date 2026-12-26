@@ -1,6 +1,6 @@
 //! The command lines that plugins ask to run (`host:commands/run`): each runs as
 //! `execute` runs one, and its result goes back to who asked
-//! ([ADR i1543.3](../../../../docs/adr/i1543.3-a-plugin-runs-a-command.md)).
+//! ([ADR-0567](../../../../docs/adr/ADR-0567-a-plugin-runs-a-command.md)).
 
 use uuid::Uuid;
 

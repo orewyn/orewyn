@@ -1,5 +1,5 @@
 //! `test:landmarks`: what a plugin generator does beyond making terrain
-//! ([ADR i1529](../../../../../docs/adr/i1529-plugin-generators-answer-searches.md)).
+//! ([ADR-0558](../../../../../docs/adr/ADR-0558-plugin-generators-answer-searches.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

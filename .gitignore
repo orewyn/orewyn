@@ -7,7 +7,7 @@
 /test/fuzz/artifacts
 /orewyn.toml
 /.cache
-# Mojang data is never committed (ADR 0012).
+# Mojang data is never committed (ADR-0011).
 /data/vanilla/
 /test/plugins/**/target
 .play/

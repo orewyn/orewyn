@@ -1,5 +1,5 @@
 //! Checks and reference for the event sidecar files in `wit/`
-//! ([ADR 0042](../../docs/adr/0042-the-sidecar-event-file.md)).
+//! ([ADR-0035](../../docs/adr/ADR-0035-the-sidecar-event-file.md)).
 
 use std::fmt::Write as _;
 use std::fs;

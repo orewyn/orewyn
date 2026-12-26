@@ -1,4 +1,4 @@
-# A herd of mobs that decide in the plugin, for the benchmark `ai` (ADR i0205).
+# A herd of mobs that decide in the plugin, for the benchmark `ai` (ADR-0273).
 [[plugin]]
 id = "test:ai"
 version = "0.1.0"

@@ -1,5 +1,5 @@
 //! The tick of a living entity that is no player, and how one starts
-//! ([ADR i0206](../../../../../../docs/adr/i0206-living-entities-on-physics.md)).
+//! ([ADR-0274](../../../../../../docs/adr/ADR-0274-living-entities-on-physics.md)).
 
 use orewyn_shared::world::physics::{BlockReader, Drive, Mover};
 

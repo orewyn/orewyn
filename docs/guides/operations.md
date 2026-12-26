@@ -104,7 +104,7 @@ enabled = true
 
 Server lists and monitoring tools read the instance with the vanilla [Query protocol](https://minecraft.wiki/w/Query) over UDP: the MOTD, the default world, the game port, the version, and the players online with their names. The plugin list is empty. It has no password: **anyone who can reach the port can ask.** To open it to other machines, set `bind = "0.0.0.0"` and open the UDP port in the firewall.
 
-One address is answered at most 20 times a second, and a challenge token is good for 30 seconds or less ([ADR 0700](../adr/0700-the-query-listener.md)). The answer takes the MOTD from `motd`, or from what the [management protocol](#management-protocol) set; what a plugin changes in the server list does not show here.
+One address is answered at most 20 times a second, and a challenge token is good for 30 seconds or less ([ADR-0254](../adr/ADR-0254-the-query-listener.md)). The answer takes the MOTD from `motd`, or from what the [management protocol](#management-protocol) set; what a plugin changes in the server list does not show here.
 
 ## Management protocol
 

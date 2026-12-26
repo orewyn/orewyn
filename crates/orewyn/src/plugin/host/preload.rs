@@ -19,7 +19,7 @@ pub(crate) fn load_data(
         let mut on = manifests.iter().filter(|m| enabled.contains(&m.id));
         on.any(|m| m.permissions.request.contains(permission))
     };
-    // Always: the first block that breaks would read them in its tick (ADR i0891).
+    // Always: the first block that breaks would read them in its tick (ADR-0430).
     if let Some(loot) = &pipeline.loot {
         match loot.load() {
             Ok(()) => tracing::info!("the loot tables were read"),

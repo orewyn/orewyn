@@ -2,7 +2,7 @@
 
 This file says how orewyn's Rust is written and which check enforces each rule. [principles.md](principles.md) holds the design principles; this file turns them into rules that a machine can check. A rule without a check is marked **review**: a reviewer or an agent applies it by hand until a check exists.
 
-The order of preference for a new rule is: the type system, a lint, a `cargo xtask check` step, a test, and only then prose ([ADR 0126](../adr/0126-coding-standards-and-their-guardrails.md)).
+The order of preference for a new rule is: the type system, a lint, a `cargo xtask check` step, a test, and only then prose ([ADR-0097](../adr/ADR-0097-coding-standards-and-their-guardrails.md)).
 
 ## The picture of the best project
 
@@ -28,31 +28,31 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
 | The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
-| No cooper | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names cooper and no Rust file uses its paths ([ADR i0552](../adr/i0552-the-sdk-stands-without-cooper.md)) |
+| No cooper | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names cooper and no Rust file uses its paths ([ADR-0386](../adr/ADR-0386-the-sdk-stands-without-cooper.md)) |
 | Standalone | `cargo xtask check`, step "coding standards" | No tracked file or path names a product built on orewyn ([principles](principles.md#standalone)) |
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
-| Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR 0214](../adr/0214-plugin-builds-deny-warnings.md)) |
+| Plugin builds | `cargo xtask plugins`, `templates`, `skills-examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR-0162](../adr/ADR-0162-plugin-builds-deny-warnings.md)) |
 | Dependencies | `cargo xtask check`, step "coding standards" | An external dependency is stated once, in `[workspace.dependencies]`, and every workspace crate takes it with `workspace = true`; path dependencies between members may be written directly |
-| Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` and `skills/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR 0495](../adr/0495-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
-| Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR 0283](../adr/0282-the-check-runs-its-tests-with-nextest.md)) |
-| ADR numbers | `cargo xtask check`, step "coding standards" | A new ADR is named `iNNNN-title.md` after its issue, then `iNNNN.2-title.md`; older ones keep `NNNN-title.md`; no two share a number ([ADR i0473](../adr/i0473-adr-numbers-come-from-issues.md)) |
-| Link versions | `cargo xtask check`, step "coding standards" | `OLDEST`, the oldest link version that the build speaks, is at most the `VERSION` of the last release tag that is not a pre-release. A clone that lacks the tags of `origin` fails; when `origin` cannot be reached, the full check fails and any other warns ([ADR i1254](../adr/i1254-the-link-speaks-back-to-the-last-release.md)) |
-| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([ADR i0313](../adr/i0313-four-crates.md)) |
-| Game build | `cargo xtask check`, step "game build" | `orewyn` without the `java` feature lints and compiles no file of `protocol`, `edge` or `instance::java` ([ADR i0550](../adr/i0550-game-build.md)) |
+| Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` and `skills/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR-0207](../adr/ADR-0207-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
+| Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)) |
+| ADR numbers | `cargo xtask check`, step "coding standards" | A record is `ADR-NNNN-title.md` and no two share a number ([ADR-0347](../adr/ADR-0347-adrs-are-numbered-in-each-repository.md)). A record on main is never edited, renamed or deleted ([ADR-0605](../adr/ADR-0605-adrs-are-immutable.md)) |
+| Link versions | `cargo xtask check`, step "coding standards" | `OLDEST`, the oldest link version that the build speaks, is at most the `VERSION` of the last release tag that is not a pre-release. A clone that lacks the tags of `origin` fails; when `origin` cannot be reached, the full check fails and any other warns ([ADR-0498](../adr/ADR-0498-the-link-speaks-back-to-the-last-release.md)) |
+| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([ADR-0312](../adr/ADR-0312-four-crates.md)) |
+| Game build | `cargo xtask check`, step "game build" | `orewyn` without the `java` feature lints and compiles no file of `protocol`, `edge` or `instance::java` ([ADR-0385](../adr/ADR-0385-game-build.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
-| Complexity | `cargo xtask check`, step "coding standards" | A complexity of 20 per hand-written function ([Simplicity](#simplicity), [ADR i1440](../adr/i1440-limit-the-complexity-of-a-function.md)) |
-| Copies | `cargo xtask check`, step "coding standards" | No block of 12 or more equal lines of code in two places of a crate ([Simplicity](#simplicity), [ADR i1441](../adr/i1441-refuse-copied-and-unused-code.md)) |
-| Unused code | `cargo xtask check`, step "coding standards" | No `pub` item and no dependency that nothing names ([Simplicity](#simplicity), [ADR i1441](../adr/i1441-refuse-copied-and-unused-code.md)) |
+| Complexity | `cargo xtask check`, step "coding standards" | A complexity of 20 per hand-written function ([Simplicity](#simplicity), [ADR-0538](../adr/ADR-0538-limit-the-complexity-of-a-function.md)) |
+| Copies | `cargo xtask check`, step "coding standards" | No block of 12 or more equal lines of code in two places of a crate ([Simplicity](#simplicity), [ADR-0539](../adr/ADR-0539-refuse-copied-and-unused-code.md)) |
+| Unused code | `cargo xtask check`, step "coding standards" | No `pub` item and no dependency that nothing names ([Simplicity](#simplicity), [ADR-0539](../adr/ADR-0539-refuse-copied-and-unused-code.md)) |
 | Generated code and docs | `cargo xtask codegen`, `contracts`, `docs`, each with `--check` | Generated files match their source |
 | Skills | `cargo xtask skills` | Skills match the SDK |
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
-| Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)) |
+| Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR-0198](../adr/ADR-0198-the-full-check-requires-every-recording.md)) |
 | Telemetry names | `cargo xtask check`, step "coding standards" | Every field of a `tracing` macro is in the attribute registry `orewyn::telemetry` ([telemetry.md](telemetry.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
-| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
+| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR-0114](../adr/ADR-0114-hooks-install-themselves.md), [ADR-0227](../adr/ADR-0227-no-tests-before-a-push.md)) |
 | Workflows | `gh actions-lock --verify`, `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Locked actions, read-only tokens, no untrusted text in a script |
-| Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR i1762](../adr/i1762-threads-run-only-the-tests-they-wrote.md)) |
-| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, no ADR number that main already uses, and `xtask` still builds on main afterwards ([ADR i0602](../adr/i0602-the-merge-builds-xtask.md)) ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
+| Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)) |
+| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, no ADR number that main already uses, and `xtask` still builds on main afterwards ([ADR-0391](../adr/ADR-0391-the-merge-builds-xtask.md)) ([ADR-0197](../adr/ADR-0197-check-what-changed-and-watch-main.md)) |
 
 ## Lint exceptions
 
@@ -103,7 +103,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 ## Efficiency
 
-- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench. After a change to it, run the benchmark or `cargo xtask bench --gate` and compare; no check does it for you ([ADR 0505](../adr/0505-performance-does-not-block-merges.md)).
+- **review**: measure before optimising, and keep the measurement: a hot path has a benchmark in `bench/` or a criterion bench. After a change to it, run the benchmark or `cargo xtask bench --gate` and compare; no check does it for you ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)).
 - **review**: in a hot path, size a collection with `with_capacity` when the size is known, reuse a buffer with `clear()` instead of allocating a new one, and pass `&mut Vec<T>` to fill instead of returning a new vector from a loop.
 - **lint** (`or_fun_call`, `format_push_string`, `iter_with_drain`, `set_contains_or_insert`, `trivially_copy_pass_by_ref`, `verbose_file_reads`): no work or allocation for a value that may not be used.
 - **lint** (`iter_on_single_items`, `iter_on_empty_collections`, `needless_type_cast`, `read_zero_byte_vec`, `unnecessary_struct_initialization`): no array, cast or copy of a struct made only to be taken apart again, and no read into a buffer of no length.

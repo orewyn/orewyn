@@ -1,5 +1,5 @@
 //! The slots of a menu that a player may fill and empty
-//! ([ADR i1014](../../../../../docs/adr/i1014-open-menu-slots.md)).
+//! ([ADR-0444](../../../../../docs/adr/ADR-0444-open-menu-slots.md)).
 
 use crate::kernel::Worlds;
 use crate::model::{MENU_ROWS, Menu, MenuId, MenuScreen};

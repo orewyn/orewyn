@@ -1,5 +1,5 @@
 //! The links of the pause menu in `host:display`
-//! ([ADR i0539](../../../docs/adr/i0539-plugins-set-server-links.md)).
+//! ([ADR-0381](../../../docs/adr/ADR-0381-plugins-set-server-links.md)).
 
 use crate::config::check_links;
 use crate::kernel::{Sender, Worlds};

@@ -1,6 +1,6 @@
 //! A step that failed is tried again: at once, then after 1 second, then twice as long each
 //! time, up to 1 minute, for as long as something wants the chunk
-//! ([ADR i1702](../../../../../docs/adr/i1702-a-critical-plugin-is-never-stopped.md)).
+//! ([ADR-0592](../../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
 
 use orewyn_shared::world::ChunkPos;
 

@@ -1,5 +1,5 @@
 //! Compares the rules with what was recorded from vanilla 26.4.1
-//! (ADR 0133).
+//! (ADR-0104).
 #![allow(
     clippy::unwrap_used,
     clippy::panic,

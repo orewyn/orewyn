@@ -1,6 +1,6 @@
 //! Where a new player of a proxy goes: the proxy's plugins check the login
 //! first and may name the game instance
-//! ([ADR i0269](../../../../../docs/adr/i0269-plugins-on-a-proxy.md)).
+//! ([ADR-0295](../../../../../docs/adr/ADR-0295-plugins-on-a-proxy.md)).
 
 use std::sync::Arc;
 

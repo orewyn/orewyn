@@ -1,5 +1,5 @@
 //! Counts what one connection sends, by neutral kind
-//! ([ADR i1195](../../../../docs/adr/i1195-connection-health.md)).
+//! ([ADR-0485](../../../../docs/adr/ADR-0485-connection-health.md)).
 
 use std::time::{Duration, Instant};
 

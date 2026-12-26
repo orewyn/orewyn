@@ -182,7 +182,7 @@ No new crates. The work goes into existing crates:
 | `orewyn-contracts`, `orewyn-guest` | Generated code for `orewyn:lifecycle` |
 | `orewyn-config` | `[plugin-reload]` and `plugins.cache-dir` |
 
-If the work needs a new crate, ask the owner first. A new dependency (for example a file watcher) follows [ADR 0009](../adr/0009-dependencies.md).
+If the work needs a new crate, ask the owner first. A new dependency (for example a file watcher) follows [ADR-0008](../adr/ADR-0008-dependencies.md).
 
 Test plugins: each test plugin that reloads has two or more versions, as separate crates under `test/plugins/<name>/v1`, `v2`, and so on. `cargo xtask plugins` builds all of them.
 

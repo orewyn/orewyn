@@ -12,7 +12,7 @@ use wasmtime::{Cache, CacheConfig, Config};
 const COMPILED: &str = "compiled";
 
 /// Turns on Wasmtime's own compilation cache in `dir`
-/// ([ADR 0082](../../docs/adr/0082-the-precompiled-plugin-cache.md)). An empty
+/// ([ADR-0065](../../docs/adr/ADR-0065-the-precompiled-plugin-cache.md)). An empty
 /// path, or a directory that cannot be used, leaves it off: the host
 /// compiles every package at every start.
 pub(crate) fn open(config: &mut Config, dir: &Path) -> Option<PathBuf> {
@@ -54,7 +54,7 @@ pub(crate) fn open(config: &mut Config, dir: &Path) -> Option<PathBuf> {
 /// Makes `compiled` in `dir` for its owner alone. The cache holds machine code that the
 /// instance runs, so `dir` must not be one that another user can write to: that user could put
 /// their own `compiled` there
-/// ([ADR i0291](../../../../docs/adr/i0291-limits-the-review-left-open.md)). The mode of `dir`
+/// ([ADR-0306](../../../../docs/adr/ADR-0306-limits-the-review-left-open.md)). The mode of `dir`
 /// is not changed: the admin chose the path, and it may be one that others use. The mode of
 /// `compiled` is set each time, which fails when another user owns it.
 #[cfg(unix)]

@@ -1,5 +1,5 @@
 //! The animals that appear with newly generated chunks
-//! ([ADR i0682](../../../../../../docs/adr/i0682-animals-of-new-chunks.md)).
+//! ([ADR-0408](../../../../../../docs/adr/ADR-0408-animals-of-new-chunks.md)).
 
 use orewyn_shared::world::game_rules::SPAWN_MOBS;
 use orewyn_shared::world::spawning::{Cycle, NewMob};
@@ -64,7 +64,7 @@ impl State {
     /// is. Those of a newly generated chunk are the mobs of its structure templates: one that
     /// a plugin's spawn rule looks like appears as that plugin's mob instead, once while the
     /// instance runs
-    /// ([ADR i0209](../../../../../../docs/adr/i0209-plugin-mobs-of-structure-templates.md)).
+    /// ([ADR-0277](../../../../../../docs/adr/ADR-0277-plugin-mobs-of-structure-templates.md)).
     pub(in crate::kernel) fn settle_structure(
         &mut self,
         world: &str,

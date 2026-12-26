@@ -1,6 +1,6 @@
 # Reference chunks
 
-Reference chunks are chunks that the vanilla server wrote for a seed. The parity check compares orewyn's world generation with them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)).
+Reference chunks are chunks that the vanilla server wrote for a seed. The parity check compares orewyn's world generation with them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md)).
 
 ## Record them
 
@@ -38,7 +38,7 @@ For each set and seed, `data/vanilla/<version>/reference/<set>/<seed>/` holds a 
 
 The recorder freezes ticks before it loads chunks.
 
-A run fails when a server ran out of memory or did not exit cleanly, because the world it saved may be incomplete; delete nothing and run the command again with more free memory. A server may use 8 GB of heap; set `JDK_JAVA_OPTIONS` (for example `-Xmx10G`) to change that ([ADR 0610](../adr/0610-the-recorder-refuses-a-failed-server.md)).
+A run fails when a server ran out of memory or did not exit cleanly, because the world it saved may be incomplete; delete nothing and run the command again with more free memory. A server may use 8 GB of heap; set `JDK_JAVA_OPTIONS` (for example `-Xmx10G`) to change that ([ADR-0224](../adr/ADR-0224-the-recorder-refuses-a-failed-server.md)).
 
 Only generated data is compared (status, sections, heightmaps, block entities, ticks). `LastUpdate` and `InhabitedTime` are the clock of the run.
 
@@ -48,7 +48,7 @@ For each seed the recorder first starts the server once to read the world spawn 
 
 ## What the full check needs
 
-`cargo xtask check` sets `OREWYN_PARITY_REQUIRE=1`, so it fails while a recording that a test reads is missing ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)):
+`cargo xtask check` sets `OREWYN_PARITY_REQUIRE=1`, so it fails while a recording that a test reads is missing ([ADR-0198](../adr/ADR-0198-the-full-check-requires-every-recording.md)):
 
 ```
 .github/scripts/test-data.sh

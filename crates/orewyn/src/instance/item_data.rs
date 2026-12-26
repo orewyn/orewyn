@@ -1,5 +1,5 @@
 //! The items, tags and recipes of `data/vanilla`, as the kernel wants them
-//! ([ADR 0244](../../../docs/adr/0244-item-facts-and-recipes-from-the-data.md)).
+//! ([ADR-0173](../../../docs/adr/ADR-0173-item-facts-and-recipes-from-the-data.md)).
 
 #[cfg(test)]
 mod anvil_recorded;

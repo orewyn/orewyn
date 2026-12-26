@@ -1,6 +1,6 @@
 //! `cargo xtask query-record`: send the datagrams of `crates/orewyn/tests/query/cases.json` to
 //! the Query listener of the vanilla server and commit what it answers
-//! ([ADR 0700](../../docs/adr/0700-the-query-listener.md)).
+//! ([ADR-0254](../../docs/adr/ADR-0254-the-query-listener.md)).
 
 use std::fmt::Write as _;
 use std::net::UdpSocket;

@@ -1,4 +1,4 @@
-# The plugin of the idle timer test (ADR i0506): it has no query, so a timer and the join
+# The plugin of the idle timer test (ADR-0354): it has no query, so a timer and the join
 # are all that call it.
 [[plugin]]
 id = "test:timers-idle"

@@ -1,5 +1,5 @@
 //! Mobs move on `vanilla:physics`: a client sees one fall, land and walk where it is steered
-//! (ADR i0206).
+//! (ADR-0274).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

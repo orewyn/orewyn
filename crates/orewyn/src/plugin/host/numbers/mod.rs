@@ -1,6 +1,6 @@
 //! The host functions that take or give numbers. They are linked with static types, so a call
 //! formats and parses no text and allocates nothing for its numbers
-//! ([ADR i1589](../../../../docs/adr/i1589-host-functions-take-numbers.md)).
+//!.
 
 mod display;
 mod entities;

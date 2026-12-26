@@ -1,5 +1,5 @@
 //! A spatial grid over the entities of one world
-//! ([ADR 0218](../../../docs/adr/0218-spatial-grid-and-tracking.md)).
+//! ([ADR-0164](../../../docs/adr/ADR-0164-spatial-grid-and-tracking.md)).
 //!
 //! The grid holds points: the position of each entity, by ID. It is not a
 //! second entity model; the store owns the entities, and the owner of the

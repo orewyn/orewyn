@@ -1,6 +1,6 @@
 //! The datagrams of the vanilla [Query protocol](https://minecraft.wiki/w/Query) (UDP, the UT3
 //! format): requests in, answers out, and the challenge tokens
-//! ([ADR 0700](../../../docs/adr/0700-the-query-listener.md)). No socket is here.
+//! ([ADR-0254](../../../docs/adr/ADR-0254-the-query-listener.md)). No socket is here.
 
 use std::net::SocketAddr;
 

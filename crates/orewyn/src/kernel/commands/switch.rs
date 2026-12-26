@@ -1,5 +1,5 @@
 //! `instance`: the proxy moves players to another game instance
-//! ([ADR i0268](../../../../../docs/adr/i0268-switching-instances.md)).
+//! ([ADR-0294](../../../../../docs/adr/ADR-0294-switching-instances.md)).
 
 use crate::model::command::Invocation;
 use crate::model::{PlayerCommand, Travel};

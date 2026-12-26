@@ -5,7 +5,7 @@
 //! known, which is the case libdeflate is built for. The state of a
 //! compressor is hundreds of kilobytes, so it belongs to the thread and not
 //! to the connection: memory grows with the I/O threads, not with the
-//! players ([ADR 0150](../../../docs/adr/0150-libdeflate-and-batched-writes.md)).
+//! players ([ADR-0115](../../../docs/adr/ADR-0115-libdeflate-and-batched-writes.md)).
 
 use std::cell::RefCell;
 

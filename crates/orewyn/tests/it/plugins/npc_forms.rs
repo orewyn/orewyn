@@ -1,4 +1,4 @@
-//! `host:npcs` with an NPC that is another kind of entity (ADR i0543).
+//! `host:npcs` with an NPC that is another kind of entity (ADR-0382).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

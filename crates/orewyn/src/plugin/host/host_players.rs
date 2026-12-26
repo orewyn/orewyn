@@ -1,5 +1,5 @@
 //! The host contracts `host:players`: messages, and a player's body
-//! ([ADR i0441](../../../docs/adr/i0441-plugins-change-the-player-s-body.md)).
+//! ([ADR-0340](../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{BodyChange, Effect, EffectInstance, MAX_VELOCITY, Settable, Text, Vitals};

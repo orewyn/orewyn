@@ -18,7 +18,7 @@ pub(super) fn tools_installed(root: &Path) -> Result<()> {
 
 /// The steps that build and run: plugins, tests, templates and skill examples.
 /// No benchmark runs here: performance never fails a check
-/// ([ADR 0505](../../../docs/adr/0505-performance-does-not-block-merges.md)).
+/// ([ADR-0208](../../../docs/adr/ADR-0208-performance-does-not-block-merges.md)).
 pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
     if scope.steps.contains(&Step::Plugins) {
         cargo(root, "plugins build", &["xtask", "plugins"])?;
@@ -42,7 +42,7 @@ pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
 
 /// World generation is number crunching, so the full run optimises it. A
 /// thread's own run does not: compiling takes it longer than the slow tests
-/// ([ADR i555](../../../../../../docs/adr/i0555-dev-builds-are-not-optimised.md)).
+/// ([ADR i555](../../../../../../docs/adr/ADR-0387-dev-builds-are-not-optimised.md)).
 const OPTIMISED: &str = "profile.dev.package.orewyn.opt-level=2";
 
 fn every_test(root: &Path, full: bool) -> Result<()> {

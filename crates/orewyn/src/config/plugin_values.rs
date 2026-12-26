@@ -1,8 +1,8 @@
 //! A plugin's `config.toml`, the settings that the admin gives it, which the
 //! plugin reads through `host:settings/read` and adds keys to through
 //! `host:settings/write`
-//! ([ADR 0580](../../../docs/adr/0580-a-folder-for-each-plugin.md),
-//! [ADR i0527](../../../docs/adr/i0527-nested-settings-and-changes.md)).
+//! ([ADR-0219](../../../docs/adr/ADR-0219-a-folder-for-each-plugin.md),
+//! [ADR-0373](../../../docs/adr/ADR-0373-nested-settings-and-changes.md)).
 
 use std::collections::BTreeMap;
 

@@ -16,7 +16,7 @@ use super::logs;
 use super::movement::PATIENCE;
 
 /// How long a test waits for something that needs a generated world. It only ends a hang: a
-/// dev build does not optimise the generator (ADR i0555), and the other tests share the cores.
+/// dev build does not optimise the generator (ADR-0387), and the other tests share the cores.
 pub const GENERATED: Duration = Duration::from_mins(2);
 
 /// Waits for the chunks around a player who joined a generated world with view distance 2.

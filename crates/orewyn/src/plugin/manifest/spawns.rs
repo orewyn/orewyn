@@ -1,6 +1,6 @@
 //! The `[spawns]` table of a manifest: the rules of the mobs of a plugin, by the vanilla
 //! type that each looks like
-//! ([ADR i1530](../../../../../docs/adr/i1530-one-plugin-runs-every-mob.md)).
+//! ([ADR-0559](../../../../../docs/adr/ADR-0559-one-plugin-runs-every-mob.md)).
 
 use std::collections::BTreeMap;
 use std::fmt;

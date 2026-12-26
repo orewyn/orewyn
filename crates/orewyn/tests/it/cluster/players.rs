@@ -1,6 +1,6 @@
 //! A player keeps their inventory and position across game instances that
 //! share a service instance
-//! ([ADR i1094](../../../../docs/adr/i1094-a-game-instance-holds-its-players.md)).
+//! ([ADR-0458](../../../../docs/adr/ADR-0458-a-game-instance-holds-its-players.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

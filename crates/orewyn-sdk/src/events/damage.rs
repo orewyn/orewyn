@@ -1,5 +1,5 @@
 //! `orewyn:player/damage`: a player that is about to be hurt
-//! ([ADR i0196](../../../../docs/adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
+//! ([ADR-0266](../../../../docs/adr/ADR-0266-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
 
 use alloc::string::String;
 

@@ -1,5 +1,5 @@
 //! World formats other than Anvil, and what they share
-//! ([ADR 0190](../../../docs/adr/0190-the-storage-crate-and-the-converter.md)).
+//! ([ADR-0142](../../../docs/adr/ADR-0142-the-storage-crate-and-the-converter.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

@@ -1,5 +1,5 @@
 //! The sidebar, team and score calls of `host:display`
-//! ([ADR i0517](../../../../docs/adr/i0517-scores-and-team-rules.md)).
+//! ([ADR-0364](../../../../docs/adr/ADR-0364-scores-and-team-rules.md)).
 
 use crate::kernel::{Sender, Worlds};
 use crate::model::board::{BoardCommand, ScoreSlot, TeamRules, Who};

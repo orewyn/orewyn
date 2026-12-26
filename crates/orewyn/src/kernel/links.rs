@@ -1,6 +1,6 @@
 //! The links of the pause menu that plugins set for one player or for
 //! everyone
-//! ([ADR i0539](../../../docs/adr/i0539-plugins-set-server-links.md)).
+//! ([ADR-0381](../../../docs/adr/ADR-0381-plugins-set-server-links.md)).
 
 use std::collections::BTreeMap;
 

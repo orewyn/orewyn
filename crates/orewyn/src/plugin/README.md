@@ -19,4 +19,4 @@ Must not depend on: `orewyn::protocol`, Wasmtime.
 
 The host component `host:player/position`.
 
-Component schema versions in the manifest (`components.<id>.version`, `migrates-from`), `read-versions` on a query and `dropped-components` ([ADR 0080](../../../../docs/adr/0080-component-versions-and-the-reader-rule.md)).
+Component schema versions in the manifest (`components.<id>.version`, `migrates-from`), `read-versions` on a query and `dropped-components` ([ADR-0063](../../../../docs/adr/ADR-0063-component-versions-and-the-reader-rule.md)).

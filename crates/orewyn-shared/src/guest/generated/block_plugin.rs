@@ -26709,7 +26709,7 @@ pub mod orewyn {
             /// A run of text with one style. `style` bits: 1 bold, 2 italic,
             /// 4 underlined, 8 strikethrough, 16 obfuscated. `extra` holds clicks,
             /// hovers and the other parts as a block of tagged parts
-            /// ([ADR i0965](../../../docs/adr/i0965-parts-in-event-texts.md)).
+            /// ([ADR-0438](../../../docs/adr/ADR-0438-parts-in-event-texts.md)).
             #[derive(Clone)]
             pub struct Span {
                 pub text: _rt::String,
@@ -26793,7 +26793,7 @@ pub mod exports {
     pub mod orewyn {
         pub mod block {
             /// The behaviour of the blocks that a plugin claims in `[plugin.blocks]`
-            /// ([ADR i1532](../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)). A plugin
+            /// ([ADR-0561](../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)). A plugin
             /// runs once for the instance and gets one call for each world.
             ///
             /// orewyn:contract hook
@@ -27616,7 +27616,7 @@ pub mod exports {
 
             /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
             /// `smelt`, `brew` and `enchant`
-            /// ([ADR i1534](../../../docs/adr/i1534-plugins-run-station-blocks.md)). The core keeps the
+            /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)). The core keeps the
             /// screen, the slots, the hoppers, the fuel and the saved progress; the plugin decides what
             /// is made, how long it takes and what it costs. Items are packed as in
             /// `host:inventory/read`. A plugin reads and writes blocks in these calls as in

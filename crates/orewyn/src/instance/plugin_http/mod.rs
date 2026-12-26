@@ -1,6 +1,6 @@
 //! The HTTP listener of the plugins: it reads a request within its limits,
 //! hands it to the kernel and writes the response that a plugin gives
-//! ([ADR 0650](../../../../docs/adr/0650-plugins-serve-http-through-the-instance.md)).
+//! ([ADR-0232](../../../../docs/adr/ADR-0232-plugins-serve-http-through-the-instance.md)).
 //! A plugin never holds a socket.
 
 mod exchange;

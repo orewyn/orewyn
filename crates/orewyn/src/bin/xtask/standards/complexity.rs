@@ -1,5 +1,5 @@
 //! A function stays easy to follow, however short it is
-//! ([ADR i1440](../../../../../../docs/adr/i1440-limit-the-complexity-of-a-function.md)).
+//! ([ADR-0538](../../../../../../docs/adr/ADR-0538-limit-the-complexity-of-a-function.md)).
 //!
 //! The score is the cognitive complexity: one for each branch, loop, labelled
 //! jump and run of `&&` or `||`, and one more for each level that a branch or a

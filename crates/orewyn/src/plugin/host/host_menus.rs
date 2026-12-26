@@ -1,6 +1,6 @@
 //! The host contract `host:menus`: a chest or other vanilla screen with named items,
 //! and stations with no block
-//! ([ADR 0128](../../../docs/adr/0128-plugin-menus.md)).
+//! ([ADR-0099](../../../docs/adr/ADR-0099-plugin-menus.md)).
 
 use std::collections::BTreeSet;
 

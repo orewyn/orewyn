@@ -2,7 +2,7 @@
 
 This is the prompt for the breaking and placing milestone. It follows the roadmap entry "Block breaking and placing. Block-behaviour contract. Setting blocks in bounded batches". A trowel is the tool that digs a hole and sets a plant in it.
 
-Status: planned on 2026-12-21, partly built on 2026-12-22. Built: the block behaviour contract and `vanilla:blocks` with a coverage table, digging and placing from the creative hotbar, neighbour and shape updates, light updates, bounded plugin writes with block entities, and large builds split by the SDK with the `cooper` shapes, block text and schematics ([ADR 0560](../adr/0560-large-builds-by-plugins.md)). Light after a change is updated with vanilla's queues ([ADR 0550](../adr/0550-block-changes-update-light-with-queues.md)); the light oracle makes random changes and the `block-edit` benchmark exists, but neither has run yet. Structure data is placed by plugins: block entities through `host:blocks/write` and vanilla structure files through the SDK ([ADR i0170](../adr/i0170-plugins-place-structure-files.md)). Open: a session with a vanilla client. Written before the milestones under it were built: check it against what they built, and against the [roadmap](../design/roadmap.md), before you start.
+Status: planned on 2026-12-21, partly built on 2026-12-22. Built: the block behaviour contract and `vanilla:blocks` with a coverage table, digging and placing from the creative hotbar, neighbour and shape updates, light updates, bounded plugin writes with block entities, and large builds split by the SDK with the `cooper` shapes, block text and schematics ([ADR-0216](../adr/ADR-0216-large-builds-by-plugins.md)). Light after a change is updated with vanilla's queues ([ADR-0215](../adr/ADR-0215-block-changes-update-light-with-queues.md)); the light oracle makes random changes and the `block-edit` benchmark exists, but neither has run yet. Structure data is placed by plugins: block entities through `host:blocks/write` and vanilla structure files through the SDK ([ADR-0259](../adr/ADR-0259-plugins-place-structure-files.md)). Open: a session with a vanilla client. Written before the milestones under it were built: check it against what they built, and against the [roadmap](../design/roadmap.md), before you start.
 
 ---
 
@@ -54,7 +54,7 @@ Reuses:
 
 - The dig, place, use item and held slot events of the client events milestone, and `host:blocks` (`orewyn-host`'s `host_blocks.rs`, `orewyn-kernel`'s `worlds/blocks.rs`) with the write path of the temporary worlds milestone, copy-on-write included. Players, plugins and neighbour updates change blocks through this one path.
 - `BlockRegistry` and the chunk model of `orewyn-world`, the save schedule in `orewyn-kernel` (`chunks/save.rs`), and the collision shapes of the movement milestone.
-- The grid and spreading code of `orewyn-light` for light updates ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)), and its oracle, `crates/orewyn/java/LightOracle.java`, extended with edits.
+- The grid and spreading code of `orewyn-light` for light updates ([ADR-0090](../adr/ADR-0090-the-vanilla-light-engine-and-its-oracle.md)), and its oracle, `crates/orewyn/java/LightOracle.java`, extended with edits.
 - The survival checks of the feature code in `orewyn-vanilla-gen` (`features/survive.rs`): support rules have one source.
 - `cooper`'s shapes, `blocktext` and `schematic`.
 

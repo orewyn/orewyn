@@ -1,5 +1,5 @@
 //! What the kernel hears from the other game instances of its cluster: chat
-//! and private messages ([ADR i1184](../../../docs/adr/i1184-private-messages-across-instances.md)).
+//! and private messages ([ADR-0483](../../../docs/adr/ADR-0483-private-messages-across-instances.md)).
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;

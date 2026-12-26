@@ -64,7 +64,7 @@ pub struct Io<S> {
 }
 
 /// The longest frame a client may send in each state
-/// ([ADR 0152](../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
+/// ([ADR-0116](../../../docs/adr/ADR-0116-security-standards-and-their-guard-rails.md)).
 /// A frame's length is the client's claim, and the connection makes room
 /// for it, so a state whose packets are short accepts only short frames.
 pub(crate) mod frame_limit {

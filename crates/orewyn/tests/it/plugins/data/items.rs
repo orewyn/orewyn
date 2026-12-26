@@ -1,5 +1,5 @@
 //! Values through what happens to their owner: an item that is dropped, picked up, split and
-//! stacked, a block that a piston moves, and a read of the wrong kind (ADR i0800).
+//! stacked, a block that a piston moves, and a read of the wrong kind (ADR-0424).
 
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 

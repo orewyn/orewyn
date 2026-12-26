@@ -23,12 +23,12 @@ spawn = [0.5, 100.0, 0.5]
   | `type` | The dimension type: `minecraft:overworld` (default), `minecraft:the_nether` or `minecraft:the_end`. |
   | `seed` | An integer, or text that is hashed as vanilla does. Empty picks a random seed that storage keeps. A seed that storage holds wins over the config. |
   | `generator` | A plugin ID that provides `orewyn:world-gen/api`. Empty: a void world. |
-  | `storage` | A built-in storage: `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage`. A plugin cannot provide one ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md)). Empty: chunks stay in memory. Needs `path`. |
+  | `storage` | A built-in storage: `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage`. A plugin cannot provide one ([ADR-0476](../adr/ADR-0476-storage-is-not-a-plugin-contract.md)). Empty: chunks stay in memory. Needs `path`. |
   | `structures` | Whether a vanilla generator places structures, as vanilla's `generate-structures`. Default `true`. They shape the terrain and are saved as chunk data, and every vanilla structure type places its blocks. Mineshafts have their chest minecarts, whose loot is rolled when first opened, end city ships the item frame with the elytra, and a taiga village armoury (`taiga_armorer_2`) its two armour stands. Generated chunks hold no other entities, so monuments have no elder guardians and ocean ruins no drowned. |
   | `preset` | The vanilla [world preset](#world-presets) of a generator that has it: `normal` (default), `flat`, `large_biomes`, `amplified` or `single_biome_surface`. |
   | `biome` | The biome of `orewyn:flat` and of the `flat` and `single_biome_surface` presets. Default `minecraft:plains`. |
   | `flat` | The settings of the `flat` preset, a table. `orewyn:flat` takes its `layers`. |
-  | `lighting` | The built-in lighting `vanilla:lighting`. A plugin cannot provide one ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). Empty: full sky light, no block light. |
+  | `lighting` | The built-in lighting `vanilla:lighting`. A plugin cannot provide one ([ADR-0479](../adr/ADR-0479-only-generation-is-a-plugin-engine-contract.md)). Empty: full sky light, no block light. |
   | `mobs` | `vanilla:mobs`, or a plugin ID that provides `orewyn:mobs/api` ([guide](sdk/mob-providers.md)). Mobs move only in a world with `physics`. Empty: mobs stand still. |
   | `physics` | A plugin ID that provides `orewyn:physics/api`, normally `vanilla:physics`. It also moves the mobs that walk: they fall, float and are stopped by blocks. Empty: the instance trusts the positions that clients send, and mobs stay where they are put. |
   | `game-mode` | `survival`, `creative`, `adventure` or `spectator`, given to a player who joins or enters. Empty: the mode is kept on entry, and a new player gets the `gamemode` key. |
@@ -37,9 +37,9 @@ spawn = [0.5, 100.0, 0.5]
   | `read-only` | `true`: the stored world is read and never written ([below](#read-only-worlds)). Default `false`. |
 
 - A world with a `generator`, `storage`, `lighting`, `physics` or `mobs` loads chunks around its players, as far as `view-distance`, and sends them to the client in batches. A world from the config with none of them stays a void world and sends no chunks. A temporary world with no template and no generator is void too, but has empty chunks that a plugin can write in; a player there falls unless a plugin put a block under them. This works on every instance, also one whose configured worlds are all void and that has no template. The server links `orewyn:flat`, `vanilla:anvil` and `vanilla:lighting` by plugin ID; only `generator` can also name a plugin of your own. A name that no plugin provides stops the start with the name of the world and the key.
-- The core generates no vanilla terrain: that is the plugin `fallow:world-gen` ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). A config that names `vanilla:overworld`, `vanilla:nether` or `vanilla:end` stops the start.
+- The core generates no vanilla terrain: that is the plugin `fallow:world-gen` ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)). A config that names `vanilla:overworld`, `vanilla:nether` or `vanilla:end` stops the start.
 - The `[worlds]` table also has `view-distance` (10), `save-interval` (6000 ticks) and `unload-delay` (600 ticks). Chunks are generated and lit on threads beside the ticks, `generation-threads` in the `[tick]` table (as many as the cores): set fewer when the instance shares the machine or its container has a CPU quota. The full list is in the [config reference](../reference/config.md).
-- A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR 0199](../adr/0199-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR 0284](../adr/0284-moves-into-unloaded-chunks-count.md)).
+- A world with `physics` checks every move and sets the player back when it goes too fast or into a block ([ADR-0150](../adr/ADR-0150-movement-validation-behind-the-movement-event.md)). Chunks that are still loading stop nothing, so a player who flies ahead of world generation is not set back ([ADR-0190](../adr/ADR-0190-moves-into-unloaded-chunks-count.md)).
 - When `vanilla:anvil` stores the default world, its folder also keeps each player's position, rotation and game mode in `players/data/`.
 - A world has one provider of each contract. If two plugins provide the same contract in one world, the start stops and the message names both plugins, the world and the contract.
 - A world ID is `namespace:name`, and it is the dimension name that the client sees. The `minecraft` namespace is reserved.
@@ -50,7 +50,7 @@ spawn = [0.5, 100.0, 0.5]
 
 ## The flat world
 
-`orewyn:flat` is the generator of the core: the same layers and biome in every chunk, with no features, lakes or structures ([ADR i1527](../adr/i1527-the-core-has-a-flat-generator.md)). It works for every dimension type and needs no plugin.
+`orewyn:flat` is the generator of the core: the same layers and biome in every chunk, with no features, lakes or structures ([ADR-0556](../adr/ADR-0556-the-core-has-a-flat-generator.md)). It works for every dimension type and needs no plugin.
 
 ```toml
 [worlds."orewyn:world"]
@@ -141,7 +141,7 @@ keep     = 10        # the oldest are removed
 - A backup holds the whole `path` of each world of the config that is saved by `vanilla:anvil`, `linear:storage`, `slime:storage` or `polar:storage` and is not `read-only`. That includes entities, points of interest, what plugins stored on the world, and the player data in the default world's folder. 
 - It holds the [saved worlds](#saved-worlds) that plugins created: all of `worlds.saved-folder`.
 - It holds the plugin database if `[database] url` is a `sqlite:` file, with the `<schema>.db` files beside it. Each file is one consistent state, which can be a little newer than the chunks. Back up a MySQL or PostgreSQL database with its own tools. The schema of a disabled plugin is held only if the config names it in `[plugins."<id>".database]`.
-- It does not hold the memory of plugins, which a restart loses too, whatever their [save hooks](sdk/reload.md) return ([ADR i1165](../adr/i1165-backups-hold-only-what-a-restart-keeps.md)). A [service instance](clusters.md#back-up-the-service-instance) backs up its own storage.
+- It does not hold the memory of plugins, which a restart loses too, whatever their [save hooks](sdk/reload.md) return ([ADR-0475](../adr/ADR-0475-backups-hold-only-what-a-restart-keeps.md)). A [service instance](clusters.md#back-up-the-service-instance) backs up its own storage.
 - Players play on while the files are copied. No chunk of the copied worlds is written until the copy is done: changes wait in memory, and a `pregenerate` run pauses. Other files, such as the data of a player who leaves, are written as usual, but the backup holds them as they were when it began. For that the tick stands for a moment, longer the more players the world has seen.
 - A `save-all`, a stop, or a plugin that saves a world, or unloads, copies or deletes a saved world during a copy waits for it, and the game stands still for that time.
 - Each backup is a full copy, so the folder needs up to `keep` times the size of the worlds.
@@ -198,7 +198,7 @@ An operator in creative mode saves, loads and measures structures with structure
 
 A redstone signal that arrives presses the button of the block's mode once: a save block keeps the structure in memory until the instance stops and writes no file, a load block places it at once whatever size it shows, and a corner block drops what a save kept in memory.
 
-A side is at most 48 blocks. With **Include entities** on, a save takes every entity whose hit box meets the box, with its riders, and a load places new copies of them, mirrored and turned with the blocks. Players and firework rockets are not saved. A copy of a plugin's entity keeps its components under a new number from 2147483648 up; if its plugin does not run, it is kept in the chunk until it does. A minecart of a file loses its riders ([ADR i1029](../adr/i1029-structure-blocks.md)).
+A side is at most 48 blocks. With **Include entities** on, a save takes every entity whose hit box meets the box, with its riders, and a load places new copies of them, mirrored and turned with the blocks. Players and firework rockets are not saved. A copy of a plugin's entity keeps its components under a new number from 2147483648 up; if its plugin does not run, it is kept in the chunk until it does. A minecart of a file loses its riders ([ADR-0446](../adr/ADR-0446-structure-blocks.md)).
 
 ### Jigsaw blocks
 
@@ -206,17 +206,17 @@ An operator in creative mode sets a jigsaw block on its screen. **Generate** gro
 
 **Data packs**: a pool of `<world>/datapacks/<pack>/data/<namespace>/worldgen/template_pool/` of the default world grows as a vanilla one does, and one with the name of a vanilla pool wins over it. So do processor lists in `worldgen/processor_list/` and structures in `structure/`. A structure that a structure block saved, in `<world>/generated` or by redstone only until the next restart, wins over a pack's. A change to these files counts from the next press. A structure of a pack is at most 48 blocks a side, with 256 jigsaws and 16 palettes, and a pool at most 4096 entries, counted by weight.
 
-Unlike vanilla ([ADR i1106](../adr/i1106-jigsaw-blocks-read-the-data-packs.md)): the placed features of data packs are not read, so a feature element can name a vanilla one only; a structure of an older game version is not upgraded; world generation reads no pools of data packs; a piece that follows the terrain follows the world as it is; and only chunks that are loaded are written.
+Unlike vanilla ([ADR-0461](../adr/ADR-0461-jigsaw-blocks-read-the-data-packs.md)): the placed features of data packs are not read, so a feature element can name a vanilla one only; a structure of an older game version is not upgraded; world generation reads no pools of data packs; a piece that follows the terrain follows the world as it is; and only chunks that are loaded are written.
 
 **Functions**: the `function` and `tags/function` folders of the default world's data packs [run as commands](commands.md#functions).
 
 ## Links inside a world
 
-orewyn does not write through a symbolic link that is inside a world folder. A region file (`.mca`) or `session.lock` that is a link is not opened for writing: put the file itself there. A linked folder, such as `region/` on another disk, still works ([ADR i1419](../adr/i1419-no-write-through-a-link-in-a-world.md)).
+orewyn does not write through a symbolic link that is inside a world folder. A region file (`.mca`) or `session.lock` that is a link is not opened for writing: put the file itself there. A linked folder, such as `region/` on another disk, still works ([ADR-0529](../adr/ADR-0529-no-write-through-a-link-in-a-world.md)).
 
 ## File size limits
 
-A world from somewhere else can hold a file of any size, so orewyn refuses a file over its limit ([ADR i1420](../adr/i1420-size-limits-for-whole-files.md)):
+A world from somewhere else can hold a file of any size, so orewyn refuses a file over its limit ([ADR-0530](../adr/ADR-0530-size-limits-for-whole-files.md)):
 
 | File | Limit |
 |---|---|
@@ -228,7 +228,7 @@ A Slime or Polar world that grows over 1 GiB is not saved: the old file stays. M
 
 ## Entity and point of interest files
 
-A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins only learn of one when a player hits or uses it, and can then [store values on it](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities) ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world shows its colour, variant and name, such as a shorn red sheep or a tamed wolf, but not what it wears or holds. An entity that a command or a plugin put where no chunk is loaded makes that chunk load, or generate, so that it is saved too ([ADR i1125](../adr/i1125-entities-load-the-chunk-they-are-in.md)). Arrows, tridents and thrown things are saved as vanilla saves them, in flight or stuck in a block, and those of a vanilla world fly on and can be picked up; a trident still returns only to its thrower. Firework rockets and lightning are not saved. An arrow of orewyn that vanilla opens has lost its Punch. The block, item and text displays of a vanilla world are shown with their saved looks, and its interaction entities can be hit and used: they keep who did it last, as in vanilla, and plugins hear the click. orewyn keeps every other entity as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
+A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins only learn of one when a player hits or uses it, and can then [store values on it](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities) ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world shows its colour, variant and name, such as a shorn red sheep or a tamed wolf, but not what it wears or holds. An entity that a command or a plugin put where no chunk is loaded makes that chunk load, or generate, so that it is saved too ([ADR-0465](../adr/ADR-0465-entities-load-the-chunk-they-are-in.md)). Arrows, tridents and thrown things are saved as vanilla saves them, in flight or stuck in a block, and those of a vanilla world fly on and can be picked up; a trident still returns only to its thrower. Firework rockets and lightning are not saved. An arrow of orewyn that vanilla opens has lost its Punch. The block, item and text displays of a vanilla world are shown with their saved looks, and its interaction entities can be hit and used: they keep who did it last, as in vanilla, and plugins hear the click. orewyn keeps every other entity as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
 
 ## Open a world of an older version
 
@@ -246,13 +246,13 @@ The originals of every changed file are in `<world>/upgrade-backup/<DataVersion>
 
 ## Move players
 
-A plugin moves a player with `host:worlds/manage`: `move-player` to the spawn point of a world, `move-player-to` to a position in it, which may be the world the player is in. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR 0035](../adr/0035-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
+A plugin moves a player with `host:worlds/manage`: `move-player` to the spawn point of a world, `move-player-to` to a position in it, which may be the world the player is in. The client gets `respawn` with the new dimension name, its position at the new spawn point, the spawn point, and level chunks load start, so it leaves the loading screen at once ([ADR-0032](../adr/ADR-0032-respawn-sequence-for-a-world-change.md)). A move never disconnects a player. A move raises `orewyn:world/player-left` in the old world and `orewyn:world/player-entered` in the new one.
 
 A world change shows in the client after the tick in which the plugin asked for it. A temporary world and its copies start at the end of the tick that created it.
 
 ## Settings of a world
 
-A plugin with `host:worlds/read` reads, and one with `host:worlds/manage` sets, what `/time`, `/weather`, `/difficulty`, `/gamerule`, `/worldborder` and `/setworldspawn` set ([ADR i0520](../adr/i0520-plugins-set-the-settings-of-a-world.md)). With the SDK:
+A plugin with `host:worlds/read` reads, and one with `host:worlds/manage` sets, what `/time`, `/weather`, `/difficulty`, `/gamerule`, `/worldborder` and `/setworldspawn` set ([ADR-0367](../adr/ADR-0367-plugins-set-the-settings-of-a-world.md)). With the SDK:
 
 ```rust,ignore
 let arena = ctx.create_world("example:match-1", "0.5 65 0.5")?;
@@ -312,8 +312,8 @@ let arena = ctx.create_world_from("example:match-1", &orewyn::WorldOptions::temp
 
 A copy starts at the end of the tick. Its changes live in memory and are gone when it unloads.
 
-- `ctx.fetch_chunks(world, &chunks)` (permission `host:blocks/read`) reads chunks that are not loaded: the reads see them during the next tick, at `#[orewyn::fetched]`. It reads the template or storage, never generates and changes nothing ([ADR 0641](../adr/0641-plugins-fetch-unloaded-chunks.md)).
-- `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. A temporary world, and any world without `storage`, loads the chunks that it writes, also where no player is, so a plugin can build in a void world or a copy before anyone goes there. Where the generator has still to finish a chunk, the write waits for it (at most 256 chunks of a world wait), so a read does not see it at once. In a world with `storage`, a write to a chunk that is not loaded is left out: use `set_stored_blocks` there. These worlds keep the written chunks in memory until they unload. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.place` write any number of blocks over several ticks, with block entities and structure files ([ADR 0560](../adr/0560-large-builds-by-plugins.md)).
+- `ctx.fetch_chunks(world, &chunks)` (permission `host:blocks/read`) reads chunks that are not loaded: the reads see them during the next tick, at `#[orewyn::fetched]`. It reads the template or storage, never generates and changes nothing ([ADR-0231](../adr/ADR-0231-plugins-fetch-unloaded-chunks.md)).
+- `ctx.set_blocks(world, &blocks, updates)` (permission `host:blocks/write`) sets block states at the end of the tick. A temporary world, and any world without `storage`, loads the chunks that it writes, also where no player is, so a plugin can build in a void world or a copy before anyone goes there. Where the generator has still to finish a chunk, the write waits for it (at most 256 chunks of a world wait), so a read does not see it at once. In a world with `storage`, a write to a chunk that is not loaded is left out: use `set_stored_blocks` there. These worlds keep the written chunks in memory until they unload. It works in the tick that creates the world. `ctx.build`, `ctx.fill` and `ctx.place` write any number of blocks over several ticks, with block entities and structure files ([ADR-0216](../adr/ADR-0216-large-builds-by-plugins.md)).
 - `ctx.reset_world(world)` puts the template's blocks back and raises `orewyn:world/reset`. The event's `player` field carries the world handle.
 - `ctx.save_template(world, "example:arena-2", "templates/arena-2")` (permission `host:templates/write`) writes a copy as a new template in the format of the template that the copy came from: a folder for Anvil, one file for Polar and Slime, such as `templates/arena-2.polar`. The path is relative, with no `..`, and does not exist yet or is an empty folder (a Polar or Slime file must not exist). Add the template to the config to keep it after a restart.
 
@@ -339,7 +339,7 @@ let island = ctx.create_saved_world("acme:island-1", &orewyn::SavedWorldOptions:
 - Each is an Anvil folder `<saved-folder>/<namespace>/<name>` with `orewyn-world.toml` beside it. `[worlds] saved-folder` (`worlds/saved`) and `max-saved` (64; 0 turns them off) limit them. The folder is read at the start.
 - As in every world with storage, a write of blocks reaches only loaded chunks: write when a player is near, or after `keep_chunk`.
 - A saved world is an overworld. It keeps the [values plugins store](sdk/data.md#values-on-items-worlds-chunks-and-blocks) on it, its chunks and its blocks, and a copy takes them along. Its time, weather, game rules and border are not kept.
-- A world whose generator is gone does not load ([ADR i0545](../adr/i0545-saved-worlds-record-themselves.md)).
+- A world whose generator is gone does not load ([ADR-0384](../adr/ADR-0384-saved-worlds-record-themselves.md)).
 
 ## Save and export a world from a plugin
 
@@ -458,7 +458,7 @@ spawn    = [0.5, 64.0, 0.5]
 - orewyn reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps from AdvancedSlimePaper builds for 26.3, and the version 12 maps of its builds for 1.21. Maps in Slime versions 9 to 11, from older tools, are refused.
 - The file does not keep the seed or spawn point, so set `spawn`.
 - The whole world is in memory and every save rewrites the file: use it for small maps.
-- Files are checked in both directions against the library of AdvancedSlimePaper ([ADR i0305](../adr/i0305-the-slime-format-checked-against-the-tool.md)). That tool saves points of interest and scheduled ticks only of a world whose `savePOI`, `saveBlockTicks` and `saveFluidTicks` properties are true, so a map from it may have none; orewyn always writes them.
+- Files are checked in both directions against the library of AdvancedSlimePaper ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)). That tool saves points of interest and scheduled ticks only of a world whose `savePOI`, `saveBlockTicks` and `saveFluidTicks` properties are true, so a map from it may have none; orewyn always writes them.
 - Convert with `orewyn convert --from vanilla:anvil world --to slime:storage arena.slime`, or the other way round. Entities, block entities, POI and scheduled ticks come along.
 
 ## Polar worlds

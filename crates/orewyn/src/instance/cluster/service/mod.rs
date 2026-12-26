@@ -1,6 +1,6 @@
 //! `mode = "service"`: the instance that keeps the data a cluster shares, and
 //! the link a game instance holds to it
-//! ([ADR i0274](../../../../docs/adr/i0274-service-instance-and-its-storage.md)).
+//! ([ADR-0299](../../../../docs/adr/ADR-0299-service-instance-and-its-storage.md)).
 
 mod accept;
 mod backup;

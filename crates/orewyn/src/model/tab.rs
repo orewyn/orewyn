@@ -1,12 +1,12 @@
 //! The entries of the tab list, and what a plugin changes about one
-//! ([ADR i0515](../../../../docs/adr/i0515-plugins-control-the-tab-list.md)).
+//! ([ADR-0362](../../../../docs/adr/ADR-0362-plugins-control-the-tab-list.md)).
 
 use uuid::Uuid;
 
 use super::{GameMode, Text};
 
 /// A player of a game instance, as the player list of a proxy names them on its other
-/// game instances ([ADR i1135](../../../../docs/adr/i1135-one-player-list-for-a-proxy.md)).
+/// game instances ([ADR-0470](../../../../docs/adr/ADR-0470-one-player-list-for-a-proxy.md)).
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct ListedPlayer {
     /// The entry as everyone sees it.

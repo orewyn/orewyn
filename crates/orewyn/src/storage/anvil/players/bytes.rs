@@ -67,7 +67,7 @@ pub(crate) fn with_player_values(
 
 /// What the player file of the cluster service holds besides vanilla's keys: the
 /// two files that a standalone instance keeps beside it
-/// ([ADR i1095](../../../../../../docs/adr/i1095-advancements-and-statistics-in-the-player-file.md)).
+/// ([ADR-0459](../../../../../../docs/adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)).
 #[derive(Debug, Clone, Copy)]
 pub(crate) enum ProgressFile {
     Statistics,

@@ -1,6 +1,6 @@
 //! Moving the players off a game instance before it stops: it asks each proxy
 //! to take them and waits until they are gone
-//! ([ADR i1220](../../../../../docs/adr/i1220-a-stopping-instance-drains.md)).
+//! ([ADR-0489](../../../../../docs/adr/ADR-0489-a-stopping-instance-drains.md)).
 
 use std::time::Duration;
 

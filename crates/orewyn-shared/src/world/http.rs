@@ -1,6 +1,6 @@
 //! The bytes of `host:http`: the request that the instance hands a plugin and
 //! the response that the plugin gives back
-//! ([ADR 0650](../../../docs/adr/0650-plugins-serve-http-through-the-instance.md)).
+//! ([ADR-0232](../../../docs/adr/ADR-0232-plugins-serve-http-through-the-instance.md)).
 
 use alloc::string::String;
 use alloc::vec::Vec;

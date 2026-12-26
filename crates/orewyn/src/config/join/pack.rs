@@ -1,6 +1,6 @@
 //! The `[join.resource-pack]` table: the resource pack that every player is
 //! offered
-//! ([ADR i0289](../../../docs/adr/i0289-the-resource-pack-of-an-instance.md)).
+//! ([ADR-0305](../../../docs/adr/ADR-0305-the-resource-pack-of-an-instance.md)).
 
 use std::time::Duration;
 

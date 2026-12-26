@@ -1,5 +1,5 @@
 //! What a player did that costs food, kept for the plugins that listen and told them in the
-//! next tick ([ADR i1544](../../../../docs/adr/i1544-a-plugin-runs-hunger.md)).
+//! next tick ([ADR-0568](../../../../docs/adr/ADR-0568-a-plugin-runs-hunger.md)).
 
 use crate::kernel::events::chain::New;
 use crate::kernel::store::EntityId;

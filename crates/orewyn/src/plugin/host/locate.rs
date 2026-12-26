@@ -1,6 +1,6 @@
 //! The thread that answers the structure searches of `host:structures`. A search can cost
 //! tens of milliseconds, so it never runs in a tick
-//! ([ADR 0390](../../../docs/adr/0390-structure-searches-run-beside-the-tick.md)).
+//! ([ADR-0200](../../../docs/adr/ADR-0200-structure-searches-run-beside-the-tick.md)).
 
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::thread;

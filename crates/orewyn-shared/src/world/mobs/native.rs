@@ -1,5 +1,5 @@
 //! What a native mob sees of its world and answers in one tick, and who makes its mind
-//! ([ADR 0670](https://github.com/orewyn/orewyn/blob/main/docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)).
+//! ([ADR-0240](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 //! The instance implements [`MobWorld`]; the mobs implement the two other traits.
 
 use alloc::string::String;

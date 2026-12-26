@@ -1,5 +1,5 @@
 //! The facts of blocks, items and biomes that `host:registry` answers with, from `data/vanilla`
-//! ([ADR i0524](../../../docs/adr/i0524-plugins-read-block-and-item-facts.md)).
+//! ([ADR-0371](../../../docs/adr/ADR-0371-plugins-read-block-and-item-facts.md)).
 
 #[cfg(test)]
 mod tests;

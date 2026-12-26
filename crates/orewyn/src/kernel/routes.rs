@@ -1,7 +1,7 @@
 //! The table of the loaded plugins: who hears each event, who has work in every tick and
 //! the lane of each. It is built at start and at a reload, so that no tick looks at a plugin
 //! that has nothing to do
-//! ([ADR i1584](../../../docs/adr/i1584-one-table-says-which-plugin-hears-an-event.md)).
+//! ([ADR-0573](../../../docs/adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md)).
 //!
 //! A plugin is its place in the schedule. The table says nothing about a plugin that was
 //! turned off: the caller looks.

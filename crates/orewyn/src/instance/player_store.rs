@@ -1,5 +1,5 @@
 //! Player data in the save folder of the default world
-//! ([ADR 0201](../../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
+//! ([ADR-0152](../../../docs/adr/ADR-0152-player-data-in-the-vanilla-format.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

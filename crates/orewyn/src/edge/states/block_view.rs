@@ -1,5 +1,5 @@
 //! Changed blocks and light to the client: one block, or all of a chunk section at once
-//! ([ADR 0195](../../../../docs/adr/0195-block-changes-apply-in-the-kernel.md)).
+//! ([ADR-0147](../../../../docs/adr/ADR-0147-block-changes-apply-in-the-kernel.md)).
 
 use std::collections::BTreeMap;
 

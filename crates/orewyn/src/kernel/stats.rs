@@ -67,7 +67,7 @@ impl KernelStats {
         }
         if let Ok(mut t) = self.tick_ns.lock() {
             // One clock read for each tick; the list is bounded, and whoever
-            // reads the stats empties it ([ADR 0062](../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
+            // reads the stats empties it ([ADR-0055](../../docs/adr/ADR-0055-metrics-feature-and-counting-allocator.md)).
             if t.len() < MAX_TICK_SAMPLES {
                 t.push(ns);
             }

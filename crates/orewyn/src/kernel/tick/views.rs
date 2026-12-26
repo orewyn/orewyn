@@ -1,5 +1,5 @@
 //! Publishes the view that plugins read, and tells those that wait for it
-//! ([ADR i1594](../../../../../docs/adr/i1594-plugins-read-a-published-view.md)).
+//! ([ADR-0578](../../../../../docs/adr/ADR-0578-plugins-read-a-published-view.md)).
 
 use crate::kernel::plugin_input::HostMessage;
 use crate::kernel::tick::State;

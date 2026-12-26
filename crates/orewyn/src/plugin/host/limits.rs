@@ -1,5 +1,5 @@
 //! What one plugin copy may hold, and what one call may make the host copy
-//! ([ADR i1415](../../../docs/adr/i1415-a-memory-limit-holds-for-the-whole-copy.md)).
+//! ([ADR-0526](../../../docs/adr/ADR-0526-a-memory-limit-holds-for-the-whole-copy.md)).
 
 use wasmtime::{ResourceLimiter, Store, StoreLimits, StoreLimitsBuilder};
 

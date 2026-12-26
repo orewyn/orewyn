@@ -1,6 +1,6 @@
 //! When to try to start a copy again after one did not start: after 1 second, then twice as
 //! long each time, up to 1 minute
-//! ([ADR i1702](../../../../../docs/adr/i1702-a-critical-plugin-is-never-stopped.md)).
+//! ([ADR-0592](../../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
 
 use std::time::{Duration, Instant};
 

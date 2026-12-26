@@ -1,4 +1,4 @@
-//! Boats and rafts ([ADR i1263](../../../docs/adr/i1263-boats-and-riding.md)). The client of
+//! Boats and rafts ([ADR-0500](../../../docs/adr/ADR-0500-boats-and-riding.md)). The client of
 //! the rider who steers moves a boat, and the kernel checks the move; an empty boat floats,
 //! falls and slides here (`AbstractBoat`).
 //!

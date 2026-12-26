@@ -1,5 +1,5 @@
 //! Players break and place blocks
-//! ([ADR 0195](../../../docs/adr/0195-block-changes-apply-in-the-kernel.md)).
+//! ([ADR-0147](../../../docs/adr/ADR-0147-block-changes-apply-in-the-kernel.md)).
 //!
 //! The edge passes dig and use-on-block on as client actions. The kernel applies them after the
 //! events of the tick have been decided, changes blocks through [`write::Editor`], sends what

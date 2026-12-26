@@ -1,5 +1,5 @@
 //! Hunger of the players: what costs food, natural healing, starvation and eating
-//! ([ADR i0198](../../../../docs/adr/i0198-hunger-is-a-kernel-step.md)). The rules are
+//! ([ADR-0268](../../../../docs/adr/ADR-0268-hunger-is-a-kernel-step.md)). The rules are
 //! [`crate::kernel::combat`]'s.
 
 use orewyn_shared::world::game_rules::NATURAL_HEALTH_REGENERATION;

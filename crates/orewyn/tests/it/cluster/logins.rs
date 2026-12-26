@@ -1,5 +1,5 @@
 //! One login of a player across two proxies
-//! ([ADR i0280](../../../../docs/adr/i0280-the-newest-login-wins-across-proxies.md)).
+//! ([ADR-0302](../../../../docs/adr/ADR-0302-the-newest-login-wins-across-proxies.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

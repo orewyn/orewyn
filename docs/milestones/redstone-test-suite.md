@@ -24,7 +24,7 @@ In scope:
 
 - A catalogue of technical behaviours (farms, sorters, flying machines, tick order tricks, chunk loading and border cases, mob farm spawning), each with a source and a test.
 - The recordings grow to every kind of case in the catalogue: entities, items in containers, chunk loading and spawn counts. Every expected value comes from a recording, not from memory.
-- Fix every failure, each with its regression test first ([ADR 0017](../adr/0017-regression-test-before-fix.md)).
+- Fix every failure, each with its regression test first ([ADR-0016](../adr/ADR-0016-regression-test-before-fix.md)).
 
 Out of scope:
 
@@ -56,7 +56,7 @@ Integration tests assert what a client observes.
 
 ## Benchmarks
 
-- The suite's largest cases join `redstone` in the bench gate, which is run by hand ([ADR 0505](../adr/0505-performance-does-not-block-merges.md)).
+- The suite's largest cases join `redstone` in the bench gate, which is run by hand ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)).
 
 ## Docs and decisions
 
@@ -82,4 +82,4 @@ Push each step to `main` as conventional commits; each commit passes `cargo xtas
 The planner made these choices on 2026-12-21; each stands unless the owner changes it.
 
 1. The suite is orewyn's own catalogue, not one third-party test world, because of licences. Name a world you want to run and it can be added as a local, uncommitted check.
-2. Recorded expected states are committed as orewyn's test data. The owner approved this on 2026-12-21 ([ADR 0133](../adr/0133-recorded-vanilla-results-as-test-data.md)).
+2. Recorded expected states are committed as orewyn's test data. The owner approved this on 2026-12-21 ([ADR-0104](../adr/ADR-0104-recorded-vanilla-results-as-test-data.md)).

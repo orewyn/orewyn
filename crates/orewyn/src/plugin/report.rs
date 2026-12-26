@@ -1,6 +1,6 @@
 //! The conflict report: plugins that could fight over an event field are
 //! found when the instance starts, not while players play
-//! ([ADR 0046](../../../docs/adr/0046-the-global-rank-list.md)).
+//! ([ADR-0039](../../../docs/adr/ADR-0039-the-global-rank-list.md)).
 
 use std::collections::BTreeMap;
 use std::fmt;

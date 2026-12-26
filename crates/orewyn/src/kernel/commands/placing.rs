@@ -1,6 +1,6 @@
 //! `/place structure` of a generator that is slow, a plugin: it says which chunks its structure
 //! covers, is given a copy of them and builds the structure, each beside the ticks
-//! ([ADR i1614](../../../../docs/adr/i1614-plugin-generators-get-their-world-and-time.md)).
+//! ([ADR-0584](../../../../docs/adr/ADR-0584-plugin-generators-get-their-world-and-time.md)).
 
 use std::sync::mpsc::{Receiver, sync_channel};
 

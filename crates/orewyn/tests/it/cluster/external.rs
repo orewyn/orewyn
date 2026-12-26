@@ -1,5 +1,5 @@
 //! A proxy sends players to external instances, which speak the Java protocol
-//! ([ADR i0271](../../../../docs/adr/i0271-external-instances.md)). A
+//! ([ADR-0296](../../../../docs/adr/ADR-0296-external-instances.md)). A
 //! standalone orewyn instance stands in for a Paper or vanilla server here.
 
 #![allow(clippy::unwrap_used, reason = "tests")]

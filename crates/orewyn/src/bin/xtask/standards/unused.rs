@@ -1,5 +1,5 @@
 //! Nothing stands in the code that nothing uses
-//! ([ADR i1441](../../../../../../docs/adr/i1441-refuse-copied-and-unused-code.md)).
+//! ([ADR-0539](../../../../../../docs/adr/ADR-0539-refuse-copied-and-unused-code.md)).
 //!
 //! The compiler warns of an unused private item, but a `pub` one of a library
 //! may have users that it does not see. Here every user is in the repository,

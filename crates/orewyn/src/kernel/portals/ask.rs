@@ -1,5 +1,5 @@
 //! What plugins decide before a travel starts: `orewyn:player/portal`
-//! ([ADR 0674](../../../../docs/adr/0674-plugins-decide-portal-travel.md)). A travel that no
+//! ([ADR-0244](../../../../docs/adr/ADR-0244-plugins-decide-portal-travel.md)). A travel that no
 //! plugin watches starts at once; a watched one waits for the next tick.
 
 use orewyn_shared::world::Dimension;

@@ -1,6 +1,6 @@
 //! One tick of a player: movement as the client steps it. Other living entities share it, without
-//! what only a player does ([ADR
-//! 0540](../../../../docs/adr/0540-player-movement-in-vanilla-physics.md)).
+//! what only a player does
+//! ([ADR-0214](../../../../docs/adr/ADR-0214-player-movement-in-vanilla-physics.md)).
 //!
 //! `ponytail:` no attributes of items, boats or other entities, and a move of more
 //! than a block a tick skips the blocks in the middle of it. Upgrade path: each gets

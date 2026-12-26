@@ -1,6 +1,6 @@
 //! The runs of `pregenerate`: each tick a run asks for the next chunks of its area, counts the
 //! ones that are done, and records how far it is once storage holds them
-//! ([ADR i0431](../../../docs/adr/i0431-pregeneration.md)).
+//! ([ADR-0334](../../../docs/adr/ADR-0334-pregeneration.md)).
 
 use std::collections::BTreeMap;
 use std::time::Instant;

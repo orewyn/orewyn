@@ -1,5 +1,5 @@
 //! The entity lists of the loaded chunks. The entities themselves live in the kernel store
-//! ([ADR i1036](../../../../docs/adr/i1036-entities-are-saved-with-their-chunk.md)); a chunk
+//! ([ADR-0448](../../../../docs/adr/ADR-0448-entities-are-saved-with-their-chunk.md)); a chunk
 //! holds them only as it was loaded or as it is about to be saved.
 
 use std::sync::Arc;

@@ -1,5 +1,5 @@
 //! `cargo xtask skill-eval`: the parts of the manual skill evaluation of milestone 0.0.9
-//! that a tool can do ([ADR 0153](../../../../docs/adr/0153-the-skill-evaluation-kit.md)).
+//! that a tool can do ([ADR-0117](../../../../docs/adr/ADR-0117-the-skill-evaluation-kit.md)).
 //! It makes the project and the prompt of a task and scores what is in the folder
 //! afterwards. It runs no agent and uses no network beyond what cargo does.
 

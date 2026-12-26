@@ -1,5 +1,5 @@
 //! The spawn cycle in the tick: despawns the mobs that left the players, then spawns as
-//! each world's provider says ([ADR i0207](../../../../../docs/adr/i0207-the-spawn-cycle.md)).
+//! each world's provider says ([ADR-0275](../../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

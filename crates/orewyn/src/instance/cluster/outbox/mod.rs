@@ -1,7 +1,7 @@
 //! The outbox of a game instance: every write to the service instance goes
 //! through it. A write is on disk before [`Outbox::put`] returns, waits while
 //! the service instance is away, and is made there once and in order
-//! ([ADR i0278](../../../../docs/adr/i0278-outbox.md)).
+//! ([ADR-0300](../../../../docs/adr/ADR-0300-outbox.md)).
 
 mod claim;
 mod send;

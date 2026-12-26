@@ -1,6 +1,6 @@
 //! `--metrics-out <file>`: one JSON line each second with the tick
 //! durations since the last line, the counters and the tick number
-//! ([ADR 0062](../../../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
+//! ([ADR-0055](../../../../docs/adr/ADR-0055-metrics-feature-and-counting-allocator.md)).
 
 use std::io::Write as _;
 use std::path::Path;

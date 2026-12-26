@@ -1,8 +1,8 @@
 //! Death and respawn of players
-//! ([ADR i0200](../../../../docs/adr/i0200-death-and-respawn.md)).
+//! ([ADR-0270](../../../../docs/adr/ADR-0270-death-and-respawn.md)).
 //!
 //! A dead player stays where it fell, does nothing and takes nothing until its client asks to
-//! respawn. Plugins decide both ([ADR i0960](../../../../docs/adr/i0960-plugins-decide-death-and-respawn.md)).
+//! respawn. Plugins decide both ([ADR-0436](../../../../docs/adr/ADR-0436-plugins-decide-death-and-respawn.md)).
 
 use crate::kernel::item_flow::Cause;
 use crate::model::BlockPlace;

@@ -1,5 +1,5 @@
 //! Movement validation, as vanilla does it
-//! ([ADR 0199](../../../docs/adr/0199-movement-validation-behind-the-movement-event.md)).
+//! ([ADR-0150](../../../docs/adr/ADR-0150-movement-validation-behind-the-movement-event.md)).
 //!
 //! A world with a physics provider checks each move: too fast, or into a
 //! block. A refused move sets the client back to the last accepted position.
@@ -39,7 +39,7 @@ pub(crate) type Moves = BTreeMap<EntityId, budget::TickMoves>;
 /// The blocks of the loaded chunks of a world. As in vanilla, a chunk that is
 /// not loaded stops nothing, so a client that flies ahead of world generation
 /// is not set back
-/// ([ADR 0284](../../../docs/adr/0284-moves-into-unloaded-chunks-count.md)).
+/// ([ADR-0190](../../../docs/adr/ADR-0190-moves-into-unloaded-chunks-count.md)).
 pub(crate) struct Loaded<'a>(pub Option<&'a WorldChunks>);
 
 impl BlockReader for Loaded<'_> {

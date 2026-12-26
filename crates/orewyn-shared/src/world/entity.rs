@@ -1,5 +1,5 @@
 //! An entity of the kernel as chunk data holds it
-//! ([ADR i1036](../../../../docs/adr/i1036-entities-are-saved-with-their-chunk.md)): mobs, loose
+//! ([ADR-0448](../../../../docs/adr/ADR-0448-entities-are-saved-with-their-chunk.md)): mobs, loose
 //! items and orbs, and what plugins and commands spawned. The falling blocks, minecarts and
 //! placed entities have their own lists.
 

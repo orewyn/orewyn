@@ -1,5 +1,5 @@
 //! The host contracts `host:progress`: statistics, advancements and toasts
-//! ([ADR i0535](../../../docs/adr/i0535-plugins-change-progress.md)).
+//! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md)).
 
 use std::fmt::Write as _;
 

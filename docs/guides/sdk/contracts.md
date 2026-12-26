@@ -13,7 +13,7 @@ A plugin that defines its own contract keeps the WIT in its crate and names the 
 wit = "wit"
 ```
 
-`cargo orewyn build` generates the bindings from the plugin's WIT with the same generator as the platform contracts ([ADR 0089](../../adr/0089-plugin-defined-contracts.md)) and checks the contract rules (versioned names, exclusive or shared, no resources). The host registers a contract that no built-in plugin knows ([ADR 0094](../../adr/0094-dynamic-contracts-in-the-host.md)).
+`cargo orewyn build` generates the bindings from the plugin's WIT with the same generator as the platform contracts ([ADR-0071](../../adr/ADR-0071-plugin-defined-contracts-and-where-bindings-go.md)) and checks the contract rules (versioned names, exclusive or shared, no resources). The host registers a contract that no built-in plugin knows ([ADR-0075](../../adr/ADR-0075-dynamic-contracts-in-the-host.md)).
 
 ## Provide one
 
@@ -47,7 +47,7 @@ fn greeting(call: Result<String, String>) -> String {
 
 ## Cluster scope
 
-A contract whose provider keeps state for the whole cluster runs once, on the [service instance](../clusters.md#the-service-instance) ([ADR i1075](../../adr/i1075-cluster-providers-run-on-the-service-instance.md)). The provider is written like any other and lists the role in its manifest:
+A contract whose provider keeps state for the whole cluster runs once, on the [service instance](../clusters.md#the-service-instance) ([ADR-0455](../../adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)). The provider is written like any other and lists the role in its manifest:
 
 ```toml
 [[plugin]]

@@ -1,7 +1,7 @@
-//! The entities of a template: armour stands ([ADR
-//! i0882](../../../../../../../../docs/adr/i0882-template-armour-stands.md)) and mobs ([ADR
-//! i0209](../../../../../../../../docs/adr/i0209-plugin-mobs-of-structure-templates.md)). Cushions
-//! are left out.
+//! The entities of a template: armour stands
+//! ([ADR-0428](../../../../../../../../docs/adr/ADR-0428-template-armour-stands.md)) and mobs
+//! ([ADR-0277](../../../../../../../../docs/adr/ADR-0277-plugin-mobs-of-structure-templates.md)).
+//! Cushions are left out.
 
 use orewyn_shared::world::{Compound, Tag, normal};
 use serde_json::Value;

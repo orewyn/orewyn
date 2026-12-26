@@ -2,7 +2,7 @@
 
 This is the prompt for the world upgrades milestone. It follows the roadmap entry "World upgrade foundation for older Anvil data". A graft joins old rootstock to new growth: an old world keeps its roots and grows on in the new version.
 
-Status: implemented on 2026-12-21. Known differences from vanilla: [ADR 0146](../adr/0146-where-an-upgraded-world-differs-from-vanillas.md).
+Status: implemented on 2026-12-21. Known differences from vanilla: [ADR-0113](../adr/ADR-0113-where-an-upgraded-world-differs-from-vanillas.md).
 
 ---
 
@@ -92,4 +92,4 @@ Push each step to `main` as conventional commits; each commit passes `cargo xtas
 The planner made these choices on 2026-12-21; each stands unless the owner changes it.
 
 1. The oldest supported version is 1.18, because older worlds need blending in the generator and a much longer fixer chain. The owner should say if their own server's world is older.
-2. Rename tables that orewyn writes itself are committed; they are facts about formats, written by orewyn, not files copied from Mojang. Check with the owner if [ADR 0012](../adr/0012-vanilla-data-not-committed.md) should cover them.
+2. Rename tables that orewyn writes itself are committed; they are facts about formats, written by orewyn, not files copied from Mojang. Check with the owner if [ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md) should cover them.

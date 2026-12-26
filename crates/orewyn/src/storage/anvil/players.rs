@@ -1,5 +1,5 @@
 //! `players/data/<uuid>.dat`: the data of one player in the vanilla format
-//! ([ADR 0201](../../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
+//! ([ADR-0152](../../../docs/adr/ADR-0152-player-data-in-the-vanilla-format.md)).
 //!
 //! orewyn writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.

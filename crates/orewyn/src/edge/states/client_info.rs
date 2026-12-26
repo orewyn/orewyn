@@ -1,15 +1,21 @@
 //! What the client says about itself: its brand, its registered channels
 //! and its settings
-//! ([ADR 0114](../../../../docs/adr/0114-client-information-and-latency.md)).
+//! ([ADR-0091](../../../../docs/adr/ADR-0091-client-information-and-latency.md)).
+
+use std::sync::Arc;
 
 use crate::model::{ClientChange, ClientInfo};
 use crate::protocol::generated::types::{
     ChatVisibility, ClientOptions, HumanoidArm, ParticleStatus, PlayerCommandKind,
 };
-use crate::protocol::{BoundedString, read_str};
+use crate::protocol::{BoundedString, Identifier, read_str};
 
 /// The most channels kept from `minecraft:register`, so a client cannot grow the list without end.
 const MAX_CHANNELS: usize = 128;
+
+/// The longest channel name that is kept, in bytes
+/// ([ADR-0608](../../../../docs/adr/ADR-0608-registered-channels-are-bounded.md)).
+const MAX_CHANNEL_BYTES: usize = 128;
 
 /// Copies the client's settings.
 pub(crate) fn options(info: &mut ClientInfo, o: &ClientOptions) {
@@ -88,18 +94,27 @@ pub(crate) fn payload(info: &mut ClientInfo, channel: &str, data: &[u8]) {
             let mut d = data;
             info.brand = read_str(&mut d, 256).unwrap_or_default();
         }
-        "minecraft:register" => {
-            for name in data.split(|b| *b == 0).filter(|n| !n.is_empty()) {
-                if info.channels.len() >= MAX_CHANNELS {
-                    break;
-                }
-                let name = String::from_utf8_lossy(name).into_owned();
-                if !info.channels.contains(&name) {
-                    info.channels.push(name);
-                }
-            }
-        }
+        "minecraft:register" => register(info, data),
         _ => {}
+    }
+}
+
+/// Adds the channels of a `minecraft:register` payload that are valid
+/// identifiers of a bounded length.
+fn register(info: &mut ClientInfo, data: &[u8]) {
+    let names = data
+        .split(|b| *b == 0)
+        .filter(|n| n.len() <= MAX_CHANNEL_BYTES)
+        .filter_map(|n| std::str::from_utf8(n).ok())
+        .filter(|n| !n.is_empty() && Identifier::new(n).is_ok());
+    let channels = Arc::make_mut(&mut info.channels);
+    for name in names {
+        if channels.len() >= MAX_CHANNELS {
+            break;
+        }
+        if !channels.iter().any(|c| c == name) {
+            channels.push(name.to_owned());
+        }
     }
 }
 

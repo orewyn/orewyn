@@ -1,5 +1,5 @@
 //! Which blocks an explosion takes, as vanilla's `ServerExplosion` finds them
-//! ([ADR i0202](../../../docs/adr/i0202-explosions.md)).
+//! ([ADR-0271](../../../docs/adr/ADR-0271-explosions.md)).
 
 use std::collections::BTreeSet;
 

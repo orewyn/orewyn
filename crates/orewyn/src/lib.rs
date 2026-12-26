@@ -1,7 +1,7 @@
 //! orewyn: the instance, the libraries it is made of, and the developer tools.
 //!
 //! Each top-level module owns one concern. `cargo xtask check` holds the
-//! direction of the dependencies between them (docs/adr/i0313-four-crates.md).
+//! direction of the dependencies between them (docs/adr/ADR-0312-four-crates.md).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

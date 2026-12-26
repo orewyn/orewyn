@@ -1,5 +1,5 @@
 //! `orewyn:player/use-bucket` and `ignite`
-//! ([ADR i0849](../../../../docs/adr/i0849-bucket-and-ignite-events.md)).
+//! ([ADR-0426](../../../../docs/adr/ADR-0426-bucket-and-ignite-events.md)).
 
 use alloc::string::String;
 use alloc::vec::Vec;

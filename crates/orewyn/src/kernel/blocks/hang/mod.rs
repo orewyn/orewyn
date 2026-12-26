@@ -1,5 +1,5 @@
 //! Placing an armour stand, an item frame, a painting or an end crystal from its item
-//! ([ADR i0190](../../../../../docs/adr/i0190-placed-entities-live-in-their-chunk.md)).
+//! ([ADR-0262](../../../../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 //!
 //! `ponytail:` the `entity_data` and `custom_name` of the item are not applied. Upgrade path:
 //! with the components of spawn eggs (milestone 0.3.3).

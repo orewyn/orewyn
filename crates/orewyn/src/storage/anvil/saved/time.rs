@@ -1,6 +1,6 @@
 //! The time of a save, as vanilla keeps it: each clock in `world_clocks.dat` and the age of
 //! the world in `level.dat`
-//! ([ADR 0590](../../../../../docs/adr/0590-world-time-in-vanillas-files.md)).
+//! ([ADR-0221](../../../../../docs/adr/ADR-0221-world-time-in-vanillas-files.md)).
 
 use crate::storage::file::{MAX_JSON, read_text_within};
 use std::collections::BTreeMap;

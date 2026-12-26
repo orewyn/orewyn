@@ -1,5 +1,5 @@
 //! `orewyn:player/sleep`, `wake` and `respawn-point`
-//! ([ADR i0737](../../../../docs/adr/i0737-plugins-decide-sleep.md)).
+//! ([ADR-0419](../../../../docs/adr/ADR-0419-plugins-decide-sleep.md)).
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::{Event, Raised};

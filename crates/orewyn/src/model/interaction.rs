@@ -1,6 +1,6 @@
 //! What a client does with its hands and channels: swing, dig, use, the held
 //! slot and custom payloads
-//! ([ADR 0127](../../../docs/adr/0127-interaction-and-payload-events.md)).
+//! ([ADR-0098](../../../docs/adr/ADR-0098-interaction-and-payload-events.md)).
 
 use serde::{Deserialize, Serialize};
 

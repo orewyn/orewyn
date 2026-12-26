@@ -7,7 +7,7 @@
 //! the reverse order. The first run is kept as a world folder. Chunks that
 //! differ between the runs depend on vanilla's load order, and the manifest
 //! lists them. `--preset` records an
-//! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR 0012). `--entities` records
+//! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR-0011). `--entities` records
 //! entity and POI files instead (`entities.rs`).
 
 mod animals;

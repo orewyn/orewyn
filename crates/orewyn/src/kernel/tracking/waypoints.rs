@@ -1,7 +1,7 @@
 //! The locator bar: which players each client is told about, and how precisely, as vanilla's
 //! `ServerWaypointManager` does. A pair of players is looked at only when something that it is
 //! worked out from changed
-//! ([ADR i1592](../../../../../docs/adr/i1592-the-locator-bar-looks-only-at-pairs-that-changed.md)).
+//! ([ADR-0577](../../../../../docs/adr/ADR-0577-the-locator-bar-looks-only-at-pairs-that-changed.md)).
 //!
 //! `ponytail:` what was told is a square table of all players, and a row whose receiver moved
 //! is looked at whole. Upgrade path: a table for each world, when the players of many worlds

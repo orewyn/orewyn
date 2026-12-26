@@ -1,5 +1,5 @@
 //! What a proxy's edge needs to know about a game instance
-//! ([ADR i0267](../../../../../../docs/adr/i0267-the-client-view-in-the-proxy.md)).
+//! ([ADR-0293](../../../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
 use serde::{Deserialize, Serialize};
 

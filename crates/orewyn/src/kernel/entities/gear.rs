@@ -1,5 +1,5 @@
 //! What mobs hold and wear: it is shown to players, protects, drops on death and is taken
-//! from the ground ([ADR i1273](../../../../../docs/adr/i1273-the-gear-of-a-mob.md)).
+//! from the ground ([ADR-0504](../../../../../docs/adr/ADR-0504-the-gear-of-a-mob.md)).
 
 mod drops;
 mod pickup;

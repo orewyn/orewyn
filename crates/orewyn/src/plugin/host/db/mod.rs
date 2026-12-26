@@ -1,4 +1,4 @@
-//! The database of the plugins ([ADR 0241](../../../../docs/adr/0241-the-database-is-a-host-service.md)).
+//! The database of the plugins ([ADR-0171](../../../../docs/adr/ADR-0171-the-database-is-a-host-service.md)).
 //! One [`Database`] serves `SQLite`, `MySQL` or `PostgreSQL`. Each plugin gets a
 //! [`Namespace`] (a table prefix and suffix, or a schema of its own) and a
 //! queue: its requests run one after another, in the order it sent them.

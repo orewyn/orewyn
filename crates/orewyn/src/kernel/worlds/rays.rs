@@ -1,6 +1,6 @@
 //! `host:rays/query`: the first block or entity on a line, from the chunks that plugins read
 //! and the boxes that the last tick published
-//! ([ADR i0523](../../../../../docs/adr/i0523-plugins-trace-rays-in-the-call.md)).
+//! ([ADR-0370](../../../../../docs/adr/ADR-0370-plugins-trace-rays-in-the-call.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

@@ -1,4 +1,4 @@
-//! The values on entities of plugins (ADR i1034).
+//! The values on entities of plugins (ADR-0447).
 
 use super::{ALL, say, start};
 

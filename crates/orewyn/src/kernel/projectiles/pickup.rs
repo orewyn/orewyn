@@ -1,5 +1,5 @@
 //! Who takes a stuck arrow or trident, or the trident that comes back
-//! ([ADR i0799](../../../../../docs/adr/i0799-arrows-and-tridents-raise-the-item-events.md)).
+//! ([ADR-0423](../../../../../docs/adr/ADR-0423-arrows-and-tridents-raise-the-item-events.md)).
 
 use orewyn_shared::world::physics::Aabb;
 

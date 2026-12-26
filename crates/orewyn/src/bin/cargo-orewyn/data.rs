@@ -9,7 +9,7 @@ pub const VARIABLE: &str = "OREWYN_DATA_DIR";
 
 /// The value of [`VARIABLE`] for `cargo test`, or `None` to leave the harness
 /// with the data beside the SDK's sources. `own` is the checkout that built
-/// this binary ([ADR i1180](../../../../docs/adr/i1180-the-harness-takes-the-data-folder-from-the-environment.md)).
+/// this binary ([ADR-0481](../../../../docs/adr/ADR-0481-the-harness-takes-the-data-folder-from-the-environment.md)).
 pub fn folder(named: Option<PathBuf>, sdk: Option<&Path>, own: &Path) -> Result<Option<PathBuf>> {
     // The tests run in the crate's folder, not in the author's.
     if let Some(dir) = named {

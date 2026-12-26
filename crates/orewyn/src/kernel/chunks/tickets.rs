@@ -3,7 +3,7 @@
 //! What one viewer needs has the same shape wherever the viewer stands, so the shape is worked
 //! out once ([`Shape`]). Each chunk counts the viewers that want it at each status, and only a
 //! viewer that enters or leaves a chunk column changes counts. A tick in which nobody crosses a
-//! chunk border costs nothing here ([ADR 0160](../../../../docs/adr/0160-ticks-cost-what-changed.md)).
+//! chunk border costs nothing here ([ADR-0118](../../../../docs/adr/ADR-0118-ticks-cost-what-changed.md)).
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

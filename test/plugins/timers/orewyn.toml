@@ -1,4 +1,4 @@
-# The plugin of the timer tests (ADR i0506): a delayed timer, a repeating one and the one
+# The plugin of the timer tests (ADR-0354): a delayed timer, a repeating one and the one
 # that cancels it, for each player.
 [[plugin]]
 id = "test:timers"

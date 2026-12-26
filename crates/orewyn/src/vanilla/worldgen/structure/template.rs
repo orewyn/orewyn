@@ -1,5 +1,5 @@
 //! What assembly reads of a structure template, in the JSON that `extract-data` writes
-//! (ADR 0211): `size`, `palette` or `palettes`, and `blocks` with `pos`, `state` and `nbt`.
+//! (ADR-0160): `size`, `palette` or `palettes`, and `blocks` with `pos`, `state` and `nbt`.
 
 use crate::vanilla::worldgen::math::java;
 use std::path::Path;

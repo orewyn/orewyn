@@ -1,6 +1,6 @@
 //! The weather: read from the save the first time a world needs it, ticked
 //! while `advance_weather` holds, shown to the players of each world with a sky
-//! and saved ([ADR i0256](../../../docs/adr/i0256-the-kernel-ticks-the-weather.md)).
+//! and saved ([ADR-0288](../../../docs/adr/ADR-0288-the-kernel-ticks-the-weather.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 
