@@ -138,6 +138,35 @@ async fn a_paid_beacon_gives_its_power_and_keeps_it_over_a_restart() {
     instance.shutdown().await;
 }
 
+/// A screen that stayed open through the switch to spectator spends no payment (#1944).
+#[tokio::test]
+async fn a_spectator_pays_no_beacon() {
+    let config = world("survival", 0.5, None) + "lighting = \"vanilla:lighting\"\n";
+    let instance = start(&config, "stone").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    pyramid(&instance, 1);
+    instance.command("setblock 2 63 0 beacon");
+    instance.command("give Ann iron_ingot 1");
+    ann.wait(4500).await;
+    ann.client.select_slot(8).await.unwrap();
+    open_with_levels(&mut ann, 1).await;
+    // Pays, but chooses a power that one layer does not allow.
+    choose(&mut ann, "strength", None).await;
+    instance.command("gamemode spectator Ann");
+    ann.wait(300).await;
+
+    ann.client
+        .set_beacon(Some(effect("speed")), None)
+        .await
+        .unwrap();
+    ann.wait(500).await;
+    assert_eq!(
+        (ann.data[&1], ann.screen().at(0)),
+        (0, some("iron_ingot", 1))
+    );
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_full_pyramid_doubles_a_power_and_payment_left_in_it_is_dropped() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
