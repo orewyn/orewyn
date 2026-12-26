@@ -1,0 +1,65 @@
+# Records the vanilla server for the tests that compare with it, which takes
+# hours, and keeps the result in the cache of main, where every run of check.yml
+# reads it (docs/guides/github-actions.md). It ends at once when nothing is new.
+name: Recordings
+
+on:
+  push:
+    branches: [main]
+    # What names the cache.
+    paths:
+      - .github/scripts/data-key.sh
+      - .github/workflows/recordings.yml
+      - crates/orewyn/src/version.rs
+  # A cache that no run used for a week is gone.
+  schedule:
+    - cron: "43 3 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: recordings-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  record:
+    name: Record vanilla
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+      DATA_PATHS: |
+        data/vanilla
+        .cache/slime-tool
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - id: key
+        run: echo "key=$(.github/scripts/data-key.sh)" >> "$GITHUB_OUTPUT"
+      - name: Look for the recordings
+        id: recorded
+        uses: actions/cache/restore@v6.1.0
+        with:
+          key: ${{ steps.key.outputs.key }}
+          path: ${{ env.DATA_PATHS }}
+          lookup-only: true
+      - if: steps.recorded.outputs.cache-hit != 'true'
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - if: steps.recorded.outputs.cache-hit != 'true'
+        run: rustup toolchain install
+      - if: steps.recorded.outputs.cache-hit != 'true'
+        run: .github/scripts/test-data.sh
+      - if: steps.recorded.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6.1.0
+        with:
+          key: ${{ steps.key.outputs.key }}
+          path: ${{ env.DATA_PATHS }}

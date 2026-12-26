@@ -1,5 +1,7 @@
-# The checks of a pull request, and of main after each merge. Who can start a
-# run, and why the workflow is built as it is: docs/guides/github-actions.md.
+# The checks of a pull request, and of main after each merge. Two jobs answer
+# within minutes and decide whether a pull request can merge: Lint and Tests of
+# the change. The full suite follows them and only informs. Who can start a run,
+# and why the workflow is built as it is: docs/guides/github-actions.md.
 name: Check
 
 on:
@@ -22,12 +24,18 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  CARGO_INCREMENTAL: "0"
-  # What rust-cache keeps the built dependencies of.
+  # What the two fast jobs take from main's build, the incremental data included.
+  BUILT_PATHS: |
+    ~/.cargo/registry/cache
+    ~/.cargo/registry/index
+    ~/.cargo/git/db
+    target
+    test/plugins/target
+  # What rust-cache keeps the built dependencies of, for the full suite.
   RUST_WORKSPACES: |
     .
     test/plugins
-  # What the vanilla data job keeps for the jobs that run tests.
+  # Mojang's data, for the jobs that run tests.
   DATA_PATHS: |
     data/vanilla
     .cache/slime-tool
@@ -53,6 +61,10 @@ jobs:
       contents: read
     outputs:
       tests: ${{ steps.paths.outputs.tests }}
+      # The cache with the vanilla data, and what is in it.
+      data: ${{ steps.data.outputs.cache-matched-key || format('{0}-extracted', steps.key.outputs.key) }}
+      extracted: ${{ steps.data.outputs.cache-matched-key != '' }}
+      recorded: ${{ steps.data.outputs.cache-hit == 'true' }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -68,6 +80,18 @@ jobs:
             tests=$(git diff --name-only --no-renames HEAD^1 HEAD | .github/scripts/needs-tests.sh)
           fi
           echo "tests=$tests" | tee -a "$GITHUB_OUTPUT"
+      - id: key
+        run: echo "key=$(.github/scripts/data-key.sh)" >> "$GITHUB_OUTPUT"
+      # The recordings when recordings.yml has made them, or else the extracted
+      # data alone. The tests that read a recording then skip themselves.
+      - name: Look for the vanilla data
+        id: data
+        uses: actions/cache/restore@v6.1.0
+        with:
+          key: ${{ steps.key.outputs.key }}
+          restore-keys: ${{ steps.key.outputs.key }}-extracted
+          path: ${{ env.DATA_PATHS }}
+          lookup-only: true
 
   lint:
     name: Lint
@@ -76,6 +100,8 @@ jobs:
     timeout-minutes: 45
     permissions:
       contents: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -90,18 +116,27 @@ jobs:
           actionlint
           zizmor --offline --persona pedantic .github
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: actions/cache/restore@v6.1.0
+        id: built
         with:
-          shared-key: lint
-          workspaces: ${{ env.RUST_WORKSPACES }}
-          cache-bin: "false"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
+          key: lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          # Main starts afresh with new dependencies, so that old ones do not pile up.
+          restore-keys: |
+            lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+            ${{ github.event_name == 'pull_request' && 'lint-' || '' }}
+          path: ${{ env.BUILT_PATHS }}
+      - if: steps.built.outputs.cache-matched-key != ''
+        env:
+          BUILT: ${{ steps.built.outputs.cache-matched-key }}
+        run: .github/scripts/keep-built.sh "$BUILT"
       # Advisories are not checked here: a new one would fail a change that has
       # nothing to do with it. advisories.yml looks for them each day.
       - name: Dependencies
         run: cargo deny --locked check bans licenses sources
       - name: Format, lints, generated code and standards
-        run: cargo xtask check --fast
+        env:
+          SCOPE: ${{ github.event_name == 'pull_request' && '--changed' || '' }}
+        run: cargo xtask check $SCOPE --fast
       - name: Title of the pull request
         if: github.event_name == 'pull_request'
         env:
@@ -112,84 +147,55 @@ jobs:
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
           git reset --quiet --soft HEAD^1
           cargo xtask commit-msg "$RUNNER_TEMP/title"
+      - name: Keep the build for the pull requests
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          key: ${{ steps.built.outputs.cache-primary-key }}
+          path: ${{ env.BUILT_PATHS }}
 
-  # Mojang's data and the recordings of the vanilla server. Only main makes the
-  # recordings, which takes hours; the runs of pull requests find them in the
-  # cache of main. Until they are there, a pull request extracts the data alone,
-  # and the tests that read a recording skip themselves.
+  # Mojang's data, extracted once for each version of Minecraft.
   data:
     name: Vanilla data
     needs: gate
-    if: needs.gate.outputs.tests == 'true'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 240
-    permissions:
-      contents: read
-    outputs:
-      key: ${{ steps.recorded.outputs.cache-hit == 'true' && steps.key.outputs.recorded || steps.key.outputs.key }}
-      recorded: ${{ steps.recorded.outputs.cache-hit == 'true' || github.event_name != 'pull_request' }}
-    steps:
-      - uses: actions/checkout@v7.0.1
-        with:
-          persist-credentials: false
-      - name: Name the data after the version of Minecraft
-        id: key
-        # Nothing overwrites a cache. Raise the number when a change to
-        # test-data.sh or to a recorder needs new data for the same version.
-        run: |
-          version=$(sed -n 's/^pub const VERSION_NAME: &str = "\(.*\)";$/\1/p' crates/orewyn/src/version.rs)
-          recorded="vanilla-${version:?}-1"
-          key="$recorded"
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then key="$recorded-extracted"; fi
-          { echo "recorded=$recorded"; echo "key=$key"; } >> "$GITHUB_OUTPUT"
-      - name: Look for the recordings
-        id: recorded
-        uses: actions/cache/restore@v6.1.0
-        with:
-          key: ${{ steps.key.outputs.recorded }}
-          path: ${{ env.DATA_PATHS }}
-          lookup-only: true
-      - if: steps.recorded.outputs.cache-hit != 'true'
-        uses: actions/setup-java@v6.3.0
-        with:
-          distribution: temurin
-          java-version: "25"
-      - if: steps.recorded.outputs.cache-hit != 'true'
-        run: rustup toolchain install
-      - if: steps.recorded.outputs.cache-hit != 'true'
-        uses: Swatinem/rust-cache@v2.9.3
-        with:
-          shared-key: lint
-          workspaces: ${{ env.RUST_WORKSPACES }}
-          cache-bin: "false"
-          save-if: "false"
-      - name: Extract the data
-        if: steps.recorded.outputs.cache-hit != 'true' && github.event_name == 'pull_request'
-        run: |
-          cargo xtask extract-data
-          cargo xtask slime-tool
-      - name: Extract the data and make the recordings
-        if: steps.recorded.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
-        run: .github/scripts/test-data.sh
-      # A pull request writes only to its own cache, which main never reads. A
-      # second run of it finds its data there, and then this step only warns.
-      - name: Keep the data
-        if: steps.recorded.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v6.1.0
-        with:
-          key: ${{ steps.key.outputs.key }}
-          path: ${{ env.DATA_PATHS }}
-
-  # The tests written in or beside the changed files, as `cargo xtask check
-  # --changed` picks them: the first answer on a change.
-  changed:
-    name: Tests of the change
-    needs: [gate, data]
-    if: github.event_name == 'pull_request' && needs.gate.outputs.tests == 'true'
+    if: needs.gate.outputs.tests == 'true' && needs.gate.outputs.extracted != 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: rustup toolchain install
+      - run: |
+          cargo xtask extract-data
+          cargo xtask slime-tool
+      # A pull request writes only to its own cache, which main never reads.
+      - uses: actions/cache/save@v6.1.0
+        with:
+          key: ${{ needs.gate.outputs.data }}
+          path: ${{ env.DATA_PATHS }}
+
+  # The tests written in or beside the changed files, as `cargo xtask check
+  # --changed` picks them. On main it only builds, for the pull requests to start
+  # from.
+  changed:
+    name: Tests of the change
+    needs: [gate, data]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      needs.data.result != 'failure'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      CARGO_PROFILE_DEV_DEBUG: "0"
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -202,28 +208,54 @@ jobs:
           distribution: temurin
           java-version: "25"
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2.9.3
+      - uses: actions/cache/restore@v6.1.0
+        id: built
         with:
-          shared-key: tests
-          workspaces: ${{ env.RUST_WORKSPACES }}
-          cache-bin: "false"
-          save-if: "false"
+          key: tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
+          # Main starts afresh with new dependencies, so that old ones do not pile up.
+          restore-keys: |
+            tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
+            ${{ github.event_name == 'pull_request' && 'tests-' || '' }}
+          path: ${{ env.BUILT_PATHS }}
+      - if: steps.built.outputs.cache-matched-key != ''
+        env:
+          BUILT: ${{ steps.built.outputs.cache-matched-key }}
+        run: .github/scripts/keep-built.sh "$BUILT"
       - uses: actions/cache/restore@v6.1.0
         with:
-          key: ${{ needs.data.outputs.key }}
+          key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
           fail-on-cache-miss: true
-      - run: cargo xtask check --changed --tests
+      - if: github.event_name == 'pull_request'
+        run: cargo xtask check --changed --tests
+      - name: Build what the tests of a change need
+        if: github.event_name != 'pull_request'
+        run: |
+          cargo xtask plugins
+          cargo nextest run --no-run --all-features -p orewyn
+      - name: Keep the build for the pull requests
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6.1.0
+        with:
+          key: ${{ steps.built.outputs.cache-primary-key }}
+          path: ${{ env.BUILT_PATHS }}
 
-  # Builds every test once. The shards run what this job made.
+  # Builds every test once. The shards run what this job made. It starts after
+  # the fast jobs, so that the full suite of one pull request does not take the
+  # runners from the fast jobs of another.
   build:
     name: Build the tests
-    needs: gate
-    if: needs.gate.outputs.tests == 'true'
+    needs: [gate, lint, changed]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      (github.event_name != 'pull_request' ||
+       needs.lint.result == 'success' && needs.changed.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
+    env:
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -257,7 +289,8 @@ jobs:
 
   test:
     name: Full suite (${{ matrix.shard }} of 4)
-    needs: [data, build]
+    needs: [gate, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -279,7 +312,7 @@ jobs:
           java-version: "25"
       - uses: actions/cache/restore@v6.1.0
         with:
-          key: ${{ needs.data.outputs.key }}
+          key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
           fail-on-cache-miss: true
       - uses: actions/download-artifact@v8.0.2
@@ -287,7 +320,7 @@ jobs:
           name: tests
       - name: Run the shard
         env:
-          RECORDED: ${{ needs.data.outputs.recorded }}
+          RECORDED: ${{ needs.gate.outputs.recorded }}
           SHARD: ${{ matrix.shard }}
         run: |
           # A test whose recording is missing then fails instead of passing.
@@ -298,12 +331,17 @@ jobs:
   # What the full check runs beside the tests.
   examples:
     name: ${{ matrix.name }}
-    needs: [gate, data]
-    if: needs.gate.outputs.tests == 'true'
+    needs: [gate, lint, changed]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      (github.event_name != 'pull_request' ||
+       needs.lint.result == 'success' && needs.changed.result == 'success')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
       contents: read
+    env:
+      CARGO_INCREMENTAL: "0"
     strategy:
       fail-fast: false
       matrix:
@@ -327,7 +365,7 @@ jobs:
           save-if: "false"
       - uses: actions/cache/restore@v6.1.0
         with:
-          key: ${{ needs.data.outputs.key }}
+          key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
           fail-on-cache-miss: true
       - name: Run
@@ -335,12 +373,13 @@ jobs:
           COMMAND: ${{ matrix.command }}
         run: $COMMAND
 
-  # The one result that a ruleset requires. It runs even when the gate refused
-  # the run, because GitHub counts a skipped job as passed.
+  # The one result that a ruleset requires. It does not wait for the full suite.
+  # It runs even when the gate refused the run, because GitHub counts a skipped
+  # job as passed.
   result:
     name: Result
     if: always() && !github.event.repository.private && github.event.action != 'closed'
-    needs: [gate, lint, data, changed, build, test, examples]
+    needs: [gate, lint, changed]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
@@ -350,12 +389,9 @@ jobs:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
-          jq -e --arg event "$GITHUB_EVENT_NAME" '
+          jq -e '
             .gate.outputs.tests as $tests
             | with_entries(.value |= .result)
             | .gate == "success" and .lint == "success"
-              and (if $tests == "false" then true
-                   else ([.data, .build, .test, .examples] | all(. == "success"))
-                     and (.changed == "success" or $event != "pull_request")
-                   end)
+              and (.changed == "success" or $tests == "false")
           ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run (docs/guides/github-actions.md)"; exit 1; }
