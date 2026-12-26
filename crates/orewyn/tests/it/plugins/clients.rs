@@ -104,6 +104,32 @@ async fn a_plugin_reads_the_client_information_and_the_latency() {
     instance.shutdown().await;
 }
 
+/// Regression for #1831: the channels that are kept are valid identifiers of a
+/// bounded length, so a client cannot make the instance hold megabytes.
+#[tokio::test]
+async fn a_plugin_sees_only_valid_channels_of_a_bounded_length() {
+    let instance = plugins::start(&only("test:info"), TWO_WORLDS).await;
+    let mut ann = orewyn::tools::testclient::TestClient::connect(instance.local_addr())
+        .await
+        .unwrap();
+    ann.recipe_book = false;
+    let longest = format!("acme:{}", "a".repeat(123));
+    ann.hello.channels = (0..127)
+        .map(|n| format!("acme:{n:0>200}"))
+        .chain(["not a channel".into(), longest.clone(), "acme:one".into()])
+        .collect();
+    ann.login("Ann", |_, _| {}).await.unwrap();
+    ann.configure(None).await.unwrap();
+    ann.join().await.unwrap();
+    assert_eq!(
+        seen(&mut ann, 1000).await.first(),
+        Some(&Seen::Message(format!(
+            "vanilla en_us [{longest} acme:one] right"
+        )))
+    );
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_plugin_reads_its_own_settings_and_not_another_plugins() {
     let dir = only("test:settings")
