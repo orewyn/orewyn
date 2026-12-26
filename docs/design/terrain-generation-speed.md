@@ -20,7 +20,7 @@ How `vanilla:overworld` gets to 1 ms a chunk with the same blocks as vanilla: wh
 
 ## What was measured
 
-Machine: 4 vCPU Intel Xeon at 2.1 GHz with AVX-512, shared cloud host. Times vary by about 30% between runs, so instruction counts (callgrind) are the more reliable comparison. orewyn is the code of PR 17 (ADR 0148). Seed 1, the same five areas of 8 by 8 chunks for orewyn and Java.
+Machine: 4 vCPU Intel Xeon at 2.1 GHz with AVX-512, shared cloud host. Times vary by about 30% between runs, so instruction counts (callgrind) are the more reliable comparison. orewyn is the code of PR 17. Seed 1, the same five areas of 8 by 8 chunks for orewyn and Java.
 
 | One core, per chunk | orewyn (PR 17) | Vanilla 26.4.1, warm JIT |
 |---|---|---|

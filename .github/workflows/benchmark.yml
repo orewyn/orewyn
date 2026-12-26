@@ -1,0 +1,130 @@
+# Runs the benchmark scenario that a contributor picks. Nothing starts it but the
+# button "Run workflow", and no check or merge depends on it: docs/guides/benchmarks.md.
+name: Benchmark
+run-name: "Benchmark: ${{ inputs.scenario }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      scenario:
+        description: What to run
+        type: choice
+        required: true
+        # A test keeps the scenarios in step with bench/scenarios/.
+        options:
+          - gate
+          - compare with vanilla
+          - all scenarios
+          - "core:active-sections-clustered"
+          - "core:active-sections-spread"
+          - "core:chat-fanout"
+          - "core:connections"
+          - "core:contract-calls"
+          - "core:cores"
+          - "core:decisions"
+          - "core:events"
+          - "core:events-inspector"
+          - "core:handlers"
+          - "core:inbound-packets"
+          - "core:inventory-click"
+          - "core:login-churn"
+          - "core:login-events"
+          - "core:plugin-calls"
+          - "core:query-rows"
+          - "core:status"
+          - "core:walkers"
+          - "core:worlds"
+          - "test:status"
+          - "world:block-edit"
+          - "world:explore"
+          - "world:fluid-flood"
+          - "world:furnaces"
+          - "world:join-burst"
+          - "world:pen"
+          - "world:pen-herd"
+          - "world:pen-plugin"
+          - "world:player-walk"
+          - "world:random-tick"
+          - "world:save"
+          - "world:survival"
+          - "world:template-copies"
+      short:
+        description: Short runs at small sizes (for a scenario or all of them)
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  # The same benchmark of the same branch starts anew; others run side by side.
+  group: benchmark-${{ github.ref }}-${{ inputs.scenario }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  benchmark:
+    name: Benchmark
+    if: ${{ !github.event.repository.private }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 350
+    permissions:
+      contents: read
+    env:
+      CARGO_TERM_COLOR: always
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          shared-key: benchmark
+          workspaces: |
+            .
+            test/plugins
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Extract the vanilla data
+        run: cargo xtask extract-data
+      - name: Build the plugins that the scenarios load
+        run: cargo xtask plugins
+      - name: Run the benchmark
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+          SHORT: ${{ inputs.short }}
+        run: |
+          bench() { cargo run --quiet --profile bench -p orewyn --features bench,metrics --bin orewyn-bench -- "$@"; }
+          short=()
+          if [ "$SHORT" = true ]; then short=(--gate); fi
+          case "$SCENARIO" in
+            gate) cargo xtask bench --gate ;;
+            "compare with vanilla") cargo xtask compare --accept-eula ;;
+            "all scenarios") bench run all "${short[@]}" ;;
+            *) bench run "$SCENARIO" "${short[@]}" ;;
+          esac | tee "$RUNNER_TEMP/result.txt"
+      - name: Show the result on the page of the run
+        if: always()
+        env:
+          SCENARIO: ${{ inputs.scenario }}
+        run: |
+          {
+            echo "### $SCENARIO"
+            echo '```'
+            cat "$RUNNER_TEMP/result.txt" || echo "It did not get to the benchmark."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: reports
+          path: target/orewyn-bench/reports
+          if-no-files-found: ignore
+          retention-days: 30

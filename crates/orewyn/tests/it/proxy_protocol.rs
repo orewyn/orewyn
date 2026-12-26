@@ -72,6 +72,21 @@ async fn limits_and_bans_apply_to_the_address_in_the_header() {
 }
 
 #[tokio::test]
+async fn the_addresses_of_one_ipv6_network_share_one_place() {
+    let v6 = |source: &str| format!("PROXY TCP6 {source} ::1 50000 25565\r\n").into_bytes();
+    let lists = Lists::new("proxy-ipv6");
+    let instance = start(&lists, "127.0.0.1").await;
+    let (_alex, outcome) = join(&instance, &v6("2001:db8:0:1::1"), "Alex").await;
+    assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");
+
+    let (_again, outcome) = join(&instance, &v6("2001:db8:0:1::2"), "Sam").await;
+    assert!(reason(&outcome).contains("Too many connections"));
+    let (_kim, outcome) = join(&instance, &v6("2001:db8:0:2::1"), "Kim").await;
+    assert!(matches!(outcome, LoginOutcome::Finished(_)), "{outcome:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn a_connection_without_a_header_or_from_elsewhere_is_closed() {
     let header = v1("203.0.113.7");
     let lists = Lists::new("proxy-refused");

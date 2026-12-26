@@ -21,5 +21,5 @@ Standard runners are free for a public repository, anyone can open a pull reques
 ## Consequences
 
 - A contribution from a fork is checked only after a contributor has read it and pushed it to a branch here.
-- A run whose recordings are not cached makes them first, which takes much longer.
+- Only main makes the recordings, and a pull request before that skips the tests that read one. Main makes them for a new version of Minecraft, when a change to the recorders raises the number in the name of the cache, and when no run used the cache for a week.
 - A step added to `cargo xtask check` must be added to the workflow too, unless it is a static check.
