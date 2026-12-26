@@ -42,7 +42,7 @@ pub struct ConfigFile {
     pub allow_transfers: bool,
     /// Most open connections in total.
     pub max_connections: u32,
-    /// Most open connections from one IP address.
+    /// Most open connections from one IPv4 address or IPv6 `/64`.
     pub max_connections_per_address: u32,
     /// Load balancers whose PROXY protocol header names the client; empty is off.
     pub proxy_protocol_trusted: Vec<String>,
