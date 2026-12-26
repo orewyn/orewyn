@@ -19,6 +19,10 @@ interface state {
     forced: bool,
   }
 
+  /// Every player who is online, in any world: each player handle as its slot and
+  /// generation, 8 little-endian bytes.
+  online: func() -> result<list<u8>, string>;
+
   /// The player's name, as the player joined with it.
   name: func(player: player-handle) -> result<string, string>;
 

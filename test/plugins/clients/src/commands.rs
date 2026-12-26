@@ -114,6 +114,11 @@ impl Commands {
         names::greet(ctx, one, all)
     }
 
+    #[orewyn::command("census")]
+    fn census(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<String, Error> {
+        names::census(ctx, cmd)
+    }
+
     #[orewyn::command("maybe [count:int] [word:word]")]
     fn maybe(
         &mut self,

@@ -10,6 +10,7 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
+        "online",
         "name",
         "respawn-point",
         "bed",

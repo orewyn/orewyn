@@ -25,6 +25,7 @@ pub use rest::RespawnPoint;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use crate::handles::PlayerHandle;
 use crate::world::host::players::{change, state};
@@ -51,6 +52,15 @@ pub struct Vitals {
 }
 
 impl Ctx {
+    /// Every player who is online, in any world. Needs `host:players/state`.
+    ///
+    /// # Errors
+    ///
+    /// When the permission is missing.
+    pub fn online_players(&self) -> Result<Vec<PlayerHandle>, Error> {
+        Ok(crate::handles::players_in(&state::online()?).collect())
+    }
+
     /// The name of a player who is online, such as of the target of a command. Needs
     /// `host:players/state`.
     ///
