@@ -1,0 +1,18 @@
+package orewyn:mobs@0.1.0;
+
+/// The mobs of a world: what they are and what they do. A world has at most one provider.
+///
+/// Types, senses and answers travel as bytes in the formats of the `orewyn-world` crate
+/// (`mobs`). Bodies, health, gear and place belong to the core; the provider keeps the minds.
+///
+/// orewyn:contract engine exclusive
+interface api {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// What the mobs are, asked once at load: a list of `MobType`.
+  types: func(target: world-handle) -> result<list<u8>, string>;
+
+  /// What the mobs of a `MobBatch` do in this tick: a list of `MobAnswer`, at most one for
+  /// each mob. A mob without an answer stands still.
+  think: func(target: world-handle, mobs: list<u8>) -> result<list<u8>, string>;
+}

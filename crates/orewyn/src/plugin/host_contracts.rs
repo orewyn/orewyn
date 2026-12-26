@@ -79,6 +79,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (PROFILES, "host:profiles/read"),
     ("host:paths/query", "host:paths/find"),
     ("host:sensors/query", "host:sensors/read"),
+    ("host:mobs/ground", "host:mobs/ground"),
     ("host:rays/query", "host:rays/read"),
     ("host:http/serve", "host:http/serve"),
     (HTTP_SEND, "host:http/send"),
@@ -112,6 +113,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:data/read"
             | "host:placeholders/read"
             | "host:rays/query"
+            | "host:mobs/ground"
             | REGISTRY
             | VANILLA_DATA
             | OLD_CHUNKS
