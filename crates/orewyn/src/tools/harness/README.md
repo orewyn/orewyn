@@ -35,3 +35,5 @@ fn the_motd_counts_pings() {
 - A failed run saves recordings to `target/replays/`; `cargo xtask replay <file>` plays them again.
 
 Packages of the layer: `orewyn` and `orewyn::tools::testclient`. Plugins never depend on this crate; only a plugin's tests do.
+
+The harness approves every permission that the plugins under test ask for ([ADR i0293](../../../../../docs/adr/i0293-approve-plugin-permissions-one-by-one.md)).

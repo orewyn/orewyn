@@ -72,13 +72,50 @@ pub fn initial_off(
                 let list = missing.join(", ");
                 tracing::warn!(
                     plugin.id = %m.id,
-                    "the plugin asks for {list}, which the config does not approve; it stays off"
+                    "a plugin asks for permissions that the config does not approve; it stays \
+                     off, and the lines that approve it are on standard error"
                 );
+                print_approval(m, settings);
                 off.insert(m.id.clone(), format!("permissions not approved: {list}"));
             }
         }
     }
     Ok(off)
+}
+
+/// Prints the config lines that approve `m`. Not a log line: the log escapes
+/// quotes and line breaks, and the admin copies these as they are.
+#[allow(clippy::print_stderr, reason = "the admin copies these lines")]
+fn print_approval(m: &Manifest, settings: &PluginSettings) {
+    eprintln!("{}", approval_lines(m, settings));
+}
+
+/// The table that approves everything that `m` asks for. A permission is text of
+/// the plugin's author: `{:?}` keeps its control characters off the terminal.
+fn approval_lines(m: &Manifest, settings: &PluginSettings) -> String {
+    let id = m.id.to_string();
+    let asked = &m.permissions;
+    let list: Vec<String> = asked
+        .request
+        .iter()
+        .chain(&asked.cluster_services)
+        .map(|p| format!("{p:?}"))
+        .collect();
+    // A toggle line and a table of one ID do not fit in one file.
+    let toggle = settings.toggles.contains_key(&id) && !settings.approved.contains_key(&id);
+    let (first, enabled) = if toggle {
+        (
+            format!("in place of the line `{id:?} = true` of [plugins]"),
+            "enabled = true\n",
+        )
+    } else {
+        ("if the table is there, set only its keys".to_owned(), "")
+    };
+    format!(
+        "# Add to orewyn.toml to approve {id}; {first}.\n\
+         [plugins.{id:?}]\n{enabled}permissions.approved = [{}]",
+        list.join(", ")
+    )
 }
 
 /// Resolves the graph and checks for conflicts among the plugins that start.

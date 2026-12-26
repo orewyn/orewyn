@@ -101,7 +101,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "plugins.approve-all-permissions",
-        doc: "Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. On by default to keep local testing easy; the server logs a warning at start. Set it to false on a server with plugins you do not trust: then each plugin stays off until the config approves its permissions one by one.",
+        doc: "Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. Off by default: a plugin stays off until the config approves its permissions, and a start prints the lines that do so. Turn it on only for your own local test builds; the server logs a warning at start.",
     },
     Key {
         name: "events.max-child-depth",
