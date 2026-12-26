@@ -8,6 +8,7 @@ use std::io::{Seek, SeekFrom, Write};
 use super::{ChunkData, ENTRIES, EXTERNAL, RegionFile, SECTOR_BYTES, index};
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::error::AnvilError;
+use crate::storage::file::create_fresh;
 
 /// A chunk of this many sectors or more goes to a `.mcc` file.
 const MAX_INLINE_SECTORS: usize = 256;
@@ -102,7 +103,9 @@ impl RegionFile {
             // The `.mcc` file is replaced whole, through a temporary file.
             let path = self.external_path(x, z);
             let tmp = path.with_extension("mcc.tmp");
-            fs::write(&tmp, payload).map_err(|e| AnvilError::io(&tmp, e))?;
+            create_fresh(&tmp)
+                .and_then(|mut file| file.write_all(payload))
+                .map_err(|e| AnvilError::io(&tmp, e))?;
             fs::rename(&tmp, &path).map_err(|e| AnvilError::io(&path, e))?;
         } else {
             let length = u32::try_from(payload.len() + 1).unwrap_or(u32::MAX);

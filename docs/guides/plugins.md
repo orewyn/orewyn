@@ -53,7 +53,15 @@ These are read at start: a change needs a restart.
 
 ## Approve permissions
 
-A plugin lists the permissions it needs in its manifest. By default `plugins.approve-all-permissions = true` approves every permission a plugin asks for, to keep local testing easy, and the server logs a warning at start ([ADR 0063](../adr/0063-approve-all-permissions-by-default.md)). Set it to `false` and the plugin does not start until the config approves every one of its permissions. An unapproved permission is logged, and the plugin stays off. The approvals below also work with the default.
+A plugin lists the permissions it needs in its manifest. It does not start until the config approves every one of them. For each plugin that stays off, a start (also a reload, and `orewyn --check-plugins`) prints on standard error the lines that approve it:
+
+```toml
+# Add to orewyn.toml to approve acme:warp; if the table is there, set `approved` in its permissions.
+[plugins."acme:warp"]
+permissions.approved = ["host:players/read"]
+```
+
+Read the list, then add the lines to `orewyn.toml`. `plugins.approve-all-permissions = true` approves everything that every plugin asks for; use it only for your own local test builds. It is off by default ([ADR i0293](../adr/i0293-approve-plugin-permissions-one-by-one.md)) and the server logs a warning at start when it is on.
 
 TOML cannot hold `"a:b" = true` and a table `[plugins."a:b".permissions]` together ([ADR 0027](../adr/0027-plugin-config-tables.md)). To approve permissions, write the plugin key as a table:
 
@@ -88,7 +96,10 @@ A plugin with the permission `host:http/serve` answers HTTP requests. The instan
 enabled = true
 # bind = "127.0.0.1"
 # port = 8765
+# max-connections-per-address = 16
 ```
+
+The listener takes 64 connections at once, at most 16 from one address (an IPv6 `/64` is one address). It closes a connection over either limit. A reverse proxy has one address for all its clients: behind one, set `max-connections-per-address = 64` and limit each client in the proxy.
 
 The plugin `acme:shop` gets every request under `http://127.0.0.1:8765/acme/shop/`, with the path below that prefix. The SDK side is in [Data](sdk/data.md#serve-http).
 

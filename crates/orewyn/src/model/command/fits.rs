@@ -99,12 +99,13 @@ pub(super) fn fits(kind: &ArgKind, word: &str) -> bool {
     }
 }
 
-/// Whether `text` is one SNBT value.
+/// The network NBT of `{v:<text>}`, when `text` is one SNBT value.
 #[cfg(feature = "instance")]
-pub(crate) fn is_snbt(text: &str) -> bool {
+pub(crate) fn snbt_value(text: &str) -> Option<Vec<u8>> {
     // The reader takes a compound, so the value goes in as its only one.
-    let held = crate::wire::nbt::snbt::parse(&format!("{{v:{text}}}"));
-    held.is_ok_and(|c| c.iter().count() == 1)
+    let held = crate::wire::nbt::snbt::parse(&format!("{{v:{text}}}")).ok();
+    let held = held.filter(|c| c.iter().count() == 1);
+    held.map(|c| crate::wire::encode_to_vec(&c))
 }
 
 /// The two ends of a range: `a`, `a..b`, `..b` or `a..`.
@@ -214,6 +215,7 @@ pub(super) fn spans(kind: &ArgKind, word: Option<&(usize, &str)>) -> bool {
         | ArgKind::NbtPath
         | ArgKind::ItemPredicate
         | ArgKind::Particle => true,
+        ArgKind::Item => word.is_some_and(|(_, w)| w.contains('[')),
         ArgKind::Player | ArgKind::Players | ArgKind::Entity | ArgKind::Entities => {
             word.is_some_and(|(_, w)| w.starts_with('@'))
         }

@@ -95,35 +95,13 @@ impl<D: Driver> Chain<'_, D> {
             .collect();
         let raised = self.driver.react(number, def, &items);
         for r in raised {
-            if r.payload.len() > super::MAX_PAYLOAD {
-                tracing::warn!(
-                    plugin.event.id = r.event,
-                    "an event raised in react is over the payload limit; dropped"
-                );
-                continue;
-            }
-            let Some(def) = self.driver.catalog().get(&r.event) else {
-                tracing::warn!(
-                    plugin.event.id = r.event,
-                    "react raised an event that nobody defines; dropped"
-                );
-                continue;
-            };
-            if self.driver.catalog().definer(&def.id).is_none() {
-                tracing::warn!(
-                    plugin.event.id = r.event,
-                    "react raised an event of the host; dropped"
-                );
-                continue;
-            }
             let n = super::New {
                 event: r.event,
                 world: r.world,
                 body: crate::kernel::events::wire::Body::Custom(r.payload),
                 reply: None,
             };
-            let e = self.make(n, None);
-            next.push(e);
+            next.push(self.make(n, None));
         }
         for a in applied {
             let r = a.react(insp, tick);

@@ -37,7 +37,7 @@
 //! | `<x:position>` | `[f64; 3]` | three numbers, `~` for where the player is |
 //! | `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` | a number |
 //! | `<x:duration>` | [`Duration`] | `90` (ticks), `4.5s` or `2d` |
-//! | `<x:item>`, `<x:block>` | `&str`, `String` | an item ID, or a block state such as `oak_stairs[facing=east]` |
+//! | `<x:item>`, `<x:block>` | `&str`, `String` | an item ID with any components, or a block state such as `oak_stairs[facing=east]` |
 //! | `<x:world>` | `&str`, `String` | a world ID |
 //! | `<x:entity>`, `<x:entities>` | [`Entity`], `&[Entity]`, `Vec<Entity>` | a name, a UUID or a selector |
 //! | `<x:offline_player>` | [`Profile`] | the name of a player, online or not |
@@ -48,7 +48,7 @@
 //! | `<x:message>` (last) | `&str`, `String` | the rest of the line; selectors become names |
 //! | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` | `&str`, `String` | a namespaced ID; the client completes a registry |
 //! | `<x:string>`, `<x:uuid>`, `<x:swizzle>` | `&str`, `String` | a word or quoted text, a UUID, axes |
-//! | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>`, `<x:nbt_path>` | `&str`, `String` | SNBT or a path into it, checked but not parsed |
+//! | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>`, `<x:nbt_path>` | `&str`, `String` | SNBT or a path into it; [`crate::values`] turns SNBT into values |
 //! | `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str`, `String` | as vanilla writes them |
 //! | `[x:kind]` (last) | `Option` of the type above | nothing, or what the kind takes |
 //!
@@ -66,10 +66,12 @@ mod args;
 mod reply;
 #[cfg(orewyn_worlds)]
 mod report;
+pub(crate) mod resolve;
 pub(crate) mod run;
 
 pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, Range, kind};
 pub use reply::IntoReply;
+pub use resolve::{Resolved, Words};
 pub use run::Ran;
 
 #[cfg(orewyn_worlds)]

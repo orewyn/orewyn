@@ -88,6 +88,8 @@ proxies:
     secret: the same text as in forwarding.secret
 ```
 
+The secret needs at least 12 bytes, as the one Velocity generates has: the proxy does not start with a shorter one.
+
 Keep `online-mode=false` in `server.properties`. A player is refused if the secrets differ, or if the instance does not ask for forwarding.
 
 A vanilla server has no forwarding: leave `forwarding` at its default, `"none"`. It sees the proxy's address, and `ops.json`, bans and player data there go by the offline UUID.

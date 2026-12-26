@@ -210,6 +210,22 @@ Unlike vanilla ([ADR i1106](../adr/i1106-jigsaw-blocks-read-the-data-packs.md)):
 
 **Functions**: the `function` and `tags/function` folders of the default world's data packs [run as commands](commands.md#functions).
 
+## Links inside a world
+
+orewyn does not write through a symbolic link that is inside a world folder. A region file (`.mca`) or `session.lock` that is a link is not opened for writing: put the file itself there. A linked folder, such as `region/` on another disk, still works ([ADR i1419](../adr/i1419-no-write-through-a-link-in-a-world.md)).
+
+## File size limits
+
+A world from somewhere else can hold a file of any size, so orewyn refuses a file over its limit ([ADR i1420](../adr/i1420-size-limits-for-whole-files.md)):
+
+| File | Limit |
+|---|---|
+| `level.dat`, player data (`.dat`), `data/*.dat`, structures | 64 MiB |
+| Advancements, statistics, the old clock file, a backup manifest (JSON or TOML) | 16 MiB |
+| A `slime:storage` or `polar:storage` world | 1 GiB |
+
+A Slime or Polar world that grows over 1 GiB is not saved: the old file stays. Move such a world to a region format with [`orewyn convert`](#convert-a-world).
+
 ## Entity and point of interest files
 
 A vanilla world keeps entities in `entities/` and points of interest (beds, workstations, bells, hives, portals) in `poi/`, beside `region/`. Armour stands, item frames, glow item frames and paintings are shown to players, and those that players place are saved in `entities/` with their chunk. They cannot be hit, broken or changed yet, a hanging one stays when its support goes, an armour stand does not fall, and plugins only learn of one when a player hits or uses it, and can then [store values on it](sdk/data.md#values-on-items-worlds-chunks-blocks-players-and-entities) ([design](../design/worlds.md#entity-and-point-of-interest-files-adr-0221)). Falling blocks run too. Mobs, dropped items, experience orbs and the entities of plugins are saved with their chunk too, and are there again after it loads or after a restart. So are the mobs, items and orbs of a vanilla world, and a mob without `PersistenceRequired` despawns as in vanilla. Animals keep their age and love. A mob of a vanilla world shows its colour, variant and name, such as a shorn red sheep or a tamed wolf, but not what it wears or holds. An entity that a command or a plugin put where no chunk is loaded makes that chunk load, or generate, so that it is saved too ([ADR i1125](../adr/i1125-entities-load-the-chunk-they-are-in.md)). Arrows, tridents and thrown things are saved as vanilla saves them, in flight or stuck in a block, and those of a vanilla world fly on and can be picked up; a trident still returns only to its thrower. Firework rockets and lightning are not saved. An arrow of orewyn that vanilla opens has lost its Punch. The block, item and text displays of a vanilla world are shown with their saved looks, and its interaction entities can be hit and used: they keep who did it last, as in vanilla, and plugins hear the click. orewyn keeps every other entity as it is and does not run it. It brings the points of interest of a chunk up to its blocks when it saves the chunk, and keeps the claims of those that stay, so vanilla finds the same beds, job sites and portals. Nothing claims a point yet. The library that reads and writes these files is described in the [crate README](../../crates/orewyn/src/storage/README.md).
@@ -482,6 +498,7 @@ path    = "worlds/world"
 
   Convert each dimension with `--dimension`. The converter copies chunks with their entities and points of interest; copy the `players` and `data` folders yourself.
 - A save rewrites each region file that has a changed chunk, a few megabytes for a full region. Disks with little write endurance and very frequent `save-interval`s suit Anvil better.
+- The chunks of one region are at most 512 MiB together before compression. A file over that is refused, and so is a save that would pass it.
 - orewyn reads both layouts of the format and writes the grid layout (`linearv2` tools). Tools that only read version 1 cannot open its files.
 - Vanilla and most map tools cannot read Linear. Convert back with `--to vanilla:anvil`.
 

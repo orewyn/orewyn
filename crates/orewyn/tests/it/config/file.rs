@@ -171,12 +171,12 @@ fn bad_worlds_are_refused_with_a_reason() {
 }
 
 #[test]
-fn plugin_permissions_are_approved_by_default() {
+fn plugin_permissions_are_not_approved_by_default() {
     let c = Config::from_toml("").unwrap();
-    assert!(c.plugins.approve_all);
-    let off = Config::from_toml("[plugins]\napprove-all-permissions = false\n").unwrap();
-    assert!(!off.plugins.approve_all);
-    assert!(default_file_text().contains("approve-all-permissions = true"));
+    assert!(!c.plugins.approve_all);
+    let on = Config::from_toml("[plugins]\napprove-all-permissions = true\n").unwrap();
+    assert!(on.plugins.approve_all);
+    assert!(default_file_text().contains("approve-all-permissions = false"));
 }
 
 #[test]

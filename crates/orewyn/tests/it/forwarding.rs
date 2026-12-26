@@ -7,6 +7,7 @@ use crate::common;
 
 use std::net::IpAddr;
 
+use orewyn::config::Config;
 use orewyn::edge::forwarding::{self, Forwarded, ForwardingSecret};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::auth::offline_uuid;
@@ -131,4 +132,22 @@ async fn a_login_without_a_valid_answer_is_refused() {
         assert!(client.is_closed().await, "{what}");
     }
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_secret_under_twelve_bytes_stops_the_start() {
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let file = std::env::temp_dir().join(format!("orewyn-short-{}.secret", std::process::id()));
+    // Eleven bytes and a line end, which is not part of the secret.
+    std::fs::write(&file, "elevenbytes\n").unwrap();
+    let config = Config::from_toml(&format!(
+        "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n\
+         [forwarding]\nmode = \"velocity\"\nsecret-file = {:?}\n",
+        file.display().to_string()
+    ))
+    .unwrap();
+    let error = Instance::start(&config).await.err().expect("short secret");
+    std::fs::remove_file(file).unwrap();
+    let error = format!("{error:#}");
+    assert!(error.contains("at least 12 bytes"), "{error}");
 }

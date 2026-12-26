@@ -2,6 +2,7 @@
 //! the world in `level.dat`
 //! ([ADR 0590](../../../../../docs/adr/0590-world-time-in-vanillas-files.md)).
 
+use crate::storage::file::{MAX_JSON, read_text_within};
 use std::collections::BTreeMap;
 use std::io;
 use std::path::PathBuf;
@@ -14,6 +15,7 @@ use super::{byte, read_data, write_data};
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::level::write_gzip_nbt;
 use crate::storage::anvil::world::WorldFolder;
+use crate::storage::write_atomic;
 
 const FILE: &str = "world_clocks.dat";
 /// The clock of the overworld, which also says how old the save is.
@@ -46,7 +48,7 @@ pub struct AnvilClock {
 
 impl AnvilClock {
     fn old(&self) -> io::Result<BTreeMap<String, OldTime>> {
-        match std::fs::read_to_string(self.folder.join(OLD_FILE)) {
+        match read_text_within(&self.folder.join(OLD_FILE), MAX_JSON) {
             Ok(text) => Ok(serde_json::from_str(&text)?),
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(BTreeMap::new()),
             Err(e) => Err(e),
@@ -65,7 +67,7 @@ impl AnvilClock {
         if all.is_empty() {
             std::fs::remove_file(path)
         } else {
-            std::fs::write(path, serde_json::to_string(&all)?)
+            write_atomic(&path, serde_json::to_string(&all)?.as_bytes())
         }
     }
 
@@ -218,5 +220,16 @@ mod tests {
         clock.write(time).unwrap();
         assert!(!old.exists());
         assert_eq!(clock.read().unwrap().map(|t| t.day), Some(13_000));
+    }
+
+    #[test]
+    fn an_old_clock_file_over_the_limit_is_not_read() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::File::create(dir.path().join(OLD_FILE))
+            .unwrap()
+            .set_len(MAX_JSON + 1)
+            .unwrap();
+        let error = clock(dir.path()).old().err().unwrap();
+        assert!(error.to_string().contains("size limit"), "{error}");
     }
 }

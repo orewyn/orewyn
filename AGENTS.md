@@ -55,6 +55,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Lint what you changed | `cargo xtask check --changed --fast`: lints and static checks, no tests; the pre-commit hook runs it |
 | All checks | `OREWYN_FULL_CHECK=1 cargo xtask check`, run on the latest main by one thread and by no other ([below](#merging-and-main)) |
 | Merge a pull request | `cargo xtask merge <number>` |
+| Check the workflows | `actionlint` and `zizmor --persona pedantic .github` ([guide](docs/guides/github-actions.md#change-a-workflow)) |
 | Build | `cargo build --workspace` |
 | Run a test you wrote | `cargo nextest run -p orewyn --all-features --test it <new test>` (`--lib` for a unit test). Name the target, so that cargo builds no other test binary ([ADR i1762](docs/adr/i1762-threads-run-only-the-tests-they-wrote.md); [nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) |
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |

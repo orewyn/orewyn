@@ -87,6 +87,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
+- `resolve(words: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, console: u32, tag: u32) -> ()`
 
 ## `host:data/read`
 
@@ -443,6 +444,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
+- `snbt(text: String) -> Vec<u8>`
 - `block(state: u32) -> String`
 - `item(name: String) -> String`
 - `tag(registry: String, tag: String) -> String`

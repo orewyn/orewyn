@@ -327,7 +327,7 @@ fn figures(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerConnection>) {
 | `moves`, `actions`, `screens`, `chat`, `replies`, `other` | Packets by kind: position and look; swing, attack, use, dig and input; inventory, containers, menus and dialogs; chat and commands; answers to the instance; the rest |
 | `bytes` | Their size after decompression |
 | `burst` | The most that arrived together |
-| `stale_moves`, `unasked_replies`, `invalid` | Packets that were dropped: a move from before the client took its new position, a keep-alive answer that nothing asked for, a value that is not finite |
+| `stale_moves`, `unasked_replies`, `invalid` | Packets that were dropped: a move from before the client took its new position, a keep-alive answer that nothing asked for, a value that is not finite or a position outside the range of the world |
 | `budget_used` | The used share of the packet budget, 0 to 100; over the budget the client is disconnected |
 | `round_trip_ms`, `waiting_ms` | The last answered keep-alive, and how long the open one has waited |
 
@@ -898,7 +898,7 @@ The instance does the rest for each command:
 | `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `[f64; 3]` |
 | `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` |
 | `<x:duration>` (as in vanilla: `90` ticks, `4.5s`, `2d`) | `orewyn::cmd::Duration` |
-| `<x:item>` (an item ID, without components) | `&str` or `String`, with its namespace |
+| `<x:item>` (an item ID, with any components, such as `stick[max_stack_size=1]`) | `&str` or `String`, the ID with its namespace |
 | `<x:block>` (a block state, such as `oak_stairs[facing=east]`) | `&str` or `String` |
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
@@ -912,6 +912,20 @@ The instance does the rest for each command:
 | `<x:string>` (a word or quoted text), `<x:uuid>`, `<x:swizzle>` | `&str` or `String` |
 | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>` (SNBT, checked), `<x:nbt_path>` | `&str` or `String` |
 | `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str` or `String`, as typed |
+
+The values that are text become typed ones with `orewyn::values`, which needs `host:registry/read`:
+
+| Argument | Call | Gives |
+|---|---|---|
+| `<x:component>` | `ctx.parse_text` | a `Text`; `selector`, `score` and `nbt` parts are not read |
+| `<x:item>` | `ctx.parse_item` | an `Item` with its components; `!component` is not read |
+| `<x:item_predicate>` | `ctx.parse_item_predicate` | an `ItemPredicate` whose `matches` tests an `Item` |
+| `<x:particle>` | `ctx.parse_particle` | a `Particle`; vibrations and item particles are not read; block particles need `host:blocks/read` too |
+| `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
+
+A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")], tag)` resolves its selectors, positions and rotations for a source that the plugin changed; the values reach `#[orewyn::resolved]`, whose `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2.
+
+A predicate sees the components that differ from the item's defaults, and of the sub-predicates after `~` it reads `count`, `damage` and `custom_data`.
 
 A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.
 
@@ -973,7 +987,7 @@ An admin changes it with `[commands.permissions]` in the config. For `level = 2`
 
 ## Plugin-defined events
 
-A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. See the [events guide for admins](../events.md) for how the host orders decisions.
+A plugin defines an event in its manifest and raises it with `ctx.raise("acme:shop/opened", bytes)`. Other plugins subscribe with the same `on` attribute. Only the plugin that defines an event can raise it, and the payload is at most 64 KiB: the server drops any other raise and logs a warning. To let another plugin cause your event, offer it a contract and raise the event yourself. See the [events guide for admins](../events.md) for how the host orders decisions.
 
 ## Menus and stations
 

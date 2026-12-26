@@ -68,3 +68,7 @@ pub use template::json::{structure_file_json, structure_json, template_json, typ
 pub use template::{parse_structure, read_structure, write_structure};
 pub use upgrade::{Backup, RegionJob, RegionReport, Upgrade};
 pub use world::{Regions, WorldFolder, read_gzip_nbt};
+#[cfg(test)]
+mod link_tests;
+#[cfg(test)]
+mod size_tests;

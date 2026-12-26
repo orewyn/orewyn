@@ -1,5 +1,6 @@
 //! What plugins do through the host, one module for each topic.
 mod advancements;
+mod approvals;
 mod arrival;
 mod blocks;
 mod body;
@@ -8,6 +9,7 @@ mod builds;
 mod cache;
 mod changes;
 mod clients;
+mod command_values;
 mod conflicts;
 mod connection;
 mod console_commands;

@@ -29,6 +29,8 @@ pub trait Instance: Any + BlockInstance {
     fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent);
     /// See [`Handlers::command_ran`].
     fn command_ran(&mut self, ctx: &mut Ctx, ran: &crate::cmd::Ran);
+    /// The answer of words to resolve.
+    fn resolved(&mut self, ctx: &mut Ctx, resolved: &crate::cmd::Resolved);
     /// See [`Handlers::timer`].
     fn timer(&mut self, ctx: &mut Ctx, name: &str);
     /// See [`Handlers::database`].
@@ -82,6 +84,10 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
     }
     fn command_ran(&mut self, ctx: &mut Ctx, ran: &crate::cmd::Ran) {
         Handlers::command_ran(self, ctx, ran);
+    }
+
+    fn resolved(&mut self, ctx: &mut Ctx, resolved: &crate::cmd::Resolved) {
+        Handlers::resolved(self, ctx, resolved);
     }
 
     fn timer(&mut self, ctx: &mut Ctx, name: &str) {

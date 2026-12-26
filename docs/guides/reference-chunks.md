@@ -51,24 +51,12 @@ For each seed the recorder first starts the server once to read the world spawn 
 `cargo xtask check` sets `OREWYN_PARITY_REQUIRE=1`, so it fails while a recording that a test reads is missing ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)):
 
 ```
-cargo xtask reference-chunks --accept-eula --quick
-cargo xtask reference-chunks --accept-eula --quick --dimension nether
-cargo xtask reference-chunks --accept-eula --quick --dimension end
-cargo xtask reference-chunks --accept-eula --set structures
-cargo xtask reference-chunks --accept-eula --set structures --dimension nether
-cargo xtask reference-chunks --accept-eula --set structures --dimension end
-cargo xtask reference-chunks --accept-eula --entities
-cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset flat
-cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset flat_features
-cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset large_biomes
-cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset amplified
-cargo xtask reference-chunks --accept-eula --quick --set features --seed 12345 --preset single_biome_surface
-cargo xtask reference-chunks --accept-eula --quick --set structures --seed 12345 --preset flat
-cargo xtask reference-upgrades --accept-eula
-cargo xtask slime-tool
+.github/scripts/test-data.sh
 ```
 
-The last one fetches the [Slime tool](../adr/i0305-the-slime-format-checked-against-the-tool.md), and its [1.21 build](../adr/i0306-slime-maps-of-older-minecraft.md), which needs Java 25 (`--java <path>`). `cargo xtask extract-data` removes the recordings, so record them again after it.
+The script extracts the vanilla data, makes every recording and fetches the Slime tool, as [GitHub Actions](github-actions.md) does. To make one recording again, run its line of the script.
+
+`cargo xtask slime-tool` fetches the [Slime tool](../adr/i0305-the-slime-format-checked-against-the-tool.md), and its [1.21 build](../adr/i0306-slime-maps-of-older-minecraft.md), which needs Java 25 (`--java <path>`). `cargo xtask extract-data` removes the recordings, so record them again after it.
 
 ## Check that vanilla opens an orewyn world
 

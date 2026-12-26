@@ -5,7 +5,7 @@ use libfuzzer_sys::fuzz_target;
 use orewyn::edge::forwarding::{self, ForwardingSecret};
 
 fuzz_target!(|data: &[u8]| {
-    let Some(secret) = ForwardingSecret::new("fuzz") else {
+    let Some(secret) = ForwardingSecret::new("a fuzz secret") else {
         return;
     };
     let _ = forwarding::read(&secret, data);

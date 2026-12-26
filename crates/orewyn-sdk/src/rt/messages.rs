@@ -12,8 +12,8 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
         if let Ok(name) = core::str::from_utf8(&m.payload) {
             inst.timer(ctx, name);
         }
-    } else if m.sender == crate::cmd::run::SENDER {
-        command_ran(inst, ctx, &m.payload);
+    } else if m.sender.starts_with("host:commands/") {
+        commands(inst, ctx, m);
     } else if m.sender == crate::structures::SENDER {
         inst.located(ctx, &crate::structures::reply(m.seq, &m.payload));
     } else if m.sender == crate::paths::SENDER {
@@ -46,8 +46,13 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     }
 }
 
-fn command_ran(inst: &mut dyn Instance, ctx: &mut Ctx, payload: &[u8]) {
-    if let Some(ran) = crate::cmd::Ran::read(payload) {
+/// The answers of `host:commands/run`: a line that ran, or words resolved.
+fn commands(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
+    if m.sender == crate::cmd::resolve::SENDER {
+        if let Some(resolved) = crate::cmd::Resolved::read(&m.payload) {
+            inst.resolved(ctx, &resolved);
+        }
+    } else if let Some(ran) = crate::cmd::Ran::read(&m.payload) {
         inst.command_ran(ctx, &ran);
     }
 }

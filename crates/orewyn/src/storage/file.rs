@@ -1,9 +1,58 @@
 //! Writing a whole file so that a crash leaves the old one or the new one, and the free
 //! space of the disk that it goes to.
 
-use std::fs::File;
-use std::io::{self, Write as _};
+use std::fs::{File, OpenOptions};
+use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
+
+/// The most bytes of a gzip NBT file that is read: `level.dat`, player data, `data/*.dat`.
+pub(crate) const MAX_DAT: u64 = 64 << 20;
+/// The most bytes of a JSON file of a world or a backup that is read.
+pub(crate) const MAX_JSON: u64 = 16 << 20;
+/// The most bytes of a whole-world file, which is read and written whole.
+pub(crate) const MAX_WORLD: u64 = 1 << 30;
+
+/// The content of the file at `path`, of at most `max` bytes: a world from somewhere else can
+/// hold a file of any size. A larger file is refused before it is read.
+///
+/// # Errors
+///
+/// The file cannot be read, or it is over the limit.
+pub(crate) fn read_within(path: &Path, max: u64) -> io::Result<Vec<u8>> {
+    let file = File::open(path)?;
+    let len = file.metadata()?.len();
+    check_size(len, max)?;
+    let mut bytes = Vec::with_capacity(usize::try_from(len).unwrap_or(0));
+    // The limit again: the file can grow, and a device reports no length.
+    file.take(max.saturating_add(1)).read_to_end(&mut bytes)?;
+    check_size(bytes.len() as u64, max)?;
+    Ok(bytes)
+}
+
+/// As [`read_within`], of a text file.
+///
+/// # Errors
+///
+/// As [`read_within`], or the file is not UTF-8.
+pub(crate) fn read_text_within(path: &Path, max: u64) -> io::Result<String> {
+    String::from_utf8(read_within(path, max)?)
+        .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
+}
+
+/// Refuses a file of `len` bytes that is over `max`.
+///
+/// # Errors
+///
+/// `len` is over `max`.
+pub(crate) fn check_size(len: u64, max: u64) -> io::Result<()> {
+    if len > max {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidData,
+            format!("the file is over the size limit of {max} bytes"),
+        ));
+    }
+    Ok(())
+}
 
 /// Writes `bytes` to a temporary file beside `path`, syncs it, renames it over `path` and syncs
 /// the folder. Returns when the new file is on disk.
@@ -18,7 +67,7 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     };
     std::fs::create_dir_all(parent)?;
     let temp = temp_path(path)?;
-    let written = File::create(&temp).and_then(|mut file| {
+    let written = create_fresh(&temp).and_then(|mut file| {
         file.write_all(bytes)?;
         file.sync_all()
     });
@@ -31,6 +80,38 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     #[cfg(unix)]
     File::open(parent)?.sync_all()?;
     Ok(())
+}
+
+/// Creates the file at `path` new, for writing. A file or link that is there, such as the
+/// rest of a crashed write or a link out of a world from somewhere else, is removed, not
+/// written through.
+///
+/// # Errors
+///
+/// What is there cannot be removed, or the file cannot be created.
+pub(crate) fn create_fresh(path: &Path) -> io::Result<File> {
+    match std::fs::remove_file(path) {
+        Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
+        _ => {}
+    }
+    File::create_new(path)
+}
+
+/// Opens a file that is written in place, which may not be a link: a world from somewhere
+/// else could point it at any file of the instance's user.
+///
+/// # Errors
+///
+/// `path` is a link, or the open fails.
+pub(crate) fn open_no_link(options: &OpenOptions, path: &Path) -> io::Result<File> {
+    // ponytail: the check and the open are two steps, enough for a link that a world brought
+    // along. `O_NOFOLLOW` would also stop one that is planted while the instance runs.
+    if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(io::Error::other(
+            "it is a symbolic link, which is not written through",
+        ));
+    }
+    options.open(path)
 }
 
 /// The bytes that the instance's user can still write on the disk of `path`, or of its

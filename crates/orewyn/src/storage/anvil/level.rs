@@ -4,19 +4,19 @@
 //! of `level.dat`. orewyn writes only what it owns (the seed, the spawn, the versions, the
 //! name) and leaves every other key of an existing file unchanged.
 
-use std::io::Write;
-use std::path::Path;
-
 use crate::wire::{Nbt, NbtCompound, NbtList};
-use flate2::Compression as Level;
-use flate2::write::GzEncoder;
 use orewyn_shared::world::Preset;
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
 
 mod difficulty;
+mod gzip;
 mod preset;
+
+#[cfg(feature = "instance")]
+pub(crate) use gzip::encode_gzip_nbt;
+pub(crate) use gzip::write_gzip_nbt;
 
 /// The `version` int of `level.dat`, the version of the level storage format.
 const LEVEL_STORAGE_VERSION: i32 = 19_133;
@@ -224,26 +224,6 @@ fn new_settings(data_version: i32, overworld: &Preset) -> NbtCompound {
     NbtCompound::new()
         .with("data", Nbt::Compound(d))
         .with("DataVersion", Nbt::Int(data_version))
-}
-
-/// `nbt` as a gzip-compressed file holds it.
-pub(crate) fn encode_gzip_nbt(nbt: &NbtCompound) -> std::io::Result<Vec<u8>> {
-    let mut raw = Vec::new();
-    nbt.encode_named("", &mut raw);
-    let mut gz = GzEncoder::new(Vec::new(), Level::default());
-    gz.write_all(&raw)?;
-    gz.finish()
-}
-
-/// Writes gzip-compressed NBT through a temporary file, so a crash keeps the old file.
-pub(crate) fn write_gzip_nbt(path: &Path, nbt: &NbtCompound) -> Result<(), AnvilError> {
-    let bytes = encode_gzip_nbt(nbt).map_err(|e| AnvilError::io(path, e))?;
-    if let Some(dir) = path.parent() {
-        std::fs::create_dir_all(dir).map_err(|e| AnvilError::io(dir, e))?;
-    }
-    let tmp = path.with_extension("dat_new");
-    std::fs::write(&tmp, bytes).map_err(|e| AnvilError::io(&tmp, e))?;
-    std::fs::rename(&tmp, path).map_err(|e| AnvilError::io(path, e))
 }
 
 #[cfg(test)]

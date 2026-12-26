@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 use crate::model::PlayerCommand;
 use crate::model::command;
 
-use super::CONSOLE_LEVEL;
+use super::{CONSOLE_LEVEL, SpecTables};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -24,6 +24,7 @@ impl State {
     pub(crate) fn publish_commands(&mut self) {
         // Kept here, because the plugins are away while their events run.
         self.plugin_commands = self.plugin_specs();
+        self.spec_tables = SpecTables::default();
         self.worlds.set_permissions(self.permission_levels());
         // The same plugins decide which cookies a login asks for.
         let cookies: BTreeSet<String> = self.manifests().flat_map(|m| m.cookies.clone()).collect();
@@ -38,7 +39,7 @@ impl State {
     /// plugin command, which needs a player, and no `@s` or `@p`, which name
     /// the sender.
     pub(crate) fn complete_console(&self, line: &str) -> command::Suggestions {
-        let mut specs = self.specs(CONSOLE_LEVEL);
+        let mut specs = self.specs(CONSOLE_LEVEL).to_vec();
         // Of the plugins' commands, only what runs without a player.
         specs.retain_mut(|s| {
             let name = s.name.clone();

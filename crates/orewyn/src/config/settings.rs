@@ -90,7 +90,7 @@ pub struct Config {
     /// The management protocol, when it is on.
     pub management: Option<crate::config::management::ManagementSettings>,
     /// Where the HTTP listener of the plugins listens, when it is on.
-    pub http: Option<SocketAddr>,
+    pub http: Option<crate::config::http::HttpSettings>,
     /// Where the Query protocol is answered, when it is on.
     pub query: Option<SocketAddr>,
     pub forwarding: crate::config::forwarding::Forwarding,
@@ -104,6 +104,8 @@ pub struct Config {
     pub backup: crate::config::backup::BackupSettings,
     pub replay: crate::config::replay::ReplaySettings,
     pub regions: crate::config::regions::RegionSettings,
+    /// Whether the file itself holds a password or a secret.
+    pub holds_secrets: bool,
     /// The file that the config was read from; `None` for text or defaults.
     pub source: Option<PathBuf>,
     /// The version of the older file that was read; `None` for a current one,
@@ -148,6 +150,7 @@ impl Config {
         let worlds = worlds::settings(f.worlds.clone())?;
         let backup = crate::config::backup::settings(&f.backup, &worlds)?;
         Ok(Self {
+            holds_secrets: crate::config::secrets::in_file(&f),
             cluster: crate::config::cluster::settings(&f)?,
             instance_name: f.cluster.name.clone(),
             bind,

@@ -104,6 +104,10 @@ fn secret(variable: Option<OsString>, config: &ManagementSettings) -> anyhow::Re
 }
 
 impl Management {
+    pub(crate) const fn encrypted(&self) -> bool {
+        self.tls.is_some()
+    }
+
     /// Reads the secret and the certificate, so that a wrong one stops the start.
     pub(crate) fn load(config: &ManagementSettings) -> anyhow::Result<Self> {
         let secret = secret(std::env::var_os(SECRET_VARIABLE), config)?;
@@ -175,11 +179,9 @@ impl Management {
         let socket =
             tokio_tungstenite::accept_hdr_async_with_config(stream, check, Some(config)).await;
         if let Some(why) = refused {
-            if why == Refusal::InvalidKey {
-                self.guard.failed(address);
-            }
-            // Only guesses are loud, and the guard ends those.
-            if why == Refusal::InvalidKey {
+            // Loopback is never locked out, so only its first guesses are loud.
+            // It is not slowed: nobody guesses the 40 characters of the secret.
+            if why == Refusal::InvalidKey && self.guard.failed(address).is_zero() {
                 tracing::warn!(
                     network.peer.address = %address,
                     "management client with a wrong secret refused"
@@ -191,6 +193,8 @@ impl Management {
                     "management client refused"
                 );
             }
+        } else if socket.is_ok() {
+            self.guard.passed(address);
         }
         socket.map_err(std::io::Error::other)
     }
