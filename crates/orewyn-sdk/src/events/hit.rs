@@ -23,6 +23,11 @@ pub struct TargetEntity {
     pub uuid: u128,
     /// Where it is.
     pub position: [f64; 3],
+    /// The width of its hit box in blocks, the wider of the two sides of the ground;
+    /// 0 for one that has no hit box, such as a display.
+    pub width: f64,
+    /// The height of its hit box in blocks, from `position` up for one that stands.
+    pub height: f64,
 }
 
 /// Who or what a player hits or uses.
@@ -126,6 +131,8 @@ pub(super) fn hit_target(target: pe::HitTarget) -> HitTarget {
             number: e.number,
             uuid: (u128::from(e.uuid_high) << 64) | u128::from(e.uuid_low),
             position: [e.position.x, e.position.y, e.position.z],
+            width: e.width,
+            height: e.height,
         }),
     }
 }

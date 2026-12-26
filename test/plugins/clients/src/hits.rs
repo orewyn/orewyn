@@ -10,7 +10,10 @@ pub(crate) struct Hits;
 fn named(target: &HitTarget) -> String {
     match target {
         HitTarget::Player(_) => "player".to_owned(),
-        HitTarget::Entity(e) => format!("{} {:?} {}", e.kind, e.plugin, e.number),
+        HitTarget::Entity(e) => format!(
+            "{} {:?} {} {}x{}",
+            e.kind, e.plugin, e.number, e.width, e.height
+        ),
     }
 }
 
