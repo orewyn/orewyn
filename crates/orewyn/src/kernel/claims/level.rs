@@ -96,7 +96,7 @@ impl Level {
         }
         self.held.version = self.held.version.wrapping_add(1);
         let version = self.held.version;
-        let words = packed::states(|i| now.get(i));
+        let words = packed::section_words(&now);
         self.held.sections.insert(at, (version, now));
         Ok(Some((version, words)))
     }
@@ -120,7 +120,7 @@ impl Level {
         if self.sets > MAX_SETS {
             return Err(format!("at most {MAX_SETS} blocks in one call"));
         }
-        let count = self.chunks.registry().map_or(0, |r| r.state_count());
+        let count = self.chunks.registry().map_or(0, orewyn_shared::world::BlockRegistry::state_count);
         if usize::try_from(state).map_or(true, |s| s >= count) {
             return Err(format!("no block state has the ID {state}"));
         }
@@ -144,12 +144,12 @@ impl Level {
             copy.set(packed::index(pos), state);
         }
         let mut own = Some((pos, state));
-        let stale: BTreeSet<u64> = journal
+        let outdated: BTreeSet<u64> = journal
             .into_iter()
             .filter(|&change| own.take_if(|o| *o == change).is_none())
             .map(|(p, _)| packed::section_of(p))
             .filter(|s| self.held.sections.contains_key(s))
             .collect();
-        Ok(stale.into_iter().collect())
+        Ok(outdated.into_iter().collect())
     }
 }

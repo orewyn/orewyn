@@ -135,11 +135,11 @@ impl<'a> Level<'a> {
         /// Vanilla's update flags: neighbours and clients.
         const UPDATE_ALL: u32 = 3;
         let pos = words_of(at);
-        let stale = host::set(self.world.to_wit(), packed::block(pos), state.0, UPDATE_ALL)?;
+        let outdated = host::set(self.world.to_wit(), packed::block(pos), state.0, UPDATE_ALL)?;
         if let Some(s) = self.sections.held.get_mut(&packed::section_of(pos)) {
             packed::set_state(&mut s.words, packed::index(pos), state.0);
         }
-        for section in stale {
+        for section in outdated {
             if let Some(s) = self.sections.held.get_mut(&section) {
                 s.version = 0;
             }

@@ -89,4 +89,4 @@ The worked example is `examples/online-motd`. Finish with a passing `cargo orewy
 
 ## Does not cover
 
-Handlers and data: `orewyn-extension`. Engine contracts: `orewyn-foundation`. Contracts between plugins: `orewyn-contracts`. Scopes: `orewyn-scopes`. Reload: `orewyn-reload`. Tests: `orewyn-testing`. Docs: [getting started](../../docs/guides/sdk/getting-started.md), [concepts](../../docs/guides/sdk/concepts.md), [limits](../../docs/guides/sdk/limits.md), [plugins design](../../docs/design/plugins.md).
+Handlers and data: `orewyn-extension`. A vanilla block that behaves as the plugin says (`[plugin.blocks]`): `orewyn-extension` and [blocks](../../docs/guides/sdk/blocks.md). Engine contracts: `orewyn-foundation`. Contracts between plugins: `orewyn-contracts`. Scopes: `orewyn-scopes`. Reload: `orewyn-reload`. Tests: `orewyn-testing`. Docs: [getting started](../../docs/guides/sdk/getting-started.md), [concepts](../../docs/guides/sdk/concepts.md), [limits](../../docs/guides/sdk/limits.md), [plugins design](../../docs/design/plugins.md).

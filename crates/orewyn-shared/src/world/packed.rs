@@ -1,6 +1,9 @@
 //! The packed numbers of `host:blocks/level`: positions, sections and the blocks of a section.
 
+use alloc::vec;
 use alloc::vec::Vec;
+
+use super::palette::{PalettedContainer, Repr};
 
 /// The words of the blocks of a section: four states of 16 bits in each.
 pub const SECTION_WORDS: usize = 1024;
@@ -62,15 +65,31 @@ pub fn index([x, y, z]: [i32; 3]) -> usize {
     part(y) << 8 | part(z) << 4 | part(x)
 }
 
-/// The words of a section from the state of each index.
-pub fn states(mut at: impl FnMut(usize) -> u32) -> Vec<u64> {
-    (0..SECTION_WORDS)
-        .map(|w| {
-            (0..4).fold(0, |word, k| {
-                word | u64::from(at(w * 4 + k) & 0xffff) << (16 * k)
-            })
-        })
-        .collect()
+fn words(values: impl Iterator<Item = u32>) -> Vec<u64> {
+    let mut out = vec![0; SECTION_WORDS];
+    let mut values = values.map(u64::from);
+    for word in &mut out {
+        *word = (0..4).fold(0, |word, k| {
+            word | (values.next().unwrap_or(0) & 0xffff) << (16 * k)
+        });
+    }
+    out
+}
+
+/// The words of a section's blocks, read in one pass over its storage.
+#[must_use]
+pub fn section_words(blocks: &PalettedContainer) -> Vec<u64> {
+    match &blocks.repr {
+        Repr::Single(v) => words(core::iter::repeat_n(*v, SECTION_WORDS * 4)),
+        Repr::Indirect {
+            palette, storage, ..
+        } => {
+            words(storage
+                .values()
+                .map(|i| palette.get(i as usize).copied().unwrap_or(0)))
+        }
+        Repr::Direct(storage) => words(storage.values()),
+    }
 }
 
 /// The state at an index of a section's words.
@@ -107,7 +126,7 @@ mod tests {
 
         #[test]
         fn a_state_is_set_at_its_index_only(i in 0usize..4096, value in 0u32..65536) {
-            let mut words = states(|k| u32::try_from(k).unwrap_or(0));
+            let mut words = words(0..4096);
             set_state(&mut words, i, value);
             prop_assert_eq!(state(&words, i), value);
             let other = (i + 1) % 4096;
