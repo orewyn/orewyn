@@ -103,6 +103,6 @@ impl State {
         if let Some(temporary) = &mut self.templates.settings {
             temporary.view_distance = chunks;
         }
-        self.show_view_distance(chunks);
+        self.show_view_distance();
     }
 }

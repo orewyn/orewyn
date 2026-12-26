@@ -1,13 +1,13 @@
 //! A client reads too slowly and a command of the kernel does not fit in its queue: a chunk
-//! change that was dropped comes again as the whole chunk, and a view centre or a forget comes
-//! again as it was. A replay has no such client, and still runs the same ticks.
+//! change that was dropped comes again as the whole chunk, and a view centre, a forget or a view
+//! distance comes again as it was. A replay has no such client, and still runs the same ticks.
 
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
 use orewyn::kernel::EventSettings;
 use orewyn::kernel::replay::{Stepper, TickRecord};
-use orewyn::model::{EdgeLink, Fed, PlayerCommand, WorldSet};
+use orewyn::model::{EdgeLink, Fed, ManagementCall, PlayerCommand, Setting, WorldSet};
 use orewyn_shared::world::ChunkPos;
 
 use tokio::sync::mpsc::Receiver;
@@ -173,4 +173,65 @@ fn a_view_centre_and_a_forget_that_did_not_fit_are_sent_again() {
 /// Whether the command centres the view where the player was teleported to.
 fn is_new_centre(command: &PlayerCommand) -> bool {
     matches!(command, PlayerCommand::ViewCenter { x: 125, z: 0 })
+}
+
+#[test]
+fn a_view_distance_that_did_not_fit_is_sent_again() {
+    let (mut stepper, link) = kernel();
+    let (_, mut queue) = join_rx(&link, "slow");
+    let mut ticks = Vec::new();
+    change_until_told(&mut stepper, &link, &mut ticks);
+    assert!(sends_the_origin(&mut queue), "the chunk was never sent");
+    for message in 0..MORE_THAN_QUEUE {
+        link.console(format!("say {message}"));
+        if message % 20 == 19 {
+            ticks.push(stepper.step().unwrap());
+        }
+    }
+    let _reply = link.manage(ManagementCall::SetSetting(Setting::ViewDistance(5)));
+    for _ in 0..5 {
+        ticks.push(stepper.step().unwrap());
+    }
+    let full = drain(&mut queue);
+    assert!(!full.iter().any(is_new_distance), "the queue was not full");
+    ticks.push(stepper.step().unwrap());
+    let sent = drain(&mut queue);
+    let distance = sent.iter().position(is_new_distance);
+    let chunks = sent
+        .iter()
+        .position(|c| matches!(c, PlayerCommand::Chunks(_)));
+    assert!(distance.is_some(), "the view distance was not sent again");
+    assert!(
+        chunks.is_none_or(|at| distance < Some(at)),
+        "chunks came first"
+    );
+    ticks.push(stepper.step().unwrap());
+    assert!(!drain(&mut queue).iter().any(is_new_distance), "sent twice");
+    assert_replays(&ticks);
+}
+
+#[test]
+fn a_view_distance_is_sent_again_in_a_world_without_chunks() {
+    let (parts, link) = parts_full(Vec::new(), WorldSet::default(), 3, EventSettings::default());
+    let mut stepper = Stepper::new(parts, true);
+    let (_, mut queue) = join_rx(&link, "slow");
+    for message in 0..MORE_THAN_QUEUE {
+        link.console(format!("say {message}"));
+        if message % 20 == 19 {
+            stepper.step().unwrap();
+        }
+    }
+    let _reply = link.manage(ManagementCall::SetSetting(Setting::ViewDistance(5)));
+    stepper.step().unwrap();
+    assert!(!drain(&mut queue).iter().any(is_new_distance), "not full");
+    stepper.step().unwrap();
+    assert!(
+        drain(&mut queue).iter().any(is_new_distance),
+        "not sent again"
+    );
+}
+
+/// Whether the command sets the view distance that the setting was changed to.
+fn is_new_distance(command: &PlayerCommand) -> bool {
+    matches!(command, PlayerCommand::ViewDistance(5))
 }
