@@ -1,4 +1,4 @@
-# ADR-0647. A patched sqlx-core bounds what a database server sends
+# ADR-0648. A patched sqlx-core bounds what a database server sends
 
 ## Context
 
