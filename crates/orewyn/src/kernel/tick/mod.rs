@@ -42,6 +42,8 @@ pub(crate) struct State {
     pub handles: SharedHandles,
     pub events: EdgeEvents,
     pub slots: Vec<PluginSlot>,
+    /// The blocks that plugins claim.
+    pub claims: crate::kernel::claims::Claims,
     pub graph: Resolved,
     pub registry: Arc<Registry>,
     pub players: BTreeMap<Uuid, EntityId>,

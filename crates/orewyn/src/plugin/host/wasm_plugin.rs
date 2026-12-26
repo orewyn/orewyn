@@ -39,6 +39,18 @@ impl PluginInstance for WasmPlugin {
         }
     }
 
+    fn random_ticks(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::Level>>,
+        seed: u64,
+        ticks: &[u64],
+    ) -> Result<(), PluginFault> {
+        match self.cell.lock() {
+            Ok(mut c) => c.random_ticks(level, seed, ticks),
+            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
+        }
+    }
+
     fn take_traps(&mut self) -> u32 {
         self.traps.swap(0, Ordering::Relaxed)
     }

@@ -52,11 +52,14 @@ impl State {
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
         let mut stormy = Vec::new();
+        let mut picked = Vec::new();
+        self.claims.update(&self.slots);
         for (world, chunks) in &mut self.chunks {
             chunks.live.items = Some(std::sync::Arc::clone(&self.inventories.data));
             chunks.set_day_time(self.worlds.day_time(world));
             let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
             chunks.set_rules(rules);
+            self.claims.apply(world, chunks);
             // At most what the config allows: more would stall the tick.
             let speed = rules.int(RANDOM_TICK_SPEED).clamp(0, MAX_RANDOM_TICKS);
             let mut active = BTreeSet::new();
@@ -89,10 +92,17 @@ impl State {
                 random.as_ref().unwrap_or(&active),
                 speed.unsigned_abs(),
             );
+            let claimed = std::mem::take(&mut reactor.editor.chunks.ticks.claimed.picked);
+            if !claimed.is_empty() {
+                picked.push((world.clone(), claimed));
+            }
             if reactor.editor.chunks.thunders() {
                 stormy.push((world.clone(), random.unwrap_or(active)));
             }
         }
+        // ponytail: after the block events of the tick, not before; a claimed set that
+        // queues one runs in the next tick.
+        self.run_claimed(picked);
         for (world, ticking) in stormy {
             self.strike_lightning(&world, &ticking);
         }
@@ -183,7 +193,8 @@ impl Reactor<'_> {
 
     fn random(&mut self, active: &BTreeSet<ChunkPos>, per_section: u32) {
         let chunks = &*self.editor.chunks;
-        if per_section == 0 || chunks.ticks.randomly.is_empty() {
+        let claimed = &chunks.ticks.claimed.active;
+        if per_section == 0 || (chunks.ticks.randomly.is_empty() && claimed.is_empty()) {
             return;
         }
         let (seed, now) = (chunks.seed(), chunks.now());
@@ -192,12 +203,13 @@ impl Reactor<'_> {
                 continue;
             };
             let mut source = random::source(seed, pos, now);
-            let picked = random::picks(
-                &chunk,
-                per_section,
-                &self.editor.chunks.ticks.randomly,
-                &mut source,
-            );
+            let ticks = &self.editor.chunks.ticks;
+            let states = if ticks.claimed.active.is_empty() {
+                &ticks.randomly
+            } else {
+                &ticks.claimed.active
+            };
+            let picked = random::picks(&chunk, per_section, states, &mut source);
             // Held, it would make the first change copy the chunk.
             drop(chunk);
             for at in picked {
@@ -234,6 +246,12 @@ impl Reactor<'_> {
         let Some(state) = chunks.state(pos) else {
             return;
         };
+        let owner = chunks.ticks.claimed.owner.get(state as usize);
+        if let Some(&owner) = owner.filter(|&&o| o != 0) {
+            let at = orewyn_shared::world::packed::block(pos);
+            self.editor.chunks.ticks.claimed.picked.push((owner, at));
+            return;
+        }
         if chunks.ticks.randomly.get(state as usize) != Some(&true) {
             return;
         }

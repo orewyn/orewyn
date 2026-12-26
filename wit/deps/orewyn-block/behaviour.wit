@@ -1,0 +1,16 @@
+package orewyn:block@0.1.0;
+
+/// The behaviour of the blocks that a plugin claims in `[plugin.blocks]`
+/// ([ADR i1532](../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)). A plugin
+/// runs once for the instance and gets one call for each world.
+///
+/// orewyn:contract hook
+interface behaviour {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// The random ticks of one world in this tick that picked a claimed block, as packed
+  /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
+  /// since it was picked: read it before acting. `seed` is for random draws, and differs for
+  /// each world and tick.
+  random-ticks: func(target: world-handle, seed: u64, ticks: list<u64>) -> result<_, string>;
+}

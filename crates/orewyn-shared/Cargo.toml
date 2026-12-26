@@ -30,6 +30,7 @@ world-api-provider = ["dep:wit-bindgen"]
 world-api-caller = ["dep:wit-bindgen"]
 unroutable-provider = ["dep:wit-bindgen"]
 scoped-plugin = ["dep:wit-bindgen"]
+block-plugin = ["dep:wit-bindgen"]
 # The allocator, the panic handler and cabi_realloc that a no_std plugin needs.
 runtime = ["dep:dlmalloc"]
 

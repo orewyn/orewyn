@@ -1,5 +1,8 @@
 //! The host contracts that there are, the permission of each and which only read.
 
+/// The contract of the blocks of a claim, which the linker answers with the level of the call.
+pub(crate) const LEVEL: &str = "host:blocks/level";
+
 /// The contract of the facts of blocks and items.
 pub(crate) const REGISTRY: &str = "host:registry/read";
 
@@ -55,6 +58,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:entities/write", "host:entities/write"),
     ("host:blocks/read", "host:blocks/read"),
     ("host:blocks/write", "host:blocks/write"),
+    (LEVEL, "host:blocks/behaviour"),
     ("host:loot/tables", "host:loot/write"),
     ("host:recipes/edit", "host:recipes/write"),
     ("host:advancements/tree", "host:advancements/write"),

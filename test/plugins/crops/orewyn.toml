@@ -1,0 +1,12 @@
+# The test plugin of claimed blocks: wheat grows by its random ticks, one stage each.
+[[plugin]]
+id = "test:crops"
+version = "0.0.1"
+kind = "extension"
+roles = ["game"]
+
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:blocks/read", "host:log/write"]
+
+[plugin.blocks]
+"minecraft:wheat" = ["random-tick"]

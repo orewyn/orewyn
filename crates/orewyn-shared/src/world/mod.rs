@@ -37,6 +37,7 @@ mod light;
 pub mod loot;
 mod minecart;
 pub mod mobs;
+pub mod packed;
 pub mod palette;
 pub mod paths;
 pub mod physics;

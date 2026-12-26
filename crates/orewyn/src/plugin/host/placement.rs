@@ -52,6 +52,12 @@ pub fn decide(
             Scope::Instance
         };
         check_scope(m, scope).map_err(refuse)?;
+        if scope != Scope::Instance && !m.blocks.is_empty() {
+            return Err(refuse(format!(
+                "{}: a plugin that claims blocks (`[blocks]`) runs once for the instance; remove its `scope` from the config",
+                m.id
+            )));
+        }
         if scope != Scope::Instance {
             routable(m, scope)?;
         }

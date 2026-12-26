@@ -1,0 +1,149 @@
+//! The blocks of one world while the host calls a claim: a copy of each section that is read,
+//! and writes that go to the copy and to the host.
+
+use alloc::collections::BTreeMap;
+use alloc::vec::Vec;
+
+use orewyn_shared::world::packed;
+
+use super::BlockState;
+use crate::BlockPos;
+use crate::error::Error;
+use crate::handles::WorldHandle;
+use crate::random::Random;
+use crate::world::host::blocks::level as host;
+
+/// The most sections that a world keeps copies of between calls, about 8 MiB.
+const KEPT: usize = 1024;
+
+/// One section that was read.
+struct Section {
+    /// The host's version of it; 0 when the copy is stale.
+    version: u64,
+    words: Vec<u64>,
+    /// The call that last asked the host whether it is current.
+    checked: u64,
+}
+
+/// The copies that the plugin holds of one world, between calls.
+#[derive(Default)]
+pub struct Sections {
+    call: u64,
+    held: BTreeMap<u64, Section>,
+}
+
+impl Sections {
+    /// Starts a call: each copy is asked about again before it is read.
+    pub(crate) fn begin(&mut self) {
+        self.call = self.call.wrapping_add(1);
+        if self.held.len() > KEPT {
+            let last = self.call - 1;
+            self.held.retain(|_, s| s.checked == last);
+        }
+    }
+}
+
+/// The blocks of the world that a hook of a claimed block is called for. A read copies the
+/// section of the block once and then costs no call to the host; a set applies at once, and
+/// the blocks of the core around it react before it returns.
+///
+/// ```ignore
+/// #[orewyn::random_tick]
+/// fn grow(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
+///     if level.get(at) == Some(self.seedling) {
+///         let _ = level.set(at, self.ripe);
+///     }
+/// }
+/// ```
+pub struct Level<'a> {
+    world: WorldHandle,
+    seed: u64,
+    sections: &'a mut Sections,
+}
+
+fn words_of(at: BlockPos) -> [i32; 3] {
+    [at.x, at.y, at.z]
+}
+
+impl<'a> Level<'a> {
+    pub(crate) fn new(world: WorldHandle, seed: u64, sections: &'a mut Sections) -> Self {
+        sections.begin();
+        Self {
+            world,
+            seed,
+            sections,
+        }
+    }
+
+    /// The world of the blocks.
+    #[must_use]
+    pub const fn world(&self) -> WorldHandle {
+        self.world
+    }
+
+    /// Random numbers for one block, the same for the same block in the same tick of the same
+    /// world.
+    #[must_use]
+    pub fn random(&self, at: BlockPos) -> Random {
+        Random::seeded(self.seed, packed::block(words_of(at)), 0)
+    }
+
+    /// The block at `at`, or `None` where no chunk is loaded.
+    pub fn get(&mut self, at: BlockPos) -> Option<BlockState> {
+        let pos = words_of(at);
+        let section = packed::section_of(pos);
+        let section = self.fresh(section)?;
+        Some(BlockState(packed::state(
+            &section.words,
+            packed::index(pos),
+        )))
+    }
+
+    /// The copy of a section, current as of this call.
+    fn fresh(&mut self, at: u64) -> Option<&Section> {
+        let call = self.sections.call;
+        let held = self.sections.held.get(&at);
+        let (version, checked) = held.map_or((0, 0), |s| (s.version, s.checked));
+        if checked != call || version == 0 {
+            match host::section(self.world.to_wit(), at, version) {
+                Ok(Some(data)) => {
+                    let section = Section {
+                        version: data.version,
+                        words: data.states,
+                        checked: call,
+                    };
+                    self.sections.held.insert(at, section);
+                }
+                Ok(None) => self.sections.held.get_mut(&at)?.checked = call,
+                Err(_) => {
+                    self.sections.held.remove(&at);
+                    return None;
+                }
+            }
+        }
+        self.sections.held.get(&at)
+    }
+
+    /// Sets the block at `at`, as vanilla's `setBlock` does with updates of the neighbours
+    /// and of the clients.
+    ///
+    /// # Errors
+    ///
+    /// Where no chunk is loaded, a state that does not exist, or more than 32,768 blocks in
+    /// one call.
+    pub fn set(&mut self, at: BlockPos, state: BlockState) -> Result<(), Error> {
+        /// Vanilla's update flags: neighbours and clients.
+        const UPDATE_ALL: u32 = 3;
+        let pos = words_of(at);
+        let stale = host::set(self.world.to_wit(), packed::block(pos), state.0, UPDATE_ALL)?;
+        if let Some(s) = self.sections.held.get_mut(&packed::section_of(pos)) {
+            packed::set_state(&mut s.words, packed::index(pos), state.0);
+        }
+        for section in stale {
+            if let Some(s) = self.sections.held.get_mut(&section) {
+                s.version = 0;
+            }
+        }
+        Ok(())
+    }
+}

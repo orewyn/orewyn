@@ -193,6 +193,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         handles: parts.handles,
         events: parts.events,
         slots: parts.slots,
+        claims: crate::kernel::claims::Claims::default(),
         graph: parts.graph,
         registry: parts.registry,
         players: BTreeMap::new(),
