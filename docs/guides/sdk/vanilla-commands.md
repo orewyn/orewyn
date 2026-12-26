@@ -32,7 +32,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `difficulty` | `ctx.difficulty`, `set_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects` | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Other entities: [#1722](https://github.com/orewyn/orewyn/issues/1722) |
-| `execute` | `cmd.run` with a changed source; `ctx.blocks`, `biomes`, `dimension` for conditions | Its chain: [#1729](https://github.com/orewyn/orewyn/issues/1729); `store`: [#1724](https://github.com/orewyn/orewyn/issues/1724), [#1727](https://github.com/orewyn/orewyn/issues/1727); functions and predicates: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
+| `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `store`: [#1724](https://github.com/orewyn/orewyn/issues/1724), [#1727](https://github.com/orewyn/orewyn/issues/1727); functions and predicates: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `experience`, `xp` | `ctx.vitals`, `give_experience`, `set_level`, `set_progress` | |
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
 | `fillbiome` | none | [#1744](https://github.com/orewyn/orewyn/issues/1744) |
