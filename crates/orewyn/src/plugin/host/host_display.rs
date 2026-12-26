@@ -7,14 +7,14 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::{host_hidden, host_items};
 
 mod board;
-mod environment;
+pub(super) mod environment;
 mod fakes;
-mod particles;
-mod sound;
+pub(super) mod particles;
+pub(super) mod sound;
 mod tab;
 mod unaddressed;
 
-use particles::{batch, particle};
+use particles::batch;
 pub(crate) use unaddressed::unaddressed;
 
 fn failed(e: impl Into<String>) -> ContractError {
@@ -148,9 +148,6 @@ pub(crate) fn call(
             ],
         ) => boss_bar(by, *bar, text(worlds, name)?, *progress, color, *notches)?,
         ("remove-boss-bar", [Value::U32(bar)]) => PlayerCommand::RemoveBossBar(bar_id(by, *bar)),
-        ("particle", [Value::Str(name), Value::Str(at), Value::U32(count)]) => {
-            particle(name, at, *count)?
-        }
         ("particles", [Value::Bytes(b)]) => batch(worlds, b)?,
         (f, _) => {
             return Err(ContractError::BadCall(format!(

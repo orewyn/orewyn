@@ -6,7 +6,9 @@
 //! are queued like every other request and applied after the plugin calls
 //! of a tick.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+mod shared;
+
+pub use shared::Shared;
 
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{
@@ -42,40 +44,6 @@ pub struct ClientRow {
     pub statistics: Shared<Statistics>,
     /// The advancements, when this instance has them.
     pub advancements: Option<Shared<Box<dyn PlayerAdvancements>>>,
-}
-
-/// What the kernel changes and plugins read, without a copy each tick.
-#[derive(Default)]
-pub struct Shared<T>(Arc<Mutex<T>>);
-
-impl<T> std::fmt::Debug for Shared<T> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Shared")
-    }
-}
-
-impl<T> Shared<T> {
-    /// Takes `value` over.
-    pub fn new(value: T) -> Self {
-        Self(Arc::new(Mutex::new(value)))
-    }
-
-    /// The value. Held for one read or one change.
-    pub fn lock(&self) -> MutexGuard<'_, T> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-impl<T> Clone for Shared<T> {
-    fn clone(&self) -> Self {
-        Self(Arc::clone(&self.0))
-    }
-}
-
-impl<T> PartialEq for Shared<T> {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
-    }
 }
 
 /// A change of a player's client, as a plugin asked for it.
@@ -172,6 +140,27 @@ impl Worlds {
             .player_client
             .get(&entity)
             .cloned()
+            .ok_or_else(|| "not a live player handle".to_owned())
+    }
+
+    /// Looks at the client row of a player, without copying it. `look` runs under the
+    /// lock of the directory, so it must not ask the worlds again.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle.
+    pub(crate) fn with_client<R>(
+        &self,
+        player: Handle,
+        look: impl FnOnce(&ClientRow) -> R,
+    ) -> Result<R, String> {
+        let entity = self.player(player)?;
+        self.dir
+            .read()
+            .map_err(|_| lock_err())?
+            .player_client
+            .get(&entity)
+            .map(look)
             .ok_or_else(|| "not a live player handle".to_owned())
     }
 

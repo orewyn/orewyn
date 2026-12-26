@@ -43,6 +43,7 @@ pub enum BlockHook {
 
 impl BlockHook {
     /// The number of hooks.
+    #[cfg(feature = "instance")]
     pub(crate) const COUNT: usize = 12;
 
     const fn name(self) -> &'static str {
@@ -63,11 +64,13 @@ impl BlockHook {
     }
 
     /// Whether the hook is a question of a station, answered by `orewyn:block/station`.
+    #[cfg(feature = "instance")]
     pub(crate) const fn station(self) -> bool {
         matches!(self, Self::Smelt | Self::Brew | Self::Enchant)
     }
 
     /// The function of `orewyn:block/behaviour` or `orewyn:block/station` for the hook.
+    #[cfg(feature = "instance")]
     pub(crate) const fn export(self) -> &'static str {
         match self {
             Self::RandomTick => "random-ticks",

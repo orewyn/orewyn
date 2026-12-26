@@ -114,3 +114,7 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 `world:block-edit` needs the test plugins too. The plugin `test:flood` places glowstone and takes it away on every other tick (`settings = { sources, apart, period, light }`), so its size is the number of blocks that change in a tick. `world:furnaces` uses the same plugin with `settings = { furnaces }`: that many furnaces smelt at once. `core:inventory-click` sends left clicks on each player's own inventory, so its size is the number of clicks in a tick.
 
 `world:template-copies` (0.1.3) sets `instance.template-chunks = 1024`: the runner writes a flat Anvil template of that many chunks into the run folder and declares it as `test:arena`. Its stressor is the copies, one player each, with the setting `bench` of `test:templates`. The numbers are in [performance](../design/performance.md#temporary-worlds-from-templates-013).
+
+## Time until a change shows
+
+`orewyn-bench reaction <address> [--digs n]` needs a running instance in offline mode with a creative world with solid ground and `spawn-protection = 0`. It joins two players, breaks blocks with one and prints the median and the 95th percentile of the time until the other sees them gone.

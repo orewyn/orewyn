@@ -5,7 +5,7 @@ use std::net::Ipv4Addr;
 use super::addresses::anonymise_bans;
 use super::{cluster, config, folder, text};
 use crate::kernel::replay::TickRecord;
-use crate::model::{ClientAction, ConnectionInfo, Input, ManagementCall};
+use crate::model::{Acted, ClientAction, ConnectionInfo, Input, ManagementCall};
 
 /// Hides what a recorded tick holds about players' addresses and secrets. The
 /// digest stays, so a replay differs only where a plugin used an address.
@@ -25,12 +25,11 @@ pub fn replay(tick: &mut TickRecord) {
                 continue;
             }
             Input::Acted(acted) => {
-                if let ClientAction::Chat(line)
-                | ClientAction::Command(line)
-                | ClientAction::Suggest { line, .. } = &mut acted.action
-                {
-                    *line = text(line);
-                }
+                hide_line(acted);
+                continue;
+            }
+            Input::Taken { acts, .. } => {
+                acts.iter_mut().for_each(hide_line);
                 continue;
             }
             // Bans of the management protocol name addresses.
@@ -67,4 +66,14 @@ fn anonymise(connection: &mut ConnectionInfo) {
     connection.remote_ip = Ipv4Addr::UNSPECIFIED.into();
     // Proxies that forward addresses put them in the host name.
     connection.host = text(&connection.host);
+}
+
+/// Hides what a player typed.
+fn hide_line(acted: &mut Acted) {
+    if let ClientAction::Chat(line)
+    | ClientAction::Command(line)
+    | ClientAction::Suggest { line, .. } = &mut acted.action
+    {
+        *line = text(line);
+    }
 }

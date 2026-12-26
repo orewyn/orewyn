@@ -11,7 +11,7 @@ interface manage {
   /// `namespace:name` without `/`. Every empty string means none. `spawn` is `x y z`; empty
   /// takes the spawn point of the default world. `generator` is a plugin ID that makes its
   /// chunks; without one the world is empty. `seed` is read as the config seed is.
-  create: func(world-name: string, spawn: string, generator: string, seed: string) -> result<world-handle, string>;
+  create: func(world-name: string, spawn: option<tuple<f64, f64, f64>>, generator: string, seed: string) -> result<world-handle, string>;
 
   /// Loads a saved world that is not loaded, from the end of the tick.
   load: func(world-name: string) -> result<world-handle, string>;

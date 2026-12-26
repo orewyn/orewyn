@@ -5,6 +5,8 @@ use orewyn_shared::world::Preset;
 use orewyn_shared::world::preset::{DEFAULT_BIOME, Flat, FlatLayer, MAX_FLAT_HEIGHT};
 use serde::{Deserialize, Serialize};
 
+use crate::config::world_table::FLAT_GENERATOR;
+
 /// The values of `preset`, as vanilla names them.
 pub const PRESETS: [&str; 5] = [
     "normal",
@@ -30,6 +32,40 @@ pub struct FlatTable {
     /// and villages. Empty: none.
     #[serde(rename = "structure-sets", skip_serializing_if = "Option::is_none")]
     pub structure_sets: Option<Vec<String>>,
+}
+
+/// The preset of a world with `generator`. The flat generator of the core has no other
+/// preset than `flat`, which is what it gets without the key, and no key of vanilla's
+/// decoration.
+///
+/// # Errors
+/// Says which key is wrong, and how.
+pub(crate) fn of_world(
+    generator: &str,
+    preset: &str,
+    biome: &str,
+    flat: Option<&FlatTable>,
+) -> Result<Preset, String> {
+    if generator != FLAT_GENERATOR {
+        return parse(preset, biome, flat);
+    }
+    if !matches!(preset, "" | "flat") {
+        return Err(format!(
+            "`{FLAT_GENERATOR}` is flat; it has no `preset = \"{preset}\"`"
+        ));
+    }
+    if flat.is_some_and(|t| t.features || t.lakes || t.structure_sets.is_some()) {
+        return Err(format!(
+            "`{FLAT_GENERATOR}` takes only `flat.layers`, not `features`, `lakes` or \
+             `structure-sets`"
+        ));
+    }
+    let mut made = parse("flat", biome, flat)?;
+    if let Preset::Flat(settings) = &mut made {
+        // Storage keeps the settings, so that vanilla places no structures here either.
+        settings.structure_sets = Some(Vec::new());
+    }
+    Ok(made)
 }
 
 /// The preset that the keys of a world name.
@@ -139,6 +175,21 @@ mod tests {
             panic!("not flat");
         };
         assert_eq!(found.height(), 0);
+    }
+
+    #[test]
+    fn the_flat_generator_of_the_core_has_no_decoration() {
+        let Ok(Preset::Flat(found)) = of_world(FLAT_GENERATOR, "", "minecraft:desert", None) else {
+            panic!("not flat");
+        };
+        assert_eq!(found.biome, "minecraft:desert");
+        assert_eq!(found.structure_sets, Some(Vec::new()));
+        assert!(of_world(FLAT_GENERATOR, "amplified", "", None).is_err());
+        let table = FlatTable {
+            features: true,
+            ..FlatTable::default()
+        };
+        assert!(of_world(FLAT_GENERATOR, "flat", "", Some(&table)).is_err());
     }
 
     #[test]

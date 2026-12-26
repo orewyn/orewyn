@@ -58,11 +58,11 @@ fn bad_world_keys_are_refused_with_a_reason() {
 }
 
 #[test]
-fn a_config_with_no_world_gets_the_vanilla_world_and_an_empty_table_is_void() {
+fn a_config_with_no_world_gets_the_flat_world_and_an_empty_table_is_void() {
     let c = Config::from_toml("").expect("config");
     let w = &c.worlds.worlds[0];
     assert_eq!(w.id, "orewyn:world");
-    assert_eq!(w.generator.as_deref(), Some("vanilla:overworld"));
+    assert_eq!(w.generator.as_deref(), Some("orewyn:flat"));
     assert_eq!(w.storage.as_deref(), Some("vanilla:anvil"));
     assert_eq!(w.lighting.as_deref(), Some("vanilla:lighting"));
     assert_eq!(w.path, "worlds/world");

@@ -106,7 +106,7 @@ The URL must be `https`. A player is asked before they play and is let in once t
 
 ## Worlds
 
-Each persistent world is a table `[worlds."namespace:name"]`, and `worlds.default` names the one that players join. Without any table an instance has one vanilla overworld in `worlds/world`. A table that you write keeps exactly the keys you write, so name its `generator`, `storage`, `lighting` and `physics`. See the [worlds guide](worlds.md).
+Each persistent world is a table `[worlds."namespace:name"]`, and `worlds.default` names the one that players join. Without any table an instance has one flat world in `worlds/world`. A table that you write keeps exactly the keys you write, so name its `generator`, `storage`, `lighting` and `physics`. See the [worlds guide](worlds.md).
 
 ## Commands
 

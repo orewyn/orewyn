@@ -38,6 +38,7 @@ mod light;
 pub mod loot;
 mod minecart;
 pub mod mobs;
+mod owner;
 pub mod packed;
 pub mod palette;
 pub mod paths;
@@ -70,14 +71,13 @@ pub use bits::{BitStorage, pack, unpack};
 pub use boat::{BOATS, BoatKind, SavedBoat};
 pub use chunk::{BlockEntity, Chunk, Formats};
 pub use dimension::{Dimension, DimensionType};
-pub use entity::{
-    SavedArrow, SavedEntity, SavedLoose, SavedNatural, SavedOwner, SavedShot, SavedState,
-};
+pub use entity::{SavedArrow, SavedEntity, SavedLoose, SavedNatural, SavedShot, SavedState};
 pub use error::WorldError;
 pub use falling::SavedFall;
 pub use heightmap::{HeightmapKind, Heightmaps};
 pub use light::{ChunkLight, LIGHT_BYTES, LightSection, SectionLight};
 pub use minecart::{CartKind, SavedCart};
+pub use owner::{MAX_BODY_HEALTH, MobBody, SavedOwner};
 pub use palette::{PaletteKind, PalettedContainer, Strategy, WireView};
 pub use placed::{
     Frame, PlacedBody, SavedPlaced, Stand, hanging_middle, hanging_rotation, normal, widening,

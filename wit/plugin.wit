@@ -427,6 +427,8 @@ world region-caller {
 
 world world-api-provider {
   include world-plugin;
+  import host:entities/write@0.1.0;
+  import host:players/state@0.3.0;
   export test:world-api/api@1.0.0;
 }
 

@@ -4,7 +4,6 @@ use crate::model::BlockDeed;
 use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
-use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{Held, Placed, Placement, Pos, Side};
 
 use super::asked::{PLACE_BLOCK, Placing, USE_BUCKET};
@@ -126,25 +125,6 @@ impl State {
             return Ok(true);
         }
         self.use_block(player, used, hotbar, held)
-    }
-
-    /// Places the minecart that the held item stands for. Returns whether it is one.
-    fn cart_from_hand(
-        &mut self,
-        player: EntityId,
-        used: &UseOnBlock,
-        hotbar: u8,
-        held: &ItemStack,
-        creative: bool,
-    ) -> bool {
-        let Some(cart) = CartKind::of(&held.kind.name) else {
-            return false;
-        };
-        if self.place_cart(player, used.block, cart) {
-            self.used_cart(player, hotbar, &held.kind.name, creative);
-            self.swing(player, used.hand);
-        }
-        true
     }
 
     /// Puts the blocks in the world and takes the item.

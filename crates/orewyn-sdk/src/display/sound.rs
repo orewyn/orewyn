@@ -117,7 +117,6 @@ impl Sound {
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use alloc::format;
 
     use super::{Sound, SoundCategory};
     use crate::ctx::Ctx;
@@ -154,7 +153,9 @@ mod calls {
                 player.to_wit(),
                 &sound.name,
                 sound.category.name(),
-                &format!("{x} {y} {z}"),
+                x,
+                y,
+                z,
                 thousandths(sound.volume),
                 thousandths(sound.pitch),
                 sound.seed,

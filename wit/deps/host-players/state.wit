@@ -7,10 +7,21 @@ package host:players@0.3.0;
 interface state {
   use host:types/handles@0.2.0.{player-handle};
 
-  /// `key=value` lines: `health`, `max-health`, `absorption`, `food`,
-  /// `saturation`, `level`, `progress` (of the next level, 0 to below 1) and
-  /// `total` (experience points ever collected).
-  vitals: func(player: player-handle) -> result<string, string>;
+  /// How a player's body is. `progress` is of the next level, 0 to below 1,
+  /// and `total` is the experience points ever collected.
+  record vitals-row {
+    health: f32,
+    max-health: f32,
+    absorption: f32,
+    food: u32,
+    saturation: f32,
+    level: u32,
+    progress: f32,
+    total: u32,
+  }
+
+  /// Health, food and experience.
+  vitals: func(player: player-handle) -> result<vitals-row, string>;
 
   /// The status effects, one `name amplifier duration` line each, such as
   /// `speed 1 200`. The duration is in ticks, or -1 for one that never ends.
@@ -18,7 +29,7 @@ interface state {
 
   /// The base value of an attribute, without what effects and items add.
   /// `name` is one that `change.set-attribute` accepts.
-  attribute: func(player: player-handle, name: string) -> result<string, string>;
+  attribute: func(player: player-handle, name: string) -> result<f64, string>;
 }
 
 /// Changes a player's body. Needs the permission `host:players/change`. Each
@@ -29,15 +40,25 @@ interface state {
 interface change {
   use host:types/handles@0.2.0.{player-handle};
 
-  /// Sets `health` (0 kills; more than the maximum gives the maximum), `food`
-  /// (0 to 20), `saturation` (at most the food), `level` and `progress` (0 to
-  /// below 1), as `key=value` lines. A key left out keeps its value.
-  set-vitals: func(player: player-handle, vitals: string) -> result<_, string>;
+  /// Sets hit points; 0 kills, and more than the maximum gives the maximum.
+  set-health: func(player: player-handle, health: f32) -> result<_, string>;
+
+  /// Sets the food, 0 to 20.
+  set-food: func(player: player-handle, food: u32) -> result<_, string>;
+
+  /// Sets the saturation, at most the food.
+  set-saturation: func(player: player-handle, saturation: f32) -> result<_, string>;
+
+  /// Sets the experience level.
+  set-level: func(player: player-handle, level: u32) -> result<_, string>;
+
+  /// Sets the part of the next level, 0 to below 1.
+  set-progress: func(player: player-handle, progress: f32) -> result<_, string>;
 
   /// Hurts a player by `amount` of a damage type such as `starve`, through armour,
   /// effects and `orewyn:player/damage` as any hurt. An amount is above 0 and at most
   /// 1024; a damage type that the instance does not know hurts nobody.
-  damage: func(player: player-handle, kind: string, amount: string) -> result<_, string>;
+  damage: func(player: player-handle, kind: string, amount: f32) -> result<_, string>;
 
   /// Gives experience points.
   give-experience: func(player: player-handle, points: u32) -> result<_, string>;
@@ -58,12 +79,12 @@ interface change {
   /// `sneaking_speed`, `movement_efficiency` and `water_movement_efficiency`
   /// (0 to 1), `jump_strength` (0 to 32), `gravity` (-1 to 1) or
   /// `step_height` (0 to 10), with or without `minecraft:`.
-  set-attribute: func(player: player-handle, name: string, value: string) -> result<_, string>;
+  set-attribute: func(player: player-handle, name: string, value: f64) -> result<_, string>;
 
   /// Gives an attribute its vanilla base value again.
   reset-attribute: func(player: player-handle, name: string) -> result<_, string>;
 
-  /// Launches the player: replaces its velocity with `x y z`, in blocks per
-  /// tick, each from -3.9 to 3.9. Movement validation allows for it.
-  set-velocity: func(player: player-handle, velocity: string) -> result<_, string>;
+  /// Launches the player: replaces its velocity with `x`, `y` and `z`, in blocks
+  /// per tick, each from -3.9 to 3.9. Movement validation allows for it.
+  set-velocity: func(player: player-handle, x: f64, y: f64, z: f64) -> result<_, string>;
 }
