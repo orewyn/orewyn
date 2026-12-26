@@ -1,4 +1,4 @@
-//! Benchmark: where the goals and brains of a plugin's mobs run (ADR i0205). The same herd
+//! Benchmark: where the goals and brains of a plugin's mobs run (ADR-0273). The same herd
 //! ticks natively and inside the test plugin `test:ai`. Run with
 //! `cargo bench -p orewyn --bench ai` after `cargo xtask plugins`.
 

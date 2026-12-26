@@ -1,5 +1,5 @@
 //! The timers of `host:schedule`: what each plugin runs later
-//! ([ADR i0506](../../../../../docs/adr/i0506-plugin-timers.md)).
+//! ([ADR-0354](../../../../../docs/adr/ADR-0354-plugin-timers.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

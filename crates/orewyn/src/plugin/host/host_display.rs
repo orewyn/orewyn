@@ -1,5 +1,5 @@
 //! The host contract `host:display`: styled messages, the action bar,
-//! titles, boss bars, the scoreboard, particles, sounds and the tab list ([ADR 0118](../../../docs/adr/0118-host-display.md)).
+//! titles, boss bars, the scoreboard, particles, sounds and the tab list ([ADR-0094](../../../docs/adr/ADR-0094-host-display.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};

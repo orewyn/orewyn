@@ -1,6 +1,6 @@
 //! The block cases that vanilla recorded, each played on an instance of its own by a creative
 //! client. The cases and recordings are in `tests/vanilla/blocks`; the recorder is
-//! `crates/orewyn/java/BlockOracle.java` ([ADR 0520](../../../../docs/adr/0520-block-cases-are-recorded-from-vanilla.md)).
+//! `crates/orewyn/java/BlockOracle.java` ([ADR-0211](../../../../docs/adr/ADR-0211-block-cases-are-recorded-from-vanilla.md)).
 //! A new case is one JSON file and its recording.
 
 mod case;

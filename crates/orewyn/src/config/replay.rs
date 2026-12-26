@@ -1,5 +1,5 @@
 //! The `[replay]` table: recording the ticks for a deterministic replay
-//! ([ADR 0060](../../docs/adr/0060-the-replay-file-format.md)).
+//! ([ADR-0053](../../docs/adr/ADR-0053-the-replay-file-format.md)).
 
 use std::path::PathBuf;
 

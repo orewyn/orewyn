@@ -1,6 +1,6 @@
 //! The entities that a plugin names by UUID, which are those that no plugin spawned, such
 //! as a zombie of the spawn cycle or a placed armour stand
-//! ([ADR i1140](../../../../../../docs/adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
+//! ([ADR-0471](../../../../../../docs/adr/ADR-0471-entities-are-named-by-uuid-for-stored-data.md)).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

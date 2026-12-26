@@ -1,5 +1,5 @@
 //! The upgrade of old world data, between the storages and `vanilla:upgrade`
-//! ([ADR i1178](../../../../docs/adr/i1178-lighting-and-upgrade-traits-live-in-the-instance.md)).
+//! ([ADR-0480](../../../../docs/adr/ADR-0480-lighting-and-upgrade-traits-live-in-the-instance.md)).
 
 /// Turns data of an older `DataVersion` into the current format.
 pub trait WorldUpgrader: Send + Sync {

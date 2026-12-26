@@ -1,5 +1,5 @@
 //! The values that plugins store on players, online or not
-//! ([ADR i1010](../../../../../../docs/adr/i1010-data-that-plugins-store-on-players.md)).
+//! ([ADR-0442](../../../../../../docs/adr/ADR-0442-data-that-plugins-store-on-players.md)).
 
 use std::collections::BTreeSet;
 use std::sync::Arc;

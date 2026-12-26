@@ -1,6 +1,6 @@
 //! The `[management]` table: the vanilla Minecraft Server Management Protocol.
 //! It is off by default, binds to localhost and uses TLS
-//! ([ADR 0697](../../docs/adr/0697-the-management-protocol.md)).
+//! ([ADR-0253](../../docs/adr/ADR-0253-the-management-protocol.md)).
 
 use std::fmt;
 use std::net::SocketAddr;

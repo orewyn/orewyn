@@ -1,6 +1,6 @@
 # Check with the real client
 
-`cargo xtask client-check` starts an instance and the Minecraft 26.4.1 client on it, drives the client through what an instance does, and writes a report with a result and a screenshot for each step ([ADR 0600](../adr/0600-the-client-check-drives-the-real-client.md)).
+`cargo xtask client-check` starts an instance and the Minecraft 26.4.1 client on it, drives the client through what an instance does, and writes a report with a result and a screenshot for each step ([ADR-0223](../adr/ADR-0223-the-client-check-drives-the-real-client.md)).
 
 ```sh
 cargo xtask client-check --accept-eula --java /path/to/jdk-25/bin/java

@@ -5,7 +5,7 @@
 
 # orewyn::wire
 
-Purpose: the binary primitives and NBT of Java Edition, which its network protocol and its world files share. Storage uses them, so a build without the `java` feature has them ([ADR i0550](../../../../docs/adr/i0550-game-build.md)).
+Purpose: the binary primitives and NBT of Java Edition, which its network protocol and its world files share. Storage uses them, so a build without the `java` feature has them ([ADR-0385](../../../../docs/adr/ADR-0385-game-build.md)).
 
 Public API:
 

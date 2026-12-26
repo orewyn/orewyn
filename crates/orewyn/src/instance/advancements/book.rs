@@ -1,5 +1,5 @@
 //! Vanilla's advancements and those that plugins add
-//! ([ADR i0610](../../../docs/adr/i0610-plugins-add-advancements.md)).
+//! ([ADR-0392](../../../docs/adr/ADR-0392-plugins-add-advancements.md)).
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicU64, Ordering};

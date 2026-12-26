@@ -1,5 +1,5 @@
 # The events of advancements
-# (docs/adr/i0610-plugins-add-advancements.md).
+# (docs/adr/ADR-0392-plugins-add-advancements.md).
 
 # The advancements are ready for additions. Raised in the first tick and after each reload. It
 # has no field: plugins react and add with `host:advancements/tree`.

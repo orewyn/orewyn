@@ -1,5 +1,5 @@
 //! Which loaded chunks hold circuit blocks, so that the region map keeps each loaded circuit in
-//! one region ([ADR i0236](../../../../docs/adr/i0236-circuit-sections-are-active.md)).
+//! one region ([ADR-0281](../../../../docs/adr/ADR-0281-circuit-sections-are-active.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

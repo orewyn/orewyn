@@ -1,6 +1,6 @@
 //! The PROXY protocol: behind a load balancer a player has the address that
 //! the header names, for limits and bans
-//! ([ADR i0438](../../../../docs/adr/i0438-proxy-protocol-from-trusted-addresses.md)).
+//! ([ADR-0337](../../../../docs/adr/ADR-0337-proxy-protocol-from-trusted-addresses.md)).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

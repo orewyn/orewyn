@@ -1,5 +1,5 @@
 //! The bytes of `host:telemetry`: the attributes and the measurements that a plugin hands to
-//! the host ([ADR i1462](../../../../docs/adr/i1462-plugins-record-telemetry-through-the-host.md)).
+//! the host ([ADR-0545](../../../../docs/adr/ADR-0545-plugins-record-telemetry-through-the-host.md)).
 
 use alloc::string::String;
 use core::fmt;

@@ -2,7 +2,7 @@
 
 This is the prompt for the plugin display milestone. It follows the roadmap entry "Display for plugins". A signboard at the farm gate tells visitors what is on offer: these calls let a plugin show a player things that are not chat.
 
-Status: done on 2026-12-21. Runs beside the overworld milestone, after the player control milestone. Built: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles ([ADR 0118](../adr/0118-host-display.md)). Raised by the SDK helper library (`cooper`), which the owner asked for on 2026-12-21.
+Status: done on 2026-12-21. Runs beside the overworld milestone, after the player control milestone. Built: styled messages, the action bar, titles, boss bars, the sidebar, teams and particles ([ADR-0094](../adr/ADR-0094-host-display.md)). Raised by the SDK helper library (`cooper`), which the owner asked for on 2026-12-21.
 
 ---
 

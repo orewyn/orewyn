@@ -110,7 +110,7 @@ pub fn tree(specs: &[CommandSpec]) -> Vec<Node> {
 /// the tree of that sender. A node that it only passes through, but that ends a
 /// command for others, is flagged too, and with it what follows: the client has
 /// one flag for a node, and it must ask for the command that needs the level
-/// ([ADR i0979](../../../../../docs/adr/i0979-the-client-asks-before-a-click-runs-an-operator-command.md)).
+/// ([ADR-0439](../../../../../docs/adr/ADR-0439-the-client-asks-before-a-click-runs-an-operator-command.md)).
 pub fn restrict(nodes: &mut [Node], open: &[Node]) {
     for node in nodes {
         let free = open.iter().find(|o| o.kind == node.kind);

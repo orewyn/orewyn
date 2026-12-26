@@ -1,6 +1,6 @@
 //! orewyn and the vanilla Java server side by side on this machine, with the
 //! same simulated player and the same seed
-//! ([ADR 0189](../../../../docs/adr/0189-comparing-with-the-vanilla-server.md)).
+//! ([ADR-0141](../../../../docs/adr/ADR-0141-comparing-with-the-vanilla-server.md)).
 
 mod gate;
 mod phases;

@@ -1,6 +1,6 @@
 //! The `proxy-protocol-trusted` key: the load balancers whose PROXY protocol
 //! header names the client
-//! ([ADR i0438](../../docs/adr/i0438-proxy-protocol-from-trusted-addresses.md)).
+//! ([ADR-0337](../../docs/adr/ADR-0337-proxy-protocol-from-trusted-addresses.md)).
 
 use std::net::IpAddr;
 

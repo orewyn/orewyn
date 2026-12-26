@@ -1,6 +1,6 @@
 //! Velocity "modern" player information forwarding: the one place that
 //! writes and checks its payload, so the sending and the accepting side
-//! cannot differ ([ADR 0165](../../../docs/adr/0165-one-module-for-velocity-modern-forwarding.md)).
+//! cannot differ ([ADR-0121](../../../docs/adr/ADR-0121-one-module-for-velocity-modern-forwarding.md)).
 //!
 //! The instance sends a login plugin request on [`CHANNEL`] with one byte,
 //! the highest forwarding version it reads ([`request`]). The proxy answers
@@ -46,7 +46,7 @@ pub struct ForwardingSecret(Vec<u8>);
 
 impl ForwardingSecret {
     /// The fewest bytes of a secret: what Velocity generates
-    /// ([ADR i1182](../../../docs/adr/i1182-a-forwarding-secret-has-at-least-12-bytes.md)).
+    /// ([ADR-0482](../../../docs/adr/ADR-0482-a-forwarding-secret-has-at-least-12-bytes.md)).
     pub const MIN_LEN: usize = 12;
 
     /// The secret of these bytes; `None` if they are fewer than

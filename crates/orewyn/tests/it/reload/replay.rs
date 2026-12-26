@@ -1,6 +1,6 @@
 //! A recording that holds a reload replays to the same digests: the reload
 //! set is an input of the tick that applied it
-//! ([ADR 0084](../../../../docs/adr/0084-reload-in-replay.md)).
+//! ([ADR-0067](../../../../docs/adr/ADR-0067-reload-in-replay.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

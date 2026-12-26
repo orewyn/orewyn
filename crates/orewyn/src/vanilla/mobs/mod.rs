@@ -1,5 +1,5 @@
 //! `vanilla:mobs`: the vanilla mobs that act, one module each, on the shared [`behaviour`]
-//! ([ADR 0670](../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)). Each mob has
+//! ([ADR-0240](../../../docs/adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)). Each mob has
 //! the ID `vanilla:mobs/<name>`, which `[plugins]` turns off alone, or all with `vanilla:mobs`.
 //!
 //! Fish and squids have minds of their own, [`behaviour::FishMind`] and

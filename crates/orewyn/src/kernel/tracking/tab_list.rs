@@ -1,5 +1,5 @@
 //! The tab list: every player of the instance, with the header and footer, as each
-//! viewer sees it ([ADR i0515](../../../../docs/adr/i0515-plugins-control-the-tab-list.md)).
+//! viewer sees it ([ADR-0362](../../../../docs/adr/ADR-0362-plugins-control-the-tab-list.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

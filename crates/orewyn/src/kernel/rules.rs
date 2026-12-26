@@ -1,6 +1,6 @@
 //! The game rules of the worlds: read from the save the first time a world needs them,
 //! written when one changes, and shared by the worlds of one save
-//! ([ADR 0663](../../../docs/adr/0663-the-kernel-holds-the-game-rules.md)).
+//! ([ADR-0237](../../../docs/adr/ADR-0237-the-kernel-holds-the-game-rules.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

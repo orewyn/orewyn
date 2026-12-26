@@ -1,5 +1,5 @@
 //! Merging pull requests. A failing main does not hold a merge
-//! ([ADR 0673](../../docs/adr/0673-a-failing-main-does-not-pause-merges.md)). A
+//! ([ADR-0243](../../docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)). A
 //! merge that would stop `xtask` from building is refused.
 
 use std::process::Command;

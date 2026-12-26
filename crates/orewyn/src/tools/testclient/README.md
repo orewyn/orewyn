@@ -12,7 +12,7 @@ Public API:
 - `TestClient::connect(addr)`, then `status()`, `login_offline(name)`, `login_online(...)`, `play_loop(...)`.
 - Raw access (`send_raw`, `send_packet`, `recv_packet`) for bad-input tests.
 
-Must not depend on: `orewyn::edge`, `orewyn`. It is the one crate outside `orewyn::protocol` and `orewyn::edge` that knows Java packet types ([ADR 0006](../../../../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+Must not depend on: `orewyn::edge`, `orewyn`. It is the one crate outside `orewyn::protocol` and `orewyn::edge` that knows Java packet types ([ADR-0005](../../../../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 
 `TestClient::next_seen` and `seen_for` read world changes and system messages after the join. The `dump_capture` example prints the packets of a capture.
 

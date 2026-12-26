@@ -1,5 +1,5 @@
 //! Dimension types: what the chunk model, the light engine and the edge need to know about the
-//! dimension of a world ([ADR 0135](../../../docs/adr/0135-dimension-types-in-the-world-config.md)).
+//! dimension of a world ([ADR-0106](../../../docs/adr/ADR-0106-dimension-types-in-the-world-config.md)).
 
 use crate::world::prelude::*;
 

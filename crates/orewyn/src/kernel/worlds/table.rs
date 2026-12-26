@@ -1,5 +1,5 @@
 //! A table that the kernel changes and plugins read: a view shares it until it next changes
-//! ([ADR i1594](../../../../../docs/adr/i1594-plugins-read-a-published-view.md)).
+//! ([ADR-0578](../../../../../docs/adr/ADR-0578-plugins-read-a-published-view.md)).
 
 use std::ops::{Deref, DerefMut};
 use std::sync::{Arc, LockResult, PoisonError, RwLock, RwLockReadGuard, RwLockWriteGuard};

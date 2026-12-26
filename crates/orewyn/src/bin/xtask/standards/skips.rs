@@ -1,6 +1,6 @@
 //! A test that skips for a missing vanilla recording goes through
 //! `recordings::skip`, which fails in the full check
-//! ([ADR 0365](../../../docs/adr/0365-the-full-check-requires-every-recording.md)).
+//! ([ADR-0198](../../../docs/adr/ADR-0198-the-full-check-requires-every-recording.md)).
 //! A bare message would let the test pass without comparing anything.
 
 use std::fs;

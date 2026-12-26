@@ -1,5 +1,5 @@
 //! `orewyn:flat`: the flat world of the core, the same layers and biome in every chunk
-//! ([ADR i1527](../../../docs/adr/i1527-the-core-has-a-flat-generator.md)).
+//! ([ADR-0556](../../../docs/adr/ADR-0556-the-core-has-a-flat-generator.md)).
 
 use std::sync::Arc;
 

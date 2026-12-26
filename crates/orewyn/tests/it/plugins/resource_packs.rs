@@ -1,5 +1,5 @@
 //! `host:display`: a plugin offers resource packs in play, hears what the
-//! client does with them and removes them (ADR i0442).
+//! client does with them and removes them (ADR-0341).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

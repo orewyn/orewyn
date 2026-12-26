@@ -1,6 +1,6 @@
 //! What the client says about itself: its brand, its registered channels
 //! and its settings
-//! ([ADR 0114](../../../../docs/adr/0114-client-information-and-latency.md)).
+//! ([ADR-0091](../../../../docs/adr/ADR-0091-client-information-and-latency.md)).
 
 use std::sync::Arc;
 
@@ -14,7 +14,7 @@ use crate::protocol::{BoundedString, Identifier, read_str};
 const MAX_CHANNELS: usize = 128;
 
 /// The longest channel name that is kept, in bytes
-/// ([ADR i1831](../../../../docs/adr/i1831-registered-channels-are-bounded.md)).
+/// ([ADR-0608](../../../../docs/adr/ADR-0608-registered-channels-are-bounded.md)).
 const MAX_CHANNEL_BYTES: usize = 128;
 
 /// Copies the client's settings.

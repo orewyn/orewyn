@@ -1,6 +1,6 @@
 //! What takes players: the listener of the game, the edge behind it and the
 //! Query answers. A game instance has none of them, and a build without the
-//! `java` feature has none of this module ([ADR i0550](../../docs/adr/i0550-game-build.md)).
+//! `java` feature has none of this module ([ADR-0385](../../docs/adr/ADR-0385-game-build.md)).
 
 mod accept;
 mod favicon;

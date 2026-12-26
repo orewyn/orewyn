@@ -1,6 +1,6 @@
 //! What plugins decide about a hit: `orewyn:world/projectile-hit`. The projectile stands where
 //! it was until the event is applied; a cancel takes the effects of the hit
-//! ([ADR i1601](../../../../../docs/adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
+//! ([ADR-0581](../../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
 
 use orewyn_shared::world::normal;
 

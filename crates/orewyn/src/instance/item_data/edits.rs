@@ -1,5 +1,5 @@
 //! The recipes with the edits of plugins, which `host:recipes` makes
-//! ([ADR i0445](../../../../../docs/adr/i0445-plugins-edit-recipes.md)). An edit is checked
+//! ([ADR-0344](../../../../../docs/adr/ADR-0344-plugins-edit-recipes.md)). An edit is checked
 //! when it is made, and the recipes are read again once for all edits of a tick.
 
 use std::collections::{BTreeMap, BTreeSet};

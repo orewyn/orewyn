@@ -1,6 +1,6 @@
 //! `cargo xtask bench [--accept]`: every scenario at its full sizes.
 //! `cargo xtask bench --gate`: the bench gate, run by hand
-//! ([ADR 0505](../../docs/adr/0505-performance-does-not-block-merges.md)).
+//! ([ADR-0208](../../docs/adr/ADR-0208-performance-does-not-block-merges.md)).
 
 use std::process::Command;
 
@@ -38,7 +38,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 /// Builds the tool and the instance in one Cargo call, so that the crates they
 /// share compile once, and runs the gate
-/// ([ADR 0285](../../docs/adr/0285-the-gate-measures-a-lighter-build.md)).
+/// ([ADR-0191](../../docs/adr/ADR-0191-the-gate-measures-a-lighter-build.md)).
 fn gate() -> Result<()> {
     let root = workspace_root();
     let built = Command::new(env!("CARGO"))

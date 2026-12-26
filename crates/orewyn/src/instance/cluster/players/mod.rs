@@ -1,6 +1,6 @@
 //! The players that this game instance holds in the cluster service: claimed
 //! before they join, saved while they play, released after they leave
-//! ([ADR i1094](../../../../docs/adr/i1094-a-game-instance-holds-its-players.md)).
+//! ([ADR-0458](../../../../docs/adr/ADR-0458-a-game-instance-holds-its-players.md)).
 
 mod admit;
 mod store;

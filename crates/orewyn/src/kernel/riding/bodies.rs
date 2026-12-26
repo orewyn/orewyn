@@ -1,5 +1,5 @@
 //! Players on the backs of the mobs of plugins that have a body
-//! ([ADR i1531](../../../../../docs/adr/i1531-mob-bodies.md)). The mob stays where its plugin
+//! ([ADR-0560](../../../../../docs/adr/ADR-0560-mob-bodies.md)). The mob stays where its plugin
 //! and the physics put it; its rider goes along.
 
 use super::Hull;

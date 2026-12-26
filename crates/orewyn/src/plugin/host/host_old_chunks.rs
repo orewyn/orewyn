@@ -1,6 +1,6 @@
 //! The host contract `host:old-chunks/read`: the chunks of an older version, which a plugin
 //! generator blends new terrain with
-//! ([ADR i1529](../../../docs/adr/i1529-plugin-generators-answer-searches.md)).
+//! ([ADR-0558](../../../docs/adr/ADR-0558-plugin-generators-answer-searches.md)).
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::codec::encode_old_chunk;

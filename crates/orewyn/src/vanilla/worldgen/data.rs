@@ -52,7 +52,7 @@ impl DataError {
 type Files = Mutex<BTreeMap<PathBuf, Arc<Value>>>;
 
 /// The files of every folder in use, so that the generators of all workers read and keep each
-/// file once ([ADR 0266](../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
+/// file once ([ADR-0186](../../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
 static OPEN: Shared<PathBuf, Files> = Shared::new();
 
 fn read_json(path: PathBuf) -> Result<Value, DataError> {

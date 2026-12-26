@@ -1,7 +1,7 @@
 //! `vanilla:spawning`: the natural spawn cycle of 26.4.1, as `NaturalSpawner` and
 //! `SpawnPlacements` run it: categories, caps, spawn costs, the lists of each biome, the
 //! rules for light and block, and despawning
-//! ([ADR i0207](../../../../../docs/adr/i0207-the-spawn-cycle.md)).
+//! ([ADR-0275](../../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 //!
 //! `ponytail:` no mob gets the random gear of `finalizeSpawn` (the mob milestones),
 //! and the world is at normal difficulty with no thunder, as the kernel is.

@@ -1,5 +1,5 @@
 //! Station blocks that a plugin runs: what it answers, read into what the stations use
-//! ([ADR i1534](../../../../../docs/adr/i1534-plugins-run-station-blocks.md)).
+//! ([ADR-0563](../../../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)).
 
 use std::sync::Arc;
 

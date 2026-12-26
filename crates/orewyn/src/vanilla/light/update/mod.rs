@@ -1,6 +1,6 @@
 //! Light after block changes: vanilla's decrease queue, then its increase queue, on the light
 //! that the chunks already have
-//! ([ADR 0550](../../../../../docs/adr/0550-block-changes-update-light-with-queues.md)).
+//! ([ADR-0215](../../../../../docs/adr/ADR-0215-block-changes-update-light-with-queues.md)).
 //!
 //! A change first takes away all light that may have come through the changed cell, then lets
 //! the light around the hole and the sources in it spread again. The work follows the light

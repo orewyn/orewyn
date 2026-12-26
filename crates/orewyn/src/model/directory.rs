@@ -1,5 +1,5 @@
 //! Who a name belongs to, asked outside the tick
-//! ([ADR i0426](../../docs/adr/i0426-offline-players-by-name.md)).
+//! ([ADR-0329](../../docs/adr/ADR-0329-offline-players-by-name.md)).
 
 use std::fmt::Debug;
 use std::sync::mpsc::Receiver;

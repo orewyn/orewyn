@@ -1,5 +1,5 @@
 //! What a plugin can read and change about a player's client: the game mode
-//! and the abilities ([ADR 0111](../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+//! and the abilities ([ADR-0089](../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 //!
 //! Host contracts carry no records or floats yet, so both cross a contract
 //! as `key=value` lines. `ponytail:` text instead of records. Upgrade path:
@@ -16,7 +16,7 @@ pub enum GameMode {
     /// `adventure`.
     Adventure,
     /// `spectator`: what every player joins as
-    /// ([ADR 0020](../../docs/adr/0020-join-as-spectator-in-the-void.md)).
+    /// ([ADR-0422](../../docs/adr/ADR-0422-settings-of-the-worlds.md)).
     #[default]
     Spectator,
 }

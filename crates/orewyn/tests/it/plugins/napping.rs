@@ -1,5 +1,5 @@
 //! A plugin puts players to bed, sets their respawn points and reads the day clock, with
-//! `vanilla:sleep` and `vanilla:daylight` on or off (ADR i1661).
+//! `vanilla:sleep` and `vanilla:daylight` on or off (ADR-0589).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

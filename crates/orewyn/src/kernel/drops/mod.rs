@@ -1,5 +1,5 @@
 //! Items and experience orbs that lie loose in a world
-//! ([ADR i0188](../../../../../docs/adr/i0188-loose-items-and-orbs.md)). Each is an entity of
+//! ([ADR-0260](../../../../../docs/adr/ADR-0260-loose-items-and-orbs.md)). Each is an entity of
 //! [`crate::kernel::entities`] with a [`Loose`] part, so clients see it through entity tracking.
 
 mod experience;

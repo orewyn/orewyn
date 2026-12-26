@@ -1,5 +1,5 @@
 //! The bytes of `host:http/send`: the request that a plugin sends and what the instance
-//! answers ([ADR i0528](../../../docs/adr/i0528-plugins-send-http-requests.md)).
+//! answers ([ADR-0374](../../../docs/adr/ADR-0374-plugins-send-http-requests.md)).
 
 use alloc::string::String;
 use alloc::vec::Vec;

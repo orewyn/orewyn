@@ -1,6 +1,6 @@
 //! The chat that the game instances of a cluster share through the service
 //! instance
-//! ([ADR i1156](../../../../docs/adr/i1156-chat-goes-through-the-service-instance.md)).
+//! ([ADR-0473](../../../../docs/adr/ADR-0473-chat-goes-through-the-service-instance.md)).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

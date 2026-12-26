@@ -1,5 +1,5 @@
 //! What a player does with a vehicle: getting on and off it, and steering it
-//! ([ADR i1568](../../../../docs/adr/i1568-plugins-see-rides.md)).
+//! ([ADR-0569](../../../../docs/adr/ADR-0569-plugins-see-rides.md)).
 
 use super::decisions::{Cancellable, FieldDef};
 use super::player::MOVE_FIELDS;

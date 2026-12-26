@@ -1,6 +1,6 @@
 //! `cargo xtask extract-data`: download the official vanilla server, run its
 //! data generator and copy what orewyn needs into `data/vanilla/<version>/`.
-//! Nothing it writes is committed (ADR 0012).
+//! Nothing it writes is committed (ADR-0011).
 
 pub(crate) mod copy;
 pub(crate) mod generator;

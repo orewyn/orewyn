@@ -1,5 +1,5 @@
 //! Item data components between vanilla's stored NBT and the packet types
-//! ([ADR 0581](../../../../docs/adr/0581-component-codec-on-the-packet-types.md)).
+//! ([ADR-0220](../../../../docs/adr/ADR-0220-component-codec-on-the-packet-types.md)).
 //!
 //! The instance keeps a stack's components as NBT in the form of vanilla's save codecs. The
 //! packets have registry IDs and another layout. Each type here says both directions once:

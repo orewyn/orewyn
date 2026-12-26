@@ -2,9 +2,9 @@
 //!
 //! Each protocol state is its own type, and a connection moves from one to
 //! the next by value, so a packet can only be sent in its own state
-//! ([ADR 0007](../../docs/adr/0007-typestate-connection.md)). This crate
+//! ([ADR-0006](../../docs/adr/ADR-0006-typestate-connection.md)). This crate
 //! and `orewyn-protocol` are the only ones that know Java packet types
-//! ([ADR 0006](../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+//! ([ADR-0005](../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 #![deny(clippy::indexing_slicing, clippy::string_slice)]

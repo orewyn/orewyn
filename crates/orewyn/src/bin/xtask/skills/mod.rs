@@ -1,5 +1,5 @@
 //! `cargo xtask skills [--accept <name>]`: the drift check of the agent skills in `skills/`
-//! ([ADR 0100](../../../docs/adr/0100-the-skills-drift-check.md)).
+//! ([ADR-0079](../../../docs/adr/ADR-0079-the-skills-drift-check.md)).
 //!
 //! Checks 1 to 5: layout, names, code, coverage, fingerprints. Checks 6 and 7 (the examples
 //! and the install) build real crates; `cargo xtask check` runs them in `examples`.

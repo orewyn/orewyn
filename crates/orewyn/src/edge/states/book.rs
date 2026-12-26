@@ -1,6 +1,6 @@
 //! A plugin's written book. The client only opens a book that it holds, so the held slot
 //! shows one while the book opens and then holds its own item again
-//! ([ADR i0532](../../../../../docs/adr/i0532-books-and-sign-editors-with-nothing-in-the-world.md)).
+//! ([ADR-0377](../../../../../docs/adr/ADR-0377-books-and-sign-editors-with-nothing-in-the-world.md)).
 
 use std::time::Instant;
 

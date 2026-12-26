@@ -1,5 +1,5 @@
 //! End crystals that are hit: any blow, shot or blast takes one away, and all but a blast
-//! set off its explosion ([ADR i1279](../../../docs/adr/i1279-end-crystals.md)).
+//! set off its explosion ([ADR-0506](../../../docs/adr/ADR-0506-end-crystals.md)).
 
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{ChunkPos, PlacedBody, SavedPlaced};

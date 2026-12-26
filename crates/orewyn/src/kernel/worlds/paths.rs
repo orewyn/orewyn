@@ -1,5 +1,5 @@
 //! The queries of `host:paths` between the plugin that asks and the kernel that
-//! searches ([ADR i0204](../../../../../docs/adr/i0204-plugins-ask-for-paths.md)).
+//! searches ([ADR-0272](../../../../../docs/adr/ADR-0272-plugins-ask-for-paths.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Arc;

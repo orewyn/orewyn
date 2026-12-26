@@ -1,6 +1,6 @@
 //! An event as a value that moves through typed states. A step that the
 //! state graph does not allow does not compile
-//! ([ADR 0044](../../../docs/adr/0044-typestate-events.md)).
+//! ([ADR-0037](../../../docs/adr/ADR-0037-typestate-events.md)).
 //!
 //! ```text
 //! Raised -> Deciding -> Resolved -> Applying -> Reacting -> Done
@@ -78,7 +78,7 @@ pub struct Parts {
 /// An event in state `S`. Its parts are behind one pointer: an event moves
 /// about ten times on its way to Done, and each move copies the pointer and
 /// not the several hundred bytes of the parts
-/// ([ADR 0216](../../../../docs/adr/0216-events-under-load.md)).
+/// ([ADR-0163](../../../../docs/adr/ADR-0163-events-under-load.md)).
 #[derive(Debug)]
 pub struct Event<S> {
     parts: Box<Parts>,

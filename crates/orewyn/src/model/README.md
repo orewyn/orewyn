@@ -15,17 +15,17 @@ Must not depend on: `orewyn::protocol`, Wasmtime.
 
 `LoginRequest`, `LoginDecision`, `EdgeLink::login` and `PlayerCommand::TabList`.
 
-`StableHasher` and `hash_bytes`, FNV-1a with a fixed encoding, for digests that must be equal between runs ([ADR 0061](../../../../docs/adr/0061-the-stable-hash.md)).
+`StableHasher` and `hash_bytes`, FNV-1a with a fixed encoding, for digests that must be equal between runs ([ADR-0054](../../../../docs/adr/ADR-0054-the-stable-hash.md)).
 
-The types that the kernel drains from the edge derive `serde`, and `Input` (a join, a leave, a login or a status request) with `EdgeLink::feed` lets a replay feed recorded inputs to the kernel ([ADR 0059](../../../../docs/adr/0059-the-replay-boundary-at-the-kernels-input.md)).
+The types that the kernel drains from the edge derive `serde`, and `Input` (a join, a leave, a login or a status request) with `EdgeLink::feed` lets a replay feed recorded inputs to the kernel ([ADR-0052](../../../../docs/adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md)).
 
-`PlayerMoved` (a position and rotation from the edge; non-finite values are refused), `EdgeLink::moved` and the bounded moves channel, `Input::Moved` for replays, and `Section`, `RegionKey` ([ADR 0199](../../../../docs/adr/0199-movement-validation-behind-the-movement-event.md), [ADR 0064](../../../../docs/adr/0064-sections-and-footprints.md)).
+`PlayerMoved` (a position and rotation from the edge; non-finite values are refused), `EdgeLink::moved` and the bounded moves channel, `Input::Moved` for replays, and `Section`, `RegionKey` ([ADR-0150](../../../../docs/adr/ADR-0150-movement-validation-behind-the-movement-event.md), [ADR-0056](../../../../docs/adr/ADR-0056-sections-and-footprints.md)).
 
 `PlayerCommand::Vanished` tells a player's edge to leave them out of the server list ping and Query. `PlayerCommand::Outline` gives an entity on the client a glowing outline with its colour, or ends it.
 
-`world_storage`: the `WorldStorage` trait and `WorldMeta`, between the kernel and the built-in storages ([ADR i1174](../../../../docs/adr/i1174-world-storage-lives-in-the-instance.md)).
+`world_storage`: the `WorldStorage` trait and `WorldMeta`, between the kernel and the built-in storages ([ADR-0478](../../../../docs/adr/ADR-0478-world-storage-lives-in-the-instance.md)).
 
-`lighting` and `world_upgrade`: the `Lighting` and `WorldUpgrader` traits and the upgrade kinds, between the instance and its built-in providers ([ADR i1178](../../../../docs/adr/i1178-lighting-and-upgrade-traits-live-in-the-instance.md)).
+`lighting` and `world_upgrade`: the `Lighting` and `WorldUpgrader` traits and the upgrade kinds, between the instance and its built-in providers ([ADR-0480](../../../../docs/adr/ADR-0480-lighting-and-upgrade-traits-live-in-the-instance.md)).
 
 `item` (the item stack, item table, recipes, the screen and click types, and the `ContainerFormat` trait).
 

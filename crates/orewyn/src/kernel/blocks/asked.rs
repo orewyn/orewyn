@@ -1,6 +1,6 @@
 //! What plugins decide about the blocks that players break, place, pour and light:
 //! `orewyn:player/break-block`, `place-block`, `use-bucket` and `ignite`
-//! ([ADR i0511](../../../../../docs/adr/i0511-break-and-place-events-hold-the-act-back.md)).
+//! ([ADR-0358](../../../../../docs/adr/ADR-0358-break-and-place-events-hold-the-act-back.md)).
 //! What no plugin watches happens at once. What one watches changes nothing until the event is
 //! applied, so a cancel has nothing to undo but what the client did on its own.
 

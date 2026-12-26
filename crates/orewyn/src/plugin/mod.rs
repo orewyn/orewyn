@@ -3,7 +3,7 @@
 //! Nothing here runs plugin code. The same types describe a WebAssembly
 //! plugin (manifests in the `orewyn:manifest` custom section) and a native
 //! plugin (a manifest compiled in)
-//! ([ADR 0026](../../docs/adr/0026-manifest-in-a-custom-section.md)).
+//! ([ADR-0024](../../docs/adr/ADR-0024-manifest-in-a-custom-section.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

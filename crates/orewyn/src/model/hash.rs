@@ -1,5 +1,5 @@
 //! The stable hash: FNV-1a, 64 bits
-//! ([ADR 0061](../../../docs/adr/0061-the-stable-hash.md)).
+//! ([ADR-0054](../../../docs/adr/ADR-0054-the-stable-hash.md)).
 //!
 //! `std`'s hashers promise no value between runs or Rust versions. Digests of
 //! outputs and schedules must be equal everywhere, so they use this.

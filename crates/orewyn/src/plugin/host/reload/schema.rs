@@ -1,6 +1,6 @@
 //! Component schema checks of a reload set: versions, layouts, readers,
 //! migrations and dropped components
-//! ([ADR 0080](../../../../docs/adr/0080-component-versions-and-the-reader-rule.md)).
+//! ([ADR-0063](../../../../docs/adr/ADR-0063-component-versions-and-the-reader-rule.md)).
 
 use std::collections::BTreeSet;
 

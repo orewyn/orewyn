@@ -21,7 +21,7 @@ pub const fn noise_floor(m: &Metric) -> f64 {
 
 /// The total rise (over the largest size) below which a rise of a unit cost is noise.
 /// The gate's windows are short, so identical runs differ by this much
-/// ([ADR 0058](../../../docs/adr/0058-the-bench-gate-in-the-commit-checks.md)).
+/// ([ADR-0051](../../../docs/adr/ADR-0051-the-bench-gate-in-the-commit-checks.md)).
 #[must_use]
 pub fn rise_floor(m: &Metric) -> f64 {
     match (m.kind, m.name) {

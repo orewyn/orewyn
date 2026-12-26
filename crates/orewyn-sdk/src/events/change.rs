@@ -1,6 +1,6 @@
 //! What a player changes: sneaking, sprinting, gliding, flying, jumping, the hands, the
 //! client's settings, teleports and game mode
-//! ([ADR i0513](../../../../docs/adr/i0513-player-change-events.md)).
+//! ([ADR-0360](../../../../docs/adr/ADR-0360-player-change-events.md)).
 
 use alloc::string::String;
 

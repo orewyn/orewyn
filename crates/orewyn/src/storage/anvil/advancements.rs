@@ -1,5 +1,5 @@
 //! `players/advancements/<uuid>.json`: the advancements of one player
-//! ([ADR i0252](../../../docs/adr/i0252-the-kernel-reports-deeds.md)).
+//! ([ADR-0285](../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::WorldFolder;

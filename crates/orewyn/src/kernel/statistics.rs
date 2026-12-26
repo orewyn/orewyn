@@ -1,5 +1,5 @@
 //! What players do, counted as vanilla counts it
-//! ([ADR i0253](../../../docs/adr/i0253-statistics-travel-with-the-player-data.md)).
+//! ([ADR-0286](../../../docs/adr/ADR-0286-statistics-travel-with-the-player-data.md)).
 
 use uuid::Uuid;
 

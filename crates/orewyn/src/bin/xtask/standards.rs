@@ -1,5 +1,5 @@
 //! `cargo xtask check` for the coding standards that clippy cannot see
-//! ([ADR 0126](../../docs/adr/0126-coding-standards-and-their-guardrails.md)).
+//! ([ADR-0097](../../docs/adr/ADR-0097-coding-standards-and-their-guardrails.md)).
 //!
 //! Each rule of [the coding standards](../../docs/design/coding-standards.md)
 //! names the check that enforces it. The checks that are not a lint live here.
@@ -36,7 +36,7 @@ pub(crate) use locks::sync as sync_locks;
 pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
-         complexity, copied code, unused code, test layout, ADR numbers, lock files, plugin READMEs, recording skips, telemetry names, the name, standalone, the oldest \
+         complexity, copied code, unused code, test layout, ADR numbers, lock files, recording skips, telemetry names, the name, standalone, the oldest \
          link version)"
     );
     let mut problems = Vec::new();

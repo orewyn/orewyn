@@ -1,5 +1,5 @@
 //! The loot tables of the instance, as the plugin host sees them. The vanilla
-//! providers implement it ([ADR 0681](../../../docs/adr/0681-plugins-edit-loot-tables-through-keyed-edits.md)).
+//! providers implement it ([ADR-0246](../../../docs/adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
 
 /// Why a call was refused, in words for the plugin author.
 pub type Refused = alloc::string::String;

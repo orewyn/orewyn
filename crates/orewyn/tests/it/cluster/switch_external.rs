@@ -1,6 +1,6 @@
 //! A player of a proxy moves between a game instance and an external one on
 //! one connection
-//! ([ADR i0273](../../../../docs/adr/i0273-switching-to-external-instances.md)).
+//! ([ADR-0298](../../../../docs/adr/ADR-0298-switching-to-external-instances.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 
@@ -83,7 +83,7 @@ async fn a_player_switches_to_an_external_instance_and_back() {
 
 /// A plugin of the external instance moves a player, who is no operator, with a
 /// `Connect` on `bungeecord:main`
-/// ([ADR i1192](../../../../docs/adr/i1192-moves-on-the-bungeecord-channel.md)).
+/// ([ADR-0484](../../../../docs/adr/ADR-0484-moves-on-the-bungeecord-channel.md)).
 #[tokio::test(flavor = "multi_thread")]
 async fn a_plugin_of_an_external_instance_moves_a_player() {
     let dir = tempfile::tempdir().unwrap();

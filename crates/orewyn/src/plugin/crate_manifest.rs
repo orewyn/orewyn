@@ -1,9 +1,9 @@
 //! The `orewyn.toml` of a plugin crate: one `[[plugin]]` table for each plugin.
 //!
 //! A package carries one TOML document for each plugin
-//! ([ADR 0026](../../docs/adr/0026-manifest-in-a-custom-section.md)). A crate
+//! ([ADR-0024](../../docs/adr/ADR-0024-manifest-in-a-custom-section.md)). A crate
 //! writes them as the tables of one file
-//! ([ADR 0086](../../docs/adr/0086-the-manifest-file-and-how-it-is-embedded.md)).
+//! ([ADR-0069](../../docs/adr/ADR-0069-the-manifest-file-and-how-it-is-embedded.md)).
 
 use crate::plugin::error::ManifestError;
 use crate::plugin::manifest::Manifest;

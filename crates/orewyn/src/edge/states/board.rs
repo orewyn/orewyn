@@ -1,5 +1,5 @@
 //! The scoreboard of `host:display`: the sidebar, the teams and the numbers
-//! beside names ([ADR 0118](../../../../docs/adr/0118-host-display.md)).
+//! beside names ([ADR-0094](../../../../docs/adr/ADR-0094-host-display.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -1,5 +1,5 @@
 //! The entities of one world by ID ([`Tables`] holds one for each), and for each role that a step of the tick asks for, the IDs of those
-//! that have it ([ADR i1515](../../../../../docs/adr/i1515-entities-indexed-by-role.md)).
+//! that have it ([ADR-0551](../../../../../docs/adr/ADR-0551-entities-indexed-by-role.md)).
 //!
 //! An entity that is handed out to be changed is looked at again before the next answer, so no
 //! caller keeps the index.

@@ -1,5 +1,5 @@
 //! The host contracts `host:entities/read` and `write`: the entities that a
-//! plugin spawns ([ADR i0194](../../../docs/adr/i0194-plugin-entities.md)).
+//! plugin spawns ([ADR-0265](../../../docs/adr/ADR-0265-plugin-entities.md)).
 //! What a plugin gives is checked here, before it reaches the kernel.
 
 use crate::kernel::entity_tracking::EntityKind;

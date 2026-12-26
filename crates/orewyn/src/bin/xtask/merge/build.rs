@@ -1,7 +1,7 @@
 //! A pull request that passes alone can still break `cargo xtask` on main, and
 //! without it no check and no merge runs. So the merge builds `xtask` from the
 //! pull request merged into main, with `xtask`'s own features
-//! ([ADR i0602](../../../docs/adr/i0602-the-merge-builds-xtask.md)).
+//! ([ADR-0391](../../../docs/adr/ADR-0391-the-merge-builds-xtask.md)).
 
 use std::path::Path;
 use std::process::Command;
@@ -44,7 +44,7 @@ pub(super) fn xtask_still_builds(root: &Path, number: u64) -> Result<()> {
 }
 
 /// A main that is already broken holds no merge
-/// ([ADR 0673](../../../docs/adr/0673-a-failing-main-does-not-pause-merges.md)).
+/// ([ADR-0243](../../../docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)).
 fn verdict(mut builds: impl FnMut(&str) -> Result<bool>, merged: &str) -> Result<()> {
     ensure!(
         builds(merged)? || !builds(MAIN)?,

@@ -1,5 +1,5 @@
 //! What plugins read of a line, and the bite that they put on it
-//! ([ADR i1605](../../../../../../docs/adr/i1605-plugins-run-fishing.md)).
+//! ([ADR-0583](../../../../../../docs/adr/ADR-0583-plugins-run-fishing.md)).
 
 use super::bite::dip;
 use super::{Bobber, LURE, water};

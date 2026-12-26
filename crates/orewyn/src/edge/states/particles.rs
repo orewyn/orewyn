@@ -1,5 +1,5 @@
 //! Particles for a client: one kind spread around a point, or a batch with
-//! options ([ADR 0480](../../../../docs/adr/0480-particle-batches.md)).
+//! options ([ADR-0205](../../../../docs/adr/ADR-0205-particle-batches.md)).
 
 use crate::model::PlayerCommand;
 use crate::model::particles::{ParticleBatch, ParticleData, ParticleDot, ParticleStyle};

@@ -1,5 +1,5 @@
 //! The blocks that one player's client shows and the world does not have
-//! ([ADR i0518](../../../docs/adr/i0518-plugins-show-fake-blocks.md)). The kernel keeps them,
+//! ([ADR-0365](../../../docs/adr/ADR-0365-plugins-show-fake-blocks.md)). The kernel keeps them,
 //! the edge sends them again with each chunk, and nothing of the world sees them.
 
 use std::collections::{BTreeMap, BTreeSet};

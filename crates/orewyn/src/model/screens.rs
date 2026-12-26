@@ -1,5 +1,5 @@
 //! The screens that a plugin opens without anything in the world: a written book and a sign
-//! editor ([ADR i0532](../../../../docs/adr/i0532-books-and-sign-editors-with-nothing-in-the-world.md)).
+//! editor ([ADR-0377](../../../../docs/adr/ADR-0377-books-and-sign-editors-with-nothing-in-the-world.md)).
 
 use crate::model::item::ItemStack;
 use crate::model::{SignLines, Text};

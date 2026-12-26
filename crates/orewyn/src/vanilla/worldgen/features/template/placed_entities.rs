@@ -1,6 +1,6 @@
 //! The entities of a template (`StructureTemplate.placeEntities`): armour stands
-//! ([ADR i0882](../../../../../../../../docs/adr/i0882-template-armour-stands.md)) and mobs
-//! ([ADR i0209](../../../../../../../../docs/adr/i0209-plugin-mobs-of-structure-templates.md)).
+//! ([ADR-0428](../../../../../../../../docs/adr/ADR-0428-template-armour-stands.md)) and mobs
+//! ([ADR-0277](../../../../../../../../docs/adr/ADR-0277-plugin-mobs-of-structure-templates.md)).
 //! Cushions are left out.
 
 use orewyn_shared::world::{Compound, Tag, normal};

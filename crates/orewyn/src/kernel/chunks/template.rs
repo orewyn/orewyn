@@ -1,6 +1,6 @@
 //! A template: a stored world that temporary worlds are copies of. It is opened read-only and
 //! its chunks are shared, never changed
-//! ([ADR 0224](../../../../docs/adr/0224-copy-on-write-chunks.md)).
+//! ([ADR-0169](../../../../docs/adr/ADR-0169-copy-on-write-chunks.md)).
 
 use crate::model::world_storage::WorldStorage;
 use std::collections::{BTreeMap, BTreeSet};

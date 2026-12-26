@@ -1,6 +1,6 @@
 //! The one way that items move between containers without a player: hoppers, droppers,
 //! dispensers, the crafter and hopper minecarts, over blocks and minecarts
-//! ([ADR i0612](../../../../../../docs/adr/i0612-one-item-transfer-module.md)).
+//! ([ADR-0393](../../../../../../docs/adr/ADR-0393-one-item-transfer-module.md)).
 //!
 //! It reaches the world through [`Store`], so a running instance and the simulation that the
 //! recorded cases run on move items with the same code.

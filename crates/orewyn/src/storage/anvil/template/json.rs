@@ -1,5 +1,5 @@
 //! A structure template as the JSON that the generator reads
-//! ([ADR 0211](../../../../../../docs/adr/0211-structure-templates-are-extracted-as-json.md)):
+//! ([ADR-0160](../../../../../../docs/adr/ADR-0160-structure-templates-are-extracted-as-json.md)):
 //! `extract-data` writes vanilla's templates so, and those of data packs are converted on the
 //! way in.
 

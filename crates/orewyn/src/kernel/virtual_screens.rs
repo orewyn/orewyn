@@ -1,5 +1,5 @@
 //! The book and the sign editor that a plugin opens
-//! ([ADR i0532](../../../docs/adr/i0532-books-and-sign-editors-with-nothing-in-the-world.md)).
+//! ([ADR-0377](../../../docs/adr/ADR-0377-books-and-sign-editors-with-nothing-in-the-world.md)).
 //! The editor's sign is a fake block that only that player sees, so the world stays as it is.
 
 use orewyn_shared::world::spawning::SpawnView;

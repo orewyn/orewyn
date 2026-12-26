@@ -1,6 +1,6 @@
 //! The buttons of a dialog and what they do. An action that the client does for
 //! the player is checked here, so the client never gets one that it refuses
-//! ([ADR i0561](../../../../../../docs/adr/i0561-every-kind-of-dialog.md)).
+//! ([ADR-0388](../../../../../../docs/adr/ADR-0388-every-kind-of-dialog.md)).
 
 use crate::model::{
     ButtonAction, DIALOG_COMMAND, DIALOG_COPY, DIALOG_URL, DialogButton, DialogInput,

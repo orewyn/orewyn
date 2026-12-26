@@ -1,5 +1,5 @@
 //! Sends a proxy the game instance's player list, so that players on its other game
-//! instances see them ([ADR i1135](../../../../../docs/adr/i1135-one-player-list-for-a-proxy.md)).
+//! instances see them ([ADR-0470](../../../../../docs/adr/ADR-0470-one-player-list-for-a-proxy.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

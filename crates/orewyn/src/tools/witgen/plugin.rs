@@ -1,5 +1,5 @@
 //! The guest bindings of a plugin that has its own WIT
-//! ([ADR 0089](../../docs/adr/0089-plugin-defined-contracts-and-where-bindings-go.md)).
+//! ([ADR-0071](../../docs/adr/ADR-0071-plugin-defined-contracts-and-where-bindings-go.md)).
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

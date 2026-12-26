@@ -2,7 +2,7 @@
 
 This is the prompt for the Slime milestone. It follows the roadmap entry "Slime". A seed jar keeps last year's seeds ready to sow.
 
-Status: built on 2026-12-22; "Slime maps from current tools load and save" was verified on 2026-12-25 against the library of AdvancedSlimePaper ([ADR i0305](../adr/i0305-the-slime-format-checked-against-the-tool.md)). Maps of older Minecraft versions, 1.18 to 1.21 in Slime versions 12 and 13, load ([ADR i0306](../adr/i0306-slime-maps-of-older-minecraft.md)). Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: built on 2026-12-22; "Slime maps from current tools load and save" was verified on 2026-12-25 against the library of AdvancedSlimePaper ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)). Maps of older Minecraft versions, 1.18 to 1.21 in Slime versions 12 and 13, load ([ADR-0310](../adr/ADR-0310-slime-maps-of-older-minecraft.md)). Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 

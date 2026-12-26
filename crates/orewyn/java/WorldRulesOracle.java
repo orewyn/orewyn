@@ -23,7 +23,7 @@ import net.minecraft.world.level.gamerules.GameRuleMap;
 import net.minecraft.world.level.saveddata.WeatherData;
 
 /**
- * Records what the vanilla classes say about the world rules of orewyn (ADR 0133):
+ * Records what the vanilla classes say about the world rules of orewyn (ADR-0104):
  * the game rules, the sleeping count, the world border over ticks and the NBT
  * of the three saved files. Writes one text file for each into the folder given.
  *

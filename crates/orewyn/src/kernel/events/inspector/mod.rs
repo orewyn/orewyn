@@ -1,6 +1,6 @@
 //! The event inspector: each state change and each decision of each event,
 //! in a bounded buffer and, if the admin asks, in a JSON lines file
-//! ([ADR 0049](../../../../docs/adr/0049-the-inspector-format.md)).
+//! ([ADR-0042](../../../../docs/adr/ADR-0042-the-inspector-format.md)).
 
 mod line;
 mod writer;

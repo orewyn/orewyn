@@ -1,6 +1,6 @@
 //! Code is written once: a block of it that stands in two places of a crate
 //! moves to a function that both call
-//! ([ADR i1441](../../../../../../docs/adr/i1441-refuse-copied-and-unused-code.md)).
+//! ([ADR-0539](../../../../../../docs/adr/ADR-0539-refuse-copied-and-unused-code.md)).
 //!
 //! Lines are compared without their indentation. Comments, attributes, imports
 //! and lines of punctuation do not count, nor do tests: a test that reads from

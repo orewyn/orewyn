@@ -61,7 +61,7 @@ orewyn::contract!("test:engine-motion/api@1.0" as motion);
 
 ## Not for storage, lighting or upgrades
 
-Do not write a plugin for storage, lighting or upgrades: there is no contract for any of them, the storage of a service instance included. A world uses only the built-in storages and `vanilla:lighting` ([ADR i1169](../../docs/adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../../docs/adr/i1175-only-generation-is-a-plugin-engine-contract.md)). To write a world to a file from a plugin, use the exports of `host:storage/write`.
+Do not write a plugin for storage, lighting or upgrades: there is no contract for any of them, the storage of a service instance included. A world uses only the built-in storages and `vanilla:lighting` ([ADR-0476](../../docs/adr/ADR-0476-storage-is-not-a-plugin-contract.md), [ADR-0479](../../docs/adr/ADR-0479-only-generation-is-a-plugin-engine-contract.md)). To write a world to a file from a plugin, use the exports of `host:storage/write`.
 
 ## Does not cover
 

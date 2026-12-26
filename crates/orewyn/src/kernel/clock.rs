@@ -1,6 +1,6 @@
 //! The day cycle: each clock runs one tick for each tick, players hear of
 //! their world's every second and when they enter it, and saved worlds keep
-//! it ([ADR 0590](../../../docs/adr/0590-world-time-in-vanillas-files.md)).
+//! it ([ADR-0221](../../../docs/adr/ADR-0221-world-time-in-vanillas-files.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

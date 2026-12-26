@@ -1,6 +1,6 @@
 //! `vanilla:physics` moves a player as the vanilla game does: every recorded
 //! course, to the last digit, on each tick
-//! ([ADR 0540](../../../../docs/adr/0540-player-movement-in-vanilla-physics.md)).
+//! ([ADR-0214](../../../../docs/adr/ADR-0214-player-movement-in-vanilla-physics.md)).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

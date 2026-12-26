@@ -1,5 +1,5 @@
 //! Which entities each plugin has, and how many, as `plugin-limits.entities` counts them
-//! ([ADR i1530](../../../../docs/adr/i1530-one-plugin-runs-every-mob.md)).
+//! ([ADR-0559](../../../../docs/adr/ADR-0559-one-plugin-runs-every-mob.md)).
 
 use std::collections::BTreeMap;
 

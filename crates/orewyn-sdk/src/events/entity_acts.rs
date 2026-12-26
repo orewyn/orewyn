@@ -1,7 +1,7 @@
 //! What a player does with entities and projectiles: `orewyn:player/leash-entity`,
 //! `unleash-entity`, `shear-entity`, `fish`, `shoot`, `edit-stand`, `break-hanging`,
 //! `place-hanging` and `orewyn:world/projectile-hit`
-//! ([ADR i1601](../../../../docs/adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
+//! ([ADR-0581](../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
 
 mod convert;
 mod decisions;

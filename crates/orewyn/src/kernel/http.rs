@@ -1,5 +1,5 @@
 //! HTTP requests on their way to the plugin that serves them
-//! ([ADR 0650](../../../docs/adr/0650-plugins-serve-http-through-the-instance.md)).
+//! ([ADR-0232](../../../docs/adr/ADR-0232-plugins-serve-http-through-the-instance.md)).
 
 use crate::model::{HttpCall, Input};
 use orewyn_shared::world::http::{Request, Response};

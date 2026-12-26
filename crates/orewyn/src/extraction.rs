@@ -3,7 +3,7 @@
 //! The data is not in git, so a change to the extraction leaves the data of every other
 //! checkout stale. `extract-data` records a hash of its own sources beside what it writes,
 //! and whatever reads the data calls [`check`] first
-//! ([ADR i0698](../../../docs/adr/i0698-stale-vanilla-data-is-refused.md)).
+//! ([ADR-0411](../../../docs/adr/ADR-0411-stale-vanilla-data-is-refused.md)).
 
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};

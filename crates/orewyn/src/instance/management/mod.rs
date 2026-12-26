@@ -1,5 +1,5 @@
 //! The vanilla Minecraft Server Management Protocol: JSON-RPC 2.0 over
-//! WebSocket ([ADR 0697](../../../../docs/adr/0697-the-management-protocol.md)).
+//! WebSocket ([ADR-0253](../../../../docs/adr/ADR-0253-the-management-protocol.md)).
 
 mod connection;
 mod control;
@@ -49,7 +49,7 @@ const MAX_CONNECTIONS: usize = 16;
 /// take no place of a client.
 const MAX_HANDSHAKES: usize = 64;
 /// Most of them from one address, an IPv6 `/64` counted as one
-/// ([ADR i0480](../../../../docs/adr/i0480-one-address-has-a-share-of-the-pending-places.md)).
+/// ([ADR-0349](../../../../docs/adr/ADR-0349-one-address-has-a-share-of-the-pending-places.md)).
 const MAX_HANDSHAKES_PER_ADDRESS: usize = 8;
 /// Largest message of a client, as in vanilla.
 const MAX_MESSAGE: usize = 65_536;

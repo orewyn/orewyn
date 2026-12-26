@@ -32,11 +32,11 @@ To add your own skill, make `skills/<your-name>/SKILL.md` and link it in `.claud
 
 ## In orewyn's repository
 
-Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or these guides updates the affected skills in the same commit. `cargo xtask skills` checks the names, the code blocks, the coverage and the fingerprints of each skill; `orewyn-skills-maintain` says how to pass it ([ADR 0100](../../adr/0100-the-skills-drift-check.md)).
+Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or these guides updates the affected skills in the same commit. `cargo xtask skills` checks the names, the code blocks, the coverage and the fingerprints of each skill; `orewyn-skills-maintain` says how to pass it ([ADR-0079](../../adr/ADR-0079-the-skills-drift-check.md)).
 
 ## Evaluate the skills
 
-The milestone [agent skills](../../milestones/agent-skills.md) has a manual check: five tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR 0153](../../adr/0153-the-skill-evaluation-kit.md)). Run it from a checkout of orewyn, with a folder outside the checkout for each run:
+The milestone [agent skills](../../milestones/agent-skills.md) has a manual check: five tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR-0117](../../adr/ADR-0117-the-skill-evaluation-kit.md)). Run it from a checkout of orewyn, with a folder outside the checkout for each run:
 
 ```sh
 cargo xtask skill-eval list                      # the five tasks

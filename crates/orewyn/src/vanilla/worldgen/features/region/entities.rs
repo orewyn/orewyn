@@ -1,5 +1,5 @@
 //! The entities that structures place, the only ones that generation writes
-//! ([ADR i0193](../../../../../../../../docs/adr/i0193-one-list-of-structure-entities.md)).
+//! ([ADR-0264](../../../../../../../../docs/adr/ADR-0264-one-list-of-structure-entities.md)).
 
 use orewyn_shared::world::{Compound, Tag};
 

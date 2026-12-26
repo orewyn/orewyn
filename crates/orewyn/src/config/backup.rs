@@ -1,5 +1,5 @@
 //! The `[backup]` table: copies of what is saved
-//! ([ADR i1052](../../docs/adr/i1052-backups-copy-the-world-folders.md)).
+//! ([ADR-0452](../../docs/adr/ADR-0452-backups-copy-the-world-folders.md)).
 
 use std::path::{Component, Path, PathBuf};
 
