@@ -1,5 +1,7 @@
 //! A step that fails is tried again, and holds up only the chunks that need it.
 
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -54,7 +56,7 @@ fn a_chunk_that_keeps_failing_waits_and_holds_up_only_what_needs_it() {
         ..Providers::default()
     };
     let mut w = world(providers, settings());
-    let pool = Pool::new(1);
+    let pool = Pool::new(1).unwrap();
     let origin = ChunkPos { x: 0, z: 0 };
     run(&mut w, &pool, &[origin], 200);
     // At once, then after 1, 2 and 4 seconds of ticks.
