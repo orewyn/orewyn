@@ -69,6 +69,7 @@ impl EdgeEvents {
         // Read before the drain: what arrives during it is fresh again.
         let queued = self.acts.queued.load(Ordering::Acquire);
         let taken = drain(&self.actions, max);
+        self.acts.shares.give_back(&taken);
         if taken.len() < max {
             self.acts.seen.store(queued, Ordering::Relaxed);
         }

@@ -9,10 +9,12 @@ mod events;
 mod listing;
 mod login;
 mod meter;
+mod shares;
 
 pub use events::{EdgeEvent, LoginEvent, StatusEvent};
 pub use meter::Meter;
 use meter::Meters;
+use shares::Shares;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
 use std::sync::{Arc, OnceLock};
@@ -73,6 +75,7 @@ struct Acts {
     seen: AtomicU64,
     /// The player events queued and not yet taken in.
     presence: AtomicU64,
+    shares: Shares,
     reader: OnceLock<Thread>,
 }
 
@@ -171,17 +174,25 @@ impl EdgeLink {
     }
 
     /// Tells the kernel what a player's client did, in packet order. The edge
-    /// never blocks: a full queue drops the action. An action without an arrival
-    /// time arrived now.
+    /// never blocks: a full queue drops the action, and so does a player who already has
+    /// their share of the queue waiting. An action without an arrival time arrived now.
     pub fn acted(&self, mut acted: Acted) {
         acted.received.get_or_insert_with(Instant::now);
+        if !self.acts.shares.take(acted.uuid) {
+            tracing::debug!(
+                user.id = %acted.uuid,
+                "a player's share of the action queue is full; an action was dropped"
+            );
+            return;
+        }
         self.queue_action(acted);
     }
 
     /// Queues an action as it is: a replayed one keeps its recorded arrival.
     pub(super) fn queue_action(&self, acted: Acted) {
-        if let Err(TrySendError::Full(_)) = self.actions.try_send(acted) {
-            tracing::warn!("the client action queue is full; an action was dropped");
+        if let Err(TrySendError::Full(refused)) = self.actions.try_send(acted) {
+            self.acts.shares.give_back([&refused]);
+            self.acts.shares.tell_full();
         }
         self.bell.notify_one();
         self.acts.queued.fetch_add(1, Ordering::Release);
