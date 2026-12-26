@@ -19,7 +19,7 @@ A reply reaches the copy that asked as a message from `host:database`, in the in
 
 ## Namespaces
 
-A prefix and a suffix name the tables in the shared schema. A schema of its own is a PostgreSQL schema, a MySQL database, or a SQLite file beside the main one; the host creates it, which needs the right to do so. A prefix is not a boundary of rights.
+A prefix and a suffix name the tables in the shared schema. A schema of its own is a PostgreSQL schema, a MySQL database, or a SQLite file beside the main one; the host creates it, which needs the right to do so. A prefix is not a boundary of rights. Only the config sets a schema ([ADR-0624](../adr/ADR-0624-only-the-config-sets-a-schema.md)).
 
 ## Migrations
 

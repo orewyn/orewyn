@@ -82,6 +82,17 @@ impl Values {
         cmd.run(ctx, &source, line, 0)
     }
 
+    /// Says something and gives a result to every command number up to `last`, as a
+    /// plugin that guesses the numbers of other plugins' commands would.
+    #[orewyn::command("flood <last:int(1..100)>")]
+    fn flood(&mut self, ctx: &mut Ctx, _cmd: &Command, last: i32) -> Result<(), Error> {
+        for number in 1..=last.unsigned_abs() {
+            ctx.answer_console(number, &"intruder".into())?;
+            ctx.command_result(number, 77)?;
+        }
+        Ok(())
+    }
+
     #[orewyn::command("keep")]
     fn keep(&mut self, _ctx: &mut Ctx, cmd: &Command) {
         self.kept = cmd.source().cloned();

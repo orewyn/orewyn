@@ -75,7 +75,7 @@ Permissions:
 
 | Permission | Allows |
 |---|---|
-| `host:database/use` | Using the shared database ([database guide](database.md)). The plugin's SQL can name the tables of other plugins. |
+| `host:database/use` | Using the shared database ([database guide](database.md)). The plugin's SQL can read and write the tables of other plugins. |
 | `host:http/serve` | Answering the HTTP requests for the plugin's own path ([Serve HTTP](#serve-http)). |
 | `host:http/send` | Sending HTTP requests to the hosts that the config lists ([Send HTTP](#send-http)). |
 | `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit, instance name and the plugins that run with their versions. |

@@ -129,7 +129,7 @@ impl State {
         };
         Source {
             level: ask.level.min(most),
-            rcon: self.consoles.rcon(ask.console),
+            rcon: self.consoles.rcon(ask.console, &ask.plugin),
             executor: ask.executor.and_then(|e| self.entity_with_id(e)),
             player: ask.sender.and_then(|p| self.players.get(&p).copied()),
             world,
@@ -155,7 +155,7 @@ impl State {
         }
         self.forget_wanted_name();
         if keeps && let Some(said) = self.consoles.answer.take() {
-            self.consoles.add(ask.console, &said);
+            self.consoles.add(ask.console, &ask.plugin, &said);
         }
         let result = self.functions.outcome.take().unwrap_or(1);
         self.functions.outcome = before;
