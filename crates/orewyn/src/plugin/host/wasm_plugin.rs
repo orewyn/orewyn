@@ -39,14 +39,30 @@ impl PluginInstance for WasmPlugin {
         }
     }
 
-    fn random_ticks(
+    fn block_hook(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::Level>>,
+        hook: crate::plugin::BlockHook,
+        seed: u64,
+        starts: &[u64],
+    ) -> Result<(), PluginFault> {
+        match self.cell.lock() {
+            Ok(mut c) => c.block_hook(level, hook, seed, starts),
+            Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
+        }
+    }
+
+    fn block_use(
         &mut self,
         level: &mut Option<Box<crate::kernel::Level>>,
         seed: u64,
-        ticks: &[u64],
-    ) -> Result<(), PluginFault> {
+        at: u64,
+        player: crate::plugin::contracts::Handle,
+        face: u8,
+        item: &str,
+    ) -> Result<bool, PluginFault> {
         match self.cell.lock() {
-            Ok(mut c) => c.random_ticks(level, seed, ticks),
+            Ok(mut c) => c.block_use(level, seed, at, player, face, item),
             Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
         }
     }

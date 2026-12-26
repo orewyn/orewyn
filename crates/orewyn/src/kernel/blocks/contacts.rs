@@ -12,12 +12,15 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::toucher::Toucher;
 use super::write::Editor;
+use crate::kernel::acts::STEP;
 use crate::kernel::drops::size_of;
 use crate::kernel::entities::{Entity, living_size};
 use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
 use crate::model::item::ItemData;
+use crate::plugin::BlockHook;
 
 /// Half the width of a player.
 const PLAYER: f64 = 0.3;
@@ -84,6 +87,10 @@ impl Editor<'_> {
         let touched: Vec<Pos> = self.chunks.live.touching.keys().copied().collect();
         for pos in touched {
             if let Some(state) = self.chunks.state(pos) {
+                let claimed = &mut self.chunks.ticks.claimed;
+                if claimed.note(state, BlockHook::EntityContact, pos, None) {
+                    continue;
+                }
                 self.live(state, |live, level| live.entity_inside(level, pos));
             }
         }
@@ -113,14 +120,16 @@ impl Editor<'_> {
 
     fn touches(&self, state: u32) -> bool {
         let live = self.chunks.behaviour(state).and_then(|p| p.live());
-        live.is_some_and(|l| l.touches(state))
+        let claimed = &self.chunks.ticks.claimed;
+        claimed.owner(state, BlockHook::EntityContact).is_some()
+            || live.is_some_and(|l| l.touches(state))
     }
 }
 
 impl State {
     /// The boxes of the entities of each world.
-    fn touchers(&self) -> BTreeMap<&str, Vec<Toucher>> {
-        let mut all: BTreeMap<&str, Vec<Toucher>> = BTreeMap::new();
+    fn touchers(&self) -> BTreeMap<&str, Vec<(Toucher, Option<EntityId>)>> {
+        let mut all: BTreeMap<&str, Vec<(Toucher, Option<EntityId>)>> = BTreeMap::new();
         for &player in self.players.values() {
             let (Some(world), Some(p)) =
                 (self.members.get(&player), self.parts.positions.get(&player))
@@ -134,18 +143,18 @@ impl State {
             let height = self.player_height(player);
             let on_ground = self.bodies.get(&player).is_some_and(|b| b.on_ground);
             let found = toucher([p.x, p.y, p.z], PLAYER, height, true, on_ground);
-            all.entry(world).or_default().push(found);
+            all.entry(world).or_default().push((found, Some(player)));
         }
         for e in self.entities.all.values() {
             if let Some(arrow) = e.shot.as_ref().and_then(|s| s.toucher())
                 && self.simulates(e)
             {
-                all.entry(&e.world).or_default().push(arrow);
+                all.entry(&e.world).or_default().push((arrow, None));
             }
             if let Some(mob) = mob_toucher(e)
                 && self.simulates(e)
             {
-                all.entry(&e.world).or_default().push(mob);
+                all.entry(&e.world).or_default().push((mob, None));
             }
             let Some(loose) = &e.loose else { continue };
             // An entity that does not tick touches nothing.
@@ -154,7 +163,7 @@ impl State {
             }
             let size = size_of(loose);
             let found = toucher(e.position, size / 2.0, size, false, e.on_ground);
-            all.entry(&e.world).or_default().push(found);
+            all.entry(&e.world).or_default().push((found, None));
         }
         for (world, chunks) in &self.chunks {
             all.entry(world)
@@ -162,15 +171,18 @@ impl State {
                 .extend(chunks.carts.iter().filter_map(|(_, c)| {
                     let [x, _, z] = c.position.map(floor);
                     self.parts.region_at(world, x, z)?;
-                    Some(cart_toucher(c, Some(&self.inventories.data)))
+                    Some((cart_toucher(c, Some(&self.inventories.data)), None))
                 }));
             let simulated = chunks.falls.iter().filter(|(_, f)| {
                 let [x, _, z] = f.position.map(floor);
                 self.parts.region_at(world, x, z).is_some()
             });
-            all.entry(world).or_default().extend(
-                simulated.map(|(_, f)| toucher(f.position, FALLING / 2.0, FALLING, false, false)),
-            );
+            all.entry(world)
+                .or_default()
+                .extend(simulated.map(|(_, f)| {
+                    let found = toucher(f.position, FALLING / 2.0, FALLING, false, false);
+                    (found, None)
+                }));
         }
         all
     }
@@ -178,7 +190,8 @@ impl State {
     /// Notes which entities are in the blocks that they matter to, for the block ticks that
     /// ask.
     pub(crate) fn find_touching(&mut self) {
-        let mut found: BTreeMap<String, Vec<Toucher>> = self
+        let watched = self.watched(STEP);
+        let mut found: BTreeMap<String, Vec<(Toucher, Option<EntityId>)>> = self
             .touchers()
             .into_iter()
             .map(|(world, t)| (world.to_owned(), t))
@@ -186,20 +199,32 @@ impl State {
         for (world, chunks) in &mut self.chunks {
             chunks.live.touching.clear();
             // A world without blocks that act has nothing to touch.
-            if chunks.providers.blocks.iter().all(|p| p.live().is_none()) {
+            if chunks.ticks.claimed.active.is_empty()
+                && chunks.providers.blocks.iter().all(|p| p.live().is_none())
+            {
                 continue;
             }
             let changed = self.blocks.changed.entry(world.clone()).or_default();
             let editor = Editor::new(chunks, changed);
-            for t in found.remove(world).unwrap_or_default() {
+            for (t, player) in found.remove(world).unwrap_or_default() {
                 for pos in blocks(&t) {
                     let state = editor.chunks.state(pos);
-                    if state.is_some_and(|s| editor.touches(s)) {
+                    let Some(state) = state.filter(|s| editor.touches(*s)) else {
+                        continue;
+                    };
+                    let registry = editor.chunks.registry();
+                    let block = registry.and_then(|r| r.block_name(state));
+                    let presses = match (player.filter(|_| watched), block) {
+                        (Some(p), Some(block)) => self.acts.presses(p, pos, block, &t),
+                        _ => true,
+                    };
+                    if presses {
                         editor.chunks.live.touching.entry(pos).or_default().push(t);
                     }
                 }
             }
         }
+        self.acts.stepped_off();
     }
 
     /// Finds the entities where they are now and tells the blocks that they are in.

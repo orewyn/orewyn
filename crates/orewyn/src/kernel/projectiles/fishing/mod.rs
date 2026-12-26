@@ -5,8 +5,10 @@
 //! `ponytail:` the world border does not bounce the bobber, and a minecart is not hooked.
 //! Upgrade path: both as the other projectiles get them.
 
+mod answers;
 mod bite;
 mod flight;
+mod plugins;
 mod reel;
 mod targets;
 mod water;
@@ -71,6 +73,10 @@ pub(super) struct Bobber {
     /// Degrees from which it comes.
     fish_angle: f32,
     random: TickRandom,
+    /// The step that waits for the plugins.
+    pending: Option<plugins::Pending>,
+    /// What plugins refused that it hooks.
+    passed: Vec<EntityId>,
 }
 
 /// A number from `min` to `max`.
@@ -92,12 +98,15 @@ impl State {
             return;
         }
         if self.projectiles.bobbers.contains_key(&player) {
-            let cost = self.reel_in(player, rod);
+            let Some(decided) = self.ask_reel(player, (hand, hotbar), rod) else {
+                return;
+            };
+            let cost = self.reel_in(player, rod, decided);
             if self.game_mode(player) != GameMode::Creative {
                 self.wear_hand(player, hand, hotbar, cost);
             }
             self.show_window(player);
-        } else {
+        } else if self.ask_cast(player, (hand, hotbar), look) {
             self.cast(player, rod, look);
         }
     }
@@ -148,6 +157,8 @@ impl State {
             until_hooked: 0,
             fish_angle: 0.0,
             random,
+            pending: None,
+            passed: Vec::new(),
         };
         self.projectiles.bobbers.insert(player, bobber);
         self.raise_entity(SPAWNED, id);

@@ -502,6 +502,108 @@ interface events {
     entity(target-entity),
   }
 
+  /// A player about to tie a lead to an entity, or to move its leash to a fence: the body of
+  /// `orewyn:player/leash-entity`.
+  record leash-request {
+    player: player-handle,
+    target: target-entity,
+    /// The fence that the leash goes to; empty when the player takes it.
+    fence: option<block-position>,
+  }
+
+  /// A player about to take a lead off an entity: the body of `orewyn:player/unleash-entity`.
+  record unleash-request {
+    player: player-handle,
+    target: target-entity,
+  }
+
+  /// A player about to shear an entity: the body of `orewyn:player/shear-entity`.
+  record shear-request {
+    player: player-handle,
+    target: target-entity,
+    /// What the shears take, one entry for each kind of item.
+    drops: list<block-drop>,
+  }
+
+  /// What happens with a fishing line.
+  enum fish-state {
+    cast,
+    bite,
+    reel-in,
+    miss,
+  }
+
+  /// A step of a player's fishing: the body of `orewyn:player/fish`.
+  record fish-request {
+    player: player-handle,
+    state: fish-state,
+    /// What a reel brings up, one entry for each kind of item; empty otherwise.
+    %catch: list<block-drop>,
+    /// The experience points of the catch.
+    experience: u32,
+    /// What the line hangs on as it is reeled in.
+    hooked: option<hit-target>,
+  }
+
+  /// A player about to shoot or throw: the body of `orewyn:player/shoot`.
+  record shoot-request {
+    player: player-handle,
+    /// The ID of the bow, crossbow, trident or thrown item.
+    item: string,
+    /// The entity type that leaves, without `minecraft:`, such as `arrow`.
+    projectile: string,
+    /// Its speed in thousandths of a block per tick.
+    speed: u32,
+  }
+
+  /// A projectile about to hit: the body of `orewyn:world/projectile-hit`. Either `entity`
+  /// or `block` with `face` is set.
+  record projectile-impact {
+    projectile: target-entity,
+    /// The player who shot it, if a player did and is here.
+    shooter: option<player-handle>,
+    entity: option<hit-target>,
+    block: option<block-position>,
+    face: option<block-face>,
+  }
+
+  /// What a player does with the item of an armour stand or an item frame.
+  enum stand-action {
+    put,
+    take,
+    /// Turns the item of a frame by an eighth.
+    turn,
+  }
+
+  /// A player about to change an armour stand or an item frame: the body of
+  /// `orewyn:player/edit-stand`.
+  record stand-edit {
+    player: player-handle,
+    target: target-entity,
+    action: stand-action,
+    /// The ID of the item that is put, taken or turned.
+    item: string,
+  }
+
+  /// A player about to break a frame or a painting: the body of
+  /// `orewyn:player/break-hanging`.
+  record hanging-break {
+    player: player-handle,
+    target: target-entity,
+  }
+
+  /// A player about to hang a frame or a painting: the body of
+  /// `orewyn:player/place-hanging`.
+  record hanging-place {
+    player: player-handle,
+    /// The ID of the held item.
+    item: string,
+    /// The block that the entity would take.
+    block: block-position,
+    /// The side that it would face.
+    face: block-face,
+  }
+
   /// A player using an entity: the body of `orewyn:player/interact-entity`.
   record entity-use {
     target: hit-target,
@@ -830,6 +932,97 @@ interface events {
     command: command-event,
   }
 
+  /// What the server adds to a click: to `swing`, `dig`, `use-on-block` and `use-item`.
+  record click-facts {
+    /// The ID of the item in the clicking hand; none for an empty hand.
+    item: option<string>,
+    /// The ID of the clicked block; none for a click on air.
+    block: option<string>,
+    /// Where on the block the player looks; only for a `dig`.
+    point: option<position>,
+    /// A `use-item` that is the rest of a click on a block or an entity.
+    after-click: bool,
+  }
+
+  /// A player steps on a pressure plate or a tripwire, or tramples farmland.
+  record step-act {
+    player: player-handle,
+    block: block-position,
+    /// The block's ID.
+    %type: string,
+  }
+
+  /// A player finished the text of a sign.
+  record sign-act {
+    player: player-handle,
+    block: block-position,
+    /// Whether it is the front of the sign.
+    front: bool,
+    /// The four lines.
+    lines: list<string>,
+  }
+
+  /// A player saves or signs a book.
+  record book-act {
+    player: player-handle,
+    /// The hotbar slot, 0 to 8, or 40 for the off hand.
+    slot: u8,
+    pages: list<string>,
+    /// Set when the book is signed.
+    title: option<string>,
+  }
+
+  /// A player takes the book from a lectern.
+  record lectern-act {
+    player: player-handle,
+    block: block-position,
+    /// The book's item ID.
+    item: string,
+  }
+
+  /// A player picks an offer of an enchanting table.
+  record enchant-act {
+    player: player-handle,
+    block: block-position,
+    /// The item's ID.
+    item: string,
+    /// The offer, 0 to 2.
+    button: u8,
+    /// The level that the offer asks for.
+    level: u32,
+    /// The levels that the press takes.
+    cost: u32,
+  }
+
+  /// Why a player's experience changes.
+  enum experience-cause {
+    orb,
+    advancement,
+    plugin,
+    enchanting,
+    anvil,
+  }
+
+  /// A player gains or loses experience.
+  record experience-act {
+    player: player-handle,
+    /// Positive is a gain.
+    amount: s64,
+    /// Whether `amount` counts whole levels rather than points.
+    levels: bool,
+    cause: experience-cause,
+  }
+
+  /// What a player is about to do, held back until plugins answer.
+  variant player-act {
+    step-on-block(step-act),
+    edit-sign(sign-act),
+    edit-book(book-act),
+    take-lectern-book(lectern-act),
+    enchant-item(enchant-act),
+    experience(experience-act),
+  }
+
   record client-event {
     player: player-handle,
     /// Orders the actions of clients across event types: the events of one
@@ -841,5 +1034,6 @@ interface events {
     /// ran long. None when no client message raised it.
     arrival: option<u32>,
     action: client-action,
+    click: option<click-facts>,
   }
 }

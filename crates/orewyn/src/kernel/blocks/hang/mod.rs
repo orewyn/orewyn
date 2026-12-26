@@ -4,6 +4,7 @@
 //! `ponytail:` the `entity_data` and `custom_name` of the item are not applied. Upgrade path:
 //! with the components of spawn eggs (milestone 0.3.3).
 
+mod asking;
 mod crystal;
 mod frame;
 mod geometry;
@@ -14,6 +15,7 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::{PlacedBody, SavedPlaced, hanging_middle, hanging_rotation};
 
+use crate::kernel::entity_acts::PLACE_HANGING;
 use crate::model::item::PaintingKind;
 use crate::model::statistics::StatType;
 use id::uuid;
@@ -39,7 +41,7 @@ struct Planned {
 impl State {
     /// Places the entity that the held item stands for. Returns `false` for an item that
     /// stands for none.
-    pub(super) fn place_entity(
+    pub(crate) fn place_entity(
         &mut self,
         player: EntityId,
         used: &UseOnBlock,
@@ -78,6 +80,15 @@ impl State {
         };
         // An error resends the inventory, in which the client may have taken one.
         let planned = planned.ok_or("there is no room for it")?;
+        if let Some((block, face)) = planned.entity.hangs() {
+            let at = (block, face);
+            let asked = self.ask_plugins(PLACE_HANGING, |st| {
+                st.asking_hang(player, *used, hotbar, (item, creative), at)
+            });
+            if asked.is_none() {
+                return Ok(true);
+            }
+        }
         self.add_entity(player, planned)?;
         self.count(player, StatType::Used, item, 1);
         self.swing(player, used.hand);

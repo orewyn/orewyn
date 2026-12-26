@@ -6,6 +6,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::{Aabb, BlockReader};
 
+use super::impact::{Impacted, Met};
 use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
@@ -79,6 +80,10 @@ impl State {
             return;
         };
         let world = entity.world.clone();
+        // It stands where it is until the plugins have decided on its hit.
+        if shot.wait.waiting {
+            return;
+        }
         self.find_owner(id, &mut shot);
         if shot.rocket.is_some() {
             return self.step_rocket(id, &world, shot);
@@ -117,26 +122,22 @@ impl State {
         let gone = !chunks.inside_height(y.floor() as i32) && y < -VOID;
         shot.left_owner |= !self.near_owner(&world, &shot);
         if let Some(hit) = hit {
-            let target = match hit {
-                Hit::Entity(index) => targets.get(index).copied(),
-                Hit::Block(struck) => {
-                    self.hit_block(&world, struck, &shot);
-                    None
-                }
+            let met = match hit {
+                Hit::Entity(index) => targets.get(index).copied().map(Met::Entity),
+                Hit::Block(struck) => Some(Met::Block(struck)),
             };
-            match (shot.arrow.is_some(), target) {
-                (false, _) if shot.kind == Thrown::WindCharge => {
-                    return self.wind_charge_hit(id, &shot, hit, target);
+            if let Some(met) = met {
+                let impacted = Impacted::Shot {
+                    id,
+                    world: world.clone(),
+                    shot,
+                    met,
+                    before,
+                };
+                if let Some(impacted) = self.ask_impact(impacted) {
+                    self.do_impact(impacted);
                 }
-                (false, _) if shot.kind == Thrown::SmallFireball => {
-                    return self.fireball_hit(id, &shot, hit, target);
-                }
-                (false, _) if shot.kind == Thrown::ExperienceBottle => {
-                    return self.break_bottle(id, &shot, hit);
-                }
-                (false, _) => return self.hit(id, &shot, before, target),
-                (true, Some(target)) => return self.arrow_hit(id, shot, target),
-                (true, None) => self.arrow_stuck(&world, &mut shot),
+                return;
             }
         }
         self.douse(id, &world, &mut shot, before);

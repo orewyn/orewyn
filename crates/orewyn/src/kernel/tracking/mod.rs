@@ -15,6 +15,7 @@ mod loose_scene;
 mod npcs;
 mod outline;
 mod placed;
+mod redescribed;
 mod rules;
 mod scene;
 mod seats;

@@ -59,6 +59,7 @@ fn family(body: &PlacedBody) -> (&'static str, Family) {
                 block_pos: Some(f.block),
                 facing: i8::try_from(f.facing).ok(),
                 item,
+                item_rotation: (f.turn != 0).then(|| f.turn.cast_signed()),
                 ..ItemFrame::default()
             };
             let id = if f.glowing { GLOW_FRAME } else { FRAME };

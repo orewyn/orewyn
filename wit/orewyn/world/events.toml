@@ -57,3 +57,13 @@ timeout = "open"
 # (docs/adr/i1197-item-flow-is-a-count-of-the-owners.md). No field and no player.
 [event."orewyn:world/item-flow"]
 world = true
+
+# A projectile is about to hit a block or an entity. A cancel takes the effects of the hit.
+[event."orewyn:world/projectile-hit"]
+world = true
+
+[event."orewyn:world/projectile-hit".field.cancel]
+type    = "flag"
+merge   = "veto"
+kinds   = ["allow", "cancel"]
+timeout = "open"

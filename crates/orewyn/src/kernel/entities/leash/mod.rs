@@ -5,9 +5,12 @@
 //! turn the mob; the four leashes with which some entities of 26.4.1 hang are not built.
 //! Upgrade path: the springs of `Leashable.computeElasticInteraction`.
 
+mod change;
 mod tether;
 mod tick;
 mod use_leash;
+
+pub(crate) use change::{Leashing, Moved, Tie};
 
 use orewyn_shared::world::behaviour::Pos;
 
@@ -118,6 +121,13 @@ impl State {
             self.sound_near(world, at, "item.shears.snip", category, (1.0, 1.0));
         }
         !tied.is_empty()
+    }
+
+    /// The leashes that shears on `id` cut, as mob and holder.
+    pub(crate) fn leashes_at(&self, id: EntityId) -> Vec<(EntityId, EntityId)> {
+        let all = self.leashed().into_iter();
+        all.filter(|&(mob, holder)| mob == id || holder == id)
+            .collect()
     }
 
     /// Drops a lead where the mob is.

@@ -517,6 +517,40 @@ fn no_lava(ev: &PlayerUseBucket) -> Decisions<PlayerUseBucket> {
 
 The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/use-bucket"]`. While a plugin watches one of these events, what it decides happens one tick later than in vanilla.
 
+### Entities and projectiles
+
+| Event | SDK type | Fields | Decisions |
+|---|---|---|---|
+| `orewyn:player/leash-entity` | `PlayerLeashEntity` | `player`, `target`, `fence` | `cancel` |
+| `orewyn:player/unleash-entity` | `PlayerUnleashEntity` | `player`, `target` | `cancel` |
+| `orewyn:player/shear-entity` | `PlayerShearEntity` | `player`, `target`, `drops` | `cancel`, `add_drop`, `remove_drop` |
+| `orewyn:player/fish` | `PlayerFish` | `player`, `state`, `catch`, `experience`, `hooked` | `cancel`, `add_catch`, `remove_catch`, `set_experience` |
+| `orewyn:player/shoot` | `PlayerShoot` | `player`, `item`, `projectile`, `speed` | `cancel`, `set_speed` |
+| `orewyn:world/projectile-hit` | `ProjectileHit` | `projectile`, `shooter`, `impact` | `cancel` |
+| `orewyn:player/edit-stand` | `PlayerEditStand` | `player`, `target`, `action`, `item` | `cancel` |
+| `orewyn:player/break-hanging` | `PlayerBreakHanging` | `player`, `target` | `cancel` |
+| `orewyn:player/place-hanging` | `PlayerPlaceHanging` | `player`, `item`, `block`, `face` | `cancel` |
+
+- `leash-entity` also covers moving a leash to a fence (`fence` is set) and back into the hand. `unleash-entity` is raised once for each lead that comes off, by hand, with shears or with the knot.
+- `state` of `fish` is `Cast`, `Bite`, `ReelIn` or `Miss`. `catch` and `experience` are set on `ReelIn` after a bite. A cancelled bite starts a new wait. A cancelled miss keeps the fish on the hook.
+- `speed` is in thousandths of a block per tick, at most 10000. A full bow shoots at 3000. A dispenser and a mob raise no `shoot`.
+- A cancelled `projectile-hit` takes the effects of the hit. The projectile flies through an entity. On a block, an arrow or a trident sticks and does nothing, and anything else is gone.
+- `edit-stand` is an armour stand or an item frame. `action` is `Put`, `Take` or `Turn` (frames only).
+
+```rust
+use orewyn::prelude::*;
+
+fn keep_the_sheep(ev: &PlayerShearEntity) -> Decisions<PlayerShearEntity> {
+    match ev.target.kind.as_str() {
+        "sheep" => Decisions::new().cancel(),
+        _ => Decisions::new(),
+    }
+}
+# let _ = keep_the_sheep;
+```
+
+The manifest lists the kinds that the plugin uses, such as `sets = ["cancel"]` or `decide = { catch = ["add", "remove"], experience = ["set"] }` under `[plugin.events."orewyn:player/fish"]`. While a plugin watches one of these events, the act happens one tick later than in vanilla.
+
 ### Sleep and respawn points
 
 | Event | SDK type | Fields | Cancel |
@@ -608,11 +642,11 @@ A `world-plugin` or `scoped-plugin` crate subscribes to what a player's client d
 
 | Event | SDK type | Fields | Cancel |
 |---|---|---|---|
-| `orewyn:player/swing` | `PlayerSwing` | none: a swing at nothing | no |
-| `orewyn:player/dig` | `PlayerDig` | `stage` (`DigStage`), `block`, `face` (`BlockFace`) | yes |
-| `orewyn:player/use-on-block` | `PlayerUseOnBlock` | `hand`, `block`, `face`, `cursor`, `inside` | yes |
-| `orewyn:player/use-item` | `PlayerUseItem` | `hand`, `rotation` | yes |
-| `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | no |
+| `orewyn:player/swing` | `PlayerSwing` | `item`: a swing at nothing | yes: others see no arm move |
+| `orewyn:player/dig` | `PlayerDig` | `stage` (`DigStage`), `block`, `face` (`BlockFace`), `item`, `block_id`, `point` | yes |
+| `orewyn:player/use-on-block` | `PlayerUseOnBlock` | `hand`, `block`, `face`, `cursor`, `inside`, `item`, `block_id` | yes: the use of the item that follows from the same click is refused too |
+| `orewyn:player/use-item` | `PlayerUseItem` | `hand`, `rotation`, `item`, `after_click` (it follows a click on a block or an entity) | yes |
+| `orewyn:player/held-slot` | `PlayerHeldSlot` | `slot`, 0 to 8 | yes: the client goes back to the old slot |
 | `orewyn:player/payload` | `PlayerPayload` | `channel`, `data` | no |
 | `orewyn:player/dialog-answer` | `PlayerDialogAnswer` | `plugin`, `dialog`, `button`, `values`: a click on a button of a form that `ctx.show_dialog` showed | no |
 | `orewyn:player/sign-answer` | `PlayerSignAnswer` | `plugin`, `editor`, `lines`: what a player left in a [sign editor](#books-and-sign-editors) of `ctx.open_sign_editor` | no |
@@ -627,7 +661,47 @@ sets = ["cancel"]
 react = true
 ```
 
-A cancelled event reaches no `#[orewyn::react]` handler. No client can break or place a block yet, so a cancel changes nothing that the player sees. The values are what the client claims: check the reach and the face yourself.
+A cancelled event reaches no `#[orewyn::react]` handler. The values are what the client claims: check the reach and the face yourself. A `react` handler of an event that can be cancelled needs `react = true` in the manifest; that includes `swing` and `held-slot`.
+
+### Every click in one handler
+
+`#[orewyn::interact]` takes a click on a block or on air, with either key, and a step onto a block that reacts. It is made of `swing`, `dig`, `use-on-block`, `use-item` and `step-on-block`, so the manifest subscribes all five, and the plugin has no `#[orewyn::on]` handler for any of them. One click gives one call for each hand. A cancel stops the act.
+
+```rust
+use orewyn::prelude::*;
+
+fn wand(event: &PlayerInteract) -> Decisions<PlayerInteract> {
+    if event.item.as_deref() == Some("minecraft:blaze_rod") {
+        Decisions::new().cancel()
+    } else {
+        Decisions::new()
+    }
+}
+```
+
+In the `#[orewyn::handlers]` block, mark `fn interact(&mut self, _: &mut Ctx, event: &PlayerInteract) -> Decisions<PlayerInteract>` with `#[orewyn::interact]` and return `wand(event)`.
+
+| Field | Value |
+|---|---|
+| `action` | `InteractAction`: `LeftClickBlock`, `LeftClickAir`, `RightClickBlock`, `RightClickAir`, `StepOn` |
+| `hand`, `item` | The hand and the ID of its item; none for a step, and no item for an empty hand |
+| `block`, `block_id` | The block and its ID; none on air |
+| `face`, `point` | The face and the point in the world that was hit; none on air and for a step. The point of a left click is where the look of the player meets the face |
+
+A decide handler tells the player nothing: keep what you saw in `self` and use it in a `#[orewyn::tick]` system.
+
+### Other acts of a player
+
+| Event | SDK type | Fields | Decisions | A cancel |
+|---|---|---|---|---|
+| `orewyn:player/step-on-block` | `PlayerStepOnBlock` | `player`, `block`, `block_id` | `cancel` | The plate or tripwire is not pressed until the player steps off; farmland is not trampled |
+| `orewyn:player/edit-sign` | `PlayerEditSign` | `player`, `block`, `front`, `lines` | `cancel`, `set_lines` | The sign keeps its text |
+| `orewyn:player/edit-book` | `PlayerEditBook` | `player`, `slot`, `pages`, `title` (set when signing) | `cancel`, `set_pages`, `set_title` | The book is unchanged |
+| `orewyn:player/take-lectern-book` | `PlayerTakeLecternBook` | `player`, `block`, `item` | `cancel` | The book stays on the lectern |
+| `orewyn:player/enchant-item` | `PlayerEnchantItem` | `player`, `block`, `item`, `button`, `level`, `cost` | `cancel`, `set_cost`, `modify_cost` | Nothing is enchanted or paid |
+| `orewyn:player/experience` | `PlayerExperience` | `player`, `amount`, `levels`, `cause` (`ExperienceCause`) | `cancel`, `set_amount`, `modify_amount` | The experience does not change |
+
+`experience` is raised for orbs, advancements, `ctx.give_experience` and the payments of an enchanting table and an anvil. A cancelled payment makes the work free. A death takes experience without the event ([`death`](#death-and-respawn) decides that), and so does a plugin that sets a level. Only players raise `step-on-block`. Like the events below, these change nothing until the plugins have answered.
 
 ### Clicks in messages
 

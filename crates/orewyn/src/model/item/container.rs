@@ -1,45 +1,13 @@
 //! How a block entity keeps its items: a seam, so that the kernel reads no NBT.
 
+mod times;
+
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
 use super::{CAMPFIRE_SLOTS, ItemStack, ItemTable, LoadedProjectile, PlacedBlock, PotionContents};
-
-/// The timers of a furnace, in ticks.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub struct FurnaceTimes {
-    /// How long the fuel still burns.
-    pub lit: u16,
-    /// How long that fuel burns in all.
-    pub lit_total: u16,
-    /// How long the input has cooked.
-    pub cooked: u16,
-    /// How long it has to cook.
-    pub cook_total: u16,
-}
-
-/// The timers of a brewing stand.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub struct BrewingTimes {
-    /// How long the brewing still takes.
-    pub brew_time: u16,
-    /// How long it takes in all.
-    pub total_brew_time: u16,
-    /// How many brews the fuel that is left gives.
-    pub fuel: u16,
-    /// How many that fuel gave in all.
-    pub total_fuel: u16,
-}
-
-/// How far the food on one place of a campfire is.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, serde::Serialize, serde::Deserialize)]
-pub struct CookingSlot {
-    /// How long it has cooked.
-    pub cooked: u16,
-    /// How long it has to cook; 0 for food that is done, or a place without food.
-    pub total: u16,
-}
+pub use times::{BrewingTimes, CookingSlot, FurnaceTimes};
 
 /// What a container block entity holds.
 #[derive(Debug, Clone, Default, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -102,10 +70,24 @@ pub trait ContainerFormat:
     /// Copies that a shot makes for free are not among them.
     fn contents(&self, table: &ItemTable, components: &[u8]) -> Option<(Vec<u8>, Vec<ItemStack>)>;
 
-    /// An armour stand with `stack` in `slot` of its equipment: the stack and, unless
-    /// `nbt` is empty, the entity. `None` where the stand keeps the slot shut.
-    fn dress_stand(&self, nbt: &[u8], slot: usize, stack: &ItemStack)
-    -> Option<(Vec<u8>, Vec<u8>)>;
+    /// An armour stand with `stack` in `slot` of its equipment, or with the slot emptied:
+    /// the stack and, unless `nbt` is empty, the entity. `None` where the stand keeps the
+    /// slot shut.
+    fn dress_stand(
+        &self,
+        nbt: &[u8],
+        slot: usize,
+        stack: Option<&ItemStack>,
+    ) -> Option<(Vec<u8>, Vec<u8>)>;
+
+    /// An item frame with `stack` in it, turned by `turn` eighths: the stack and, unless
+    /// `nbt` is empty, the entity.
+    fn fill_frame(
+        &self,
+        nbt: &[u8],
+        stack: Option<&ItemStack>,
+        turn: u8,
+    ) -> Option<(Vec<u8>, Vec<u8>)>;
 
     /// What a block entity holds. An item that the table does not have is left out.
     fn read(&self, table: &ItemTable, nbt: &[u8]) -> ContainerData;
@@ -129,6 +111,16 @@ pub trait ContainerFormat:
         item: &str,
         count: i32,
         components: &str,
+    ) -> Option<ItemStack>;
+
+    /// A book and quill with `pages`; with a title and an author, the written book that
+    /// signing it makes. `None` if the table has no written book.
+    fn edit_book(
+        &self,
+        table: &ItemTable,
+        book: &ItemStack,
+        pages: &[String],
+        signed: Option<(&str, &str)>,
     ) -> Option<ItemStack>;
 
     /// How many pages the written book or book and quill of these components has.

@@ -20,11 +20,14 @@
 //! let _ = Decisions::<StatusPing>::new().cancel();
 //! ```
 
+mod act;
+mod act_wit;
 mod advancement;
 mod block;
 mod build;
 mod change;
 mod chat;
+mod click;
 mod client;
 mod command;
 mod connection;
@@ -35,8 +38,11 @@ mod custom_click;
 mod damage;
 mod decisions;
 mod dialog;
+mod drops;
+mod entity_acts;
 mod flow;
 mod hit;
+mod interact;
 mod interaction;
 mod item;
 mod life;
@@ -45,6 +51,7 @@ mod login;
 mod loot;
 mod menu;
 mod message_click;
+pub(crate) mod outward;
 mod player;
 mod portal;
 mod progress;
@@ -53,6 +60,7 @@ mod recipe;
 mod resource_pack;
 mod rest;
 mod ride;
+mod screen;
 mod sign_answer;
 mod status;
 mod use_item;
@@ -64,6 +72,11 @@ mod tests;
 use alloc::vec::Vec;
 use core::marker::PhantomData;
 
+pub use act::{
+    ACT_FIELDS, BOOK_FIELDS, ENCHANT_FIELDS, EXPERIENCE_FIELDS, ExperienceCause, PlayerEditBook,
+    PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerStepOnBlock, PlayerTakeLecternBook,
+    SIGN_FIELDS,
+};
 pub use advancement::{AdvancementLoad, AdvancementReward};
 pub use block::{
     BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
@@ -90,10 +103,17 @@ pub use custom_click::PlayerCustomClick;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
 pub use decisions::{Cancellable, FieldDef, Kind, Modifier, Op, Rule, Step, Value};
 pub use dialog::{DialogValue, PlayerDialogAnswer};
+pub use drops::{Droppable, Experienced};
 pub use effect::{EFFECT_FIELDS, EffectAction, PlayerEffectChange};
+pub use entity_acts::{
+    FishState, Impact, PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity,
+    PlayerPlaceHanging, PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
+    StandAction,
+};
 pub use exertion::PlayerExertion;
 pub use flow::{ItemCause, ItemFlow, ItemOwner};
 pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
+pub use interact::{InteractAction, PlayerInteract};
 pub use interaction::{
     BlockFace, ClickMode, DigStage, Hand, PlayerContainerClick, PlayerDig, PlayerHeldSlot,
     PlayerPayload, PlayerSwing, PlayerUseItem, PlayerUseOnBlock,

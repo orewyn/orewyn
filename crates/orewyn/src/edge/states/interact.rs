@@ -62,6 +62,11 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
             pos: block(p.pos),
             data: p.include_data,
         },
+        Serverbound::EditBook(b) => ClientAction::EditBook {
+            slot: b.slot.0,
+            pages: b.pages.iter().map(|p| p.as_str().to_owned()).collect(),
+            title: b.title.as_ref().map(|t| t.as_str().to_owned()),
+        },
         Serverbound::CustomPayload(p) => ClientAction::Payload(Payload {
             channel: p.channel.as_str().to_owned(),
             data: p.data.to_vec(),

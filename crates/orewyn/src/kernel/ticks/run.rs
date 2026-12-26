@@ -12,6 +12,7 @@ use super::queue::{Due, MAX_PER_TICK};
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
+use crate::plugin::BlockHook;
 
 /// The most random ticks in a section, as for the config key.
 const MAX_RANDOM_TICKS: i32 = 4096;
@@ -48,7 +49,6 @@ impl State {
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
         let mut stormy = Vec::new();
-        let mut picked = Vec::new();
         self.claims.update(&self.slots);
         for (world, chunks) in &mut self.chunks {
             chunks.live.items = Some(std::sync::Arc::clone(&self.inventories.data));
@@ -88,17 +88,13 @@ impl State {
                 random.as_ref().unwrap_or(&active),
                 speed.unsigned_abs(),
             );
-            let claimed = std::mem::take(&mut reactor.editor.chunks.ticks.claimed.picked);
-            if !claimed.is_empty() {
-                picked.push((world.clone(), claimed));
-            }
             if reactor.editor.chunks.thunders() {
                 stormy.push((world.clone(), random.unwrap_or(active)));
             }
         }
         // ponytail: after the block events of the tick, not before; a claimed set that
-        // queues one runs in the next tick.
-        self.run_claimed(picked);
+        // queues a native one runs in the next tick.
+        self.run_claimed();
         for (world, ticking) in stormy {
             self.strike_lightning(&world, &ticking);
         }
@@ -161,6 +157,18 @@ impl Reactor<'_> {
             let Some(state) = chunks.state(pos) else {
                 continue;
             };
+            if queue == Queue::Blocks
+                && chunks.registry().and_then(|r| r.block_name(state)) == Some(name.as_str())
+                && self
+                    .editor
+                    .chunks
+                    .ticks
+                    .claimed
+                    .note(state, BlockHook::ScheduledTick, pos, None)
+            {
+                continue;
+            }
+            let chunks = &*self.editor.chunks;
             let Some(provider) = chunks.behaviour(state) else {
                 continue;
             };

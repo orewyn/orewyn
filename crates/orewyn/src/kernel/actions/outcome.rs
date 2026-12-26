@@ -1,5 +1,8 @@
 //! What becomes of a watched action: its event, and what a decision on it does.
 
+use std::collections::BTreeMap;
+
+use crate::kernel::EntityId;
 use crate::model::{ClientAction, Hand};
 
 use crate::kernel::events::chain::New;
@@ -11,9 +14,22 @@ use super::Queued;
 impl State {
     /// The events of the watched actions, in the order the clients did them.
     pub(crate) fn action_events(&mut self) -> Vec<New> {
-        std::mem::take(&mut self.actions.pending)
+        let pending = std::mem::take(&mut self.actions.pending);
+        // The slot that is selected once the actions before have applied.
+        let mut switched = BTreeMap::new();
+        let clicks: Vec<_> = pending
+            .iter()
+            .map(|q| {
+                if let ClientAction::HeldSlot(slot) = q.action {
+                    switched.insert(q.player, slot);
+                }
+                self.click_facts(q, switched.get(&q.player).copied())
+            })
+            .collect();
+        pending
             .into_iter()
-            .filter_map(|queued| {
+            .zip(clicks)
+            .filter_map(|(queued, click)| {
                 let Queued {
                     player: entity,
                     seq,
@@ -43,6 +59,7 @@ impl State {
                             _ => None,
                         },
                         action,
+                        click,
                     }),
                     reply: None,
                 })
@@ -59,7 +76,22 @@ impl State {
         applied
     }
 
+    fn drive_boat(&mut self, player: EntityId, to: crate::model::Steering) -> Result<(), String> {
+        if self.actions.ride_held.contains_key(&player) {
+            return Err("the vehicle is being put back".to_owned());
+        }
+        self.steer_boat(player, to);
+        Ok(())
+    }
+
     fn apply_decided(&mut self, e: &ClientEvent) -> Result<(), String> {
+        if let ClientAction::HeldSlot(slot) = e.action {
+            if let Some(player) = self.handles.resolve(e.player) {
+                self.inventory(player).selected = slot.min(8);
+                self.slot_answered(player, false);
+            }
+            return Ok(());
+        }
         if let ClientAction::Command(line) = &e.action {
             return match self.handles.resolve(e.player) {
                 Some(player) => self.run_command(Some(player), line),
@@ -90,11 +122,7 @@ impl State {
             return Ok(());
         }
         if let ClientAction::VehicleMove(m) = &e.action {
-            if self.actions.ride_held.contains_key(&player) {
-                return Err("the vehicle is being put back".to_owned());
-            }
-            self.steer_boat(player, m.to);
-            return Ok(());
+            return self.drive_boat(player, m.to);
         }
         if e.action == ClientAction::SwapHands {
             let slot = self.take_queued_slot(e.seq);
@@ -115,6 +143,12 @@ impl State {
             return Ok(());
         }
         if let ClientAction::UseItem(u) = e.action {
+            if e.click.as_ref().is_some_and(|c| c.after_click)
+                && self.actions.click_refused(player, u.hand)
+            {
+                self.refuse_block_action(player, e.seq, &e.action);
+                return Err("the click that it belongs to was refused".to_owned());
+            }
             self.raise_shield(player, u.hand);
         }
         let ClientAction::Move(m) = e.action else {
@@ -143,6 +177,13 @@ impl State {
             ClientAction::SwapHands | ClientAction::UseEntity { .. }
         ) {
             self.take_queued_slot(e.seq);
+        }
+        if matches!(e.action, ClientAction::HeldSlot(_)) {
+            self.slot_answered(player, true);
+            return;
+        }
+        if let ClientAction::UseOnBlock(u) = e.action {
+            self.actions.refuse_click(player, u.hand);
         }
         // The client moved the items on its own: it gets the true ones back.
         if matches!(

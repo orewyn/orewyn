@@ -9,6 +9,7 @@
 #![deny(missing_docs)]
 
 mod actions;
+mod acts;
 mod advancements;
 mod after_moves;
 mod backup;
@@ -36,6 +37,7 @@ mod difficulty;
 mod drops;
 mod effects;
 pub(crate) mod entities;
+mod entity_acts;
 pub mod entity_tracking;
 mod environment;
 mod event_settings;
@@ -73,6 +75,7 @@ pub mod path;
 mod paths;
 mod pause;
 mod pipeline;
+mod placed;
 mod places;
 mod player_settings;
 mod plugin;

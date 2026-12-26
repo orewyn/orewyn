@@ -14,6 +14,7 @@ use super::is_arrow;
 use super::launch::{Launch, narrow, unit};
 use super::rocket::ROCKET;
 use super::{Arrow, Enchanted, Thrown};
+use crate::kernel::entity_acts::Intent;
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -30,6 +31,26 @@ const ROCKET_SPEED: f64 = 1.6;
 const ROCKET_WEAR: u32 = 3;
 
 impl State {
+    /// Counts the shot, unloads the crossbow and wears it.
+    fn spend_crossbow(
+        &mut self,
+        player: EntityId,
+        (hand, hotbar): (Hand, u8),
+        held: ItemStack,
+        wear: u32,
+    ) {
+        self.count(player, StatType::Used, "minecraft:crossbow", 1);
+        let crossbow = crate::model::DeedItem {
+            name: held.kind.name.clone(),
+            count: held.count,
+        };
+        self.deed(player, || crate::model::Deed::ShotCrossbow(crossbow));
+        self.inventory(player).set_held(hand, hotbar, Some(held));
+        if self.game_mode(player) != GameMode::Creative {
+            self.wear_hand(player, hand, hotbar, wear);
+        }
+    }
+
     /// Shoots what a crossbow is loaded with. Returns whether it was loaded.
     pub(super) fn shoot_crossbow(
         &mut self,
@@ -57,6 +78,16 @@ impl State {
             item.components = Arc::clone(&loaded.components);
         }
         let ammo = self.ammo(item.as_ref());
+        let (entity, speed) = if rocket {
+            (Thrown::Rocket.entity(), ROCKET_SPEED)
+        } else {
+            (ammo.entity, SPEED)
+        };
+        let intent = |held| Intent::Throw { held, look };
+        let leaves = ("minecraft:crossbow", entity, speed);
+        let Some(speed) = self.ask_shoot(player, (hand, hotbar), leaves, intent) else {
+            return true;
+        };
         let shooting = self.shooting(&held);
         let enchanted = Enchanted::of(&shooting);
         let mut metadata = enchanted.metadata();
@@ -68,7 +99,8 @@ impl State {
             // Only the arrow in the middle was taken from the inventory.
             let own = turn == 0.0 && !loaded.intangible;
             if rocket {
-                shot += u32::from(self.shoot_rocket(player, &loaded, look, turn).is_some());
+                let rocket = self.shoot_rocket(player, &loaded, (look, turn), speed);
+                shot += u32::from(rocket.is_some());
                 continue;
             }
             let launch = Launch {
@@ -77,7 +109,7 @@ impl State {
                 look,
                 turn,
                 inherits: false,
-                speed: SPEED,
+                speed,
                 metadata: metadata.clone(),
                 rocket: None,
                 arrow: Some(Arrow {
@@ -99,18 +131,9 @@ impl State {
         if shot == 0 {
             return true;
         }
-        self.count(player, StatType::Used, "minecraft:crossbow", 1);
-        let crossbow = crate::model::DeedItem {
-            name: held.kind.name.clone(),
-            count: held.count,
-        };
-        self.deed(player, || crate::model::Deed::ShotCrossbow(crossbow));
+        let wear = if rocket { shot * ROCKET_WEAR } else { shot };
         held.components = format.load(&held.components, None).into();
-        self.inventory(player).set_held(hand, hotbar, Some(held));
-        if mode != GameMode::Creative {
-            let wear = if rocket { shot * ROCKET_WEAR } else { shot };
-            self.wear_hand(player, hand, hotbar, wear);
-        }
+        self.spend_crossbow(player, (hand, hotbar), held, wear);
         self.show_window(player);
         true
     }
@@ -183,8 +206,8 @@ impl State {
         &mut self,
         player: EntityId,
         loaded: &LoadedProjectile,
-        look: [f32; 2],
-        turn: f32,
+        (look, turn): ([f32; 2], f32),
+        speed: f64,
     ) -> Option<EntityId> {
         let kind = self.inventories.data.table.get(ROCKET)?;
         let mut stack = ItemStack::new(kind, 1)?;
@@ -196,7 +219,7 @@ impl State {
             look,
             turn,
             inherits: false,
-            speed: ROCKET_SPEED,
+            speed,
             metadata,
             arrow: None,
             rocket: Some(rocket),

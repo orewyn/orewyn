@@ -202,7 +202,8 @@ A player places them as in vanilla: on the same faces, with the same need for su
 
 - Support is judged by whole cubes, not by collision shapes.
 - An armour stand does not fall, and does not rest on slabs.
-- A hanging entity is not popped off when its support goes, and none of these but the end crystal can be hit, broken or changed (milestone [0.3.1](../milestones/0.3.1.md)).
+- A hanging entity is not popped off when its support goes.
+- A stand is not broken, gives up its pieces from the head down and not by the height of the click, and does not swap one piece for another. A player can put an item in a frame, turn and take it, dress an empty slot of a stand and empty it, and break frames and paintings ([ADR i1601](../adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
 - The `entity_data` and `custom_name` components of the item are not applied.
 - Plugins do not list these entities. They can store values on one that a player hits or uses, by its UUID ([ADR i1140](../adr/i1140-entities-are-named-by-uuid-for-stored-data.md)).
 - Leash knots come with leashing ([ADR i0625](../adr/i0625-leash-knots-come-with-leashing.md)).

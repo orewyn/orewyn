@@ -152,6 +152,8 @@ fn start(st: &mut State, world_set: &WorldSet) {
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
     let (catalog, components) = declared::declared(&mut parts);
     let mut st = State {
+        acts: crate::kernel::acts::Acts::default(),
+        entity_acts: crate::kernel::entity_acts::EntityActs::default(),
         inspector: inspector(&parts, stats),
         pool: declared::pool(&parts.config),
         facts: parts.facts,

@@ -11,7 +11,7 @@ use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::bad;
 
 /// The functions of the contract.
-pub(crate) const FUNCTIONS: &[&str] = &["section", "set"];
+pub(crate) const FUNCTIONS: &[&str] = &["section", "set", "destroy", "schedule", "event", "effect"];
 
 /// The version of the contract.
 pub(crate) const VERSION: &str = "0.2.0";
@@ -63,6 +63,8 @@ fn level<'a>(store: &'a mut StoreContextMut<'_, Ctx>) -> Result<&'a mut Level, S
 
 type SectionAnswer = (Result<Option<SectionData>, String>,);
 
+type Unit = (Result<(), String>,);
+
 /// Defines one function of the contract.
 pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtime::Result<()> {
     match function {
@@ -83,6 +85,40 @@ pub(crate) fn link(def: &mut LinkerInstance<'_, Ctx>, function: &str) -> wasmtim
              -> wasmtime::Result<(Result<Vec<u64>, String>,)> {
                 let set = level(&mut store).and_then(|l| l.set(target.into(), at, state, updates));
                 Ok((set,))
+            },
+        ),
+        "destroy" => def.func_wrap(
+            function,
+            |mut store: StoreContextMut<'_, Ctx>,
+             (target, at): (WitWorld, u64)|
+             -> wasmtime::Result<(Result<Vec<u64>, String>,)> {
+                Ok((level(&mut store).and_then(|l| l.destroy(target.into(), at)),))
+            },
+        ),
+        "schedule" => def.func_wrap(
+            function,
+            |mut store: StoreContextMut<'_, Ctx>,
+             (target, at, delay, priority): (WitWorld, u64, u32, i32)|
+             -> wasmtime::Result<Unit> {
+                let done =
+                    level(&mut store).and_then(|l| l.schedule(target.into(), at, delay, priority));
+                Ok((done,))
+            },
+        ),
+        "event" => def.func_wrap(
+            function,
+            |mut store: StoreContextMut<'_, Ctx>,
+             (target, at, id, param): (WitWorld, u64, u8, u8)|
+             -> wasmtime::Result<Unit> {
+                Ok((level(&mut store).and_then(|l| l.event(target.into(), at, id, param)),))
+            },
+        ),
+        "effect" => def.func_wrap(
+            function,
+            |mut store: StoreContextMut<'_, Ctx>,
+             (target, at, event, data): (WitWorld, u64, i32, i32)|
+             -> wasmtime::Result<Unit> {
+                Ok((level(&mut store).and_then(|l| l.effect(target.into(), at, event, data)),))
             },
         ),
         other => Err(bad(other).into()),

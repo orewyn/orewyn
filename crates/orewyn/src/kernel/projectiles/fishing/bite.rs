@@ -71,6 +71,9 @@ impl State {
         position: [f64; 3],
         velocity: &mut [f64; 3],
     ) {
+        if bobber.pending.is_some() {
+            return;
+        }
         let [x, y, z] = block_of(position);
         let above = [x, y + 1, z];
         let Some(chunks) = self.chunks.get(world) else {
@@ -87,17 +90,15 @@ impl State {
         if bobber.nibble > 0 {
             bobber.nibble -= 1;
             if bobber.nibble <= 0 {
-                bobber.until_lured = 0;
-                bobber.until_hooked = 0;
-                self.show_biting(bobber, false);
+                self.lose_bite(player, world, bobber);
             }
         } else if bobber.until_hooked > 0 {
             bobber.until_hooked -= step;
             if bobber.until_hooked > 0 {
                 self.approach(player, world, bobber, position);
-            } else {
+            } else if self.ask_bite(player, world, bobber) {
                 self.bite(player, world, bobber, position);
-                velocity[1] = -0.4 * f64::from(between(&mut bobber.random, 0.6, 1.0));
+                velocity[1] = dip(bobber);
             }
         } else if bobber.until_lured > 0 {
             bobber.until_lured -= step;
@@ -166,7 +167,13 @@ impl State {
         }
     }
 
-    fn bite(&mut self, player: EntityId, world: &str, bobber: &mut Bobber, at: [f64; 3]) {
+    pub(super) fn bite(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        bobber: &mut Bobber,
+        at: [f64; 3],
+    ) {
         let pitch = 1.0
             + (between(&mut bobber.random, 0.0, 1.0) - between(&mut bobber.random, 0.0, 1.0)) * 0.4;
         let name = "entity.fishing_bobber.splash";
@@ -179,7 +186,7 @@ impl State {
         self.show_biting(bobber, true);
     }
 
-    fn show_biting(&mut self, bobber: &Bobber, biting: bool) {
+    pub(super) fn show_biting(&mut self, bobber: &Bobber, biting: bool) {
         if let Some(e) = self.entities.all.get_mut(&bobber.entity) {
             e.describe(vec![(BITING, MetadataValue::Bool(biting))]);
         }
@@ -190,4 +197,9 @@ impl State {
         let chunks = self.chunks.get(world);
         chunks.is_some_and(|c| c.state(below).is_some_and(|s| c.is_water(s)))
     }
+}
+
+/// How fast a bite pulls the bobber down.
+pub(super) fn dip(bobber: &mut Bobber) -> f64 {
+    -0.4 * f64::from(between(&mut bobber.random, 0.6, 1.0))
 }

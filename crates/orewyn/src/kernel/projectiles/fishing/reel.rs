@@ -6,6 +6,7 @@ use orewyn_shared::world::loot::{FishingLoot, LootStack};
 
 use super::{Bobber, Phase, between, block_of};
 use crate::kernel::drops::Loose;
+use crate::kernel::entity_acts::Decided;
 use crate::kernel::events::wire::Change;
 use crate::kernel::partition::Position;
 use crate::kernel::store::EntityId;
@@ -33,7 +34,7 @@ fn deed_item(stack: &ItemStack) -> DeedItem {
 
 impl State {
     /// Takes the bobber in, and returns the durability that it costs the rod.
-    pub(super) fn reel_in(&mut self, player: EntityId, rod: &ItemStack) -> u32 {
+    pub(super) fn reel_in(&mut self, player: EntityId, rod: &ItemStack, decided: Decided) -> u32 {
         let Some(mut bobber) = self.projectiles.bobbers.remove(&player) else {
             return 0;
         };
@@ -42,12 +43,21 @@ impl State {
         };
         let (world, position) = (e.world.clone(), e.position);
         let mut cost = 0;
+        let (mut catch, mut points) = (Vec::new(), 0);
         if let Phase::Hooked(target) = bobber.phase {
             cost = self.pull(player, &world, &bobber, target, rod);
         } else if bobber.nibble > 0 {
-            self.bring_up(player, &world, &mut bobber, position, rod);
+            (catch, points) = match decided.drops {
+                Some(_) => (Vec::new(), 0),
+                None => self.haul(player, &world, &mut bobber, position, rod),
+            };
             cost = 1;
         }
+        // What the plugins decided stands, on whatever the line came in.
+        if let Some(drops) = decided.drops {
+            (catch, points) = (drops, decided.experience.unwrap_or_default());
+        }
+        self.bring_up(player, &world, position, rod, (catch, points));
         if bobber.on_ground {
             cost = 2;
         }
@@ -100,14 +110,28 @@ impl State {
         cost
     }
 
-    /// Brings up what bit, with its experience.
-    fn bring_up(
+    /// What bit, with its experience.
+    pub(super) fn haul(
         &mut self,
         player: EntityId,
         world: &str,
         bobber: &mut Bobber,
         position: [f64; 3],
         rod: &ItemStack,
+    ) -> (Vec<ItemStack>, u32) {
+        let catch = self.catch(player, world, bobber, position, rod);
+        let points = catch.iter().map(|_| 1 + bobber.random.next_below(6)).sum();
+        (catch, points)
+    }
+
+    /// Flings the catch to its player, with its experience.
+    fn bring_up(
+        &mut self,
+        player: EntityId,
+        world: &str,
+        position: [f64; 3],
+        rod: &ItemStack,
+        (catch, points): (Vec<ItemStack>, u32),
     ) {
         let Some(at) = self.parts.positions.get(&player).map(Position::block) else {
             return;
@@ -115,7 +139,7 @@ impl State {
         let way = [0, 1, 2].map(|a| at[a] - position[a]);
         let far = way.iter().map(|v| v * v).sum::<f64>().sqrt();
         let velocity = [way[0] * 0.1, way[1] * 0.1 + far.sqrt() * 0.08, way[2] * 0.1];
-        for stack in self.catch(player, world, bobber, position, rod) {
+        for stack in catch {
             let caught = deed_item(&stack);
             let used = deed_item(rod);
             self.deed(player, || Deed::Fished {
@@ -128,7 +152,8 @@ impl State {
             self.making(Cause::Loot, |st| {
                 st.fling_item(world, position, velocity, stack);
             });
-            let points = 1 + bobber.random.next_below(6);
+        }
+        if points > 0 {
             self.award_experience(world, [at[0], at[1] + 0.5, at[2] + 0.5], points);
         }
     }

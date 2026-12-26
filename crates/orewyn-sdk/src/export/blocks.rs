@@ -1,0 +1,121 @@
+//! The exports of the block behaviour, which `export!` writes.
+
+/// The export of the block behaviour, which the `block-plugin` world has.
+#[cfg(orewyn_blocks)]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __export_blocks {
+    ($ty:ident) => {
+        impl $crate::world::exports::orewyn::block::behaviour::Guest for $ty {
+            fn random_ticks(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                starts: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::batch(
+                    target,
+                    seed,
+                    $crate::rt::blocks::Hook::RandomTick,
+                    &starts,
+                )
+            }
+            fn scheduled_ticks(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                starts: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::batch(
+                    target,
+                    seed,
+                    $crate::rt::blocks::Hook::Scheduled,
+                    &starts,
+                )
+            }
+            fn neighbour_changes(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                starts: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::batch(
+                    target,
+                    seed,
+                    $crate::rt::blocks::Hook::Neighbour,
+                    &starts,
+                )
+            }
+            fn shapes(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                starts: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Shape, &starts)
+            }
+            fn placings(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                starts: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Placed, &starts)
+            }
+            fn removings(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                starts: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Removed, &starts)
+            }
+            fn block_events(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                starts: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Event, &starts)
+            }
+            fn entity_contacts(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                starts: $crate::__private::Vec<u64>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Entity, &starts)
+            }
+            fn use_block(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                player: $crate::world::host::types::handles::PlayerHandle,
+                face: u8,
+                item: $crate::__private::String,
+            ) -> Result<bool, $crate::__private::String> {
+                $crate::rt::blocks::use_block(target, seed, at, player, face, &item)
+            }
+        }
+    };
+}
+
+/// See the other definition: this world has no blocks to give behaviour.
+#[cfg(not(orewyn_blocks))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __export_blocks {
+    ($ty:ident) => {};
+}
+
+/// `#[orewyn::handlers]` calls it when a method is a block hook.
+#[cfg(orewyn_blocks)]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __require_blocks {
+    () => {};
+}
+
+/// See the other definition: without the `block-plugin` world the host never calls the hook.
+#[cfg(not(orewyn_blocks))]
+#[doc(hidden)]
+#[macro_export]
+macro_rules! __require_blocks {
+    () => {
+        ::core::compile_error!(
+            "a block hook such as #[orewyn::random_tick] needs the `block-plugin` world: in Cargo.toml set `features = [\"block-plugin\"]` on orewyn"
+        );
+    };
+}

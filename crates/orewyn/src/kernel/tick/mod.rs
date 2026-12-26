@@ -2,6 +2,7 @@
 //! pipeline, call each plugin that has queries or messages, answer the edge.
 
 mod beside;
+mod events;
 mod gauges;
 mod names;
 mod phases;
@@ -23,12 +24,11 @@ use tokio::sync::mpsc;
 use uuid::Uuid;
 
 use crate::kernel::config::KernelConfig;
-use crate::kernel::events::chain::{Chain, New};
+use crate::kernel::events::chain::New;
 use crate::kernel::events::inspector::Inspector;
 use crate::kernel::events::wire::JoinInfo;
 use crate::kernel::events::{Catalog, Origin};
 use crate::kernel::handles::SharedHandles;
-use crate::kernel::pipeline::Kernel;
 use crate::kernel::plugin::{BusMessage, WorldEvent};
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::stats::KernelStats;
@@ -103,8 +103,10 @@ pub(crate) struct State {
     pub fakes: crate::kernel::fakes::Fakes,
     /// What clients did since the last tick, and who is being set back.
     pub actions: crate::kernel::actions::Actions,
+    pub(crate) acts: crate::kernel::acts::Acts,
     /// What players hold and dig, and the blocks that changed in this tick.
     pub blocks: crate::kernel::blocks::Blocks,
+    pub entity_acts: crate::kernel::entity_acts::EntityActs,
     /// Who fights whom: health, cooldowns and the hits that wait.
     pub melee: crate::kernel::melee::Melee,
     pub deaths: crate::kernel::death::Deaths,
@@ -190,39 +192,7 @@ impl State {
         self.apply_added_keys();
         tracing::info_span!("minecraft.tick.prepare")
             .in_scope(|| self.timed("prepare", Self::prepare));
-        let events = tracing::info_span!("minecraft.tick.events").entered();
-        let events_began = crate::kernel::replay::clock::now();
-        let first = self.raise_all();
-        let insp = Arc::clone(&self.inspector);
-        let (tick, max_depth, mut next_id) = (self.tick, self.max_child_depth, self.next_event);
-        let left = {
-            let catalog = Arc::clone(&self.catalog);
-            let mut driver = Kernel { st: self, catalog };
-            let mut chain = Chain {
-                driver: &mut driver,
-                insp: &insp,
-                next_id: &mut next_id,
-                tick,
-                max_depth,
-            };
-            chain.run(first)
-        };
-        self.next_event = next_id;
-        self.deferred = left
-            .into_iter()
-            .map(|e| {
-                let core = e.into_core();
-                New {
-                    event: core.event,
-                    world: core.world,
-                    region: core.region,
-                    body: core.body,
-                    reply: None,
-                }
-            })
-            .collect();
-        self.stats.steps.add("events", events_began.elapsed());
-        drop(events);
+        tracing::info_span!("minecraft.tick.events").in_scope(|| self.run_events());
         let autosave = tracing::info_span!("minecraft.tick.worlds").in_scope(|| self.tick_world());
         tracing::info_span!("minecraft.tick.systems")
             .in_scope(|| self.timed("systems", Self::run_systems));
@@ -233,6 +203,8 @@ impl State {
         self.let_go();
         // After the plugins of this tick, so a reload never leaves a tick without their recipes.
         self.apply_recipe_edits();
+        // What entities and systems did to claimed blocks, still in this tick.
+        self.run_claimed();
         self.publish_reads();
         self.flush_blocks();
         self.tick_senses();

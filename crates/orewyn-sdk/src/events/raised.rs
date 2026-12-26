@@ -3,6 +3,10 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::act::{
+    PlayerEditBook, PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerStepOnBlock,
+    PlayerTakeLecternBook,
+};
 use super::advancement::{AdvancementLoad, AdvancementReward};
 use super::block::{
     BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
@@ -19,8 +23,6 @@ use super::connection::PlayerConnection;
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
-use super::custom_click::PlayerCustomClick;
-use super::damage::PlayerDamage;
 use super::dialog::PlayerDialogAnswer;
 use super::effect::PlayerEffectChange;
 use super::exertion::PlayerExertion;
@@ -45,6 +47,7 @@ use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::ride::{PlayerDismount, PlayerMount, PlayerVehicleMove};
 use super::status::StatusPing;
 use super::use_item::{PlayerIgnite, PlayerUseBucket};
+use super::{custom_click::PlayerCustomClick, damage::PlayerDamage};
 
 /// An event of one of the types that the SDK knows.
 #[derive(Debug, Clone, PartialEq)]
@@ -63,6 +66,18 @@ pub enum Raised {
     PlayerConnection(PlayerConnection),
     /// `orewyn:player/exertion`.
     PlayerExertion(PlayerExertion),
+    /// `orewyn:player/step-on-block`.
+    PlayerStepOnBlock(PlayerStepOnBlock),
+    /// `orewyn:player/edit-sign`.
+    PlayerEditSign(PlayerEditSign),
+    /// `orewyn:player/edit-book`.
+    PlayerEditBook(PlayerEditBook),
+    /// `orewyn:player/take-lectern-book`.
+    PlayerTakeLecternBook(PlayerTakeLecternBook),
+    /// `orewyn:player/enchant-item`.
+    PlayerEnchantItem(PlayerEnchantItem),
+    /// `orewyn:player/experience`.
+    PlayerExperience(PlayerExperience),
     /// A swing at nothing.
     PlayerSwing(PlayerSwing),
     /// `orewyn:player/attack`.
@@ -165,6 +180,24 @@ pub enum Raised {
     PlayerTeleport(PlayerTeleport),
     /// `orewyn:player/game-mode`.
     PlayerGameMode(PlayerGameMode),
+    /// `orewyn:player/leash-entity`.
+    PlayerLeashEntity(super::entity_acts::PlayerLeashEntity),
+    /// `orewyn:player/unleash-entity`.
+    PlayerUnleashEntity(super::entity_acts::PlayerUnleashEntity),
+    /// `orewyn:player/shear-entity`.
+    PlayerShearEntity(super::entity_acts::PlayerShearEntity),
+    /// `orewyn:player/fish`.
+    PlayerFish(super::entity_acts::PlayerFish),
+    /// `orewyn:player/shoot`.
+    PlayerShoot(super::entity_acts::PlayerShoot),
+    /// `orewyn:world/projectile-hit`.
+    ProjectileHit(super::entity_acts::ProjectileHit),
+    /// `orewyn:player/edit-stand`.
+    PlayerEditStand(super::entity_acts::PlayerEditStand),
+    /// `orewyn:player/break-hanging`.
+    PlayerBreakHanging(super::entity_acts::PlayerBreakHanging),
+    /// `orewyn:player/place-hanging`.
+    PlayerPlaceHanging(super::entity_acts::PlayerPlaceHanging),
     /// `orewyn:player/use-bucket`.
     PlayerUseBucket(PlayerUseBucket),
     /// `orewyn:player/ignite`.
