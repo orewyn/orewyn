@@ -12,11 +12,13 @@ use alloc::vec::Vec;
 
 use orewyn::chunks::behaviour::Built;
 use orewyn::chunks::codec::{
-    decode_chunk, encode_built, encode_chunk, encode_found, encode_spawn,
+    decode_chunk, decode_chunks, decode_world, encode_area, encode_built, encode_chunk,
+    encode_found, encode_spawn,
 };
 use orewyn::chunks::provider::Found;
+use orewyn::chunks::Preset;
 use orewyn::chunks::tag::{Compound, Tag, binary};
-use orewyn::chunks::{BlockEntity, BlockPos, Status, StatusPlan};
+use orewyn::chunks::{BlockEntity, BlockPos, ChunkPos, Status, StatusPlan};
 use orewyn::old_chunks;
 use orewyn::world::host::blocks::read;
 use orewyn::world::host::types::handles::WorldHandle;
@@ -44,16 +46,16 @@ fn stand() -> Compound {
     stand
 }
 
-#[orewyn::provides("orewyn:world-gen/api@0.1")]
+#[orewyn::provides("orewyn:world-gen/api@0.2")]
 impl Landmarks {
-    fn statuses(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+    fn statuses(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
         Ok(StatusPlan::single(Status::Features).encode())
     }
 
     fn generate(
         &mut self,
         world: WorldHandle,
-        _seed: i64,
+        _about: Vec<u8>,
         chunk: Vec<u8>,
         status: u8,
         _neighbours: Vec<u8>,
@@ -88,21 +90,24 @@ impl Landmarks {
         Ok(encode_chunk(&chunk))
     }
 
-    fn dimension_types(&mut self, _world: WorldHandle) -> Result<String, String> {
+    fn dimension_types(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<String, String> {
         Ok("minecraft:overworld".to_string())
     }
 
-    fn spawn(&mut self, _world: WorldHandle, _seed: i64) -> Result<Vec<u8>, String> {
-        Ok(encode_spawn(Some((8, FLOOR + 1, 8))))
+    fn spawn(&mut self, _world: WorldHandle, about: Vec<u8>) -> Result<Vec<u8>, String> {
+        let world = decode_world(&about).map_err(|e| e.to_string())?;
+        // A world without structures, or of another preset, has its spawn point higher.
+        let up = i32::from(!world.structures) + 2 * i32::from(world.preset != Preset::Normal);
+        Ok(encode_spawn(Some((8, FLOOR + 1 + up, 8))))
     }
 }
 
-#[orewyn::provides("orewyn:world-gen/structures@0.1")]
+#[orewyn::provides("orewyn:world-gen/structures@0.2")]
 impl Landmarks {
     fn find(
         &mut self,
         _world: WorldHandle,
-        _seed: i64,
+        _about: Vec<u8>,
         biome: bool,
         sought: String,
         _x: i32,
@@ -123,7 +128,7 @@ impl Landmarks {
     fn locate(
         &mut self,
         _world: WorldHandle,
-        _seed: i64,
+        _about: Vec<u8>,
         structure: String,
         _x: i32,
         _y: i32,
@@ -136,17 +141,42 @@ impl Landmarks {
         Ok(encode_spawn(Some((TOWER[0], TOWER[1], TOWER[2]))))
     }
 
-    fn place(
+    fn place_area(
         &mut self,
         _world: WorldHandle,
-        _seed: i64,
+        _about: Vec<u8>,
         structure: String,
         x: i32,
-        y: i32,
+        _y: i32,
         z: i32,
     ) -> Result<Vec<u8>, String> {
         if structure != TOWER_ID {
             return Ok(Vec::new());
+        }
+        let at = ChunkPos::of_block(x, z);
+        Ok(encode_area(Some((at, at))))
+    }
+
+    fn place(
+        &mut self,
+        _world: WorldHandle,
+        _about: Vec<u8>,
+        structure: String,
+        x: i32,
+        y: i32,
+        z: i32,
+        around: Vec<u8>,
+    ) -> Result<Vec<u8>, String> {
+        if structure != TOWER_ID {
+            return Ok(Vec::new());
+        }
+        // The chunk of the position is loaded and given: the tower stands on its ground.
+        let around = decode_chunks(&around).map_err(|e| e.to_string())?;
+        let ground = around
+            .iter()
+            .any(|c| c.pos == ChunkPos::of_block(x, z) && c.block(x, FLOOR, z) != Some(0));
+        if !ground {
+            return Err("the ground is not there".into());
         }
         let brick = read::state_id("minecraft:bricks")?;
         let built = Built {
@@ -156,7 +186,7 @@ impl Landmarks {
         Ok(encode_built(Some(&built)))
     }
 
-    fn animals(&mut self, _world: WorldHandle) -> Result<bool, String> {
+    fn animals(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<bool, String> {
         Ok(false)
     }
 }

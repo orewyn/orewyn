@@ -19,6 +19,7 @@ fn a_chunk_has_ores_and_is_the_same_whatever_was_generated_before() {
         world: "minecraft:overworld".into(),
         seed: 1,
         structures: false,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
     };
     let make = |x, z, status| -> Chunk {
@@ -57,6 +58,7 @@ fn a_forest_chunk_has_trees_and_grass() {
         world: "minecraft:overworld".into(),
         seed: 12345,
         structures: false,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
     };
     // Chunks of the forest around the spawn of this seed.

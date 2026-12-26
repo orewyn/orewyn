@@ -57,6 +57,17 @@ pub fn valid_name(name: &str) -> bool {
 }
 
 impl EdgeLink {
+    /// Tells the kernel that a placement of the recording had its answer, in a replay.
+    pub(crate) fn placed(&self, ticket: u64) {
+        if self
+            .presence
+            .try_send(EdgeEvent::Placed { ticket })
+            .is_err()
+        {
+            tracing::warn!("a replayed placement found the queue full");
+        }
+    }
+
     /// Gives the kernel the recorded answer of a lookup, in a replay.
     pub(crate) fn looked(&self, ticket: u64, found: Lookup) {
         let answer = EdgeEvent::Looked { ticket, found };

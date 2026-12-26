@@ -92,6 +92,14 @@ pub(crate) struct FunctionState {
     pub(crate) specs: Option<(u8, Arc<[CommandSpec]>)>,
 }
 
+impl FunctionState {
+    /// Whether the line that runs is one of a function, or one that `execute` or `return`
+    /// waits for.
+    pub(crate) fn inside(&self) -> bool {
+        self.depth > 0 || self.runner.is_some()
+    }
+}
+
 impl State {
     /// Takes `cost` of the budget of the function that runs; `false` once it is used up.
     pub(crate) fn charge_function(&mut self, cost: usize) -> bool {

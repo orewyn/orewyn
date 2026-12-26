@@ -183,6 +183,7 @@ fn one_world(
         world: w.id.clone(),
         seed,
         structures: w.structures,
+        dimension: dimension.id.clone(),
         preset: crate::instance::world_preset::preset_of(&providers, w)?,
     };
     // A plugin generator is checked by the host, once the plugins have loaded.
@@ -197,11 +198,10 @@ fn one_world(
     }
     let mut found_spawn = None;
     if !w.spawn_set {
-        let found = meta
+        found_spawn = meta
             .spawn
             .or_else(|| providers.generator.as_ref().and_then(|g| g.spawn(&ctx)));
-        found_spawn = found;
-        spawn = found.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
+        spawn = found_spawn.map(|(x, y, z)| (f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5));
     }
     // A plugin generator that gives the spawn point is asked once the plugins have loaded,
     // and the storage keeps the seed and the spawn point together then.

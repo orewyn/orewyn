@@ -6,9 +6,10 @@
 //!
 //! `ponytail:` owned chunks. Upgrade path: borrowed sections when benchmarks ask for them.
 
-use crate::world::behaviour::{BlockView, Built};
+use crate::world::behaviour::{BlockView, Built, Snapshot};
 use crate::world::chunk::Chunk;
 use crate::world::dimension::DimensionType;
+use crate::world::pos::ChunkPos;
 use crate::world::prelude::*;
 use crate::world::preset::Preset;
 use crate::world::status::{Status, StatusPlan};
@@ -37,7 +38,9 @@ pub struct WorldCtx {
     pub seed: i64,
     /// Whether the world has structures (its `structures` config key).
     pub structures: bool,
-    /// The vanilla preset of an overworld, which only `vanilla:overworld` reads.
+    /// The ID of the world's dimension type, such as `minecraft:overworld`.
+    pub dimension: String,
+    /// The vanilla preset of an overworld.
     pub preset: Preset,
 }
 
@@ -142,6 +145,44 @@ pub trait WorldGenerator: Send + Sync {
         _view: &dyn BlockView,
     ) -> Result<Option<Built>, String> {
         Err("The generator of this world has no structures".into())
+    }
+
+    /// Whether [`Self::find`], [`Self::place_structure`] and the spawn search can take longer
+    /// than a tick, so that a command runs them beside the ticks. Such a generator says with
+    /// [`Self::place_area`] which chunks it needs to see to place a structure.
+    fn slow(&self) -> bool {
+        false
+    }
+
+    /// The corners of the chunks that [`Self::place_structure`] of `structure` at `at` reads
+    /// and writes; `None` where no structure starts there. A [`Self::slow`] generator only.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::place_structure`].
+    fn place_area(
+        &self,
+        _world: &WorldCtx,
+        _structure: &str,
+        _at: [i32; 3],
+    ) -> Result<Option<(ChunkPos, ChunkPos)>, String> {
+        Err("The generator of this world has no structures".into())
+    }
+
+    /// [`Self::place_structure`] over the copy of the chunks of [`Self::place_area`], for a
+    /// [`Self::slow`] generator.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::place_structure`].
+    fn place_copied(
+        &self,
+        world: &WorldCtx,
+        structure: &str,
+        at: [i32; 3],
+        around: &Snapshot,
+    ) -> Result<Option<Built>, String> {
+        self.place_structure(world, structure, at, around)
     }
 
     /// The IDs of the dimension types that the generator can fill. The default is the overworld.

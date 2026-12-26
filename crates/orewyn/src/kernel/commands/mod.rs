@@ -3,6 +3,7 @@
 //! ([ADR 0206](../../../../docs/adr/0206-one-command-registry.md)).
 
 mod backup;
+mod beside;
 mod block_arg;
 mod block_data;
 mod blocks;
@@ -31,6 +32,7 @@ mod message;
 mod moderation;
 mod operations;
 mod place;
+mod placing;
 mod players;
 mod pregenerate;
 mod profiler;
@@ -53,6 +55,7 @@ mod worldborder;
 use crate::model::command::{self, CommandSpec, Invocation};
 use crate::model::{ClientAction, SignCommand};
 
+pub(crate) use beside::{Held, Reply};
 pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;
 pub use env::CommandEnv;
@@ -60,6 +63,7 @@ pub(crate) use env::game_commands;
 pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;
+pub(crate) use placing::Placements;
 pub(crate) use source::{Heard, Source};
 
 use crate::kernel::store::EntityId;

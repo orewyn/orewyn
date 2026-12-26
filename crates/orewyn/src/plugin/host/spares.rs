@@ -3,8 +3,10 @@
 //! calls the plugin does not wait for a chunk
 //! ([ADR i1505](../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
 //!
-//! `generate` is a pure function of its arguments, so which copy answers cannot change a chunk.
-//! A spare answers every call of it, with the deadline of a job: no tick waits. There are never
+//! Every function of `orewyn:world-gen/api` and `orewyn:world-gen/structures` is a pure
+//! function of its arguments, so which copy answers cannot change an answer. A spare answers
+//! every call of them, with the deadline of a job: a search or a spawn point can take seconds
+//! ([ADR i1614](../../docs/adr/i1614-plugin-generators-get-their-world-and-time.md)). There are never
 //! more spares than calls that ran at the same time, which the counts of threads bound.
 //! A plugin with state hooks keeps its one copy: a spare would not have its state.
 //!
@@ -16,6 +18,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::kernel::ScopeContext;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
+use crate::plugin::contracts::generated::orewyn_world_gen_structures as structures_api;
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::{Manifest, PluginId};
 
@@ -40,7 +43,8 @@ pub(crate) fn room(
         .iter()
         .filter(|m| enabled.contains(&m.id) && m.provides.contains_key(world_gen_api::INFO.id))
         .count();
-    generators * (workers + beside)
+    // And one each for the tick and a search of a command or of a plugin beside it.
+    generators * (workers + beside + 3)
 }
 
 #[derive(Default)]
@@ -91,7 +95,8 @@ impl Spares {
         drop(old);
     }
 
-    /// Answers a call to `generate`. `None`: the call is not one that a spare may answer.
+    /// Answers a call to a generator contract, all of whose functions are pure. `None`: the
+    /// call is not one that a spare may answer.
     pub(crate) fn call(
         &self,
         contract: &str,
@@ -99,7 +104,7 @@ impl Spares {
         function: &str,
         args: &[Value],
     ) -> Option<Result<Value, ContractError>> {
-        if contract != world_gen_api::INFO.id || function != "generate" {
+        if contract != world_gen_api::INFO.id && contract != structures_api::INFO.id {
             return None;
         }
         let (code, idle) = {

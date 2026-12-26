@@ -15,6 +15,8 @@ use uuid::Uuid;
 /// The settings of the commands and what they act on.
 #[derive(Debug, Clone, Default)]
 pub struct CommandEnv {
+    /// Whether a recording runs again: what a thread answered is then taken when it was.
+    pub replaying: bool,
     /// The functions and function tags of the default world's data packs.
     pub functions: Arc<crate::model::function::Functions>,
     /// Built-in commands that are turned off, by name.

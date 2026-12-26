@@ -19,6 +19,7 @@ impl State {
             self.tick_weather();
         }
         self.poll_locate();
+        self.poll_placements();
         if !paused {
             self.tick_tickets();
         }

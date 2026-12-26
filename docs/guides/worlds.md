@@ -49,7 +49,7 @@ spawn = [0.5, 100.0, 0.5]
 
 ## World presets
 
-`preset` is vanilla's `level-type` for a world with `generator = "vanilla:overworld"`. The Nether and the End have none. Each preset makes the same terrain as vanilla for the seed.
+`preset` is vanilla's `level-type` for a world whose generator has it, such as `vanilla:overworld`. The Nether and the End have none. Each preset makes the same terrain as vanilla for the seed.
 
 ```toml
 [worlds."orewyn:flat"]
