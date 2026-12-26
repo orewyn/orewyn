@@ -140,3 +140,29 @@ fn bad_files_are_refused_with_a_reason() {
             .contains("sections")
     );
 }
+
+proptest::proptest! {
+    #[test]
+    fn any_file_is_a_slime_world_or_an_error(
+        bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        version in 12..14_u8,
+        flags in proptest::prelude::any::<u8>(),
+    ) {
+        let slime = slime();
+        let _ = slime.decode(&bytes, &overworld());
+        // The same bytes as chunk data, behind a header and the compression.
+        let mut file = vec![0xb1, 0x0b, version];
+        file.extend(VERSION.to_be_bytes());
+        if version == 13 {
+            file.push(flags);
+        }
+        for part in [bytes.as_slice(), &[]] {
+            let packed = crate::storage::zstd::compress(part).unwrap();
+            for size in [packed.len(), part.len()] {
+                file.extend(u32::try_from(size).unwrap().to_be_bytes());
+            }
+            file.extend(packed);
+        }
+        let _ = slime.decode(&file, &overworld());
+    }
+}

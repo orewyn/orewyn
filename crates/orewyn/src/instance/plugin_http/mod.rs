@@ -4,6 +4,8 @@
 //! A plugin never holds a socket.
 
 mod exchange;
+#[cfg(any(test, feature = "bench"))]
+pub(in crate::instance) mod fuzz;
 
 use std::convert::Infallible;
 use std::net::SocketAddr;
@@ -15,7 +17,8 @@ use crate::net::places::Places;
 use hyper::server::conn::http1;
 use hyper::service::service_fn;
 use hyper_util::rt::{TokioIo, TokioTimer};
-use tokio::net::{TcpListener, TcpStream};
+use tokio::io::{AsyncRead, AsyncWrite};
+use tokio::net::TcpListener;
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -67,7 +70,10 @@ pub(crate) async fn serve(
     }
 }
 
-async fn connection(stream: TcpStream, exchange: Arc<Exchange>) {
+async fn connection<S>(stream: S, exchange: Arc<Exchange>)
+where
+    S: AsyncRead + AsyncWrite + Unpin + Send + 'static,
+{
     let service = service_fn(move |request| {
         let exchange = Arc::clone(&exchange);
         async move { Ok::<_, Infallible>(exchange.answer(request).await) }

@@ -197,3 +197,27 @@ proptest! {
         }
     }
 }
+
+proptest! {
+    #[test]
+    fn any_file_is_a_region_or_an_error(
+        first in 0u32..6,
+        count in 0u8..6,
+        bytes in proptest::collection::vec(any::<u8>(), 0..5000),
+    ) {
+        // A header whose first chunk points at the random bytes.
+        let mut built = vec![0; 8192];
+        let location = (first << 8 | u32::from(count)).to_be_bytes();
+        built.splice(0..4, location);
+        built.extend_from_slice(&bytes);
+        let dir = tempfile::tempdir().unwrap();
+        for input in [&bytes, &built] {
+            std::fs::write(region_path(&dir), input).unwrap();
+            if let Ok(mut file) = RegionFile::open(&region_path(&dir)) {
+                for (x, z) in file.chunks() {
+                    let _ = file.read_nbt(x, z);
+                }
+            }
+        }
+    }
+}

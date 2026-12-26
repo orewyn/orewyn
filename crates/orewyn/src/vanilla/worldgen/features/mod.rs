@@ -19,6 +19,8 @@ pub(crate) mod plot;
 pub mod pos;
 mod positions;
 mod predicate;
+#[cfg(any(test, feature = "bench"))]
+pub(crate) mod processor_fuzz;
 mod promote;
 mod provider;
 mod region;

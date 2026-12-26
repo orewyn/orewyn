@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use super::*;
+use crate::model::world_upgrade::UPGRADE_BLOCK_ENTITY;
 use crate::wire::Decode;
 use block_entities::util::list;
 
@@ -162,4 +163,24 @@ fn a_chunk_over_the_network_budget_is_upgraded() {
     let out = upgrade.apply("a chunk", UPGRADE_CHUNK, OLDEST, &data);
     let out = out.unwrap();
     assert_eq!(out.get("mod:big"), data.get("mod:big"));
+}
+
+proptest::proptest! {
+    #[test]
+    fn any_stored_data_is_upgraded_or_refused(
+        bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        kind in proptest::sample::select(vec![
+            UPGRADE_CHUNK,
+            UPGRADE_LEVEL,
+            UPGRADE_BLOCK_ENTITY,
+            UPGRADE_ENTITIES,
+        ]),
+        from in OLDEST..5142,
+    ) {
+        // Also as the entries of a root compound.
+        let compound = [&[10][..], &bytes, &[0]].concat();
+        for input in [&bytes, &compound] {
+            let _ = VanillaUpgrade::new(5141).upgrade(kind, from, input);
+        }
+    }
 }

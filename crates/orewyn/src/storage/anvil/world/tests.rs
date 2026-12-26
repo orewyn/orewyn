@@ -68,3 +68,82 @@ fn dimension_ids_are_checked() {
         assert!(world.dimension_dir(bad).is_err(), "{bad}");
     }
 }
+
+/// The files of a world past NBT that have a reader.
+const WORLD_FILES: [&str; 11] = [
+    "level.dat",
+    "data/minecraft/world_gen_settings.dat",
+    "players/data/00000000-0000-0000-0000-000000000000.dat",
+    "data/minecraft/game_rules.dat",
+    "data/minecraft/weather.dat",
+    "data/minecraft/world_clocks.dat",
+    "data/minecraft/maps/0.dat",
+    "data/minecraft/maps/last_id.dat",
+    "dimensions/minecraft/overworld/data/minecraft/world_border.dat",
+    "dimensions/minecraft/overworld/data/minecraft/chunk_tickets.dat",
+    "dimensions/minecraft/overworld/data/orewyn/plugin_data.dat",
+];
+
+proptest::proptest! {
+    #![proptest_config(proptest::prelude::ProptestConfig::with_cases(64))]
+
+    #[test]
+    fn any_world_file_is_read_or_refused(
+        bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
+        raw in proptest::prelude::any::<bool>(),
+    ) {
+        // Also as the entries of a root compound.
+        let compound = [&[10, 0, 0][..], &bytes, &[0]].concat();
+        for nbt in [&bytes, &compound] {
+            let data = if raw { nbt.clone() } else { orewyn_shared::nbt::gzip::deflate(nbt) };
+            let dir = tempfile::tempdir().unwrap();
+            for file in WORLD_FILES {
+                let path = dir.path().join(file);
+                std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+                std::fs::write(path, &data).unwrap();
+            }
+            read_world(dir.path());
+        }
+    }
+}
+
+/// Every reader of the world at `root`.
+fn read_world(root: &Path) {
+    use crate::model::item::{ItemTable, MapChange, Maps as _, NewMap};
+    use crate::model::time::SavedClock as _;
+    use crate::model::values::SavedValues as _;
+    use crate::storage::anvil::{AnvilClock, AnvilMaps, AnvilValues, OVERWORLD_CLOCK};
+
+    let overworld = "minecraft:overworld";
+    let world = WorldFolder::new(root);
+    let _ = world.read_level_info();
+    let _ = world.read_preset();
+    let _ = world.read_difficulty();
+    let _ = world.read_hardcore();
+    let _ = world.read_player(uuid::Uuid::nil(), &ItemTable::default());
+    let _ = world.read_player_values(uuid::Uuid::nil());
+    let _ = world.read_game_rules();
+    let _ = world.read_weather();
+    let _ = world.read_world_border(overworld);
+    let _ = world.read_tickets(overworld);
+    let clock = AnvilClock {
+        folder: root.to_owned(),
+        clock: OVERWORLD_CLOCK,
+        worlds: vec![overworld.to_owned()],
+        read_only: true,
+    };
+    let _ = clock.read();
+    let values = AnvilValues {
+        folder: root.to_owned(),
+        dimension: overworld.to_owned(),
+        read_only: true,
+    };
+    let _ = values.read();
+    // Scaling map 0 reads it and the last ID.
+    let scale = NewMap {
+        id: 1,
+        from: 0,
+        change: MapChange::Scale,
+    };
+    let _ = AnvilMaps::new(root, 0).save(&[scale]);
+}

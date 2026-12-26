@@ -83,3 +83,16 @@ fn java_escapes_are_read() {
     assert_eq!(pairs.get("a=b").map(String::as_str), Some("c:d"));
     assert_eq!(pairs.get("e").map(String::as_str), Some("😀"));
 }
+
+proptest::proptest! {
+    #[test]
+    fn any_properties_are_imported_or_refused(
+        text in proptest::prelude::any::<String>(),
+        key in "level-name|level-type|generator-settings|server-port|max-players|resource-pack|text-filtering-config",
+        value in proptest::prelude::any::<String>(),
+    ) {
+        let server = Path::new("/fuzz/server");
+        let _ = import(server, &text);
+        let _ = import(server, &format!("{key}={value}\n{text}"));
+    }
+}

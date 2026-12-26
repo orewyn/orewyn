@@ -41,3 +41,33 @@ pub fn decode(buf: &mut BytesMut, max: usize) -> Result<Option<Vec<u8>>, LinkErr
     buf.advance(PREFIX);
     Ok(Some(buf.split_to(len).to_vec()))
 }
+
+#[cfg(test)]
+mod tests {
+    use proptest::prelude::*;
+
+    use super::*;
+    use crate::net::link::{handshake, token};
+
+    proptest! {
+        #[test]
+        fn any_bytes_from_a_peer_are_read_or_refused(
+            bytes in proptest::collection::vec(any::<u8>(), 0..256),
+        ) {
+            let framed = [&header(bytes.len())[..], &bytes].concat();
+            let hello = [&b"OREW\x02"[..], &bytes].concat();
+            let token_like = [&[1][..], &bytes].concat();
+            for input in [&bytes, &framed, &hello, &token_like] {
+                let mut buf = BytesMut::from(input.as_slice());
+                while let Ok(Some(message)) = decode(&mut buf, 64 * 1024) {
+                    let _ = handshake::decode_hello(&message);
+                    let _ = handshake::decode_reply(&message);
+                    let _ = token::parse(&message);
+                }
+                let _ = handshake::decode_hello(input);
+                let _ = handshake::decode_reply(input);
+                let _ = token::parse(input);
+            }
+        }
+    }
+}

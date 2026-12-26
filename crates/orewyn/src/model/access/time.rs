@@ -46,13 +46,16 @@ fn parse(text: &str) -> Option<i64> {
     let [hour, minute, second] = three(parts.next()?, ':')?;
     let zone = parts.next()?;
     let sign = if zone.starts_with('-') { -1 } else { 1 };
-    let hhmm: i64 = zone.get(1..)?.parse().ok()?;
+    let hhmm = i64::from(zone.get(1..)?.parse::<i32>().ok()?);
     let offset = sign * (hhmm / 100 * 3600 + hhmm % 100 * 60);
     Some(days(year, month, day) * 86_400 + hour * 3600 + minute * 60 + second - offset)
 }
 
+/// Three numbers of 32 bits, so that the sums over them cannot overflow.
 fn three(text: &str, separator: char) -> Option<[i64; 3]> {
-    let mut numbers = text.split(separator).map(str::parse::<i64>);
+    let mut numbers = text
+        .split(separator)
+        .map(|n| n.parse::<i32>().map(i64::from));
     Some([
         numbers.next()?.ok()?,
         numbers.next()?.ok()?,
@@ -120,6 +123,18 @@ mod tests {
         assert_eq!(parse("2025-01-01 01:00:00 +0100"), Some(1_735_689_600));
         assert!(file_time_passed("2000-02-29 12:00:00 +0000"));
         assert!(!file_time_passed("forever"));
+    }
+
+    #[test]
+    fn a_number_that_would_overflow_is_no_date() {
+        for text in [
+            "9000000000000000000-01-01 00:00:00 +0000",
+            "2025-01-01 9000000000000000000:00:00 +0000",
+            "2025-01-01 00:00:00 +9000000000000000000",
+        ] {
+            assert!(!file_time_passed(text), "{text}");
+        }
+        assert_eq!(parse_iso_time("9000000000000000000-01-01T00:00:00Z"), None);
     }
 
     #[test]
