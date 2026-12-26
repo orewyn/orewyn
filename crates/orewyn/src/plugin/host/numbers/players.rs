@@ -135,7 +135,7 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .map_err(failed)
         }),
         "fishing" => import.answer(|call, (p,): (Id,)| {
-            let (worlds, _) = call.at([p])?;
+            let (worlds, _) = call.by();
             worlds
                 .with_client(handle(p), |row| row.line.map(bobber))
                 .map_err(failed)

@@ -26,7 +26,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 f64,
                 f64,
             )| {
-                let (worlds, _) = call.at([world])?;
+                let (worlds, _) = call.by();
                 let catch = Catch {
                     table: &table,
                     tool: &tool,
