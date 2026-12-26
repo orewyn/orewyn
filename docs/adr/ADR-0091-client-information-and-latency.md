@@ -6,7 +6,7 @@ A plugin reads the client's brand, channels, settings, latency and flying state.
 
 ## Decision
 
-- The edge collects the brand, the registered channels (at most 128) and the client settings in configuration, and sends them with the join.
+- The edge collects the brand, the registered channels (at most 128, [bounded in length](ADR-0608-registered-channels-are-bounded.md)) and the client settings in configuration, and sends them with the join.
 - In play, the edge sends the kernel each change: the round trip of each answered keep-alive, settings sent again, and the flying flag. The kernel records each as input, so a replay feeds them back.
 - `host:clients/read` gives `client-info` and `latency` (milliseconds, -1 before the first answer).
 
