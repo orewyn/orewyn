@@ -92,6 +92,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 ### The HTTP listener
 
 - **test** (`crates/orewyn/tests/it/plugins/http.rs`): a request reaches only the plugin whose prefix it has; on a loopback address a `Host` of another machine is refused.
+- **test** (`crates/orewyn/tests/it/plugins/http.rs`, [ADR i0671](../adr/i0671-one-address-has-a-share-of-the-http-places.md)): one address (an IPv6 `/64` is one address) holds at most `http.max-connections-per-address` connections, 16 by default. A connection over it is closed.
 - **review**: at most 64 connections, 32 open requests for each plugin, 16 KiB of headers, 1 MiB of request body, 8 MiB of response body; the headers, the body and the response each have a timeout.
 - **review**: the listener checks no password. The plugin checks `Authorization` and `Origin`; a recording redacts the secret headers ([ADR 0650](../adr/0650-plugins-serve-http-through-the-instance.md)).
 
@@ -334,6 +335,7 @@ A test instance block reads the data packs of the default world and saves struct
 | `plugins."<id>".raise-limits` | `false` | A manifest cannot raise its own limits ([ADR 0651](../adr/0651-plugins-ask-for-higher-call-limits.md)) |
 | `mode`, `cluster.listen` | `standalone`, `127.0.0.1:25566` | The link listener opens only on a game or service instance, and only to this machine until the admin says more; only a proxy (to a game instance) or a game instance (to a service instance) with a certificate of the cluster gets a link |
 | `http.enabled`, `http.bind` | `false`, `127.0.0.1` | A plugin opens nothing to the network on its own |
+| `http.max-connections-per-address` | 16 | One address cannot take all 64 places of the listener |
 | `query.enabled`, `query.bind` | `false`, `127.0.0.1` | Who can reach it reads who is online |
 | `metrics.enabled`, `metrics.bind` | `false`, `127.0.0.1` | The endpoint has no password: who can reach it reads the player count and the plugin IDs ([ADR 0250](../adr/0250-one-metrics-source-and-a-prometheus-endpoint.md)) |
 | `otlp.logs`, `otlp.metrics`, `otlp.traces`, `otlp.endpoint` | `false`, empty | Nothing leaves the instance unasked. An endpoint with a user, a password or a query is refused: credentials come from `OTEL_EXPORTER_OTLP_HEADERS`, are redacted everywhere, and follow no redirect ([ADR i1459](../adr/i1459-metrics-are-opentelemetry-instruments.md)) |
