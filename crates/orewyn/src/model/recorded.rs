@@ -210,7 +210,15 @@ impl EdgeLink {
 
     pub(crate) fn feed_login(&self, request: LoginRequest) -> Fed {
         let (reply, answer) = oneshot::channel();
-        if self.login.try_send(LoginEvent { request, reply }).is_err() {
+        if self
+            .login
+            .try_send(LoginEvent {
+                request,
+                reply,
+                trace: None,
+            })
+            .is_err()
+        {
             tracing::warn!("a replayed login found the queue full");
         }
         Fed::Login(answer)

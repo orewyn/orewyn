@@ -120,3 +120,20 @@ fn altered_chunk_bytes_are_refused_or_read() {
         }
     }
 }
+
+/// An instance that does not know `trace` yet reads the message all the same.
+#[test]
+fn an_older_instance_skips_the_trace_of_a_message() {
+    #[derive(Deserialize)]
+    enum Old {
+        Left { session: u64 },
+    }
+    #[derive(Serialize)]
+    enum New {
+        Left { session: u64, trace: Option<String> },
+    }
+    let trace = Some("00-0af7651916cd43dd8448eb211c80319c-b7ad6b7169203331-01".to_owned());
+    let bytes = encode(&New::Left { session: 4, trace }).unwrap();
+    let Old::Left { session } = decode(&bytes).unwrap();
+    assert_eq!(session, 4);
+}

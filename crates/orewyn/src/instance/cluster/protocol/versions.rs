@@ -3,8 +3,9 @@
 use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
-/// The version of the messages of this release.
-pub const VERSION: Version = Version(17);
+/// The version of the messages of this release. 18 added the `traceparent` of
+/// a login, a join and a claim, which an older instance skips.
+pub const VERSION: Version = Version(18);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
