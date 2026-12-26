@@ -38,14 +38,15 @@ impl Stepper {
         &self.state.stats
     }
 
-    /// Sets what the next ticks take from the recording instead of measuring: the chunk
+    /// Sets what the next tick takes from the recording instead of measuring: the chunk
     /// steps that each world hands out and takes in, where one that `record` does not name does
-    /// neither, and the
-    /// tick time that plugins read.
+    /// neither, the tick time that plugins read, and the sends that find a player's command
+    /// queue full.
     pub fn follow(&mut self, record: &TickRecord) {
         for (world, chunks) in &mut self.state.chunks {
             chunks.replay_jobs(record.jobs.get(world).cloned().unwrap_or_default());
         }
+        self.state.follow_sends(record);
         self.state.tick_times.recorded = Some(record.tick_micros);
         let taken = record.inputs.iter().filter_map(|input| match input {
             Input::Taken { point, acts } => Some((*point, acts.clone())),
