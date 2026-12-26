@@ -21,6 +21,6 @@ pub use file::{
 };
 pub use recorder::{MemorySink, Recorder, RecordingRequest};
 pub use rewrite::rewrite;
-pub use stepper::Stepper;
 pub(crate) use sends::Sends;
+pub use stepper::Stepper;
 pub(crate) use tap::Tap;
