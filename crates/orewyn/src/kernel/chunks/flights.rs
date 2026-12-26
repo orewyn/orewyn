@@ -12,6 +12,9 @@ use super::world::WorldChunks;
 use crate::kernel::replay::ChunkJobs;
 use crate::kernel::tick::pool::Pool;
 
+mod queue;
+use queue::Queue;
+
 /// The fewest steps for each thread that are out at a time: one that runs and one that waits.
 const LEAST: usize = 2;
 /// The most steps for each thread that are out at a time. It bounds what one tick takes in, and
@@ -31,6 +34,8 @@ struct Flight {
 #[derive(Default)]
 pub(super) struct Flights {
     out: BTreeMap<ChunkPos, Flight>,
+    /// The handed out steps that wait for a thread.
+    queue: Arc<Queue>,
     /// The finished steps. The threads hold it weakly: a world that is gone takes in nothing,
     /// and its queued steps do not run.
     finished: Arc<Mutex<Vec<Job>>>,
@@ -99,14 +104,22 @@ impl WorldChunks {
             .filter_map(|pos| self.job(pos))
             .take(room)
             .collect();
-        for mut job in ready {
+        let threads = pool.beside_threads();
+        for job in ready {
             self.note_out(job.pos, None);
+            self.flights.queue.push(job);
+            let queue = Arc::clone(&self.flights.queue);
             let engines = Arc::clone(&self.engines);
             let finished = Arc::downgrade(&self.flights.finished);
+            // One run for each step handed out, so that every step is taken.
             pool.beside(move || {
                 if finished.strong_count() == 0 {
                     return;
                 }
+                let thread = rayon::current_thread_index().unwrap_or(0);
+                let Some(mut job) = queue.take(thread, threads) else {
+                    return;
+                };
                 job.run(&engines);
                 if let Some(finished) = finished.upgrade() {
                     let mut finished = finished.lock().unwrap_or_else(PoisonError::into_inner);
