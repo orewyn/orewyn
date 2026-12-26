@@ -97,3 +97,17 @@ fn a_slow_static_check_runs_only_after_a_change_to_its_paths() {
     assert!(selected(&["wit/orewyn/a.wit"]).touches(&["wit/"]));
     assert!(Selection::full().touches(&["wit/"]));
 }
+
+#[test]
+fn a_change_that_can_break_a_fuzz_target_builds_them_all() {
+    let builds = |path| super::super::builds_fuzz_targets(&selected(&[path]));
+    for path in [
+        "crates/orewyn/src/lib.rs",
+        "test/fuzz/fuzz_targets/a.rs",
+        "Cargo.lock",
+    ] {
+        assert!(builds(path), "{path}");
+    }
+    assert!(!builds("docs/guides/a.md"));
+    assert!(super::super::builds_fuzz_targets(&Selection::full()));
+}
