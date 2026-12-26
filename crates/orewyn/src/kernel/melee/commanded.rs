@@ -3,6 +3,7 @@
 
 use crate::kernel::combat::{Cause, Source};
 use crate::kernel::entities::Origin;
+use crate::kernel::projectiles::Thrown;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -24,8 +25,10 @@ impl State {
         let (position, attacker) = match origin {
             Origin::At(position) => (position, None),
             Origin::By { by, cause } => {
-                let at = self.any_by_uuid(by).and_then(|id| self.place_of(id));
-                let Some(((_, position, _), cause)) = at.zip(self.any_by_uuid(cause)) else {
+                let at = self
+                    .any_by_uuid(by)
+                    .and_then(|id| self.knocks_from(id, target));
+                let Some((position, cause)) = at.zip(self.any_by_uuid(cause)) else {
                     return;
                 };
                 (position, Some(cause))
@@ -33,7 +36,7 @@ impl State {
         };
         let cause = match attacker {
             Some(a) if self.members.contains_key(&a) => Cause::Player,
-            Some(a) if self.can_be_hurt(a) => Cause::Mob,
+            Some(a) if self.is_living(a) => Cause::Mob,
             _ => Cause::Environment,
         };
         let source = Source {
@@ -45,5 +48,22 @@ impl State {
         blow.attacker = attacker;
         blow.commanded = true;
         self.strike(blow);
+    }
+
+    /// The point that the knockback of a hit by `by` pushes `target` away from: where `by`
+    /// is, and for a shot thing that flies, behind `target` against its flight, as vanilla.
+    fn knocks_from(&self, by: EntityId, target: EntityId) -> Option<[f64; 3]> {
+        let shot = self.entities.all.get(&by).filter(|e| {
+            let kind = e.kind.info().map(|k| k.name);
+            kind.and_then(Thrown::of_entity).is_some()
+        });
+        if let Some([x, _, z]) = shot
+            .map(|e| e.velocity)
+            .filter(|v| v[0] != 0.0 || v[2] != 0.0)
+        {
+            let (_, at, _) = self.place_of(target)?;
+            return Some([at[0] - x, at[1], at[2] - z]);
+        }
+        self.place_of(by).map(|(_, at, _)| at)
     }
 }

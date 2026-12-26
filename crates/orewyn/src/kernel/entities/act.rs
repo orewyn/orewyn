@@ -4,6 +4,7 @@
 use uuid::Uuid;
 
 use crate::kernel::entities::Entity;
+use crate::kernel::entities::sizes::living_size;
 use crate::kernel::events::wire::{Teleport, TeleportCause};
 use crate::kernel::item_flow::Cause;
 use crate::kernel::store::EntityId;
@@ -66,6 +67,12 @@ impl State {
     pub(crate) fn any_by_uuid(&self, uuid: Uuid) -> Option<EntityId> {
         let player = self.players.get(&uuid).copied();
         player.or_else(|| self.entities.by_uuid.get(&uuid).copied())
+    }
+
+    /// Whether it is a living entity that is no player, as vanilla counts them.
+    pub(crate) fn is_living(&self, id: EntityId) -> bool {
+        let kind = self.entities.all.get(&id).and_then(|e| e.kind.info());
+        kind.is_some_and(|k| living_size(k.name).is_some())
     }
 
     /// Does nothing when no player or entity has the UUID.
@@ -142,7 +149,7 @@ impl State {
     }
 
     /// Whether it is a mob with a body, which takes damage and wears gear.
-    pub(crate) fn can_be_hurt(&self, id: EntityId) -> bool {
+    fn can_be_hurt(&self, id: EntityId) -> bool {
         self.entities.all.get(&id).is_some_and(Entity::has_body)
     }
 
