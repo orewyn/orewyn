@@ -80,7 +80,7 @@ fn anonymise(connection: &mut ConnectionInfo) {
 /// Hides what an HTTP client sent. The instance cannot know the secrets in
 /// it, so only the prefix that names the plugin stays of the path, and nothing
 /// of the query and the body
-/// ([ADR-0618](../../../../docs/adr/ADR-0621-a-crash-replay-drops-http-data.md)).
+/// ([ADR-0621](../../../../docs/adr/ADR-0621-a-crash-replay-drops-http-data.md)).
 fn hide_request(request: &mut Request) {
     // The slash after `/<namespace>/<name>`.
     if let Some((end, _)) = request.path.match_indices('/').nth(2)
