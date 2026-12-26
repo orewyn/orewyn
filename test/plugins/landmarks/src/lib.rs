@@ -1,5 +1,7 @@
 //! `test:landmarks`: a generator that can be searched, places its structure, adds an entity
-//! and a block entity to a chunk, and reads the old chunks that it could blend with.
+//! and a block entity to a chunk, and reads the old chunks that it could blend with. A world of
+//! seed [`MEADOW`] is grass that gets animals, one of seed [`HAMLET`] has a villager and a zombie
+//! villager beside the first chunk.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -18,7 +20,9 @@ use orewyn::chunks::codec::{
 use orewyn::chunks::provider::Found;
 use orewyn::chunks::Preset;
 use orewyn::chunks::tag::{Compound, Tag, binary};
-use orewyn::chunks::{BlockEntity, BlockPos, ChunkPos, Status, StatusPlan};
+use orewyn::chunks::{
+    BlockEntity, BlockPos, ChunkPos, HeightmapKind, Status, StatusPlan,
+};
 use orewyn::old_chunks;
 use orewyn::world::host::blocks::read;
 use orewyn::world::host::types::handles::WorldHandle;
@@ -28,6 +32,10 @@ const FLOOR: i32 = 62;
 /// Where the tower of the searches is.
 const TOWER: [i32; 3] = [32, 63, 48];
 const TOWER_ID: &str = "test:tower";
+const MEADOW: i64 = 1;
+const HAMLET: i64 = 4;
+/// The heightmap value of the ground: blocks above the world's bottom, plus one.
+const HEIGHT: u16 = 127;
 
 #[orewyn::plugin]
 struct Landmarks;
@@ -39,11 +47,20 @@ fn entry(key: &str, value: Tag) -> Compound {
     Compound::from([(key.to_string(), value)])
 }
 
-fn stand() -> Compound {
-    let mut stand = entry("id", Tag::String("minecraft:armor_stand".into()));
-    let pos = [8.5, f64::from(FLOOR + 1), 10.5].map(Tag::Double);
-    stand.insert("Pos".into(), Tag::List(pos.into()));
-    stand
+/// An entity of `id` that stands on the ground.
+fn standing(id: &str, x: f64, z: f64) -> Compound {
+    let mut entity = entry("id", Tag::String(id.into()));
+    let pos = [x, f64::from(FLOOR + 1), z].map(Tag::Double);
+    entity.insert("Pos".into(), Tag::List(pos.into()));
+    entity
+}
+
+/// The profession of the villager, which a client is told of.
+fn nitwit() -> Compound {
+    let mut data = entry("profession", Tag::String("minecraft:nitwit".into()));
+    data.insert("type".into(), Tag::String("minecraft:plains".into()));
+    data.insert("level".into(), Tag::Int(1));
+    data
 }
 
 #[orewyn::provides("orewyn:world-gen/api@0.2")]
@@ -55,14 +72,20 @@ impl Landmarks {
     fn generate(
         &mut self,
         world: WorldHandle,
-        _about: Vec<u8>,
+        about: Vec<u8>,
         chunk: Vec<u8>,
         status: u8,
         _neighbours: Vec<u8>,
     ) -> Result<Vec<u8>, String> {
         let status = Status::from_u8(status).ok_or("unknown status")?;
         let mut chunk = decode_chunk(&chunk).map_err(|e| e.to_string())?;
-        let stone = read::state_id("minecraft:stone")?;
+        let seed = decode_world(&about).map_err(|e| e.to_string())?.seed;
+        let ground = if seed == MEADOW {
+            "minecraft:grass_block"
+        } else {
+            "minecraft:stone"
+        };
+        let ground = read::state_id(ground)?;
         let (x0, z0) = (chunk.pos.x * 16, chunk.pos.z * 16);
         // A new world has no old chunk; one that has would raise or lower the floor here.
         let old = old_chunks::old(world, chunk.pos.x - 1, chunk.pos.z)
@@ -70,7 +93,25 @@ impl Landmarks {
         let floor = old.map_or(FLOOR, |old| old.min_section * 16);
         for z in 0..16 {
             for x in 0..16 {
-                chunk.set_block(x0 + x, floor, z0 + z, stone);
+                chunk.set_block(x0 + x, floor, z0 + z, ground);
+            }
+        }
+        if seed == MEADOW {
+            for kind in [
+                HeightmapKind::WorldSurface,
+                HeightmapKind::OceanFloor,
+                HeightmapKind::MotionBlocking,
+                HeightmapKind::MotionBlockingNoLeaves,
+            ] {
+                chunk.heightmaps.set_map(kind, [HEIGHT; 256]);
+            }
+        }
+        if seed == HAMLET && (chunk.pos.x, chunk.pos.z) == (1, 0) {
+            let mut villager = standing("minecraft:villager", 20.5, 8.5);
+            villager.insert("VillagerData".into(), Tag::Compound(nitwit()));
+            let zombie = standing("minecraft:zombie_villager", 28.5, 8.5);
+            for mob in [villager, zombie] {
+                chunk.add_entity(mob).map_err(|e| e.to_string())?;
             }
         }
         if (chunk.pos.x, chunk.pos.z) == (0, 0) {
@@ -84,7 +125,8 @@ impl Landmarks {
             let data = entry("id", Tag::String("minecraft:chest".into()));
             let nbt = binary::write(&data);
             chunk.block_entities.insert(pos, BlockEntity { pos, nbt });
-            chunk.add_entity(stand()).map_err(|e| e.to_string())?;
+            let stand = standing("minecraft:armor_stand", 8.5, 10.5);
+            chunk.add_entity(stand).map_err(|e| e.to_string())?;
         }
         chunk.status = status;
         Ok(encode_chunk(&chunk))
@@ -186,7 +228,8 @@ impl Landmarks {
         Ok(encode_built(Some(&built)))
     }
 
-    fn animals(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<bool, String> {
-        Ok(false)
+    fn animals(&mut self, _world: WorldHandle, about: Vec<u8>) -> Result<bool, String> {
+        let world = decode_world(&about).map_err(|e| e.to_string())?;
+        Ok(world.seed == MEADOW)
     }
 }
