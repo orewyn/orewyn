@@ -226,6 +226,13 @@ impl Worlds {
         self.dir.read().ok()?.player_client.get(&entity).cloned()
     }
 
+    /// Whether a player flies, without a copy of its row.
+    pub(crate) fn flies(&self, entity: EntityId) -> bool {
+        let dir = self.dir.read().ok();
+        let row = dir.as_ref().and_then(|d| d.player_client.get(&entity));
+        row.is_some_and(|c| c.abilities.flying)
+    }
+
     /// Sets a player's client row, when the kernel applies a change.
     pub(crate) fn set_client(&self, entity: EntityId, f: impl FnOnce(&mut ClientRow)) {
         if let Ok(mut d) = self.dir.write()

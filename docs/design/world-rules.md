@@ -98,7 +98,7 @@ The harm that the safe zone and the damage amount describe is kept and saved, an
 
 ## Locator bar
 
-Each client is told where the other players of its world are, as vanilla does, once a tick ([ADR i0416](../adr/i0416-waypoints-are-worked-out-each-tick.md)). How much it is told depends on the distance:
+Each client is told where the other players of its world are, as vanilla does, once a tick ([ADR i0416](../adr/i0416-waypoints-are-worked-out-each-tick.md), [ADR i1592](../adr/i1592-the-locator-bar-looks-only-at-pairs-that-changed.md)). How much it is told depends on the distance:
 
 | The other player is | The client is told | Told again when |
 |---|---|---|

@@ -4,7 +4,22 @@
 use crate::model::{GameMode, WaypointOp, WaypointTarget};
 use orewyn_shared::world::ChunkPos;
 
+use crate::kernel::tick::State;
 use crate::kernel::tracking::scene::Player;
+
+/// What on the head takes a player off the bar.
+// ponytail: by item, not by the item's attribute modifiers, which the instance does not
+// read. Upgrade path: the `waypoint_transmit_range` attribute, once players have attributes.
+const HIDING_HEADS: [&str; 8] = [
+    "minecraft:carved_pumpkin",
+    "minecraft:creeper_head",
+    "minecraft:dragon_head",
+    "minecraft:piglin_head",
+    "minecraft:player_head",
+    "minecraft:skeleton_skull",
+    "minecraft:wither_skeleton_skull",
+    "minecraft:zombie_head",
+];
 
 /// Farther than this, a client is told only the direction.
 const REALLY_FAR: f64 = 332.0;
@@ -12,18 +27,52 @@ const REALLY_FAR: f64 = 332.0;
 const TURN: f32 = 0.008_726_646;
 
 /// A player as the locator bar sees it.
-pub(super) struct Beacon<'a> {
-    pub(super) player: &'a Player,
-    pub(super) position: [f64; 3],
-    pub(super) block: [i32; 3],
-    pub(super) chunk: ChunkPos,
+#[derive(Debug, Clone, Copy)]
+pub(super) struct Beacon {
+    position: [f64; 3],
+    block: [i32; 3],
+    chunk: ChunkPos,
+    pub(super) spectates: bool,
     /// Whether others may see it.
     pub(super) transmits: bool,
 }
 
-impl Beacon<'_> {
-    pub(super) fn spectates(&self) -> bool {
-        self.player.mode == GameMode::Spectator
+impl State {
+    pub(super) fn beacon(&self, p: &Player) -> Beacon {
+        let position = p.position.block();
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
+        let block = position.map(|v| v.floor() as i32);
+        let stance = p.body.stance;
+        // Only a body that crouches hides: not one that flies, swims or glides.
+        let crouches =
+            stance.sneaking && !stance.swimming && !stance.gliding && !self.worlds.flies(p.entity);
+        let head = self.tracking.bodies.head(p.entity);
+        let covered = head.is_some_and(|s| HIDING_HEADS.contains(&s.kind.name.as_str()));
+        Beacon {
+            position,
+            block,
+            chunk: ChunkPos::of_block(block[0], block[2]),
+            spectates: p.mode == GameMode::Spectator,
+            transmits: !crouches && !covered,
+        }
+    }
+}
+
+impl Beacon {
+    /// Whether nothing that a target is worked out from differs, to the bit.
+    pub(super) fn same(&self, other: &Self) -> bool {
+        self.position.map(f64::to_bits) == other.position.map(f64::to_bits)
+            && self.spectates == other.spectates
+            && self.transmits == other.transmits
+    }
+
+    /// Whether a client that was told `target` may be told again although nobody changes: a
+    /// chunk or a direction of a source whose chunk it has in view does not stay.
+    pub(super) fn restless(&self, source: &Self, target: WaypointTarget, view: i64) -> bool {
+        !matches!(target, WaypointTarget::Block(_)) && self.in_view(source.chunk, view)
     }
 
     /// Whether this client has the chunk in view, without the ring of neighbours.
@@ -34,7 +83,7 @@ impl Beacon<'_> {
     }
 
     /// The direction from a source, as vanilla measures it.
-    fn angle_from(&self, source: &Beacon) -> f32 {
+    fn angle_from(&self, source: &Self) -> f32 {
         let x = self.position[0] - source.position[0];
         let z = self.position[2] - source.position[2];
         // The difference turned by 90 degrees.
@@ -44,7 +93,7 @@ impl Beacon<'_> {
     }
 
     /// Where a client that starts to see the source is told it is.
-    pub(super) fn target_of(&self, source: &Beacon, view: i64) -> WaypointTarget {
+    pub(super) fn target_of(&self, source: &Self, view: i64) -> WaypointTarget {
         let squared: f64 = (0..3)
             .map(|i| (self.position[i] - source.position[i]).powi(2))
             .sum();
@@ -60,7 +109,7 @@ impl Beacon<'_> {
     /// What a client that was told `old` is told now: the same, a move, or anew.
     pub(super) fn next(
         &self,
-        source: &Beacon,
+        source: &Self,
         old: WaypointTarget,
         view: i64,
     ) -> (WaypointOp, WaypointTarget) {
