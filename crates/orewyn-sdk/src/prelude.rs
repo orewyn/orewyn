@@ -1,4 +1,11 @@
 //! One import for plugin code: `use orewyn::prelude::*;`.
+//!
+//! ```
+//! use orewyn::prelude::*;
+//!
+//! let spoken: String = format!("{}", BlockPos::new(1, 64, -3).x);
+//! assert_eq!(spoken, "1");
+//! ```
 
 pub use alloc::borrow::ToOwned;
 pub use alloc::boxed::Box;
