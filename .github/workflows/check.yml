@@ -113,8 +113,10 @@ jobs:
           git reset --quiet --soft HEAD^1
           cargo xtask commit-msg "$RUNNER_TEMP/title"
 
-  # Mojang's data and the recordings of the vanilla server. They change only
-  # with the code that makes them, so nearly every run finds them in the cache.
+  # Mojang's data and the recordings of the vanilla server. Only main makes the
+  # recordings, which takes hours; the runs of pull requests find them in the
+  # cache of main. Until they are there, a pull request extracts the data alone,
+  # and the tests that read a recording skip themselves.
   data:
     name: Vanilla data
     needs: gate
@@ -124,7 +126,8 @@ jobs:
     permissions:
       contents: read
     outputs:
-      key: ${{ steps.key.outputs.key }}
+      key: ${{ steps.recorded.outputs.cache-hit == 'true' && steps.key.outputs.recorded || steps.key.outputs.key }}
+      recorded: ${{ steps.recorded.outputs.cache-hit == 'true' || github.event_name != 'pull_request' }}
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -135,34 +138,43 @@ jobs:
         # test-data.sh or to a recorder needs new data for the same version.
         run: |
           version=$(sed -n 's/^pub const VERSION_NAME: &str = "\(.*\)";$/\1/p' crates/orewyn/src/version.rs)
-          echo "key=vanilla-${version:?}-1" >> "$GITHUB_OUTPUT"
-      - name: Look for the data
-        id: cache
+          recorded="vanilla-${version:?}-1"
+          key="$recorded"
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then key="$recorded-extracted"; fi
+          { echo "recorded=$recorded"; echo "key=$key"; } >> "$GITHUB_OUTPUT"
+      - name: Look for the recordings
+        id: recorded
         uses: actions/cache/restore@v6.1.0
         with:
-          key: ${{ steps.key.outputs.key }}
+          key: ${{ steps.key.outputs.recorded }}
           path: ${{ env.DATA_PATHS }}
           lookup-only: true
-      - if: steps.cache.outputs.cache-hit != 'true'
+      - if: steps.recorded.outputs.cache-hit != 'true'
         uses: actions/setup-java@v6.3.0
         with:
           distribution: temurin
           java-version: "25"
-      - if: steps.cache.outputs.cache-hit != 'true'
+      - if: steps.recorded.outputs.cache-hit != 'true'
         run: rustup toolchain install
-      - if: steps.cache.outputs.cache-hit != 'true'
+      - if: steps.recorded.outputs.cache-hit != 'true'
         uses: Swatinem/rust-cache@v2.9.3
         with:
           shared-key: lint
           workspaces: ${{ env.RUST_WORKSPACES }}
           cache-bin: "false"
           save-if: "false"
-      - name: Record the data
-        if: steps.cache.outputs.cache-hit != 'true'
+      - name: Extract the data
+        if: steps.recorded.outputs.cache-hit != 'true' && github.event_name == 'pull_request'
+        run: |
+          cargo xtask extract-data
+          cargo xtask slime-tool
+      - name: Extract the data and make the recordings
+        if: steps.recorded.outputs.cache-hit != 'true' && github.event_name != 'pull_request'
         run: .github/scripts/test-data.sh
-      # A pull request writes only to its own cache, which main never reads.
+      # A pull request writes only to its own cache, which main never reads. A
+      # second run of it finds its data there, and then this step only warns.
       - name: Keep the data
-        if: steps.cache.outputs.cache-hit != 'true'
+        if: steps.recorded.outputs.cache-hit != 'true'
         uses: actions/cache/save@v6.1.0
         with:
           key: ${{ steps.key.outputs.key }}
@@ -275,12 +287,13 @@ jobs:
           name: tests
       - name: Run the shard
         env:
-          # A test whose recording is missing fails instead of passing.
-          OREWYN_PARITY_REQUIRE: "1"
+          RECORDED: ${{ needs.data.outputs.recorded }}
           SHARD: ${{ matrix.shard }}
-        run: >-
-          cargo nextest run --archive-file tests.tar.zst --extract-to . --extract-overwrite
-          --no-fail-fast --partition "slice:$SHARD/4"
+        run: |
+          # A test whose recording is missing then fails instead of passing.
+          if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
+          cargo nextest run --archive-file tests.tar.zst --extract-to . --extract-overwrite \
+            --no-fail-fast --partition "slice:$SHARD/4"
 
   # What the full check runs beside the tests.
   examples:
