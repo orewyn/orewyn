@@ -3,7 +3,7 @@
 
 use crate::plugin::EventDef;
 
-use super::{Applied, Chain, Driver, MAX_PAYLOAD, New, Raise};
+use super::{Applied, Chain, Driver, New, Raise};
 use crate::kernel::events::resolve::resolve;
 use crate::kernel::events::state::{Applying, Event, Raised};
 use crate::kernel::events::wire::Body;
@@ -96,15 +96,6 @@ impl<D: Driver> Chain<'_, D> {
         next: &mut Vec<Event<Raised>>,
     ) {
         for c in children {
-            let defined = self.driver.catalog().definer(&c.event).is_some();
-            if !defined || c.payload.len() > MAX_PAYLOAD {
-                tracing::warn!(
-                    plugin.event.parent_id = parent.core.id,
-                    plugin.event.id = c.event,
-                    "a child event is not defined or is over the payload limit; dropped"
-                );
-                continue;
-            }
             let new = New {
                 event: c.event,
                 world: if c.world.is_empty() {
