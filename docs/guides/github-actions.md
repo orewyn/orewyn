@@ -29,7 +29,7 @@ These settings are what keeps others from starting a run. A pull request can cha
 
 GitHub offers some of these only once the repository is public. Set the rest first, and those straight after.
 
-6. Start *Check* on main once (**Actions**, **Check**, **Run workflow**), before any pull request does. It records the vanilla data, which takes one to two hours, and fills the caches that every pull request reads.
+6. Start *Check* on main once (**Actions**, **Check**, **Run workflow**), before any pull request does. It records the vanilla data, which can take two hours or more, and fills the caches that every pull request reads.
 7. **Settings, Rules, Rulesets**: for `main`, block deletions and force pushes and require a pull request. To make merges wait for the checks, require the status check `Result` from the source GitHub Actions.
 
 ## A pull request from a fork
