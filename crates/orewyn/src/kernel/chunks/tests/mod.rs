@@ -45,6 +45,7 @@ fn world(p: Providers, s: Settings) -> WorldChunks {
         world: "orewyn:world".to_owned(),
         seed: 7,
         structures: true,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
     };
     WorldChunks::new(ctx, p, s)

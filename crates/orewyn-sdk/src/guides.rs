@@ -17,4 +17,5 @@ guide!(Testing, "testing.md");
 guide!(Limits, "limits.md");
 guide!(Generators, "generators.md");
 guide!(Mobs, "mobs.md");
+guide!(Blocks, "blocks.md");
 guide!(Telemetry, "telemetry.md");

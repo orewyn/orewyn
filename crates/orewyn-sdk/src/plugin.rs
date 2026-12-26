@@ -61,6 +61,17 @@ pub trait Handlers {
     /// A player entered a world or left it.
     fn world_event(&mut self, _ctx: &mut Ctx, _event: &WorldEvent) {}
 
+    /// A random tick picked a block whose random ticks the plugin claims
+    /// (`[plugin.blocks]`, `#[orewyn::random_tick]`). Needs the `block-plugin` world.
+    #[cfg(orewyn_blocks)]
+    fn random_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
     /// A message from another copy arrived.
     fn message(&mut self, _ctx: &mut Ctx, _message: &Message) {}
 

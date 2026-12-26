@@ -1,0 +1,72 @@
+//! What a player sits on.
+
+use alloc::borrow::ToOwned;
+use alloc::string::String;
+
+/// A vehicle, as one of its riders has it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ride {
+    /// The ID of the vehicle's type, such as `minecraft:oak_boat`.
+    pub kind: String,
+    /// The UUID that clients know it by, as text.
+    pub uuid: String,
+    /// `[x, y, z]`, where the instance has it.
+    pub position: [f64; 3],
+    /// Whether this player steers it.
+    pub steering: bool,
+}
+
+#[cfg_attr(
+    not(orewyn_worlds),
+    allow(dead_code, reason = "used by the world calls")
+)]
+impl Ride {
+    /// `None` for the empty text of a player on foot.
+    pub(crate) fn from_text(text: &str) -> Option<Self> {
+        let of = |key: &str| {
+            text.lines()
+                .filter_map(|l| l.split_once('='))
+                .find_map(|(k, v)| (k == key).then_some(v))
+        };
+        let number = |key: &str| of(key)?.parse::<f64>().ok();
+        Some(Self {
+            kind: of("kind")?.to_owned(),
+            uuid: of("uuid")?.to_owned(),
+            position: [number("x")?, number("y")?, number("z")?],
+            steering: of("steering") == Some("true"),
+        })
+    }
+}
+
+#[cfg(orewyn_worlds)]
+impl crate::Ctx {
+    /// What a player sits on, as of the start of this tick; `None` on foot. May run in
+    /// decide.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale.
+    pub fn riding(
+        &self,
+        player: crate::handles::PlayerHandle,
+    ) -> Result<Option<Ride>, crate::Error> {
+        let text = crate::world::host::clients::read::riding(player.to_wit())?;
+        Ok(Ride::from_text(&text))
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Ride;
+
+    #[test]
+    fn the_text_of_the_host_reads_as_a_ride() {
+        let ride =
+            Ride::from_text("kind=minecraft:oak_boat\nuuid=a\nx=1\ny=2.5\nz=-3\nsteering=true");
+        assert_eq!(
+            ride.map(|r| (r.position, r.steering)),
+            Some(([1.0, 2.5, -3.0], true))
+        );
+        assert_eq!(Ride::from_text(""), None);
+    }
+}

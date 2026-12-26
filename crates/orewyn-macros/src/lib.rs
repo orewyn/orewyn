@@ -5,7 +5,7 @@
 //! - `#[orewyn::plugin]` on a struct makes it a plugin of `orewyn.toml`.
 //! - `#[orewyn::handlers]` on an impl block finds the handler methods
 //!   (`#[orewyn::on("event")]`, `#[orewyn::react("event")]`,
-//!   `#[orewyn::on_world("event")]`, `#[orewyn::tick]`, `#[orewyn::message]`, `#[orewyn::timer]`, `#[orewyn::database]`,
+//!   `#[orewyn::on_world("event")]`, `#[orewyn::tick]`, `#[orewyn::message]`, `#[orewyn::timer]`, `#[orewyn::random_tick]`, `#[orewyn::database]`,
 //!   `#[orewyn::located]`, `#[orewyn::pathed]`, `#[orewyn::sensed]`, `#[orewyn::rendered]`, `#[orewyn::job]`, `#[orewyn::job_done]`, `#[orewyn::cluster_done]`, `#[orewyn::profiled]`, `#[orewyn::settings_changed]`, `#[orewyn::http]`, `#[orewyn::http_reply]`, `#[orewyn::fetched]`,
 //!   `#[orewyn::start]` and the hooks `#[orewyn::save]`, `#[orewyn::restore]`,
 //!   `#[orewyn::merge_out]`, `#[orewyn::merge_in]`, `#[orewyn::split_out]`,

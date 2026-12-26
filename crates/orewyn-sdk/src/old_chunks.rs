@@ -30,3 +30,13 @@ pub fn old(world: WorldHandle, x: i32, z: i32) -> Result<Option<OldChunk>, Error
     let bytes = read::old(world, x, z).map_err(Error::new)?;
     decode_old_chunk(&bytes).map_err(|e| Error::new(alloc::format!("{e}")))
 }
+
+/// Has storage save the surface heights that blending computed for the old chunk at `x`, `z`.
+///
+/// # Errors
+///
+/// When the heights are more than a chunk has.
+pub fn keep_heights(world: WorldHandle, x: i32, z: i32, heights: &[f32]) -> Result<(), Error> {
+    let bytes: alloc::vec::Vec<u8> = heights.iter().flat_map(|h| h.to_le_bytes()).collect();
+    read::keep_heights(world, x, z, &bytes).map_err(Error::new)
+}

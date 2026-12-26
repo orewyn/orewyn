@@ -4,21 +4,17 @@
 use std::collections::BTreeSet;
 
 use orewyn_shared::world::ChunkPos;
-use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::game_rules::RANDOM_TICK_SPEED;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::queue::{Due, MAX_PER_TICK};
-use super::random;
 use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
 
 /// The most random ticks in a section, as for the config key.
 const MAX_RANDOM_TICKS: i32 = 4096;
-
-/// Keeps the draws of the weather ticks apart from those of the random ticks.
-const WEATHER_SALT: i64 = 0x1CE;
 
 /// Which queue a scheduled tick waits in.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -52,11 +48,14 @@ impl State {
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
         let mut stormy = Vec::new();
+        let mut picked = Vec::new();
+        self.claims.update(&self.slots);
         for (world, chunks) in &mut self.chunks {
             chunks.live.items = Some(std::sync::Arc::clone(&self.inventories.data));
             chunks.set_day_time(self.worlds.day_time(world));
             let rules = self.rules.of(&self.commands.rules, &self.cfg, world);
             chunks.set_rules(rules);
+            self.claims.apply(world, chunks);
             // At most what the config allows: more would stall the tick.
             let speed = rules.int(RANDOM_TICK_SPEED).clamp(0, MAX_RANDOM_TICKS);
             let mut active = BTreeSet::new();
@@ -89,10 +88,17 @@ impl State {
                 random.as_ref().unwrap_or(&active),
                 speed.unsigned_abs(),
             );
+            let claimed = std::mem::take(&mut reactor.editor.chunks.ticks.claimed.picked);
+            if !claimed.is_empty() {
+                picked.push((world.clone(), claimed));
+            }
             if reactor.editor.chunks.thunders() {
                 stormy.push((world.clone(), random.unwrap_or(active)));
             }
         }
+        // ponytail: after the block events of the tick, not before; a claimed set that
+        // queues one runs in the next tick.
+        self.run_claimed(picked);
         for (world, ticking) in stormy {
             self.strike_lightning(&world, &ticking);
         }
@@ -179,67 +185,5 @@ impl Reactor<'_> {
             };
             self.react(reaction);
         }
-    }
-
-    fn random(&mut self, active: &BTreeSet<ChunkPos>, per_section: u32) {
-        let chunks = &*self.editor.chunks;
-        if per_section == 0 || chunks.ticks.randomly.is_empty() {
-            return;
-        }
-        let (seed, now) = (chunks.seed(), chunks.now());
-        for &pos in active {
-            let Some(chunk) = self.editor.chunks.full(pos) else {
-                continue;
-            };
-            let mut source = random::source(seed, pos, now);
-            let picked = random::picks(
-                &chunk,
-                per_section,
-                &self.editor.chunks.ticks.randomly,
-                &mut source,
-            );
-            // Held, it would make the first change copy the chunk.
-            drop(chunk);
-            for at in picked {
-                self.random_tick(at, &mut source);
-            }
-        }
-    }
-
-    /// Ice, snow and filling cauldrons in some columns of the chunks.
-    fn weather(&mut self, ticking: &BTreeSet<ChunkPos>, per_section: u32) {
-        let (seed, now) = (self.editor.chunks.seed(), self.editor.chunks.now());
-        for &chunk in ticking {
-            // Other draws than the random ticks of the same chunk.
-            let mut source = random::source(seed ^ WEATHER_SALT, chunk, now);
-            for (x, z) in random::columns(chunk, per_section, &mut source) {
-                let chunks = &*self.editor.chunks;
-                let Some(top) = chunks.motion_surface(x, z) else {
-                    continue;
-                };
-                let top = [x, top, z];
-                let reactions: Vec<_> = chunks
-                    .block_providers()
-                    .map(|b| b.weather_tick(chunks, top, &mut source))
-                    .collect();
-                for reaction in reactions {
-                    self.react(reaction);
-                }
-            }
-        }
-    }
-
-    fn random_tick(&mut self, pos: Pos, source: &mut TickRandom) {
-        let chunks = &*self.editor.chunks;
-        let Some(state) = chunks.state(pos) else {
-            return;
-        };
-        if chunks.ticks.randomly.get(state as usize) != Some(&true) {
-            return;
-        }
-        let reaction = chunks
-            .behaviour(state)
-            .map(|b| b.random_tick(chunks, pos, state, source));
-        self.react(reaction.unwrap_or_default());
     }
 }

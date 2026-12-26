@@ -42,6 +42,8 @@ pub(crate) struct State {
     pub handles: SharedHandles,
     pub events: EdgeEvents,
     pub slots: Vec<PluginSlot>,
+    /// The blocks that plugins claim.
+    pub claims: crate::kernel::claims::Claims,
     pub graph: Resolved,
     pub registry: Arc<Registry>,
     pub players: BTreeMap<Uuid, EntityId>,
@@ -148,6 +150,10 @@ pub(crate) struct State {
     pub functions: crate::kernel::commands::function::FunctionState,
     /// The search of `/locate` that runs.
     pub locating: Option<crate::kernel::commands::Locating>,
+    /// The structures that are placed beside the ticks.
+    pub(crate) placements: crate::kernel::commands::Placements,
+    /// What the command line that runs now started and answers later.
+    pub(crate) held: Option<crate::kernel::commands::Held>,
     /// The day cycle of each world.
     pub clocks: crate::kernel::clock::Clocks,
     /// The game rules of each world.

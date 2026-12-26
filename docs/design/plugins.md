@@ -267,3 +267,5 @@ Each converted plugin gets a memory quota, because it carries Java runtime code.
 ## Skills
 
 Agent skills for building plugins live in `skills/` ([ADR 0098](../adr/0098-skills-in-skills-with-symlinks.md)). `cargo orewyn new` installs them into a plugin crate ([ADR 0099](../adr/0099-installing-skills-with-cargo-orewyn-new.md)), and `cargo xtask skills` fails a commit when they fall behind the SDK ([ADR 0100](../adr/0100-the-skills-drift-check.md)). See the [skills guide](../guides/sdk/skills.md).
+
+A generator plugin is asked with its world's settings, and its calls run on spare copies with the deadline of a job ([ADR i1614](../adr/i1614-plugin-generators-get-their-world-and-time.md)).

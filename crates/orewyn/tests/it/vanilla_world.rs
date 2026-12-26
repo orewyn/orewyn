@@ -52,6 +52,7 @@ fn expected(x: i32, z: i32) -> Chunk {
         world: "orewyn:world".to_owned(),
         seed: SEED,
         structures: true,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
     };
     VanillaOverworld::new(dir, blocks, biomes)

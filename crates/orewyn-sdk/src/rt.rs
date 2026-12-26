@@ -16,6 +16,8 @@ use crate::plugin::{Handlers, Plugin};
 use crate::scope::Scope;
 use crate::world::orewyn::plugin::types as t;
 
+#[cfg(orewyn_blocks)]
+pub mod blocks;
 mod instance;
 mod job;
 mod messages;

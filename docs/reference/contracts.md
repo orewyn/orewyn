@@ -68,6 +68,7 @@ Version 0.1.0; implemented by the host.
 - `client-info(player: Handle) -> String`
 - `latency(player: Handle) -> i32`
 - `stance(player: Handle) -> String`
+- `riding(player: Handle) -> String`
 - `operator-level(player: Handle) -> u32`
 - `has-permission(player: Handle, permission: String) -> bool`
 
@@ -310,6 +311,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `old(target: Handle, x: i32, z: i32) -> Vec<u8>`
+- `keep-heights(target: Handle, x: i32, z: i32, heights: Vec<u8>) -> ()`
 
 ## `host:paths/query`
 
@@ -544,21 +546,22 @@ Version 0.5.0; implemented by the host.
 
 ## `orewyn:world-gen/api`
 
-Version 0.1.0; exclusive: one provider.
+Version 0.2.0; exclusive: one provider.
 
-- `statuses(target: Handle) -> Vec<u8>`
-- `generate(target: Handle, seed: i64, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
-- `spawn(target: Handle, seed: i64) -> Vec<u8>`
-- `dimension-types(target: Handle) -> String`
+- `statuses(target: Handle, about: Vec<u8>) -> Vec<u8>`
+- `generate(target: Handle, about: Vec<u8>, chunk: Vec<u8>, status: u8, neighbours: Vec<u8>) -> Vec<u8>`
+- `spawn(target: Handle, about: Vec<u8>) -> Vec<u8>`
+- `dimension-types(target: Handle, about: Vec<u8>) -> String`
 
 ## `orewyn:world-gen/structures`
 
-Version 0.1.0; exclusive: one provider.
+Version 0.2.0; exclusive: one provider.
 
-- `find(target: Handle, seed: i64, biome: bool, sought: String, x: i32, y: i32, z: i32) -> Vec<u8>`
-- `locate(target: Handle, seed: i64, structure: String, x: i32, y: i32, z: i32, radius: i32) -> Vec<u8>`
-- `place(target: Handle, seed: i64, structure: String, x: i32, y: i32, z: i32) -> Vec<u8>`
-- `animals(target: Handle) -> bool`
+- `find(target: Handle, about: Vec<u8>, biome: bool, sought: String, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `locate(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32, radius: i32) -> Vec<u8>`
+- `place-area(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `place(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32, around: Vec<u8>) -> Vec<u8>`
+- `animals(target: Handle, about: Vec<u8>) -> bool`
 
 ## `test:engine-collision/api`
 

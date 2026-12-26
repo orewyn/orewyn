@@ -39,6 +39,7 @@ mod chat;
 mod chunk_cost;
 mod chunks;
 mod chunks_blocked;
+mod claimed_blocks;
 mod cluster;
 mod command_feedback;
 mod commands;

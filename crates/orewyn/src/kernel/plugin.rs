@@ -107,6 +107,21 @@ pub trait PluginInstance: Send {
     /// A trap or an error of the plugin. The kernel treats both as no decision.
     fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault>;
 
+    /// Gives the plugin its claimed random ticks of one world, with the blocks in `level`.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn random_ticks(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::claims::Level>>,
+        seed: u64,
+        ticks: &[u64],
+    ) -> Result<(), PluginFault> {
+        let _ = (level, seed, ticks);
+        Err(PluginFault::Failed("no behaviour".to_owned()))
+    }
+
     /// The traps since the last call to this method. After a trap the
     /// instance has a new copy, so the kernel sends every column again.
     fn take_traps(&mut self) -> u32;

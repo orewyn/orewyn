@@ -6,7 +6,7 @@ version = "0.1.0"
 kind = "foundation"
 
 [plugin.provides]
-"orewyn:world-gen/api" = "0.1"
+"orewyn:world-gen/api" = "0.2"
 
 # The generator asks the host for the IDs of the block states it places.
 [plugin.permissions]

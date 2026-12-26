@@ -198,7 +198,31 @@ fn cost(load: &Load, players: usize, between: impl Fn(&Headless, &mut [Fed], usi
     }
 }
 
+/// What the locator bar costs: the tick with it less the tick without it. `between` is
+/// what the players do.
+fn locator_bar(label: &str, players: usize, between: fn(&Headless, &mut [Fed], usize)) {
+    let tick = |on: bool| {
+        cost(&LOADS[0], players, |h, queues, tick| {
+            if tick == 1 && !on {
+                let off = Input::Console("gamerule locator_bar false".to_owned());
+                let _ = h.link.feed(off);
+            }
+            between(h, queues, tick);
+        })
+        .tick
+    };
+    let (with, without) = (tick(true), tick(false));
+    println!(
+        "  {label:<54} {:>8.1} us a tick, {:>8.2} us of it the locator bar",
+        with.as_nanos() as f64 / 1e3,
+        with.saturating_sub(without).as_nanos() as f64 / 1e3
+    );
+}
+
 fn main() {
+    println!("the locator bar:");
+    locator_bar("200 players who stand still", 200, |_, _, _| {});
+    locator_bar("100 players who each move once a tick", 100, act);
     println!("a tick after a pause, one player who stands still:");
     for load in &LOADS[..2] {
         cost(load, 1, |_, _, _| std::thread::sleep(REST)).print(load.label);

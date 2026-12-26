@@ -4,6 +4,7 @@ use crate::plugin::Manifest;
 use crate::plugin::contracts::declares;
 use crate::plugin::contracts::generated::CONTRACTS;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
+use crate::plugin::host::host_level;
 
 pub(super) fn allow(
     manifest: &Manifest,
@@ -12,6 +13,9 @@ pub(super) fn allow(
     import: &str,
     functions: &[&str],
 ) -> Result<(), String> {
+    if contract == host_api::LEVEL {
+        return level(manifest, version, import, functions);
+    }
     let known = CONTRACTS.iter().find(|c| c.id == contract);
     let Some(known) = known else {
         // A contract that another plugin defines: the manifest must name it,
@@ -55,5 +59,37 @@ pub(super) fn allow(
     }
     Err(format!(
         "it imports `{import}` but the manifest neither requires nor lists it as optional"
+    ))
+}
+
+/// `host:blocks/level` has no contract trait, so the linker answers for it by hand.
+fn level(
+    manifest: &Manifest,
+    version: &str,
+    import: &str,
+    functions: &[&str],
+) -> Result<(), String> {
+    if version != host_level::VERSION {
+        return Err(format!(
+            "it imports `{import}` but the host has {}@{}",
+            host_api::LEVEL,
+            host_level::VERSION
+        ));
+    }
+    if let Some(function) = functions
+        .iter()
+        .find(|f| !host_level::FUNCTIONS.contains(f))
+    {
+        return Err(format!(
+            "it imports `{import}` with the function `{function}`, which {} does not have",
+            host_api::LEVEL
+        ));
+    }
+    let needs = "host:blocks/behaviour";
+    if manifest.permissions.request.contains(needs) {
+        return Ok(());
+    }
+    Err(format!(
+        "it imports `{import}` but the manifest does not ask for the permission `{needs}`"
     ))
 }

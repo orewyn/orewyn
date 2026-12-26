@@ -76,6 +76,7 @@ fn a_chunk_has_bedrock_stone_a_surface_and_heightmaps() {
         world: "minecraft:overworld".into(),
         seed: 1,
         structures: true,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
     };
     let chunk = g
@@ -128,6 +129,7 @@ fn the_spawn_stands_on_dry_ground() {
         world: "minecraft:overworld".into(),
         seed: 1,
         structures: true,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
     };
     let (x, y, z) = g.spawn(&world).expect("a spawn");
@@ -152,6 +154,7 @@ fn a_nether_chunk_has_bedrock_twice_a_lava_sea_and_a_spawn_under_the_roof() {
     };
     let world = WorldCtx {
         structures: true,
+        dimension: "minecraft:overworld".to_owned(),
         preset: orewyn_shared::world::Preset::Normal,
         world: "orewyn:nether".into(),
         seed: 1,

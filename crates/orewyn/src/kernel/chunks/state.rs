@@ -57,6 +57,7 @@ pub(crate) fn build(
                 world: id.clone(),
                 seed: w.seed,
                 structures: w.structures,
+                dimension: w.settings.dimension_type.clone(),
                 preset: w.preset,
             };
             let mut chunks = WorldChunks::new(ctx, w.providers, w.settings);

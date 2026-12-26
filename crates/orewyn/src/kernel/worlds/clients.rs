@@ -33,6 +33,8 @@ pub struct ClientRow {
     pub operator: u8,
     /// What the body does, as of the start of this tick.
     pub stance: Stance,
+    /// What the player sits on, as of the start of this tick.
+    pub ride: Option<crate::model::Ride>,
     /// Health, food, experience, effects and attributes, as of the start of
     /// this tick.
     pub vitals: Vitals,
@@ -224,6 +226,13 @@ impl Worlds {
     /// The client row of a player entity.
     pub(crate) fn client_of(&self, entity: EntityId) -> Option<ClientRow> {
         self.dir.read().ok()?.player_client.get(&entity).cloned()
+    }
+
+    /// Whether a player flies, without a copy of its row.
+    pub(crate) fn flies(&self, entity: EntityId) -> bool {
+        let dir = self.dir.read().ok();
+        let row = dir.as_ref().and_then(|d| d.player_client.get(&entity));
+        row.is_some_and(|c| c.abilities.flying)
     }
 
     /// Sets a player's client row, when the kernel applies a change.

@@ -21,11 +21,13 @@ pub(crate) fn preset_of(
     let Some(stored) = stored.filter(|p| *p != Preset::Normal) else {
         return Ok(w.preset.clone());
     };
-    if let Some(generator) = &providers.generator {
+    // A slow generator is a plugin, which has not loaded yet: the host asks it once it has.
+    if let Some(generator) = providers.generator.as_ref().filter(|g| !g.slow()) {
         let ctx = WorldCtx {
             world: w.id.clone(),
             seed: 0,
             structures: w.structures,
+            dimension: w.dimension.clone(),
             preset: stored.clone(),
         };
         if let Err(e) = generator.dimension_types(&ctx) {

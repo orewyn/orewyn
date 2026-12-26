@@ -11,7 +11,7 @@ use crate::plugin::host::val::{from_result_val, to_val};
 /// A function that a copy exports, resolved once.
 #[derive(Clone, Copy)]
 pub(super) struct Export {
-    func: Func,
+    pub(super) func: Func,
     /// The call with static types, if the signature has one.
     typed: Option<typed::Invoke>,
 }
@@ -43,7 +43,7 @@ impl Copy {
         from_result_val(result)
     }
 
-    fn export(
+    pub(super) fn export(
         &mut self,
         contract: &str,
         version: &str,

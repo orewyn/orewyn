@@ -10,4 +10,9 @@ interface read {
   /// The chunk at `x`, `z` (chunk coordinates) if an older version generated it:
   /// `encode_old_chunk` of the `orewyn-world` crate. No bytes when there is none.
   old: func(target: world-handle, x: s32, z: s32) -> result<list<u8>, string>;
+
+  /// Tells storage the surface heights that blending computed for the old chunk at `x`, `z`,
+  /// to save them with it: a player who digs it later then does not change how new terrain
+  /// meets it. `heights` are little-endian `f32`s; `f32::MAX` is a height not computed.
+  keep-heights: func(target: world-handle, x: s32, z: s32, heights: list<u8>) -> result<_, string>;
 }
