@@ -274,11 +274,11 @@ The core places no structures in terrain: the generator plugin does, and answers
 
 ## Sharding
 
-Sharding is an optional foundation. It is not in v1 and it is off by default. The core API includes its rules from v1, so plugins need no change when sharding arrives.
+Sharding is an optional foundation. It is not in v1 and it is off by default. The core API includes its rules from v1, so a plugin that follows them needs no change when sharding arrives.
 
 Rules in the core API from v1:
 
-- A plugin runs once on each instance. A sharded world needs its state in components and cluster services.
+- A plugin's memory stays on one instance. State that a sharded world shares between instances goes in components or cluster services.
 - An effect across a shard border is a message. It arrives at the next tick.
 - All component data is serialisable.
 

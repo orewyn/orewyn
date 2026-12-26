@@ -28,7 +28,6 @@ mod merge;
 mod merge_common;
 mod merge_examples;
 mod native;
-mod partition;
 mod path_common;
 mod path_move;
 mod path_service;

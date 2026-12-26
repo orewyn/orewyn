@@ -45,7 +45,7 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 | `orewyn:world/chunk-unloaded` | A ready chunk left memory |
 | `orewyn:world/chunk-generated` | The generator finished a new chunk, before its `chunk-loaded` |
 
-None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those. A region copy hears the chunks of its region while it has one, and no `loaded` or `unloaded`.
+None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those.
 
 ```rust
 # use orewyn::prelude::*;
@@ -92,7 +92,7 @@ A timer belongs to the plugin, so its name must say which world or player it is 
 
 ## Loot tables
 
-A `world-plugin` or `stateful-world-plugin` crate with `host:loot/write` adds and changes vanilla's loot tables. React to `orewyn:loot/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only.
+A `world-plugin` or `stateful-world-plugin` crate with `host:loot/write` adds and changes vanilla's loot tables. React to `orewyn:loot/load`, which the server raises in the first tick and after each reload.
 
 ```rust
 use orewyn::events::{LootLoad, Reaction};
@@ -128,7 +128,7 @@ The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting
 
 ## Advancements
 
-A `world-plugin` or `stateful-world-plugin` crate with `host:advancements/write` adds advancements of its own. React to `orewyn:advancement/load`, which the server raises in the first tick and after each reload; it reaches instance-scope plugins only. The JSON is that of a data pack, and an advancement completes from the same deeds as vanilla's.
+A `world-plugin` or `stateful-world-plugin` crate with `host:advancements/write` adds advancements of its own. React to `orewyn:advancement/load`, which the server raises in the first tick and after each reload. The JSON is that of a data pack, and an advancement completes from the same deeds as vanilla's.
 
 ```rust
 use orewyn::events::{AdvancementLoad, Reaction};
@@ -374,7 +374,7 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 # let _ = check;
 ```
 
-The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves, so an extension that should also hear the way back lists that world in `worlds`. While a plugin watches the event, a travel starts one tick later than in vanilla.
+The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves. While a plugin watches the event, a travel starts one tick later than in vanilla.
 
 ### Items
 

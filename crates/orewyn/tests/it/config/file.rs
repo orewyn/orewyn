@@ -171,18 +171,6 @@ fn bad_worlds_are_refused_with_a_reason() {
 }
 
 #[test]
-fn worlds_of_a_plugin_are_read() {
-    let c = Config::from_toml(
-        "[plugins.\"acme:bedwars\"]\nworlds = [\"orewyn:arena\", \"acme:match-*\"]\n",
-    )
-    .unwrap();
-    assert_eq!(
-        c.plugins.worlds["acme:bedwars"],
-        ["orewyn:arena", "acme:match-*"]
-    );
-}
-
-#[test]
 fn plugin_permissions_are_approved_by_default() {
     let c = Config::from_toml("").unwrap();
     assert!(c.plugins.approve_all);

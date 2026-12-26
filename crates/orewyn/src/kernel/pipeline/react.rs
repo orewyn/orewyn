@@ -17,21 +17,17 @@ impl State {
             if !slot.on || !slot.reacts(def) {
                 continue;
             }
-            let mine: Vec<&(&Core, &Resolution)> = items
-                .iter()
-                .filter(|(c, _)| slot.sees_event(def, c))
-                .collect();
-            if mine.is_empty() {
+            if items.is_empty() {
                 continue;
             }
-            let events: Vec<WorldEvent> = mine
+            let events: Vec<WorldEvent> = items
                 .iter()
                 .filter_map(|(c, _)| match &c.body {
                     Body::World(w) => Some(w.clone()),
                     _ => None,
                 })
                 .collect();
-            let reactions: Vec<Reaction> = mine
+            let reactions: Vec<Reaction> = items
                 .iter()
                 .filter(|(c, _)| !matches!(c.body, Body::World(_)))
                 .map(|(c, r)| Reaction {

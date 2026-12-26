@@ -25,7 +25,6 @@ request = ["host:log/write", "host:players/read", "host:worlds/read", "host:worl
 [events."orewyn:world/player-entered"]
 [events."orewyn:world/player-left"]
 '''
-config = '''worlds = {worlds}'''
 
 [[group]]
 count = 8

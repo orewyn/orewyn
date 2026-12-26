@@ -67,12 +67,10 @@ async fn build_scene(path: &Path) {
 
 /// The schematic that the test plugin exports from the world at `path`.
 async fn export(path: &Path, out: &str) -> Vec<u8> {
-    let dir = plugins::package_of("orewyn_test_templates")
-        .set("test:templates", "worlds = [\"orewyn:lobby\"]")
-        .settings(
-            "test:templates",
-            &format!("export-to = {out:?}, export-box = \"-2 63 1 2 64 3\""),
-        );
+    let dir = plugins::package_of("orewyn_test_templates").settings(
+        "test:templates",
+        &format!("export-to = {out:?}, export-box = \"-2 63 1 2 64 3\""),
+    );
     let worlds = format!(
         "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n\
          storage = \"vanilla:anvil\"\npath = '{}'\n",
@@ -122,7 +120,6 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
         write!(hex, "{byte:02x}").unwrap();
     }
     let dir = plugins::package_of("orewyn_test_templates")
-        .set("test:templates", "worlds = [\"orewyn:world\"]")
         .settings("test:templates", &format!("paste = \"{hex}\""));
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
@@ -184,7 +181,6 @@ async fn a_plugin_removes_the_entities_that_it_placed_with_a_tag_and_no_others()
 
     let saved = tmp.path().join("pasted");
     let dir = plugins::package_of("orewyn_test_templates")
-        .set("test:templates", "worlds = [\"orewyn:world\"]")
         .settings("test:templates", &format!("paste = \"{hex}\""));
     let config = plugins::config(&dir, &world("creative", 0.5, Some(&saved)));
     let stone = providers("stone");

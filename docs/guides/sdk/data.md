@@ -718,7 +718,7 @@ fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: [f64; 3], end: [f64; 3]) -> Res
 `orewyn::rays::player_of(&hit)` gives the `PlayerHandle` of a player who is hit.
 
 - `Ray::blocks` names the shape (`Outline`, the default, is what the crosshair meets; `Collision` is what stops an entity), the fluids (`None`, `Sources`, `Any`) and the block states that the ray passes. `None` passes all blocks.
-- `Ray::entities` widens each box by `margin`, and filters by entity type (`kinds`) and UUID (`skip`). Spectators and dead players are never hit, and neither are displays. Dropped items and experience orbs are hit only when `kinds` names them, as vanilla never picks them. Each of `through`, `kinds` and `skip` holds at most 64 entries. A copy at region scope can hit a player of another region, whose handle it cannot use.
+- `Ray::entities` widens each box by `margin`, and filters by entity type (`kinds`) and UUID (`skip`). Spectators and dead players are never hit, and neither are displays. Dropped items and experience orbs are hit only when `kinds` names them, as vanilla never picks them. Each of `through`, `kinds` and `skip` holds at most 64 entries.
 - A ray passes a chunk that is not loaded, and fetched chunks too. Entities and players are where the last tick left them, so one that this call spawns is not there yet.
 - A call takes at most 4096 rays, which cross at most 65536 blocks together. Trace all rays of a tick in one call.
 - Plants that vanilla draws off centre (flowers, grasses, bamboo) are hit in the middle of their block. A block ray needs `physics` in the world. In a harness test, `Scenario::physics()` gives the worlds `vanilla:physics`.

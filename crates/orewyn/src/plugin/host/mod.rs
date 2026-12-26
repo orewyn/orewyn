@@ -78,7 +78,6 @@ mod load;
 mod locate;
 mod native;
 mod numbers;
-mod placement;
 mod plan;
 mod preload;
 mod prepare;

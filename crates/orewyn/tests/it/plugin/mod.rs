@@ -7,4 +7,3 @@ mod graph;
 mod kinds;
 mod manifest;
 mod properties;
-mod select;

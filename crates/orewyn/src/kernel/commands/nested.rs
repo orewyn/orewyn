@@ -13,11 +13,11 @@ use crate::kernel::tick::State;
 const COMMAND: &str = "orewyn:player/command";
 
 impl State {
-    /// The plugin that runs the command `name` in a world.
-    fn command_slot(&self, name: &str, world: &str) -> Option<usize> {
+    /// The plugin that runs the command `name`.
+    fn command_slot(&self, name: &str) -> Option<usize> {
         self.slots
             .iter()
-            .position(|s| s.on && s.manifest.commands.contains_key(name) && s.sees(world))
+            .position(|s| s.on && s.manifest.commands.contains_key(name))
     }
 
     /// Runs a plugin's command now and keeps its result for `return run`.
@@ -39,7 +39,7 @@ impl State {
             return Err(format!("The command {name} needs a player"));
         }
         let gone = || format!("The plugin of {name} does not run now");
-        let slot = self.command_slot(name, &by.world);
+        let slot = self.command_slot(name);
         let slot = slot.ok_or_else(gone)?;
         let Some(call) = self.call_of(by, spec, i)? else {
             return Ok(());

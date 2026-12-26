@@ -25145,7 +25145,7 @@ pub mod orewyn {
                 pub decide: _rt::Vec<Batch>,
                 pub react: _rt::Vec<Reaction>,
                 pub apply: ::core::option::Option<ApplyRequest>,
-                /// The world events of the worlds where the plugin is enabled, in order.
+                /// The world events of all worlds, in order.
                 pub events: _rt::Vec<WorldEvent>,
                 /// The messages of the host since the last tick.
                 pub messages: _rt::Vec<Message>,

@@ -81,7 +81,7 @@ impl State {
         let Some(spawning) = &view.providers.spawning else {
             return;
         };
-        let plugins = self.spawn_rules(world);
+        let plugins = self.spawn_rules();
         let declared: Vec<&SpawnRule> = plugins.iter().map(|(_, rule)| *rule).collect();
         let cycle = Cycle {
             seed: view.seed(),

@@ -56,7 +56,6 @@ pub fn settings(dir: &Path, cache: &Path) -> PluginSettings {
         cache_dir: cache.to_path_buf(),
         toggles: Default::default(),
         approved: Default::default(),
-        worlds: Default::default(),
         bands: Default::default(),
         hosts: BTreeMap::default(),
         raised: Default::default(),

@@ -87,14 +87,7 @@ pub fn stage(
         dir.join("plugins").display().to_string()
     );
     for (n, spec) in scenario.instance.plugins.iter().enumerate() {
-        text += &plugin(
-            root,
-            spec,
-            size,
-            &dir.join("plugins"),
-            n,
-            &world_list(scenario, size),
-        )?;
+        text += &plugin(root, spec, size, &dir.join("plugins"), n)?;
     }
     let config = dir.join("orewyn.toml");
     std::fs::write(&config, text)?;
@@ -124,17 +117,6 @@ fn worlds(scenario: &Scenario, size: u64) -> String {
     out
 }
 
-/// The names of the worlds, as a TOML list: `["w0", "w1"]`.
-fn world_list(scenario: &Scenario, size: u64) -> String {
-    let n = scenario
-        .instance
-        .worlds
-        .as_ref()
-        .map_or(0, |c| c.eval(size));
-    let names: Vec<String> = (0..n).map(|i| format!("\"bench:w{i}\"")).collect();
-    format!("[{}]", names.join(", "))
-}
-
 /// The package and config tables of one plugin spec.
 fn plugin(
     root: &Path,
@@ -142,7 +124,6 @@ fn plugin(
     size: u64,
     dir: &Path,
     n: usize,
-    worlds: &str,
 ) -> Result<String, BenchError> {
     let copies = spec.copies.eval(size);
     if copies == 0 {
@@ -188,8 +169,7 @@ fn plugin(
         let extra = spec
             .config
             .replace("{size}", &size.to_string())
-            .replace("{i}", &i.to_string())
-            .replace("{worlds}", worlds);
+            .replace("{i}", &i.to_string());
         let _ = writeln!(
             out,
             "[plugins.{id:?}]\n{extra}\npermissions = {{ approved = [{perms}] }}"

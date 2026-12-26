@@ -13,7 +13,7 @@ Notes: the kernel thread is the only writer of the store and of the handle table
 
 Must not depend on: `orewyn::protocol`, `orewyn::edge`, Wasmtime.
 
-Since 0.0.3: worlds. Each world is a partition of the store (a membership list), with `Worlds` as the directory and request queue that plugins reach, world events and query routing by world ([ADR 0034](../../../../docs/adr/0034-worlds-as-store-partitions.md)). A plugin has one slot, whatever worlds it is enabled in ([ADR i1582](../../../../docs/adr/i1582-each-plugin-runs-once-per-instance.md)). New API: `Worlds`, `WorldLimits`, `WorldEvent`.
+Since 0.0.3: worlds. Each world is a partition of the store (a membership list), with `Worlds` as the directory and request queue that plugins reach, world events and query routing by world ([ADR 0034](../../../../docs/adr/0034-worlds-as-store-partitions.md)). A plugin has one slot and serves every world ([ADR i1707](../../../../docs/adr/i1707-plugins-run-on-the-whole-instance.md)). New API: `Worlds`, `WorldLimits`, `WorldEvent`.
 
 Since 0.0.4: the event pipeline. `events::Catalog`, the typestate `Event<S>`, `Chain` (children depth-first, react generations), the pure merge rules in `events::merge`, `resolve`, the `Inspector`, `EventSettings` and the `Driver` trait that separates the state machine from the plugin calls. The server list, login and join run through it ([ADR 0044](../../../../docs/adr/0044-typestate-events.md)). Decide, apply and react are separate plugin calls.
 

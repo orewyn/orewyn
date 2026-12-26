@@ -146,10 +146,7 @@ fn restore_only(dir: &Path, text: &str) {
 async fn a_restored_backup_holds_the_saved_worlds_of_plugins() {
     let dir = tempfile::tempdir().unwrap();
     logs::capture();
-    let plugin = plugins::package_of("orewyn_test_saved_worlds").set(
-        "test:saved-worlds",
-        "worlds = [\"orewyn:lobby\", \"test:*\"]",
-    );
+    let plugin = plugins::package_of("orewyn_test_saved_worlds");
     let lists = common::lists::Lists::new("backup-saved");
     let text = format!(
         "{}{}[worlds]\nview-distance = 2\nsaved-folder = {:?}\n[worlds.\"orewyn:lobby\"]\n",
