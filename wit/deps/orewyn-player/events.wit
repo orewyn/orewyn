@@ -523,6 +523,10 @@ interface events {
     uuid-high: u64,
     uuid-low: u64,
     position: position,
+    /// The width and height of its hit box, in blocks; both 0 for one that has
+    /// none, such as a display.
+    width: f64,
+    height: f64,
   }
 
   /// What a player hits or uses.
