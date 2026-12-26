@@ -40,7 +40,7 @@ The code does not meet the model in these places yet. The change that closes one
 - [#1831](https://github.com/orewyn/orewyn/issues/1831): the memory that a logged-in client can cause has no bound.
 - [#1832](https://github.com/orewyn/orewyn/issues/1832): joins and leaves share a queue that one player can fill.
 - [#1833](https://github.com/orewyn/orewyn/issues/1833): the connection limits of the game port do not bound open sockets or count an IPv6 `/64` as one.
-- [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin that runs commands can take the level of another plugin's console command.
+- [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
 - [#1835](https://github.com/orewyn/orewyn/issues/1835): a plugin's export can stop the next start.
 - [#1836](https://github.com/orewyn/orewyn/issues/1836): the link listener gives one address no share of its handshake places.
 - [#1837](https://github.com/orewyn/orewyn/issues/1837): a game instance can damage the service storage for good.
