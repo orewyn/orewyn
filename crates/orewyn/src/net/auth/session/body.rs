@@ -2,7 +2,7 @@
 //! the session check stays on TLS
 //! ([ADR 0152](../../../../docs/adr/0152-security-standards-and-their-guard-rails.md)).
 
-use super::{SessionError, unavailable};
+use super::{SessionError, failed, unavailable};
 
 /// The longest answer orewyn reads. A profile with its signed textures is a
 /// few KiB, and the discovery document is smaller.
@@ -12,7 +12,7 @@ pub(super) const MAX_BODY: usize = 256 * 1024;
 /// end must not fill the memory.
 pub(super) async fn text(mut response: reqwest::Response) -> Result<String, SessionError> {
     let mut out = Vec::new();
-    while let Some(chunk) = response.chunk().await.map_err(unavailable)? {
+    while let Some(chunk) = response.chunk().await.map_err(failed)? {
         if out.len().saturating_add(chunk.len()) > MAX_BODY {
             return Err(unavailable(format!(
                 "the answer is over the limit of {MAX_BODY} bytes"

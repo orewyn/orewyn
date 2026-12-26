@@ -178,9 +178,11 @@ fn plugin(
 }
 
 fn request(m: &crate::plugin::Manifest) -> String {
-    m.permissions
+    let asked = &m.permissions;
+    asked
         .request
         .iter()
+        .chain(&asked.cluster_services)
         .map(|p| format!("{p:?}"))
         .collect::<Vec<_>>()
         .join(", ")

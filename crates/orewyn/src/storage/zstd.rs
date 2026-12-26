@@ -14,6 +14,16 @@ pub fn compress(data: &[u8]) -> io::Result<Vec<u8>> {
     ::zstd::stream::encode_all(data, LEVEL)
 }
 
+/// The bytes of `data` as they are decompressed, for a reader that knows how many it needs
+/// and reads no more.
+///
+/// # Errors
+///
+/// Fails if the decoder cannot be set up.
+pub fn reader(data: &[u8]) -> io::Result<impl io::Read + '_> {
+    ::zstd::stream::read::Decoder::new(data)
+}
+
 /// Decompresses `data`, refusing more than `max` bytes of output.
 ///
 /// # Errors
@@ -21,7 +31,7 @@ pub fn compress(data: &[u8]) -> io::Result<Vec<u8>> {
 /// Fails if the data is not zstd or expands past `max`. The output buffer grows as data arrives,
 /// so a small input that claims a large size allocates only what it really holds.
 pub fn decompress(data: &[u8], max: usize) -> io::Result<Vec<u8>> {
-    let decoder = ::zstd::stream::read::Decoder::new(data)?;
+    let decoder = reader(data)?;
     let limit = u64::try_from(max).unwrap_or(u64::MAX);
     let mut out = Vec::new();
     decoder

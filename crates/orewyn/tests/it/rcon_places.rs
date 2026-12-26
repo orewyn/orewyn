@@ -50,7 +50,7 @@ async fn one_address_has_only_a_share_of_the_pending_places() {
         assert!(admin.login("hunter2-planted").await.unwrap());
         admins.push(admin);
     }
-    // So does a refused one. Fewer than the wrong passwords that lock an address.
+    // So does a refused one. Fewer than the wrong passwords that slow loopback.
     let mut held = silent(addr, SHARE - 1).await;
     for _ in 0..2 {
         let mut wrong = Rcon::connect(addr).await;

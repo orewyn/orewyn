@@ -34,6 +34,12 @@ fn unavailable(e: impl std::fmt::Display) -> SessionError {
     SessionError::Unavailable(e.to_string())
 }
 
+/// A failed request, without its URL: it names the player and the server ID,
+/// and a custom discovery URL can hold a credential.
+fn failed(e: reqwest::Error) -> SessionError {
+    unavailable(e.without_url())
+}
+
 /// A client of the session service, shared by every login.
 #[derive(Debug)]
 pub struct SessionService {
@@ -56,7 +62,7 @@ impl SessionService {
             .timeout(timeout)
             .user_agent(concat!("orewyn/", env!("CARGO_PKG_VERSION")))
             .build()
-            .map_err(unavailable)?;
+            .map_err(failed)?;
         Ok(Self {
             http,
             instruments: Instruments::default(),
@@ -131,7 +137,7 @@ impl SessionService {
             .http
             .get(&url)
             .query(&[("username", name), ("serverId", server_id)]);
-        let response = self.send(asked).await.map_err(unavailable)?;
+        let response = self.send(asked).await.map_err(failed)?;
         let status = response.status();
         if status.is_server_error() {
             self.forget_endpoints().await;
@@ -180,7 +186,7 @@ impl SessionService {
             .send(self.http.get(&self.discovery_url))
             .await
             .and_then(reqwest::Response::error_for_status)
-            .map_err(unavailable)?;
+            .map_err(failed)?;
         serde_json::from_str(&body::text(response).await?).map_err(unavailable)
     }
 }

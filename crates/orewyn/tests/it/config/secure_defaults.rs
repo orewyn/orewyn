@@ -1,6 +1,6 @@
 //! The security defaults of the config, pinned, and what tells that they are off.
 
-use orewyn::config::Config;
+use orewyn::config::{Config, DatabaseFile, DatabaseSettings};
 
 use crate::common;
 use crate::common::logs;
@@ -45,9 +45,7 @@ fn the_security_defaults_are_pinned() {
         ("management.tls", "true"),
         ("mode", "\"standalone\""),
         ("cluster.listen", "\"127.0.0.1:25566\""),
-        // The one default that is open on purpose, until 0.7.1 closes it
-        // ([ADR 0063](../../../../docs/adr/0063-approve-all-permissions-by-default.md)).
-        ("plugins.approve-all-permissions", "true"),
+        ("plugins.approve-all-permissions", "false"),
     ];
     for (key, value) in pinned {
         assert_eq!(
@@ -87,5 +85,22 @@ async fn an_unencrypted_admin_listener_off_loopback_is_warned_of() {
             let port = format!("server.port={}", addr.expect("it listens").port());
             assert_eq!(logs::has_line(&["WARN", key, &port]), warns, "{key} {bind}");
         }
+    }
+}
+
+#[test]
+fn debug_of_the_database_settings_holds_no_password() {
+    let url = "postgres://orewyn:planted-password@db.invalid/orewyn".to_owned();
+    let file = DatabaseFile {
+        url: url.clone(),
+        ..DatabaseFile::default()
+    };
+    let settings = DatabaseSettings {
+        url,
+        max_connections: 1,
+        timeout: std::time::Duration::from_secs(1),
+    };
+    for text in [format!("{file:?}"), format!("{settings:?}")] {
+        assert!(!text.contains("planted-password"), "{text}");
     }
 }

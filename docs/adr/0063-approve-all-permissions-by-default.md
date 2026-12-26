@@ -1,6 +1,6 @@
 # 0063. Approve plugin permissions by default
 
-Status: accepted
+Status: superseded by [i0293](i0293-approve-plugin-permissions-one-by-one.md)
 
 ## Context
 

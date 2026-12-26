@@ -4,12 +4,12 @@
 sources = ["docs/guides/sdk/testing.md", "crates/orewyn/src/tools/harness/**", "skills/orewyn-testing/examples/**"]
 
 [fingerprint]
-"crates/orewyn/src/tools/harness/README.md" = "2ecdbc1b476346eb"
+"crates/orewyn/src/tools/harness/README.md" = "1a96d1983145db1c"
 "crates/orewyn/src/tools/harness/act.rs" = "87d0fa591a90ff89"
 "crates/orewyn/src/tools/harness/client.rs" = "5fa9dcae955513ff"
 "crates/orewyn/src/tools/harness/clock.rs" = "20170c268290e279"
 "crates/orewyn/src/tools/harness/compare.rs" = "4a0918a1a2199f61"
-"crates/orewyn/src/tools/harness/config.rs" = "55517f83add21c50"
+"crates/orewyn/src/tools/harness/config.rs" = "1721529e30427e2b"
 "crates/orewyn/src/tools/harness/data.rs" = "e7add622b8170c69"
 "crates/orewyn/src/tools/harness/describe.rs" = "fb53594ad2474660"
 "crates/orewyn/src/tools/harness/describe/blocks.rs" = "ed967e641a28479e"

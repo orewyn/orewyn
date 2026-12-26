@@ -1,5 +1,6 @@
 //! Putting a backup back. What is in the way is renamed, never removed.
 
+use crate::storage::file::{MAX_JSON, read_text_within};
 use std::io;
 use std::path::{Path, PathBuf};
 
@@ -29,7 +30,7 @@ pub fn restore(
         return Err(io::Error::other(format!("there is no backup `{name}`")));
     }
     let backup = folder.join(name);
-    let text = std::fs::read_to_string(backup.join(MANIFEST))?;
+    let text = read_text_within(&backup.join(MANIFEST), MAX_JSON)?;
     let manifest: Manifest = toml::from_str(&text).map_err(io::Error::other)?;
     let mut done = Vec::new();
     for (index, copied) in manifest.copy.iter().enumerate() {

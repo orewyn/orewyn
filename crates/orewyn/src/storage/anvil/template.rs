@@ -1,6 +1,7 @@
 //! Structure templates, the gzip-compressed NBT that data packs ship and structure blocks
 //! save. `ponytail:` an old `DataVersion` is not upgraded. Upgrade path: the upgrader.
 
+use crate::storage::file::{MAX_DAT, read_within};
 use std::path::Path;
 
 use super::AnvilError;
@@ -113,7 +114,7 @@ fn parse(root: &NbtCompound) -> Option<Structure> {
 ///
 /// The file cannot be read, or it is no structure of at most 48 blocks a side.
 pub fn read_structure(path: &Path) -> Result<Structure, AnvilError> {
-    let bytes = std::fs::read(path).map_err(|e| AnvilError::io(path, e))?;
+    let bytes = read_within(path, MAX_DAT).map_err(|e| AnvilError::io(path, e))?;
     parse_structure(&bytes, path)
 }
 
