@@ -18,7 +18,7 @@ Since 0.0.12 a plugin sees what a client does with its hands and channels, in th
 
 A plugin hears every click and step through `interact`, which the SDK makes from `swing`, `dig`, `use-on-block`, `use-item` and `step-on-block`, and can cancel a swing, a switch of the held slot, a step onto a plate, a tripwire or farmland, the text of a sign, a book, taking the book of a lectern, an enchantment and a change of experience ([ADR i1600](../adr/i1600-interact-and-more-player-acts.md)).
 
-A plugin hears what a player does with entities and projectiles and can cancel each act: `orewyn:player/leash-entity` and `unleash-entity`, `shear-entity` (which can change the `drops`), `fish` (cast, bite, miss and reel, with the `catch` and the `experience`), `shoot` (with the `speed`), `edit-stand`, `break-hanging`, `place-hanging` and `orewyn:world/projectile-hit` ([ADR i1601](../adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
+A plugin hears what a player does with entities and projectiles and can cancel each act: `orewyn:player/leash-entity` and `unleash-entity`, `shear-entity` (which can change the `drops`), `fish` (cast, bite, miss and reel, with the `catch` and the `experience`), `shoot` (with the `speed`), `edit-stand`, `break-hanging`, `place-hanging` and `orewyn:world/projectile-hit` ([ADR i1601](../adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)). A plugin that runs fishing puts its own bites on the line ([ADR i1605](../adr/i1605-plugins-run-fishing.md)).
 
 `orewyn:player/connection` is no act of the client but figures about its connection, at most once a tick for each player, after the other client events of that tick ([ADR i1195](../adr/i1195-connection-health.md)).
 

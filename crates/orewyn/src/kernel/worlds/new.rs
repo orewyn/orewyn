@@ -36,6 +36,7 @@ impl Worlds {
             player_data: RwLock::default(),
             named: plugin_data::NamedEntities::default(),
             searchable: RwLock::default(),
+            biomes: std::sync::OnceLock::new(),
             physics: RwLock::default(),
             paths: Mutex::default(),
             senses: Mutex::default(),

@@ -46,7 +46,7 @@ orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:recipe-book` | Recipes that unlock by crafting or by a vanilla advancement. `/recipe` and plugins still unlock them. |
 | `vanilla:portals` | Lighting a Nether portal, filling an end portal frame, and the links between worlds, so no portal travels. |
 | `vanilla:loot` | The loot of containers of structures. The chest keeps its table, and fills once the part is on again. What a broken block or a killed mob drops stays. |
-| `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. |
+| `vanilla:fishing` | Fish that bite. A rod still casts and pulls entities. A plugin can [run fishing](sdk/events.md#run-fishing). |
 | `vanilla:commands` | Every built-in command but `help`, `list`, `stop`, `op`, `deop`, `kick`, the bans, the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer` and `setidletimeout`; also functions. Commands of plugins stay. |
 
 These are read at start: a change needs a restart.
@@ -297,7 +297,7 @@ What happens:
 2. Between two ticks the host saves the state of each old copy, starts the new copy and restores the state into it. If any step fails or the total is over `budget-ms`, the old plugin keeps running and the log names the plugin, the step and the reason (`the reload was rolled back and nothing changed: ...`).
 3. On success the log has `reload applied between two ticks`. Players stay connected.
 
-[Timers](sdk/events.md#timers) stay pending through a reload, unless it disables or removes the plugin or changes its scope.
+[Timers](sdk/events.md#timers) stay pending through a reload, unless it disables or removes the plugin.
 
 Read the log:
 
@@ -310,7 +310,7 @@ Read the log:
 | `the plugin has no state hooks` | The plugin loses its memory state at a reload. |
 | `package loaded from the cache, nothing compiled` | The cache was used; the other line, `compiled and cached`, is a cold start. |
 
-Common refusals: a contract that a dependent needs is gone or has a new major version; a permission that the config does not approve; a component with a changed layout and the same version, a lower version, or no migration from the running version; a component that another plugin reads changes version before the reader does; a plugin that the config moves from instance to world scope while it holds instance state.
+Common refusals: a contract that a dependent needs is gone or has a new major version; a permission that the config does not approve; a component with a changed layout and the same version, a lower version, or no migration from the running version; a component that another plugin reads changes version before the reader does.
 
 Native foundations never reload. Changing their toggle applies at the next start, and the log says so.
 
@@ -318,6 +318,6 @@ The cache directory holds native code that the host loads without further checks
 
 ### Write a plugin that reloads
 
-- Export `orewyn:lifecycle/state` (world `stateful-plugin`) to keep memory state. `save` returns entries keyed by `instance`, a world or a section; `restore` receives the entries of the old version, so new code can read an old format. Keep the state small: the pause grows by about 2 ms for each MiB.
+- Export `orewyn:lifecycle/state` (world `stateful-plugin`) to keep memory state. `save` returns the state as one list of bytes; `restore` receives those bytes and the version that saved them, so new code can read an old format. Keep the state small: the pause grows by about 2 ms for each MiB.
 - A component defined by the plugin has `version` (default 1) in its manifest. To change its layout, raise the version, list the old versions in `migrates-from`, and export `orewyn:lifecycle/migrate` (world `migrating-plugin`): `migrate(component, from-version, rows, bytes)` returns the same number of rows in the new layout. A plugin that reads the component declares `read-versions` in its query, and must reload in the same set as the owner.
 - To drop a component, list it in `dropped-components`. A component that another plugin reads cannot be dropped.

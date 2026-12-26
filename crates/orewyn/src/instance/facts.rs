@@ -114,6 +114,10 @@ impl Facts for VanillaFacts {
         ))
     }
 
+    fn rainy(&self, biome: &str, pos: [i32; 3]) -> bool {
+        self.read().is_ok_and(|r| r.blocks.rainy(biome, pos))
+    }
+
     fn item(&self, name: &str) -> Result<String, String> {
         let kind = self.item_kind(name)?;
         let mut out = format!(

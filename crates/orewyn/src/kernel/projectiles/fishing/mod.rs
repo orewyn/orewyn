@@ -6,6 +6,7 @@
 //! Upgrade path: both as the other projectiles get them.
 
 mod answers;
+mod bait;
 mod bite;
 mod flight;
 mod plugins;
@@ -77,6 +78,8 @@ pub(super) struct Bobber {
     pending: Option<plugins::Pending>,
     /// What plugins refused that it hooks.
     passed: Vec<EntityId>,
+    /// What a plugin's bite brings up.
+    baited: Option<crate::model::Baited>,
 }
 
 /// A number from `min` to `max`.
@@ -159,7 +162,9 @@ impl State {
             random,
             pending: None,
             passed: Vec::new(),
+            baited: None,
         };
+        self.show_line(player, Some(&bobber));
         self.projectiles.bobbers.insert(player, bobber);
         self.raise_entity(SPAWNED, id);
         let name = "entity.fishing_bobber.throw";
@@ -206,14 +211,14 @@ impl State {
                 continue;
             };
             let (world, position, simulated) = (e.world.clone(), e.position, self.simulates(e));
-            if !self.holds_line(player, &world, position) {
+            let gone = !self.holds_line(player, &world, position)
+                || simulated && !self.step_bobber(player, &world, &mut bobber);
+            if gone {
+                self.show_line(player, None);
                 self.remove_entity(bobber.entity);
                 continue;
             }
-            if simulated && !self.step_bobber(player, &world, &mut bobber) {
-                self.remove_entity(bobber.entity);
-                continue;
-            }
+            self.show_line(player, Some(&bobber));
             self.projectiles.bobbers.insert(player, bobber);
         }
     }

@@ -15,9 +15,11 @@
 //! ```
 
 mod effects;
+mod fishing;
 mod rest;
 
 pub use effects::StatusEffect;
+pub use fishing::FishingLine;
 pub use rest::RespawnPoint;
 
 use crate::ctx::Ctx;

@@ -12,7 +12,7 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::events::convert::RawReaction;
 use crate::events::{Decision, Raised, WorldEvent};
-use crate::hooks::{StateEntry, StateHooks};
+use crate::hooks::StateHooks;
 use crate::plugin::{Handlers, Plugin};
 
 mod blocks;
@@ -58,10 +58,9 @@ pub trait Instance: Any + BlockInstance {
     /// See [`Handlers::tick`].
     fn tick(&mut self, ctx: &mut Ctx);
     /// See [`StateHooks::save`].
-    fn save(&mut self, ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error>;
+    fn save(&mut self, ctx: &mut Ctx) -> Result<Vec<u8>, Error>;
     /// See [`StateHooks::restore`].
-    fn restore(&mut self, ctx: &mut Ctx, from: &str, entries: Vec<StateEntry>)
-    -> Result<(), Error>;
+    fn restore(&mut self, ctx: &mut Ctx, from: &str, state: Vec<u8>) -> Result<(), Error>;
     /// The plugin as `Any`.
     fn as_any(&mut self) -> &mut dyn Any;
 }
@@ -127,16 +126,11 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
     fn tick(&mut self, ctx: &mut Ctx) {
         Handlers::tick(self, ctx);
     }
-    fn save(&mut self, ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
+    fn save(&mut self, ctx: &mut Ctx) -> Result<Vec<u8>, Error> {
         StateHooks::save(self, ctx)
     }
-    fn restore(
-        &mut self,
-        ctx: &mut Ctx,
-        from: &str,
-        entries: Vec<StateEntry>,
-    ) -> Result<(), Error> {
-        StateHooks::restore(self, ctx, from, entries)
+    fn restore(&mut self, ctx: &mut Ctx, from: &str, state: Vec<u8>) -> Result<(), Error> {
+        StateHooks::restore(self, ctx, from, state)
     }
     fn as_any(&mut self) -> &mut dyn Any {
         self

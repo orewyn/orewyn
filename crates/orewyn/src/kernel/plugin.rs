@@ -3,7 +3,7 @@
 //! [`PluginInstance`], so the kernel never knows which it runs.
 
 use crate::kernel::events::wire::{ApplyRequest, Batch, BatchDecisions, Reaction, Verdict};
-use crate::kernel::reload::{Code, Prepared, StateEntry};
+use crate::kernel::reload::{Code, Prepared};
 
 pub use crate::kernel::plugin_input::{ColumnInput, HostMessage, QueryInput, WorldEvent};
 
@@ -110,13 +110,13 @@ pub trait PluginInstance: Send {
     /// The kernel turned the plugin off. Stop providing contracts.
     fn disabled(&mut self) {}
 
-    /// Calls the save hook of the live copy and returns its entries. `None`
+    /// Calls the save hook of the live copy and returns its state. `None`
     /// means the plugin exports no save hook.
     ///
     /// # Errors
     ///
     /// The hook trapped, returned an error or returned too much.
-    fn save_state(&mut self) -> Result<Option<Vec<StateEntry>>, PluginFault> {
+    fn save_state(&mut self) -> Result<Option<Vec<u8>>, PluginFault> {
         Ok(None)
     }
 
@@ -124,19 +124,14 @@ pub trait PluginInstance: Send {
     /// failed save keeps the previous one and is logged.
     fn periodic_save(&mut self) {}
 
-    /// Makes a new copy from `code`, restores `entries` (saved by version
+    /// Makes a new copy from `code`, restores `state` (saved by version
     /// `from`) into it and returns it, not live. The live copy stays as it is.
     ///
     /// # Errors
     ///
     /// Why the new copy did not start or did not restore.
-    fn prepare(
-        &mut self,
-        code: &Code,
-        from: &str,
-        entries: Vec<StateEntry>,
-    ) -> Result<Prepared, String> {
-        let _ = (code, from, entries);
+    fn prepare(&mut self, code: &Code, from: &str, state: Vec<u8>) -> Result<Prepared, String> {
+        let _ = (code, from, state);
         Err("the plugin cannot be reloaded".to_owned())
     }
 
@@ -164,14 +159,14 @@ pub trait PluginInstance: Send {
         let _ = prepared;
     }
 
-    /// Restores entries into the live copy, for a plugin that starts again
+    /// Restores state into the live copy, for a plugin that starts again
     /// after it was removed.
     ///
     /// # Errors
     ///
     /// Why the restore failed.
-    fn restore_state(&mut self, from: &str, entries: Vec<StateEntry>) -> Result<(), String> {
-        let _ = (from, entries);
+    fn restore_state(&mut self, from: &str, state: Vec<u8>) -> Result<(), String> {
+        let _ = (from, state);
         Ok(())
     }
 }

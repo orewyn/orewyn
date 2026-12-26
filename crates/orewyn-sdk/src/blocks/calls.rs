@@ -115,6 +115,27 @@ impl Ctx {
         Ok(left.iter().map(|m| m.map(f64::from_le_bytes)).collect())
     }
 
+    /// Whether a block state has a collision box, as the physics of the world has it.
+    ///
+    /// # Errors
+    ///
+    /// When the world has no `physics`, the world handle is stale or the permission is
+    /// missing.
+    pub fn has_collision(&mut self, world: WorldHandle, state: BlockState) -> Result<bool, Error> {
+        Ok(read::has_collision(world.to_wit(), state.0)?)
+    }
+
+    /// Whether rain falls on the block at each position, in order: it rains in the world, the
+    /// block sees the sky and the biome there gets rain, not snow.
+    ///
+    /// # Errors
+    ///
+    /// When the world handle is stale or the permission is missing.
+    pub fn rains_at(&mut self, world: WorldHandle, at: &[[i32; 3]]) -> Result<Vec<bool>, Error> {
+        let bytes = read::rain(world.to_wit(), &pack(at))?;
+        Ok(bytes.iter().map(|&b| b != 0).collect())
+    }
+
     /// Sets blocks at the end of the tick (`host:blocks/write`). With `updates` the neighbours
     /// react. A plugin writes at most 32768 blocks in one tick.
     ///

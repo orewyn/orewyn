@@ -122,9 +122,9 @@ impl State {
                     if let Some(i) = self.slot_of(id) {
                         let from = self.version_of(i);
                         if let Some(s) = self.slots.get_mut(i)
-                            && let Ok(Some(entries)) = s.instance.save_state()
+                            && let Ok(Some(state)) = s.instance.save_state()
                         {
-                            parked.push((id.clone(), from, entries));
+                            parked.push((id.clone(), from, state));
                         }
                     }
                 }
@@ -133,7 +133,7 @@ impl State {
                     if let Some(i) = self.slot_of(id) {
                         let from = self.version_of(i);
                         match self.slots.get_mut(i).map(|s| s.instance.save_state()) {
-                            Some(Ok(Some(entries))) => parked.push((id.clone(), from, entries)),
+                            Some(Ok(Some(state))) => parked.push((id.clone(), from, state)),
                             Some(Err(e)) => return Err(format!("{id}: the save hook failed: {e}")),
                             _ => {}
                         }
@@ -161,8 +161,8 @@ impl State {
         let saved = clock.step(format!("{id}: save"), || {
             self.slots.get_mut(i).map(|s| s.instance.save_state())
         });
-        let entries = match saved {
-            Some(Ok(e)) => e,
+        let state = match saved {
+            Some(Ok(s)) => s,
             Some(Err(e)) => return Err(format!("{id}: the save hook failed: {e}")),
             None => None,
         };
@@ -170,7 +170,7 @@ impl State {
         let made = clock.step(format!("{id}: restore"), || {
             self.slots
                 .get_mut(i)
-                .map(|s| s.instance.prepare(code, &from, entries.unwrap_or_default()))
+                .map(|s| s.instance.prepare(code, &from, state.unwrap_or_default()))
         });
         match made {
             Some(Ok(mut prepared)) => {

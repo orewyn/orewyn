@@ -65,8 +65,18 @@ impl Worlds {
                     handle,
                     copy,
                     saved: false,
+                    seed: 0,
                 },
             );
+        }
+    }
+
+    /// Notes the seed of a loaded world.
+    pub(crate) fn set_seed(&self, id: &str, seed: i64) {
+        if let Ok(mut d) = self.dir.write()
+            && let Some(row) = d.worlds.get_mut(id)
+        {
+            row.seed = seed;
         }
     }
 
@@ -142,5 +152,15 @@ impl Worlds {
                     .collect()
             })
             .unwrap_or_default()
+    }
+}
+
+impl crate::kernel::tick::State {
+    /// Puts a loading world into the directory that plugins read.
+    pub(crate) fn list_world(&self, info: &crate::model::WorldInfo, persistent: bool) {
+        self.worlds.add_world(&info.id, info.spawn, persistent);
+        let chunks = self.chunks.get(&info.id);
+        let seed = chunks.map_or(0, crate::kernel::chunks::WorldChunks::seed);
+        self.worlds.set_seed(&info.id, seed);
     }
 }
