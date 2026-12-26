@@ -7,8 +7,6 @@ One plugin that is a foundation and an extension at once (`kind = ["foundation",
 - `engine/` is the plugin.
 - `caller/` is a small extension that calls both contracts and shows the answers in the server list. The tests of `engine/` load it next to the plugin, because a plugin cannot call its own contracts.
 
-Declares: instance scope only (a plugin that handles the server list ping has no world).
-
 ```
 cargo orewyn build
 cargo orewyn test       # calls each contract and checks the server list

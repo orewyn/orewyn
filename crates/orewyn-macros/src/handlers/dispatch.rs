@@ -38,15 +38,12 @@ fn reaction_event(ty: &Type) -> Type {
     ty.clone()
 }
 
-/// The bodies of the three trait impls: handlers, state hooks, region hooks.
-pub(super) fn impls(
-    marked: &[Marked],
-    commands: &[CommandMethod],
-) -> (TokenStream, TokenStream, TokenStream) {
+/// The bodies of the two trait impls: handlers and state hooks.
+pub(super) fn impls(marked: &[Marked], commands: &[CommandMethod]) -> (TokenStream, TokenStream) {
     let mut decide = Vec::new();
     let mut react = Vec::new();
     let mut world = Vec::new();
-    let (mut handlers, mut state, mut region) = (Vec::new(), Vec::new(), Vec::new());
+    let (mut handlers, mut state) = (Vec::new(), Vec::new());
     for m in marked {
         let name = &m.name;
         let ty = m.event.as_ref();
@@ -82,7 +79,7 @@ pub(super) fn impls(
                     }
                 });
             }
-            Role::Plain(p) => plain(p, name, &mut handlers, &mut state, &mut region),
+            Role::Plain(p) => plain(p, name, &mut handlers, &mut state),
         }
     }
     if !commands.is_empty() {
@@ -107,23 +104,18 @@ pub(super) fn impls(
             fn world_event(&mut self, ctx: &mut ::orewyn::Ctx, event: &::orewyn::events::WorldEvent) { #(#world)* }
         });
     }
-    (
-        quote!(#(#handlers)*),
-        quote!(#(#state)*),
-        quote!(#(#region)*),
-    )
+    (quote!(#(#handlers)*), quote!(#(#state)*))
 }
 
 type Out = Vec<TokenStream>;
 
 /// The methods that forward one to one.
-fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out, region: &mut Out) {
+fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out) {
     let res = quote!(::core::result::Result);
     let bytes = quote!(::orewyn::__private::Vec<u8>);
     let entries = quote!(::orewyn::__private::Vec<::orewyn::hooks::StateEntry>);
     match role {
         "tick" => handlers.push(quote! { fn tick(&mut self, ctx: &mut ::orewyn::Ctx) { self.#name(ctx); } }),
-        "message" => handlers.push(quote! { fn message(&mut self, ctx: &mut ::orewyn::Ctx, m: &::orewyn::messages::Message) { self.#name(ctx, m); } }),
         "timer" => handlers.push(quote! { fn timer(&mut self, ctx: &mut ::orewyn::Ctx, name: &str) { self.#name(ctx, name); } }),
         "database" => handlers.push(quote! { fn database(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::db::Reply) { self.#name(ctx, reply); } }),
         "http" => handlers.push(quote! { fn http(&mut self, ctx: &mut ::orewyn::Ctx, request: &::orewyn::http::Incoming) { self.#name(ctx, request); } }),
@@ -140,10 +132,6 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out, reg
         "fetched" => handlers.push(quote! { fn fetched(&mut self, ctx: &mut ::orewyn::Ctx, reply: &::orewyn::blocks::Fetched) { self.#name(ctx, reply); } }),
         "start" => handlers.push(quote! { fn start(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<(), ::orewyn::Error> { self.#name(ctx) } }),
         "save" => state.push(quote! { fn save(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<#entries, ::orewyn::Error> { self.#name(ctx) } }),
-        "restore" => state.push(quote! { fn restore(&mut self, ctx: &mut ::orewyn::Ctx, from: &str, entries: #entries) -> #res<(), ::orewyn::Error> { self.#name(ctx, from, entries) } }),
-        "merge_out" => region.push(quote! { fn merge_out(&mut self, ctx: &mut ::orewyn::Ctx) -> #res<#bytes, ::orewyn::Error> { self.#name(ctx) } }),
-        "merge_in" => region.push(quote! { fn merge_in(&mut self, ctx: &mut ::orewyn::Ctx, source: u64, state: &[u8]) -> #res<(), ::orewyn::Error> { self.#name(ctx, source, state) } }),
-        "split_out" => region.push(quote! { fn split_out(&mut self, ctx: &mut ::orewyn::Ctx, target: u64, sections: &[(i32, i32)]) -> #res<#bytes, ::orewyn::Error> { self.#name(ctx, target, sections) } }),
-        _ => region.push(quote! { fn split_in(&mut self, ctx: &mut ::orewyn::Ctx, source: u64, state: &[u8]) -> #res<(), ::orewyn::Error> { self.#name(ctx, source, state) } }),
+        _ => state.push(quote! { fn restore(&mut self, ctx: &mut ::orewyn::Ctx, from: &str, entries: #entries) -> #res<(), ::orewyn::Error> { self.#name(ctx, from, entries) } }),
     }
 }

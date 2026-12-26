@@ -17,10 +17,6 @@ pub struct Staged {
     pub save: PathBuf,
     /// The ID of every plugin of every package.
     pub ids: Vec<String>,
-    /// The ID of every plugin of the package under test.
-    pub test_ids: Vec<String>,
-    /// The scopes that the plugin under test declares in `[scaling] safe`.
-    pub declared: Vec<String>,
     /// The package under test, and its copy in `dir`.
     pub under_test: Option<(PathBuf, PathBuf)>,
 }
@@ -62,7 +58,7 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
     };
     all.extend(test_path.clone());
     let mut staged_test = None;
-    let (mut ids, mut test_ids, mut declared) = (Vec::new(), Vec::new(), Vec::new());
+    let mut ids = Vec::new();
     for (i, path) in all.iter().enumerate() {
         let bytes = fs::read(path).map_err(|e| format!("{}: {e}", path.display()))?;
         let manifests = crate::plugin::manifests_from_wasm(&bytes)
@@ -72,10 +68,6 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
             if !ids.contains(&m.id.to_string()) {
                 ids.push(m.id.to_string());
             }
-            if test_path.as_deref() == Some(path.as_path()) {
-                test_ids.push(m.id.to_string());
-                declared.extend(m.scaling.safe.iter().filter(|s| *s != "instance").cloned());
-            }
         }
         let copy = dir.join(format!("{i}-{}", file_name(path)));
         if test_path.as_deref() == Some(path.as_path()) {
@@ -83,14 +75,10 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
         }
         fs::write(copy, bytes).map_err(|e| e.to_string())?;
     }
-    declared.sort();
-    declared.dedup();
     Ok(Staged {
         save: dir.with_extension("save"),
         dir,
         ids,
-        test_ids,
-        declared,
         under_test: staged_test,
     })
 }

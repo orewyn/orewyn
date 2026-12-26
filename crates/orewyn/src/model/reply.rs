@@ -11,10 +11,6 @@ use crate::model::link::{EdgeEvent, EdgeLink};
 pub struct HostReply {
     /// The plugin ID.
     pub plugin: String,
-    /// The world of the copy; empty at instance scope.
-    pub world: String,
-    /// The region key of the copy; 0 below region scope.
-    pub region: u64,
     /// The number that the request got.
     pub ticket: u64,
     /// The reply in the form of the service: `orewyn_shared::world::db`,

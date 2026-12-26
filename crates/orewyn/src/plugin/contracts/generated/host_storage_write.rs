@@ -23,10 +23,10 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
-        ("save-world", true),
-        ("set-stored-blocks", true),
-        ("export-world", true),
-        ("export-status", false),
+        "save-world",
+        "set-stored-blocks",
+        "export-world",
+        "export-status",
     ],
 };
 

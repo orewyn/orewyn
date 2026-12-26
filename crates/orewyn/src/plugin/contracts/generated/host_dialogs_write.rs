@@ -22,12 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.2.0",
     exclusive: true,
     engine: false,
-    functions: &[
-        ("show", true),
-        ("close", true),
-        ("open-book", true),
-        ("open-sign-editor", true),
-    ],
+    functions: &["show", "close", "open-book", "open-sign-editor"],
 };
 
 /// The contract `host:dialogs/write`.

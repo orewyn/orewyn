@@ -52,7 +52,6 @@ impl State {
                 generation: 0,
             },
             world: e.world.clone(),
-            region: None,
             other: String::new(),
             entity: Some(EventEntity {
                 kind: kind.name.to_owned(),

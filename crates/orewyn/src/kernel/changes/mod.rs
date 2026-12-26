@@ -83,7 +83,6 @@ impl State {
                 let world = self.members.get(&player)?.clone();
                 Some(New {
                     event: change.event().to_owned(),
-                    region: self.parts.region_of(player).map(|(_, k)| *k),
                     body: Body::Change(ChangeCall {
                         player: self.handles.ensure(player),
                         change,

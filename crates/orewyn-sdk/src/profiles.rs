@@ -24,7 +24,7 @@ use orewyn_shared::world::profiles::{Answer, decode};
 use crate::error::Error;
 use crate::npcs::Skin;
 
-/// The name of the sender of an answer among the bus messages.
+/// The name of the sender of an answer among the host messages.
 pub(crate) const SENDER: &str = "host:profiles";
 
 /// The number of a lookup, to match it with its answer.

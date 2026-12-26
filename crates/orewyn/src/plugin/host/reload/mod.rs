@@ -30,7 +30,6 @@ pub(crate) struct Context {
     pub(crate) worlds: Arc<Worlds>,
     pub(crate) world_set: WorldSet,
     pub(crate) limits: PluginLimits,
-    pub(crate) max_rounds: u32,
     pub(crate) settings: ReloadSettings,
     pub(crate) config_path: Option<PathBuf>,
     pub(crate) events: crate::config::EventSettings,

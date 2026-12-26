@@ -1,4 +1,4 @@
-//! The context of a call: the tick, the scope, the rows of the queries and
+//! The context of a call: the tick, the rows of the queries and
 //! the command buffer.
 
 use alloc::string::String;
@@ -7,9 +7,7 @@ use alloc::vec::Vec;
 use crate::components::{Row, Rows, encode_rows};
 use crate::error::Error;
 use crate::handles::PlayerHandle;
-use crate::messages::Message;
 use crate::random::{Random, hash_name};
-use crate::scope::Scope;
 use crate::world::orewyn::plugin::types as t;
 
 /// The rows of one query, as the host sent them.
@@ -59,11 +57,9 @@ impl<'a> Query<'a> {
 #[derive(Debug)]
 pub struct Ctx {
     pub(crate) tick: u64,
-    pub(crate) scope: Scope,
     pub(crate) queries: Vec<QueryData>,
     pub(crate) commands: Vec<t::Command>,
     pub(crate) writes: Vec<t::WriteColumn>,
-    pub(crate) messages: Vec<Message>,
     pub(crate) event_id: u64,
     pub(crate) event_world: String,
     pub(crate) arrival: Option<core::time::Duration>,
@@ -81,11 +77,9 @@ impl Ctx {
     pub(crate) const fn new() -> Self {
         Self {
             tick: 0,
-            scope: Scope::Instance,
             queries: Vec::new(),
             commands: Vec::new(),
             writes: Vec::new(),
-            messages: Vec::new(),
             event_id: 0,
             event_world: String::new(),
             arrival: None,
@@ -100,12 +94,6 @@ impl Ctx {
     #[must_use]
     pub const fn tick(&self) -> u64 {
         self.tick
-    }
-
-    /// The scope of this copy.
-    #[must_use]
-    pub const fn scope(&self) -> &Scope {
-        &self.scope
     }
 
     /// The ID of the event that the handler is called for, in this tick.
@@ -172,11 +160,10 @@ impl Ctx {
         Ok(())
     }
 
-    /// A generator for one entity or chunk `id` in this tick, salted by the
-    /// scope of this copy so that copies do not repeat each other.
+    /// A generator for one entity or chunk `id` in this tick.
     #[must_use]
     pub fn random(&self, id: u64) -> Random {
-        let salt = hash_name(&self.scope.state_key());
+        let salt = hash_name("");
         Random::seeded(salt, id, self.tick)
     }
 }

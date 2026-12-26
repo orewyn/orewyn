@@ -60,7 +60,6 @@ fn per_ping(n: usize, inspector: InspectorSettings) -> f64 {
         };
         let run = start_full(
             (0..n).map(handler).collect(),
-            Vec::new(),
             WorldSet::default(),
             3,
             settings,

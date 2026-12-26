@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("submit", false)],
+    functions: &["submit"],
 };
 
 /// The contract `host:database/query`.

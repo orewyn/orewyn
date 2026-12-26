@@ -88,7 +88,7 @@ async fn a_player_switches_to_an_external_instance_and_back() {
 async fn a_plugin_of_an_external_instance_moves_a_player() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("external-connect");
-    let package = only("test:payloads", "");
+    let package = only("test:payloads");
     let lobby = start(&package, &ops.toml()).await;
     let externals = [("lobby", at(lobby.local_addr()))];
     let (_package, games, proxy) = proxy(dir.path(), &ops, &externals, "").await;

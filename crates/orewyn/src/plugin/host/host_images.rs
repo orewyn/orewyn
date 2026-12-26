@@ -38,7 +38,6 @@ fn render(
         return Err(bad("render"));
     };
     let caller = &data.caller;
-    crate::plugin::host::host_api::outside_region(worlds, caller, args)?;
     let view = View::decode(view).ok_or_else(|| failed(format!("a view is {VIEW_BYTES} bytes")))?;
     view.check().map_err(failed)?;
     let (low, high) = reach(&view);

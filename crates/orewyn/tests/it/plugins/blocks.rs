@@ -87,7 +87,7 @@ fn far(pos: ChunkPos) -> Chunk {
 
 #[tokio::test]
 async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
-    let dir = only("test:blocks", "");
+    let dir = only("test:blocks");
     let saved = tempfile::tempdir().unwrap();
     let text = plugins::config_text(&dir, &worlds(saved.path()));
     let config = Config::from_toml(&text).expect("test config");

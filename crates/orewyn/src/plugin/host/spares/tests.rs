@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::sync::{Arc, Mutex};
 
-use crate::kernel::{ScopeContext, SharedHandles, WorldLimits, Worlds};
+use crate::kernel::{SharedHandles, WorldLimits, Worlds};
 use crate::plugin::contracts::{DynContract, Registry, Value};
 use orewyn_shared::world::codec::{encode_chunk, encode_neighbours};
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, Dimension, Formats, Strategy};
@@ -34,8 +34,6 @@ fn flat() -> (Arc<WasmProvider>, Value) {
         "orewyn:world".to_owned(),
         WorldLimits {
             max_worlds: 1,
-            bus_payload: 0,
-            bus_per_tick: 0,
             entities: 1024,
         },
     ));
@@ -53,13 +51,12 @@ fn flat() -> (Arc<WasmProvider>, Value) {
         raised: &std::collections::BTreeSet::new(),
         registry: &registry,
         worlds: &worlds,
-        max_rounds: 1,
         state_max: 0,
         services: &services,
     };
     let component = Component::new(engine.engine(), &bytes).expect("compiles");
     let shared = code(&env, &component, &manifests[0]).expect("links");
-    let cell = Cell::new(shared, Arc::default(), ScopeContext::instance()).expect("starts");
+    let cell = Cell::new(shared, Arc::default()).expect("starts");
     let spares = Arc::clone(&cell.spares);
     let provider = WasmProvider {
         cell: Arc::new(Mutex::new(cell)),
@@ -68,6 +65,8 @@ fn flat() -> (Arc<WasmProvider>, Value) {
         version: crate::plugin::contracts::generated::orewyn_world_gen_api::INFO
             .version
             .to_owned(),
+        select: crate::plugin::WorldSelect::All,
+        worlds: Arc::clone(&worlds),
     };
     (Arc::new(provider), Value::Handle(world))
 }
@@ -117,20 +116,4 @@ fn spares_answer_generate_and_leave_the_own_copy_to_the_ticks() {
     let own = provider.call("generate", generate_args(&world));
     assert_eq!(own.as_ref(), Ok(&made), "the own copy makes the same bytes");
     assert_eq!(provider.spares.idle(), 0);
-
-    // The reload of a world-scope generator puts a new cell in place of its own copy
-    // (ADR 0351). A provider that a world holds must see the spares of the new code.
-    let mut cell = provider.cell.lock().expect("the cell");
-    let next = Cell::new(
-        Arc::clone(&cell.shared),
-        Arc::default(),
-        cell.context.clone(),
-    );
-    cell.replace(next.expect("starts"));
-    assert!(Arc::ptr_eq(&cell.spares, &provider.spares));
-    let after = provider
-        .call("generate", generate_args(&world))
-        .expect("a spare of the new copy answers");
-    assert_eq!(after, made);
-    assert_eq!(provider.spares.idle(), 1);
 }

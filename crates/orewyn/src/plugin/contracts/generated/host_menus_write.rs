@@ -23,12 +23,12 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
-        ("open", true),
-        ("open-screen", true),
-        ("open-with-slots", true),
-        ("slot-items", true),
-        ("open-station", true),
-        ("close", true),
+        "open",
+        "open-screen",
+        "open-with-slots",
+        "slot-items",
+        "open-station",
+        "close",
     ],
 };
 

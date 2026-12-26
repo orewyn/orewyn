@@ -5,7 +5,7 @@
 
 use crate::common;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, next_seen, seen};
 use orewyn::tools::testclient::{Seen, ShownDialog, TestClient};
@@ -29,7 +29,7 @@ fn strings(all: &[&str]) -> Vec<String> {
 
 #[tokio::test]
 async fn a_plugin_shows_every_type_of_dialog() {
-    let instance = plugins::start(&only("test:screens", SCOPES[0]), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:screens"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
 
     let notice = shown(&mut ann).await;
@@ -79,7 +79,7 @@ async fn a_plugin_shows_every_type_of_dialog() {
 
 #[tokio::test]
 async fn a_dialog_list_that_stays_open_answers_again_and_its_entries_answer() {
-    let instance = plugins::start(&only("test:screens", SCOPES[0]), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:screens"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     shown(&mut ann).await;
     answer(&mut ann, 0, "answer 1 0 ").await;

@@ -57,8 +57,6 @@ pub struct Raise {
     pub event: String,
     /// The world, or empty.
     pub world: String,
-    /// The region of the raising copy, if it runs at region scope.
-    pub region: Option<crate::model::RegionKey>,
     /// The payload.
     pub payload: Vec<u8>,
 }
@@ -112,8 +110,6 @@ pub struct New {
     pub event: String,
     /// The world, or empty.
     pub world: String,
-    /// The region, if the event belongs to one.
-    pub region: Option<crate::model::RegionKey>,
     /// The input.
     pub body: Body,
     /// Where the edge waits for the answer.
@@ -131,7 +127,6 @@ impl<D: Driver> Chain<'_, D> {
             id: *self.next_id,
             event: n.event,
             world: n.world,
-            region: n.region,
             parent: parent.map(|p| p.id),
             depth: parent.map_or(1, |p| p.depth + 1),
             chain,

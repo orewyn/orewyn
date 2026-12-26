@@ -14,7 +14,6 @@
 use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
-use crate::kernel::ScopeContext;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::{Manifest, PluginId};
@@ -52,16 +51,14 @@ struct State {
 
 /// The spare copies of one plugin.
 pub(crate) struct Spares {
-    context: ScopeContext,
     /// The trap count of the plugin, shared with its own copy.
     traps: Arc<AtomicU32>,
     state: Mutex<State>,
 }
 
 impl Spares {
-    pub(crate) fn new(context: ScopeContext, traps: Arc<AtomicU32>) -> Self {
+    pub(crate) fn new(traps: Arc<AtomicU32>) -> Self {
         Self {
-            context,
             traps,
             state: Mutex::default(),
         }
@@ -108,7 +105,7 @@ impl Spares {
         };
         let copy = match idle {
             Some(copy) => Ok(copy),
-            None => Copy::new(&code, &self.context),
+            None => Copy::new(&code),
         };
         let mut copy = match copy {
             Ok(copy) => copy,

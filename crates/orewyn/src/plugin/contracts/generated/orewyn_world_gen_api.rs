@@ -22,12 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: true,
-    functions: &[
-        ("statuses", true),
-        ("generate", true),
-        ("spawn", true),
-        ("dimension-types", true),
-    ],
+    functions: &["statuses", "generate", "spawn", "dimension-types"],
 };
 
 /// The contract `orewyn:world-gen/api`.

@@ -114,8 +114,6 @@ pub(crate) fn call(
 ) -> Result<Value, ContractError> {
     let by = Sender {
         plugin: &caller.plugin,
-        world: caller.world.as_deref(),
-        region: caller.region,
     };
     let subject = |number| Hide::Entity(world, number);
     if let Some(done) = host_hidden::numbered(worlds, &by, function, rest, subject) {

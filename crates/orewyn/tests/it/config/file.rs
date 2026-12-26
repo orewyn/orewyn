@@ -171,16 +171,33 @@ fn bad_worlds_are_refused_with_a_reason() {
 }
 
 #[test]
-fn scope_and_worlds_of_a_plugin_are_read() {
+fn worlds_of_a_plugin_are_read() {
     let c = Config::from_toml(
-        "[plugins.\"acme:bedwars\"]\nscope = \"world\"\nworlds = [\"orewyn:arena\", \"acme:match-*\"]\n",
+        "[plugins.\"acme:bedwars\"]\nworlds = [\"orewyn:arena\", \"acme:match-*\"]\n",
     )
     .unwrap();
-    assert_eq!(c.plugins.scopes["acme:bedwars"], "world");
     assert_eq!(
         c.plugins.worlds["acme:bedwars"],
         ["orewyn:arena", "acme:match-*"]
     );
+}
+
+#[test]
+fn a_key_of_world_or_region_scope_is_refused_and_says_to_delete_it() {
+    for text in [
+        "[plugins.\"acme:bedwars\"]\nscope = \"world\"\n",
+        "[plugins]\npreset = \"performance\"\n",
+        "[plugin-limits]\nmax-copies = 4\n",
+        "[plugin-limits]\nbus-payload-bytes = 4\n",
+        "[plugin-limits]\nbus-messages-per-tick = 4\n",
+        "[tick]\nmax-call-rounds = 4\n",
+    ] {
+        let why = Config::from_toml(text).unwrap_err().to_string();
+        assert!(
+            why.contains("the plugin now runs once, so delete this key"),
+            "{text}: {why}"
+        );
+    }
 }
 
 #[test]

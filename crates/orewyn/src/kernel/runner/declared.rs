@@ -10,12 +10,8 @@ use crate::kernel::runner::KernelParts;
 /// put in the order of their IDs first.
 pub(super) fn declared(parts: &mut KernelParts) -> (Catalog, BTreeMap<PluginId, usize>) {
     parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
-    let manifests: Vec<&crate::plugin::Manifest> = parts
-        .slots
-        .iter()
-        .map(|s| &s.manifest)
-        .chain(parts.world_plugins.iter().map(|w| &w.manifest))
-        .collect();
+    let manifests: Vec<&crate::plugin::Manifest> =
+        parts.slots.iter().map(|s| &s.manifest).collect();
     (
         Catalog::build(manifests.iter().copied()),
         crate::kernel::pipeline::components::components(&manifests),

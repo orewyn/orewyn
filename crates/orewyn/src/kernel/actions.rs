@@ -87,14 +87,12 @@ fn merged(before: Movement, after: Movement) -> Movement {
 
 impl State {
     /// Whether a plugin subscribes to an event. An action that nobody
-    /// watches costs no event. World and region copies may not exist yet in
-    /// the tick of a join, so their plugins count too.
+    /// watches costs no event.
     pub(crate) fn watched(&self, event: &str) -> bool {
         self.slots
             .iter()
             .filter(|s| s.on)
             .map(|s| &s.manifest)
-            .chain(self.world_plugins.iter().map(|w| &w.manifest))
             .any(|m| m.events.contains_key(event))
     }
 

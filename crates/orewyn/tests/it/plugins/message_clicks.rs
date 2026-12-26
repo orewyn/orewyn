@@ -7,7 +7,7 @@ use crate::common;
 
 use std::time::Duration;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, seen};
 use orewyn::protocol::Nbt;
@@ -23,27 +23,25 @@ async fn next(client: &mut TestClient) -> Seen {
 
 #[tokio::test]
 async fn a_plugin_hears_a_click_as_often_as_it_offered() {
-    for scope in SCOPES {
-        let instance = plugins::start(&only("test:button", scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        assert_eq!(
-            next(&mut ann).await,
-            Seen::Message("<custom orewyn:message>[Accept]".into())
-        );
-        let click = ann.message_click().unwrap();
-        for _ in 0..2 {
-            ann.send_packet(&click).await.unwrap();
-            assert_eq!(next(&mut ann).await, Seen::Message("click 4 duel".into()));
-        }
+    let instance = plugins::start(&only("test:button"), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    assert_eq!(
+        next(&mut ann).await,
+        Seen::Message("<custom orewyn:message>[Accept]".into())
+    );
+    let click = ann.message_click().unwrap();
+    for _ in 0..2 {
         ann.send_packet(&click).await.unwrap();
-        assert_eq!(seen(&mut ann, 500).await, []);
-        instance.shutdown().await;
+        assert_eq!(next(&mut ann).await, Seen::Message("click 4 duel".into()));
     }
+    ann.send_packet(&click).await.unwrap();
+    assert_eq!(seen(&mut ann, 500).await, []);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_click_that_was_not_offered_to_the_player_is_dropped() {
-    let instance = plugins::start(&only("test:button", SCOPES[0]), TWO_WORLDS).await;
+    let instance = plugins::start(&only("test:button"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     next(&mut ann).await;
     let (mut bob, _) = join(&instance, "Bob").await;

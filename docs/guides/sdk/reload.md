@@ -8,7 +8,7 @@ A restart of the instance loses this state, and a [backup](../worlds.md#back-up-
 
 ## Save and restore
 
-The hooks exist only in the `scoped-plugin` world, so set `features = ["scoped-plugin"]` on `orewyn` in `Cargo.toml`, also for a plugin that only runs at instance scope. A hook method in another world does not compile. A plugin with its own WIT also needs a scope beyond instance in `[plugin.scaling] safe`.
+The hooks exist only in the `stateful-world-plugin` world, so set `features = ["stateful-world-plugin"]` on `orewyn` in `Cargo.toml`, also for a plugin that only runs at instance scope. A hook method in another world does not compile. A plugin with its own WIT also needs a scope beyond instance in `[plugin.scaling] safe`.
 
 ```rust
 use orewyn::prelude::*;

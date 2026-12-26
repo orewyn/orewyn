@@ -7,7 +7,7 @@ use crate::common;
 
 use std::time::Duration;
 
-use common::clients::{SCOPES, only};
+use common::clients::only;
 use common::plugins;
 use common::worlds::{join, message, seen};
 use orewyn::config::Config;
@@ -65,85 +65,80 @@ async fn a_fake_block_shows_to_one_player_until_it_is_cleared() {
     let air = state("minecraft:air");
     let stone = state("minecraft:stone");
     let dirt = state("minecraft:dirt");
-    for scope in SCOPES {
-        let dir = only("test:fakes", scope);
-        let instance = start(&dir).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        let (mut bob, _) = join(&instance, "Bob").await;
-        settle(&mut ann, &mut bob).await;
-        let ground = at(&bob, GROUND);
-        assert_ne!(ground, air, "{scope}");
+    let dir = only("test:fakes");
+    let instance = start(&dir).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+    settle(&mut ann, &mut bob).await;
+    let ground = at(&bob, GROUND);
+    assert_ne!(ground, air);
 
-        for command in ["fake wall", "fake hole", "fake sign"] {
-            ann.command(command).await.unwrap();
-        }
-        settle(&mut ann, &mut bob).await;
-        assert_eq!(wall(&ann), [stone; 3], "{scope}");
-        assert_eq!(wall(&bob), [air; 3], "{scope}");
-        assert_eq!(at(&ann, GROUND), air, "{scope}");
-        assert_eq!(at(&bob, GROUND), ground, "{scope}");
-        let text = sign_text(&ann).expect("a sign");
-        for part in ["Keep", "gold", "red", "has_glowing_text"] {
-            assert!(text.contains(part), "{scope}: {text}");
-        }
-        assert_eq!(sign_text(&bob), None, "{scope}");
-
-        ann.command("fake crack 5").await.unwrap();
-        let cracks = |seen: Vec<Other>| -> Vec<_> {
-            seen.into_iter()
-                .filter_map(|o| match o {
-                    Other::Cracked { id, block, stage } => Some((id < 0, block, stage)),
-                    _ => None,
-                })
-                .collect()
-        };
-        let second = Duration::from_secs(1);
-        let (got, other) = tokio::join!(ann.others_for(second), bob.others_for(second));
-        assert_eq!(cracks(got.unwrap()), [(true, WALL[0], 5)], "{scope}");
-        assert_eq!(cracks(other.unwrap()), [], "{scope}");
-
-        ann.command("fake high").await.unwrap();
-        let got = settle(&mut ann, &mut bob).await;
-        assert!(
-            got.contains(&message("refused true true")),
-            "{scope}: {got:?}"
-        );
-
-        // A change of the real block stays hidden, and the instance never had the wall.
-        ann.command("fake real").await.unwrap();
-        let got = settle(&mut ann, &mut bob).await;
-        assert!(
-            got.contains(&message("real Some(\"minecraft:air\")")),
-            "{scope}: {got:?}"
-        );
-        assert_eq!(wall(&bob), [dirt, air, air], "{scope}");
-        assert_eq!(wall(&ann), [stone; 3], "{scope}");
-
-        ann.command("fake away").await.unwrap();
-        settle(&mut ann, &mut bob).await;
-        assert_eq!(wall(&ann), [None; 3], "{scope}");
-        ann.command("fake back").await.unwrap();
-        settle(&mut ann, &mut bob).await;
-        assert_eq!(wall(&ann), [stone; 3], "{scope}");
-        assert_eq!(at(&ann, GROUND), air, "{scope}");
-        assert!(sign_text(&ann).is_some(), "{scope}");
-
-        ann.command("fake clear").await.unwrap();
-        settle(&mut ann, &mut bob).await;
-        assert_eq!(wall(&ann), [dirt, air, air], "{scope}");
-        assert_eq!(at(&ann, GROUND), air, "{scope}");
-        ann.command("fake clear-all").await.unwrap();
-        settle(&mut ann, &mut bob).await;
-        assert_eq!(at(&ann, GROUND), ground, "{scope}");
-        assert_eq!(at(&ann, SIGN), air, "{scope}");
-
-        // Without its package, the next reload removes the plugin.
-        ann.command("fake wall").await.unwrap();
-        settle(&mut ann, &mut bob).await;
-        assert_eq!(wall(&ann), [stone; 3], "{scope}");
-        std::fs::remove_dir_all(&dir.path).unwrap();
-        seen(&mut ann, 4000).await;
-        assert_eq!(wall(&ann), [dirt, air, air], "{scope}");
-        instance.shutdown().await;
+    for command in ["fake wall", "fake hole", "fake sign"] {
+        ann.command(command).await.unwrap();
     }
+    settle(&mut ann, &mut bob).await;
+    assert_eq!(wall(&ann), [stone; 3]);
+    assert_eq!(wall(&bob), [air; 3]);
+    assert_eq!(at(&ann, GROUND), air);
+    assert_eq!(at(&bob, GROUND), ground);
+    let text = sign_text(&ann).expect("a sign");
+    for part in ["Keep", "gold", "red", "has_glowing_text"] {
+        assert!(text.contains(part), "{text}");
+    }
+    assert_eq!(sign_text(&bob), None);
+
+    ann.command("fake crack 5").await.unwrap();
+    let cracks = |seen: Vec<Other>| -> Vec<_> {
+        seen.into_iter()
+            .filter_map(|o| match o {
+                Other::Cracked { id, block, stage } => Some((id < 0, block, stage)),
+                _ => None,
+            })
+            .collect()
+    };
+    let second = Duration::from_secs(1);
+    let (got, other) = tokio::join!(ann.others_for(second), bob.others_for(second));
+    assert_eq!(cracks(got.unwrap()), [(true, WALL[0], 5)]);
+    assert_eq!(cracks(other.unwrap()), []);
+
+    ann.command("fake high").await.unwrap();
+    let got = settle(&mut ann, &mut bob).await;
+    assert!(got.contains(&message("refused true true")), "{got:?}");
+
+    // A change of the real block stays hidden, and the instance never had the wall.
+    ann.command("fake real").await.unwrap();
+    let got = settle(&mut ann, &mut bob).await;
+    assert!(
+        got.contains(&message("real Some(\"minecraft:air\")")),
+        "{got:?}"
+    );
+    assert_eq!(wall(&bob), [dirt, air, air]);
+    assert_eq!(wall(&ann), [stone; 3]);
+
+    ann.command("fake away").await.unwrap();
+    settle(&mut ann, &mut bob).await;
+    assert_eq!(wall(&ann), [None; 3]);
+    ann.command("fake back").await.unwrap();
+    settle(&mut ann, &mut bob).await;
+    assert_eq!(wall(&ann), [stone; 3]);
+    assert_eq!(at(&ann, GROUND), air);
+    assert!(sign_text(&ann).is_some());
+
+    ann.command("fake clear").await.unwrap();
+    settle(&mut ann, &mut bob).await;
+    assert_eq!(wall(&ann), [dirt, air, air]);
+    assert_eq!(at(&ann, GROUND), air);
+    ann.command("fake clear-all").await.unwrap();
+    settle(&mut ann, &mut bob).await;
+    assert_eq!(at(&ann, GROUND), ground);
+    assert_eq!(at(&ann, SIGN), air);
+
+    // Without its package, the next reload removes the plugin.
+    ann.command("fake wall").await.unwrap();
+    settle(&mut ann, &mut bob).await;
+    assert_eq!(wall(&ann), [stone; 3]);
+    std::fs::remove_dir_all(&dir.path).unwrap();
+    seen(&mut ann, 4000).await;
+    assert_eq!(wall(&ann), [dirt, air, air]);
+    instance.shutdown().await;
 }

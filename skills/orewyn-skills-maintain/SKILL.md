@@ -26,7 +26,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 | mobs: `orewyn::mobs`, `templates/mob` | `orewyn-mob` |
 | an engine contract in `wit/` | `orewyn-foundation` |
 | plugin contracts, `orewyn::contract!`, `provides` | `orewyn-contracts` |
-| scopes, hooks, the message bus | `orewyn-scopes`, `orewyn-reload` |
+| state hooks | `orewyn-reload` |
 | the harness (`orewyn::test`) | `orewyn-testing` |
 | `cargo orewyn` commands, templates | `orewyn-plugin-start` |
 | the chunk model for plugins (`orewyn::chunks`), `orewyn:world-gen/api`, `test:flat`, `test:islands` | `orewyn-generator` |

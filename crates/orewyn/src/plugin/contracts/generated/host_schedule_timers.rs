@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("after", false), ("every", false), ("cancel", false)],
+    functions: &["after", "every", "cancel"],
 };
 
 /// The contract `host:schedule/timers`.

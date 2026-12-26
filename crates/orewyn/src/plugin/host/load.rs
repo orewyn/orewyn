@@ -4,16 +4,14 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::config::PluginLimits;
-use crate::kernel::{PluginSlot, WorldPlugin, Worlds};
+use crate::kernel::{PluginSlot, Worlds};
 use crate::plugin::contracts::Registry;
 use crate::plugin::{Manifest, PluginId, Resolved};
 use wasmtime::component::Component;
 
 use crate::plugin::host::discover::Package;
 use crate::plugin::host::engine::HostEngine;
-use crate::plugin::host::factory::Started;
 use crate::plugin::host::native::{NativeContext, NativeFoundation};
-use crate::plugin::host::placement::Placement;
 
 /// Where a plugin's code comes from.
 pub enum Origin {
@@ -33,14 +31,12 @@ pub struct Sources<'a> {
     pub packages: &'a [Package],
     /// The native foundations, by plugin ID.
     pub natives: BTreeMap<PluginId, Box<dyn NativeFoundation>>,
-    /// The scope of each enabled plugin and where it is enabled.
-    pub placements: &'a BTreeMap<PluginId, Placement>,
+    /// Where each enabled plugin is enabled.
+    pub placements: &'a BTreeMap<PluginId, crate::plugin::WorldSelect>,
     /// The worlds that host contracts reach.
     pub worlds: Arc<Worlds>,
     /// The plugins that may have the limits that their manifest asks for.
     pub raised: &'a std::collections::BTreeSet<String>,
-    /// `tick.max-call-rounds`.
-    pub max_rounds: u32,
     /// `plugin-reload.state-max-mib`, in bytes.
     pub state_max: usize,
     /// The database and the structure search.
@@ -51,8 +47,6 @@ pub struct Sources<'a> {
 pub struct Loaded {
     /// The slots, in plugin-ID order, without any that failed or depend on one.
     pub slots: Vec<PluginSlot>,
-    /// The plugins at world scope, which get a copy in each world.
-    pub world_plugins: Vec<WorldPlugin>,
     /// Plugins that did not start, with the reason.
     pub failed: Vec<(PluginId, String)>,
     /// How to register the contracts of each WebAssembly plugin again.
@@ -70,7 +64,6 @@ pub fn load(
 ) -> Loaded {
     let mut compiled: BTreeMap<usize, Result<Component, String>> = BTreeMap::new();
     let mut slots = Vec::new();
-    let mut world_plugins = Vec::new();
     let mut failed: Vec<(PluginId, String)> = Vec::new();
     let mut providers = BTreeMap::new();
     let env = crate::plugin::host::start::Env {
@@ -79,7 +72,6 @@ pub fn load(
         raised: src.raised,
         registry,
         worlds: &src.worlds,
-        max_rounds: src.max_rounds,
         state_max: src.state_max,
         services: &src.services,
     };
@@ -88,33 +80,33 @@ pub fn load(
             continue;
         };
         let load = tracing::info_span!("plugin.load", plugin.id = %id).entered();
-        let started = match src.origins.get(id) {
-            Some(Origin::Wasm(n)) => {
-                let c = compiled.entry(*n).or_insert_with(|| {
-                    let package = src.packages.get(*n).ok_or("its package is gone")?;
-                    compile(engine, package)
-                });
-                let placement = src.placements.get(id);
-                match c {
-                    Ok(c) => crate::plugin::host::start::wasm(&env, c, m, placement).map(|w| {
-                        providers.insert(id.clone(), w.provider);
-                        w.started
-                    }),
-                    Err(e) => Err(e.clone()),
+        let started =
+            match src.origins.get(id) {
+                Some(Origin::Wasm(n)) => {
+                    let c = compiled.entry(*n).or_insert_with(|| {
+                        let package = src.packages.get(*n).ok_or("its package is gone")?;
+                        compile(engine, package)
+                    });
+                    let select = src.placements.get(id);
+                    match c {
+                        Ok(c) => crate::plugin::host::start::wasm(&env, c, m, select).map(|w| {
+                            providers.insert(id.clone(), w.provider);
+                            w.slot
+                        }),
+                        Err(e) => Err(e.clone()),
+                    }
                 }
-            }
-            Some(Origin::Native) => native(src.natives.remove(id), m, registry).map(|slot| {
-                Started::Slot(match src.placements.get(id) {
-                    Some(p) => slot.selecting(p.select.clone()),
-                    None => slot,
-                })
-            }),
-            None => Err("no code was found".to_owned()),
-        };
+                Some(Origin::Native) => native(src.natives.remove(id), m, registry).map(|slot| {
+                    match src.placements.get(id) {
+                        Some(select) => slot.selecting(select.clone()),
+                        None => slot,
+                    }
+                }),
+                None => Err("no code was found".to_owned()),
+            };
         drop(load);
         match started {
-            Ok(Started::Slot(slot)) => slots.push(slot),
-            Ok(Started::World(wp)) => world_plugins.push(wp),
+            Ok(slot) => slots.push(slot),
             Err(reason) => {
                 tracing::error!(
                     plugin.id = %id,
@@ -125,10 +117,9 @@ pub fn load(
             }
         }
     }
-    drop_failed(graph, &failed, &mut slots, &mut world_plugins, registry);
+    drop_failed(graph, &failed, &mut slots, registry);
     Loaded {
         slots,
-        world_plugins,
         failed,
         providers,
     }
@@ -138,7 +129,6 @@ fn drop_failed(
     graph: &Resolved,
     failed: &[(PluginId, String)],
     slots: &mut Vec<PluginSlot>,
-    world_plugins: &mut Vec<WorldPlugin>,
     registry: &Registry,
 ) {
     for (id, _) in failed {
@@ -153,7 +143,6 @@ fn drop_failed(
             if let Some(i) = slots.iter().position(|s| s.id() == &dep) {
                 slots.remove(i).instance.disabled();
             }
-            world_plugins.retain(|w| w.manifest.id != dep);
         }
     }
 }

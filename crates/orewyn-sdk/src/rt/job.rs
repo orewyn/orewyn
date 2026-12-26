@@ -16,7 +16,7 @@ pub(super) fn run_if_asked(
 ) -> Option<t::TickOutput> {
     let job = messages
         .iter()
-        .find(|m| m.from_world == crate::jobs::INPUT_SENDER)?;
+        .find(|m| m.sender == crate::jobs::INPUT_SENDER)?;
     let result = crate::jobs::answer(inst.job(ctx, &job.payload));
     ctx.commands.push(t::Command::Raise(t::RaiseEvent {
         event: crate::jobs::DONE_EVENT.to_string(),

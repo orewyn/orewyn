@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "1.0.0",
     exclusive: true,
     engine: false,
-    functions: &[("where-is", true), ("answer-for", true), ("players", true)],
+    functions: &["where-is", "answer-for", "players"],
 };
 
 /// The contract `test:world-api/api`.

@@ -8,7 +8,6 @@ use std::time::Duration;
 
 use crate::common;
 
-use common::clients::SCOPES;
 use common::plugins::{self, Dir};
 use common::worlds::{TWO_WORLDS, join, seen};
 use orewyn::instance::replay::run;
@@ -17,14 +16,9 @@ use orewyn::model::{ClientAction, Input};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::{ClientTickEnd, KeepAlive};
 use orewyn::tools::testclient::{Seen, TestClient};
 
-/// The test plugin at `scope`.
-fn health(scope: &str) -> Dir {
-    let dir = plugins::package_of("orewyn_test_health");
-    if scope.is_empty() {
-        dir
-    } else {
-        dir.set("test:health", scope)
-    }
+/// The test plugin.
+fn health() -> Dir {
+    plugins::package_of("orewyn_test_health")
 }
 
 /// What the plugin said in the next while, each figure added up over the ticks,
@@ -51,52 +45,48 @@ async fn figures(client: &mut TestClient) -> BTreeMap<String, u64> {
 
 #[tokio::test]
 async fn a_plugin_reads_the_figures_of_a_client_that_sends_and_bursts() {
-    for scope in SCOPES {
-        let instance = plugins::start(&health(scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        // What the join sent is not what this test counts.
-        figures(&mut ann).await;
+    let instance = plugins::start(&health(), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    // What the join sent is not what this test counts.
+    figures(&mut ann).await;
 
-        ann.move_to(1.0, 63.0, 1.0).await.unwrap();
-        let normal = figures(&mut ann).await;
-        assert_eq!(normal["moves"], 1, "{normal:?}");
-        assert!(normal["bytes"] >= 25, "{normal:?}");
-        assert_eq!(normal["stale"] + normal["unasked"] + normal["invalid"], 0);
+    ann.move_to(1.0, 63.0, 1.0).await.unwrap();
+    let normal = figures(&mut ann).await;
+    assert_eq!(normal["moves"], 1, "{normal:?}");
+    assert!(normal["bytes"] >= 25, "{normal:?}");
+    assert_eq!(normal["stale"] + normal["unasked"] + normal["invalid"], 0);
 
-        let burst: Vec<_> = (0..200).map(|_| ClientTickEnd).collect();
-        ann.send_together(&burst).await.unwrap();
-        let burst = figures(&mut ann).await;
-        assert_eq!(burst["other"], 200, "{burst:?}");
-        assert!(burst["burst"] > 32, "{burst:?}");
-        assert!(burst["budget"] > normal["budget"], "{burst:?}");
-        instance.shutdown().await;
-    }
+    let burst: Vec<_> = (0..200).map(|_| ClientTickEnd).collect();
+    ann.send_together(&burst).await.unwrap();
+    let burst = figures(&mut ann).await;
+    assert_eq!(burst["other"], 200, "{burst:?}");
+    assert!(burst["burst"] > 32, "{burst:?}");
+    assert!(burst["budget"] > normal["budget"], "{burst:?}");
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_plugin_reads_why_packets_were_refused() {
-    for scope in SCOPES {
-        let instance = plugins::start(&health(scope), TWO_WORLDS).await;
-        let (mut ann, _) = join(&instance, "Ann").await;
-        figures(&mut ann).await;
+    let instance = plugins::start(&health(), TWO_WORLDS).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    figures(&mut ann).await;
 
-        ann.send_packet(&KeepAlive { id: -5 }).await.unwrap();
-        ann.move_to(f64::NAN, 63.0, 1.0).await.unwrap();
-        // The client does not read, so it has not taken the new position.
-        instance.command("tp Ann 3 63 3");
-        tokio::time::sleep(Duration::from_millis(300)).await;
-        ann.move_to(1.0, 63.0, 1.0).await.unwrap();
-        let refused = figures(&mut ann).await;
-        assert_eq!(refused["unasked"], 1, "{refused:?}");
-        assert_eq!(refused["invalid"], 1, "{refused:?}");
-        assert_eq!(refused["stale"], 1, "{refused:?}");
-        instance.shutdown().await;
-    }
+    ann.send_packet(&KeepAlive { id: -5 }).await.unwrap();
+    ann.move_to(f64::NAN, 63.0, 1.0).await.unwrap();
+    // The client does not read, so it has not taken the new position.
+    instance.command("tp Ann 3 63 3");
+    tokio::time::sleep(Duration::from_millis(300)).await;
+    ann.move_to(1.0, 63.0, 1.0).await.unwrap();
+    let refused = figures(&mut ann).await;
+    assert_eq!(refused["unasked"], 1, "{refused:?}");
+    assert_eq!(refused["invalid"], 1, "{refused:?}");
+    assert_eq!(refused["stale"], 1, "{refused:?}");
+    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_replay_gives_the_same_figures() {
-    let dir = health("");
+    let dir = health();
     let path = std::env::temp_dir().join(format!("orewyn-health-{}.orewynrpl", std::process::id()));
     let extra = format!(
         "{TWO_WORLDS}\n[replay]\nrecord = true\npath = {:?}\nfull-outputs = true\n",

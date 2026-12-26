@@ -23,7 +23,6 @@ use crate::kernel::slot::PluginSlot;
 use crate::kernel::stats::KernelStats;
 use crate::kernel::store::Store;
 use crate::kernel::tick::{State, pool};
-use crate::kernel::world_plugin::WorldPlugin;
 use crate::kernel::worlds::Worlds;
 
 /// What the kernel needs to start.
@@ -38,8 +37,6 @@ pub struct KernelParts {
     pub registry: Arc<Registry>,
     /// The handle table that the registry checks.
     pub handles: SharedHandles,
-    /// The world-scope plugins, which get a copy in each world they are enabled in.
-    pub world_plugins: Vec<WorldPlugin>,
     /// The worlds that plugins reach, shared with the plugin host.
     pub worlds: Arc<Worlds>,
     /// The persistent worlds.
@@ -158,7 +155,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         tick_times: crate::kernel::instance_facts::TickTimes::default(),
         pace: pool::Pace::default(),
         components,
-        absorbed: BTreeMap::new(),
         paths: crate::kernel::paths::Paths::default(),
         catalog: Arc::new(catalog),
         next_event: 0,
@@ -200,7 +196,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         worlds: Arc::clone(&parts.worlds),
         parts: declared::partitions(&parts.config),
         members: BTreeMap::new(),
-        world_plugins: parts.world_plugins,
         chunks: chunks::build(parts.chunk_worlds, &parts.worlds),
         templates: parts.templates,
         streams: BTreeMap::new(),

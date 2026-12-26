@@ -146,7 +146,6 @@ impl State {
                 Some(New {
                     event: event.to_owned(),
                     world: self.members.get(&player).cloned().unwrap_or_default(),
-                    region: self.parts.region_of(player).map(|(_, k)| *k),
                     body: Body::Item(ItemCall {
                         player: self.handles.ensure(player),
                         item,

@@ -93,7 +93,7 @@ const REST: &[Key] = &[
     },
     Key {
         name: "plugins.dir",
-        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off (`\"vanilla:worldgen\" = false` turns off the vanilla world generators). The parts of vanilla survival that orewyn holds itself have IDs too, read at start: `vanilla:worldgen`, `vanilla:mobs`, `vanilla:redstone`, `vanilla:growth`, `vanilla:fire`, `vanilla:copper`, `vanilla:crafting`, `vanilla:hunger`, `vanilla:daylight`, `vanilla:advancements`, `vanilla:statistics`, `vanilla:recipe-book`, `vanilla:portals`, `vanilla:loot`, `vanilla:fishing` and `vanilla:commands` ([what each stops](../guides/plugins.md#turn-off-parts-of-vanilla-survival)), and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. In the same table, `permissions.hosts` and `permissions.private-hosts` list where a plugin with `host:http/send` may send requests (`host` or `host:port`; only the second reaches private addresses). `raise-limits = true` in that table gives the plugin the higher `[limits]` (hard deadline, memory) that its manifest asks for; it is off by default and `approve-all-permissions` does not turn it on. The same table sets `scope = \"world\"` (one copy in each world where the plugin is enabled; the manifest must declare it in `scaling.safe`) and `worlds = [\"orewyn:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. A plugin's own settings and files are in its folder, `<plugins.dir>/<namespace>.<name>/`: `config.toml` holds the values that it reads with `host:settings/read`; a change reaches the plugin within seconds, with no restart.",
+        doc: "Directory with the plugin packages (WebAssembly components). Each other key of `[plugins]` is a plugin ID: `\"vendor:name\" = false` turns a plugin and its children off (`\"vanilla:worldgen\" = false` turns off the vanilla world generators). The parts of vanilla survival that orewyn holds itself have IDs too, read at start: `vanilla:worldgen`, `vanilla:mobs`, `vanilla:redstone`, `vanilla:growth`, `vanilla:fire`, `vanilla:copper`, `vanilla:crafting`, `vanilla:hunger`, `vanilla:daylight`, `vanilla:advancements`, `vanilla:statistics`, `vanilla:recipe-book`, `vanilla:portals`, `vanilla:loot`, `vanilla:fishing` and `vanilla:commands` ([what each stops](../guides/plugins.md#turn-off-parts-of-vanilla-survival)), and `[plugins.\"vendor:name\"]` with `enabled` and `permissions.approved = [...]` also approves its permissions. In the same table, `permissions.hosts` and `permissions.private-hosts` list where a plugin with `host:http/send` may send requests (`host` or `host:port`; only the second reaches private addresses). `raise-limits = true` in that table gives the plugin the higher `[limits]` (hard deadline, memory) that its manifest asks for; it is off by default and `approve-all-permissions` does not turn it on. A plugin runs once on an instance. The same table sets `worlds = [\"orewyn:arena\", \"acme:match-*\"]` (the worlds where it runs; an entry can end with `*`). A foundation with no `worlds` runs in all worlds, an extension with none in the default world only. A plugin's own settings and files are in its folder, `<plugins.dir>/<namespace>.<name>/`: `config.toml` holds the values that it reads with `host:settings/read`; a change reaches the plugin within seconds, with no restart.",
     },
     Key {
         name: "plugins.cache-dir",
@@ -102,10 +102,6 @@ const REST: &[Key] = &[
     Key {
         name: "plugins.approve-all-permissions",
         doc: "Approve every permission that a plugin asks for, so plugins start without a `permissions.approved` list. On by default to keep local testing easy; the server logs a warning at start. Set it to false on a server with plugins you do not trust: then each plugin stays off until the config approves its permissions one by one.",
-    },
-    Key {
-        name: "plugins.preset",
-        doc: "A preset of scopes. `performance` puts every enabled first-party plugin (foundation) that declares `region` in `[scaling] safe` at region scope. A `scope` that you set for a plugin wins over the preset.",
     },
     Key {
         name: "events.max-child-depth",
@@ -153,15 +149,11 @@ const REST: &[Key] = &[
     },
     Key {
         name: "tick.workers",
-        doc: "Threads that tick regions and plugin copies on a work-stealing pool. 0 is the number of cores. 1 runs every phase on the tick thread with no pool. The result of a tick does not depend on this number.",
+        doc: "Threads that tick regions and plugins on a work-stealing pool. 0 is the number of cores. 1 runs every phase on the tick thread with no pool. The result of a tick does not depend on this number.",
     },
     Key {
         name: "tick.generation-threads",
         doc: "Threads that generate and light chunks beside the ticks, at most 256. 0 is as many as `tick.workers`. No tick waits for them, and on Linux they run at a lower priority than the ticks. Set fewer when the instance shares the machine, or when its container has a CPU quota. The chunks do not depend on this number.",
-    },
-    Key {
-        name: "tick.max-call-rounds",
-        doc: "Most rounds of queued contract calls from region copies in one tick. Calls over the limit return an error and the log names the plugins.",
     },
     Key {
         name: "tick.random-tick-speed",

@@ -153,12 +153,10 @@ impl State {
                     protection: milli(s.protection),
                     absorption: milli(s.absorption),
                 };
-                let region = self.parts.region_of(blow.target).map(|(_, k)| *k);
                 self.melee.waiting.insert(seq, blow);
                 Some(New {
                     event: DAMAGE.to_owned(),
                     world,
-                    region,
                     body: Body::Damage(call),
                     reply: None,
                 })

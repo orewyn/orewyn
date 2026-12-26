@@ -32,10 +32,8 @@ pub struct Dir {
     /// Permissions that are requested and that the config does not approve.
     pub withheld: Vec<(String, String)>,
     pub(super) requested: Vec<(String, Vec<String>)>,
-    /// Extra lines for the table of a plugin: `scope`, `worlds`.
+    /// Extra lines for the table of a plugin, such as `worlds`.
     pub extra: Vec<(String, String)>,
-    /// The `[plugins] preset`, if any.
-    pub preset: Option<String>,
     /// The `[plugins] cache-dir`, if any.
     pub cache: Option<PathBuf>,
     files: Arc<Remove>,
@@ -60,7 +58,6 @@ impl Dir {
             withheld: Vec::new(),
             requested,
             extra: Vec::new(),
-            preset: None,
             cache: None,
         }
     }
@@ -71,7 +68,7 @@ impl Dir {
         self
     }
 
-    /// Adds lines to the config table of a plugin, such as `scope = "world"`.
+    /// Adds lines to the config table of a plugin, such as a `worlds` list.
     pub fn set(mut self, id: &str, lines: &str) -> Self {
         self.extra.push((id.to_owned(), format!("{lines}\n")));
         self
@@ -80,12 +77,6 @@ impl Dir {
     /// Sets `[plugins] cache-dir`.
     pub fn cache(mut self, dir: &Path) -> Self {
         self.cache = Some(dir.to_path_buf());
-        self
-    }
-
-    /// Sets `[plugins] preset`.
-    pub fn preset(mut self, preset: &str) -> Self {
-        self.preset = Some(preset.to_owned());
         self
     }
 
@@ -157,7 +148,7 @@ pub fn stage(packages: &[(&str, &[String])]) -> Dir {
 }
 
 #[allow(unused_imports, reason = "each test file uses some helpers")]
-pub use super::manifests::{WORLD_PERMS, manifest, pings, region, world};
+pub use super::manifests::{WORLD_PERMS, manifest, pings, world};
 #[allow(unused_imports, reason = "each test file uses some helpers")]
 pub use super::packages::{package_of, packages_of, status_package};
 
@@ -177,10 +168,6 @@ pub fn config(dir: &Dir, extra: &str) -> Config {
 /// The TOML text of [`config`].
 pub fn config_text(dir: &Dir, extra: &str) -> String {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let preset = dir
-        .preset
-        .as_ref()
-        .map_or_else(String::new, |p| format!("preset = {p:?}\n"));
     let cache = dir.cache.as_ref().map_or_else(
         || "cache-dir = \"\"\n".to_owned(),
         |c| format!("cache-dir = {:?}\n", c.display().to_string()),
@@ -199,7 +186,7 @@ pub fn config_text(dir: &Dir, extra: &str) -> String {
     };
     format!(
         "bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{offline}\
-         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{preset}{cache}{}{void}",
+         {extra}\n[plugins]\napprove-all-permissions = false\ndir = {:?}\n{cache}{}{void}",
         dir.path.display().to_string(),
         dir.plugin_tables()
     )

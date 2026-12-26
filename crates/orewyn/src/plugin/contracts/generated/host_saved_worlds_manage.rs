@@ -22,12 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[
-        ("create", false),
-        ("load", false),
-        ("copy", false),
-        ("all", false),
-    ],
+    functions: &["create", "load", "copy", "all"],
 };
 
 /// The contract `host:saved-worlds/manage`.

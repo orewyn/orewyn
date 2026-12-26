@@ -26,8 +26,8 @@ mod manifest;
 mod parts;
 mod permissions;
 mod report;
-mod scope;
 mod section;
+mod select;
 mod toggles;
 
 pub use band::Band;
@@ -44,16 +44,14 @@ pub use id::PluginId;
 pub use manifest::{
     CallLimits, CommandDecl, CommandSyntax, ComponentDef, DatabaseRequest, ENGINE_CONTRACTS,
     EventSub, Kind, Kinds, MAX_HARD_DEADLINE_MS, MAX_MEMORY_MIB, Manifest, Permissions, Query,
-    Role, Scaling, is_identifier, parse_version_loose,
+    Role, is_identifier, parse_version_loose,
 };
 pub use parts::{Part, Parts};
 pub use permissions::{Approvals, WRITE_PREFIX, missing_approvals};
 pub use report::{Problem, Report, conflict_report};
-pub use scope::{
-    Scope, ScopeSettings, WorldSelect, check_scope, declares, valid_pattern, world_matches,
-};
 pub use section::{
     COMMANDS_SECTION, MANIFEST_SECTION, SEPARATOR, manifests_from_section, manifests_from_wasm,
     wasm_with_manifests,
 };
+pub use select::{WorldLists, WorldSelect, valid_pattern, world_matches};
 pub use toggles::Toggles;

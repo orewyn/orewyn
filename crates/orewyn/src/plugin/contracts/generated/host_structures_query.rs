@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &[("nearest", true)],
+    functions: &["nearest"],
 };
 
 /// The contract `host:structures/query`.

@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.3.0",
     exclusive: true,
     engine: false,
-    functions: &[("vitals", true), ("effects", true), ("attribute", true)],
+    functions: &["vitals", "effects", "attribute"],
 };
 
 /// The contract `host:players/state`.

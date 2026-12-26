@@ -11,7 +11,7 @@ The host reloads a plugin between two ticks when its package changes. A trap res
 ## Steps
 
 1. Put state in a component when you can: the host keeps it and no hook is needed. Pending work belongs in a timer (`ctx.after`, `ctx.every`, see `orewyn-extension`): the host keeps it across a reload and a trap, so never save it, but keep the new code able to read the old timer names.
-2. For memory state, write `#[orewyn::save]` and `#[orewyn::restore]`, and set `features = ["scoped-plugin"]` on `orewyn` in `Cargo.toml` (the hooks exist only in that world).
+2. For memory state, write `#[orewyn::save]` and `#[orewyn::restore]`, and set `features = ["stateful-world-plugin"]` on `orewyn` in `Cargo.toml` (the hooks exist only in that world).
 3. If you change a component's layout, raise its `version` and name the old versions in `migrates-from`.
 4. Test with `.reload_at(step)`.
 
@@ -21,7 +21,7 @@ The host reloads a plugin between two ticks when its package changes. A trap res
 fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
 ```
 
-`save` runs before a reload and at intervals, so a trap restores the last good state. `restore` gets the entries (`StateEntry::instance(bytes)` for the whole instance; copies at world or region scope save their own share). Read bytes defensively: an entry from an older version may be shorter.
+`save` runs before a reload and at intervals, so a trap restores the last good state. `restore` gets the entries (`StateEntry::instance(bytes)` for the whole plugin). Read bytes defensively: an entry from an older version may be shorter.
 
 ```toml manifest
 [[plugin]]
@@ -39,4 +39,4 @@ A component that an old version defined and the new one does not is listed in `d
 
 ## Does not cover
 
-Scopes: `orewyn-scopes`. Tests: `orewyn-testing`. Docs: [reload guide](../../docs/guides/sdk/reload.md).
+Tests: `orewyn-testing`. Docs: [reload guide](../../docs/guides/sdk/reload.md).

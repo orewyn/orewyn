@@ -48,8 +48,6 @@ impl Worlds {
             world,
             columns,
             plugin: by.plugin.to_owned(),
-            from: by.world.unwrap_or_default().to_owned(),
-            region: by.region,
             ticket,
         };
         Self::push_locked(&mut q, by, Op::Fetch(fetch));

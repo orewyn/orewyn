@@ -94,7 +94,6 @@ impl State {
                 events.push(New {
                     event: REWARD.to_owned(),
                     world: self.members.get(&player).cloned().unwrap_or_default(),
-                    region: self.parts.region_of(player).map(|(_, k)| *k),
                     body: Body::Custom(payload),
                     reply: None,
                 });

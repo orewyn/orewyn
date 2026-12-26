@@ -3,12 +3,12 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::kernel::{PluginFault, ScopeContext, TickInput, TickOutput};
+use crate::kernel::{PluginFault, TickInput, TickOutput};
 use wasmtime::component::Instance;
 use wasmtime::{Store, StoreLimitsBuilder, UpdateDeadline};
 
 use crate::plugin::host::bindings::Extension;
-use crate::plugin::host::convert::{context_to_wit, input_to_wit, output_from_wit};
+use crate::plugin::host::convert::{input_to_wit, output_from_wit};
 use crate::plugin::host::copy_calls::Export;
 use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
 use crate::plugin::host::deadline::{arm, millis};
@@ -32,14 +32,14 @@ impl Copy {
     ///
     /// A reason for the log: instantiation failed, `init` failed or trapped,
     /// or the plugin uses more than its manifest declares.
-    pub fn new(shared: &Arc<Shared>, context: &ScopeContext) -> Result<Self, String> {
-        let mut copy = Self::unstarted(shared, context)?;
-        copy.start(context)?;
+    pub fn new(shared: &Arc<Shared>) -> Result<Self, String> {
+        let mut copy = Self::unstarted(shared)?;
+        copy.start()?;
         Ok(copy)
     }
 
     /// A copy that ran `init` only: what a job runs, so that no start hook calls the host.
-    pub(crate) fn unstarted(shared: &Arc<Shared>, context: &ScopeContext) -> Result<Self, String> {
+    pub(crate) fn unstarted(shared: &Arc<Shared>) -> Result<Self, String> {
         let limits = shared.limits;
         let mut store = Store::new(
             &shared.engine,
@@ -52,16 +52,10 @@ impl Copy {
                 ),
                 overrun: false,
                 deciding: false,
-                queued: 0,
-                max_rounds: shared.max_rounds,
-                ticks: shared.clock.ticks(),
-                deadline_at: 0,
                 spans: OpenSpans::default(),
                 shared: Arc::clone(shared),
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
-                    world: (!context.world.is_empty()).then(|| context.world.clone()),
-                    region: context.region.map_or(0, |r| r.0),
                     components: shared
                         .manifest
                         .components
@@ -79,7 +73,6 @@ impl Copy {
                 return Err(wasmtime::Error::msg("the hard deadline passed"));
             }
             cx.data_mut().overrun = true;
-            cx.data_mut().deadline_at += extra.max(1);
             tracing::warn!(plugin.id = %id, "a call passed the soft deadline");
             Ok(UpdateDeadline::Continue(extra.max(1)))
         });
@@ -132,11 +125,11 @@ impl Copy {
         Ok(())
     }
 
-    fn start(&mut self, context: &ScopeContext) -> Result<(), String> {
+    fn start(&mut self) -> Result<(), String> {
         let _running = arm(&mut self.store, &self.shared);
         self.entry
             .orewyn_plugin_entry()
-            .call_start(&mut self.store, &context_to_wit(context))
+            .call_start(&mut self.store)
             .map_err(|e| format!("start trapped: {e}"))?
             .map_err(|e| format!("start failed: {e}"))
     }

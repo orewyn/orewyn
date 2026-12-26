@@ -26,11 +26,7 @@ impl State {
         ] {
             crate::kernel::component_defs::define(&mut self.store, name, size, None);
         }
-        let manifests = self
-            .slots
-            .iter()
-            .map(|s| &s.manifest)
-            .chain(self.world_plugins.iter().map(|w| &w.manifest));
+        let manifests = self.slots.iter().map(|s| &s.manifest);
         for m in manifests {
             crate::kernel::component_defs::define_all(&mut self.store, m);
         }

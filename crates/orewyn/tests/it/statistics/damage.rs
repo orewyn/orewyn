@@ -14,7 +14,7 @@ const UNBREAKING: i32 = 40;
 
 #[tokio::test]
 async fn a_hit_counts_for_both_players() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     d.ann.attack(d.bob_seen).await.unwrap();
     fought(&mut d.bob).await;
     let ann = Screen::ask(&mut d.ann).await;
@@ -27,7 +27,7 @@ async fn a_hit_counts_for_both_players() {
 
 #[tokio::test]
 async fn what_resistance_and_absorption_take_is_counted_apart() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     d.instance.command("effect give Bob resistance 60 0");
     d.instance.command("effect give Bob absorption 60 0");
     fought(&mut d.bob).await;
@@ -45,7 +45,7 @@ async fn what_resistance_and_absorption_take_is_counted_apart() {
 
 #[tokio::test]
 async fn what_a_shield_stops_is_counted() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     equip(&mut d, "Bob", OFF_HAND, "shield", UNBREAKING, 0).await;
     // Towards Ann.
     d.bob.look(90.0, 0.0).await.unwrap();
@@ -64,7 +64,7 @@ async fn what_a_shield_stops_is_counted() {
 
 #[tokio::test]
 async fn a_fall_counts_its_height() {
-    let mut d = duel("", "").await;
+    let mut d = duel("").await;
     stand_at(&mut d.bob, 69.0, false).await;
     // A tick of its own, or the two moves are one.
     fought(&mut d.bob).await;

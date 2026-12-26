@@ -62,17 +62,7 @@ pub(crate) fn report_of(
             .disabled
             .push((d.plugin.to_string(), d.reason.clone()));
     }
-    report.loaded = loaded
-        .slots
-        .iter()
-        .map(|s| s.id().to_string())
-        .chain(
-            loaded
-                .world_plugins
-                .iter()
-                .map(|w| w.manifest.id.to_string()),
-        )
-        .collect();
+    report.loaded = loaded.slots.iter().map(|s| s.id().to_string()).collect();
     report.loaded.sort();
     for id in graph
         .enabled

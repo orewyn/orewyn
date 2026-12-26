@@ -1,6 +1,6 @@
 # The plugins of the host:clients, host:settings and host:display tests
 # (milestones 0.0.10 and 0.0.11), one for each
-# behaviour, safe at every scope; the tests run each at all three. Each
+# behaviour. Each
 # acts on a player when the player joins. They share one
 # component, so each asks for every permission that the component imports.
 [[plugin]]
@@ -8,9 +8,6 @@ id = "test:kicker"
 version = "0.0.10"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
@@ -22,9 +19,6 @@ id = "test:setback"
 version = "0.0.10"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -41,9 +35,6 @@ version = "0.0.10"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -59,9 +50,6 @@ version = "0.0.10"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -76,9 +64,6 @@ id = "test:settings"
 version = "0.0.10"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
@@ -97,9 +82,6 @@ version = "0.0.11"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage"]
 
@@ -110,9 +92,6 @@ id = "test:button"
 version = "0.5.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:settings/write"]
@@ -126,9 +105,6 @@ id = "test:richtext"
 version = "0.0.11"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:settings/write"]
@@ -160,9 +136,6 @@ version = "0.0.11"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -177,9 +150,6 @@ id = "test:board"
 version = "0.0.11"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -196,9 +166,6 @@ version = "0.0.11"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -214,9 +181,6 @@ version = "0.0.11"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -228,9 +192,6 @@ version = "0.0.11"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -241,9 +202,6 @@ id = "test:blocks"
 version = "0.1.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -260,9 +218,6 @@ version = "0.0.12"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -273,9 +228,6 @@ id = "test:menu"
 version = "0.0.12"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -294,9 +246,6 @@ version = "0.6.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -309,9 +258,6 @@ version = "0.6.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -323,9 +269,6 @@ id = "test:station"
 version = "0.6.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -341,9 +284,6 @@ version = "0.0.12"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -357,9 +297,6 @@ version = "0.2.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -370,9 +307,6 @@ id = "test:pings"
 version = "0.0.12"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -389,9 +323,6 @@ id = "test:hands"
 version = "0.0.12"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -466,9 +397,6 @@ version = "0.2.4"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -484,9 +412,6 @@ version = "0.2.1"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -498,9 +423,6 @@ id = "test:commands"
 version = "0.2.4"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -516,9 +438,6 @@ version = "0.4.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -533,9 +452,6 @@ id = "test:npc-acts"
 version = "0.4.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -555,9 +471,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -573,9 +486,6 @@ version = "0.2.3"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -587,9 +497,6 @@ id = "test:lightning-stop"
 version = "0.2.3"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -603,9 +510,6 @@ version = "0.2.3"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -618,9 +522,6 @@ id = "test:rest-stop"
 version = "0.5.2"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -636,9 +537,6 @@ id = "test:rest-keep"
 version = "0.5.2"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -659,9 +557,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -674,16 +569,13 @@ version = "0.6.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:settings/write"]
 
 [plugin.events."orewyn:player/dialog-answer"]
 [plugin.events."orewyn:world/player-entered"]
 
-# Cookies and transfers. Instance scope only: a login has no world.
+# Cookies and transfers.
 [[plugin]]
 id = "test:traveller"
 version = "0.4.0"
@@ -705,9 +597,6 @@ version = "0.3.1"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -722,9 +611,6 @@ id = "test:hits"
 version = "0.3.1"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read", "host:settings/write"]
@@ -741,9 +627,6 @@ version = "0.3.1"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -756,9 +639,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -770,9 +650,6 @@ id = "test:packs"
 version = "0.5.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -787,9 +664,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -799,9 +673,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -810,9 +681,6 @@ id = "test:items-stop"
 version = "0.5.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -835,9 +703,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -850,9 +715,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -864,9 +726,6 @@ id = "test:effects-change"
 version = "0.5.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -881,9 +740,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -895,9 +751,6 @@ id = "test:items-see"
 version = "0.5.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -920,9 +773,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -931,9 +781,6 @@ id = "test:changes-see"
 version = "0.5.3"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -975,9 +822,6 @@ version = "0.5.3"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -1002,9 +846,6 @@ version = "0.5.3"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -1016,9 +857,6 @@ id = "test:build-stop"
 version = "0.5.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -1040,9 +878,6 @@ id = "test:build-see"
 version = "0.5.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -1073,9 +908,6 @@ version = "0.5.0"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -1087,9 +919,6 @@ id = "test:build-none"
 version = "0.5.0"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -1103,9 +932,6 @@ id = "test:config"
 version = "0.0.10"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 # A package imports what all its plugins use, so each asks for all of it.
@@ -1126,9 +952,6 @@ version = "0.3.1"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -1140,9 +963,6 @@ id = "test:death-keep"
 version = "0.3.1"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
@@ -1157,9 +977,6 @@ version = "0.3.1"
 kind = "extension"
 roles = ["game"]
 
-[plugin.scaling]
-safe = ["world", "region"]
-
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]
 
@@ -1171,9 +988,6 @@ id = "test:respawn-send"
 version = "0.3.1"
 kind = "extension"
 roles = ["game"]
-
-[plugin.scaling]
-safe = ["world", "region"]
 
 [plugin.permissions]
 request = ["host:clients/read", "host:clients/manage", "host:players/message", "host:settings/read", "host:settings/write", "host:display/write", "host:menus/write", "host:dialogs/write", "host:resource-packs/write", "host:npcs/write", "host:entities/write", "host:blocks/read", "host:blocks/write", "host:worlds/read", "host:worlds/manage", "host:players/read"]

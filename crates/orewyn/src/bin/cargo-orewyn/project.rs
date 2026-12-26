@@ -18,6 +18,20 @@ pub struct Crate {
     pub platform_wit: Option<PathBuf>,
     /// Extra WIT folders from `[package.metadata.orewyn] wit`.
     pub wit: Vec<PathBuf>,
+    /// Whether it uses the SDK with the `stateful-world-plugin` feature.
+    pub stateful: bool,
+}
+
+/// Whether a package asks `orewyn-sdk` for the world with save and restore hooks.
+fn stateful(package: &Value) -> bool {
+    package["dependencies"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter(|d| d["name"] == "orewyn-sdk")
+        .filter_map(|d| d["features"].as_array())
+        .flatten()
+        .any(|f| f == "stateful-world-plugin")
 }
 
 /// The plugin crates under `dir`: the crate of `dir` itself, or every
@@ -80,6 +94,7 @@ pub fn find(dir: &Path) -> Result<Vec<Crate>> {
             target: target.clone(),
             platform_wit: platform_wit.clone(),
             wit,
+            stateful: stateful(p),
         });
     }
     let here = dir.canonicalize()?;

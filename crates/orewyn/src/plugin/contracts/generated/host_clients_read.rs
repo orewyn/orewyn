@@ -23,13 +23,13 @@ pub const INFO: ContractInfo = ContractInfo {
     exclusive: true,
     engine: false,
     functions: &[
-        ("game-mode", true),
-        ("abilities", true),
-        ("client-info", true),
-        ("latency", true),
-        ("stance", true),
-        ("operator-level", true),
-        ("has-permission", true),
+        "game-mode",
+        "abilities",
+        "client-info",
+        "latency",
+        "stance",
+        "operator-level",
+        "has-permission",
     ],
 };
 

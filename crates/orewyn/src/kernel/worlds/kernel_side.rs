@@ -1,7 +1,7 @@
 //! The kernel's side of the worlds: taking the queue and updating the directory.
 
 use super::plugin_data;
-use super::{Op, Sent, WorldRow, Worlds};
+use super::{Op, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 
 impl Worlds {
@@ -18,15 +18,14 @@ impl Worlds {
         self.facts.read().ok().and_then(|f| f.clone())
     }
 
-    /// The changes and bus messages asked for since the last call.
-    pub(crate) fn take(&self) -> (Vec<Op>, Vec<Sent>) {
+    /// The changes asked for since the last call.
+    pub(crate) fn take(&self) -> Vec<Op> {
         let Ok(mut q) = self.queue.lock() else {
-            return (Vec::new(), Vec::new());
+            return Vec::new();
         };
         if let Ok(mut tickets) = self.tickets.lock() {
             tickets.forget_asked();
         }
-        q.this_tick.clear();
         q.sounds.clear();
         q.data = plugin_data::Waiting::default();
         q.op_seq.clear();
@@ -34,10 +33,7 @@ impl Worlds {
         // By sender, then in the order that sender asked, whatever thread ran first.
         let mut ops = std::mem::take(&mut q.ops);
         ops.sort_by(|a, b| a.0.cmp(&b.0));
-        (
-            ops.into_iter().map(|(_, op)| op).collect(),
-            std::mem::take(&mut q.bus),
-        )
+        ops.into_iter().map(|(_, op)| op).collect()
     }
 
     /// Where the players of a world appear.
@@ -119,13 +115,6 @@ impl Worlds {
         }
     }
 
-    /// Replaces the region of each player.
-    pub(crate) fn set_regions(&self, regions: std::collections::BTreeMap<EntityId, (String, u64)>) {
-        if let Ok(mut d) = self.dir.write() {
-            d.player_region = regions;
-        }
-    }
-
     pub(crate) fn players_in(&self, world: &str) -> Vec<EntityId> {
         self.dir
             .read()
@@ -137,61 +126,5 @@ impl Worlds {
                     .collect()
             })
             .unwrap_or_default()
-    }
-}
-
-/// Puts bus messages in delivery order: by plugin, destination world, source
-/// world, then the sender's sequence number. The order does not depend on
-/// the order in which the copies ran.
-pub(crate) fn sort_bus(bus: &mut [Sent]) {
-    bus.sort_by(|a, b| {
-        (&a.plugin, &a.to, a.to_region, &a.from, a.from_region, a.seq).cmp(&(
-            &b.plugin,
-            &b.to,
-            b.to_region,
-            &b.from,
-            b.from_region,
-            b.seq,
-        ))
-    });
-}
-
-#[cfg(test)]
-mod tests {
-    use proptest::prelude::*;
-
-    use super::{Sent, sort_bus};
-
-    fn sent(from: &str, seq: u64) -> Sent {
-        Sent {
-            plugin: "a:p".to_owned(),
-            from: from.to_owned(),
-            from_region: 0,
-            to: "x:dest".to_owned(),
-            to_region: 0,
-            seq,
-            payload: Vec::new(),
-        }
-    }
-
-    proptest! {
-        /// Whatever order the sends were made in, delivery is by source world, then sequence.
-        #[test]
-        fn delivery_is_sorted_by_source_world_then_sequence(
-            sends in proptest::collection::vec(("[a-c]:[a-c]", 1u64..50), 0..40),
-            seed in any::<u64>(),
-        ) {
-            let mut unique: Vec<(String, u64)> = sends;
-            unique.sort();
-            unique.dedup();
-            let canonical: Vec<Sent> = unique.iter().map(|(f, s)| sent(f, *s)).collect();
-            // A deterministic shuffle: sort by a hash of the seed and the position.
-            let mut shuffled = canonical.clone();
-            shuffled.sort_by_key(|m| {
-                m.seq.wrapping_mul(0x9E37_79B9_7F4A_7C15) ^ seed ^ u64::from(m.from.as_bytes()[0])
-            });
-            sort_bus(&mut shuffled);
-            prop_assert_eq!(shuffled, canonical);
-        }
     }
 }

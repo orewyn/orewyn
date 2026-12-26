@@ -98,7 +98,7 @@ pub struct PluginSpec {
     /// The manifest after `id`, `version` and `kind`.
     #[serde(default)]
     pub manifest: String,
-    /// Extra lines for the plugin's table in the config, such as `scope = "world"`.
+    /// Extra lines for the plugin's table in the config, such as `worlds = ["orewyn:world"]`.
     #[serde(default)]
     pub config: String,
 }

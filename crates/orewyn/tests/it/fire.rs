@@ -73,7 +73,7 @@ async fn flint_and_steel_lights_a_fire_that_burns_wool() {
 async fn a_plugin_stops_the_spread() {
     logs::capture();
     // `test:hands` cancels spreading to x < 0.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

@@ -3,7 +3,7 @@
 //! ```
 //! use orewyn::prelude::*;
 //!
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! fn arena(ctx: &mut Ctx) -> Result<WorldHandle, Error> {
 //!     let options = WorldOptions::template("example:arena");
 //!     let world = ctx.create_world_from("example:match-1", &options)?;
@@ -11,7 +11,7 @@
 //!     ctx.set_blocks(world, &[([0, 64, 0], gold)], false)?;
 //!     Ok(world)
 //! }
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # const _: fn(&mut Ctx) -> Result<WorldHandle, Error> = arena;
 //! ```
 

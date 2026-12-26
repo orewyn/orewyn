@@ -15,7 +15,6 @@
 //! }
 //! impl Handlers for Quiet {}
 //! impl StateHooks for Quiet {}
-//! impl RegionHooks for Quiet {}
 //! assert_eq!(Quiet::ID, "acme:quiet");
 //! ```
 
@@ -25,7 +24,6 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::events::convert::RawReaction;
 use crate::events::{Decision, Raised, WorldEvent};
-use crate::messages::Message;
 
 /// A plugin: a type that the host makes once for each copy.
 pub trait Plugin: Default + 'static {
@@ -40,7 +38,7 @@ pub trait Plugin: Default + 'static {
     label = "add `#[orewyn::handlers]` to an impl block of this plugin (it can be empty)"
 )]
 pub trait Handlers {
-    /// Called once for each copy, after the scope is known.
+    /// Called once for each copy, before any other call.
     ///
     /// # Errors
     ///
@@ -60,9 +58,6 @@ pub trait Handlers {
 
     /// A player entered a world or left it.
     fn world_event(&mut self, _ctx: &mut Ctx, _event: &WorldEvent) {}
-
-    /// A message from another copy arrived.
-    fn message(&mut self, _ctx: &mut Ctx, _message: &Message) {}
 
     /// A timer of this copy is due ([`crate::schedule`], `#[orewyn::timer]`).
     fn timer(&mut self, _ctx: &mut Ctx, _name: &str) {}

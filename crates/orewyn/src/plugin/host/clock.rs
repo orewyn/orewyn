@@ -35,7 +35,7 @@ struct State {
     /// Whether the thread sleeps until somebody wakes it.
     parked: AtomicBool,
     /// Epochs that have passed.
-    ticks: Arc<AtomicU64>,
+    ticks: AtomicU64,
     stop: AtomicBool,
 }
 
@@ -81,13 +81,6 @@ impl Clock {
             self.wake();
         }
         Running(Arc::clone(&self.state))
-    }
-
-    /// The epochs that have passed, counted next to the engine's own epoch.
-    /// A call that waits for another copy moves its deadline by the epochs it waited.
-    #[must_use]
-    pub fn ticks(&self) -> Arc<AtomicU64> {
-        Arc::clone(&self.state.ticks)
     }
 
     fn wake(&self) {
@@ -138,9 +131,9 @@ mod tests {
     use super::*;
 
     fn passed(clock: &Clock, wait: Duration) -> u64 {
-        let before = clock.ticks().load(Ordering::Relaxed);
+        let before = clock.state.ticks.load(Ordering::Relaxed);
         std::thread::sleep(wait);
-        clock.ticks().load(Ordering::Relaxed) - before
+        clock.state.ticks.load(Ordering::Relaxed) - before
     }
 
     #[test]

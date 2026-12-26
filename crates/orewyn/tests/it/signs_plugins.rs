@@ -55,7 +55,7 @@ async fn click(client: &mut TestClient, sequence: i32) -> (Vec<String>, Vec<Stri
 
 #[tokio::test]
 async fn a_click_on_a_sign_reaches_plugins_and_shows_its_dialogs() {
-    let dir = only("test:commands", "");
+    let dir = only("test:commands");
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

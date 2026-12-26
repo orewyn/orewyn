@@ -3,7 +3,7 @@
 //! ```
 //! use orewyn::prelude::*;
 //!
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! fn island(ctx: &mut Ctx) -> Result<WorldHandle, Error> {
 //!     let name = "example:island";
 //!     if ctx.saved_worlds()?.iter().any(|w| w == name) {
@@ -11,7 +11,7 @@
 //!     }
 //!     ctx.create_saved_world(name, &SavedWorldOptions::default())
 //! }
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # const _: fn(&mut Ctx) -> Result<WorldHandle, Error> = island;
 //! ```
 

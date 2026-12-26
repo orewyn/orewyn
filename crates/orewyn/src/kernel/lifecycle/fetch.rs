@@ -42,8 +42,6 @@ impl State {
             SENDER,
             HostReply {
                 plugin: fetch.plugin,
-                world: fetch.from,
-                region: fetch.region,
                 ticket: fetch.ticket,
                 bytes,
             },

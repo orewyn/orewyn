@@ -22,11 +22,4 @@ pub trait DynContract: Send + Sync {
     fn call_waiting(&self, function: &str, args: Vec<Value>) -> Result<Value, ContractError> {
         self.call(function, args)
     }
-
-    /// Whether the provider runs one copy for each region. A call from a
-    /// region copy to a provider that is not at region scope is a queued
-    /// call ([ADR 0068](../../../docs/adr/0068-queued-calls-run-in-the-documented-order.md)).
-    fn at_region_scope(&self) -> bool {
-        false
-    }
 }

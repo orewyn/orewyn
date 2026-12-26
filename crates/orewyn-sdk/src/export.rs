@@ -2,42 +2,18 @@
 //! public because the plugin macros expand to them; plugin code does not
 //! call them.
 
-/// Writes the exports of the hooks that this world has: region hooks and
-/// state save and restore for `scoped-plugin`, nothing for the other worlds.
-#[cfg(orewyn_scoped)]
+/// Writes the exports of the hooks that this world has: state save and restore for `stateful-world-plugin`, nothing for the other worlds.
+#[cfg(orewyn_stateful)]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_hooks {
     ($ty:ident) => {
-        impl $crate::world::exports::host::scope::region_hooks::Guest for $ty {
-            fn merge_out() -> Result<$crate::__private::Vec<u8>, $crate::__private::String> {
-                $crate::rt::scoped::merge_out()
-            }
-            fn merge_in(
-                source: u64,
-                state: $crate::__private::Vec<u8>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::scoped::merge_in(source, &state)
-            }
-            fn split_out(
-                target: u64,
-                sections: $crate::__private::Vec<u8>,
-            ) -> Result<$crate::__private::Vec<u8>, $crate::__private::String> {
-                $crate::rt::scoped::split_out(target, &sections)
-            }
-            fn split_in(
-                source: u64,
-                state: $crate::__private::Vec<u8>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::scoped::split_in(source, &state)
-            }
-        }
         impl $crate::world::exports::orewyn::lifecycle::state::Guest for $ty {
             fn save() -> Result<
                 $crate::__private::Vec<$crate::world::exports::orewyn::lifecycle::state::Entry>,
                 $crate::__private::String,
             > {
-                $crate::rt::scoped::save()
+                $crate::rt::saved::save()
             }
             fn restore(
                 from_version: $crate::__private::String,
@@ -45,15 +21,15 @@ macro_rules! __export_hooks {
                     $crate::world::exports::orewyn::lifecycle::state::Entry,
                 >,
             ) -> Result<(), $crate::__private::String> {
-                $crate::rt::scoped::restore(&from_version, entries)
+                $crate::rt::saved::restore(&from_version, entries)
             }
         }
     };
 }
 
-/// `#[orewyn::handlers]` calls it when a method is a save, restore, merge or split hook: the
-/// `scoped-plugin` world has them.
-#[cfg(orewyn_scoped)]
+/// `#[orewyn::handlers]` calls it when a method is a save or restore hook: the
+/// `stateful-world-plugin` world has them.
+#[cfg(orewyn_stateful)]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __require_hooks {
@@ -62,19 +38,19 @@ macro_rules! __require_hooks {
 
 /// See the other definition: without the hooks in the world, the host never calls the method
 /// and the state is lost without a word, so it is an error.
-#[cfg(not(orewyn_scoped))]
+#[cfg(not(orewyn_stateful))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __require_hooks {
     () => {
         ::core::compile_error!(
-            "save, restore, merge and split hooks need the `scoped-plugin` world: in Cargo.toml set `features = [\"scoped-plugin\"]` on orewyn (a plugin with its own WIT also needs a scope beyond instance in `[plugin.scaling] safe`)"
+            "save and restore hooks need the `stateful-world-plugin` world: in Cargo.toml set `features = [\"stateful-world-plugin\"]` on orewyn"
         );
     };
 }
 
 /// See the other definition: this world has no hooks.
-#[cfg(not(orewyn_scoped))]
+#[cfg(not(orewyn_stateful))]
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_hooks {
@@ -102,8 +78,8 @@ macro_rules! export {
                 )),+];
                 $crate::rt::init(DEFS, &id)
             }
-            fn start(context: $crate::world::orewyn::plugin::types::ScopeContext) -> Result<(), $crate::__private::String> {
-                $crate::rt::start(context)
+            fn start() -> Result<(), $crate::__private::String> {
+                $crate::rt::start()
             }
             fn tick(input: $crate::world::orewyn::plugin::types::TickInput) -> Result<$crate::world::orewyn::plugin::types::TickOutput, $crate::__private::String> {
                 $crate::rt::tick(input)
@@ -131,7 +107,7 @@ macro_rules! __require_commands {
 macro_rules! __require_commands {
     () => {
         ::core::compile_error!(
-            "#[orewyn::command] needs the `world-plugin` world: in Cargo.toml set `features = [\"world-plugin\"]` on orewyn (or `scoped-plugin`)"
+            "#[orewyn::command] needs the `world-plugin` world: in Cargo.toml set `features = [\"world-plugin\"]` on orewyn (or `stateful-world-plugin`)"
         );
     };
 }

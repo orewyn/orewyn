@@ -9,7 +9,7 @@
 //! ```
 //! use orewyn::prelude::*;
 //!
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! fn claim(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 //!     let owner = ctx.block_data(world, [0, 64, 0])?;
 //!     if owner.get("acme:claims/owner").is_none() {
@@ -17,7 +17,7 @@
 //!     }
 //!     Ok(())
 //! }
-//! # #[cfg(any(feature = "world-plugin", feature = "scoped-plugin"))]
+//! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # const _: fn(&mut Ctx, WorldHandle) -> Result<(), Error> = claim;
 //! ```
 

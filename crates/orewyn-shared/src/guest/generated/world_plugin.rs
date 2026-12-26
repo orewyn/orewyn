@@ -1350,142 +1350,6 @@ pub mod host {
             }
         }
     }
-    pub mod bus {
-        /// The message bus between the copies of one plugin. Needs the permission
-        /// `host:bus/send`. A message sent in tick N arrives at the start of tick N+1.
-        ///
-        /// orewyn:contract host
-        #[allow(dead_code, async_fn_in_trait, unused_imports, clippy::all)]
-        pub mod send {
-            #[used]
-            #[doc(hidden)]
-            static __FORCE_SECTION_REF: fn() =
-                super::super::super::__link_custom_section_describing_imports;
-
-            use super::super::super::_rt;
-            pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
-            #[allow(unused_unsafe, clippy::all)]
-            /// Sends bytes to the copy of the same plugin in a world.
-            #[allow(async_fn_in_trait)]
-            pub fn send(
-                to: WorldHandle,
-                payload: &[u8],
-            ) -> ::core::result::Result<(), _rt::String> {
-                unsafe {
-                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
-                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
-                    struct RetArea(
-                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
-                    );
-                    let mut ret_area = RetArea(
-                        [::core::mem::MaybeUninit::uninit();
-                            3 * ::core::mem::size_of::<*const u8>()],
-                    );
-                    let super::super::super::host::types::handles::WorldHandle {
-                        slot: slot0,
-                        generation: generation0,
-                    } = to;
-                    let vec1 = payload;
-                    let ptr1 = vec1.as_ptr().cast::<u8>();
-                    let len1 = vec1.len();
-                    let ptr2 = ret_area.0.as_mut_ptr().cast::<u8>();
-                    wit_bindgen::rt::extern_wasm! {
-                      #[link(wasm_import_module = "host:bus/send@0.3.0")]
-                      unsafe extern "C" {
-                        #[link_name = "send"]
-                        fn wit_import3(arg0: i32, arg1: i32, arg2: *mut u8, arg3: usize, arg4: *mut u8, );
-                      }
-                    }
-                    wit_import3(
-                        _rt::as_i32(slot0),
-                        _rt::as_i32(generation0),
-                        ptr1.cast_mut(),
-                        len1,
-                        ptr2,
-                    );
-                    let l4 = i32::from(*ptr2.add(0).cast::<u8>());
-                    let result8 = match l4 {
-                        0 => {
-                            let e = ();
-                            Ok(e)
-                        }
-                        1 => {
-                            let e = {
-                                let l5 = *ptr2
-                                    .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>();
-                                let l6 = *ptr2
-                                    .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>();
-                                let len7 = l6;
-                                let bytes7 = _rt::Vec::from_raw_parts(l5.cast(), len7, len7);
-
-                                _rt::string_lift(bytes7)
-                            };
-                            Err(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                    };
-                    result8
-                }
-            }
-            #[allow(unused_unsafe, clippy::all)]
-            /// Sends bytes to the copy of the same plugin in another region of the
-            /// sender's own world, by region key. A message to a region that merged
-            /// away goes to the region that took its place; one to a key that no
-            /// longer exists is dropped and logged. Needs region scope.
-            #[allow(async_fn_in_trait)]
-            pub fn send_region(to: u64, payload: &[u8]) -> ::core::result::Result<(), _rt::String> {
-                unsafe {
-                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
-                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
-                    struct RetArea(
-                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
-                    );
-                    let mut ret_area = RetArea(
-                        [::core::mem::MaybeUninit::uninit();
-                            3 * ::core::mem::size_of::<*const u8>()],
-                    );
-                    let vec0 = payload;
-                    let ptr0 = vec0.as_ptr().cast::<u8>();
-                    let len0 = vec0.len();
-                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
-                    wit_bindgen::rt::extern_wasm! {
-                      #[link(wasm_import_module = "host:bus/send@0.3.0")]
-                      unsafe extern "C" {
-                        #[link_name = "send-region"]
-                        fn wit_import2(arg0: i64, arg1: *mut u8, arg2: usize, arg3: *mut u8, );
-                      }
-                    }
-                    wit_import2(_rt::as_i64(&to), ptr0.cast_mut(), len0, ptr1);
-                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
-                    let result7 = match l3 {
-                        0 => {
-                            let e = ();
-                            Ok(e)
-                        }
-                        1 => {
-                            let e = {
-                                let l4 = *ptr1
-                                    .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>();
-                                let l5 = *ptr1
-                                    .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>();
-                                let len6 = l5;
-                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
-
-                                _rt::string_lift(bytes6)
-                            };
-                            Err(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                    };
-                    result7
-                }
-            }
-        }
-    }
     pub mod clients {
         /// Reads a player's client. Needs the permission `host:clients/read`.
         /// Every function may be called in decide.
@@ -2610,7 +2474,7 @@ pub mod host {
             /// arguments in the plain-value bytes of `orewyn_shared::world::cluster`, together at most
             /// 256 KiB; a handle cannot be one.
             ///
-            /// The answer comes in a later tick as a bus message from `host:cluster` whose sequence
+            /// The answer comes in a later tick as a message from `host:cluster` whose sequence
             /// number is the ticket, with the answer bytes of the same module. With no link to the
             /// service instance the answer says that the call did not run; a link that ends before the
             /// answer gives another error, because the provider may have run the call. The host does
@@ -9127,7 +8991,7 @@ pub mod host {
             use super::super::super::_rt;
             #[allow(unused_unsafe, clippy::all)]
             /// Sends an `orewyn_world::fetch::Outgoing`. It does not wait: it returns a ticket, and
-            /// the answer arrives in a later tick as a bus message from `host:http/send` whose
+            /// the answer arrives in a later tick as a message from `host:http/send` whose
             /// sequence number is the ticket, in the form of `orewyn_world::fetch`. A request that
             /// the instance does not send is answered too, with the reason. A plugin has at most 8
             /// requests open. A decide handler cannot call it.
@@ -9209,7 +9073,7 @@ pub mod host {
             ///
             /// The call takes the loaded chunks as the phase began and loads none; what is not loaded
             /// shows as sky. The render runs beside the tick. The call returns a ticket, and the
-            /// picture arrives in a later tick as a bus message from `host:images` whose sequence
+            /// picture arrives in a later tick as a message from `host:images` whose sequence
             /// number is the ticket. A plugin has at most 2 renders open. A decide handler cannot
             /// call it.
             #[allow(async_fn_in_trait)]
@@ -10491,7 +10355,7 @@ pub mod host {
             /// result or 1 for an error, then the result (at most 1 MiB) or the error text
             /// (cut to 4 KiB).
             ///
-            /// The caller gets the answer in a later tick as a bus message from `host:jobs` whose
+            /// The caller gets the answer in a later tick as a message from `host:jobs` whose
             /// sequence number is the ticket, with a payload of the same form. A job that runs longer
             /// than `plugin-limits.job-deadline-ms`, uses more memory than a copy may, or traps gives an
             /// error. A trap in a job does not count towards `traps-before-disable`.
@@ -12508,7 +12372,7 @@ pub mod host {
             /// `orewyn_world::paths::PathQuery`.
             ///
             /// The searches run as pool jobs, under a limit of work for each tick. The call returns
-            /// a ticket. The answers arrive in later ticks as bus messages from `host:paths` whose
+            /// a ticket. The answers arrive in later ticks as messages from `host:paths` whose
             /// sequence number is the ticket and whose bytes are a list of
             /// `orewyn_world::paths::PathAnswer`; one call may be answered in several messages.
             /// A plugin has at most 1024 queries waiting: a call that would pass it takes none and
@@ -13770,7 +13634,7 @@ pub mod host {
             use super::super::super::_rt;
             #[allow(unused_unsafe, clippy::all)]
             /// Asks who has `name`, 1 to 16 ASCII letters, digits or `_`. A lookup does not wait: it
-            /// returns a ticket, and the answer arrives in a later tick as a bus message from
+            /// returns a ticket, and the answer arrives in a later tick as a message from
             /// `host:profiles` whose sequence number is the ticket, in the form of
             /// `orewyn_world::profiles`. A plugin has at most 8 lookups open. A decide handler cannot
             /// call it.
@@ -15615,14 +15479,10 @@ pub mod host {
     pub mod schedule {
         /// Runs a plugin later. Needs the permission `host:schedule/timers`.
         ///
-        /// A timer is identified by its name. At instance and world scope it belongs to the copy that
-        /// made it. At region scope it belongs to the world: the region copies share its timers, and
-        /// each of them is told when one is due, so a handler acts only on what is in its copy. When a
-        /// timer is due, a copy gets one message from `host:schedule/timers` whose payload is the
-        /// name, at the tick `ticks` ticks after the call. The host keeps the timers, so they outlive
-        /// a reload and a trap of the copy; they do not outlive the instance.
-        /// A call takes effect before the next timer is due; region copies do not see each other's
-        /// calls of the same tick. A one-shot with no copy to run in waits for one.
+        /// A timer is identified by its name, and belongs to the plugin. When it is due, the plugin
+        /// gets one message from `host:schedule/timers` whose payload is the name, at the tick `ticks`
+        /// ticks after the call. The host keeps the timers, so they outlive a reload and a trap; they
+        /// do not outlive the instance. A call takes effect before the next timer is due.
         ///
         /// orewyn:contract host
         #[allow(dead_code, async_fn_in_trait, unused_imports, clippy::all)]
@@ -15635,7 +15495,7 @@ pub mod host {
             use super::super::super::_rt;
             #[allow(unused_unsafe, clippy::all)]
             /// Runs once, `ticks` ticks from now. Scheduling a name again replaces it. `ticks` is at
-            /// least 1, a name is at most 256 bytes and a plugin has at most 1024 timers in a world.
+            /// least 1, a name is at most 256 bytes and a plugin has at most 1024 timers.
             #[allow(async_fn_in_trait)]
             pub fn after(name: &str, ticks: u32) -> ::core::result::Result<(), _rt::String> {
                 unsafe {
@@ -15817,7 +15677,7 @@ pub mod host {
             /// Asks about many mobs in a world at once. `queries` is the bytes of a list of
             /// `orewyn_world::sensors::SenseQuery`; each names an entity that the plugin spawned.
             ///
-            /// The call returns a ticket. The answers arrive in the next tick as one bus message
+            /// The call returns a ticket. The answers arrive in the next tick as one message
             /// from `host:sensors` whose sequence number is the ticket and whose bytes are a list of
             /// `orewyn_world::sensors::SenseAnswer`. A plugin asks about at most 4096 mobs in a
             /// tick: a call that would pass it takes none and fails with an error that starts with
@@ -16629,7 +16489,7 @@ pub mod host {
             /// are within the world border of 30 000 000.
             ///
             /// The search runs beside the tick. The call returns a ticket, and the answer arrives in a
-            /// later tick as a bus message from `host:structures` whose sequence number is the ticket. A
+            /// later tick as a message from `host:structures` whose sequence number is the ticket. A
             /// plugin has at most 4 searches open. A decide handler cannot call it.
             #[allow(async_fn_in_trait)]
             pub fn nearest(
@@ -21085,7 +20945,6 @@ pub mod orewyn {
             pub type UseRequest = super::super::super::orewyn::player::events::UseRequest;
             pub type EffectRequest = super::super::super::orewyn::player::events::EffectRequest;
             pub type PlayerHandle = super::super::super::host::types::handles::PlayerHandle;
-            pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
             /// One component of the rows of a query. `data` holds one row after
             /// another. When `unchanged` is true, `data` is empty and the plugin
             /// keeps the bytes of its last call.
@@ -21182,27 +21041,6 @@ pub mod orewyn {
                     }
                 }
             }
-            /// What a copy learns once, when it starts. `scope` is `instance`, `world`
-            /// or `region`. At instance scope `world-name` is empty and `world-handle`
-            /// is not valid. `region-key` is the key of the region of a region copy,
-            /// and 0 at the other scopes. A copy that starts after a trap gets it again.
-            #[derive(Clone)]
-            pub struct ScopeContext {
-                pub scope: _rt::String,
-                pub world_name: _rt::String,
-                pub world_handle: WorldHandle,
-                pub region_key: u64,
-            }
-            impl ::core::fmt::Debug for ScopeContext {
-                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
-                    f.debug_struct("ScopeContext")
-                        .field("scope", &self.scope)
-                        .field("world-name", &self.world_name)
-                        .field("world-handle", &self.world_handle)
-                        .field("region-key", &self.region_key)
-                        .finish()
-                }
-            }
             /// The entity of an entity event. `plugin` is the ID of the plugin that
             /// spawned it, or empty; `number` is that plugin's number for it.
             #[derive(Clone)]
@@ -21278,20 +21116,19 @@ pub mod orewyn {
                         .finish()
                 }
             }
-            /// A message from another copy of the same plugin.
+            /// An answer or a notice of the host: a due timer, or the reply to a
+            /// request that the plugin made.
             #[derive(Clone)]
             pub struct Message {
-                pub from_world: _rt::String,
-                /// The region key of the sending copy; 0 below region scope.
-                pub from_region: u64,
+                /// The host contract that sends it, such as `host:schedule/timers`.
+                pub sender: _rt::String,
                 pub seq: u64,
                 pub payload: _rt::Vec<u8>,
             }
             impl ::core::fmt::Debug for Message {
                 fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
                     f.debug_struct("Message")
-                        .field("from-world", &self.from_world)
-                        .field("from-region", &self.from_region)
+                        .field("sender", &self.sender)
                         .field("seq", &self.seq)
                         .field("payload", &self.payload)
                         .finish()
@@ -21611,9 +21448,9 @@ pub mod orewyn {
                 pub decide: _rt::Vec<Batch>,
                 pub react: _rt::Vec<Reaction>,
                 pub apply: ::core::option::Option<ApplyRequest>,
-                /// The world events of the worlds the copy sees, in order.
+                /// The world events of the worlds where the plugin is enabled, in order.
                 pub events: _rt::Vec<WorldEvent>,
-                /// Bus messages sent in the last tick, sorted by source world, source region, then sequence.
+                /// The messages of the host since the last tick.
                 pub messages: _rt::Vec<Message>,
             }
             impl ::core::fmt::Debug for TickInput {
@@ -21772,8 +21609,6 @@ pub mod exports {
                 use super::super::super::super::_rt;
                 pub type Requirements =
                     super::super::super::super::orewyn::plugin::types::Requirements;
-                pub type ScopeContext =
-                    super::super::super::super::orewyn::plugin::types::ScopeContext;
                 pub type TickInput = super::super::super::super::orewyn::plugin::types::TickInput;
                 pub type TickOutput = super::super::super::super::orewyn::plugin::types::TickOutput;
                 #[doc(hidden)]
@@ -21942,53 +21777,31 @@ pub mod exports {
                 }
                 #[doc(hidden)]
                 #[allow(non_snake_case, unused_unsafe)]
-                pub unsafe fn _export_start_cabi<T_: Guest>(
-                    arg0: *mut u8,
-                    arg1: usize,
-                    arg2: *mut u8,
-                    arg3: usize,
-                    arg4: i32,
-                    arg5: i32,
-                    arg6: i64,
-                ) -> *mut u8 {
+                pub unsafe fn _export_start_cabi<T_: Guest>() -> *mut u8 {
                     unsafe {
                         #[cfg(target_family = "wasm")]
                         _rt::run_ctors_once();
-                        let result2 = {
-                            let len0 = arg1;
-                            let bytes0 = _rt::Vec::from_raw_parts(arg0.cast(), len0, len0);
-                            let len1 = arg3;
-                            let bytes1 = _rt::Vec::from_raw_parts(arg2.cast(), len1, len1);
-                            T_::start(super::super::super::super::orewyn::plugin::types::ScopeContext{
-          scope: _rt::string_lift(bytes0),
-          world_name: _rt::string_lift(bytes1),
-          world_handle: super::super::super::super::host::types::handles::WorldHandle{
-            slot: arg4 as u32,
-            generation: arg5 as u32,
-          },
-          region_key: arg6 as u64,
-        })
-                        };
-                        let ptr3 = (&raw mut _RET_AREA.0).cast::<u8>();
-                        match result2 {
+                        let result0 = { T_::start() };
+                        let ptr1 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result0 {
                             Ok(_) => {
-                                *ptr3.add(0).cast::<u8>() = (0i32) as u8;
+                                *ptr1.add(0).cast::<u8>() = (0i32) as u8;
                             }
                             Err(e) => {
-                                *ptr3.add(0).cast::<u8>() = (1i32) as u8;
-                                let vec4 = (e.into_bytes()).into_boxed_slice();
-                                let ptr4 = vec4.as_ptr().cast::<u8>();
-                                let len4 = vec4.len();
-                                ::core::mem::forget(vec4);
-                                *ptr3
+                                *ptr1.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec2 = (e.into_bytes()).into_boxed_slice();
+                                let ptr2 = vec2.as_ptr().cast::<u8>();
+                                let len2 = vec2.len();
+                                ::core::mem::forget(vec2);
+                                *ptr1
                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len4;
-                                *ptr3
+                                    .cast::<usize>() = len2;
+                                *ptr1
                                     .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = ptr4.cast_mut();
+                                    .cast::<*mut u8>() = ptr2.cast_mut();
                             }
                         };
-                        ptr3
+                        ptr1
                     }
                 }
                 #[doc(hidden)]
@@ -22016,7 +21829,7 @@ pub mod exports {
                     unsafe {
                         #[cfg(target_family = "wasm")]
                         _rt::run_ctors_once();
-                        let result1319 = {
+                        let result1318 = {
                             let l0 = *arg0.add(0).cast::<i64>();
                             let l1 = *arg0.add(8).cast::<*mut u8>();
                             let l2 = *arg0
@@ -30566,13 +30379,13 @@ pub mod exports {
                             let l1309 = *arg0
                                 .add(24 + 17 * ::core::mem::size_of::<*const u8>())
                                 .cast::<usize>();
-                            let base1318 = l1308;
-                            let len1318 = l1309;
-                            let mut result1318 = _rt::Vec::with_capacity(len1318);
-                            for i in 0..len1318 {
-                                let base = base1318
-                                    .add(i * (16 + 4 * ::core::mem::size_of::<*const u8>()));
-                                let e1318 = {
+                            let base1317 = l1308;
+                            let len1317 = l1309;
+                            let mut result1317 = _rt::Vec::with_capacity(len1317);
+                            for i in 0..len1317 {
+                                let base =
+                                    base1317.add(i * (8 + 4 * ::core::mem::size_of::<*const u8>()));
+                                let e1317 = {
                                     let l1310 = *base.add(0).cast::<*mut u8>();
                                     let l1311 = *base
                                         .add(::core::mem::size_of::<*const u8>())
@@ -30585,33 +30398,29 @@ pub mod exports {
                                         .cast::<i64>();
                                     let l1314 = *base
                                         .add(8 + 2 * ::core::mem::size_of::<*const u8>())
-                                        .cast::<i64>();
-                                    let l1315 = *base
-                                        .add(16 + 2 * ::core::mem::size_of::<*const u8>())
                                         .cast::<*mut u8>();
-                                    let l1316 = *base
-                                        .add(16 + 3 * ::core::mem::size_of::<*const u8>())
+                                    let l1315 = *base
+                                        .add(8 + 3 * ::core::mem::size_of::<*const u8>())
                                         .cast::<usize>();
-                                    let len1317 = l1316;
+                                    let len1316 = l1315;
 
                                     super::super::super::super::orewyn::plugin::types::Message {
-                                        from_world: _rt::string_lift(bytes1312),
-                                        from_region: l1313 as u64,
-                                        seq: l1314 as u64,
+                                        sender: _rt::string_lift(bytes1312),
+                                        seq: l1313 as u64,
                                         payload: <_ as From<_rt::Vec<_>>>::from(
                                             _rt::Vec::from_raw_parts(
-                                                l1315.cast(),
-                                                len1317,
-                                                len1317,
+                                                l1314.cast(),
+                                                len1316,
+                                                len1316,
                                             ),
                                         ),
                                     }
                                 };
-                                result1318.push(e1318);
+                                result1317.push(e1317);
                             }
                             _rt::cabi_dealloc(
-                                base1318,
-                                len1318 * (16 + 4 * ::core::mem::size_of::<*const u8>()),
+                                base1317,
+                                len1317 * (8 + 4 * ::core::mem::size_of::<*const u8>()),
                                 8,
                             );
                             T_::tick(
@@ -30938,196 +30747,196 @@ pub mod exports {
                                         _ => _rt::invalid_enum_discriminant(),
                                     },
                                     events: result1307,
-                                    messages: result1318,
+                                    messages: result1317,
                                 },
                             )
                         };
                         _rt::cabi_dealloc(arg0, 24 + 18 * ::core::mem::size_of::<*const u8>(), 8);
-                        let ptr1320 = (&raw mut _RET_AREA.0).cast::<u8>();
-                        match result1319 {
+                        let ptr1319 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1318 {
                             Ok(e) => {
-                                *ptr1320.add(0).cast::<u8>() = (0i32) as u8;
+                                *ptr1319.add(0).cast::<u8>() = (0i32) as u8;
                                 let super::super::super::super::orewyn::plugin::types::TickOutput {
-                                    writes: writes1321,
-                                    commands: commands1321,
-                                    decided: decided1321,
-                                    verdict: verdict1321,
+                                    writes: writes1320,
+                                    commands: commands1320,
+                                    decided: decided1320,
+                                    verdict: verdict1320,
                                 } = e;
-                                let vec1326 = writes1321;
-                                let len1326 = vec1326.len();
-                                let layout1326 = _rt::alloc::Layout::from_size_align(
-                                    vec1326.len() * (6 * ::core::mem::size_of::<*const u8>()),
+                                let vec1325 = writes1320;
+                                let len1325 = vec1325.len();
+                                let layout1325 = _rt::alloc::Layout::from_size_align(
+                                    vec1325.len() * (6 * ::core::mem::size_of::<*const u8>()),
                                     ::core::mem::size_of::<*const u8>(),
                                 )
                                 .unwrap();
-                                let (result1326, _cleanup1326) =
-                                    wit_bindgen::rt::Cleanup::new(layout1326);
-                                if let Some(cleanup) = _cleanup1326 {
+                                let (result1325, _cleanup1325) =
+                                    wit_bindgen::rt::Cleanup::new(layout1325);
+                                if let Some(cleanup) = _cleanup1325 {
                                     cleanup.forget();
                                 }
-                                for (i, e) in vec1326.into_iter().enumerate() {
-                                    let base = result1326
+                                for (i, e) in vec1325.into_iter().enumerate() {
+                                    let base = result1325
                                         .add(i * (6 * ::core::mem::size_of::<*const u8>()));
                                     {
-                                        let super::super::super::super::orewyn::plugin::types::WriteColumn{ query:query1322, component:component1322, data:data1322, } = e;
-                                        let vec1323 = (query1322.into_bytes()).into_boxed_slice();
+                                        let super::super::super::super::orewyn::plugin::types::WriteColumn{ query:query1321, component:component1321, data:data1321, } = e;
+                                        let vec1322 = (query1321.into_bytes()).into_boxed_slice();
+                                        let ptr1322 = vec1322.as_ptr().cast::<u8>();
+                                        let len1322 = vec1322.len();
+                                        ::core::mem::forget(vec1322);
+                                        *base
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>() = len1322;
+                                        *base.add(0).cast::<*mut u8>() = ptr1322.cast_mut();
+                                        let vec1323 =
+                                            (component1321.into_bytes()).into_boxed_slice();
                                         let ptr1323 = vec1323.as_ptr().cast::<u8>();
                                         let len1323 = vec1323.len();
                                         ::core::mem::forget(vec1323);
                                         *base
-                                            .add(::core::mem::size_of::<*const u8>())
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
                                             .cast::<usize>() = len1323;
-                                        *base.add(0).cast::<*mut u8>() = ptr1323.cast_mut();
-                                        let vec1324 =
-                                            (component1322.into_bytes()).into_boxed_slice();
+                                        *base
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>() = ptr1323.cast_mut();
+                                        let vec1324 = <_ as Into<_rt::Vec<_>>>::into(data1321)
+                                            .into_boxed_slice();
                                         let ptr1324 = vec1324.as_ptr().cast::<u8>();
                                         let len1324 = vec1324.len();
                                         ::core::mem::forget(vec1324);
                                         *base
-                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .add(5 * ::core::mem::size_of::<*const u8>())
                                             .cast::<usize>() = len1324;
                                         *base
-                                            .add(2 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<*mut u8>() = ptr1324.cast_mut();
-                                        let vec1325 = <_ as Into<_rt::Vec<_>>>::into(data1322)
-                                            .into_boxed_slice();
-                                        let ptr1325 = vec1325.as_ptr().cast::<u8>();
-                                        let len1325 = vec1325.len();
-                                        ::core::mem::forget(vec1325);
-                                        *base
-                                            .add(5 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len1325;
-                                        *base
                                             .add(4 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<*mut u8>() = ptr1325.cast_mut();
+                                            .cast::<*mut u8>() = ptr1324.cast_mut();
                                     }
                                 }
-                                *ptr1320
+                                *ptr1319
                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len1326;
-                                *ptr1320
+                                    .cast::<usize>() = len1325;
+                                *ptr1319
                                     .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = result1326;
-                                let vec1333 = commands1321;
-                                let len1333 = vec1333.len();
-                                let layout1333 = _rt::alloc::Layout::from_size_align(
-                                    vec1333.len() * (5 * ::core::mem::size_of::<*const u8>()),
+                                    .cast::<*mut u8>() = result1325;
+                                let vec1332 = commands1320;
+                                let len1332 = vec1332.len();
+                                let layout1332 = _rt::alloc::Layout::from_size_align(
+                                    vec1332.len() * (5 * ::core::mem::size_of::<*const u8>()),
                                     ::core::mem::size_of::<*const u8>(),
                                 )
                                 .unwrap();
-                                let (result1333, _cleanup1333) =
-                                    wit_bindgen::rt::Cleanup::new(layout1333);
-                                if let Some(cleanup) = _cleanup1333 {
+                                let (result1332, _cleanup1332) =
+                                    wit_bindgen::rt::Cleanup::new(layout1332);
+                                if let Some(cleanup) = _cleanup1332 {
                                     cleanup.forget();
                                 }
-                                for (i, e) in vec1333.into_iter().enumerate() {
-                                    let base = result1333
+                                for (i, e) in vec1332.into_iter().enumerate() {
+                                    let base = result1332
                                         .add(i * (5 * ::core::mem::size_of::<*const u8>()));
                                     {
-                                        use super::super::super::super::orewyn::plugin::types::Command as V1332;
+                                        use super::super::super::super::orewyn::plugin::types::Command as V1331;
                                         match e {
-                                            V1332::Log(e) => {
+                                            V1331::Log(e) => {
                                                 *base.add(0).cast::<u8>() = (0i32) as u8;
-                                                let super::super::super::super::orewyn::plugin::types::LogLine{ level:level1327, message:message1327, } = e;
+                                                let super::super::super::super::orewyn::plugin::types::LogLine{ level:level1326, message:message1326, } = e;
                                                 *base
                                                     .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<u8>() = (_rt::as_i32(level1327)) as u8;
-                                                let vec1328 =
-                                                    (message1327.into_bytes()).into_boxed_slice();
-                                                let ptr1328 = vec1328.as_ptr().cast::<u8>();
-                                                let len1328 = vec1328.len();
-                                                ::core::mem::forget(vec1328);
+                                                    .cast::<u8>() = (_rt::as_i32(level1326)) as u8;
+                                                let vec1327 =
+                                                    (message1326.into_bytes()).into_boxed_slice();
+                                                let ptr1327 = vec1327.as_ptr().cast::<u8>();
+                                                let len1327 = vec1327.len();
+                                                ::core::mem::forget(vec1327);
                                                 *base
                                                     .add(3 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1328;
+                                                    .cast::<usize>() = len1327;
                                                 *base
                                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr1328.cast_mut();
+                                                    .cast::<*mut u8>() = ptr1327.cast_mut();
                                             }
-                                            V1332::Raise(e) => {
+                                            V1331::Raise(e) => {
                                                 *base.add(0).cast::<u8>() = (1i32) as u8;
-                                                let super::super::super::super::orewyn::plugin::types::RaiseEvent{ event:event1329, payload:payload1329, } = e;
+                                                let super::super::super::super::orewyn::plugin::types::RaiseEvent{ event:event1328, payload:payload1328, } = e;
+                                                let vec1329 =
+                                                    (event1328.into_bytes()).into_boxed_slice();
+                                                let ptr1329 = vec1329.as_ptr().cast::<u8>();
+                                                let len1329 = vec1329.len();
+                                                ::core::mem::forget(vec1329);
+                                                *base
+                                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                                    .cast::<usize>() = len1329;
+                                                *base
+                                                    .add(::core::mem::size_of::<*const u8>())
+                                                    .cast::<*mut u8>() = ptr1329.cast_mut();
                                                 let vec1330 =
-                                                    (event1329.into_bytes()).into_boxed_slice();
+                                                    <_ as Into<_rt::Vec<_>>>::into(payload1328)
+                                                        .into_boxed_slice();
                                                 let ptr1330 = vec1330.as_ptr().cast::<u8>();
                                                 let len1330 = vec1330.len();
                                                 ::core::mem::forget(vec1330);
                                                 *base
-                                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                                    .add(4 * ::core::mem::size_of::<*const u8>())
                                                     .cast::<usize>() = len1330;
                                                 *base
-                                                    .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr1330.cast_mut();
-                                                let vec1331 =
-                                                    <_ as Into<_rt::Vec<_>>>::into(payload1329)
-                                                        .into_boxed_slice();
-                                                let ptr1331 = vec1331.as_ptr().cast::<u8>();
-                                                let len1331 = vec1331.len();
-                                                ::core::mem::forget(vec1331);
-                                                *base
-                                                    .add(4 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1331;
-                                                *base
                                                     .add(3 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr1331.cast_mut();
+                                                    .cast::<*mut u8>() = ptr1330.cast_mut();
                                             }
                                         }
                                     }
                                 }
-                                *ptr1320
+                                *ptr1319
                                     .add(4 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len1333;
-                                *ptr1320
+                                    .cast::<usize>() = len1332;
+                                *ptr1319
                                     .add(3 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = result1333;
-                                let vec1409 = decided1321;
-                                let len1409 = vec1409.len();
-                                let layout1409 = _rt::alloc::Layout::from_size_align(
-                                    vec1409.len() * (4 * ::core::mem::size_of::<*const u8>()),
+                                    .cast::<*mut u8>() = result1332;
+                                let vec1408 = decided1320;
+                                let len1408 = vec1408.len();
+                                let layout1408 = _rt::alloc::Layout::from_size_align(
+                                    vec1408.len() * (4 * ::core::mem::size_of::<*const u8>()),
                                     ::core::mem::size_of::<*const u8>(),
                                 )
                                 .unwrap();
-                                let (result1409, _cleanup1409) =
-                                    wit_bindgen::rt::Cleanup::new(layout1409);
-                                if let Some(cleanup) = _cleanup1409 {
+                                let (result1408, _cleanup1408) =
+                                    wit_bindgen::rt::Cleanup::new(layout1408);
+                                if let Some(cleanup) = _cleanup1408 {
                                     cleanup.forget();
                                 }
-                                for (i, e) in vec1409.into_iter().enumerate() {
-                                    let base = result1409
+                                for (i, e) in vec1408.into_iter().enumerate() {
+                                    let base = result1408
                                         .add(i * (4 * ::core::mem::size_of::<*const u8>()));
                                     {
-                                        let super::super::super::super::orewyn::plugin::types::BatchDecisions{ event:event1334, items:items1334, } = e;
-                                        let vec1335 = (event1334.into_bytes()).into_boxed_slice();
-                                        let ptr1335 = vec1335.as_ptr().cast::<u8>();
-                                        let len1335 = vec1335.len();
-                                        ::core::mem::forget(vec1335);
+                                        let super::super::super::super::orewyn::plugin::types::BatchDecisions{ event:event1333, items:items1333, } = e;
+                                        let vec1334 = (event1333.into_bytes()).into_boxed_slice();
+                                        let ptr1334 = vec1334.as_ptr().cast::<u8>();
+                                        let len1334 = vec1334.len();
+                                        ::core::mem::forget(vec1334);
                                         *base
                                             .add(::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len1335;
-                                        *base.add(0).cast::<*mut u8>() = ptr1335.cast_mut();
-                                        let vec1408 = items1334;
-                                        let len1408 = vec1408.len();
-                                        let layout1408 = _rt::alloc::Layout::from_size_align(
-                                            vec1408.len()
+                                            .cast::<usize>() = len1334;
+                                        *base.add(0).cast::<*mut u8>() = ptr1334.cast_mut();
+                                        let vec1407 = items1333;
+                                        let len1407 = vec1407.len();
+                                        let layout1407 = _rt::alloc::Layout::from_size_align(
+                                            vec1407.len()
                                                 * (2 * ::core::mem::size_of::<*const u8>()),
                                             ::core::mem::size_of::<*const u8>(),
                                         )
                                         .unwrap();
-                                        let (result1408, _cleanup1408) =
-                                            wit_bindgen::rt::Cleanup::new(layout1408);
-                                        if let Some(cleanup) = _cleanup1408 {
+                                        let (result1407, _cleanup1407) =
+                                            wit_bindgen::rt::Cleanup::new(layout1407);
+                                        if let Some(cleanup) = _cleanup1407 {
                                             cleanup.forget();
                                         }
-                                        for (i, e) in vec1408.into_iter().enumerate() {
-                                            let base = result1408
+                                        for (i, e) in vec1407.into_iter().enumerate() {
+                                            let base = result1407
                                                 .add(i * (2 * ::core::mem::size_of::<*const u8>()));
                                             {
-                                                let super::super::super::super::orewyn::plugin::types::ItemDecisions{ decisions:decisions1336, } = e;
-                                                let vec1407 = decisions1336;
-                                                let len1407 = vec1407.len();
-                                                let layout1407 =
+                                                let super::super::super::super::orewyn::plugin::types::ItemDecisions{ decisions:decisions1335, } = e;
+                                                let vec1406 = decisions1335;
+                                                let len1406 = vec1406.len();
+                                                let layout1406 =
                                                     _rt::alloc::Layout::from_size_align(
-                                                        vec1407.len()
+                                                        vec1406.len()
                                                             * (16
                                                                 + 6 * ::core::mem::size_of::<
                                                                     *const u8,
@@ -31136,30 +30945,30 @@ pub mod exports {
                                                         8,
                                                     )
                                                     .unwrap();
-                                                let (result1407, _cleanup1407) =
-                                                    wit_bindgen::rt::Cleanup::new(layout1407);
-                                                if let Some(cleanup) = _cleanup1407 {
+                                                let (result1406, _cleanup1406) =
+                                                    wit_bindgen::rt::Cleanup::new(layout1406);
+                                                if let Some(cleanup) = _cleanup1406 {
                                                     cleanup.forget();
                                                 }
-                                                for (i, e) in vec1407.into_iter().enumerate() {
-                                                    let base = result1407.add(
+                                                for (i, e) in vec1406.into_iter().enumerate() {
+                                                    let base = result1406.add(
                                                         i * (16
                                                             + 6 * ::core::mem::size_of::<*const u8>(
                                                             )),
                                                     );
                                                     {
-                                                        let super::super::super::super::orewyn::plugin::types::Decision{ field:field1337, op:op1337, } = e;
-                                                        let vec1338 = (field1337.into_bytes())
+                                                        let super::super::super::super::orewyn::plugin::types::Decision{ field:field1336, op:op1336, } = e;
+                                                        let vec1337 = (field1336.into_bytes())
                                                             .into_boxed_slice();
-                                                        let ptr1338 = vec1338.as_ptr().cast::<u8>();
-                                                        let len1338 = vec1338.len();
-                                                        ::core::mem::forget(vec1338);
-                                                        *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1338;
+                                                        let ptr1337 = vec1337.as_ptr().cast::<u8>();
+                                                        let len1337 = vec1337.len();
+                                                        ::core::mem::forget(vec1337);
+                                                        *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1337;
                                                         *base.add(0).cast::<*mut u8>() =
-                                                            ptr1338.cast_mut();
-                                                        use super::super::super::super::orewyn::plugin::types::Op as V1406;
-                                                        match op1337 {
-                                                            V1406::Allow => {
+                                                            ptr1337.cast_mut();
+                                                        use super::super::super::super::orewyn::plugin::types::Op as V1405;
+                                                        match op1336 {
+                                                            V1405::Allow => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -31169,7 +30978,7 @@ pub mod exports {
                                                                     )
                                                                     .cast::<u8>() = (0i32) as u8;
                                                             }
-                                                            V1406::Cancel => {
+                                                            V1405::Cancel => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -31179,7 +30988,7 @@ pub mod exports {
                                                                     )
                                                                     .cast::<u8>() = (1i32) as u8;
                                                             }
-                                                            V1406::Override(e) => {
+                                                            V1405::Override(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -31188,63 +30997,63 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (2i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1350;
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1349;
                                                                 match e {
-                                                                    V1350::Text(e) => {
+                                                                    V1349::Text(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1343 = e;
-                                                                        let len1343 = vec1343.len();
-                                                                        let layout1343 = _rt::alloc::Layout::from_size_align(vec1343.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1343, _cleanup1343) = wit_bindgen::rt::Cleanup::new(layout1343);
+                                                                        let vec1342 = e;
+                                                                        let len1342 = vec1342.len();
+                                                                        let layout1342 = _rt::alloc::Layout::from_size_align(vec1342.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1342, _cleanup1342) = wit_bindgen::rt::Cleanup::new(layout1342);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1343
+                                                                            _cleanup1342
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1343
+                                                                        for (i, e) in vec1342
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1343.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1342.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1339, color:color1339, style:style1339, extra:extra1339, } = e;
-                                                                                let vec1340 = (text1339.into_bytes()).into_boxed_slice();
-                                                                                let ptr1340 =
-                                                                                    vec1340
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1338, color:color1338, style:style1338, extra:extra1338, } = e;
+                                                                                let vec1339 = (text1338.into_bytes()).into_boxed_slice();
+                                                                                let ptr1339 =
+                                                                                    vec1339
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1340 =
-                                                                                    vec1340.len();
+                                                                                let len1339 =
+                                                                                    vec1339.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1340,
+                                                                                    vec1339,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1340;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1340.cast_mut();
-                                                                                match color1339 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1339;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1339.cast_mut();
+                                                                                match color1338 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1341 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1341 = vec1341.as_ptr().cast::<u8>();
-                                                                                        let len1341 = vec1341.len();
-                                                                                        ::core::mem::forget(vec1341);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1341;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1341.cast_mut();
+                                                                                        let vec1340 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1340 = vec1340.as_ptr().cast::<u8>();
+                                                                                        let len1340 = vec1340.len();
+                                                                                        ::core::mem::forget(vec1340);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1340;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1340.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1339)) as u8;
-                                                                                match extra1339 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1338)) as u8;
+                                                                                match extra1338 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1342 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1342 = vec1342.as_ptr().cast::<u8>();
-                                                                                        let len1342 = vec1342.len();
-                                                                                        ::core::mem::forget(vec1342);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1342;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1342.cast_mut();
+                                                                                        let vec1341 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1341 = vec1341.as_ptr().cast::<u8>();
+                                                                                        let len1341 = vec1341.len();
+                                                                                        ::core::mem::forget(vec1341);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1341;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1341.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -31252,13 +31061,35 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1343;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1343;
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1342;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1342;
                                                                     }
-                                                                    V1350::Str(e) => {
+                                                                    V1349::Str(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1344 = (e
+                                                                        let vec1343 = (e
                                                                             .into_bytes())
+                                                                        .into_boxed_slice();
+                                                                        let ptr1343 = vec1343
+                                                                            .as_ptr()
+                                                                            .cast::<u8>();
+                                                                        let len1343 = vec1343.len();
+                                                                        ::core::mem::forget(
+                                                                            vec1343,
+                                                                        );
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1343;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1343.cast_mut();
+                                                                    }
+                                                                    V1349::Int(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
+                                                                    }
+                                                                    V1349::Bytes(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
+                                                                        let vec1344 = <_ as Into<
+                                                                            _rt::Vec<_>,
+                                                                        >>::into(
+                                                                            e
+                                                                        )
                                                                         .into_boxed_slice();
                                                                         let ptr1344 = vec1344
                                                                             .as_ptr()
@@ -31270,32 +31101,22 @@ pub mod exports {
                                                                         *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1344;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1344.cast_mut();
                                                                     }
-                                                                    V1350::Int(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
-                                                                    }
-                                                                    V1350::Bytes(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1345 = <_ as Into<
-                                                                            _rt::Vec<_>,
-                                                                        >>::into(
-                                                                            e
-                                                                        )
+                                                                    V1349::Entry(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
+                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1345, uuid:uuid1345, } = e;
+                                                                        let vec1346 = (name1345
+                                                                            .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1345 = vec1345
+                                                                        let ptr1346 = vec1346
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1345 = vec1345.len();
+                                                                        let len1346 = vec1346.len();
                                                                         ::core::mem::forget(
-                                                                            vec1345,
+                                                                            vec1346,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1345;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1345.cast_mut();
-                                                                    }
-                                                                    V1350::Entry(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
-                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1346, uuid:uuid1346, } = e;
-                                                                        let vec1347 = (name1346
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1346;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1346.cast_mut();
+                                                                        let vec1347 = (uuid1345
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
                                                                         let ptr1347 = vec1347
@@ -31305,33 +31126,21 @@ pub mod exports {
                                                                         ::core::mem::forget(
                                                                             vec1347,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1347;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1347.cast_mut();
-                                                                        let vec1348 = (uuid1346
-                                                                            .into_bytes())
-                                                                        .into_boxed_slice();
-                                                                        let ptr1348 = vec1348
-                                                                            .as_ptr()
-                                                                            .cast::<u8>();
-                                                                        let len1348 = vec1348.len();
-                                                                        ::core::mem::forget(
-                                                                            vec1348,
-                                                                        );
-                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1348;
-                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1348.cast_mut();
+                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1347;
+                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1347.cast_mut();
                                                                     }
-                                                                    V1350::Player(e) => {
+                                                                    V1349::Player(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
-                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1349, generation:generation1349, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1349);
-                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1349);
+                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1348, generation:generation1348, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1348);
+                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1348);
                                                                     }
-                                                                    V1350::Flag => {
+                                                                    V1349::Flag => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
                                                                     }
                                                                 }
                                                             }
-                                                            V1406::Set(e) => {
+                                                            V1405::Set(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -31340,63 +31149,63 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (3i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1362;
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1361;
                                                                 match e {
-                                                                    V1362::Text(e) => {
+                                                                    V1361::Text(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1355 = e;
-                                                                        let len1355 = vec1355.len();
-                                                                        let layout1355 = _rt::alloc::Layout::from_size_align(vec1355.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1355, _cleanup1355) = wit_bindgen::rt::Cleanup::new(layout1355);
+                                                                        let vec1354 = e;
+                                                                        let len1354 = vec1354.len();
+                                                                        let layout1354 = _rt::alloc::Layout::from_size_align(vec1354.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1354, _cleanup1354) = wit_bindgen::rt::Cleanup::new(layout1354);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1355
+                                                                            _cleanup1354
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1355
+                                                                        for (i, e) in vec1354
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1355.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1354.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1351, color:color1351, style:style1351, extra:extra1351, } = e;
-                                                                                let vec1352 = (text1351.into_bytes()).into_boxed_slice();
-                                                                                let ptr1352 =
-                                                                                    vec1352
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1350, color:color1350, style:style1350, extra:extra1350, } = e;
+                                                                                let vec1351 = (text1350.into_bytes()).into_boxed_slice();
+                                                                                let ptr1351 =
+                                                                                    vec1351
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1352 =
-                                                                                    vec1352.len();
+                                                                                let len1351 =
+                                                                                    vec1351.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1352,
+                                                                                    vec1351,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1352;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1352.cast_mut();
-                                                                                match color1351 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1351;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1351.cast_mut();
+                                                                                match color1350 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1353 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1353 = vec1353.as_ptr().cast::<u8>();
-                                                                                        let len1353 = vec1353.len();
-                                                                                        ::core::mem::forget(vec1353);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1353;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1353.cast_mut();
+                                                                                        let vec1352 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1352 = vec1352.as_ptr().cast::<u8>();
+                                                                                        let len1352 = vec1352.len();
+                                                                                        ::core::mem::forget(vec1352);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1352;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1352.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1351)) as u8;
-                                                                                match extra1351 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1350)) as u8;
+                                                                                match extra1350 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1354 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1354 = vec1354.as_ptr().cast::<u8>();
-                                                                                        let len1354 = vec1354.len();
-                                                                                        ::core::mem::forget(vec1354);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1354;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1354.cast_mut();
+                                                                                        let vec1353 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1353 = vec1353.as_ptr().cast::<u8>();
+                                                                                        let len1353 = vec1353.len();
+                                                                                        ::core::mem::forget(vec1353);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1353;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1353.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -31404,13 +31213,35 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1355;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1355;
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1354;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1354;
                                                                     }
-                                                                    V1362::Str(e) => {
+                                                                    V1361::Str(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1356 = (e
+                                                                        let vec1355 = (e
                                                                             .into_bytes())
+                                                                        .into_boxed_slice();
+                                                                        let ptr1355 = vec1355
+                                                                            .as_ptr()
+                                                                            .cast::<u8>();
+                                                                        let len1355 = vec1355.len();
+                                                                        ::core::mem::forget(
+                                                                            vec1355,
+                                                                        );
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1355;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1355.cast_mut();
+                                                                    }
+                                                                    V1361::Int(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
+                                                                    }
+                                                                    V1361::Bytes(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
+                                                                        let vec1356 = <_ as Into<
+                                                                            _rt::Vec<_>,
+                                                                        >>::into(
+                                                                            e
+                                                                        )
                                                                         .into_boxed_slice();
                                                                         let ptr1356 = vec1356
                                                                             .as_ptr()
@@ -31422,32 +31253,22 @@ pub mod exports {
                                                                         *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1356;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1356.cast_mut();
                                                                     }
-                                                                    V1362::Int(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
-                                                                    }
-                                                                    V1362::Bytes(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1357 = <_ as Into<
-                                                                            _rt::Vec<_>,
-                                                                        >>::into(
-                                                                            e
-                                                                        )
+                                                                    V1361::Entry(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
+                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1357, uuid:uuid1357, } = e;
+                                                                        let vec1358 = (name1357
+                                                                            .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1357 = vec1357
+                                                                        let ptr1358 = vec1358
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1357 = vec1357.len();
+                                                                        let len1358 = vec1358.len();
                                                                         ::core::mem::forget(
-                                                                            vec1357,
+                                                                            vec1358,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1357;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1357.cast_mut();
-                                                                    }
-                                                                    V1362::Entry(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
-                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1358, uuid:uuid1358, } = e;
-                                                                        let vec1359 = (name1358
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1358;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1358.cast_mut();
+                                                                        let vec1359 = (uuid1357
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
                                                                         let ptr1359 = vec1359
@@ -31457,33 +31278,21 @@ pub mod exports {
                                                                         ::core::mem::forget(
                                                                             vec1359,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1359;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1359.cast_mut();
-                                                                        let vec1360 = (uuid1358
-                                                                            .into_bytes())
-                                                                        .into_boxed_slice();
-                                                                        let ptr1360 = vec1360
-                                                                            .as_ptr()
-                                                                            .cast::<u8>();
-                                                                        let len1360 = vec1360.len();
-                                                                        ::core::mem::forget(
-                                                                            vec1360,
-                                                                        );
-                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1360;
-                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1360.cast_mut();
+                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1359;
+                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1359.cast_mut();
                                                                     }
-                                                                    V1362::Player(e) => {
+                                                                    V1361::Player(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
-                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1361, generation:generation1361, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1361);
-                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1361);
+                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1360, generation:generation1360, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1360);
+                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1360);
                                                                     }
-                                                                    V1362::Flag => {
+                                                                    V1361::Flag => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
                                                                     }
                                                                 }
                                                             }
-                                                            V1406::Modify(e) => {
+                                                            V1405::Modify(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -31492,25 +31301,25 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (4i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Modifier as V1364;
+                                                                use super::super::super::super::orewyn::plugin::types::Modifier as V1363;
                                                                 match e {
-                                                                    V1364::Plus(e) => {
+                                                                    V1363::Plus(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(e);
                                                                     }
-                                                                    V1364::Times(e) => {
+                                                                    V1363::Times(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(e);
                                                                     }
-                                                                    V1364::Clamp(e) => {
+                                                                    V1363::Clamp(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
-                                                                        let super::super::super::super::orewyn::plugin::types::ClampRange{ low:low1363, high:high1363, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(low1363);
-                                                                        *base.add(24+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(high1363);
+                                                                        let super::super::super::super::orewyn::plugin::types::ClampRange{ low:low1362, high:high1362, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(low1362);
+                                                                        *base.add(24+2*::core::mem::size_of::<*const u8>()).cast::<f64>() = _rt::as_f64(high1362);
                                                                     }
                                                                 }
                                                             }
-                                                            V1406::Add(e) => {
+                                                            V1405::Add(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -31519,63 +31328,63 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (5i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1376;
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1375;
                                                                 match e {
-                                                                    V1376::Text(e) => {
+                                                                    V1375::Text(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1369 = e;
-                                                                        let len1369 = vec1369.len();
-                                                                        let layout1369 = _rt::alloc::Layout::from_size_align(vec1369.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1369, _cleanup1369) = wit_bindgen::rt::Cleanup::new(layout1369);
+                                                                        let vec1368 = e;
+                                                                        let len1368 = vec1368.len();
+                                                                        let layout1368 = _rt::alloc::Layout::from_size_align(vec1368.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1368, _cleanup1368) = wit_bindgen::rt::Cleanup::new(layout1368);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1369
+                                                                            _cleanup1368
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1369
+                                                                        for (i, e) in vec1368
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1369.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1368.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1365, color:color1365, style:style1365, extra:extra1365, } = e;
-                                                                                let vec1366 = (text1365.into_bytes()).into_boxed_slice();
-                                                                                let ptr1366 =
-                                                                                    vec1366
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1364, color:color1364, style:style1364, extra:extra1364, } = e;
+                                                                                let vec1365 = (text1364.into_bytes()).into_boxed_slice();
+                                                                                let ptr1365 =
+                                                                                    vec1365
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1366 =
-                                                                                    vec1366.len();
+                                                                                let len1365 =
+                                                                                    vec1365.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1366,
+                                                                                    vec1365,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1366;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1366.cast_mut();
-                                                                                match color1365 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1365;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1365.cast_mut();
+                                                                                match color1364 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1367 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1367 = vec1367.as_ptr().cast::<u8>();
-                                                                                        let len1367 = vec1367.len();
-                                                                                        ::core::mem::forget(vec1367);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1367;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1367.cast_mut();
+                                                                                        let vec1366 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1366 = vec1366.as_ptr().cast::<u8>();
+                                                                                        let len1366 = vec1366.len();
+                                                                                        ::core::mem::forget(vec1366);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1366;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1366.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1365)) as u8;
-                                                                                match extra1365 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1364)) as u8;
+                                                                                match extra1364 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1368 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1368 = vec1368.as_ptr().cast::<u8>();
-                                                                                        let len1368 = vec1368.len();
-                                                                                        ::core::mem::forget(vec1368);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1368;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1368.cast_mut();
+                                                                                        let vec1367 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1367 = vec1367.as_ptr().cast::<u8>();
+                                                                                        let len1367 = vec1367.len();
+                                                                                        ::core::mem::forget(vec1367);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1367;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1367.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -31583,13 +31392,35 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1369;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1369;
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1368;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1368;
                                                                     }
-                                                                    V1376::Str(e) => {
+                                                                    V1375::Str(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1370 = (e
+                                                                        let vec1369 = (e
                                                                             .into_bytes())
+                                                                        .into_boxed_slice();
+                                                                        let ptr1369 = vec1369
+                                                                            .as_ptr()
+                                                                            .cast::<u8>();
+                                                                        let len1369 = vec1369.len();
+                                                                        ::core::mem::forget(
+                                                                            vec1369,
+                                                                        );
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1369;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1369.cast_mut();
+                                                                    }
+                                                                    V1375::Int(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
+                                                                    }
+                                                                    V1375::Bytes(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
+                                                                        let vec1370 = <_ as Into<
+                                                                            _rt::Vec<_>,
+                                                                        >>::into(
+                                                                            e
+                                                                        )
                                                                         .into_boxed_slice();
                                                                         let ptr1370 = vec1370
                                                                             .as_ptr()
@@ -31601,32 +31432,22 @@ pub mod exports {
                                                                         *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1370;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1370.cast_mut();
                                                                     }
-                                                                    V1376::Int(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
-                                                                    }
-                                                                    V1376::Bytes(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1371 = <_ as Into<
-                                                                            _rt::Vec<_>,
-                                                                        >>::into(
-                                                                            e
-                                                                        )
+                                                                    V1375::Entry(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
+                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1371, uuid:uuid1371, } = e;
+                                                                        let vec1372 = (name1371
+                                                                            .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1371 = vec1371
+                                                                        let ptr1372 = vec1372
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1371 = vec1371.len();
+                                                                        let len1372 = vec1372.len();
                                                                         ::core::mem::forget(
-                                                                            vec1371,
+                                                                            vec1372,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1371;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1371.cast_mut();
-                                                                    }
-                                                                    V1376::Entry(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
-                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1372, uuid:uuid1372, } = e;
-                                                                        let vec1373 = (name1372
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1372;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1372.cast_mut();
+                                                                        let vec1373 = (uuid1371
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
                                                                         let ptr1373 = vec1373
@@ -31636,33 +31457,21 @@ pub mod exports {
                                                                         ::core::mem::forget(
                                                                             vec1373,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1373;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1373.cast_mut();
-                                                                        let vec1374 = (uuid1372
-                                                                            .into_bytes())
-                                                                        .into_boxed_slice();
-                                                                        let ptr1374 = vec1374
-                                                                            .as_ptr()
-                                                                            .cast::<u8>();
-                                                                        let len1374 = vec1374.len();
-                                                                        ::core::mem::forget(
-                                                                            vec1374,
-                                                                        );
-                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1374;
-                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1374.cast_mut();
+                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1373;
+                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1373.cast_mut();
                                                                     }
-                                                                    V1376::Player(e) => {
+                                                                    V1375::Player(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
-                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1375, generation:generation1375, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1375);
-                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1375);
+                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1374, generation:generation1374, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1374);
+                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1374);
                                                                     }
-                                                                    V1376::Flag => {
+                                                                    V1375::Flag => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
                                                                     }
                                                                 }
                                                             }
-                                                            V1406::Remove(e) => {
+                                                            V1405::Remove(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -31671,63 +31480,63 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (6i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Value as V1388;
+                                                                use super::super::super::super::orewyn::plugin::types::Value as V1387;
                                                                 match e {
-                                                                    V1388::Text(e) => {
+                                                                    V1387::Text(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1381 = e;
-                                                                        let len1381 = vec1381.len();
-                                                                        let layout1381 = _rt::alloc::Layout::from_size_align(vec1381.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1381, _cleanup1381) = wit_bindgen::rt::Cleanup::new(layout1381);
+                                                                        let vec1380 = e;
+                                                                        let len1380 = vec1380.len();
+                                                                        let layout1380 = _rt::alloc::Layout::from_size_align(vec1380.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1380, _cleanup1380) = wit_bindgen::rt::Cleanup::new(layout1380);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1381
+                                                                            _cleanup1380
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1381
+                                                                        for (i, e) in vec1380
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1381.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1380.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1377, color:color1377, style:style1377, extra:extra1377, } = e;
-                                                                                let vec1378 = (text1377.into_bytes()).into_boxed_slice();
-                                                                                let ptr1378 =
-                                                                                    vec1378
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1376, color:color1376, style:style1376, extra:extra1376, } = e;
+                                                                                let vec1377 = (text1376.into_bytes()).into_boxed_slice();
+                                                                                let ptr1377 =
+                                                                                    vec1377
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1378 =
-                                                                                    vec1378.len();
+                                                                                let len1377 =
+                                                                                    vec1377.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1378,
+                                                                                    vec1377,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1378;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1378.cast_mut();
-                                                                                match color1377 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1377;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1377.cast_mut();
+                                                                                match color1376 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1379 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1379 = vec1379.as_ptr().cast::<u8>();
-                                                                                        let len1379 = vec1379.len();
-                                                                                        ::core::mem::forget(vec1379);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1379;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1379.cast_mut();
+                                                                                        let vec1378 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1378 = vec1378.as_ptr().cast::<u8>();
+                                                                                        let len1378 = vec1378.len();
+                                                                                        ::core::mem::forget(vec1378);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1378;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1378.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1377)) as u8;
-                                                                                match extra1377 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1376)) as u8;
+                                                                                match extra1376 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1380 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1380 = vec1380.as_ptr().cast::<u8>();
-                                                                                        let len1380 = vec1380.len();
-                                                                                        ::core::mem::forget(vec1380);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1380;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1380.cast_mut();
+                                                                                        let vec1379 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1379 = vec1379.as_ptr().cast::<u8>();
+                                                                                        let len1379 = vec1379.len();
+                                                                                        ::core::mem::forget(vec1379);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1379;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1379.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -31735,13 +31544,35 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1381;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1381;
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1380;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1380;
                                                                     }
-                                                                    V1388::Str(e) => {
+                                                                    V1387::Str(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1382 = (e
+                                                                        let vec1381 = (e
                                                                             .into_bytes())
+                                                                        .into_boxed_slice();
+                                                                        let ptr1381 = vec1381
+                                                                            .as_ptr()
+                                                                            .cast::<u8>();
+                                                                        let len1381 = vec1381.len();
+                                                                        ::core::mem::forget(
+                                                                            vec1381,
+                                                                        );
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1381;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1381.cast_mut();
+                                                                    }
+                                                                    V1387::Int(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
+                                                                    }
+                                                                    V1387::Bytes(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
+                                                                        let vec1382 = <_ as Into<
+                                                                            _rt::Vec<_>,
+                                                                        >>::into(
+                                                                            e
+                                                                        )
                                                                         .into_boxed_slice();
                                                                         let ptr1382 = vec1382
                                                                             .as_ptr()
@@ -31753,32 +31584,22 @@ pub mod exports {
                                                                         *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1382;
                                                                         *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1382.cast_mut();
                                                                     }
-                                                                    V1388::Int(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i64>() = _rt::as_i64(e);
-                                                                    }
-                                                                    V1388::Bytes(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1383 = <_ as Into<
-                                                                            _rt::Vec<_>,
-                                                                        >>::into(
-                                                                            e
-                                                                        )
+                                                                    V1387::Entry(e) => {
+                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
+                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1383, uuid:uuid1383, } = e;
+                                                                        let vec1384 = (name1383
+                                                                            .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1383 = vec1383
+                                                                        let ptr1384 = vec1384
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1383 = vec1383.len();
+                                                                        let len1384 = vec1384.len();
                                                                         ::core::mem::forget(
-                                                                            vec1383,
+                                                                            vec1384,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1383;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1383.cast_mut();
-                                                                    }
-                                                                    V1388::Entry(e) => {
-                                                                        *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (4i32) as u8;
-                                                                        let super::super::super::super::orewyn::status::ping::SampleEntry{ name:name1384, uuid:uuid1384, } = e;
-                                                                        let vec1385 = (name1384
+                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1384;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1384.cast_mut();
+                                                                        let vec1385 = (uuid1383
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
                                                                         let ptr1385 = vec1385
@@ -31788,33 +31609,21 @@ pub mod exports {
                                                                         ::core::mem::forget(
                                                                             vec1385,
                                                                         );
-                                                                        *base.add(16+3*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1385;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1385.cast_mut();
-                                                                        let vec1386 = (uuid1384
-                                                                            .into_bytes())
-                                                                        .into_boxed_slice();
-                                                                        let ptr1386 = vec1386
-                                                                            .as_ptr()
-                                                                            .cast::<u8>();
-                                                                        let len1386 = vec1386.len();
-                                                                        ::core::mem::forget(
-                                                                            vec1386,
-                                                                        );
-                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1386;
-                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1386.cast_mut();
+                                                                        *base.add(16+5*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1385;
+                                                                        *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1385.cast_mut();
                                                                     }
-                                                                    V1388::Player(e) => {
+                                                                    V1387::Player(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (5i32) as u8;
-                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1387, generation:generation1387, } = e;
-                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1387);
-                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1387);
+                                                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot1386, generation:generation1386, } = e;
+                                                                        *base.add(16+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(slot1386);
+                                                                        *base.add(20+2*::core::mem::size_of::<*const u8>()).cast::<i32>() = _rt::as_i32(generation1386);
                                                                     }
-                                                                    V1388::Flag => {
+                                                                    V1387::Flag => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (6i32) as u8;
                                                                     }
                                                                 }
                                                             }
-                                                            V1406::Transform(e) => {
+                                                            V1405::Transform(e) => {
                                                                 *base
                                                                     .add(
                                                                         2 * ::core::mem::size_of::<
@@ -31823,63 +31632,63 @@ pub mod exports {
                                                                         ),
                                                                     )
                                                                     .cast::<u8>() = (7i32) as u8;
-                                                                use super::super::super::super::orewyn::plugin::types::Step as V1405;
+                                                                use super::super::super::super::orewyn::plugin::types::Step as V1404;
                                                                 match e {
-                                                                    V1405::Prefix(e) => {
+                                                                    V1404::Prefix(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                        let vec1393 = e;
-                                                                        let len1393 = vec1393.len();
-                                                                        let layout1393 = _rt::alloc::Layout::from_size_align(vec1393.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1393, _cleanup1393) = wit_bindgen::rt::Cleanup::new(layout1393);
+                                                                        let vec1392 = e;
+                                                                        let len1392 = vec1392.len();
+                                                                        let layout1392 = _rt::alloc::Layout::from_size_align(vec1392.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1392, _cleanup1392) = wit_bindgen::rt::Cleanup::new(layout1392);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1393
+                                                                            _cleanup1392
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1393
+                                                                        for (i, e) in vec1392
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1393.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1392.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1389, color:color1389, style:style1389, extra:extra1389, } = e;
-                                                                                let vec1390 = (text1389.into_bytes()).into_boxed_slice();
-                                                                                let ptr1390 =
-                                                                                    vec1390
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1388, color:color1388, style:style1388, extra:extra1388, } = e;
+                                                                                let vec1389 = (text1388.into_bytes()).into_boxed_slice();
+                                                                                let ptr1389 =
+                                                                                    vec1389
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1390 =
-                                                                                    vec1390.len();
+                                                                                let len1389 =
+                                                                                    vec1389.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1390,
+                                                                                    vec1389,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1390;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1390.cast_mut();
-                                                                                match color1389 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1389;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1389.cast_mut();
+                                                                                match color1388 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1391 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let vec1390 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1390 = vec1390.as_ptr().cast::<u8>();
+                                                                                        let len1390 = vec1390.len();
+                                                                                        ::core::mem::forget(vec1390);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1390;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1390.cast_mut();
+                                                                                    }
+                                                                                    None => {
+                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
+                                                                                    }
+                                                                                };
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1388)) as u8;
+                                                                                match extra1388 {
+                                                                                    Some(e) => {
+                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
+                                                                                        let vec1391 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
                                                                                         let ptr1391 = vec1391.as_ptr().cast::<u8>();
                                                                                         let len1391 = vec1391.len();
                                                                                         ::core::mem::forget(vec1391);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1391;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1391.cast_mut();
-                                                                                    }
-                                                                                    None => {
-                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                                    }
-                                                                                };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1389)) as u8;
-                                                                                match extra1389 {
-                                                                                    Some(e) => {
-                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1392 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1392 = vec1392.as_ptr().cast::<u8>();
-                                                                                        let len1392 = vec1392.len();
-                                                                                        ::core::mem::forget(vec1392);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1392;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1392.cast_mut();
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1391;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1391.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -31887,64 +31696,64 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1393;
-                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1393;
+                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1392;
+                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1392;
                                                                     }
-                                                                    V1405::Suffix(e) => {
+                                                                    V1404::Suffix(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                        let vec1398 = e;
-                                                                        let len1398 = vec1398.len();
-                                                                        let layout1398 = _rt::alloc::Layout::from_size_align(vec1398.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1398, _cleanup1398) = wit_bindgen::rt::Cleanup::new(layout1398);
+                                                                        let vec1397 = e;
+                                                                        let len1397 = vec1397.len();
+                                                                        let layout1397 = _rt::alloc::Layout::from_size_align(vec1397.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1397, _cleanup1397) = wit_bindgen::rt::Cleanup::new(layout1397);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1398
+                                                                            _cleanup1397
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1398
+                                                                        for (i, e) in vec1397
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1398.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1397.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1394, color:color1394, style:style1394, extra:extra1394, } = e;
-                                                                                let vec1395 = (text1394.into_bytes()).into_boxed_slice();
-                                                                                let ptr1395 =
-                                                                                    vec1395
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1393, color:color1393, style:style1393, extra:extra1393, } = e;
+                                                                                let vec1394 = (text1393.into_bytes()).into_boxed_slice();
+                                                                                let ptr1394 =
+                                                                                    vec1394
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1395 =
-                                                                                    vec1395.len();
+                                                                                let len1394 =
+                                                                                    vec1394.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1395,
+                                                                                    vec1394,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1395;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1395.cast_mut();
-                                                                                match color1394 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1394;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1394.cast_mut();
+                                                                                match color1393 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1396 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let vec1395 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1395 = vec1395.as_ptr().cast::<u8>();
+                                                                                        let len1395 = vec1395.len();
+                                                                                        ::core::mem::forget(vec1395);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1395;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1395.cast_mut();
+                                                                                    }
+                                                                                    None => {
+                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
+                                                                                    }
+                                                                                };
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1393)) as u8;
+                                                                                match extra1393 {
+                                                                                    Some(e) => {
+                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
+                                                                                        let vec1396 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
                                                                                         let ptr1396 = vec1396.as_ptr().cast::<u8>();
                                                                                         let len1396 = vec1396.len();
                                                                                         ::core::mem::forget(vec1396);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1396;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1396.cast_mut();
-                                                                                    }
-                                                                                    None => {
-                                                                                        *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
-                                                                                    }
-                                                                                };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1394)) as u8;
-                                                                                match extra1394 {
-                                                                                    Some(e) => {
-                                                                                        *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1397 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1397 = vec1397.as_ptr().cast::<u8>();
-                                                                                        let len1397 = vec1397.len();
-                                                                                        ::core::mem::forget(vec1397);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1397;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1397.cast_mut();
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1396;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1396.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -31952,79 +31761,79 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1398;
-                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1398;
+                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1397;
+                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1397;
                                                                     }
-                                                                    V1405::Color(e) => {
+                                                                    V1404::Color(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (2i32) as u8;
-                                                                        let vec1399 = (e
+                                                                        let vec1398 = (e
                                                                             .into_bytes())
                                                                         .into_boxed_slice();
-                                                                        let ptr1399 = vec1399
+                                                                        let ptr1398 = vec1398
                                                                             .as_ptr()
                                                                             .cast::<u8>();
-                                                                        let len1399 = vec1399.len();
+                                                                        let len1398 = vec1398.len();
                                                                         ::core::mem::forget(
-                                                                            vec1399,
+                                                                            vec1398,
                                                                         );
-                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1399;
-                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1399.cast_mut();
+                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1398;
+                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1398.cast_mut();
                                                                     }
-                                                                    V1405::Replace(e) => {
+                                                                    V1404::Replace(e) => {
                                                                         *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (3i32) as u8;
-                                                                        let vec1404 = e;
-                                                                        let len1404 = vec1404.len();
-                                                                        let layout1404 = _rt::alloc::Layout::from_size_align(vec1404.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
-                                                                        let (result1404, _cleanup1404) = wit_bindgen::rt::Cleanup::new(layout1404);
+                                                                        let vec1403 = e;
+                                                                        let len1403 = vec1403.len();
+                                                                        let layout1403 = _rt::alloc::Layout::from_size_align(vec1403.len() * (9*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>()).unwrap();
+                                                                        let (result1403, _cleanup1403) = wit_bindgen::rt::Cleanup::new(layout1403);
                                                                         if let Some(cleanup) =
-                                                                            _cleanup1404
+                                                                            _cleanup1403
                                                                         {
                                                                             cleanup.forget();
                                                                         }
-                                                                        for (i, e) in vec1404
+                                                                        for (i, e) in vec1403
                                                                             .into_iter()
                                                                             .enumerate()
                                                                         {
-                                                                            let base = result1404.add(i * (9*::core::mem::size_of::<*const u8>()));
+                                                                            let base = result1403.add(i * (9*::core::mem::size_of::<*const u8>()));
                                                                             {
-                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1400, color:color1400, style:style1400, extra:extra1400, } = e;
-                                                                                let vec1401 = (text1400.into_bytes()).into_boxed_slice();
-                                                                                let ptr1401 =
-                                                                                    vec1401
+                                                                                let super::super::super::super::orewyn::status::ping::Span{ text:text1399, color:color1399, style:style1399, extra:extra1399, } = e;
+                                                                                let vec1400 = (text1399.into_bytes()).into_boxed_slice();
+                                                                                let ptr1400 =
+                                                                                    vec1400
                                                                                         .as_ptr()
                                                                                         .cast::<u8>(
                                                                                         );
-                                                                                let len1401 =
-                                                                                    vec1401.len();
+                                                                                let len1400 =
+                                                                                    vec1400.len();
                                                                                 ::core::mem::forget(
-                                                                                    vec1401,
+                                                                                    vec1400,
                                                                                 );
-                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1401;
-                                                                                *base.add(0).cast::<*mut u8>() = ptr1401.cast_mut();
-                                                                                match color1400 {
+                                                                                *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>() = len1400;
+                                                                                *base.add(0).cast::<*mut u8>() = ptr1400.cast_mut();
+                                                                                match color1399 {
                                                                                     Some(e) => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1402 = (e.into_bytes()).into_boxed_slice();
-                                                                                        let ptr1402 = vec1402.as_ptr().cast::<u8>();
-                                                                                        let len1402 = vec1402.len();
-                                                                                        ::core::mem::forget(vec1402);
-                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1402;
-                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1402.cast_mut();
+                                                                                        let vec1401 = (e.into_bytes()).into_boxed_slice();
+                                                                                        let ptr1401 = vec1401.as_ptr().cast::<u8>();
+                                                                                        let len1401 = vec1401.len();
+                                                                                        ::core::mem::forget(vec1401);
+                                                                                        *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1401;
+                                                                                        *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1401.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(2*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
                                                                                     }
                                                                                 };
-                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1400)) as u8;
-                                                                                match extra1400 {
+                                                                                *base.add(5*::core::mem::size_of::<*const u8>()).cast::<u8>() = (_rt::as_i32(style1399)) as u8;
+                                                                                match extra1399 {
                                                                                     Some(e) => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (1i32) as u8;
-                                                                                        let vec1403 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
-                                                                                        let ptr1403 = vec1403.as_ptr().cast::<u8>();
-                                                                                        let len1403 = vec1403.len();
-                                                                                        ::core::mem::forget(vec1403);
-                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1403;
-                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1403.cast_mut();
+                                                                                        let vec1402 = <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                                                                        let ptr1402 = vec1402.as_ptr().cast::<u8>();
+                                                                                        let len1402 = vec1402.len();
+                                                                                        ::core::mem::forget(vec1402);
+                                                                                        *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1402;
+                                                                                        *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = ptr1402.cast_mut();
                                                                                     }
                                                                                     None => {
                                                                                         *base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>() = (0i32) as u8;
@@ -32032,8 +31841,8 @@ pub mod exports {
                                                                                 };
                                                                             }
                                                                         }
-                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1404;
-                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1404;
+                                                                        *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<usize>() = len1403;
+                                                                        *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>() = result1403;
                                                                     }
                                                                 }
                                                             }
@@ -32042,75 +31851,75 @@ pub mod exports {
                                                 }
                                                 *base
                                                     .add(::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1407;
-                                                *base.add(0).cast::<*mut u8>() = result1407;
+                                                    .cast::<usize>() = len1406;
+                                                *base.add(0).cast::<*mut u8>() = result1406;
                                             }
                                         }
                                         *base
                                             .add(3 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<usize>() = len1408;
+                                            .cast::<usize>() = len1407;
                                         *base
                                             .add(2 * ::core::mem::size_of::<*const u8>())
-                                            .cast::<*mut u8>() = result1408;
+                                            .cast::<*mut u8>() = result1407;
                                     }
                                 }
-                                *ptr1320
+                                *ptr1319
                                     .add(6 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len1409;
-                                *ptr1320
+                                    .cast::<usize>() = len1408;
+                                *ptr1319
                                     .add(5 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = result1409;
-                                match verdict1321 {
+                                    .cast::<*mut u8>() = result1408;
+                                match verdict1320 {
                                     Some(e) => {
-                                        *ptr1320
+                                        *ptr1319
                                             .add(7 * ::core::mem::size_of::<*const u8>())
                                             .cast::<u8>() = (1i32) as u8;
-                                        let super::super::super::super::orewyn::plugin::types::Verdict{ failed_check:failed_check1410, } = e;
-                                        match failed_check1410 {
+                                        let super::super::super::super::orewyn::plugin::types::Verdict{ failed_check:failed_check1409, } = e;
+                                        match failed_check1409 {
                                             Some(e) => {
-                                                *ptr1320
+                                                *ptr1319
                                                     .add(8 * ::core::mem::size_of::<*const u8>())
                                                     .cast::<u8>() = (1i32) as u8;
-                                                let vec1411 = (e.into_bytes()).into_boxed_slice();
-                                                let ptr1411 = vec1411.as_ptr().cast::<u8>();
-                                                let len1411 = vec1411.len();
-                                                ::core::mem::forget(vec1411);
-                                                *ptr1320
+                                                let vec1410 = (e.into_bytes()).into_boxed_slice();
+                                                let ptr1410 = vec1410.as_ptr().cast::<u8>();
+                                                let len1410 = vec1410.len();
+                                                ::core::mem::forget(vec1410);
+                                                *ptr1319
                                                     .add(10 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<usize>() = len1411;
-                                                *ptr1320
+                                                    .cast::<usize>() = len1410;
+                                                *ptr1319
                                                     .add(9 * ::core::mem::size_of::<*const u8>())
-                                                    .cast::<*mut u8>() = ptr1411.cast_mut();
+                                                    .cast::<*mut u8>() = ptr1410.cast_mut();
                                             }
                                             None => {
-                                                *ptr1320
+                                                *ptr1319
                                                     .add(8 * ::core::mem::size_of::<*const u8>())
                                                     .cast::<u8>() = (0i32) as u8;
                                             }
                                         };
                                     }
                                     None => {
-                                        *ptr1320
+                                        *ptr1319
                                             .add(7 * ::core::mem::size_of::<*const u8>())
                                             .cast::<u8>() = (0i32) as u8;
                                     }
                                 };
                             }
                             Err(e) => {
-                                *ptr1320.add(0).cast::<u8>() = (1i32) as u8;
-                                let vec1412 = (e.into_bytes()).into_boxed_slice();
-                                let ptr1412 = vec1412.as_ptr().cast::<u8>();
-                                let len1412 = vec1412.len();
-                                ::core::mem::forget(vec1412);
-                                *ptr1320
+                                *ptr1319.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec1411 = (e.into_bytes()).into_boxed_slice();
+                                let ptr1411 = vec1411.as_ptr().cast::<u8>();
+                                let len1411 = vec1411.len();
+                                ::core::mem::forget(vec1411);
+                                *ptr1319
                                     .add(2 * ::core::mem::size_of::<*const u8>())
-                                    .cast::<usize>() = len1412;
-                                *ptr1320
+                                    .cast::<usize>() = len1411;
+                                *ptr1319
                                     .add(::core::mem::size_of::<*const u8>())
-                                    .cast::<*mut u8>() = ptr1412.cast_mut();
+                                    .cast::<*mut u8>() = ptr1411.cast_mut();
                             }
                         };
-                        ptr1320
+                        ptr1319
                     }
                 }
                 #[doc(hidden)]
@@ -32781,10 +32590,10 @@ pub mod exports {
                     /// can supply many plugins.
                     #[allow(async_fn_in_trait)]
                     fn init(id: _rt::String) -> ::core::result::Result<Requirements, _rt::String>;
-                    /// Called once for each copy, after `init`, with the scope context. A
-                    /// copy started after a trap gets it again.
+                    /// Called once for each copy, after `init`. A copy started after a trap
+                    /// gets it again.
                     #[allow(async_fn_in_trait)]
-                    fn start(context: ScopeContext) -> ::core::result::Result<(), _rt::String>;
+                    fn start() -> ::core::result::Result<(), _rt::String>;
                     /// Called at most once each tick.
                     #[allow(async_fn_in_trait)]
                     fn tick(input: TickInput) -> ::core::result::Result<TickOutput, _rt::String>;
@@ -32806,8 +32615,8 @@ pub mod exports {
                         }
                         #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#start"))]
                         #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
-                        unsafe extern "C" fn export_start(arg0: *mut u8,arg1: usize,arg2: *mut u8,arg3: usize,arg4: i32,arg5: i32,arg6: i64,) -> *mut u8 {
-                          unsafe { $($path_to_types)*::_export_start_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6) }
+                        unsafe extern "C" fn export_start() -> *mut u8 {
+                          unsafe { $($path_to_types)*::_export_start_cabi::<$ty>() }
                         }
                         #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#start"))]
                         #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
@@ -33035,9 +32844,9 @@ macro_rules! __export_world_plugin_impl {
                 #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-plugin:imports and exports"))]
                 #[doc(hidden)]
                 #[allow(clippy::octal_escapes)]
-                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 20170] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xc6\x9c\x01\x01A\x02\
-\x01A\x8d\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
+                pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19890] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xae\x9a\x01\x01A\x02\
+\x01A\x8a\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
 handle\x01B\x1b\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\
@@ -33079,36 +32888,33 @@ rticles\x7f\0\x02\x04\0\x0aadd-effect\x01\x06\x01@\x02\x06player\x01\x06effects\
 effects\x01\x08\x01@\x03\x06player\x01\x04names\x05values\0\x02\x04\0\x0dset-att\
 ribute\x01\x09\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0freset-attribute\x01\
 \x0a\x01@\x02\x06player\x01\x08velocitys\0\x02\x04\0\x0cset-velocity\x01\x0b\x03\
-\0\x19host:players/change@0.3.0\x05\x07\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cwo\
-rld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x02to\x01\x07payload\x02\0\x03\x04\
-\0\x04send\x01\x04\x01@\x02\x02tow\x07payload\x02\0\x03\x04\0\x0bsend-region\x01\
-\x05\x03\0\x13host:bus/send@0.3.0\x05\x08\x01B\x07\x01j\0\x01s\x01@\x02\x04names\
-\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01j\x01\x7f\x01s\x01\
-@\x01\x04names\0\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:schedule/timers@0.1.0\
-\x05\x09\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01\
-s\x01@\x01\x06player\x01\0\x02\x04\0\x09game-mode\x01\x03\x04\0\x09abilities\x01\
-\x03\x04\0\x0bclient-info\x01\x03\x01j\x01z\x01s\x01@\x01\x06player\x01\0\x04\x04\
-\0\x07latency\x01\x05\x04\0\x06stance\x01\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\
-\0\x06\x04\0\x0eoperator-level\x01\x07\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0a\
-permissions\0\x08\x04\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1\
-.0\x05\x0a\x01B\x16\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01\
-s\x01@\x02\x06player\x01\x06reasons\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06play\
-er\x01\x08positions\0\x02\x04\0\x08teleport\x01\x04\x01@\x02\x06player\x01\x04mo\
-des\0\x02\x04\0\x0dset-game-mode\x01\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\
-\x04\0\x0dset-abilities\x01\x06\x01@\x02\x06player\x01\x06numberz\0\x02\x04\0\x04\
-ping\x01\x07\x01p}\x01@\x03\x06player\x01\x07channels\x04data\x08\0\x02\x04\0\x0c\
-send-payload\x01\x09\x01@\x03\x06player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cs\
-tore-cookie\x01\x0a\x01@\x03\x06player\x01\x04hosts\x04porty\0\x02\x04\0\x08tran\
-sfer\x01\x0b\x01@\x02\x06player\x01\x08instances\0\x02\x04\0\x10send-to-instance\
-\x01\x0c\x03\0\x19host:clients/manage@0.1.0\x05\x0b\x01B\x0b\x01j\x01s\x01s\x01@\
-\x01\x03keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05\
-files\x01\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\
-\x04\0\x04tree\x01\x05\x03\0\x18host:settings/read@0.1.0\x05\x0c\x01B\x03\x01j\x01\
-\x7f\x01s\x01@\x04\x04paths\x03keys\x05values\x07comments\0\0\x04\0\x03add\x01\x01\
-\x03\0\x19host:settings/write@0.1.0\x05\x0d\x01B^\x02\x03\x02\x01\x01\x04\0\x0dp\
-layer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\
-\0\x07message\x01\x04\x01@\x02\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-con\
-sole\x01\x05\x01@\x02\x06tickety\x05wordss\0\x03\x04\0\x07suggest\x01\x06\x04\0\x0a\
+\0\x19host:players/change@0.3.0\x05\x07\x01B\x07\x01j\0\x01s\x01@\x02\x04names\x05\
+ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01j\x01\x7f\x01s\x01@\x01\
+\x04names\0\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:schedule/timers@0.1.0\x05\x08\
+\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\
+\x01\x06player\x01\0\x02\x04\0\x09game-mode\x01\x03\x04\0\x09abilities\x01\x03\x04\
+\0\x0bclient-info\x01\x03\x01j\x01z\x01s\x01@\x01\x06player\x01\0\x04\x04\0\x07l\
+atency\x01\x05\x04\0\x06stance\x01\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\0\x06\
+\x04\0\x0eoperator-level\x01\x07\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0aper\
+missions\0\x08\x04\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1.0\x05\
+\x09\x01B\x16\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
+@\x02\x06player\x01\x06reasons\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06player\x01\
+\x08positions\0\x02\x04\0\x08teleport\x01\x04\x01@\x02\x06player\x01\x04modes\0\x02\
+\x04\0\x0dset-game-mode\x01\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\x04\0\
+\x0dset-abilities\x01\x06\x01@\x02\x06player\x01\x06numberz\0\x02\x04\0\x04ping\x01\
+\x07\x01p}\x01@\x03\x06player\x01\x07channels\x04data\x08\0\x02\x04\0\x0csend-pa\
+yload\x01\x09\x01@\x03\x06player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cstore-co\
+okie\x01\x0a\x01@\x03\x06player\x01\x04hosts\x04porty\0\x02\x04\0\x08transfer\x01\
+\x0b\x01@\x02\x06player\x01\x08instances\0\x02\x04\0\x10send-to-instance\x01\x0c\
+\x03\0\x19host:clients/manage@0.1.0\x05\x0a\x01B\x0b\x01j\x01s\x01s\x01@\x01\x03\
+keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05files\x01\
+\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x04\0\
+\x04tree\x01\x05\x03\0\x18host:settings/read@0.1.0\x05\x0b\x01B\x03\x01j\x01\x7f\
+\x01s\x01@\x04\x04paths\x03keys\x05values\x07comments\0\0\x04\0\x03add\x01\x01\x03\
+\0\x19host:settings/write@0.1.0\x05\x0c\x01B^\x02\x03\x02\x01\x01\x04\0\x0dplaye\
+r-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\
+\x07message\x01\x04\x01@\x02\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-conso\
+le\x01\x05\x01@\x02\x06tickety\x05wordss\0\x03\x04\0\x07suggest\x01\x06\x04\0\x0a\
 action-bar\x01\x04\x01@\x06\x06player\x01\x05title\x02\x08subtitle\x02\x07fade-i\
 ny\x04stayy\x08fade-outy\0\x03\x04\0\x05title\x01\x07\x01@\x01\x06player\x01\0\x03\
 \x04\0\x0bclear-title\x01\x08\x01@\x06\x06player\x01\x03bary\x04name\x02\x08prog\
@@ -33152,16 +32958,16 @@ ake-blocks\x01\x08\x01@\x03\x06player\x01\x02at\x02\x05stage}\0\x03\x04\0\x0bblo
 ck-crack\x01(\x01@\x03\x06viewer\x01\x06player\x01\x05colors\0\x03\x04\0\x0eoutl\
 ine-player\x01)\x04\0\x14clear-player-outline\x01\x1c\x01@\x02\x06player\x01\x05\
 colors\0\x03\x04\0\x16outline-player-for-all\x01*\x04\0\x1cclear-player-outline-\
-for-all\x01\x08\x03\0\x18host:display/write@0.1.0\x05\x0e\x01B\x0c\x02\x03\x02\x01\
+for-all\x01\x08\x03\0\x18host:display/write@0.1.0\x05\x0d\x01B\x0c\x02\x03\x02\x01\
 \x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06player\x01\x06\
 dialogy\x0adefinition\x02\0\x03\x04\0\x04show\x01\x04\x01@\x02\x06player\x01\x06\
 dialogy\0\x03\x04\0\x05close\x01\x05\x01@\x02\x06player\x01\x05pages\x02\0\x03\x04\
 \0\x09open-book\x01\x06\x01@\x03\x06player\x01\x06editory\x05lines\x02\0\x03\x04\
-\0\x10open-sign-editor\x01\x07\x03\0\x18host:dialogs/write@0.2.0\x05\x0f\x01B\x08\
+\0\x10open-sign-editor\x01\x07\x03\0\x18host:dialogs/write@0.2.0\x05\x0e\x01B\x08\
 \x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06\
 player\x01\x04pack}\x03urls\x04sha1s\x08required\x7f\x06prompt\x02\0\x03\x04\0\x05\
 offer\x01\x04\x01@\x02\x06player\x01\x04pack}\0\x03\x04\0\x06remove\x01\x05\x03\0\
-\x1fhost:resource-packs/write@0.1.0\x05\x10\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0d\
+\x1fhost:resource-packs/write@0.1.0\x05\x0f\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0d\
 player-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04rows}\
 \x05title\x02\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x05\x06player\x01\x04\
 menuy\x06screens\x05title\x02\x05items\x02\0\x03\x04\0\x0bopen-screen\x01\x05\x01\
@@ -33169,19 +32975,19 @@ menuy\x06screens\x05title\x02\x05items\x02\0\x03\x04\0\x0bopen-screen\x01\x05\x0
 \0\x03\x04\0\x0fopen-with-slots\x01\x06\x01j\x01\x02\x01s\x01@\x02\x06player\x01\
 \x04menuy\0\x07\x04\0\x0aslot-items\x01\x08\x01@\x02\x06player\x01\x07stations\0\
 \x03\x04\0\x0copen-station\x01\x09\x01@\x02\x06player\x01\x04menuy\0\x03\x04\0\x05\
-close\x01\x0a\x03\0\x16host:menus/write@0.2.0\x05\x11\x01B\x0d\x02\x03\x02\x01\x01\
+close\x01\x0a\x03\0\x16host:menus/write@0.2.0\x05\x10\x01B\x0d\x02\x03\x02\x01\x01\
 \x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\
 \x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\x01\x06\x01\
 j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01@\x04\x06t\
 arget\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19host:inven\
-tory/read@0.1.0\x05\x12\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+tory/read@0.1.0\x05\x11\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
 \0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\
 \x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\x06\x01\
 @\x03\x06player\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\x06p\
 layer\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\x04\
 \0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\x05\
 \x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
-\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x13\x01B\"\
+\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x12\x01B\"\
 \x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0c\
 world-handle\x03\0\x02\x01j\0\x01s\x01@\x06\x06target\x03\x03npcy\x04names\x04po\
 ses\x04skins\x0askin-parts}\0\x04\x04\0\x05spawn\x01\x05\x01@\x02\x06target\x03\x03\
@@ -33197,11 +33003,11 @@ a\x07\0\x04\x04\0\x04look\x01\x09\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\0\
 \x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x10\x04\0\x0dclea\
 r-outline\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0fout\
 line-for-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15host:npcs/w\
-rite@0.1.0\x05\x14\x01B\x0b\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
+rite@0.1.0\x05\x13\x01B\x0b\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
 j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01p\
 }\x01j\x01\x04\x01s\x01@\x01\x06target\x01\0\x05\x04\0\x08entities\x01\x06\x01@\x03\
 \x06target\x01\x06numbery\x09components\0\x05\x04\0\x09component\x01\x07\x03\0\x18\
-host:entities/read@0.1.0\x05\x15\x01B%\x02\x03\x02\x01\x01\x04\0\x0dplayer-handl\
+host:entities/read@0.1.0\x05\x14\x01B%\x02\x03\x02\x01\x01\x04\0\x0dplayer-handl\
 e\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\
 \x06target\x03\x06numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01p}\x01\
 @\x05\x06target\x03\x01xz\x01yz\x01zz\x08entities\x06\0\x04\x04\0\x07restore\x01\
@@ -33218,7 +33024,7 @@ rget\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x10\x04\0\x04show\x01\
 \x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x11\x04\0\x0dclea\
 r-outline\x01\x10\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0fout\
 line-for-all\x01\x12\x04\0\x15clear-outline-for-all\x01\x0d\x03\0\x19host:entiti\
-es/write@0.1.0\x05\x16\x01B\x17\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\
+es/write@0.1.0\x05\x15\x01B\x17\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\
 \x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01\
 s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01\
 @\x02\x06target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biom\
@@ -33226,7 +33032,7 @@ es\x01\x08\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\
 \x09\x01@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05\
 light\x01\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entitie\
 s\x01\x0b\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\0\x0c\x04\0\x05fe\
-tch\x01\x0d\x03\0\x16host:blocks/read@0.2.0\x05\x17\x01B\x12\x02\x03\x02\x01\x02\
+tch\x01\x0d\x03\0\x16host:blocks/read@0.2.0\x05\x16\x01B\x12\x02\x03\x02\x01\x02\
 \x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x06block\
 s\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\x04\x01@\x02\x06target\x01\x08entiti\
 es\x02\0\x03\x04\0\x12set-block-entities\x01\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\
@@ -33234,79 +33040,79 @@ es\x02\0\x03\x04\0\x12set-block-entities\x01\x05\x01@\0\0\x03\x04\0\x04wake\x01\
 explode\x01\x07\x01@\x03\x06target\x01\x02ats\x08harmless\x7f\0\x03\x04\0\x10str\
 ike-lightning\x01\x08\x01@\x04\x06target\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x0fbr\
 eak-naturally\x01\x09\x04\0\x09bone-meal\x01\x09\x04\0\x09grow-tree\x01\x09\x03\0\
-\x17host:blocks/write@0.2.0\x05\x18\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\
+\x17host:blocks/write@0.2.0\x05\x17\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\
 \0\x04\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x02\x04\0\x03\
 set\x01\x03\x01@\x03\x05tables\x04names\x04jsons\0\x02\x04\0\x08add-pool\x01\x04\
 \x01@\x02\x05tables\x04seedx\0\0\x04\0\x04roll\x01\x05\x03\0\x16host:loot/tables\
-@0.1.0\x05\x19\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03ad\
+@0.1.0\x05\x18\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03ad\
 d\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\0\x17host:recipes/\
-edit@0.1.0\x05\x1a\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03\
-add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1b\x01B\x08\x02\x03\x02\x01\
+edit@0.1.0\x05\x19\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03\
+add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1a\x01B\x08\x02\x03\x02\x01\
 \x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04nam\
 es\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01@\x03\x06player\x01\x04k\
 inds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18host:progress/read@0.1.0\x05\
-\x1c\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
+\x1b\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
 @\x03\x06player\x01\x04names\x09criterions\0\x02\x04\0\x05grant\x01\x03\x04\0\x06\
 revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05valuez\0\x02\x04\0\x0d\
 set-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03keys\x06amountz\0\x02\x04\
 \0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\x04icons\x05titles\x05frames\0\
-\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progress/write@0.1.0\x05\x1d\x01B\x0f\x01\
+\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progress/write@0.1.0\x05\x1c\x01B\x0f\x01\
 j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\x01\x01\x01@\x01\x04names\0\0\x04\
 \0\x04item\x01\x02\x01@\x02\x08registrys\x03tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\
 \x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x04\x04\0\x06tagged\x01\x05\
 \x01@\x02\x04items\x05statey\0\x04\x04\0\x0ccorrect-tool\x01\x06\x01j\x01y\x01s\x01\
 @\x03\x05statey\x08propertys\x05values\0\x07\x04\0\x0dwith-property\x01\x08\x03\0\
-\x18host:registry/read@0.1.0\x05\x1e\x01B\x0a\x01j\x01s\x01s\x01@\x01\x06folders\
+\x18host:registry/read@0.1.0\x05\x1d\x01B\x0a\x01j\x01s\x01s\x01@\x01\x06folders\
 \0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04paths\0\x02\x04\0\x04size\x01\
 \x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06offsetw\0\x05\x04\0\x04read\x01\
-\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05\x1f\x01B\x05\x02\x03\x02\x01\x02\
+\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05\x1e\x01B\x05\x02\x03\x02\x01\x02\
 \x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06target\x01\x0dtemplate-na\
 mes\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ahost:templates/write@\
-0.1.0\x05\x20\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
+0.1.0\x05\x1f\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
 \x01\x01s\x01@\x04\x0aworld-names\x05spawns\x09generators\x04seeds\0\x02\x04\0\x06\
 create\x01\x03\x01@\x01\x0aworld-names\0\x02\x04\0\x04load\x01\x04\x01j\0\x01s\x01\
 @\x02\x06sources\x06targets\0\x05\x04\0\x04copy\x01\x06\x01j\x01s\x01s\x01@\0\0\x07\
-\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0.1.0\x05!\x01B\x03\x01j\
-\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\x01\x01\x03\0\x1ehost:\
-saved-worlds/delete@0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-hand\
+\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0.1.0\x05\x20\x01B\x03\x01\
+j\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\x01\x01\x03\0\x1ehost\
+:saved-worlds/delete@0.1.0\x05!\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-hand\
 le\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0asave-world\x01\x03\x01\
 p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\x04\0\x11set-stored\
 -blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06region\x04\0\x02\x04\
 \0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04paths\0\x07\x04\0\x0dex\
-port-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05#\x01B\x04\x01p}\x01j\x01\
+port-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05\"\x01B\x04\x01p}\x01j\x01\
 w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\x03\0\x19host:databas\
-e/query@0.1.0\x05$\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
+e/query@0.1.0\x05#\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
 p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08position\x02\x06radius\
-y\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/query@0.1.0\x05%\x01B\x06\
+y\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/query@0.1.0\x05$\x01B\x06\
 \x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\
 \x06target\x01\x07queries\x02\0\x03\x04\0\x04find\x01\x04\x03\0\x16host:paths/qu\
-ery@0.1.0\x05&\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
+ery@0.1.0\x05%\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
 j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x05sense\x01\x04\x03\
-\0\x18host:sensors/query@0.1.0\x05'\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-\
+\0\x18host:sensors/query@0.1.0\x05&\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-\
 handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\x06target\x01\x04rays\x02\0\x03\x04\
-\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1.0\x05(\x01B\x06\x02\x03\x02\x01\
+\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1.0\x05'\x01B\x06\x02\x03\x02\x01\
 \x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x04\
-view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18host:images/render@0.1.0\x05)\x01\
+view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18host:images/render@0.1.0\x05(\x01\
 B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x05input\0\0\x01\x04\0\x05start\x01\x02\x03\0\
-\x13host:jobs/run@0.1.0\x05*\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x03\x08contracts\
+\x13host:jobs/run@0.1.0\x05)\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x03\x08contracts\
 \x08functions\x04args\0\0\x01\x04\0\x04call\x01\x02\x03\0\x1bhost:cluster/servic\
-es@0.1.0\x05+\x01B\x05\x01j\x01w\x01s\x01@\x01\x04names\0\0\x04\0\x07by-name\x01\
+es@0.1.0\x05*\x01B\x05\x01j\x01w\x01s\x01@\x01\x04names\0\0\x04\0\x07by-name\x01\
 \x01\x01@\x01\x04uuids\0\0\x04\0\x07by-uuid\x01\x02\x03\0\x1ahost:profiles/looku\
-p@0.1.0\x05,\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08response\0\0\x01\
-\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05-\x01B\x04\x01p}\x01\
+p@0.1.0\x05+\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08response\0\0\x01\
+\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05,\x01B\x04\x01p}\x01\
 j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x04send\x01\x02\x03\0\x14host:http\
-/send@0.1.0\x05.\x01B\x10\x01j\x01\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\
+/send@0.1.0\x05-\x01B\x10\x01j\x01\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\
 \x01\x01j\x01s\x01s\x01@\0\0\x02\x04\0\x0eorewyn-version\x01\x03\x04\0\x11minecr\
 aft-version\x01\x03\x01j\x01w\x01s\x01@\0\0\x04\x04\0\x10tick-time-micros\x01\x05\
 \x01j\x01y\x01s\x01@\0\0\x06\x04\0\x0bmax-players\x01\x07\x04\0\x07plugins\x01\x03\
 \x04\0\x0fplugin-versions\x01\x03\x04\0\x0dinstance-name\x01\x03\x03\0\x18host:i\
-nstance/read@0.1.0\x05/\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\
+nstance/read@0.1.0\x05.\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\
 \0\x01p}\x01j\x01\x02\x01s\x01@\x01\x06target\x01\0\x03\x04\0\x05world\x01\x04\x01\
 @\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x05chunk\x01\x05\x01@\x04\x06target\x01\
 \x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\x06\x01@\x01\x04uuids\0\x03\x04\0\x06\
 player\x01\x07\x01@\x03\x06target\x01\x06plugins\x06numbery\0\x03\x04\0\x06entit\
 y\x01\x08\x01@\x02\x06target\x01\x04uuids\0\x03\x04\0\x0aany-entity\x01\x09\x03\0\
-\x14host:data/read@0.1.0\x050\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\
+\x14host:data/read@0.1.0\x05/\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\
 \x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x03keys\x05entry\x02\0\x03\x04\
 \0\x09set-world\x01\x04\x01@\x05\x06target\x01\x01xz\x01zz\x03keys\x05entry\x02\0\
 \x03\x04\0\x09set-chunk\x01\x05\x01@\x06\x06target\x01\x01xz\x01yz\x01zz\x03keys\
@@ -33314,24 +33120,24 @@ y\x01\x08\x01@\x02\x06target\x01\x04uuids\0\x03\x04\0\x0aany-entity\x01\x09\x03\
 y\x02\0\x03\x04\0\x0aset-player\x01\x07\x01@\x05\x06target\x01\x06plugins\x06num\
 bery\x03keys\x05entry\x02\0\x03\x04\0\x0aset-entity\x01\x08\x01@\x04\x06target\x01\
 \x04uuids\x03keys\x05entry\x02\0\x03\x04\0\x0eset-any-entity\x01\x09\x03\0\x15ho\
-st:data/write@0.1.0\x051\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
+st:data/write@0.1.0\x050\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
 \0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04keyss\0\x02\x04\0\x03get\x01\x03\x03\
-\0\x1chost:placeholders/read@0.1.0\x052\x01B\x07\x02\x03\x02\x01\x01\x04\0\x0dpl\
+\0\x1chost:placeholders/read@0.1.0\x051\x01B\x07\x02\x03\x02\x01\x01\x04\0\x0dpl\
 ayer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x05values\0\x02\x04\
 \0\x03set\x01\x03\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x05clear\x01\x04\x03\
-\0\x1dhost:placeholders/write@0.1.0\x053\x01B\x03\x01j\0\x01s\x01@\x02\x05level}\
-\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\x12host:log/log@0.2.0\x054\x01B\x0b\
+\0\x1dhost:placeholders/write@0.1.0\x052\x01B\x03\x01j\0\x01s\x01@\x02\x05level}\
+\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\x12host:log/log@0.2.0\x053\x01B\x0b\
 \x01p}\x01j\0\x01s\x01@\x03\x05level}\x07messages\x0aattributes\0\0\x01\x04\0\x03\
 log\x01\x02\x01@\x01\x0bmeasurement\0\0\x01\x04\0\x07measure\x01\x03\x01j\x01y\x01\
 s\x01@\x02\x04names\x0aattributes\0\0\x04\x04\0\x09open-span\x01\x05\x01@\x03\x04\
 spany\x05errors\x0aattributes\0\0\x01\x04\0\x0aclose-span\x01\x06\x03\0\x1ahost:\
-telemetry/write@0.1.0\x055\x01B\x0d\x01ks\x01p}\x01k\x01\x01r\x04\x04texts\x05co\
+telemetry/write@0.1.0\x054\x01B\x0d\x01ks\x01p}\x01k\x01\x01r\x04\x04texts\x05co\
 lor\0\x05style}\x05extra\x02\x04\0\x04span\x03\0\x03\x01r\x02\x04names\x04uuids\x04\
 \0\x0csample-entry\x03\0\x05\x01p\x04\x01p\x06\x01r\x07\x04motd\x07\x0cversion-n\
 ames\x08protocolz\x06onliney\x03maxy\x06sample\x08\x07favicon\x02\x04\0\x0bstatu\
 s-view\x03\0\x09\x01r\x06\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06\
 onliney\x08defaults\x0a\x04\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:status/p\
-ing@0.4.0\x056\x01B\xa3\x01\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01\
+ing@0.4.0\x055\x01B\xa3\x01\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01\
 p}\x01r\x02\x03keys\x04data\x02\x04\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01r\x09\
 \x04uuids\x04names\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06online\
 y\x03maxy\x07cookies\x05\x04\0\x0dlogin-request\x03\0\x06\x01r\x03\x06player\x01\
@@ -33420,79 +33226,76 @@ tacker\xc7\0\x04kinds\x06damagex\x05armorx\x09toughnessx\x13armor-effectivenessx
 \x0aresistancex\x0aprotectionx\x0aabsorptionx\x04\0\x0edamage-request\x03\0\x9d\x01\
 \x01r\x02\x07consoley\x07command\xd7\0\x04\0\x0fconsole-command\x03\0\x9f\x01\x01\
 r\x04\x06player\x01\x03seqw\x07arrival\xf2\0\x06action\xf6\0\x04\0\x0cclient-eve\
-nt\x03\0\xa1\x01\x03\0\x1aorewyn:player/events@0.1.0\x057\x02\x03\04\x0cping-req\
-uest\x02\x03\04\x04span\x02\x03\04\x0csample-entry\x02\x03\05\x0dlogin-request\x02\
-\x03\05\x0cjoin-request\x02\x03\05\x0cclient-event\x02\x03\05\x0cblock-change\x02\
-\x03\05\x0dportal-travel\x02\x03\05\x0dsleep-request\x02\x03\05\x0cwake-request\x02\
-\x03\05\x15respawn-point-request\x02\x03\05\x0ddeath-request\x02\x03\05\x0frespa\
-wn-request\x02\x03\05\x0edamage-request\x02\x03\05\x0fconsole-command\x02\x03\05\
-\x0citem-request\x02\x03\05\x13item-damage-request\x02\x03\05\x0echange-request\x02\
-\x03\05\x10lightning-strike\x02\x03\05\x0dbreak-request\x02\x03\05\x0dplace-requ\
-est\x02\x03\05\x0buse-request\x02\x03\05\x0eeffect-request\x01B\x82\x01\x02\x03\x02\
-\x018\x04\0\x0cping-request\x03\0\0\x02\x03\x02\x019\x04\0\x04span\x03\0\x02\x02\
-\x03\x02\x01:\x04\0\x0csample-entry\x03\0\x04\x02\x03\x02\x01;\x04\0\x0dlogin-re\
-quest\x03\0\x06\x02\x03\x02\x01<\x04\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01\
-=\x04\0\x0cclient-event\x03\0\x0a\x02\x03\x02\x01>\x04\0\x0cblock-change\x03\0\x0c\
-\x02\x03\x02\x01?\x04\0\x0dportal-travel\x03\0\x0e\x02\x03\x02\x01@\x04\0\x0dsle\
-ep-request\x03\0\x10\x02\x03\x02\x01A\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\
-\x01B\x04\0\x15respawn-point-request\x03\0\x14\x02\x03\x02\x01C\x04\0\x0ddeath-r\
-equest\x03\0\x16\x02\x03\x02\x01D\x04\0\x0frespawn-request\x03\0\x18\x02\x03\x02\
-\x01E\x04\0\x0edamage-request\x03\0\x1a\x02\x03\x02\x01F\x04\0\x0fconsole-comman\
-d\x03\0\x1c\x02\x03\x02\x01G\x04\0\x0citem-request\x03\0\x1e\x02\x03\x02\x01H\x04\
-\0\x13item-damage-request\x03\0\x20\x02\x03\x02\x01I\x04\0\x0echange-request\x03\
-\0\"\x02\x03\x02\x01J\x04\0\x10lightning-strike\x03\0$\x02\x03\x02\x01K\x04\0\x0d\
-break-request\x03\0&\x02\x03\x02\x01L\x04\0\x0dplace-request\x03\0(\x02\x03\x02\x01\
-M\x04\0\x0buse-request\x03\0*\x02\x03\x02\x01N\x04\0\x0eeffect-request\x03\0,\x02\
-\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0.\x02\x03\x02\x01\x02\x04\0\x0cworl\
-d-handle\x03\00\x01p}\x01r\x03\x09components\x04data2\x09unchanged\x7f\x04\0\x06\
-column\x03\03\x01p4\x01r\x05\x05querys\x04rowsy\x07handles2\x11handles-unchanged\
-\x7f\x07columns5\x04\0\x0cquery-result\x03\06\x01r\x03\x05querys\x09components\x04\
-data2\x04\0\x0cwrite-column\x03\08\x01r\x02\x05level}\x07messages\x04\0\x08log-l\
-ine\x03\0:\x01r\x02\x05events\x07payload2\x04\0\x0braise-event\x03\0<\x01q\x02\x03\
-log\x01;\0\x05raise\x01=\0\x04\0\x07command\x03\0>\x01r\x04\x05scopes\x0aworld-n\
-ames\x0cworld-handle1\x0aregion-keyw\x04\0\x0dscope-context\x03\0@\x01r\x08\x04k\
-inds\x06plugins\x06numbery\x09uuid-highw\x08uuid-loww\x01xu\x01yu\x01zu\x04\0\x0b\
-entity-info\x03\0B\x01r\x02\x01xz\x01zz\x04\0\x0achunk-info\x03\0D\x01k\xc3\0\x01\
-k\xc5\0\x01r\x06\x05events\x06player/\x0aworld-names\x0bother-worlds\x06entity\xc6\
-\0\x05chunk\xc7\0\x04\0\x0bworld-event\x03\0H\x01r\x04\x0afrom-worlds\x0bfrom-re\
-gionw\x03seqw\x07payload2\x04\0\x07message\x03\0J\x01p\x03\x01q\x07\x04text\x01\xcc\
-\0\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x012\0\x05entry\x01\x05\0\x06player\x01\
-/\0\x04flag\0\0\x04\0\x05value\x03\0M\x01r\x02\x03lowu\x04highu\x04\0\x0bclamp-r\
-ange\x03\0O\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01\xd0\0\0\x04\0\x08\
-modifier\x03\0Q\x01q\x04\x06prefix\x01\xcc\0\0\x06suffix\x01\xcc\0\0\x05color\x01\
-s\0\x07replace\x01\xcc\0\0\x04\0\x04step\x03\0S\x01q\x08\x05allow\0\0\x06cancel\0\
-\0\x08override\x01\xce\0\0\x03set\x01\xce\0\0\x06modify\x01\xd2\0\0\x03add\x01\xce\
-\0\0\x06remove\x01\xce\0\0\x09transform\x01\xd4\0\0\x04\0\x02op\x03\0U\x01r\x02\x05\
-fields\x02op\xd6\0\x04\0\x08decision\x03\0W\x01q\x19\x04ping\x01\x01\0\x05login\x01\
+nt\x03\0\xa1\x01\x03\0\x1aorewyn:player/events@0.1.0\x056\x02\x03\03\x0cping-req\
+uest\x02\x03\03\x04span\x02\x03\03\x0csample-entry\x02\x03\04\x0dlogin-request\x02\
+\x03\04\x0cjoin-request\x02\x03\04\x0cclient-event\x02\x03\04\x0cblock-change\x02\
+\x03\04\x0dportal-travel\x02\x03\04\x0dsleep-request\x02\x03\04\x0cwake-request\x02\
+\x03\04\x15respawn-point-request\x02\x03\04\x0ddeath-request\x02\x03\04\x0frespa\
+wn-request\x02\x03\04\x0edamage-request\x02\x03\04\x0fconsole-command\x02\x03\04\
+\x0citem-request\x02\x03\04\x13item-damage-request\x02\x03\04\x0echange-request\x02\
+\x03\04\x10lightning-strike\x02\x03\04\x0dbreak-request\x02\x03\04\x0dplace-requ\
+est\x02\x03\04\x0buse-request\x02\x03\04\x0eeffect-request\x01B~\x02\x03\x02\x01\
+7\x04\0\x0cping-request\x03\0\0\x02\x03\x02\x018\x04\0\x04span\x03\0\x02\x02\x03\
+\x02\x019\x04\0\x0csample-entry\x03\0\x04\x02\x03\x02\x01:\x04\0\x0dlogin-reques\
+t\x03\0\x06\x02\x03\x02\x01;\x04\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01<\x04\
+\0\x0cclient-event\x03\0\x0a\x02\x03\x02\x01=\x04\0\x0cblock-change\x03\0\x0c\x02\
+\x03\x02\x01>\x04\0\x0dportal-travel\x03\0\x0e\x02\x03\x02\x01?\x04\0\x0dsleep-r\
+equest\x03\0\x10\x02\x03\x02\x01@\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\x01\
+A\x04\0\x15respawn-point-request\x03\0\x14\x02\x03\x02\x01B\x04\0\x0ddeath-reque\
+st\x03\0\x16\x02\x03\x02\x01C\x04\0\x0frespawn-request\x03\0\x18\x02\x03\x02\x01\
+D\x04\0\x0edamage-request\x03\0\x1a\x02\x03\x02\x01E\x04\0\x0fconsole-command\x03\
+\0\x1c\x02\x03\x02\x01F\x04\0\x0citem-request\x03\0\x1e\x02\x03\x02\x01G\x04\0\x13\
+item-damage-request\x03\0\x20\x02\x03\x02\x01H\x04\0\x0echange-request\x03\0\"\x02\
+\x03\x02\x01I\x04\0\x10lightning-strike\x03\0$\x02\x03\x02\x01J\x04\0\x0dbreak-r\
+equest\x03\0&\x02\x03\x02\x01K\x04\0\x0dplace-request\x03\0(\x02\x03\x02\x01L\x04\
+\0\x0buse-request\x03\0*\x02\x03\x02\x01M\x04\0\x0eeffect-request\x03\0,\x02\x03\
+\x02\x01\x01\x04\0\x0dplayer-handle\x03\0.\x01p}\x01r\x03\x09components\x04data0\
+\x09unchanged\x7f\x04\0\x06column\x03\01\x01p2\x01r\x05\x05querys\x04rowsy\x07ha\
+ndles0\x11handles-unchanged\x7f\x07columns3\x04\0\x0cquery-result\x03\04\x01r\x03\
+\x05querys\x09components\x04data0\x04\0\x0cwrite-column\x03\06\x01r\x02\x05level\
+}\x07messages\x04\0\x08log-line\x03\08\x01r\x02\x05events\x07payload0\x04\0\x0br\
+aise-event\x03\0:\x01q\x02\x03log\x019\0\x05raise\x01;\0\x04\0\x07command\x03\0<\
+\x01r\x08\x04kinds\x06plugins\x06numbery\x09uuid-highw\x08uuid-loww\x01xu\x01yu\x01\
+zu\x04\0\x0bentity-info\x03\0>\x01r\x02\x01xz\x01zz\x04\0\x0achunk-info\x03\0@\x01\
+k?\x01k\xc1\0\x01r\x06\x05events\x06player/\x0aworld-names\x0bother-worlds\x06en\
+tity\xc2\0\x05chunk\xc3\0\x04\0\x0bworld-event\x03\0D\x01r\x03\x06senders\x03seq\
+w\x07payload0\x04\0\x07message\x03\0F\x01p\x03\x01q\x07\x04text\x01\xc8\0\0\x03s\
+tr\x01s\0\x03int\x01x\0\x05bytes\x010\0\x05entry\x01\x05\0\x06player\x01/\0\x04f\
+lag\0\0\x04\0\x05value\x03\0I\x01r\x02\x03lowu\x04highu\x04\0\x0bclamp-range\x03\
+\0K\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01\xcc\0\0\x04\0\x08modifi\
+er\x03\0M\x01q\x04\x06prefix\x01\xc8\0\0\x06suffix\x01\xc8\0\0\x05color\x01s\0\x07\
+replace\x01\xc8\0\0\x04\0\x04step\x03\0O\x01q\x08\x05allow\0\0\x06cancel\0\0\x08\
+override\x01\xca\0\0\x03set\x01\xca\0\0\x06modify\x01\xce\0\0\x03add\x01\xca\0\0\
+\x06remove\x01\xca\0\0\x09transform\x01\xd0\0\0\x04\0\x02op\x03\0Q\x01r\x02\x05f\
+ields\x02op\xd2\0\x04\0\x08decision\x03\0S\x01q\x19\x04ping\x01\x01\0\x05login\x01\
 \x07\0\x04join\x01\x09\0\x06client\x01\x0b\0\x07console\x01\x1d\0\x05block\x01\x0d\
 \0\x06portal\x01\x0f\0\x09lightning\x01%\0\x05sleep\x01\x11\0\x04wake\x01\x13\0\x0d\
 respawn-point\x01\x15\0\x05death\x01\x17\0\x07respawn\x01\x19\0\x06damage\x01\x1b\
 \0\x0deffect-change\x01-\0\x09drop-item\x01\x1f\0\x0bpickup-item\x01\x1f\0\x0cco\
 nsume-item\x01\x1f\0\x0bdamage-item\x01!\0\x0bbreak-block\x01'\0\x0bplace-block\x01\
-)\0\x06change\x01#\0\x0ause-bucket\x01+\0\x06ignite\x01+\0\x06custom\x012\0\x04\0\
-\x04body\x03\0Y\x01r\x03\x02idw\x0aworld-names\x04body\xda\0\x04\0\x0aevent-item\
-\x03\0[\x01p\xdc\0\x01r\x02\x05events\x05items\xdd\0\x04\0\x05batch\x03\0^\x01p\xce\
-\0\x01r\x02\x05fields\x06values\xe0\0\x04\0\x0cfield-result\x03\0a\x01p\xe2\0\x01\
-r\x05\x05events\x02idw\x0aworld-names\x04body\xda\0\x06fields\xe3\0\x04\0\x08rea\
-ction\x03\0d\x01r\x05\x05events\x02idw\x0aworld-names\x07payload2\x06fields\xe3\0\
-\x04\0\x0dapply-request\x03\0f\x01p\xd8\0\x01r\x01\x09decisions\xe8\0\x04\0\x0ei\
-tem-decisions\x03\0i\x01p\xea\0\x01r\x02\x05events\x05items\xeb\0\x04\0\x0fbatch\
--decisions\x03\0l\x01ks\x01r\x01\x0cfailed-check\xee\0\x04\0\x07verdict\x03\0o\x01\
-p7\x01p\xdf\0\x01p\xe5\0\x01k\xe7\0\x01p\xc9\0\x01p\xcb\0\x01r\x07\x04tickw\x07q\
-ueries\xf1\0\x06decide\xf2\0\x05react\xf3\0\x05apply\xf4\0\x06events\xf5\0\x08me\
-ssages\xf6\0\x04\0\x0atick-input\x03\0w\x01p9\x01p?\x01p\xed\0\x01k\xf0\0\x01r\x04\
-\x06writes\xf9\0\x08commands\xfa\0\x07decided\xfb\0\x07verdict\xfc\0\x04\0\x0bti\
-ck-output\x03\0}\x01ps\x01r\x02\x05reads\xff\0\x09contracts\xff\0\x04\0\x0crequi\
-rements\x03\0\x80\x01\x03\0\x19orewyn:plugin/types@0.4.0\x05O\x02\x03\06\x0crequ\
-irements\x02\x03\06\x0dscope-context\x02\x03\06\x0atick-input\x02\x03\06\x0btick\
--output\x01B\x11\x02\x03\x02\x01P\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01Q\
-\x04\0\x0dscope-context\x03\0\x02\x02\x03\x02\x01R\x04\0\x0atick-input\x03\0\x04\
-\x02\x03\x02\x01S\x04\0\x0btick-output\x03\0\x06\x01j\x01\x01\x01s\x01@\x01\x02i\
-ds\0\x08\x04\0\x04init\x01\x09\x01j\0\x01s\x01@\x01\x07context\x03\0\x0a\x04\0\x05\
-start\x01\x0b\x01j\x01\x07\x01s\x01@\x01\x05input\x05\0\x0c\x04\0\x04tick\x01\x0d\
-\x04\0\x19orewyn:plugin/entry@0.4.0\x05T\x04\0\x20orewyn:plugin/world-plugin@0.4\
-.0\x04\0\x0b\x12\x01\0\x0cworld-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-\
-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
+)\0\x06change\x01#\0\x0ause-bucket\x01+\0\x06ignite\x01+\0\x06custom\x010\0\x04\0\
+\x04body\x03\0U\x01r\x03\x02idw\x0aworld-names\x04body\xd6\0\x04\0\x0aevent-item\
+\x03\0W\x01p\xd8\0\x01r\x02\x05events\x05items\xd9\0\x04\0\x05batch\x03\0Z\x01p\xca\
+\0\x01r\x02\x05fields\x06values\xdc\0\x04\0\x0cfield-result\x03\0]\x01p\xde\0\x01\
+r\x05\x05events\x02idw\x0aworld-names\x04body\xd6\0\x06fields\xdf\0\x04\0\x08rea\
+ction\x03\0`\x01r\x05\x05events\x02idw\x0aworld-names\x07payload0\x06fields\xdf\0\
+\x04\0\x0dapply-request\x03\0b\x01p\xd4\0\x01r\x01\x09decisions\xe4\0\x04\0\x0ei\
+tem-decisions\x03\0e\x01p\xe6\0\x01r\x02\x05events\x05items\xe7\0\x04\0\x0fbatch\
+-decisions\x03\0h\x01ks\x01r\x01\x0cfailed-check\xea\0\x04\0\x07verdict\x03\0k\x01\
+p5\x01p\xdb\0\x01p\xe1\0\x01k\xe3\0\x01p\xc5\0\x01p\xc7\0\x01r\x07\x04tickw\x07q\
+ueries\xed\0\x06decide\xee\0\x05react\xef\0\x05apply\xf0\0\x06events\xf1\0\x08me\
+ssages\xf2\0\x04\0\x0atick-input\x03\0s\x01p7\x01p=\x01p\xe9\0\x01k\xec\0\x01r\x04\
+\x06writes\xf5\0\x08commands\xf6\0\x07decided\xf7\0\x07verdict\xf8\0\x04\0\x0bti\
+ck-output\x03\0y\x01ps\x01r\x02\x05reads\xfb\0\x09contracts\xfb\0\x04\0\x0crequi\
+rements\x03\0|\x03\0\x19orewyn:plugin/types@0.4.0\x05N\x02\x03\05\x0crequirement\
+s\x02\x03\05\x0atick-input\x02\x03\05\x0btick-output\x01B\x0f\x02\x03\x02\x01O\x04\
+\0\x0crequirements\x03\0\0\x02\x03\x02\x01P\x04\0\x0atick-input\x03\0\x02\x02\x03\
+\x02\x01Q\x04\0\x0btick-output\x03\0\x04\x01j\x01\x01\x01s\x01@\x01\x02ids\0\x06\
+\x04\0\x04init\x01\x07\x01j\0\x01s\x01@\0\0\x08\x04\0\x05start\x01\x09\x01j\x01\x05\
+\x01s\x01@\x01\x05input\x03\0\x0a\x04\0\x04tick\x01\x0b\x04\0\x19orewyn:plugin/e\
+ntry@0.4.0\x05R\x04\0\x20orewyn:plugin/world-plugin@0.4.0\x04\0\x0b\x12\x01\0\x0c\
+world-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-component\x07\
+0.264.0\x10wit-bindgen-rust\x060.64.1";
 
                 #[cfg(not(target_family = "wasm"))]
                 const _: () = {
@@ -33521,9 +33324,9 @@ pub use __export_world_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19965] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xd9\x9a\x01\x01A\x02\
-\x01A\x87\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 19736] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xf4\x98\x01\x01A\x02\
+\x01A\x85\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
 handle\x01B\x1b\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\
@@ -33565,36 +33368,33 @@ rticles\x7f\0\x02\x04\0\x0aadd-effect\x01\x06\x01@\x02\x06player\x01\x06effects\
 effects\x01\x08\x01@\x03\x06player\x01\x04names\x05values\0\x02\x04\0\x0dset-att\
 ribute\x01\x09\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0freset-attribute\x01\
 \x0a\x01@\x02\x06player\x01\x08velocitys\0\x02\x04\0\x0cset-velocity\x01\x0b\x03\
-\0\x19host:players/change@0.3.0\x05\x07\x01B\x08\x02\x03\x02\x01\x02\x04\0\x0cwo\
-rld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x02to\x01\x07payload\x02\0\x03\x04\
-\0\x04send\x01\x04\x01@\x02\x02tow\x07payload\x02\0\x03\x04\0\x0bsend-region\x01\
-\x05\x03\0\x13host:bus/send@0.3.0\x05\x08\x01B\x07\x01j\0\x01s\x01@\x02\x04names\
-\x05ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01j\x01\x7f\x01s\x01\
-@\x01\x04names\0\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:schedule/timers@0.1.0\
-\x05\x09\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01\
-s\x01@\x01\x06player\x01\0\x02\x04\0\x09game-mode\x01\x03\x04\0\x09abilities\x01\
-\x03\x04\0\x0bclient-info\x01\x03\x01j\x01z\x01s\x01@\x01\x06player\x01\0\x04\x04\
-\0\x07latency\x01\x05\x04\0\x06stance\x01\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\
-\0\x06\x04\0\x0eoperator-level\x01\x07\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0a\
-permissions\0\x08\x04\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1\
-.0\x05\x0a\x01B\x16\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01\
-s\x01@\x02\x06player\x01\x06reasons\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06play\
-er\x01\x08positions\0\x02\x04\0\x08teleport\x01\x04\x01@\x02\x06player\x01\x04mo\
-des\0\x02\x04\0\x0dset-game-mode\x01\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\
-\x04\0\x0dset-abilities\x01\x06\x01@\x02\x06player\x01\x06numberz\0\x02\x04\0\x04\
-ping\x01\x07\x01p}\x01@\x03\x06player\x01\x07channels\x04data\x08\0\x02\x04\0\x0c\
-send-payload\x01\x09\x01@\x03\x06player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cs\
-tore-cookie\x01\x0a\x01@\x03\x06player\x01\x04hosts\x04porty\0\x02\x04\0\x08tran\
-sfer\x01\x0b\x01@\x02\x06player\x01\x08instances\0\x02\x04\0\x10send-to-instance\
-\x01\x0c\x03\0\x19host:clients/manage@0.1.0\x05\x0b\x01B\x0b\x01j\x01s\x01s\x01@\
-\x01\x03keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05\
-files\x01\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\
-\x04\0\x04tree\x01\x05\x03\0\x18host:settings/read@0.1.0\x05\x0c\x01B\x03\x01j\x01\
-\x7f\x01s\x01@\x04\x04paths\x03keys\x05values\x07comments\0\0\x04\0\x03add\x01\x01\
-\x03\0\x19host:settings/write@0.1.0\x05\x0d\x01B^\x02\x03\x02\x01\x01\x04\0\x0dp\
-layer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\
-\0\x07message\x01\x04\x01@\x02\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-con\
-sole\x01\x05\x01@\x02\x06tickety\x05wordss\0\x03\x04\0\x07suggest\x01\x06\x04\0\x0a\
+\0\x19host:players/change@0.3.0\x05\x07\x01B\x07\x01j\0\x01s\x01@\x02\x04names\x05\
+ticksy\0\0\x04\0\x05after\x01\x01\x04\0\x05every\x01\x01\x01j\x01\x7f\x01s\x01@\x01\
+\x04names\0\x02\x04\0\x06cancel\x01\x03\x03\0\x1ahost:schedule/timers@0.1.0\x05\x08\
+\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\
+\x01\x06player\x01\0\x02\x04\0\x09game-mode\x01\x03\x04\0\x09abilities\x01\x03\x04\
+\0\x0bclient-info\x01\x03\x01j\x01z\x01s\x01@\x01\x06player\x01\0\x04\x04\0\x07l\
+atency\x01\x05\x04\0\x06stance\x01\x03\x01j\x01y\x01s\x01@\x01\x06player\x01\0\x06\
+\x04\0\x0eoperator-level\x01\x07\x01j\x01\x7f\x01s\x01@\x02\x06player\x01\x0aper\
+missions\0\x08\x04\0\x0ehas-permission\x01\x09\x03\0\x17host:clients/read@0.1.0\x05\
+\x09\x01B\x16\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
+@\x02\x06player\x01\x06reasons\0\x02\x04\0\x04kick\x01\x03\x01@\x02\x06player\x01\
+\x08positions\0\x02\x04\0\x08teleport\x01\x04\x01@\x02\x06player\x01\x04modes\0\x02\
+\x04\0\x0dset-game-mode\x01\x05\x01@\x02\x06player\x01\x09abilitiess\0\x02\x04\0\
+\x0dset-abilities\x01\x06\x01@\x02\x06player\x01\x06numberz\0\x02\x04\0\x04ping\x01\
+\x07\x01p}\x01@\x03\x06player\x01\x07channels\x04data\x08\0\x02\x04\0\x0csend-pa\
+yload\x01\x09\x01@\x03\x06player\x01\x03keys\x04data\x08\0\x02\x04\0\x0cstore-co\
+okie\x01\x0a\x01@\x03\x06player\x01\x04hosts\x04porty\0\x02\x04\0\x08transfer\x01\
+\x0b\x01@\x02\x06player\x01\x08instances\0\x02\x04\0\x10send-to-instance\x01\x0c\
+\x03\0\x19host:clients/manage@0.1.0\x05\x0a\x01B\x0b\x01j\x01s\x01s\x01@\x01\x03\
+keys\0\0\x04\0\x03get\x01\x01\x01@\0\0\0\x04\0\x04keys\x01\x02\x04\0\x05files\x01\
+\x02\x01p}\x01j\x01\x03\x01s\x01@\x01\x04paths\0\x04\x04\0\x04file\x01\x05\x04\0\
+\x04tree\x01\x05\x03\0\x18host:settings/read@0.1.0\x05\x0b\x01B\x03\x01j\x01\x7f\
+\x01s\x01@\x04\x04paths\x03keys\x05values\x07comments\0\0\x04\0\x03add\x01\x01\x03\
+\0\x19host:settings/write@0.1.0\x05\x0c\x01B^\x02\x03\x02\x01\x01\x04\0\x0dplaye\
+r-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x02\x06player\x01\x04text\x02\0\x03\x04\0\
+\x07message\x01\x04\x01@\x02\x07consoley\x04text\x02\0\x03\x04\0\x0eanswer-conso\
+le\x01\x05\x01@\x02\x06tickety\x05wordss\0\x03\x04\0\x07suggest\x01\x06\x04\0\x0a\
 action-bar\x01\x04\x01@\x06\x06player\x01\x05title\x02\x08subtitle\x02\x07fade-i\
 ny\x04stayy\x08fade-outy\0\x03\x04\0\x05title\x01\x07\x01@\x01\x06player\x01\0\x03\
 \x04\0\x0bclear-title\x01\x08\x01@\x06\x06player\x01\x03bary\x04name\x02\x08prog\
@@ -33638,16 +33438,16 @@ ake-blocks\x01\x08\x01@\x03\x06player\x01\x02at\x02\x05stage}\0\x03\x04\0\x0bblo
 ck-crack\x01(\x01@\x03\x06viewer\x01\x06player\x01\x05colors\0\x03\x04\0\x0eoutl\
 ine-player\x01)\x04\0\x14clear-player-outline\x01\x1c\x01@\x02\x06player\x01\x05\
 colors\0\x03\x04\0\x16outline-player-for-all\x01*\x04\0\x1cclear-player-outline-\
-for-all\x01\x08\x03\0\x18host:display/write@0.1.0\x05\x0e\x01B\x0c\x02\x03\x02\x01\
+for-all\x01\x08\x03\0\x18host:display/write@0.1.0\x05\x0d\x01B\x0c\x02\x03\x02\x01\
 \x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06player\x01\x06\
 dialogy\x0adefinition\x02\0\x03\x04\0\x04show\x01\x04\x01@\x02\x06player\x01\x06\
 dialogy\0\x03\x04\0\x05close\x01\x05\x01@\x02\x06player\x01\x05pages\x02\0\x03\x04\
 \0\x09open-book\x01\x06\x01@\x03\x06player\x01\x06editory\x05lines\x02\0\x03\x04\
-\0\x10open-sign-editor\x01\x07\x03\0\x18host:dialogs/write@0.2.0\x05\x0f\x01B\x08\
+\0\x10open-sign-editor\x01\x07\x03\0\x18host:dialogs/write@0.2.0\x05\x0e\x01B\x08\
 \x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x06\x06\
 player\x01\x04pack}\x03urls\x04sha1s\x08required\x7f\x06prompt\x02\0\x03\x04\0\x05\
 offer\x01\x04\x01@\x02\x06player\x01\x04pack}\0\x03\x04\0\x06remove\x01\x05\x03\0\
-\x1fhost:resource-packs/write@0.1.0\x05\x10\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0d\
+\x1fhost:resource-packs/write@0.1.0\x05\x0f\x01B\x11\x02\x03\x02\x01\x01\x04\0\x0d\
 player-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x05\x06player\x01\x04menuy\x04rows}\
 \x05title\x02\x05items\x02\0\x03\x04\0\x04open\x01\x04\x01@\x05\x06player\x01\x04\
 menuy\x06screens\x05title\x02\x05items\x02\0\x03\x04\0\x0bopen-screen\x01\x05\x01\
@@ -33655,19 +33455,19 @@ menuy\x06screens\x05title\x02\x05items\x02\0\x03\x04\0\x0bopen-screen\x01\x05\x0
 \0\x03\x04\0\x0fopen-with-slots\x01\x06\x01j\x01\x02\x01s\x01@\x02\x06player\x01\
 \x04menuy\0\x07\x04\0\x0aslot-items\x01\x08\x01@\x02\x06player\x01\x07stations\0\
 \x03\x04\0\x0copen-station\x01\x09\x01@\x02\x06player\x01\x04menuy\0\x03\x04\0\x05\
-close\x01\x0a\x03\0\x16host:menus/write@0.2.0\x05\x11\x01B\x0d\x02\x03\x02\x01\x01\
+close\x01\x0a\x03\0\x16host:menus/write@0.2.0\x05\x10\x01B\x0d\x02\x03\x02\x01\x01\
 \x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\
 \x01p}\x01j\x01\x04\x01s\x01@\x01\x06player\x01\0\x05\x04\0\x06player\x01\x06\x01\
 j\x01}\x01s\x01@\x01\x06player\x01\0\x07\x04\0\x08selected\x01\x08\x01@\x04\x06t\
 arget\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x09container\x01\x09\x03\0\x19host:inven\
-tory/read@0.1.0\x05\x12\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
+tory/read@0.1.0\x05\x11\x01B\x13\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\
 \0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01j\0\x01s\x01@\x02\
 \x06player\x01\x05items\x04\0\x05\x04\0\x03set\x01\x06\x04\0\x04give\x01\x06\x01\
 @\x03\x06player\x01\x04items\x05county\0\x05\x04\0\x04take\x01\x07\x01@\x01\x06p\
 layer\x01\0\x05\x04\0\x05clear\x01\x08\x01@\x02\x06player\x01\x04slot}\0\x05\x04\
 \0\x06select\x01\x09\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\x05items\x04\0\x05\
 \x04\0\x0dset-container\x01\x0a\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\
-\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x13\x01B\"\
+\0\x0fclear-container\x01\x0b\x03\0\x1ahost:inventory/write@0.1.0\x05\x12\x01B\"\
 \x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0c\
 world-handle\x03\0\x02\x01j\0\x01s\x01@\x06\x06target\x03\x03npcy\x04names\x04po\
 ses\x04skins\x0askin-parts}\0\x04\x04\0\x05spawn\x01\x05\x01@\x02\x06target\x03\x03\
@@ -33683,11 +33483,11 @@ a\x07\0\x04\x04\0\x04look\x01\x09\x01@\x03\x06target\x03\x03npcy\x05shown\x7f\0\
 \x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x10\x04\0\x0dclea\
 r-outline\x01\x0e\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0fout\
 line-for-all\x01\x11\x04\0\x15clear-outline-for-all\x01\x0f\x03\0\x15host:npcs/w\
-rite@0.1.0\x05\x14\x01B\x0b\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
+rite@0.1.0\x05\x13\x01B\x0b\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
 j\x01s\x01s\x01@\x02\x06target\x01\x06numbery\0\x02\x04\0\x06entity\x01\x03\x01p\
 }\x01j\x01\x04\x01s\x01@\x01\x06target\x01\0\x05\x04\0\x08entities\x01\x06\x01@\x03\
 \x06target\x01\x06numbery\x09components\0\x05\x04\0\x09component\x01\x07\x03\0\x18\
-host:entities/read@0.1.0\x05\x15\x01B%\x02\x03\x02\x01\x01\x04\0\x0dplayer-handl\
+host:entities/read@0.1.0\x05\x14\x01B%\x02\x03\x02\x01\x01\x04\0\x0dplayer-handl\
 e\x03\0\0\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\x02\x01j\0\x01s\x01@\x04\
 \x06target\x03\x06numbery\x04kinds\x04poses\0\x04\x04\0\x05spawn\x01\x05\x01p}\x01\
 @\x05\x06target\x03\x01xz\x01yz\x01zz\x08entities\x06\0\x04\x04\0\x07restore\x01\
@@ -33704,7 +33504,7 @@ rget\x03\x06numbery\x06viewer\x01\0\x04\x04\0\x04hide\x01\x10\x04\0\x04show\x01\
 \x06numbery\x06viewer\x01\x05colors\0\x04\x04\0\x07outline\x01\x11\x04\0\x0dclea\
 r-outline\x01\x10\x01@\x03\x06target\x03\x06numbery\x05colors\0\x04\x04\0\x0fout\
 line-for-all\x01\x12\x04\0\x15clear-outline-for-all\x01\x0d\x03\0\x19host:entiti\
-es/write@0.1.0\x05\x16\x01B\x17\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\
+es/write@0.1.0\x05\x15\x01B\x17\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\
 \x01j\x01y\x01s\x01@\x01\x05states\0\x02\x04\0\x08state-id\x01\x03\x01j\x01s\x01\
 s\x01@\x01\x05statey\0\x04\x04\0\x0astate-name\x01\x05\x01p}\x01j\x01\x06\x01s\x01\
 @\x02\x06target\x01\x09positions\x06\0\x07\x04\0\x06blocks\x01\x08\x04\0\x06biom\
@@ -33712,7 +33512,7 @@ es\x01\x08\x01@\x03\x06target\x01\x04kind}\x07columns\x06\0\x07\x04\0\x06height\
 \x09\x01@\x02\x06target\x01\x05moves\x06\0\x07\x04\0\x07collide\x01\x0a\x04\0\x05\
 light\x01\x08\x01@\x02\x06target\x01\x07columns\x06\0\x07\x04\0\x0eblock-entitie\
 s\x01\x0b\x01j\x01w\x01s\x01@\x02\x06target\x01\x07columns\x06\0\x0c\x04\0\x05fe\
-tch\x01\x0d\x03\0\x16host:blocks/read@0.2.0\x05\x17\x01B\x12\x02\x03\x02\x01\x02\
+tch\x01\x0d\x03\0\x16host:blocks/read@0.2.0\x05\x16\x01B\x12\x02\x03\x02\x01\x02\
 \x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x06block\
 s\x02\x07updates\x7f\0\x03\x04\0\x03set\x01\x04\x01@\x02\x06target\x01\x08entiti\
 es\x02\0\x03\x04\0\x12set-block-entities\x01\x05\x01@\0\0\x03\x04\0\x04wake\x01\x06\
@@ -33720,79 +33520,79 @@ es\x02\0\x03\x04\0\x12set-block-entities\x01\x05\x01@\0\0\x03\x04\0\x04wake\x01\
 explode\x01\x07\x01@\x03\x06target\x01\x02ats\x08harmless\x7f\0\x03\x04\0\x10str\
 ike-lightning\x01\x08\x01@\x04\x06target\x01\x01xz\x01yz\x01zz\0\x03\x04\0\x0fbr\
 eak-naturally\x01\x09\x04\0\x09bone-meal\x01\x09\x04\0\x09grow-tree\x01\x09\x03\0\
-\x17host:blocks/write@0.2.0\x05\x18\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\
+\x17host:blocks/write@0.2.0\x05\x17\x01B\x0a\x01j\x01s\x01s\x01@\x01\x05tables\0\
 \0\x04\0\x07vanilla\x01\x01\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x02\x04\0\x03\
 set\x01\x03\x01@\x03\x05tables\x04names\x04jsons\0\x02\x04\0\x08add-pool\x01\x04\
 \x01@\x02\x05tables\x04seedx\0\0\x04\0\x04roll\x01\x05\x03\0\x16host:loot/tables\
-@0.1.0\x05\x19\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03ad\
+@0.1.0\x05\x18\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03ad\
 d\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\0\x17host:recipes/\
-edit@0.1.0\x05\x1a\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03\
-add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1b\x01B\x08\x02\x03\x02\x01\
+edit@0.1.0\x05\x19\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04jsons\0\0\x04\0\x03\
+add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1a\x01B\x08\x02\x03\x02\x01\
 \x01\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04nam\
 es\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01@\x03\x06player\x01\x04k\
 inds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18host:progress/read@0.1.0\x05\
-\x1c\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
+\x1b\x01B\x0c\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01j\0\x01s\x01\
 @\x03\x06player\x01\x04names\x09criterions\0\x02\x04\0\x05grant\x01\x03\x04\0\x06\
 revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05valuez\0\x02\x04\0\x0d\
 set-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03keys\x06amountz\0\x02\x04\
 \0\x0dadd-statistic\x01\x05\x01@\x04\x06player\x01\x04icons\x05titles\x05frames\0\
-\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progress/write@0.1.0\x05\x1d\x01B\x0f\x01\
+\x02\x04\0\x05toast\x01\x06\x03\0\x19host:progress/write@0.1.0\x05\x1c\x01B\x0f\x01\
 j\x01s\x01s\x01@\x01\x05statey\0\0\x04\0\x05block\x01\x01\x01@\x01\x04names\0\0\x04\
 \0\x04item\x01\x02\x01@\x02\x08registrys\x03tags\0\0\x04\0\x03tag\x01\x03\x01j\x01\
 \x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x04\x04\0\x06tagged\x01\x05\
 \x01@\x02\x04items\x05statey\0\x04\x04\0\x0ccorrect-tool\x01\x06\x01j\x01y\x01s\x01\
 @\x03\x05statey\x08propertys\x05values\0\x07\x04\0\x0dwith-property\x01\x08\x03\0\
-\x18host:registry/read@0.1.0\x05\x1e\x01B\x0a\x01j\x01s\x01s\x01@\x01\x06folders\
+\x18host:registry/read@0.1.0\x05\x1d\x01B\x0a\x01j\x01s\x01s\x01@\x01\x06folders\
 \0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04paths\0\x02\x04\0\x04size\x01\
 \x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06offsetw\0\x05\x04\0\x04read\x01\
-\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05\x1f\x01B\x05\x02\x03\x02\x01\x02\
+\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05\x1e\x01B\x05\x02\x03\x02\x01\x02\
 \x04\0\x0cworld-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06target\x01\x0dtemplate-na\
 mes\x04paths\0\x02\x04\0\x0dsave-template\x01\x03\x03\0\x1ahost:templates/write@\
-0.1.0\x05\x20\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
+0.1.0\x05\x1f\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01j\x01\
 \x01\x01s\x01@\x04\x0aworld-names\x05spawns\x09generators\x04seeds\0\x02\x04\0\x06\
 create\x01\x03\x01@\x01\x0aworld-names\0\x02\x04\0\x04load\x01\x04\x01j\0\x01s\x01\
 @\x02\x06sources\x06targets\0\x05\x04\0\x04copy\x01\x06\x01j\x01s\x01s\x01@\0\0\x07\
-\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0.1.0\x05!\x01B\x03\x01j\
-\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\x01\x01\x03\0\x1ehost:\
-saved-worlds/delete@0.1.0\x05\"\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-hand\
+\x04\0\x03all\x01\x08\x03\0\x1ehost:saved-worlds/manage@0.1.0\x05\x20\x01B\x03\x01\
+j\0\x01s\x01@\x01\x0aworld-names\0\0\x04\0\x0cdelete-world\x01\x01\x03\0\x1ehost\
+:saved-worlds/delete@0.1.0\x05!\x01B\x0d\x02\x03\x02\x01\x02\x04\0\x0cworld-hand\
 le\x03\0\0\x01j\0\x01s\x01@\x01\x06target\x01\0\x02\x04\0\x0asave-world\x01\x03\x01\
 p}\x01@\x03\x06target\x01\x06blocks\x04\x07updates\x7f\0\x02\x04\0\x11set-stored\
 -blocks\x01\x05\x01@\x04\x06target\x01\x06formats\x04paths\x06region\x04\0\x02\x04\
 \0\x0cexport-world\x01\x06\x01j\x01\x7f\x01s\x01@\x01\x04paths\0\x07\x04\0\x0dex\
-port-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05#\x01B\x04\x01p}\x01j\x01\
+port-status\x01\x08\x03\0\x18host:storage/write@0.1.0\x05\"\x01B\x04\x01p}\x01j\x01\
 w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x06submit\x01\x02\x03\0\x19host:databas\
-e/query@0.1.0\x05$\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
+e/query@0.1.0\x05#\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01\
 p}\x01j\x01w\x01s\x01@\x04\x06target\x01\x09structures\x08position\x02\x06radius\
-y\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/query@0.1.0\x05%\x01B\x06\
+y\0\x03\x04\0\x07nearest\x01\x04\x03\0\x1bhost:structures/query@0.1.0\x05$\x01B\x06\
 \x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\
 \x06target\x01\x07queries\x02\0\x03\x04\0\x04find\x01\x04\x03\0\x16host:paths/qu\
-ery@0.1.0\x05&\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
+ery@0.1.0\x05%\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01\
 j\x01w\x01s\x01@\x02\x06target\x01\x07queries\x02\0\x03\x04\0\x05sense\x01\x04\x03\
-\0\x18host:sensors/query@0.1.0\x05'\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-\
+\0\x18host:sensors/query@0.1.0\x05&\x01B\x06\x02\x03\x02\x01\x02\x04\0\x0cworld-\
 handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x02\x06target\x01\x04rays\x02\0\x03\x04\
-\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1.0\x05(\x01B\x06\x02\x03\x02\x01\
+\0\x05trace\x01\x04\x03\0\x15host:rays/query@0.1.0\x05'\x01B\x06\x02\x03\x02\x01\
 \x02\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01w\x01s\x01@\x02\x06target\x01\x04\
-view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18host:images/render@0.1.0\x05)\x01\
+view\x02\0\x03\x04\0\x06render\x01\x04\x03\0\x18host:images/render@0.1.0\x05(\x01\
 B\x04\x01p}\x01j\x01w\x01s\x01@\x01\x05input\0\0\x01\x04\0\x05start\x01\x02\x03\0\
-\x13host:jobs/run@0.1.0\x05*\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x03\x08contracts\
+\x13host:jobs/run@0.1.0\x05)\x01B\x04\x01p}\x01j\x01w\x01s\x01@\x03\x08contracts\
 \x08functions\x04args\0\0\x01\x04\0\x04call\x01\x02\x03\0\x1bhost:cluster/servic\
-es@0.1.0\x05+\x01B\x05\x01j\x01w\x01s\x01@\x01\x04names\0\0\x04\0\x07by-name\x01\
+es@0.1.0\x05*\x01B\x05\x01j\x01w\x01s\x01@\x01\x04names\0\0\x04\0\x07by-name\x01\
 \x01\x01@\x01\x04uuids\0\0\x04\0\x07by-uuid\x01\x02\x03\0\x1ahost:profiles/looku\
-p@0.1.0\x05,\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08response\0\0\x01\
-\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05-\x01B\x04\x01p}\x01\
+p@0.1.0\x05+\x01B\x04\x01p}\x01j\0\x01s\x01@\x02\x07requestw\x08response\0\0\x01\
+\x04\0\x07respond\x01\x02\x03\0\x15host:http/serve@0.1.0\x05,\x01B\x04\x01p}\x01\
 j\x01w\x01s\x01@\x01\x07request\0\0\x01\x04\0\x04send\x01\x02\x03\0\x14host:http\
-/send@0.1.0\x05.\x01B\x10\x01j\x01\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\
+/send@0.1.0\x05-\x01B\x10\x01j\x01\x7f\x01s\x01@\0\0\0\x04\0\x0coffline-mode\x01\
 \x01\x01j\x01s\x01s\x01@\0\0\x02\x04\0\x0eorewyn-version\x01\x03\x04\0\x11minecr\
 aft-version\x01\x03\x01j\x01w\x01s\x01@\0\0\x04\x04\0\x10tick-time-micros\x01\x05\
 \x01j\x01y\x01s\x01@\0\0\x06\x04\0\x0bmax-players\x01\x07\x04\0\x07plugins\x01\x03\
 \x04\0\x0fplugin-versions\x01\x03\x04\0\x0dinstance-name\x01\x03\x03\0\x18host:i\
-nstance/read@0.1.0\x05/\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\
+nstance/read@0.1.0\x05.\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\0\
 \0\x01p}\x01j\x01\x02\x01s\x01@\x01\x06target\x01\0\x03\x04\0\x05world\x01\x04\x01\
 @\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x05chunk\x01\x05\x01@\x04\x06target\x01\
 \x01xz\x01yz\x01zz\0\x03\x04\0\x05block\x01\x06\x01@\x01\x04uuids\0\x03\x04\0\x06\
 player\x01\x07\x01@\x03\x06target\x01\x06plugins\x06numbery\0\x03\x04\0\x06entit\
 y\x01\x08\x01@\x02\x06target\x01\x04uuids\0\x03\x04\0\x0aany-entity\x01\x09\x03\0\
-\x14host:data/read@0.1.0\x050\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\
+\x14host:data/read@0.1.0\x05/\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\
 \x03\0\0\x01p}\x01j\0\x01s\x01@\x03\x06target\x01\x03keys\x05entry\x02\0\x03\x04\
 \0\x09set-world\x01\x04\x01@\x05\x06target\x01\x01xz\x01zz\x03keys\x05entry\x02\0\
 \x03\x04\0\x09set-chunk\x01\x05\x01@\x06\x06target\x01\x01xz\x01yz\x01zz\x03keys\
@@ -33800,24 +33600,24 @@ y\x01\x08\x01@\x02\x06target\x01\x04uuids\0\x03\x04\0\x0aany-entity\x01\x09\x03\
 y\x02\0\x03\x04\0\x0aset-player\x01\x07\x01@\x05\x06target\x01\x06plugins\x06num\
 bery\x03keys\x05entry\x02\0\x03\x04\0\x0aset-entity\x01\x08\x01@\x04\x06target\x01\
 \x04uuids\x03keys\x05entry\x02\0\x03\x04\0\x0eset-any-entity\x01\x09\x03\0\x15ho\
-st:data/write@0.1.0\x051\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
+st:data/write@0.1.0\x050\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\
 \0\0\x01j\x01s\x01s\x01@\x02\x06player\x01\x04keyss\0\x02\x04\0\x03get\x01\x03\x03\
-\0\x1chost:placeholders/read@0.1.0\x052\x01B\x07\x02\x03\x02\x01\x01\x04\0\x0dpl\
+\0\x1chost:placeholders/read@0.1.0\x051\x01B\x07\x02\x03\x02\x01\x01\x04\0\x0dpl\
 ayer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x05values\0\x02\x04\
 \0\x03set\x01\x03\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x05clear\x01\x04\x03\
-\0\x1dhost:placeholders/write@0.1.0\x053\x01B\x03\x01j\0\x01s\x01@\x02\x05level}\
-\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\x12host:log/log@0.2.0\x054\x01B\x0b\
+\0\x1dhost:placeholders/write@0.1.0\x052\x01B\x03\x01j\0\x01s\x01@\x02\x05level}\
+\x07messages\0\0\x04\0\x05write\x01\x01\x03\0\x12host:log/log@0.2.0\x053\x01B\x0b\
 \x01p}\x01j\0\x01s\x01@\x03\x05level}\x07messages\x0aattributes\0\0\x01\x04\0\x03\
 log\x01\x02\x01@\x01\x0bmeasurement\0\0\x01\x04\0\x07measure\x01\x03\x01j\x01y\x01\
 s\x01@\x02\x04names\x0aattributes\0\0\x04\x04\0\x09open-span\x01\x05\x01@\x03\x04\
 spany\x05errors\x0aattributes\0\0\x01\x04\0\x0aclose-span\x01\x06\x03\0\x1ahost:\
-telemetry/write@0.1.0\x055\x01B\x0d\x01ks\x01p}\x01k\x01\x01r\x04\x04texts\x05co\
+telemetry/write@0.1.0\x054\x01B\x0d\x01ks\x01p}\x01k\x01\x01r\x04\x04texts\x05co\
 lor\0\x05style}\x05extra\x02\x04\0\x04span\x03\0\x03\x01r\x02\x04names\x04uuids\x04\
 \0\x0csample-entry\x03\0\x05\x01p\x04\x01p\x06\x01r\x07\x04motd\x07\x0cversion-n\
 ames\x08protocolz\x06onliney\x03maxy\x06sample\x08\x07favicon\x02\x04\0\x0bstatu\
 s-view\x03\0\x09\x01r\x06\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06\
 onliney\x08defaults\x0a\x04\0\x0cping-request\x03\0\x0b\x03\0\x18orewyn:status/p\
-ing@0.4.0\x056\x01B\xa3\x01\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01\
+ing@0.4.0\x055\x01B\xa3\x01\x02\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0\0\x01\
 p}\x01r\x02\x03keys\x04data\x02\x04\0\x0clogin-cookie\x03\0\x03\x01p\x04\x01r\x09\
 \x04uuids\x04names\x0fclient-protocolz\x04hosts\x04port{\x09remote-ips\x06online\
 y\x03maxy\x07cookies\x05\x04\0\x0dlogin-request\x03\0\x06\x01r\x03\x06player\x01\
@@ -33906,73 +33706,71 @@ tacker\xc7\0\x04kinds\x06damagex\x05armorx\x09toughnessx\x13armor-effectivenessx
 \x0aresistancex\x0aprotectionx\x0aabsorptionx\x04\0\x0edamage-request\x03\0\x9d\x01\
 \x01r\x02\x07consoley\x07command\xd7\0\x04\0\x0fconsole-command\x03\0\x9f\x01\x01\
 r\x04\x06player\x01\x03seqw\x07arrival\xf2\0\x06action\xf6\0\x04\0\x0cclient-eve\
-nt\x03\0\xa1\x01\x03\0\x1aorewyn:player/events@0.1.0\x057\x02\x03\04\x0cping-req\
-uest\x02\x03\04\x04span\x02\x03\04\x0csample-entry\x02\x03\05\x0dlogin-request\x02\
-\x03\05\x0cjoin-request\x02\x03\05\x0cclient-event\x02\x03\05\x0cblock-change\x02\
-\x03\05\x0dportal-travel\x02\x03\05\x0dsleep-request\x02\x03\05\x0cwake-request\x02\
-\x03\05\x15respawn-point-request\x02\x03\05\x0ddeath-request\x02\x03\05\x0frespa\
-wn-request\x02\x03\05\x0edamage-request\x02\x03\05\x0fconsole-command\x02\x03\05\
-\x0citem-request\x02\x03\05\x13item-damage-request\x02\x03\05\x0echange-request\x02\
-\x03\05\x10lightning-strike\x02\x03\05\x0dbreak-request\x02\x03\05\x0dplace-requ\
-est\x02\x03\05\x0buse-request\x02\x03\05\x0eeffect-request\x01B\x82\x01\x02\x03\x02\
-\x018\x04\0\x0cping-request\x03\0\0\x02\x03\x02\x019\x04\0\x04span\x03\0\x02\x02\
-\x03\x02\x01:\x04\0\x0csample-entry\x03\0\x04\x02\x03\x02\x01;\x04\0\x0dlogin-re\
-quest\x03\0\x06\x02\x03\x02\x01<\x04\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01\
-=\x04\0\x0cclient-event\x03\0\x0a\x02\x03\x02\x01>\x04\0\x0cblock-change\x03\0\x0c\
-\x02\x03\x02\x01?\x04\0\x0dportal-travel\x03\0\x0e\x02\x03\x02\x01@\x04\0\x0dsle\
-ep-request\x03\0\x10\x02\x03\x02\x01A\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\
-\x01B\x04\0\x15respawn-point-request\x03\0\x14\x02\x03\x02\x01C\x04\0\x0ddeath-r\
-equest\x03\0\x16\x02\x03\x02\x01D\x04\0\x0frespawn-request\x03\0\x18\x02\x03\x02\
-\x01E\x04\0\x0edamage-request\x03\0\x1a\x02\x03\x02\x01F\x04\0\x0fconsole-comman\
-d\x03\0\x1c\x02\x03\x02\x01G\x04\0\x0citem-request\x03\0\x1e\x02\x03\x02\x01H\x04\
-\0\x13item-damage-request\x03\0\x20\x02\x03\x02\x01I\x04\0\x0echange-request\x03\
-\0\"\x02\x03\x02\x01J\x04\0\x10lightning-strike\x03\0$\x02\x03\x02\x01K\x04\0\x0d\
-break-request\x03\0&\x02\x03\x02\x01L\x04\0\x0dplace-request\x03\0(\x02\x03\x02\x01\
-M\x04\0\x0buse-request\x03\0*\x02\x03\x02\x01N\x04\0\x0eeffect-request\x03\0,\x02\
-\x03\x02\x01\x01\x04\0\x0dplayer-handle\x03\0.\x02\x03\x02\x01\x02\x04\0\x0cworl\
-d-handle\x03\00\x01p}\x01r\x03\x09components\x04data2\x09unchanged\x7f\x04\0\x06\
-column\x03\03\x01p4\x01r\x05\x05querys\x04rowsy\x07handles2\x11handles-unchanged\
-\x7f\x07columns5\x04\0\x0cquery-result\x03\06\x01r\x03\x05querys\x09components\x04\
-data2\x04\0\x0cwrite-column\x03\08\x01r\x02\x05level}\x07messages\x04\0\x08log-l\
-ine\x03\0:\x01r\x02\x05events\x07payload2\x04\0\x0braise-event\x03\0<\x01q\x02\x03\
-log\x01;\0\x05raise\x01=\0\x04\0\x07command\x03\0>\x01r\x04\x05scopes\x0aworld-n\
-ames\x0cworld-handle1\x0aregion-keyw\x04\0\x0dscope-context\x03\0@\x01r\x08\x04k\
-inds\x06plugins\x06numbery\x09uuid-highw\x08uuid-loww\x01xu\x01yu\x01zu\x04\0\x0b\
-entity-info\x03\0B\x01r\x02\x01xz\x01zz\x04\0\x0achunk-info\x03\0D\x01k\xc3\0\x01\
-k\xc5\0\x01r\x06\x05events\x06player/\x0aworld-names\x0bother-worlds\x06entity\xc6\
-\0\x05chunk\xc7\0\x04\0\x0bworld-event\x03\0H\x01r\x04\x0afrom-worlds\x0bfrom-re\
-gionw\x03seqw\x07payload2\x04\0\x07message\x03\0J\x01p\x03\x01q\x07\x04text\x01\xcc\
-\0\0\x03str\x01s\0\x03int\x01x\0\x05bytes\x012\0\x05entry\x01\x05\0\x06player\x01\
-/\0\x04flag\0\0\x04\0\x05value\x03\0M\x01r\x02\x03lowu\x04highu\x04\0\x0bclamp-r\
-ange\x03\0O\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01\xd0\0\0\x04\0\x08\
-modifier\x03\0Q\x01q\x04\x06prefix\x01\xcc\0\0\x06suffix\x01\xcc\0\0\x05color\x01\
-s\0\x07replace\x01\xcc\0\0\x04\0\x04step\x03\0S\x01q\x08\x05allow\0\0\x06cancel\0\
-\0\x08override\x01\xce\0\0\x03set\x01\xce\0\0\x06modify\x01\xd2\0\0\x03add\x01\xce\
-\0\0\x06remove\x01\xce\0\0\x09transform\x01\xd4\0\0\x04\0\x02op\x03\0U\x01r\x02\x05\
-fields\x02op\xd6\0\x04\0\x08decision\x03\0W\x01q\x19\x04ping\x01\x01\0\x05login\x01\
+nt\x03\0\xa1\x01\x03\0\x1aorewyn:player/events@0.1.0\x056\x02\x03\03\x0cping-req\
+uest\x02\x03\03\x04span\x02\x03\03\x0csample-entry\x02\x03\04\x0dlogin-request\x02\
+\x03\04\x0cjoin-request\x02\x03\04\x0cclient-event\x02\x03\04\x0cblock-change\x02\
+\x03\04\x0dportal-travel\x02\x03\04\x0dsleep-request\x02\x03\04\x0cwake-request\x02\
+\x03\04\x15respawn-point-request\x02\x03\04\x0ddeath-request\x02\x03\04\x0frespa\
+wn-request\x02\x03\04\x0edamage-request\x02\x03\04\x0fconsole-command\x02\x03\04\
+\x0citem-request\x02\x03\04\x13item-damage-request\x02\x03\04\x0echange-request\x02\
+\x03\04\x10lightning-strike\x02\x03\04\x0dbreak-request\x02\x03\04\x0dplace-requ\
+est\x02\x03\04\x0buse-request\x02\x03\04\x0eeffect-request\x01B~\x02\x03\x02\x01\
+7\x04\0\x0cping-request\x03\0\0\x02\x03\x02\x018\x04\0\x04span\x03\0\x02\x02\x03\
+\x02\x019\x04\0\x0csample-entry\x03\0\x04\x02\x03\x02\x01:\x04\0\x0dlogin-reques\
+t\x03\0\x06\x02\x03\x02\x01;\x04\0\x0cjoin-request\x03\0\x08\x02\x03\x02\x01<\x04\
+\0\x0cclient-event\x03\0\x0a\x02\x03\x02\x01=\x04\0\x0cblock-change\x03\0\x0c\x02\
+\x03\x02\x01>\x04\0\x0dportal-travel\x03\0\x0e\x02\x03\x02\x01?\x04\0\x0dsleep-r\
+equest\x03\0\x10\x02\x03\x02\x01@\x04\0\x0cwake-request\x03\0\x12\x02\x03\x02\x01\
+A\x04\0\x15respawn-point-request\x03\0\x14\x02\x03\x02\x01B\x04\0\x0ddeath-reque\
+st\x03\0\x16\x02\x03\x02\x01C\x04\0\x0frespawn-request\x03\0\x18\x02\x03\x02\x01\
+D\x04\0\x0edamage-request\x03\0\x1a\x02\x03\x02\x01E\x04\0\x0fconsole-command\x03\
+\0\x1c\x02\x03\x02\x01F\x04\0\x0citem-request\x03\0\x1e\x02\x03\x02\x01G\x04\0\x13\
+item-damage-request\x03\0\x20\x02\x03\x02\x01H\x04\0\x0echange-request\x03\0\"\x02\
+\x03\x02\x01I\x04\0\x10lightning-strike\x03\0$\x02\x03\x02\x01J\x04\0\x0dbreak-r\
+equest\x03\0&\x02\x03\x02\x01K\x04\0\x0dplace-request\x03\0(\x02\x03\x02\x01L\x04\
+\0\x0buse-request\x03\0*\x02\x03\x02\x01M\x04\0\x0eeffect-request\x03\0,\x02\x03\
+\x02\x01\x01\x04\0\x0dplayer-handle\x03\0.\x01p}\x01r\x03\x09components\x04data0\
+\x09unchanged\x7f\x04\0\x06column\x03\01\x01p2\x01r\x05\x05querys\x04rowsy\x07ha\
+ndles0\x11handles-unchanged\x7f\x07columns3\x04\0\x0cquery-result\x03\04\x01r\x03\
+\x05querys\x09components\x04data0\x04\0\x0cwrite-column\x03\06\x01r\x02\x05level\
+}\x07messages\x04\0\x08log-line\x03\08\x01r\x02\x05events\x07payload0\x04\0\x0br\
+aise-event\x03\0:\x01q\x02\x03log\x019\0\x05raise\x01;\0\x04\0\x07command\x03\0<\
+\x01r\x08\x04kinds\x06plugins\x06numbery\x09uuid-highw\x08uuid-loww\x01xu\x01yu\x01\
+zu\x04\0\x0bentity-info\x03\0>\x01r\x02\x01xz\x01zz\x04\0\x0achunk-info\x03\0@\x01\
+k?\x01k\xc1\0\x01r\x06\x05events\x06player/\x0aworld-names\x0bother-worlds\x06en\
+tity\xc2\0\x05chunk\xc3\0\x04\0\x0bworld-event\x03\0D\x01r\x03\x06senders\x03seq\
+w\x07payload0\x04\0\x07message\x03\0F\x01p\x03\x01q\x07\x04text\x01\xc8\0\0\x03s\
+tr\x01s\0\x03int\x01x\0\x05bytes\x010\0\x05entry\x01\x05\0\x06player\x01/\0\x04f\
+lag\0\0\x04\0\x05value\x03\0I\x01r\x02\x03lowu\x04highu\x04\0\x0bclamp-range\x03\
+\0K\x01q\x03\x04plus\x01u\0\x05times\x01u\0\x05clamp\x01\xcc\0\0\x04\0\x08modifi\
+er\x03\0M\x01q\x04\x06prefix\x01\xc8\0\0\x06suffix\x01\xc8\0\0\x05color\x01s\0\x07\
+replace\x01\xc8\0\0\x04\0\x04step\x03\0O\x01q\x08\x05allow\0\0\x06cancel\0\0\x08\
+override\x01\xca\0\0\x03set\x01\xca\0\0\x06modify\x01\xce\0\0\x03add\x01\xca\0\0\
+\x06remove\x01\xca\0\0\x09transform\x01\xd0\0\0\x04\0\x02op\x03\0Q\x01r\x02\x05f\
+ields\x02op\xd2\0\x04\0\x08decision\x03\0S\x01q\x19\x04ping\x01\x01\0\x05login\x01\
 \x07\0\x04join\x01\x09\0\x06client\x01\x0b\0\x07console\x01\x1d\0\x05block\x01\x0d\
 \0\x06portal\x01\x0f\0\x09lightning\x01%\0\x05sleep\x01\x11\0\x04wake\x01\x13\0\x0d\
 respawn-point\x01\x15\0\x05death\x01\x17\0\x07respawn\x01\x19\0\x06damage\x01\x1b\
 \0\x0deffect-change\x01-\0\x09drop-item\x01\x1f\0\x0bpickup-item\x01\x1f\0\x0cco\
 nsume-item\x01\x1f\0\x0bdamage-item\x01!\0\x0bbreak-block\x01'\0\x0bplace-block\x01\
-)\0\x06change\x01#\0\x0ause-bucket\x01+\0\x06ignite\x01+\0\x06custom\x012\0\x04\0\
-\x04body\x03\0Y\x01r\x03\x02idw\x0aworld-names\x04body\xda\0\x04\0\x0aevent-item\
-\x03\0[\x01p\xdc\0\x01r\x02\x05events\x05items\xdd\0\x04\0\x05batch\x03\0^\x01p\xce\
-\0\x01r\x02\x05fields\x06values\xe0\0\x04\0\x0cfield-result\x03\0a\x01p\xe2\0\x01\
-r\x05\x05events\x02idw\x0aworld-names\x04body\xda\0\x06fields\xe3\0\x04\0\x08rea\
-ction\x03\0d\x01r\x05\x05events\x02idw\x0aworld-names\x07payload2\x06fields\xe3\0\
-\x04\0\x0dapply-request\x03\0f\x01p\xd8\0\x01r\x01\x09decisions\xe8\0\x04\0\x0ei\
-tem-decisions\x03\0i\x01p\xea\0\x01r\x02\x05events\x05items\xeb\0\x04\0\x0fbatch\
--decisions\x03\0l\x01ks\x01r\x01\x0cfailed-check\xee\0\x04\0\x07verdict\x03\0o\x01\
-p7\x01p\xdf\0\x01p\xe5\0\x01k\xe7\0\x01p\xc9\0\x01p\xcb\0\x01r\x07\x04tickw\x07q\
-ueries\xf1\0\x06decide\xf2\0\x05react\xf3\0\x05apply\xf4\0\x06events\xf5\0\x08me\
-ssages\xf6\0\x04\0\x0atick-input\x03\0w\x01p9\x01p?\x01p\xed\0\x01k\xf0\0\x01r\x04\
-\x06writes\xf9\0\x08commands\xfa\0\x07decided\xfb\0\x07verdict\xfc\0\x04\0\x0bti\
-ck-output\x03\0}\x01ps\x01r\x02\x05reads\xff\0\x09contracts\xff\0\x04\0\x0crequi\
-rements\x03\0\x80\x01\x03\0\x19orewyn:plugin/types@0.4.0\x05O\x04\0@orewyn:plugi\
-n/world-plugin-with-all-of-its-exports-removed@0.4.0\x04\0\x0b2\x01\0,world-plug\
-in-with-all-of-its-exports-removed\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\
-\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
+)\0\x06change\x01#\0\x0ause-bucket\x01+\0\x06ignite\x01+\0\x06custom\x010\0\x04\0\
+\x04body\x03\0U\x01r\x03\x02idw\x0aworld-names\x04body\xd6\0\x04\0\x0aevent-item\
+\x03\0W\x01p\xd8\0\x01r\x02\x05events\x05items\xd9\0\x04\0\x05batch\x03\0Z\x01p\xca\
+\0\x01r\x02\x05fields\x06values\xdc\0\x04\0\x0cfield-result\x03\0]\x01p\xde\0\x01\
+r\x05\x05events\x02idw\x0aworld-names\x04body\xd6\0\x06fields\xdf\0\x04\0\x08rea\
+ction\x03\0`\x01r\x05\x05events\x02idw\x0aworld-names\x07payload0\x06fields\xdf\0\
+\x04\0\x0dapply-request\x03\0b\x01p\xd4\0\x01r\x01\x09decisions\xe4\0\x04\0\x0ei\
+tem-decisions\x03\0e\x01p\xe6\0\x01r\x02\x05events\x05items\xe7\0\x04\0\x0fbatch\
+-decisions\x03\0h\x01ks\x01r\x01\x0cfailed-check\xea\0\x04\0\x07verdict\x03\0k\x01\
+p5\x01p\xdb\0\x01p\xe1\0\x01k\xe3\0\x01p\xc5\0\x01p\xc7\0\x01r\x07\x04tickw\x07q\
+ueries\xed\0\x06decide\xee\0\x05react\xef\0\x05apply\xf0\0\x06events\xf1\0\x08me\
+ssages\xf2\0\x04\0\x0atick-input\x03\0s\x01p7\x01p=\x01p\xe9\0\x01k\xec\0\x01r\x04\
+\x06writes\xf5\0\x08commands\xf6\0\x07decided\xf7\0\x07verdict\xf8\0\x04\0\x0bti\
+ck-output\x03\0y\x01ps\x01r\x02\x05reads\xfb\0\x09contracts\xfb\0\x04\0\x0crequi\
+rements\x03\0|\x03\0\x19orewyn:plugin/types@0.4.0\x05N\x04\0@orewyn:plugin/world\
+-plugin-with-all-of-its-exports-removed@0.4.0\x04\0\x0b2\x01\0,world-plugin-with\
+-all-of-its-exports-removed\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dw\
+it-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
 #[cfg(not(target_family = "wasm"))]
 const _: () = {

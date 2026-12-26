@@ -30,7 +30,7 @@ default = ["logging-extension"]
 extension = ["orewyn-shared/extension"]
 logging-extension = ["orewyn-shared/logging-extension"]
 world-plugin = ["orewyn-shared/world-plugin"]
-scoped-plugin = ["orewyn-shared/scoped-plugin"]
+stateful-world-plugin = ["orewyn-shared/stateful-world-plugin"]
 
 # `chunks::BlockRegistry::from_report`, for a plugin that reads the block report from
 # `vanilla_data`, such as a world generator. It adds serde and serde_json to the component.
@@ -60,7 +60,7 @@ trybuild = { workspace = true }
 # unsafe code, so only the module `world` may allow it. Upgrade path: generate the bindings into the
 # plugin crate, outside the SDK.
 unsafe_code = "deny"
-unexpected_cfgs = { level = "warn", check-cfg = ["cfg(orewyn_log)", "cfg(orewyn_worlds)", "cfg(orewyn_scoped)", "cfg(orewyn_custom_world)"] }
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(orewyn_log)", "cfg(orewyn_worlds)", "cfg(orewyn_stateful)", "cfg(orewyn_custom_world)"] }
 # The rest equals [workspace.lints] of the root; `cargo xtask check` compares them.
 missing_docs = "deny"
 ambiguous_negative_literals = "warn"

@@ -1,12 +1,9 @@
-//! Copy factories, native handlers and void temporary worlds for the world tests.
+//! Native handlers and void temporary worlds for the world tests.
 
 use std::sync::Arc;
 use std::sync::atomic::AtomicU32;
 
-use orewyn::kernel::{
-    CopyFactory, CopyRequest, PluginFault, PluginInstance, ScopeContext, Sender, TickInput,
-    TickOutput, Worlds,
-};
+use orewyn::kernel::{CopyRequest, PluginFault, Sender, TickInput, TickOutput, Worlds};
 use orewyn::plugin::contracts::Handle;
 
 use super::common::Native;
@@ -29,18 +26,6 @@ impl CreateVoid for Worlds {
         spawn: (f64, f64, f64),
     ) -> Result<Handle, String> {
         self.create(by, id, Some(spawn), CopyRequest::default())
-    }
-}
-
-/// Makes a copy from a closure that gets the world of the copy.
-pub struct Maker<F>(pub F);
-
-impl<F> CopyFactory for Maker<F>
-where
-    F: Fn(&ScopeContext) -> Native + Send,
-{
-    fn start(&self, c: &ScopeContext) -> Result<Box<dyn PluginInstance>, String> {
-        Ok(Box::new((self.0)(c)))
     }
 }
 

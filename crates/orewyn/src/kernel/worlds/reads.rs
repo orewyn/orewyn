@@ -28,41 +28,17 @@ impl Worlds {
         self.row(&id).map(|r| (id, r))
     }
 
-    /// The world and region key of the player that a handle names, as of
-    /// the start of this tick. `None` for a world handle, a stale handle,
-    /// or a player who is in no region.
-    #[must_use]
-    pub fn region_of(&self, handle: Handle) -> Option<(String, u64)> {
-        match self.handles.target(handle)? {
-            Target::Entity(e) => self.dir.read().ok()?.player_region.get(&e).cloned(),
-            Target::World(_) => None,
-        }
-    }
-
     /// The world ID that a handle belongs to: a world handle's own world, or
     /// the current world of a player handle.
     #[must_use]
     pub fn world_of(&self, handle: Handle) -> Option<String> {
-        self.with_world_of(handle, str::to_owned)
-    }
-
-    /// [`Worlds::world_of`] without the copy of the ID. `look` runs under a lock.
-    pub(crate) fn with_world_of<R>(
-        &self,
-        handle: Handle,
-        look: impl FnOnce(&str) -> R,
-    ) -> Option<R> {
-        let mut look = Some(look);
         let entity = self.handles.with_target(handle, |target| match target {
-            Target::World(w) => Err(look.take().map(|look| look(w))),
+            Target::World(w) => Err(w.to_string()),
             Target::Entity(e) => Ok(*e),
         })?;
         match entity {
-            Err(of_world) => of_world,
-            Ok(e) => {
-                let dir = self.dir.read().ok()?;
-                Some(look?(dir.player_world.get(&e)?))
-            }
+            Err(world) => Some(world),
+            Ok(e) => self.dir.read().ok()?.player_world.get(&e).cloned(),
         }
     }
 

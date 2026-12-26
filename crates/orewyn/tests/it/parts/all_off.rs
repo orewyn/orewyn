@@ -24,7 +24,7 @@ const BUILT: [i32; 3] = [0, 63, 1];
 
 /// A dirt floor with one chest in it, the plugin `test:menu` and no part of survival.
 async fn start() -> Instance {
-    let dir = only("test:menu", "");
+    let dir = only("test:menu");
     let extra = format!("{}{}", world("survival", 0.5, None), off(&PARTS))
         .replace("generator", "physics = \"vanilla:physics\"\ngenerator");
     let config = plugins::config(&dir, &extra);

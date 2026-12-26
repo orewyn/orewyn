@@ -69,12 +69,10 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
         cache_dir: std::path::PathBuf::new(),
         toggles: BTreeMap::new(),
         approved,
-        scopes: BTreeMap::new(),
         worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
         hosts: BTreeMap::new(),
         raised: BTreeSet::default(),
-        preset: orewyn::config::Preset::None,
     }
 }
 
@@ -90,9 +88,6 @@ fn main() {
         hard_deadline: Duration::from_millis(20),
         memory_mib: 64,
         traps_before_disable: 3,
-        max_copies: 256,
-        bus_payload_bytes: 65_536,
-        bus_messages_per_tick: 1024,
         entities: 1024,
         job_deadline: Duration::from_secs(10),
     };

@@ -44,14 +44,10 @@ pub fn contract(c: &Contract) -> String {
     let t = &c.trait_name;
     let exclusive = c.kind != Kind::Shared;
     let engine = c.engine;
-    // A function is routable when one parameter is a host handle that belongs to a world.
     let functions: String = c
         .funcs
         .iter()
-        .map(|f| {
-            let routable = f.params.iter().any(|(_, t)| *t == Ty::Handle);
-            format!("(\"{}\", {routable})", f.wit_name)
-        })
+        .map(|f| format!("\"{}\"", f.wit_name))
         .collect::<Vec<_>>()
         .join(", ");
     // Clippy counts `self`, and takes 7.

@@ -1,20 +1,17 @@
-//! Provides `test:world-api/api` at world scope: each copy answers with its own world.
+//! Provides `test:world-api/api`: the one copy answers with the world that a call names.
 #![no_std]
 extern crate alloc;
 
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn_shared::guest::state::Single;
 use orewyn_shared::guest::world_api_provider::exports::orewyn::plugin::entry::{
-    Guest as Entry, Requirements, ScopeContext, TickInput, TickOutput,
+    Guest as Entry, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::world_api_provider::exports::test::world_api::api::{
     Guest as Api, PlayerHandle, WorldHandle,
 };
 use orewyn_shared::guest::world_api_provider::host::worlds::read;
-
-static WORLD: Single<String> = Single::new();
 
 struct Provider;
 
@@ -26,8 +23,7 @@ impl Entry for Provider {
         })
     }
 
-    fn start(context: ScopeContext) -> Result<(), String> {
-        WORLD.with(String::new, |w| *w = context.world_name);
+    fn start() -> Result<(), String> {
         Ok(())
     }
 
@@ -42,12 +38,12 @@ impl Entry for Provider {
 }
 
 impl Api for Provider {
-    fn where_is(_who: PlayerHandle) -> Result<String, String> {
-        Ok(WORLD.with(String::new, |w| w.clone()))
+    fn where_is(who: PlayerHandle) -> Result<String, String> {
+        read::id(read::world_of(who)?)
     }
 
-    fn answer_for(_target: WorldHandle) -> Result<String, String> {
-        Ok(WORLD.with(String::new, |w| w.clone()))
+    fn answer_for(target: WorldHandle) -> Result<String, String> {
+        read::id(target)
     }
 
     fn players(target: WorldHandle, times: u32) -> Result<u32, String> {

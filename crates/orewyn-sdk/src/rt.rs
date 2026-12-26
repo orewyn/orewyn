@@ -10,18 +10,16 @@ use orewyn_shared::guest::state::Single;
 
 use crate::ctx::Ctx;
 use crate::events::convert::{decision_out, raised, raw_reaction, world_event};
-use crate::hooks::{RegionHooks, StateHooks};
-use crate::messages::Message;
+use crate::hooks::StateHooks;
 use crate::plugin::{Handlers, Plugin};
-use crate::scope::Scope;
 use crate::world::orewyn::plugin::types as t;
 
 mod instance;
 mod job;
 mod messages;
 mod queries;
-#[cfg(orewyn_scoped)]
-pub mod scoped;
+#[cfg(orewyn_stateful)]
+pub mod saved;
 
 pub use instance::Instance;
 
@@ -42,7 +40,7 @@ impl PluginDef {
     #[must_use]
     pub const fn of<P>(reads: &'static [&'static str], contracts: &'static [&'static str]) -> Self
     where
-        P: Plugin + Handlers + StateHooks + RegionHooks,
+        P: Plugin + Handlers + StateHooks,
     {
         Self {
             id: P::ID,
@@ -99,10 +97,9 @@ pub fn init(defs: &[PluginDef], id: &str) -> Result<t::Requirements, String> {
 /// # Errors
 ///
 /// The plugin's own error.
-pub fn start(context: t::ScopeContext) -> Result<(), String> {
+pub fn start() -> Result<(), String> {
     SLOT.with(Slot::default, |s| {
         let (inst, ctx) = s.parts()?;
-        ctx.scope = Scope::from_wit(context);
         inst.start(ctx).map_err(|e| e.to_string())
     })
 }
@@ -122,18 +119,8 @@ pub fn tick(input: t::TickInput) -> Result<t::TickOutput, String> {
             return Ok(output);
         }
         queries::update(ctx, input.queries);
-        ctx.messages = input
-            .messages
-            .into_iter()
-            .map(|m| Message {
-                from_world: m.from_world,
-                from_region: m.from_region,
-                seq: m.seq,
-                payload: m.payload,
-            })
-            .collect();
         let decided = if input.decide.is_empty() {
-            run_systems(inst, ctx, input.events, input.react);
+            run_systems(inst, ctx, input.events, input.messages, input.react);
             Vec::new()
         } else {
             decide(inst, ctx, input.decide)
@@ -151,12 +138,13 @@ fn run_systems(
     inst: &mut dyn Instance,
     ctx: &mut Ctx,
     events: Vec<t::WorldEvent>,
+    messages: Vec<t::Message>,
     reactions: Vec<t::Reaction>,
 ) {
     for e in events.into_iter().filter_map(world_event) {
         inst.world_event(ctx, &e);
     }
-    for m in core::mem::take(&mut ctx.messages) {
+    for m in messages {
         messages::route(inst, ctx, &m);
     }
     for r in reactions {

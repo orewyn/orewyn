@@ -18,8 +18,6 @@ roles = ["game", "proxy"]
 "t:a/api" = "^1"
 [provides]
 "t:c/api" = "1.4"
-[scaling]
-safe = ["instance"]
 [permissions]
 network = false
 request = ["host:players/read"]
@@ -63,8 +61,12 @@ fn refused(body: &str) -> String {
 }
 
 #[test]
-fn an_unknown_scope_is_refused() {
-    assert!(refused("[scaling]\nsafe = [\"galaxy\"]").contains("unknown scaling scope"));
+fn a_scaling_table_is_refused_and_says_to_delete_it() {
+    let why = refused("[scaling]\nsafe = [\"world\"]");
+    assert!(
+        why.contains("the plugin now runs once, so delete the `[scaling]` table"),
+        "{why}"
+    );
 }
 
 #[test]

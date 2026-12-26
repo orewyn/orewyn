@@ -228,7 +228,7 @@ async fn a_furnace_takes_the_input_of_a_recipe_and_unlocks_what_it_cooked() {
 #[tokio::test]
 async fn a_plugin_that_cancels_clicks_in_a_container_stops_the_book_too() {
     // `test:hands` cancels clicks in containers west of x = 0.
-    let dir = only("test:hands", "");
+    let dir = only("test:hands");
     let config = plugins::config(&dir, &world("survival", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await

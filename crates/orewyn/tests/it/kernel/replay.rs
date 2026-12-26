@@ -100,13 +100,7 @@ fn drain_order(mut inputs: Vec<Input>) -> Vec<Input> {
 
 /// Feeds each tick's inputs to a fresh kernel and returns what it recorded.
 fn play(ticks: &[Vec<Input>]) -> Vec<TickRecord> {
-    let (parts, link) = parts_full(
-        Vec::new(),
-        Vec::new(),
-        WorldSet::default(),
-        3,
-        EventSettings::default(),
-    );
+    let (parts, link) = parts_full(Vec::new(), WorldSet::default(), 3, EventSettings::default());
     let mut stepper = Stepper::new(parts, true);
     let mut held = Vec::new();
     let mut out = Vec::new();

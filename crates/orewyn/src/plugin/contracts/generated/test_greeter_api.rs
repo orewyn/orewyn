@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "1.0.0",
     exclusive: true,
     engine: true,
-    functions: &[("greet", true), ("count", false)],
+    functions: &["greet", "count"],
 };
 
 /// The contract `test:greeter/api`.

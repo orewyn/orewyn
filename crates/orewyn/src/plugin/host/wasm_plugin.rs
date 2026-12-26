@@ -5,10 +5,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex};
 
 use crate::kernel::reload::{Code, Prepared, StateEntry};
-use crate::kernel::{Hook, PluginFault, PluginInstance, TickInput, TickOutput};
-use crate::plugin::contracts::{ContractError, Value};
+use crate::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
 
-use crate::plugin::host::cell::{Cell, HOOKS, HOOKS_VERSION, Pending, Routes, section_bytes};
+use crate::plugin::host::cell::{Cell, Pending};
 use crate::plugin::host::copy::{Copy, Shared};
 
 /// The kernel's view of a WebAssembly plugin.
@@ -17,18 +16,6 @@ pub struct WasmPlugin {
     pub cell: Arc<Mutex<Cell>>,
     /// Traps since the kernel last asked.
     pub traps: Arc<AtomicU32>,
-    /// For a world or region copy: the routes it is in, and its key there.
-    pub route: Option<(Arc<Routes>, String)>,
-    /// Whether the plugin exports the merge and split hooks.
-    pub hooks: bool,
-}
-
-impl Drop for WasmPlugin {
-    fn drop(&mut self) {
-        if let Some((routes, world)) = &self.route {
-            routes.remove(world);
-        }
-    }
 }
 
 impl PluginInstance for WasmPlugin {
@@ -73,16 +60,9 @@ impl PluginInstance for WasmPlugin {
         let shared = Arc::clone(code)
             .downcast::<Shared>()
             .map_err(|_| "the code is not a WebAssembly package".to_owned())?;
-        let context = self
-            .cell
-            .lock()
-            .map_err(|_| "the plugin lock is poisoned".to_owned())?
-            .context
-            .clone();
         let mut copy =
-            Copy::new(&shared, &context).map_err(|e| format!("the new copy did not start: {e}"))?;
+            Copy::new(&shared).map_err(|e| format!("the new copy did not start: {e}"))?;
         let id = &shared.manifest.id;
-        let hooks = has_region_hooks(&mut copy);
         let saved = if entries.is_empty() {
             None
         } else if copy.has_state() {
@@ -100,7 +80,6 @@ impl PluginInstance for WasmPlugin {
             shared,
             copy,
             saved,
-            hooks,
         }))
     }
 
@@ -129,7 +108,6 @@ impl PluginInstance for WasmPlugin {
             c.spares.follow(&mut copy);
             c.copy = Some(copy);
             c.saved = p.saved;
-            self.hooks = p.hooks;
         }
     }
 
@@ -149,49 +127,9 @@ impl PluginInstance for WasmPlugin {
         Ok(())
     }
 
-    fn has_hooks(&self) -> bool {
-        self.hooks
-    }
-
-    fn hook(&mut self, hook: &Hook<'_>) -> Result<Vec<u8>, PluginFault> {
-        let (name, args): (&str, Vec<Value>) = match hook {
-            Hook::MergeOut => ("merge-out", Vec::new()),
-            Hook::MergeIn { from, state } => (
-                "merge-in",
-                vec![Value::U64(from.0), Value::Bytes((*state).to_vec())],
-            ),
-            Hook::SplitOut { into, sections } => (
-                "split-out",
-                vec![Value::U64(into.0), Value::Bytes(section_bytes(sections))],
-            ),
-            Hook::SplitIn { from, state } => (
-                "split-in",
-                vec![Value::U64(from.0), Value::Bytes((*state).to_vec())],
-            ),
-        };
-        let result = match self.cell.lock() {
-            Ok(mut c) => c.contract(HOOKS, HOOKS_VERSION, name, &args),
-            Err(_) => return Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
-        };
-        match result {
-            Ok(Value::Bytes(b)) => Ok(b),
-            Ok(_) => Ok(Vec::new()),
-            Err(ContractError::Trapped(why)) => Err(PluginFault::Trap(why)),
-            Err(e) => Err(PluginFault::Failed(e.to_string())),
-        }
-    }
-
     fn disabled(&mut self) {
         if let Ok(c) = self.cell.lock() {
             c.spares.close();
         }
-        if let Some((routes, world)) = &self.route {
-            routes.remove(world);
-        }
     }
-}
-
-/// Whether the copy exports the merge and split hooks.
-fn has_region_hooks(copy: &mut Copy) -> bool {
-    copy.exports(HOOKS, HOOKS_VERSION)
 }

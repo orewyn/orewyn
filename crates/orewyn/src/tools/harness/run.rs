@@ -1,4 +1,4 @@
-//! One run of a scenario at one scope.
+//! One run of a scenario.
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -8,14 +8,14 @@ use crate::instance::Instance;
 use crate::kernel::replay::{MemorySink, RecordingRequest};
 
 use crate::tools::harness::client::{Seen2, Shared};
-use crate::tools::harness::config::{self, ScopeKind};
+use crate::tools::harness::config;
 use crate::tools::harness::data;
 use crate::tools::harness::join;
 use crate::tools::harness::observe::ObservationLog;
 use crate::tools::harness::package::Staged;
 use crate::tools::harness::reports::{read_blocks, read_entity_kinds, read_items};
 use crate::tools::harness::scenario::{Persona, Plan};
-use crate::tools::harness::steps::{self, Steps};
+use crate::tools::harness::steps::Steps;
 use crate::tools::harness::wait;
 
 /// What a run left behind.
@@ -35,14 +35,14 @@ pub struct RunResult {
 /// plugin that never returns still traps.
 const HARD_DEADLINE: Duration = Duration::from_millis(250);
 
-/// Runs the plan once, with the plugins at `scope`.
+/// Runs the plan once.
 ///
 /// # Errors
 ///
 /// What went wrong with the instance or a player, as text.
-pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunResult, String> {
+pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     let data = data::folder(std::env::var_os("OREWYN_DATA_DIR"))?;
-    let text = config::text(plan, &data, staged, scope);
+    let text = config::text(plan, &data, staged);
     forget_players(&staged.save)?;
     write_operators(plan, &staged.dir)?;
     config::write_settings(&staged.dir, &plan.settings)?;
@@ -78,13 +78,9 @@ pub async fn run(plan: &Plan, staged: &Staged, scope: ScopeKind) -> Result<RunRe
         }
     }
     let players = join::join(plan, &instance, &shared).await?;
-    for (who, actions) in crate::tools::harness::regions::placement(plan, scope) {
-        steps::script_step(&players.senders, 0, &who, &actions);
-    }
     let ctx = Steps {
         plan,
         staged,
-        scope,
         senders: &players.senders,
         log: &shared.log,
         grid: players.grid,

@@ -12,14 +12,13 @@
 //! | Module | What it wraps |
 //! |---|---|
 //! | [`baked`] | A world painted by the plugin, for a world generator |
-//! | [`plugin`] | The plugin type, start, scope context |
+//! | [`plugin`] | The plugin type and its start |
 //! | [`events`] | Typed events and decision builders |
 //! | [`contracts`] | Typed calls to contracts |
 //! | [`components`] | Typed slices over query columns, write columns |
 //! | [`cmd`] | Commands: `#[orewyn::command]`, typed arguments, replies |
 //! | [`commands`] | The command buffer: log, raise |
 //! | [`telemetry`] | A logger, a meter and a tracer |
-//! | [`messages`] | The host message bus |
 //! | [`mobs`] | Mobs of your own: goals, brains, walking paths and moving |
 //! | [`schedule`] | Timers: run a handler later or on a repeat |
 //! | [`storage`] | Saving and exporting worlds |
@@ -42,7 +41,7 @@
 //! | [`items`] | Item stacks with names, lore, heads and model data |
 //! | [`inventory`] | What players carry and what containers hold |
 //! | [`menus`] | Menus with named items, and stations with no block |
-//! | [`hooks`] | Save, restore, merge and split hooks |
+//! | [`hooks`] | Save and restore hooks |
 //! | [`random`] | The seeded generator |
 //! | [`text`] | Text components and the `text!` macro |
 //! | [`particles`] | Particles with options, in frames |
@@ -104,7 +103,6 @@ pub mod jobs;
 pub mod loot;
 pub mod manifest;
 pub mod menus;
-pub mod messages;
 pub mod mobs;
 pub mod npcs;
 pub mod particles;
@@ -123,7 +121,6 @@ pub mod resource_packs;
 pub mod rt;
 pub mod saved_worlds;
 pub mod schedule;
-mod scope;
 pub mod sensors;
 pub mod settings;
 pub mod storage;
@@ -134,7 +131,8 @@ pub mod temporary;
 #[cfg(orewyn_worlds)]
 pub mod vanilla_data;
 pub mod world_settings;
-/// The plugin test harness: scenarios, observations and scope comparison.
+mod worlds;
+/// The plugin test harness: scenarios and observations.
 #[cfg(feature = "test")]
 pub mod test {
     pub use instance::tools::harness::*;
@@ -165,7 +163,6 @@ pub use orewyn_macros::{command, contract, handlers, plugin, provides, suggests}
 pub use orewyn_shared::world as chunks;
 pub use orewyn_shared::world::BlockPos;
 pub use orewyn_shared::{nbt, schematic, structure_file};
-pub use scope::Scope;
 pub use vec3::Vec3;
 
 /// What the macros expand to. Not for plugin code.
@@ -221,11 +218,10 @@ pub mod prelude {
         TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind, WorldSetting,
     };
     pub use crate::handles::{PlayerHandle, WorldHandle};
-    pub use crate::hooks::{RegionHooks, StateEntry, StateHooks, StateKey};
+    pub use crate::hooks::{StateEntry, StateHooks, StateKey};
     pub use crate::inventory::Container;
     pub use crate::items::{Item, slot};
     pub use crate::menus::{Menu, MenuItem, Screen, Station};
-    pub use crate::messages::Message;
     pub use crate::npcs::{Npc, NpcAnimation, NpcSlot};
     #[cfg(orewyn_worlds)]
     pub use crate::players::{StatusEffect, Vitals};
@@ -239,7 +235,7 @@ pub mod prelude {
     pub use crate::temporary::WorldOptions;
     pub use crate::text::{Span, Text};
     pub use crate::world_settings::{BorderHarm, Difficulty, WorldBorder};
-    pub use crate::{BlockPos, Ctx, Error, Query, Scope, Vec3, text};
+    pub use crate::{BlockPos, Ctx, Error, Query, Vec3, text};
 }
 
 #[cfg(doctest)]

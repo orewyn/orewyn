@@ -134,7 +134,7 @@ impl Worlds {
         Ok(())
     }
 
-    /// Asks for one message to this copy in the next tick. Asking again in the same tick
+    /// Asks for one message to this plugin in the next tick. Asking again in the same tick
     /// changes nothing.
     ///
     /// # Errors
@@ -142,16 +142,13 @@ impl Worlds {
     /// When the queue cannot be reached.
     pub fn wake_later(&self, by: &Sender<'_>) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let world = by.world.unwrap_or_default();
-        let waits = q.ops.iter().any(|(_, op)| {
-            matches!(op, Op::Wake { plugin, world: w, region }
-                if plugin == by.plugin && w == world && *region == by.region)
-        });
+        let waits = q
+            .ops
+            .iter()
+            .any(|(_, op)| matches!(op, Op::Wake { plugin } if plugin == by.plugin));
         if !waits {
             let wake = Op::Wake {
                 plugin: by.plugin.to_owned(),
-                world: world.to_owned(),
-                region: by.region,
             };
             Self::push_locked(&mut q, by, wake);
         }

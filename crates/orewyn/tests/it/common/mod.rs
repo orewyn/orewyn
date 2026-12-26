@@ -58,7 +58,6 @@ pub mod portals;
 pub mod rcon;
 pub mod recordings;
 pub mod reference;
-pub mod regions;
 pub mod reload;
 pub mod replays;
 pub mod sets;

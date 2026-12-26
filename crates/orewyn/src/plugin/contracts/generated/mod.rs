@@ -8,7 +8,6 @@ use crate::plugin::contracts::{ContractInfo, DynContract, Registry, RegistryErro
 pub mod host_advancements_tree;
 pub mod host_blocks_read;
 pub mod host_blocks_write;
-pub mod host_bus_send;
 pub mod host_clients_manage;
 pub mod host_clients_read;
 pub mod host_cluster_services;
@@ -46,7 +45,6 @@ pub mod host_resource_packs_write;
 pub mod host_saved_worlds_delete;
 pub mod host_saved_worlds_manage;
 pub mod host_schedule_timers;
-pub mod host_scope_region_hooks;
 pub mod host_sensors_query;
 pub mod host_settings_read;
 pub mod host_settings_write;
@@ -61,7 +59,6 @@ pub mod orewyn_world_gen_api;
 pub mod test_engine_collision_api;
 pub mod test_engine_motion_api;
 pub mod test_greeter_api;
-pub mod test_unroutable_api;
 pub mod test_world_api_api;
 
 /// Every contract that `wit/` defines.
@@ -69,7 +66,6 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_advancements_tree::INFO,
     host_blocks_read::INFO,
     host_blocks_write::INFO,
-    host_bus_send::INFO,
     host_clients_manage::INFO,
     host_clients_read::INFO,
     host_cluster_services::INFO,
@@ -107,7 +103,6 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_saved_worlds_delete::INFO,
     host_saved_worlds_manage::INFO,
     host_schedule_timers::INFO,
-    host_scope_region_hooks::INFO,
     host_sensors_query::INFO,
     host_settings_read::INFO,
     host_settings_write::INFO,
@@ -122,7 +117,6 @@ pub const CONTRACTS: &[ContractInfo] = &[
     test_engine_collision_api::INFO,
     test_engine_motion_api::INFO,
     test_greeter_api::INFO,
-    test_unroutable_api::INFO,
     test_world_api_api::INFO,
 ];
 
@@ -142,7 +136,6 @@ pub fn provide_dynamic(
         "host:advancements/tree" => host_advancements_tree::provide_dynamic(reg, plugin, provider),
         "host:blocks/read" => host_blocks_read::provide_dynamic(reg, plugin, provider),
         "host:blocks/write" => host_blocks_write::provide_dynamic(reg, plugin, provider),
-        "host:bus/send" => host_bus_send::provide_dynamic(reg, plugin, provider),
         "host:clients/manage" => host_clients_manage::provide_dynamic(reg, plugin, provider),
         "host:clients/read" => host_clients_read::provide_dynamic(reg, plugin, provider),
         "host:cluster/services" => host_cluster_services::provide_dynamic(reg, plugin, provider),
@@ -188,9 +181,6 @@ pub fn provide_dynamic(
             host_saved_worlds_manage::provide_dynamic(reg, plugin, provider)
         }
         "host:schedule/timers" => host_schedule_timers::provide_dynamic(reg, plugin, provider),
-        "host:scope/region-hooks" => {
-            host_scope_region_hooks::provide_dynamic(reg, plugin, provider)
-        }
         "host:sensors/query" => host_sensors_query::provide_dynamic(reg, plugin, provider),
         "host:settings/read" => host_settings_read::provide_dynamic(reg, plugin, provider),
         "host:settings/write" => host_settings_write::provide_dynamic(reg, plugin, provider),
@@ -209,7 +199,6 @@ pub fn provide_dynamic(
         }
         "test:engine-motion/api" => test_engine_motion_api::provide_dynamic(reg, plugin, provider),
         "test:greeter/api" => test_greeter_api::provide_dynamic(reg, plugin, provider),
-        "test:unroutable/api" => test_unroutable_api::provide_dynamic(reg, plugin, provider),
         "test:world-api/api" => test_world_api_api::provide_dynamic(reg, plugin, provider),
         other => Err(RegistryError::Unknown(other.to_owned())),
     }
