@@ -29,7 +29,12 @@ fn choices(kind: &ArgKind, players: &[String]) -> Vec<String> {
         ArgKind::Player => with(&["@p", "@s"]),
         ArgKind::Players => with(&["@a", "@p", "@s"]),
         ArgKind::Entity | ArgKind::Entities => with(&["@a", "@e", "@n", "@p", "@r", "@s"]),
-        ArgKind::Position | ArgKind::BlockPos | ArgKind::Rotation => vec!["~".into()],
+        ArgKind::Position
+        | ArgKind::BlockPos
+        | ArgKind::Rotation
+        | ArgKind::Angle
+        | ArgKind::Vec2
+        | ArgKind::ColumnPos => vec!["~".into()],
         ArgKind::OfflinePlayer => players.to_vec(),
         ArgKind::Word
         | ArgKind::Decimal { .. }
@@ -42,7 +47,24 @@ fn choices(kind: &ArgKind, players: &[String]) -> Vec<String> {
         | ArgKind::BlockPredicate
         | ArgKind::Structure
         | ArgKind::Biome
-        | ArgKind::Poi => Vec::new(),
+        | ArgKind::Poi
+        | ArgKind::Swizzle
+        | ArgKind::IntRange
+        | ArgKind::FloatRange
+        | ArgKind::Id
+        | ArgKind::Resource(_)
+        | ArgKind::ResourceOrTag(_)
+        | ArgKind::Uuid
+        | ArgKind::Quoted
+        | ArgKind::Component
+        | ArgKind::Nbt
+        | ArgKind::NbtTag
+        | ArgKind::NbtPath
+        | ArgKind::ItemPredicate
+        | ArgKind::Slot
+        | ArgKind::Slots
+        | ArgKind::Particle
+        | ArgKind::Message => Vec::new(),
     }
 }
 

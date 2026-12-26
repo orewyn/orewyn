@@ -858,6 +858,17 @@ The instance does the rest for each command:
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
 | `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
+| `<x:block_pos>` | `[i32; 3]` |
+| `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
+| `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `[f32; 2]`, `f64` |
+| `<x:int_range>`, `<x:float_range>` (`5`, `1..5`, `..5`, `3..`) | `orewyn::cmd::Range` |
+| `<x:message>` (last; selectors become names for operators) | `&str` or `String` |
+| `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` (the client completes the registry) | `&str` or `String`, with its namespace |
+| `<x:string>` (a word or quoted text), `<x:uuid>`, `<x:swizzle>` | `&str` or `String` |
+| `<x:component>`, `<x:nbt>`, `<x:nbt_tag>` (SNBT, checked), `<x:nbt_path>` | `&str` or `String` |
+| `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str` or `String`, as typed |
+
+The registries of `resource` and `resource_or_tag` are `attribute`, `banner_pattern`, `block`, `damage_type`, `enchantment`, `entity_type`, `game_rule`, `item`, `mob_effect`, `particle_type`, `point_of_interest_type`, `potion`, `sound_event`, `worldgen/biome`, `worldgen/configured_feature` and `worldgen/structure`. The instance does not check that an entry is in the registry. Vanilla's other argument types are choices, such as `<mode:survival|creative|adventure|spectator>`, or words, such as a team or an objective of your own.
 
 A parameter of the wrong type does not compile. A name that fits no player online is answered with "No player was found", and other wrong values with vanilla's words; the method is not called. An `Entity` is what the entity was when the command ran: UUID, type, position and, for a player, its handle.
 
