@@ -24,7 +24,7 @@ use std::hint::black_box;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arguments::{argument_calls, joined};
+use arguments::{argument_calls, floor, joined};
 use common::{host, package_bytes, settings, temp, wasm};
 use orewyn::kernel::{EntityId, PluginInstance, SharedHandles};
 use orewyn::model::WorldSet;
@@ -32,7 +32,6 @@ use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
 use orewyn::plugin::contracts::generated::test_world_api_api as world_api;
 use orewyn::plugin::contracts::{ContractError, Handle, Value};
 use orewyn::plugin::host::{Host, Idle, NativeContext, NativeFoundation};
-use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 use std::alloc::System;
 
@@ -214,22 +213,6 @@ fn block_reads() {
     }
     host.shutdown();
     let _ = std::fs::remove_dir_all(dir);
-}
-
-/// The chunk at the origin, with a floor and some other blocks in its lowest section at y 0.
-fn floor() -> Chunk {
-    let formats = Formats {
-        blocks: Strategy::Blocks { global_bits: 15 },
-        biomes: Strategy::Biomes { global_bits: 7 },
-    };
-    let pos = ChunkPos { x: 0, z: 0 };
-    let mut chunk = Chunk::empty(pos, Dimension::OVERWORLD, formats, 0, 0);
-    for i in 0..4_096 {
-        if i < 256 || i % 7 == 0 {
-            let _ = chunk.set_block(i & 15, i >> 8, (i >> 4) & 15, 1 + (i % 20).unsigned_abs());
-        }
-    }
-    chunk
 }
 
 fn main() {
