@@ -61,7 +61,7 @@ tasks:
   skill-eval <list | setup <task> <dir> | check <task> <dir>>
                           the manual skill evaluation: make the project and prompt of a task, score what an agent did
   docs [--check]          generate docs/reference/
-  sync-locks              resolve the lock files of the plugin crates again from Cargo.lock
+  sync-locks              resolve the lock files outside the workspace again from Cargo.lock
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)

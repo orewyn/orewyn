@@ -25,6 +25,7 @@ fn a_lock_file_that_git_ignores_or_that_is_missing_is_a_problem() -> Result<()> 
         "test/plugins/missing",
         "test/plugins/kept",
         "skills",
+        "test/fuzz",
     ] {
         fs::create_dir_all(root.join(plugin))?;
     }
