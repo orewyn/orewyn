@@ -1,10 +1,15 @@
 //! The test plugin of the values that command arguments hold as text.
 #![no_std]
 
+use orewyn::cmd::{Arg, Resolved, Words};
 use orewyn::prelude::*;
 
 #[orewyn::plugin(id = "test:values")]
-struct Values;
+#[derive(Default)]
+struct Values {
+    /// Who hears what a chain resolved to.
+    asked: Option<PlayerHandle>,
+}
 
 #[orewyn::handlers(id = "test:values")]
 impl Values {
@@ -40,5 +45,41 @@ impl Values {
     fn spark(&mut self, ctx: &mut Ctx, _cmd: &Command, what: &str) -> Result<String, Error> {
         let particle = ctx.parse_particle(what)?;
         Ok(format!("{} {:?}", particle.name, particle.data))
+    }
+
+    /// Resolves a selector and a position for a source that it changed, as `execute` would.
+    #[orewyn::command("chain <chain:text>", needs_player)]
+    fn chain(&mut self, ctx: &mut Ctx, cmd: &Command, chain: &str) -> Result<(), Error> {
+        let (who, at) = chain
+            .split_once(' ')
+            .ok_or_else(|| Error::new("a selector and a position"))?;
+        let mut source = cmd
+            .source()
+            .cloned()
+            .ok_or_else(|| Error::new("no source"))?;
+        source.position = [10.5, 70.0, 10.5];
+        source.rotation = [90.0, 0.0];
+        self.asked = Some(cmd.player()?);
+        cmd.resolve(
+            ctx,
+            &source,
+            &[Words::Entities(who), Words::Position(at)],
+            7,
+        )
+    }
+
+    #[orewyn::resolved]
+    fn resolved(&mut self, ctx: &mut Ctx, resolved: &Resolved) {
+        let said = match resolved.result.as_deref() {
+            Ok([Arg::Entities(all), Arg::Position([x, y, z])]) => {
+                let kinds: Vec<&str> = all.iter().map(|e| e.kind.as_str()).collect();
+                format!("{} {kinds:?} {x:.1} {y:.1} {z:.1}", resolved.tag)
+            }
+            Ok(other) => format!("{other:?}"),
+            Err(why) => why.clone(),
+        };
+        if let Some(player) = self.asked {
+            let _ = ctx.tell(player, &said);
+        }
     }
 }

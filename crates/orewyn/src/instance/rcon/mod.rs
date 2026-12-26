@@ -1,8 +1,9 @@
 //! RCON, the vanilla remote console
 //! ([ADR 0252](../../../../docs/adr/0252-rcon-runs-the-command-registry.md)).
 //! A wrong password closes the connection, and five of them from one address
-//! refuse it for five minutes. One address has a share of the connections that
-//! have not sent the password
+//! refuse it for five minutes, or from loopback slow the next answers
+//! ([ADR i1429](../../../../docs/adr/i1429-loopback-is-never-locked-out.md)).
+//! One address has a share of the connections that have not sent the password
 //! ([ADR i0668](../../../../docs/adr/i0668-one-address-has-a-share-of-the-rcon-places.md)).
 
 mod protocol;
@@ -113,23 +114,33 @@ impl Rcon {
         address: IpAddr,
         pending: Place,
     ) -> io::Result<()> {
-        let login = self.next(&mut stream, LOGIN_TIMEOUT).await;
-        // However the login went, the connection is no longer pending. Given
-        // back before the answer or the close, so the address can connect
-        // again at once.
-        drop(pending);
-        let Some(login) = login? else {
-            return Ok(());
+        // A connection is pending until its login is decided. The place is
+        // given back before the answer or the close, so the address can
+        // connect again at once.
+        let login = match self.next(&mut stream, LOGIN_TIMEOUT).await {
+            Ok(Some(login)) => login,
+            ended => {
+                drop(pending);
+                return ended.map(drop);
+            }
         };
         // Checked again here: other connections may have failed meanwhile.
         let locked = self.guard.locked(address);
         if login.kind != LOGIN || locked || !same(&login.body, self.password.as_bytes()) {
-            if !locked {
-                self.guard.failed(address);
-            }
             tracing::warn!(network.peer.address = %address, "RCON login refused");
+            if !locked {
+                // Held with the places, so that a guess costs this time also
+                // when its client does not wait for the answer.
+                tokio::select! {
+                    () = tokio::time::sleep(self.guard.failed(address)) => {}
+                    () = self.stop.cancelled() => return Ok(()),
+                }
+            }
+            drop(pending);
             return protocol::write(&mut stream, -1, COMMAND, "").await;
         }
+        self.guard.passed(address);
+        drop(pending);
         protocol::write(&mut stream, login.id, COMMAND, "").await?;
         while let Some(packet) = self.next(&mut stream, IDLE_TIMEOUT).await? {
             let answer = if packet.kind == COMMAND {

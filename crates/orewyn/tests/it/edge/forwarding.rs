@@ -8,7 +8,7 @@ use orewyn::edge::forwarding::{
 use orewyn::protocol::Uuid;
 
 fn secret() -> ForwardingSecret {
-    ForwardingSecret::new("s").unwrap()
+    ForwardingSecret::new("a test secret").unwrap()
 }
 
 /// The fields after the signature, byte by byte: version 4, "`::1%lo`", UUID 1, "Al", no properties.

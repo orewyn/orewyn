@@ -142,7 +142,7 @@ cluster-services = ["acme:bank/api"]
 ```
 
 - roles: game, proxy, service, or more than one. They decide where the plugin loads ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)). Proxy plugins do routing and login checks; chat across the cluster needs none of them ([ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md)). The role `service` is for a plugin that provides a cluster-scope contract ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)).
-- permissions: the admin approves each one at install. For local testing, `plugins.approve-all-permissions` (on by default until the [security review](../milestones/security-review.md)) approves them all; set it to false on a server that runs plugins you do not trust.
+- permissions: the admin approves each one at install. A plugin with a permission that is not approved stays off, and the start prints the lines that approve it. For local test builds, `plugins.approve-all-permissions = true` approves them all; it is off by default ([ADR i0293](../adr/i0293-approve-plugin-permissions-one-by-one.md)).
 - A plugin repository and signing come after the stable release.
 
 ## Plugin folders
