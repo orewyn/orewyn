@@ -34,17 +34,6 @@ pub(crate) fn collect(
             file: "a native plugin".to_owned(),
             source,
         })?;
-        if !m.events.is_empty() || !m.blocks.is_empty() {
-            return Err(BootError::Manifest {
-                file: "a native plugin".to_owned(),
-                source: crate::plugin::ManifestError::Invalid {
-                    plugin: m.id.to_string(),
-                    reason: "a native plugin cannot hear events or claim blocks: only a \
-                             WebAssembly plugin has the exports that the host calls"
-                        .to_owned(),
-                },
-            });
-        }
         origins.insert(m.id.clone(), Origin::Native);
         native_map.insert(m.id.clone(), n);
         manifests.push(m);

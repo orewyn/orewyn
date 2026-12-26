@@ -1,4 +1,4 @@
-//! A plugin that provides contracts and hears events, and the rules for native plugins.
+//! A plugin that provides contracts and hears events, beside a native one.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -109,18 +109,6 @@ async fn one_plugin_provides_and_hears_and_a_kind_key_only_warns() {
     assert!(instance.load_report().disabled.is_empty());
     assert!(logs::has_line(&["the manifest has the key `kind`", ENGINE]));
     instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn a_native_plugin_that_subscribes_to_an_event_is_refused() {
-    let dir = dir(|m| m).toggle(ENGINE, false);
-    let hears = "id = \"test:native-hears\"\nversion = \"1.0.0\"\n\
-                 [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";
-    let why = refused(&dir, vec![Box::new(Native(hears))]).await;
-    assert!(
-        why.contains("test:native-hears") && why.contains("cannot hear events"),
-        "{why}"
-    );
 }
 
 #[tokio::test]

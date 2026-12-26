@@ -10,7 +10,7 @@ A manifest named a `kind` for its plugin, `foundation` or `extension` or both, a
 
 - There is one kind of plugin. The manifest has no `kind` key. A manifest that has it loads, and one warning says to remove the key.
 - Any plugin may provide engine contracts, hear events, add commands and claim blocks, in any mix. An engine contract is still a contract that the core defines and calls, marked in WIT ([ADR 0096](0096-the-engine-mark-in-wit.md)). Each keeps its exclusive or shared mark, and disabling a plugin disables all the contracts that it provides.
-- A native plugin implements `NativePlugin`. It updates only with a restart, and its manifest may not subscribe to events or claim blocks, because of how it is linked.
+- A native plugin implements `NativePlugin`. It updates only with a restart, because of how it is linked. The host treats its manifest like any other: the kernel gives it the decisions of the events that it subscribes to.
 - The templates and skills are named by what the plugin does. `templates/plugin` adds game logic and is the default of `cargo orewyn new`. `templates/provider` is a workspace of two crates: `engine` provides both test engine contracts and handles the server list ping, and `caller` calls both contracts and shows the answers, because a plugin cannot call its own contracts and the harness cannot call a contract directly. The skills are `orewyn-game-logic` and `orewyn-provider`.
 - The WIT worlds `plugin` and `logging-plugin` are the worlds of a plugin that needs no more, and the features of `orewyn-sdk` have the same names.
 

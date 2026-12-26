@@ -7,6 +7,9 @@ use crate::kernel::reload::{Code, Prepared};
 
 pub use crate::kernel::plugin_input::{ColumnInput, HostMessage, QueryInput, WorldEvent};
 
+/// Raised by a plugin that trapped, so that a tick without a trap asks no plugin.
+pub type TrapSignal = std::sync::Arc<std::sync::atomic::AtomicBool>;
+
 /// Everything for one plugin call.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct TickInput {
@@ -107,6 +110,10 @@ pub trait PluginInstance: Send {
     fn revive(&mut self) -> bool {
         false
     }
+
+    /// Takes the signal to raise on a trap. The kernel calls [`PluginInstance::take_traps`]
+    /// only in a tick where a plugin raised it.
+    fn report_traps(&mut self, signal: &TrapSignal);
 
     /// The linear memory that the live copy holds; 0 for a native plugin.
     fn memory_bytes(&mut self) -> u64 {

@@ -50,7 +50,7 @@ impl Driver for Fake {
     fn defaults(&mut self, _: &Core) -> Defaults {
         Defaults::default()
     }
-    fn decide(&mut self, _: &EventDef, items: &[&Core]) -> Decide {
+    fn decide(&mut self, _: usize, _: &EventDef, items: &[&Core]) -> Decide {
         let origin = Origin {
             band: Band::Gameplay,
             rank: 0,
@@ -79,7 +79,7 @@ impl Driver for Fake {
     fn apply(&mut self, _: &EventDef, core: &Core, _: &Resolution) -> Applied {
         Applied::Ok(children(payload(core)))
     }
-    fn react(&mut self, _: &EventDef, items: &[(&Core, &Resolution)]) -> Vec<Raise> {
+    fn react(&mut self, _: usize, _: &EventDef, items: &[(&Core, &Resolution)]) -> Vec<Raise> {
         items
             .iter()
             .filter(|(c, _)| payload(c).first().is_some_and(|b| b % 5 == 0))

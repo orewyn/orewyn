@@ -45,7 +45,7 @@ The signature is the WIT's: every function returns `result<_, string>`. A handle
 - A provider serves every world. Each engine contract keeps its own exclusive or shared mark: two providers of an exclusive one stop the start and the message names both.
 - Disabling the plugin disables all its engine contracts and its hard dependents.
 - While a world uses it, the instance never turns it off: a failed call is tried again with a new copy, and a toggle applies at the next start ([plugins guide](../../docs/guides/plugins.md#plugins-that-a-world-uses)).
-- The SDK builds WebAssembly only, because the host loads components. A native plugin is Rust inside the host (`NativePlugin`): its manifest may not subscribe to events or claim blocks, and it updates only with a restart.
+- The SDK builds WebAssembly only, because the host loads components. A native plugin is Rust inside the host (`NativePlugin`): it updates only with a restart.
 
 ## One ID or several
 

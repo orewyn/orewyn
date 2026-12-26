@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::{CrashReporter, Instance};
-use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput};
+use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput, TrapSignal};
 use orewyn::plugin::host::{NativeContext, NativePlugin};
 use orewyn::tools::testclient::TestClient;
 
@@ -52,6 +52,8 @@ impl PluginInstance for Broken {
     fn take_traps(&mut self) -> u32 {
         0
     }
+
+    fn report_traps(&mut self, _: &TrapSignal) {}
 }
 
 /// Runs an instance as the binary does, until the watchdog ends the process.

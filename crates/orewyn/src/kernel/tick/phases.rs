@@ -5,6 +5,8 @@
 //!
 //! Which sections are active does not change inside a tick.
 
+use std::collections::BTreeSet;
+
 use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::Body;
 use crate::kernel::pipeline::jobs::Job;
@@ -63,12 +65,9 @@ impl State {
 
     /// Puts a message in the inbox of each plugin that a due timer is for. A one-shot of
     /// a plugin that is off waits for it.
-    ///
-    /// `ponytail:` a scan of the plugins for each due timer; upgrade path: index them by ID.
     fn deliver_timers(&mut self) {
         for (seq, (plugin, name, last)) in (0..).zip(self.worlds.fire_timers()) {
-            let runs = self.slots.iter().any(|s| s.on && s.id().as_str() == plugin);
-            if runs {
+            if self.plugin_runs(&plugin) {
                 self.inboxes.entry(plugin).or_default().push(HostMessage {
                     from: TIMERS.to_owned(),
                     seq,
@@ -97,25 +96,17 @@ impl State {
     /// Calls each plugin that has queries, a message or a due timer, once.
     pub(crate) fn run_systems(&mut self) {
         self.deliver_timers();
+        let mut due: BTreeSet<usize> = self.routes.systems().iter().copied().collect();
+        due.extend(self.inboxes.keys().filter_map(|id| self.routes.slot(id)));
         let mut jobs = Vec::new();
-        for i in 0..self.slots.len() {
-            let Some(slot) = self.slots.get(i) else {
+        for i in due {
+            let Some(slot) = self.slots.get(i).filter(|s| s.on) else {
                 continue;
             };
-            if !slot.on {
-                continue;
-            }
-            let has_queries = !slot.manifest.queries.is_empty();
-            let messages = if self.inboxes.is_empty() {
-                Vec::new()
-            } else {
-                self.inboxes
-                    .remove(slot.manifest.id.as_str())
-                    .unwrap_or_default()
-            };
-            if !has_queries && messages.is_empty() {
-                continue;
-            }
+            let messages = self
+                .inboxes
+                .remove(slot.manifest.id.as_str())
+                .unwrap_or_default();
             jobs.push(Job {
                 slot: i,
                 fill: Box::new(move |input| input.messages = messages),

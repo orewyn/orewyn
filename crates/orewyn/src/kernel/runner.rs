@@ -135,6 +135,7 @@ fn inventories(players: &crate::kernel::PlayerSettings) -> crate::kernel::invent
 fn start(st: &mut State, world_set: &WorldSet) {
     st.share_settings();
     st.define_host_components();
+    st.route();
     st.publish_plugins();
     st.load_persistent(world_set);
     st.publish_commands();
@@ -147,7 +148,7 @@ fn start(st: &mut State, world_set: &WorldSet) {
     reason = "one line for each field of the state"
 )]
 pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> State {
-    let (catalog, components) = declared::declared(&mut parts);
+    let catalog = declared::declared(&mut parts);
     let mut st = State {
         acts: crate::kernel::acts::Acts::default(),
         entity_acts: crate::kernel::entity_acts::EntityActs::default(),
@@ -156,7 +157,8 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         facts: parts.facts,
         tick_times: crate::kernel::instance_facts::TickTimes::default(),
         pace: pool::Pace::default(),
-        components,
+        routes: crate::kernel::routes::Routes::default(),
+        trapped: crate::kernel::TrapSignal::default(),
         paths: crate::kernel::paths::Paths::default(),
         catalog: Arc::new(catalog),
         next_event: 0,

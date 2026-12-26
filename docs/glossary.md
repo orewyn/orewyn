@@ -69,7 +69,7 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Fact | What a trigger event says, as neutral data. A missing fact leaves a condition undecided. |
 | Statistic | A counter of one player, named by a type and a key. |
 | Plugin | A unit that an admin installs. It may provide engine contracts, hear events, add commands and claim blocks, in any mix. |
-| Native plugin | A plugin that is compiled into the instance. It updates only with a restart, and it cannot hear events or claim blocks. |
+| Native plugin | A plugin that is compiled into the instance. It updates only with a restart. |
 | Engine contract | A contract that the core defines and calls, marked `orewyn:contract engine` in WIT, and that a plugin provides. A plugin cannot define one. |
 | Contract | A WIT interface. Its scope is instance (synchronous) or cluster (asynchronous: the provider runs on the service instance). |
 | Telemetry | The logs, metrics and traces that an instance produces, in the OpenTelemetry model ([telemetry](design/telemetry.md)). |

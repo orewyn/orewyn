@@ -67,7 +67,6 @@ A plugin runs as WebAssembly or as native code:
 | Attribute | WebAssembly | Native |
 |---|---|---|
 | Who may write it | Any developer | First party, or third party if the admin approves |
-| Events and block claims | Yes | No: the manifest may not subscribe to events or claim blocks, because of how the plugin is linked |
 | Update | Hot reload | Restart |
 
 An engine contract is a contract that the core defines and calls. It is marked `orewyn:contract engine exclusive` or `orewyn:contract engine shared` in the WIT of orewyn; a plugin cannot define one ([ADR 0096](../adr/0096-the-engine-mark-in-wit.md)). Any developer can write a provider.
