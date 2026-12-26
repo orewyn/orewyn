@@ -89,6 +89,8 @@ pub struct Worlds {
     catalog: RwLock<Catalog>,
     /// The operator level that each named permission needs.
     permissions: RwLock<BTreeMap<String, u8>>,
+    /// The critical plugins, each with what makes it so.
+    critical: critical::Critical,
     /// The time of day of each world.
     day_times: RwLock<BTreeMap<String, u64>>,
     /// The other settings of each world, published by the kernel.
@@ -164,6 +166,7 @@ mod chunk_tickets;
 mod clients;
 mod collide;
 mod copies;
+mod critical;
 mod entities;
 mod http;
 mod new;

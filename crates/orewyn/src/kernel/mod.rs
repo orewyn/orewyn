@@ -30,6 +30,7 @@ mod commands;
 mod component_defs;
 mod config;
 mod copy_ops;
+mod critical;
 mod crystal;
 mod death;
 mod difficulty;

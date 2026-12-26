@@ -3,6 +3,7 @@
 
 mod build;
 mod checks;
+mod keep;
 mod kinds;
 mod live;
 mod schema;

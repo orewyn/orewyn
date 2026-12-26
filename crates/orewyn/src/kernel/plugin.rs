@@ -102,6 +102,12 @@ pub trait PluginInstance: Send {
     /// instance has a new copy, so the kernel sends every column again.
     fn take_traps(&mut self) -> u32;
 
+    /// Starts a copy where one did not start before. `true` when a copy started late, so the
+    /// kernel sends every column again.
+    fn revive(&mut self) -> bool {
+        false
+    }
+
     /// The linear memory that the live copy holds; 0 for a native plugin.
     fn memory_bytes(&mut self) -> u64 {
         0

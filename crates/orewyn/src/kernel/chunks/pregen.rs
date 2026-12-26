@@ -25,13 +25,15 @@ impl WorldChunks {
         self.unpin_after(chunk, LINGER.min(self.settings.unload_delay));
     }
 
-    /// Whether a requested chunk is done: `Some(true)` at `full`, `Some(false)` when storage or
-    /// a generation step failed for it, `None` while it is still on its way.
+    /// Whether a requested chunk is done: `Some(true)` at `full`, `Some(false)` when storage
+    /// failed for it or a step that it needs keeps failing, `None` while it is still on its
+    /// way.
     pub(crate) fn settled(&self, chunk: ChunkPos) -> Option<bool> {
         if self.full(chunk).is_some() {
             return Some(true);
         }
-        self.entries.get(&chunk)?.failed.then_some(false)
+        let lost = self.entries.get(&chunk)?.failed || self.held_up(chunk);
+        lost.then_some(false)
     }
 
     /// Whether some chunk could not be loaded or generated, which can hold up those beside it.

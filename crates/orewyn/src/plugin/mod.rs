@@ -12,6 +12,7 @@ mod conflicts;
 #[cfg(feature = "instance")]
 pub mod contracts;
 mod crate_manifest;
+mod critical;
 mod error;
 mod events;
 mod files;
@@ -33,6 +34,7 @@ mod toggles;
 pub use band::Band;
 pub use conflicts::{block_conflicts, field_conflicts};
 pub use crate_manifest::documents_from_orewyn_toml;
+pub use critical::critical;
 pub use error::{GraphError, ManifestError};
 pub use events::{
     DecisionKind, EventDef, FieldDef, FieldType, HOST_COMPONENTS, MergeRule, PLAYERS_READ,

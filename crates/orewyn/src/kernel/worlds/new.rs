@@ -43,6 +43,7 @@ impl Worlds {
             timers: Mutex::default(),
             tickets: Mutex::default(),
             permissions: RwLock::default(),
+            critical: super::critical::Critical::default(),
             day_times: RwLock::default(),
             states: RwLock::default(),
             storage: Mutex::default(),

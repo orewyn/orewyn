@@ -8,6 +8,7 @@ use crate::kernel::reload::StateEntry;
 use crate::kernel::{PluginFault, TickInput, TickOutput};
 use crate::plugin::contracts::{ContractError, Value};
 
+use crate::plugin::host::backoff::Backoff;
 use crate::plugin::host::copy::{Copy, Shared};
 use crate::plugin::host::spares::Spares;
 
@@ -21,6 +22,10 @@ pub struct Cell {
     pub(crate) saved: Option<(String, Vec<StateEntry>)>,
     /// Spare copies for the calls that make chunks.
     pub(crate) spares: Arc<Spares>,
+    /// Holds back the next try when a new copy did not start.
+    retry: Backoff,
+    /// A copy started late, so the kernel has still to send it everything.
+    revived: bool,
 }
 
 /// A new copy that waits for the swap of a reload.
@@ -46,6 +51,8 @@ impl Cell {
             traps,
             saved: None,
             spares,
+            retry: Backoff::default(),
+            revived: false,
         })
     }
 
@@ -59,7 +66,36 @@ impl Cell {
             exception.message = %why,
             "the plugin trapped; starting a new copy"
         );
+        self.copy = None;
+        self.retry.succeeded();
+        self.start_again();
+    }
+
+    /// Starts a copy where there is none, unless the last try was too short ago.
+    fn start_again(&mut self) -> bool {
+        if self.copy.is_some() || !self.retry.due() {
+            return false;
+        }
         self.copy = self.fresh_copy();
+        match self.copy {
+            Some(_) => self.retry.succeeded(),
+            None => self.retry.failed(),
+        }
+        self.copy.is_some()
+    }
+
+    /// The live copy, started again if need be.
+    pub(super) fn live(&mut self) -> Option<&mut Copy> {
+        if self.start_again() {
+            self.revived = true;
+        }
+        self.copy.as_mut()
+    }
+
+    /// Whether a copy started late since the last call, after trying to start one.
+    pub(crate) fn take_revived(&mut self) -> bool {
+        self.live();
+        std::mem::take(&mut self.revived)
     }
 
     fn start_copy(&self) -> Option<Copy> {
@@ -102,7 +138,7 @@ impl Cell {
 
     /// Calls the save hook of the live copy. `None`: the plugin has none.
     pub(crate) fn save(&mut self) -> Result<Option<Vec<StateEntry>>, PluginFault> {
-        let Some(copy) = self.copy.as_mut() else {
+        let Some(copy) = self.live() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
         if !copy.has_state() {
@@ -132,7 +168,7 @@ impl Cell {
     }
 
     pub(crate) fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
-        let Some(copy) = self.copy.as_mut() else {
+        let Some(copy) = self.live() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
         let r = copy.tick(input);
@@ -150,7 +186,7 @@ impl Cell {
         f: &str,
         args: &[Value],
     ) -> Result<Value, ContractError> {
-        let Some(copy) = self.copy.as_mut() else {
+        let Some(copy) = self.live() else {
             return Err(ContractError::Trapped("no live copy".to_owned()));
         };
         let r = copy.contract(c, v, f, args);

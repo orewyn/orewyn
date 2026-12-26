@@ -202,6 +202,12 @@ impl CrashReporter {
         for (plugin, why) in r.disabled.iter().chain(&r.stats.disabled_plugins()) {
             let _ = writeln!(out, "disabled: {plugin}: {}", redact::text(why));
         }
+        for (plugin, why) in r.stats.critical_plugins() {
+            let _ = writeln!(out, "critical: {plugin}: {}", redact::text(&why));
+        }
+        for (plugin, why) in r.stats.failing_plugins() {
+            let _ = writeln!(out, "failing: {plugin}: {}", redact::text(&why));
+        }
         let _ = writeln!(out, "tick: {}", r.stats.ticks());
     }
 

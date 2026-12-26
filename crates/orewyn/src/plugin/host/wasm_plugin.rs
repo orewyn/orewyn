@@ -34,6 +34,11 @@ impl PluginInstance for WasmPlugin {
         self.traps.swap(0, Ordering::Relaxed)
     }
 
+    fn revive(&mut self) -> bool {
+        // A copy that a call holds is alive.
+        self.cell.try_lock().is_ok_and(|mut c| c.take_revived())
+    }
+
     fn memory_bytes(&mut self) -> u64 {
         let Ok(cell) = self.cell.lock() else {
             return 0;

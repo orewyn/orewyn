@@ -21,6 +21,10 @@ fn keep_unsent(before: Chunk, made: &mut Chunk) {
 }
 
 impl WorldGenerator for WasmGenerator {
+    fn plugin(&self) -> Option<&str> {
+        Some(&self.plugin)
+    }
+
     fn plan(&self, world: &WorldCtx) -> StatusPlan {
         self.call(world, |api, h| api.statuses(h, encode_world(world)))
             .and_then(|b| StatusPlan::decode(&b).map_err(|e| e.to_string()))

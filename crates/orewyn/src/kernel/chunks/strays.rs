@@ -35,7 +35,9 @@ impl WorldChunks {
             self.unpin(pos);
         }
         let held = self.kept.strays.iter();
-        let mut loading = held.filter(|p| !self.failed(**p)).count();
+        let mut loading = held
+            .filter(|p| !self.failed(**p) && !self.stuck.contains(p))
+            .count();
         for pos in wanted {
             if loading >= MAX_LOADING {
                 break;
