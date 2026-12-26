@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::PlayerCommand;
 use crate::model::time::WorldTime;
+use crate::plugin::Part;
 use orewyn_shared::world::game_rules::ADVANCE_TIME;
 
 use crate::kernel::store::EntityId;
@@ -43,7 +44,7 @@ impl State {
         let mut ticked = BTreeSet::new();
         for world in self.worlds.list() {
             let id = self.clock_id(&world);
-            let advance = self.rules_of(&world).bool(ADVANCE_TIME);
+            let advance = self.day_advances(&world);
             let time = self.time_of(&world);
             if ticked.insert(id) {
                 if advance {
@@ -64,7 +65,7 @@ impl State {
             .map(|(p, w)| (*p, w.clone()))
             .collect();
         for (player, world) in due {
-            let advance = self.rules_of(&world).bool(ADVANCE_TIME);
+            let advance = self.day_advances(&world);
             let time = *self.time_of(&world);
             let command = PlayerCommand::Time {
                 game: time.game,
@@ -77,6 +78,11 @@ impl State {
         if self.autosaves() && self.tick.is_multiple_of(SAVE_EVERY) {
             self.save_clocks();
         }
+    }
+
+    /// Whether the day of a world passes: its rule, unless `vanilla:daylight` is off.
+    fn day_advances(&mut self, world: &str) -> bool {
+        self.cfg.parts.on(Part::Daylight) && self.rules_of(world).bool(ADVANCE_TIME)
     }
 
     fn clock_id(&self, world: &str) -> String {

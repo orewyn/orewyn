@@ -9,6 +9,7 @@ use orewyn_shared::world::game_rules::LIMITED_CRAFTING;
 
 use crate::model::item::{BookKind, BookSettings, BookUpdate, ItemData, RecipeBook};
 use crate::model::{ClientAction, Deed, PlayerCommand};
+use crate::plugin::Part;
 
 use super::container::Kind;
 use crate::kernel::store::EntityId;
@@ -162,7 +163,9 @@ impl State {
             .iter()
             .find(|r| r.kind == BookKind::Crafting && r.result.0 == result && r.takes(grid));
         if let Some(recipe) = made {
-            self.award_recipes(player, [&*recipe.name]);
+            if self.cfg.parts.on(Part::RecipeBook) {
+                self.award_recipes(player, [&*recipe.name]);
+            }
             self.deed(player, || Deed::Crafted(recipe.name.to_string()));
         }
     }

@@ -27,6 +27,8 @@ pub struct Settings {
     pub save_interval: u64,
     /// Never saves: changed chunks stay in memory until the world is dropped.
     pub read_only: bool,
+    /// A fire in an obsidian frame fills it with a portal.
+    pub lights_portals: bool,
     /// Whether chunks are generated and lit beside the ticks. If not, each tick runs one step for
     /// every chunk that is ready and waits for it, so what a tick does depends on no clock.
     pub beside_ticks: bool,

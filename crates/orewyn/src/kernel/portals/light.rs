@@ -27,7 +27,10 @@ fn cell(chunks: &WorldChunks, pos: Pos) -> Cell {
 /// The portal blocks that the state just set at `pos` lights: those of the frame around it,
 /// when it is a fire. Portals light in the overworld and the Nether, not in the End.
 pub(crate) fn lit(chunks: &WorldChunks, pos: Pos) -> Vec<(Pos, u32)> {
-    if chunks.dimension() == Dimension::END || !chunks.block_name_at(pos).is_some_and(is_fire) {
+    if !chunks.lights_portals()
+        || chunks.dimension() == Dimension::END
+        || !chunks.block_name_at(pos).is_some_and(is_fire)
+    {
         return Vec::new();
     }
     let min_y = chunks.dimension().min_y;

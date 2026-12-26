@@ -11,6 +11,7 @@ use crate::kernel::events::wire::Body;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{AdvancementCommand, AdvancementFrame, Announcement, Earned, PlayerCommand};
+use crate::plugin::Part;
 
 /// The event that gives the function reward of an advancement.
 const REWARD: &str = "orewyn:advancement/reward";
@@ -22,12 +23,16 @@ impl State {
             self.inventory(player).experience.give(earned.experience);
             self.send_experience(player);
         }
+        // Vanilla's advancements unlock vanilla's recipes, which `vanilla:recipe-book` stops.
+        let unlocks = self.cfg.parts.on(Part::RecipeBook) || !earned.id.starts_with("minecraft:");
         self.tell_completed(player, earned.id, earned.announcement);
         if !earned.loot.is_empty() {
             self.reward_loot(player, &earned.loot);
         }
-        let recipes = earned.recipes.iter().map(String::as_str);
-        self.award_recipes(player, recipes);
+        if unlocks {
+            let recipes = earned.recipes.iter().map(String::as_str);
+            self.award_recipes(player, recipes);
+        }
         if let Some(function) = earned.function {
             self.reward_function(player, function);
         }

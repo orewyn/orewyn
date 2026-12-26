@@ -14,6 +14,7 @@ use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
 use crate::model::values::SavedValues;
+use crate::plugin::{Part, Parts};
 use crate::storage::anvil::{
     AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather, END_CLOCK,
     OVERWORLD_CLOCK,
@@ -212,8 +213,12 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         "instance"
     };
     disabled.insert(missing.to_owned());
+    let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
+    if !parts.on(Part::Commands) {
+        disabled.extend(crate::kernel::game_commands());
+    }
     CommandEnv {
-        functions: Arc::new(crate::instance::functions::of(config)),
+        functions: Arc::new(crate::instance::functions::of(config, parts)),
         disabled,
         permissions: config.commands.permissions.clone(),
         access,

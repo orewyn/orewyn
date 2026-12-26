@@ -10,6 +10,7 @@ use crate::kernel::combat::{cos, sin};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{MetadataValue, SoundCategory};
+use crate::plugin::Part;
 
 /// The entity data index of whether a fish has bitten.
 const BITING: u8 = 9;
@@ -57,7 +58,9 @@ impl State {
             // The bite drags the bobber down.
             velocity[1] -= 0.1 * unit(&mut bobber.random) * unit(&mut bobber.random);
         }
-        self.catch_fish(player, world, bobber, position, velocity);
+        if self.cfg.parts.on(Part::Fishing) {
+            self.catch_fish(player, world, bobber, position, velocity);
+        }
     }
 
     fn catch_fish(

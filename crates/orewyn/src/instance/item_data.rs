@@ -70,12 +70,17 @@ impl Tags {
     }
 }
 
-/// Reads the items and recipes. `ids` is the item registry.
+/// Reads the items and recipes. `ids` is the item registry; `vanilla` is whether
+/// vanilla's recipes are read too.
 ///
 /// # Errors
 ///
 /// Fails if a report, tag or recipe is missing or has another shape.
-pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Result<Arc<ItemData>> {
+pub(crate) fn load(
+    data_dir: &Path,
+    ids: &BTreeMap<String, i32>,
+    vanilla: bool,
+) -> anyhow::Result<Arc<ItemData>> {
     let version = data_dir.join(VERSION_NAME);
     let tags = |registry: &str| Tags {
         dir: version.join("data/minecraft/tags").join(registry),
@@ -83,13 +88,14 @@ pub(crate) fn load(data_dir: &Path, ids: &BTreeMap<String, i32>) -> anyhow::Resu
     let table = items::load(&version, ids, &tags("block"), &tags("item"))?;
     let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
     let recipes = load::recipes(
+        vanilla,
         &version,
         &table,
         &tags("item"),
         &format,
         &edits::Changes::default(),
     )?;
-    let edits = edits::Editor::new(version.clone(), table.clone());
+    let edits = edits::Editor::new(vanilla, version.clone(), table.clone());
     let trades = trades::load(&version, &table, &*format)?;
     Ok(Arc::new(ItemData {
         edits: Some(edits),

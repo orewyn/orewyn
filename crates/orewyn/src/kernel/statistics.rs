@@ -9,6 +9,7 @@ use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{PlayerCommand, SavedPlayer};
+use crate::plugin::Part;
 
 mod damage;
 mod mining;
@@ -16,7 +17,21 @@ pub(crate) mod movement;
 mod screens;
 
 impl State {
+    /// Counts what a player did, unless `vanilla:statistics` is off.
     pub(crate) fn count(&mut self, player: EntityId, kind: StatType, key: &str, amount: i32) {
+        if self.cfg.parts.on(Part::Statistics) {
+            self.add_statistic(player, kind, key, amount);
+        }
+    }
+
+    /// Adds to a counter and tells the plugins, for a change that a plugin makes too.
+    pub(crate) fn add_statistic(
+        &mut self,
+        player: EntityId,
+        kind: StatType,
+        key: &str,
+        amount: i32,
+    ) {
         let Some(statistics) = self.statistics.get(&player) else {
             return;
         };
@@ -85,6 +100,9 @@ impl State {
 
     /// The instance stops, which disconnects everyone.
     pub(crate) fn count_leaves(&mut self) {
+        if !self.cfg.parts.on(Part::Statistics) {
+            return;
+        }
         for &player in self.players.values() {
             if let Some(statistics) = self.statistics.get(&player) {
                 statistics
@@ -96,6 +114,9 @@ impl State {
 
     /// One tick of each player who is online.
     pub(crate) fn count_time(&mut self) {
+        if !self.cfg.parts.on(Part::Statistics) {
+            return;
+        }
         for (player, statistics) in &self.statistics {
             let mut statistics = statistics.lock();
             let mut tick = |key| statistics.add(StatType::Custom, key, 1);

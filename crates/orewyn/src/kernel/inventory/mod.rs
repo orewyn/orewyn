@@ -221,3 +221,11 @@ impl State {
         }
     }
 }
+
+impl State {
+    /// The maps that a cartography table changes; none with `vanilla:crafting` off.
+    fn working_maps(&self) -> Option<&Arc<dyn Maps>> {
+        let on = self.cfg.parts.on(crate::plugin::Part::Crafting);
+        self.inventories.maps.as_ref().filter(|_| on)
+    }
+}

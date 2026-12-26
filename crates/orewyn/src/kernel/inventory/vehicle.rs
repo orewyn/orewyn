@@ -99,6 +99,9 @@ impl State {
     /// `RandomizableContainer.unpackLootTable` for a vehicle, such as a cart of a mineshaft
     /// that a vanilla world saved.
     pub(crate) fn unpack_vehicle_loot(&mut self, world: &str, held: Holding) {
+        if !self.cfg.parts.on(crate::plugin::Part::Loot) {
+            return;
+        }
         let Some(kind) = self.vehicle_kind(world, held) else {
             return;
         };

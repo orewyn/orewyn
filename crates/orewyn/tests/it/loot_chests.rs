@@ -23,10 +23,10 @@ use common::inventory::Player;
 const TABLE: &str = "minecraft:chests/simple_dungeon";
 const SEED: i64 = 42;
 /// The chest sits in the floor, one block from the spawn.
-const CHEST: [i32; 3] = [2, 62, 0];
+pub(crate) const CHEST: [i32; 3] = [2, 62, 0];
 
 /// The flat world with one loot chest.
-struct WithChest(Arc<Flat>);
+pub(crate) struct WithChest(pub(crate) Arc<Flat>);
 
 impl WorldGenerator for WithChest {
     fn plan(&self, ctx: &WorldCtx) -> StatusPlan {
@@ -66,10 +66,15 @@ impl WorldGenerator for WithChest {
 }
 
 async fn start(path: &Path) -> Instance {
+    start_with(path, "").await
+}
+
+/// The same with `extra` appended to the config.
+pub(crate) async fn start_with(path: &Path, extra: &str) -> Instance {
     common::logs::capture();
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}{extra}",
         world("survival", 0.5, Some(path))
     );
     let config = orewyn::config::Config::from_toml(&text).unwrap();
@@ -103,7 +108,7 @@ fn expected() -> Vec<Option<Stack>> {
     slots
 }
 
-async fn open(instance: &Instance) -> Player {
+pub(crate) async fn open(instance: &Instance) -> Player {
     let mut ann = Player::new(joined(instance, "Ann").await);
     ann.use_on(CHEST).await;
     ann

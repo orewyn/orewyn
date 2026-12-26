@@ -63,7 +63,8 @@ impl State {
         let Some(world) = self.members.get(&player).cloned() else {
             return false;
         };
-        if !self.is_bed(&world, clicked) {
+        // Without `vanilla:daylight` a bed is a block that does nothing.
+        if !self.cfg.parts.on(crate::plugin::Part::Daylight) || !self.is_bed(&world, clicked) {
             return false;
         }
         let Some(facing) = self.facing_at(&world, clicked) else {

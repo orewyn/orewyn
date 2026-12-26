@@ -97,9 +97,16 @@ impl State {
                 EffectAction::Wither(amount) => self.harm(player, "wither", amount),
                 EffectAction::Exhaust(amount) => self.exhaust(player, Exertion::Effect, amount),
                 // Vanilla's saturation effect eats with a modifier of 1.
-                EffectAction::Feed(points) => self.fighter(player).hunger.food.eat(points, 1.0),
+                EffectAction::Feed(points) => self.saturate(player, points),
                 EffectAction::Heal(_) => {}
             }
+        }
+    }
+
+    /// What the saturation effect feeds, unless hunger is off.
+    fn saturate(&mut self, player: EntityId, points: u32) {
+        if self.cfg.parts.on(crate::plugin::Part::Hunger) {
+            self.fighter(player).hunger.food.eat(points, 1.0);
         }
     }
 

@@ -109,6 +109,8 @@ impl State {
                 continue;
             }
             let size = match source {
+                // The work of a beacon is that of a station.
+                Some(Source::Beacon) if !self.cfg.parts.on(crate::plugin::Part::Crafting) => 0,
                 Some(Source::Beacon) => self.tick_beacon(&world, pos, lit.size),
                 _ => self.tick_conduit(&world, pos, lit.size),
             };

@@ -56,6 +56,7 @@ use crate::model::{ClientAction, SignCommand};
 pub(crate) use completion::Completions;
 pub(crate) use console::Consoles;
 pub use env::CommandEnv;
+pub(crate) use env::game_commands;
 pub(crate) use locate::Locating;
 pub(crate) use lookup::Lookups;
 pub(crate) use moderation::REASON;

@@ -20,7 +20,7 @@ fn items() -> Arc<crate::model::item::ItemData> {
             (name.clone(), i32::try_from(id).unwrap())
         })
         .collect();
-    read_items(data, &ids).unwrap()
+    read_items(data, &ids, true).unwrap()
 }
 
 /// A shapeless recipe of one dirt whose result has these fields.

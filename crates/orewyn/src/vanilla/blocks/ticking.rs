@@ -90,6 +90,9 @@ impl VanillaBlocks {
         used: &ItemUse<'_>,
         random: &mut TickRandom,
     ) -> Used {
+        if self.left_out.growth {
+            return Used::NotMine;
+        }
         let Some((pos, ..)) = used.clicked else {
             return Used::NotMine;
         };

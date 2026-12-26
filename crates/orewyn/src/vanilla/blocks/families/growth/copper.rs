@@ -42,7 +42,7 @@ fn age_of(name: &str) -> Option<(u8, &'static str)> {
 }
 
 /// Whether the block still ages.
-pub(super) fn ages(name: &str) -> bool {
+pub(crate) fn ages(name: &str) -> bool {
     age_of(name).is_some_and(|(age, _)| age < 3)
 }
 

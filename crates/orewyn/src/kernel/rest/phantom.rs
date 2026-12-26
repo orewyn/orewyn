@@ -26,6 +26,9 @@ const SALT: u64 = 0x0070_6861_6e74_6f6d;
 
 impl State {
     pub(super) fn spawn_phantoms(&mut self) {
+        if !self.cfg.parts.on(crate::plugin::Part::Mobs) {
+            return;
+        }
         let worlds: Vec<String> = self.chunks.keys().cloned().collect();
         for world in worlds {
             let mut random = TickRandom::new(&[SALT, self.tick]);

@@ -63,6 +63,10 @@ impl State {
 
     /// One tick of every spawner with a player near.
     pub(crate) fn tick_spawners(&mut self) {
+        // Which mob a spawner brings is content of `vanilla:mobs`.
+        if !self.cfg.parts.on(crate::plugin::Part::Mobs) {
+            return;
+        }
         let all: Vec<(String, Pos, Option<Counted>)> = self
             .chunks
             .iter()

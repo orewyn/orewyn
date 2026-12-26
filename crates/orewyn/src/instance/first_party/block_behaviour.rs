@@ -5,11 +5,9 @@ use std::sync::Arc;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
 
 use crate::config::Config;
-use crate::plugin::Toggles;
-use crate::vanilla::blocks::VanillaBlocks;
+use crate::plugin::{Part, Parts};
+use crate::vanilla::blocks::{LeftOut, VanillaBlocks};
 use crate::vanilla::redstone::{RedstoneLive, Shape};
-
-const REDSTONE: &str = "vanilla:redstone";
 
 /// `vanilla:blocks`, with `vanilla:redstone` unless `[plugins]` turns it off.
 pub(super) fn vanilla(
@@ -19,8 +17,14 @@ pub(super) fn vanilla(
 ) -> anyhow::Result<VanillaBlocks> {
     let dir = config.data_dir.join(crate::version::VERSION_NAME);
     let vanilla = VanillaBlocks::load(&dir)?.with_biomes(biomes);
-    let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
-    if !toggles.enabled(&REDSTONE.parse()?) {
+    let parts = Parts::of(&config.plugins.toggles)?;
+    let vanilla = vanilla.without(LeftOut {
+        growth: !parts.on(Part::Growth),
+        fire: !parts.on(Part::Fire),
+        copper: !parts.on(Part::Copper),
+        portals: !parts.on(Part::Portals),
+    });
+    if !parts.on(Part::Redstone) {
         return Ok(vanilla);
     }
     let live = RedstoneLive::new(blocks, |state| {

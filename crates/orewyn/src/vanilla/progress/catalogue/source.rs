@@ -80,6 +80,13 @@ impl Source {
         Ok(Self { files, tags })
     }
 
+    /// Drops vanilla's advancements and keeps its tags, which plugins' ones name.
+    #[must_use]
+    pub fn without_vanilla(mut self) -> Self {
+        self.files.clear();
+        self
+    }
+
     /// Whether `value` is an advancement whose every condition can be checked.
     ///
     /// # Errors
