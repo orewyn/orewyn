@@ -1,5 +1,5 @@
 use orewyn_shared::world::db::{Output, Statement, Value};
-use sqlx::mysql::{MySqlArguments, MySqlConnectOptions, MySqlPoolOptions, MySqlRow};
+use sqlx::mysql::{MySqlArguments, MySqlConnectOptions, MySqlPoolOptions, MySqlRow, MySqlSslMode};
 use sqlx::query::Query;
 use sqlx::{AssertSqlSafe, MySql, MySqlPool, Row as _, TypeInfo as _, ValueRef as _};
 
@@ -15,9 +15,7 @@ pub(super) async fn open(
     schema: Option<&str>,
     limits: &Limits,
 ) -> Result<MySqlPool, Error> {
-    // The driver knows one scheme; MariaDB speaks the same protocol.
-    let url = url.replacen("mariadb:", "mysql:", 1);
-    let mut options: MySqlConnectOptions = url.parse()?;
+    let mut options = options(url)?;
     let pools = MySqlPoolOptions::new()
         .max_connections(limits.connections)
         .acquire_timeout(limits.timeout);
@@ -29,6 +27,21 @@ pub(super) async fn open(
         options = options.database(schema);
     }
     Ok(pools.connect_with(options).await?)
+}
+
+fn options(url: &str) -> Result<MySqlConnectOptions, sqlx::Error> {
+    // The driver knows one scheme; MariaDB speaks the same protocol.
+    url.replacen("mariadb:", "mysql:", 1).parse()
+}
+
+/// The host that `url` reaches over TCP without checking who answers.
+pub(super) fn unverified_host(url: &str) -> Option<String> {
+    let options = options(url).ok()?;
+    let verified = matches!(
+        options.get_ssl_mode(),
+        MySqlSslMode::VerifyCa | MySqlSslMode::VerifyIdentity
+    );
+    (!verified && options.get_socket().is_none()).then(|| options.get_host().to_owned())
 }
 
 type Bound<'q> = Query<'q, MySql, MySqlArguments>;

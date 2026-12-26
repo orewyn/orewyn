@@ -11,6 +11,8 @@ pub(super) struct CommandMethod {
     pub(super) name: syn::Ident,
     /// The pattern, one space between its words.
     pub(super) pattern: String,
+    /// Other names that run it.
+    aliases: Vec<String>,
     level: u8,
     permission: Option<String>,
     description: String,
@@ -24,6 +26,7 @@ pub(super) struct CommandMethod {
 /// The attribute's own arguments.
 struct Args {
     pattern: LitStr,
+    aliases: Vec<String>,
     level: u8,
     permission: Option<String>,
     description: Option<String>,
@@ -34,6 +37,7 @@ fn parse_args(attr: &Attribute) -> Result<Args> {
     attr.parse_args_with(|input: syn::parse::ParseStream<'_>| {
         let mut args = Args {
             pattern: input.parse()?,
+            aliases: Vec::new(),
             level: 0,
             permission: None,
             description: None,
@@ -54,11 +58,13 @@ fn parse_args(attr: &Attribute) -> Result<Args> {
                 }
             } else if key == "permission" {
                 args.permission = Some(input.parse::<LitStr>()?.value());
+            } else if key == "alias" {
+                args.aliases.push(input.parse::<LitStr>()?.value());
             } else if key == "description" {
                 args.description = Some(input.parse::<LitStr>()?.value());
             } else {
                 let message =
-                    "the keys are `level`, `permission`, `description` and `needs_player`";
+                    "the keys are `level`, `permission`, `description`, `alias` and `needs_player`";
                 return Err(Error::new(key.span(), message));
             }
         }
@@ -111,6 +117,7 @@ pub(super) fn read(attr: &Attribute, f: &ImplItemFn) -> Result<CommandMethod> {
             .split_whitespace()
             .collect::<Vec<_>>()
             .join(" "),
+        aliases: args.aliases,
         level: args.level,
         permission: args.permission,
         description: args.description.unwrap_or_else(|| doc_line(&f.attrs)),
@@ -120,24 +127,48 @@ pub(super) fn read(attr: &Attribute, f: &ImplItemFn) -> Result<CommandMethod> {
     })
 }
 
+impl CommandMethod {
+    /// The pattern, then the pattern under each alias.
+    pub(super) fn patterns(&self) -> Vec<String> {
+        let rest = self.pattern.split_once(' ').map(|(_, rest)| rest);
+        let renamed = self.aliases.iter().map(|alias| match rest {
+            Some(rest) => format!("{alias} {rest}"),
+            None => alias.clone(),
+        });
+        std::iter::once(self.pattern.clone())
+            .chain(renamed)
+            .collect()
+    }
+}
+
 /// Fails for a second method with the pattern of a first one.
 pub(super) fn no_duplicates(commands: &[CommandMethod]) -> Result<()> {
-    for (i, c) in commands.iter().enumerate() {
-        if commands.iter().take(i).any(|o| o.pattern == c.pattern) {
-            return Err(Error::new(
-                c.name.span(),
-                format!("two methods have the command `{}`", c.pattern),
-            ));
+    let mut seen = std::collections::BTreeSet::new();
+    for c in commands {
+        for pattern in c.patterns() {
+            if !seen.insert(pattern.clone()) {
+                return Err(Error::new(
+                    c.name.span(),
+                    format!("two methods have the command `{pattern}`"),
+                ));
+            }
         }
     }
     Ok(())
 }
 
 /// The static that carries a command into the package.
-pub(super) fn section_line(plugin: &str, c: &CommandMethod) -> TokenStream {
+pub(super) fn section_lines(plugin: &str, c: &CommandMethod) -> TokenStream {
+    let lines = c.patterns().into_iter();
+    lines
+        .map(|pattern| section_line(plugin, c, &pattern))
+        .collect()
+}
+
+fn section_line(plugin: &str, c: &CommandMethod, pattern: &str) -> TokenStream {
     let mut line = serde_json::json!({
         "plugin": plugin,
-        "syntax": c.pattern,
+        "syntax": pattern,
         "level": c.level,
         "permission": c.permission,
         "description": c.description,
@@ -162,7 +193,7 @@ pub(super) fn section_line(plugin: &str, c: &CommandMethod) -> TokenStream {
 /// The reaction that calls the method of the pattern that matched.
 pub(super) fn dispatch(commands: &[CommandMethod]) -> TokenStream {
     let arms = commands.iter().map(|c| {
-        let (name, pattern) = (&c.name, &c.pattern);
+        let (name, patterns) = (&c.name, c.patterns());
         let vars: Vec<_> = (0..c.args.len()).map(|i| format_ident!("a{i}")).collect();
         let values = c.args.iter().enumerate().map(|(i, a)| {
             let kind = format_ident!("{}", a.kind);
@@ -177,10 +208,10 @@ pub(super) fn dispatch(commands: &[CommandMethod]) -> TokenStream {
             cmd.__answer(ctx, out);
         };
         if vars.is_empty() {
-            quote!(#pattern => { #call })
+            quote!(#(#patterns)|* => { #call })
         } else {
             quote! {
-                #pattern => {
+                #(#patterns)|* => {
                     if let (#(::core::option::Option::Some(#vars),)*) = (#(#values,)*) { #call }
                 }
             }

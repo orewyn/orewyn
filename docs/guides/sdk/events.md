@@ -929,7 +929,7 @@ A predicate sees the components that differ from the item's defaults, and of the
 
 A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.
 
-A player argument gives a handle. `ctx.player_name(player)` gives the name of a player who is online, to name the targets in the answer as vanilla does; `ctx.online_players()` gives everyone who is online, for a command that speaks to all or targets everyone by default. Both need `host:players/state`. `ctx.seed(world)` and `ctx.game_time(world)` give the seed of a world and the ticks it has run; both need `host:worlds/read`.
+A player argument gives a handle. `ctx.player_name(player)` gives the name of a player who is online, to name the targets in the answer as vanilla does; `ctx.online_players()` gives everyone who is online, for a command that speaks to all or targets everyone by default. Both need `host:players/state`. `ctx.seed(world)` and `ctx.game_time(world)` give the seed of a world and the ticks it has run, and `ctx.world_of(player)` the world a player is in; all three need `host:worlds/read`.
 
 The registries of `resource` and `resource_or_tag` are `attribute`, `banner_pattern`, `block`, `damage_type`, `enchantment`, `entity_type`, `game_rule`, `item`, `mob_effect`, `particle_type`, `point_of_interest_type`, `potion`, `sound_event`, `worldgen/biome`, `worldgen/configured_feature` and `worldgen/structure`. The instance does not check that an entry is in the registry. Vanilla's other argument types are choices, such as `<mode:survival|creative|adventure|spectator>`, or words, such as a team or an objective of your own.
 
@@ -960,11 +960,13 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 
 **The answer** is what the method returns: nothing, a `Text`, a `String`, a `&str`, or a `Result` of one of these, whose error is shown in red. `cmd.reply(ctx, ...)` sends more lines. `cmd.sender` is the player who typed it.
 
+**Aliases:** `alias = "tp"` in the attribute of `teleport <target:player>` also runs the method for `tp <target:player>`. Give the key once for each other name.
+
 **Without a player:** standard input and RCON run every command, and `cmd.sender` is then `None`; `cmd.reply` and the returned message answer them. A method that acts on a player says `needs_player` in the attribute, so that they are refused, and reads the player with `cmd.player()?`. The position of `~` without a player is `0 0 0` of the default world.
 
 **Where it runs:** `/execute` and functions run plugin commands as they run built-in ones. `cmd.executor()` is the entity or player that `@s` means, or `None`; `cmd.player()` is that player, which `execute as` changes, while `cmd.sender` stays who sent the line. `cmd.world()`, `cmd.position()`, `cmd.rotation()` and `cmd.level()` give the rest of the source. In a function nobody hears the command: `cmd.reply` and the returned message say nothing.
 
-**Result:** `return run` and `execute` read a number from a command: 1 when the method returns no error, 0 when it returns one. `cmd.set_result(ctx, n)` gives another, as a command that counts does. What the method changes is applied before the next line of a function runs. Both need `host:display/write`.
+**Result:** `return run` and `execute` read a number from a command: 1 when the method returns no error, 0 when it returns one. `cmd.set_result(ctx, n)` gives another, as a command that counts does. What the method changes is applied before the next line of a function runs. Both need `host:display/write`. Only the plugin of a command reaches its answer and result: what another plugin says to its number goes to the log only.
 
 **Running a command:** `cmd.run(ctx, source, line, tag)` runs a line as `execute` does, after the method returns. Start from `cmd.source()` and change what differs: the executor, the place, the world, who hears it. Outside a command, `ctx.run_command(&CommandSource::server(world), line, tag)` does the same. With a `tag` other than 0, a method with `#[orewyn::command_ran]` gets a `Ran` with the tag, the result and `success()`; a line run for a waiting command passes its result on with `ctx.command_result(console, result)` when `ran.console` is `Some`. A result is what `return run` would read. Both need `host:commands/run`; `command_result` needs `host:display/write`.
 

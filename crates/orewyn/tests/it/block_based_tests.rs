@@ -26,7 +26,7 @@ pub(crate) fn block(pos: [i32; 3], name: &str, properties: &[(&str, &str)]) -> S
     let owned = |p: &(&str, &str)| (p.0.to_owned(), p.1.to_owned());
     StructureBlock {
         pos,
-        name: format!("minecraft:{name}"),
+        name: format!("minecraft:{name}").into(),
         properties: properties.iter().map(owned).collect(),
         nbt: None,
     }

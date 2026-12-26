@@ -114,16 +114,26 @@ fn deliver(link: EdgeLink, runtime: &Handle, reply: Box<HostReply>) {
 }
 
 /// The config wins over the manifest; a plugin that asks for nothing gets its
-/// ID as the prefix.
+/// ID as the prefix. A schema is another database, and on `SQLite` another
+/// file, which the approval of `host:database/use` does not show: only the
+/// config sets one.
 fn namespace(
     id: &str,
     manifest: &Manifest,
     configured: Option<&NamespaceFile>,
 ) -> Result<Namespace, String> {
     let requested = &manifest.database;
+    let none = String::new();
     let (prefix, suffix, schema) = match configured {
         Some(c) => (&c.prefix, &c.suffix, &c.schema),
-        None => (&requested.prefix, &requested.suffix, &requested.schema),
+        None if requested.schema.is_empty() => (&requested.prefix, &requested.suffix, &none),
+        None => {
+            return Err(format!(
+                "only the config of the instance sets a schema: to allow this one, \
+                 add schema = {:?} to [plugins.\"{id}\".database]",
+                requested.schema
+            ));
+        }
     };
     let mut prefix = prefix.clone();
     if prefix.is_empty() && suffix.is_empty() && schema.is_empty() {
@@ -141,4 +151,29 @@ fn namespace(
     }
     let schema = (!schema.is_empty()).then_some(schema.as_str());
     Namespace::new(&prefix, suffix, schema).map_err(|e| e.to_string())
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used, reason = "tests")]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_schema_comes_from_the_config_only() {
+        let manifest = Manifest::parse(
+            "id = \"t:shop\"\nversion = \"1.0.0\"\n\
+             [permissions]\nrequest = [\"host:database/use\"]\n\
+             [database]\nschema = \"economy\"\n",
+        )
+        .unwrap();
+        let refused = namespace("t:shop", &manifest, None).unwrap_err();
+        assert!(refused.contains("schema = \"economy\""), "{refused}");
+
+        let file = NamespaceFile {
+            schema: "economy".to_owned(),
+            ..NamespaceFile::default()
+        };
+        let allowed = namespace("t:shop", &manifest, Some(&file)).unwrap();
+        assert_eq!(allowed.schema(), Some("economy"));
+    }
 }
