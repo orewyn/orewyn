@@ -23,7 +23,7 @@ impl State {
                 continue;
             };
             let at = chunk_of(e.position);
-            let Some(chunks) = self.chunks.get(&e.world) else {
+            let Some(chunks) = self.chunks.get(e.world()) else {
                 continue;
             };
             if chunks.full(at).is_none() {
@@ -37,7 +37,7 @@ impl State {
             if e.vehicle.is_some() || !self.simulates(e) {
                 continue;
             }
-            let near = players.get(&e.world).into_iter().flatten();
+            let near = players.get(e.world()).into_iter().flatten();
             let nearest = near
                 .map(|p| distance_sq(*p, e.position))
                 .min_by(f64::total_cmp);

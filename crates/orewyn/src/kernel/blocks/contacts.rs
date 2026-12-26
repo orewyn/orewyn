@@ -150,12 +150,12 @@ impl State {
             if let Some(arrow) = e.shot.as_ref().and_then(|s| s.toucher())
                 && self.simulates(e)
             {
-                all.entry(&e.world).or_default().push((arrow, None));
+                all.entry(e.world()).or_default().push((arrow, None));
             }
             if let Some(mob) = mob_toucher(e)
                 && self.simulates(e)
             {
-                all.entry(&e.world).or_default().push((mob, None));
+                all.entry(e.world()).or_default().push((mob, None));
             }
             let Some(loose) = &e.loose else { continue };
             // An entity that does not tick touches nothing.
@@ -164,7 +164,7 @@ impl State {
             }
             let size = size_of(loose);
             let found = toucher(e.position, size / 2.0, size, false, e.on_ground);
-            all.entry(&e.world).or_default().push((found, None));
+            all.entry(e.world()).or_default().push((found, None));
         }
         for (world, chunks) in &self.chunks {
             all.entry(world)

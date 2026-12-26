@@ -100,7 +100,7 @@ impl State {
                 self.weather.lightning.bolts.insert(id, bolt);
                 continue;
             }
-            let (world, at) = (entity.world.clone(), entity.position);
+            let (world, at) = (entity.world().clone(), entity.position);
             if self.tick_bolt(&world, at, &mut bolt) {
                 self.weather.lightning.bolts.insert(id, bolt);
             } else {

@@ -32,7 +32,7 @@ impl State {
             // The tick tells the clients, as it counts down.
             e.wounds.dark = DARK_TICKS;
         }
-        let (world, [x, y, z]) = (e.world.clone(), e.position);
+        let (world, [x, y, z]) = (e.world().clone(), e.position);
         let speed = velocity.iter().map(|v| v * v).sum::<f64>().sqrt();
         let out = if speed > 1.0e-4 {
             velocity.map(|v| -v / speed)

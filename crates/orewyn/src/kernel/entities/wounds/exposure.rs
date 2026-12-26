@@ -90,7 +90,7 @@ impl State {
         let (width, height) = mob_size(e)?;
         let eyes = f64::from(living_size(e.kind.info()?.name)?.2);
         let eyes = if e.life.is_baby() { eyes / 2.0 } else { eyes };
-        let chunks = self.chunks.get(&e.world)?;
+        let chunks = self.chunks.get(e.world())?;
         let registry = chunks.registry()?;
         let cells = Cells { chunks, registry };
         Some((cells, e.position, [width, height, e.position[1] + eyes]))
@@ -145,7 +145,7 @@ impl State {
         } else {
             kind
         };
-        let (world, at) = (e.world.clone(), e.position);
+        let (world, at) = (e.world().clone(), e.position);
         let neutral = SoundCategory::Neutral;
         let flop = format!("entity.{kind}.flop");
         self.sound_near(&world, at, &flop, neutral, (1.0, 1.0));

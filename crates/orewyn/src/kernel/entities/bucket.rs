@@ -48,7 +48,7 @@ impl State {
         let Some(e) = self.entities.all.get(&target) else {
             return false;
         };
-        if self.members.get(&player) != Some(&e.world) {
+        if self.members.get(&player) != Some(e.world()) {
             return false;
         }
         // `ponytail:` the client of one who tries a plugin's fish no longer sees it until
@@ -64,7 +64,7 @@ impl State {
         else {
             return false;
         };
-        let (world, position) = (e.world.clone(), e.position);
+        let (world, position) = (e.world().clone(), e.position);
         if !self.reaches_box(player, position, width.into(), height.into()) {
             // The client has filled its bucket already.
             self.show_window(player);

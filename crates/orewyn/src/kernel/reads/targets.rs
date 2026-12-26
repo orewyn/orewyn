@@ -68,7 +68,7 @@ fn of_entity(entity: &Entity) -> Option<(&str, Target)> {
         player: None,
         body: Aabb::of_entity(entity.position, width, height),
     };
-    Some((&entity.world, target))
+    Some((entity.world(), target))
 }
 
 impl State {

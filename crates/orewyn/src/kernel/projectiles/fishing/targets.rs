@@ -76,7 +76,7 @@ impl State {
             (!bobber.passed.contains(&p)).then_some(())?;
             Some((p, self.player_box(world, p)?))
         });
-        let others = self.entities.all.iter().filter_map(|(&id, e)| {
+        let others = self.entities.all.of(world).filter_map(|(&id, e)| {
             let (width, height) = match (&e.living, &e.loose) {
                 (Some(mob), _) => {
                     let [height, ..] = mob.build.heights;
@@ -85,7 +85,7 @@ impl State {
                 (_, Some(loose)) if loose.item().is_some() => (SIZE, SIZE),
                 _ => return None,
             };
-            let met = e.world == world && !bobber.passed.contains(&id);
+            let met = !bobber.passed.contains(&id);
             met.then(|| (id, Aabb::of_entity(e.position, width, height)))
         });
         players.chain(others).collect()
@@ -101,7 +101,7 @@ impl State {
             .entities
             .all
             .get(&target)
-            .filter(|e| e.world == world)?;
+            .filter(|e| e.world() == world)?;
         let height = e
             .living
             .as_ref()

@@ -1,4 +1,4 @@
-//! The entities by ID, and for each role that a step of the tick asks for, the IDs of those
+//! The entities of one world by ID ([`Tables`] holds one for each), and for each role that a step of the tick asks for, the IDs of those
 //! that have it ([ADR i1515](../../../../../docs/adr/i1515-entities-indexed-by-role.md)).
 //!
 //! An entity that is handed out to be changed is looked at again before the next answer, so no
@@ -8,7 +8,6 @@ use std::collections::{BTreeMap, BTreeSet, btree_map};
 
 use orewyn_shared::world::mobs::Life;
 
-use super::Entity;
 use crate::kernel::store::EntityId;
 
 /// What a step of the tick asks entities for.
@@ -121,21 +120,8 @@ impl Table {
         Some(entity)
     }
 
-    pub(crate) fn contains_key(&self, id: &EntityId) -> bool {
-        self.rows.contains_key(id)
-    }
-
     pub(crate) fn iter(&self) -> btree_map::Iter<'_, EntityId, Entity> {
         self.rows.iter()
-    }
-
-    pub(crate) fn values(&self) -> btree_map::Values<'_, EntityId, Entity> {
-        self.rows.values()
-    }
-
-    pub(crate) fn values_mut(&mut self) -> btree_map::ValuesMut<'_, EntityId, Entity> {
-        self.all_dirty = true;
-        self.rows.values_mut()
     }
 
     /// Every entity, to change what no [`Role`] reads and no plugin, such as which values
@@ -234,6 +220,11 @@ impl<'a> IntoIterator for &'a mut Table {
         self.rows.iter_mut()
     }
 }
+
+mod entity;
+mod worlds;
+pub(crate) use entity::Entity;
+pub(crate) use worlds::Tables;
 
 #[cfg(test)]
 mod tests;
