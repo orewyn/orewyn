@@ -7,7 +7,7 @@
 //! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! fn back_up(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 //!     ctx.save_world(world)?;
-//!     ctx.export_world(world, ExportFormat::Polar, "backups/lobby.polar", None)
+//!     ctx.export_world(world, ExportFormat::Polar, "exports/lobby.polar", None)
 //! }
 //! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # const _: fn(&mut Ctx, WorldHandle) -> Result<(), Error> = back_up;
@@ -80,7 +80,7 @@ mod calls {
             )?)
         }
 
-        /// Exports a world to `path`, a new file or folder relative to the instance. `region`
+        /// Exports a world to `path`, a new file or folder under `exports/`. `region`
         /// is two corners, both included; a schematic needs it, the other formats take the
         /// whole world without it. It runs beside the tick: ask [`Ctx::export_status`].
         ///

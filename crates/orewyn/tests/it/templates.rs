@@ -134,23 +134,23 @@ async fn change_reset_and_save(format: Format, out: &str) {
 
 #[tokio::test]
 async fn copies_of_a_template_change_reset_and_save_alone() {
-    Box::pin(change_reset_and_save(ANVIL, "target/test-templates")).await;
+    Box::pin(change_reset_and_save(ANVIL, "exports/test-templates")).await;
 }
 
 #[tokio::test]
 async fn copies_of_a_polar_template_change_reset_and_save_alone() {
-    Box::pin(change_reset_and_save(POLAR, "target/test-templates-polar")).await;
+    Box::pin(change_reset_and_save(POLAR, "exports/test-templates-polar")).await;
 }
 
 #[tokio::test]
 async fn copies_of_a_slime_template_change_reset_and_save_alone() {
-    Box::pin(change_reset_and_save(SLIME, "target/test-templates-slime")).await;
+    Box::pin(change_reset_and_save(SLIME, "exports/test-templates-slime")).await;
 }
 
 #[tokio::test]
 async fn a_plugin_writes_stored_chunks_and_exports_them() {
     common::logs::capture();
-    let out = "target/test-templates-export";
+    let out = "exports/test-templates-export";
     let _ = std::fs::remove_dir_all(out);
     let tmp = tempfile::tempdir().unwrap();
     let lobby = tmp.path().join("lobby");
@@ -203,4 +203,43 @@ async fn a_template_over_the_limit_or_missing_stops_the_start() {
         let why = refused(tmp.path().join("nothing"), "").await;
         assert!(why.contains("test:arena"), "{why}");
     }
+}
+
+/// An export into the plugin folder would be read as a package at the next start.
+#[tokio::test]
+async fn an_export_outside_the_exports_folder_is_refused_and_the_instance_restarts() {
+    common::logs::capture();
+    // Both relative to the crate folder, as a default `plugins.dir` is.
+    let root = "target/test-export-refused";
+    let _ = std::fs::remove_dir_all(root);
+    let plugins_dir = Path::new(root).join("plugins");
+    let target = plugins_dir.join("z.wasm");
+    let tmp = tempfile::tempdir().unwrap();
+    let lobby = tmp.path().join("lobby");
+    make_template(ANVIL, &lobby).await;
+    let mut dir = plugins::package_of("orewyn_test_templates");
+    std::fs::create_dir_all(&plugins_dir).unwrap();
+    for entry in std::fs::read_dir(&dir.path).unwrap() {
+        let entry = entry.unwrap();
+        std::fs::copy(entry.path(), plugins_dir.join(entry.file_name())).unwrap();
+    }
+    dir.path = plugins_dir.clone();
+    let export = format!("export-to = \"\", export-file = {:?}", target.display());
+    let dir = dir.settings("test:templates", &export);
+    let worlds = format!(
+        "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n\
+         storage = \"vanilla:anvil\"\npath = '{}'\n",
+        lobby.display()
+    );
+    let config = plugins::config(&dir, &worlds);
+    let providers = WorldProviders::default();
+    let start = || Instance::start_full(&config, Vec::new(), None, &providers);
+    let instance = start().await.unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    // The plugin tells the player why, or else the file appears.
+    expect_message(&mut ann, "is not a path inside `exports/`").await;
+    instance.shutdown().await;
+    assert!(!target.exists());
+    start().await.unwrap().shutdown().await;
+    std::fs::remove_dir_all(root).unwrap();
 }

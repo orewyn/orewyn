@@ -7,8 +7,8 @@ package host:templates@0.1.0;
 interface write {
   use host:types/handles@0.2.0.{world-handle};
 
-  /// Writes the chunks of the copy, at the end of the tick, to `path`: relative
-  /// to the instance, without `..`, and new or an empty folder. The format is
+  /// Writes the chunks of the copy, at the end of the tick, to `path`: under
+  /// `exports/`, without `..`, and new or an empty folder. The format is
   /// that of the copy's template: a folder for Anvil, a file for Polar. After
   /// that `template-name` names a template until the instance stops.
   save-template: func(target: world-handle, template-name: string, path: string) -> result<_, string>;

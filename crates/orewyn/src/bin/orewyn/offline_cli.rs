@@ -4,6 +4,9 @@ use anyhow::Context as _;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 
+/// The most bytes of a recording that is replayed; it is held in memory.
+const MAX_RECORDING: u64 = 1 << 30;
+
 /// Runs a recording again with no network and says whether every tick matched.
 /// Exits with status 1 when a tick differs and 2 when this is not the recorded run.
 #[allow(
@@ -11,7 +14,8 @@ use orewyn::instance::Instance;
     reason = "the result is the output of this command"
 )]
 pub(crate) fn replay(config: &Config, file: &std::path::Path, full: bool) -> anyhow::Result<()> {
-    let bytes = std::fs::read(file).with_context(|| format!("reading {}", file.display()))?;
+    let bytes = orewyn::storage::read_within(file, MAX_RECORDING)
+        .with_context(|| format!("reading {}", file.display()))?;
     let recorded = orewyn::kernel::replay::read(&bytes)?;
     match orewyn::instance::replay::run(config, &recorded, Vec::new(), full) {
         Ok(outcome) => match outcome.divergence {
