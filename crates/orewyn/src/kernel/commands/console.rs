@@ -48,6 +48,23 @@ pub(crate) struct Consoles {
     queued: bool,
 }
 
+impl Waiting {
+    /// Whether this is the command `console` and one of `plugin`, which alone adds to its
+    /// answer, sets its result and runs lines as part of it.
+    fn is(&self, console: u32, plugin: &str) -> bool {
+        self.console == console && self.owner.0.as_deref() == Some(plugin)
+    }
+
+    fn say(&mut self, text: &str) {
+        if self.said.len() + text.len() < MAX_ANSWER {
+            if !self.said.is_empty() {
+                self.said.push('\n');
+            }
+            self.said.push_str(text);
+        }
+    }
+}
+
 impl Consoles {
     /// Starts to collect what a plugin says to a command, and returns its number.
     pub(super) fn open(&mut self, by: &Source, owner: (Option<String>, Option<Uuid>)) -> u32 {
@@ -68,25 +85,27 @@ impl Consoles {
     /// The level of the command `console`, if it waits, is one of `plugin` and was sent by
     /// `sender`: only that plugin runs lines at it, and only for that sender.
     pub(super) fn level(&self, console: u32, plugin: &str, sender: Option<Uuid>) -> Option<u8> {
-        let found = self.waiting.iter().find(|w| {
-            w.console == console && w.owner.0.as_deref() == Some(plugin) && w.owner.1 == sender
-        });
+        let mut waiting = self.waiting.iter();
+        let found = waiting.find(|w| w.is(console, plugin) && w.owner.1 == sender);
         found.map(|w| w.level)
     }
 
-    /// Whether the command `console` came over RCON.
-    pub(super) fn rcon(&self, console: u32) -> bool {
-        self.waiting.iter().any(|w| w.console == console && w.rcon)
+    /// Whether the command `console` of `plugin` came over RCON.
+    pub(super) fn rcon(&self, console: u32, plugin: &str) -> bool {
+        self.waiting.iter().any(|w| w.is(console, plugin) && w.rcon)
     }
 
-    /// Adds text that a command which `console` asked for said; the log has it already.
-    pub(super) fn add(&mut self, console: u32, text: &str) {
-        let found = self.waiting.iter_mut().find(|w| w.console == console);
-        if let Some(waiting) = found.filter(|w| w.said.len() + text.len() < MAX_ANSWER) {
-            if !waiting.said.is_empty() {
-                waiting.said.push('\n');
-            }
-            waiting.said.push_str(text);
+    /// Adds text that the command `console` of `plugin` said; the log has it already.
+    pub(super) fn add(&mut self, console: u32, plugin: &str, text: &str) {
+        if let Some(waiting) = self.waiting.iter_mut().find(|w| w.is(console, plugin)) {
+            waiting.say(text);
+        }
+    }
+
+    /// Keeps the result that `plugin` gives its command `console`.
+    pub(super) fn set_result(&mut self, console: u32, plugin: &str, value: i32) {
+        if let Some(waiting) = self.waiting.iter_mut().find(|w| w.is(console, plugin)) {
+            waiting.result = Some(value);
         }
     }
 
@@ -99,15 +118,6 @@ impl Consoles {
 }
 
 impl State {
-    /// Keeps the result that a plugin gives a command.
-    pub(super) fn console_result(&mut self, console: u32, value: i32) {
-        for waiting in &mut self.consoles.waiting {
-            if waiting.console == console {
-                waiting.result = Some(value);
-            }
-        }
-    }
-
     /// Whether the declaration of a syntax says `needs_player`.
     pub(super) fn needs_player(&self, name: &str, syntax: &Syntax) -> bool {
         self.manifests()
@@ -192,19 +202,12 @@ impl State {
         events
     }
 
-    /// Adds what a plugin said to a command; the log gets it too.
-    pub(crate) fn console_said(&mut self, console: u32, text: &str) {
+    /// Adds what the instance says about a command; the log gets it too.
+    fn console_said(&mut self, console: u32, text: &str) {
         tracing::info!(target: "orewyn::console", "{text}");
-        let found = self
-            .consoles
-            .waiting
-            .iter_mut()
-            .find(|w| w.console == console);
-        if let Some(waiting) = found.filter(|w| w.said.len() + text.len() < MAX_ANSWER) {
-            if !waiting.said.is_empty() {
-                waiting.said.push('\n');
-            }
-            waiting.said.push_str(text);
+        let mut waiting = self.consoles.waiting.iter_mut();
+        if let Some(waiting) = waiting.find(|w| w.console == console) {
+            waiting.say(text);
         }
     }
 

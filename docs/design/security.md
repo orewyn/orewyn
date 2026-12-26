@@ -37,8 +37,6 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-- [#1834](https://github.com/orewyn/orewyn/issues/1834): a plugin can add to the console or RCON answer of another plugin's command.
-- [#1840](https://github.com/orewyn/orewyn/issues/1840): a replay of a crash report keeps HTTP data, and an RCON write has no timeout.
 - [#1841](https://github.com/orewyn/orewyn/issues/1841): database namespaces and database TLS are not checked.
 - [#1875](https://github.com/orewyn/orewyn/issues/1875): while the definer of an event is off, another plugin of its namespace can define it.
 - [#1825](https://github.com/orewyn/orewyn/issues/1825): the answer of `host:commands/run.resolve` has no bound.
@@ -83,7 +81,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`crates/orewyn/tests/it/movement_budget.rs`, [ADR-0533](../adr/ADR-0533-a-budget-for-the-collision-work-of-moves.md)): the blocks that the collision check reads for one player in one tick have a budget, whatever the number of move packets. A move over it is refused and the player held.
 - **review**: a log line that a peer can cause without limit is `debug` or lower, or has a rate limit. **test** (`crates/orewyn/tests/it/hostile/log_flood.rs`, [ADR-0619](../adr/ADR-0619-peers-cannot-fill-the-log-or-the-login-table.md)): a connection that fails before login is `debug`, and a full status or login queue is told once in 10 seconds.
 - **test** (`crates/orewyn/tests/it/action_share.rs`, [ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)): at most 1,024 actions of one player wait in the action queue. What is over it is dropped, so one player's flood costs no other player an action.
-- **test** (`crates/orewyn/tests/it/action_share.rs`): what clients say of themselves in play shares a queue with joins and leaves. At most 64 such changes of one player wait in it, and those of all players take at most half of it, so a flood drops changes and no leave ([ADR-0612](../adr/ADR-0612-client-changes-have-a-share-of-the-presence-queue.md)).
+- **test** (`crates/orewyn/tests/it/action_share.rs`): what clients say of themselves in play shares a queue with joins and leaves. At most 64 such changes of one player wait in it, and those of all players take at most half of it, so a flood drops changes and no leave ([ADR-0621](../adr/ADR-0621-client-changes-have-a-share-of-the-presence-queue.md)).
 - **test** (`wire/nbt/read/tests.rs`): one NBT value from the network takes at most 2 MiB of decoded memory, counted as vanilla does.
 - **review**: a limit must not move a growth curve (`cargo xtask bench --gate`, by hand).
 
@@ -121,6 +119,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`crates/orewyn/tests/it/kernel/forged_events.rs`): a plugin raises only the events that it defines, with a payload of at most 64 KiB, so a subscriber knows who an event is from. The kernel drops any other raise, on every path: a system, an apply, a react and a command.
 - **test** (`plugin/commands.rs`): a plugin cannot set the level of another plugin's named permission. A start or a reload with a name in two manifests is refused, generated command names included ([ADR-0609](../adr/ADR-0609-one-plugin-declares-a-named-permission.md)).
 - **test** (`plugin/graph.rs`): a plugin cannot take over the event of another plugin that is on. A start or a reload with an event that two plugins define is refused ([ADR-0615](../adr/ADR-0615-one-plugin-defines-an-event.md)).
+- **test** (`plugins/command_owner.rs`): only the plugin of a command of standard input or RCON that waits adds to its answer, sets its result and runs lines with its RCON mark. The numbers of these commands can be guessed, so each use checks the owner.
 - A native plugin is not in the sandbox. It runs only when the admin compiles it in or approves it.
 - **test** (`plugin/logs/tests.rs`, [ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)): the message of a log line of a plugin is cut at 4 KiB, and a plugin writes at most 1,000 lines of each level in 10 seconds.
 - **test** (`plugin/host/cache/tests.rs`, [ADR-0306](../adr/ADR-0306-limits-the-review-left-open.md)): the plugin cache holds machine code that the instance runs. The directory is made for its owner alone, and one that its group or everyone can write to is not used (Unix; on Windows it has the rights of the directory above it).
@@ -131,6 +130,7 @@ The code does not meet the model in these places yet. The change that closes one
 - **test** (`crates/orewyn/tests/it/plugins/http.rs`, [ADR-0407](../adr/ADR-0407-one-address-has-a-share-of-the-http-places.md)): one address (an IPv6 `/64` is one address) holds at most `http.max-connections-per-address` connections, 16 by default. A connection over it is closed.
 - **review**: at most 64 connections, 32 open requests for each plugin, 16 KiB of headers, 1 MiB of request body, 8 MiB of response body; the headers, the body and the response each have a timeout.
 - **review**: the listener checks no password. The plugin checks `Authorization` and `Origin`; a recording redacts the secret headers ([ADR-0232](../adr/ADR-0232-plugins-serve-http-through-the-instance.md)).
+- **test** (`crates/orewyn/tests/it/crash.rs`, [ADR-0623](../adr/ADR-0623-a-crash-replay-drops-http-data.md)): the replay of a crash report keeps of an HTTP request the method, the plugin prefix of the path and the values of `accept`, `content-length`, `content-type`, `host` and `user-agent`. The rest of the path, the query, the body and every other header value are removed.
 
 ### The Query listener
 
@@ -142,6 +142,8 @@ The code does not meet the model in these places yet. The change that closes one
 
 ### RCON
 
+- **test** (`crates/orewyn/tests/it/rcon_places.rs`): a client has 10 seconds to take an answer, so one that stops reading is closed and gives its place back.
+- **review**: a stop of the instance ends a write that waits.
 - **test** (`crates/orewyn/tests/it/rcon_places.rs`): at most 16 connections, at most 4 of them from one address before the password (an IPv6 `/64` is one address, [ADR-0405](../adr/ADR-0405-one-address-has-a-share-of-the-rcon-places.md)). A login that ends gives its pending place back.
 - **review**: off and on loopback by default ([#1821](https://github.com/orewyn/orewyn/issues/1821) pins it). **test** (`secure_defaults.rs`): RCON has no encryption, so a start with it on another address logs a warning that names `rcon.bind`.
 - **test** (`orewyn::instance`, `guard`; `rcon_lockout.rs`): five wrong passwords refuse an address (an IPv6 `/64` counts as one) for five minutes. Loopback, which is one count, is never refused: further wrong passwords are answered after 1, 2, 4 and then 8 seconds, with their places held, and the right one is answered at once. A right password clears the count, and a full table forgets the address with the fewest failures first ([ADR-0536](../adr/ADR-0536-loopback-is-never-locked-out.md)).
