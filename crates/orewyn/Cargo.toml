@@ -79,7 +79,6 @@ proptest = ["java", "dep:proptest"]
 orewyn-shared = { path = "../orewyn-shared" }
 anyhow = { workspace = true }
 bytes = { workspace = true }
-fearless_simd = { workspace = true }
 flate2 = { workspace = true }
 zip = { workspace = true }
 getrandom = { workspace = true }

@@ -1,25 +1,20 @@
 //! `WorldGenRegion`: the chunks that features read and write, with their heightmaps and biomes.
 
 use crate::vanilla::worldgen::math::java;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use orewyn_shared::world::Compound;
 
 mod block_entity;
-mod changes;
 mod entities;
 mod height;
-mod notes;
-mod packed;
 mod query;
 mod random;
 mod shared;
 
-pub use changes::ChunkChanges;
 pub use entities::StructureEntity;
-pub use packed::PackedChunk;
-pub use random::LEVEL_RANDOM;
+
 pub use shared::Shared;
 
 use self::height::{prime, update_height};
@@ -38,18 +33,11 @@ pub struct ChunkData {
     /// Positions of blocks that vanilla marks for post processing, as block coordinates.
     pub post_process: Vec<[i32; 3]>,
     block_entities: BTreeMap<[i32; 3], Compound>,
-    notes: BTreeMap<[i32; 3], [i32; 2]>,
     /// The entities that structures place, in the order in which they were placed.
     entities: Vec<StructureEntity>,
 }
 
 impl ChunkData {
-    /// The biomes of the chunk.
-    #[must_use]
-    pub fn biomes(&self) -> &ChunkBiomes {
-        &self.biomes
-    }
-
     /// A chunk from its states, indexed `((y - min_y) * 16 + z) * 16 + x`, over the whole height
     /// of the dimension.
     #[must_use]
@@ -60,7 +48,6 @@ impl ChunkData {
             heightmaps: Default::default(),
             post_process: Vec::new(),
             block_entities: BTreeMap::new(),
-            notes: BTreeMap::new(),
             entities: Vec::new(),
         }
     }
@@ -80,8 +67,6 @@ pub struct Region {
     extent: Dimension,
     anchors: Anchors,
     level_random: random::LevelRandom,
-    /// What structure pieces have placed once, for a world that is decorated in one order.
-    placed_once: Option<BTreeSet<[i32; 3]>>,
     writes_anywhere: bool,
 }
 
@@ -108,7 +93,6 @@ impl Region {
             extent,
             anchors,
             level_random: random::LevelRandom::default(),
-            placed_once: None,
             writes_anywhere: false,
         }
     }

@@ -10,9 +10,9 @@ use crate::config::{DIMENSION_TYPES, PRESETS};
 
 /// The ID and generator of each dimension, in the order of [`DIMENSION_TYPES`].
 const DIMENSIONS: [(&str, &str); 3] = [
-    ("orewyn:world", "vanilla:overworld"),
-    ("orewyn:world_nether", "vanilla:nether"),
-    ("orewyn:world_the_end", "vanilla:end"),
+    ("orewyn:world", "fallow:world-gen"),
+    ("orewyn:world_nether", "fallow:world-gen"),
+    ("orewyn:world_the_end", "fallow:world-gen"),
 ];
 
 /// Writes the three worlds, which share the save of the vanilla server.

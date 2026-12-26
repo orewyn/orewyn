@@ -24,23 +24,6 @@ impl BBox {
         }
     }
 
-    /// `BoundingBox.orientBox`: a box of `size` seen from `foot` facing `facing`, shifted by
-    /// `offset` in the piece's local axes.
-    #[must_use]
-    pub fn oriented(foot: Pos, [ox, oy, oz]: Pos, [w, h, d]: Pos, facing: Direction) -> Self {
-        let [x, y, z] = foot;
-        let (xs, zs) = match facing {
-            Direction::North => ((ox, w - 1 + ox), (1 - d + oz, oz)),
-            Direction::West => ((1 - d + oz, oz), (ox, w - 1 + ox)),
-            Direction::East => ((oz, d - 1 + oz), (ox, w - 1 + ox)),
-            _ => ((ox, w - 1 + ox), (oz, d - 1 + oz)),
-        };
-        Self {
-            min: [x + xs.0, y + oy, z + zs.0],
-            max: [x + xs.1, y + h - 1 + oy, z + zs.1],
-        }
-    }
-
     /// Moves the box.
     #[must_use]
     pub fn moved(self, d: Pos) -> Self {
@@ -50,30 +33,12 @@ impl BBox {
         }
     }
 
-    /// The box with the two corners, in any order (`fromCorners`).
-    #[must_use]
-    pub fn around(a: Pos, b: Pos) -> Self {
-        Self {
-            min: [0, 1, 2].map(|i| a[i].min(b[i])),
-            max: [0, 1, 2].map(|i| a[i].max(b[i])),
-        }
-    }
-
     /// The smallest box that holds both.
     #[must_use]
     pub fn union(self, o: Self) -> Self {
         Self {
             min: [0, 1, 2].map(|a| self.min[a].min(o.min[a])),
             max: [0, 1, 2].map(|a| self.max[a].max(o.max[a])),
-        }
-    }
-
-    /// The box grown by `by` blocks on every side.
-    #[must_use]
-    pub fn inflated(self, by: i32) -> Self {
-        Self {
-            min: self.min.map(|v| v - by),
-            max: self.max.map(|v| v + by),
         }
     }
 
@@ -93,16 +58,6 @@ impl BBox {
     #[must_use]
     pub fn encloses(&self, o: &Self) -> bool {
         (0..3).all(|a| o.min[a] >= self.min[a] && o.max[a] <= self.max[a])
-    }
-
-    /// Whether the box meets the columns of chunk `(cx, cz)`, grown by `margin` blocks.
-    #[must_use]
-    pub fn meets_chunk(&self, cx: i32, cz: i32, margin: i32) -> bool {
-        let (x, z) = (cx * 16, cz * 16);
-        self.max[0] >= x - margin
-            && self.min[0] <= x + 15 + margin
-            && self.max[2] >= z - margin
-            && self.min[2] <= z + 15 + margin
     }
 
     /// The number of blocks along Y.

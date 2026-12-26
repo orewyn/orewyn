@@ -11,8 +11,7 @@ mod players;
 mod world;
 
 /// Every ID that turns off a part.
-const PARTS: [&str; 16] = [
-    "vanilla:worldgen",
+const PARTS: [&str; 15] = [
     "vanilla:mobs",
     "vanilla:redstone",
     "vanilla:growth",

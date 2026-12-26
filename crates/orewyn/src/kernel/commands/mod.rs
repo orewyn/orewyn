@@ -9,6 +9,8 @@ mod block_data;
 mod blocks;
 mod builtin;
 mod call;
+mod call_kinds;
+mod call_values;
 mod completion;
 mod console;
 mod dialog;
@@ -29,6 +31,7 @@ mod lists;
 mod locate;
 mod lookup;
 mod message;
+mod message_selectors;
 mod moderation;
 mod nested;
 mod operations;
@@ -151,7 +154,7 @@ impl State {
         let source = self.sign_source(player, pos);
         let builtin = self
             .parse_command(&source, line)
-            .is_ok_and(|p| builtin::ALL.iter().any(|b| b.name == p.spec.name));
+            .is_ok_and(|p| self.builtin(&p.spec.name).is_some());
         if builtin {
             // Nobody is told why it failed.
             let _ = self.run_from(&source, line);
@@ -190,6 +193,7 @@ impl State {
     fn check_line(specs: &[CommandSpec], line: &str) -> Result<(), String> {
         let Parsed { spec, invocation } = Self::parse_in(specs, line)?;
         if spec.name == "execute"
+            && invocation.args.contains_key("chain")
             && let Some(command) = execute::command_of(invocation.arg("chain"))?
         {
             return Self::check_line(specs, command);
@@ -199,7 +203,7 @@ impl State {
 
     fn try_command(&mut self, source: &Source, line: &str) -> Result<(), String> {
         let Parsed { spec, invocation } = self.parse_command(source, line)?;
-        if let Some(b) = builtin::ALL.iter().find(|b| b.name == spec.name) {
+        if let Some(b) = self.builtin(&spec.name) {
             (b.run)(self, source, &invocation);
         } else if source.nested {
             self.run_plugin_now(source, &spec, &invocation, line)?;

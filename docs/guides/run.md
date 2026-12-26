@@ -47,7 +47,7 @@ The [configure guide](configure.md) covers the rest.
 | `port`, `bind` | `25565`, `0.0.0.0` | |
 | `worlds.view-distance` | `10` | Lower it on a small machine: new terrain loads faster. |
 
-The default world is flat, in `worlds/world` ([the flat world](worlds.md#the-flat-world)). For a vanilla overworld with a random seed that the world keeps, write `generator = "vanilla:overworld"` in a [world table](worlds.md). To open a world that vanilla 26.4.1 saved, copy it first and point `path` at the copy. orewyn writes to the folder that it opens.
+The default world is flat, in `worlds/world` ([the flat world](worlds.md#the-flat-world)). For a vanilla world install the plugin `fallow:world-gen` and write `generator = "fallow:world-gen"` in a [world table](worlds.md). To open a world that vanilla 26.4.1 saved, copy it first and point `path` at the copy. orewyn writes to the folder that it opens.
 
 ## Memory
 
@@ -66,7 +66,7 @@ A plugin is a `.wasm` package in the `plugins` folder next to `orewyn.toml`. Mak
 ## What works
 
 - The server list entry, and login with compression and encryption.
-- Joining the vanilla overworld: terrain, caves, biomes, light, ores, trees and plants, with chunks that follow the player. Features are not yet block for block as vanilla places them ([reference chunks](reference-chunks.md)).
+- Joining a vanilla overworld that `fallow:world-gen` generates.
 - Nether and End worlds (`type = "minecraft:the_nether"` or `"minecraft:the_end"`, see [worlds](worlds.md)). The End matches vanilla for the same seed; Nether features do not yet.
 - Saving the world, and loading it again after a restart.
 - Opening a vanilla world saved by 26.4.1. A world from 1.18 or newer is upgraded as it opens ([worlds](worlds.md#open-a-world-of-an-older-version)).

@@ -115,10 +115,4 @@ impl BiomeTemperature {
     pub fn cold_enough_to_snow(self, x: i32, y: i32, z: i32, sea_level: i32) -> bool {
         !(self.at(x, y, z, sea_level) >= 0.15_f32)
     }
-
-    /// `shouldMeltFrozenOceanIcebergSlightly`, at the sea level.
-    #[must_use]
-    pub fn melts_iceberg_slightly(self, x: i32, z: i32, sea_level: i32) -> bool {
-        self.at(x, sea_level, z, sea_level) > 0.1_f32
-    }
 }

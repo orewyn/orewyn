@@ -111,14 +111,8 @@ impl StateRegistry {
 
     /// The number of states.
     #[must_use]
-    pub fn len(&self) -> usize {
+    pub(crate) fn len(&self) -> usize {
         self.states.len()
-    }
-
-    /// Whether there are no states.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.states.is_empty()
     }
 
     fn block(&self, state: State) -> &BlockInfo {

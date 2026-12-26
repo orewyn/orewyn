@@ -19,7 +19,7 @@ use super::player::PlayerPong;
 use super::resource_pack;
 use super::screen;
 use super::sign_answer::PlayerSignAnswer;
-use crate::cmd::{Arg, Entity, Profile};
+use crate::cmd::{Arg, Entity, Profile, Range};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -164,6 +164,9 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
             Arg::Players(p.into_iter().map(PlayerHandle::from_wit).collect())
         }
         pe::CommandValue::Position((x, y, z)) => Arg::Position([x, y, z]),
+        pe::CommandValue::Rotation((yaw, pitch)) => Arg::Rotation([yaw, pitch]),
+        pe::CommandValue::Pair((x, z)) => Arg::Pair([x, z]),
+        pe::CommandValue::Range((min, max)) => Arg::Range(Range { min, max }),
         pe::CommandValue::Decimal(d) => Arg::Decimal(d),
         // A tick is 50 milliseconds.
         pe::CommandValue::Duration(t) => Arg::Duration(Duration::from_millis(u64::from(t) * 50)),

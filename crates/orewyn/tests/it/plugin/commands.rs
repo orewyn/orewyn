@@ -69,7 +69,7 @@ fn the_forms_of_a_command_are_ordered_by_how_specific_they_are() {
 #[test]
 fn a_command_that_cannot_work_is_refused_with_the_reason() {
     for (lines, why) in [
-        (line("gamemode", ""), "cannot be the name"),
+        (line("kick", ""), "cannot be the name"),
         (line("<a:word>", ""), "cannot be the name"),
         (line("a <x:thing>", ""), "the kind is unknown"),
         (line("a <x:int> <x:int>", ""), "two arguments"),

@@ -567,13 +567,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "orewyn-test-structures"
-version = "0.0.2"
-dependencies = [
- "orewyn-sdk",
-]
-
-[[package]]
 name = "orewyn-test-telemetry"
 version = "0.0.2"
 dependencies = [

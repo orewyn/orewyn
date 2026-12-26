@@ -169,7 +169,7 @@ fn check(prefix: &str) {
         let seed: i64 = words[1].parse().unwrap();
         let (scene, origin, config) = case(words[0]);
         let feature = lib.configured_from(&config).unwrap();
-        assert!(!matches!(*feature, Feature::Unsupported(_)));
+        assert!(!matches!(*feature, Feature::Unsupported));
         let mut region = region(&lib, seed, scene);
         let mut random = WorldgenRandom::new(seed);
         let mut ctx = Ctx {

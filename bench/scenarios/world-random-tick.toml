@@ -1,6 +1,6 @@
 format = 1
 id = "world:random-tick"
-# Players 1000 blocks apart on `vanilla:overworld`, so that the loaded chunks, whose grass and
+# Players 1000 blocks apart on `orewyn:flat`, so that the loaded chunks, whose grass and
 # leaves take random ticks, grow with the players.
 stressor = "players far apart"
 unit = "player"
@@ -22,7 +22,7 @@ default = "orewyn:world"
 view-distance = 2
 [worlds."orewyn:world"]
 spawn = [0.5, 160.0, 0.5]
-generator = "vanilla:overworld"
+generator = "orewyn:flat"
 lighting = "vanilla:lighting"
 seed = "1"
 '''

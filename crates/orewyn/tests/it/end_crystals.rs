@@ -146,7 +146,7 @@ async fn an_arrow_sets_off_a_crystal_that_hurts_the_shooter() {
 async fn the_columns_of_a_new_end_carry_crystals() {
     // The first column stands 42 blocks east of the middle.
     let worlds = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:end\"]\n\
-        type = \"minecraft:the_end\"\ngenerator = \"vanilla:end\"\ngame-mode = \"creative\"\n\
+        type = \"minecraft:the_end\"\ngenerator = \"orewyn:flat\"\ngame-mode = \"creative\"\n\
         seed = \"12345\"\nspawn = [42.5, 110.0, 0.5]\n";
     let instance = start(worlds, "stone").await;
     let (mut client, _) = join(&instance, "Ann").await;

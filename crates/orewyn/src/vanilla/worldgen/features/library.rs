@@ -17,8 +17,6 @@ use crate::vanilla::worldgen::structure::Element;
 
 /// A feature with its placement modifiers.
 pub struct PlacedFeature {
-    /// The name of the feature, when it has one (`minecraft:ore_coal_upper`).
-    pub name: Option<String>,
     /// The configured feature.
     pub feature: Arc<Feature>,
     /// The placement modifiers, in order.
@@ -108,7 +106,7 @@ impl Library {
     pub fn placed_from(&self, v: &Value) -> Result<Arc<PlacedFeature>, DataError> {
         match v {
             Value::String(name) => self.placed(name),
-            _ => self.parse_placed(None, v),
+            _ => self.parse_placed(v),
         }
     }
 
@@ -126,7 +124,7 @@ impl Library {
             return Ok(Arc::clone(hit));
         }
         let json = self.data.read("placed_feature", name)?;
-        let parsed = self.parse_placed(Some(name.to_owned()), &json)?;
+        let parsed = self.parse_placed(&json)?;
         self.placed
             .lock()
             .unwrap_or_else(PoisonError::into_inner)
@@ -134,11 +132,7 @@ impl Library {
         Ok(parsed)
     }
 
-    fn parse_placed(
-        &self,
-        name: Option<String>,
-        v: &Value,
-    ) -> Result<Arc<PlacedFeature>, DataError> {
+    fn parse_placed(&self, v: &Value) -> Result<Arc<PlacedFeature>, DataError> {
         let feature = self.configured_from(&v["feature"])?;
         let modifiers = v["placement"]
             .as_array()
@@ -146,11 +140,7 @@ impl Library {
             .flatten()
             .map(|m| Modifier::parse(&self.shared.registry, m))
             .collect::<Result<_, _>>()?;
-        Ok(Arc::new(PlacedFeature {
-            name,
-            feature,
-            modifiers,
-        }))
+        Ok(Arc::new(PlacedFeature { feature, modifiers }))
     }
 
     /// A configured feature from a name or an inline object.

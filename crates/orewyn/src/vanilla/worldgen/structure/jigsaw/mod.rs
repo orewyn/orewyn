@@ -9,12 +9,10 @@ mod space;
 mod start;
 
 pub(crate) use live::from_block;
-pub(crate) use start::start;
 
 use std::rc::Rc;
 
 use super::geom::{BBox, Pos, Rotation};
-use super::heights::Surface;
 use super::library::Library;
 use super::pool::Element;
 
@@ -24,7 +22,7 @@ pub(crate) trait Ground {
     fn library(&self) -> &Library;
 
     /// The lowest free height of a column.
-    fn first_free(&self, x: i32, z: i32, surface: Surface) -> i32;
+    fn first_free(&self, x: i32, z: i32) -> i32;
 
     /// The lowest and the highest block of the level.
     fn level(&self) -> (i32, i32);
