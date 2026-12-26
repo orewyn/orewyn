@@ -14,7 +14,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 2. Run `cargo xtask skills`. Each failure names the skill, the file and the fix.
 3. For each skill named, read it against the change, correct it, and update its example if the code changed.
 4. Run `cargo xtask skills --accept <name>` for each skill you read. This records the new fingerprint only; it says you read the skill, so do read it.
-5. Run `cargo xtask check --changed`. After a change to an example it builds each example and installs the skills into a new crate.
+5. After a change to an example, run `cargo xtask skills-examples`. It builds each example and installs the skills into a new crate.
 
 ## Which skill a change touches
 

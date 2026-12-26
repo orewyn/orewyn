@@ -183,13 +183,11 @@ unnecessary_self_imports = "warn"
 unneeded_field_pattern = "warn"
 unused_result_ok = "warn"
 
-# Full debug info makes the debug build about 50 GB, which fills a small
-# machine during `cargo xtask check`. Line tables keep file and line in
-# backtraces of the workspace crates; dependencies carry no debug info.
+# No debug info: with line tables the test binaries were a third larger and a
+# build folder of one test target took 9.1 GB, not 7.4 GB (ADR i1762). A panic still
+# names its file and line. For a backtrace with lines, set
+# CARGO_PROFILE_DEV_DEBUG=line-tables-only.
 [profile.dev]
-debug = "line-tables-only"
-
-[profile.dev.package."*"]
 debug = false
 
 # The `orewyn` crate is most of the code, so what a release build costs is that crate:
