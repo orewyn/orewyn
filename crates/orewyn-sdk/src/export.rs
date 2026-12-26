@@ -11,19 +11,14 @@ mod blocks;
 macro_rules! __export_hooks {
     ($ty:ident) => {
         impl $crate::world::exports::orewyn::lifecycle::state::Guest for $ty {
-            fn save() -> Result<
-                $crate::__private::Vec<$crate::world::exports::orewyn::lifecycle::state::Entry>,
-                $crate::__private::String,
-            > {
+            fn save() -> Result<$crate::__private::Vec<u8>, $crate::__private::String> {
                 $crate::rt::saved::save()
             }
             fn restore(
                 from_version: $crate::__private::String,
-                entries: $crate::__private::Vec<
-                    $crate::world::exports::orewyn::lifecycle::state::Entry,
-                >,
+                state: $crate::__private::Vec<u8>,
             ) -> Result<(), $crate::__private::String> {
-                $crate::rt::saved::restore(&from_version, entries)
+                $crate::rt::saved::restore(&from_version, state)
             }
         }
     };

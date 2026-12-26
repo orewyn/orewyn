@@ -67,31 +67,23 @@ impl Faults {
     }
 
     #[orewyn::save]
-    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
+    fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<u8>, Error> {
         let mut bytes = self.seen.to_le_bytes().to_vec();
         bytes.extend_from_slice(&[self.every as u8, self.restore as u8]);
-        Ok(alloc::vec![StateEntry::instance(bytes)])
+        Ok(bytes)
     }
 
     #[orewyn::restore]
-    fn restore(
-        &mut self,
-        _ctx: &mut Ctx,
-        _from: &str,
-        entries: Vec<StateEntry>,
-    ) -> Result<(), Error> {
-        for entry in entries {
-            let Ok([a, b, c, d, every, restore]) = <[u8; 6]>::try_from(entry.bytes.as_slice())
-            else {
-                continue;
-            };
-            if restore == Restore::Fails as u8 {
-                return Err(Error::new("this restore always fails"));
-            }
-            self.every = u32::from(every);
-            if restore != Restore::Forgets as u8 {
-                self.seen = u32::from_le_bytes([a, b, c, d]);
-            }
+    fn restore(&mut self, _ctx: &mut Ctx, _from: &str, state: Vec<u8>) -> Result<(), Error> {
+        let Ok([a, b, c, d, every, restore]) = <[u8; 6]>::try_from(state.as_slice()) else {
+            return Ok(());
+        };
+        if restore == Restore::Fails as u8 {
+            return Err(Error::new("this restore always fails"));
+        }
+        self.every = u32::from(every);
+        if restore != Restore::Forgets as u8 {
+            self.seen = u32::from_le_bytes([a, b, c, d]);
         }
         Ok(())
     }

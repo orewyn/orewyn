@@ -18,10 +18,10 @@ The host reloads a plugin between two ticks when its package changes. A trap res
 ```rust,ignore
 // skills/orewyn-reload/examples/counter/src/lib.rs
 #[orewyn::save]
-fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<StateEntry>, Error> {
+fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<u8>, Error> {
 ```
 
-`save` runs before a reload and at intervals, so a trap restores the last good state. `restore` gets the entries (`StateEntry::instance(bytes)` for the whole plugin). Read bytes defensively: an entry from an older version may be shorter.
+`save` runs before a reload and at intervals, so a trap restores the last good state. `save` returns one list of bytes, and `restore` gets the same bytes; an empty list means no state, and `restore` is not called. Read the bytes defensively: state from an older version may be shorter.
 
 ```toml manifest
 [[plugin]]
@@ -41,4 +41,4 @@ A component that an old version defined and the new one does not is listed in `d
 
 Tests: `orewyn-testing`. Docs: [reload guide](../../docs/guides/sdk/reload.md).
 
-The hook types are in `orewyn::hooks` (`StateHooks`, `StateEntry`, `StateKey`).
+The hook trait is `orewyn::hooks::StateHooks`.
