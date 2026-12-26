@@ -14,7 +14,7 @@ mod tree;
 
 pub use execute::{Chain, Op, Step, parse_chain};
 #[cfg(feature = "instance")]
-pub(crate) use fits::{bounds_of, is_snbt};
+pub(crate) use fits::{bounds_of, snbt_value};
 pub use fits::{selector_at, ticks};
 pub use kind::{ArgKind, REGISTRIES};
 pub use matching::{Invocation, Mismatch, matches};

@@ -443,6 +443,7 @@ Version 0.1.0; implemented by the host.
 
 Version 0.1.0; implemented by the host.
 
+- `snbt(text: String) -> Vec<u8>`
 - `block(state: u32) -> String`
 - `item(name: String) -> String`
 - `tag(registry: String, tag: String) -> String`

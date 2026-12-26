@@ -134,6 +134,8 @@ pub mod structures;
 pub mod telemetry;
 pub mod temporary;
 #[cfg(orewyn_worlds)]
+pub mod values;
+#[cfg(orewyn_worlds)]
 pub mod vanilla_data;
 pub mod views;
 pub mod world_settings;
