@@ -1,4 +1,4 @@
-# ADR-0631. A recording keeps the sends that found a command queue full
+# ADR-0633. A recording keeps the sends that found a command queue full
 
 ## Context
 

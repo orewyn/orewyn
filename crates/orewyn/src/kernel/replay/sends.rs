@@ -1,6 +1,6 @@
 //! Which commands did not fit in a player's queue. When that happens depends on how fast the
 //! client reads, so a recording keeps it and a replay takes it from there
-//! ([ADR-0631](../../../../../docs/adr/ADR-0631-a-recording-keeps-the-sends-that-found-a-queue-full.md)).
+//! ([ADR-0633](../../../../../docs/adr/ADR-0633-a-recording-keeps-the-sends-that-found-a-queue-full.md)).
 
 use std::collections::BTreeSet;
 
