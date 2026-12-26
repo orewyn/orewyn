@@ -80,7 +80,7 @@ impl State {
         if bobber.pending == Some(Pending::Reel) {
             return None;
         }
-        let asked = self.ask_plugins(FISH, |st| {
+        self.ask_plugins(FISH, |st| {
             let mut bobber = st.projectiles.bobbers.get(&player)?.clone();
             let entity = st.entities.all.get(&bobber.entity)?;
             let (world, position) = (entity.world.clone(), entity.position);
@@ -99,8 +99,7 @@ impl State {
             let held = st.held_as(player, hand, hotbar);
             let intent = Intent::Reel { held };
             st.asking_fish(player, FishState::ReelIn, intent, line)
-        });
-        asked
+        })
     }
 
     /// Whether the fish bites now.
