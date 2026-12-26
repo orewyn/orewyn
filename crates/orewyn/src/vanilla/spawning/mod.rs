@@ -25,6 +25,7 @@ mod tags;
 mod tally;
 #[cfg(test)]
 mod tests;
+mod types;
 mod variants;
 
 use std::path::Path;
@@ -163,7 +164,11 @@ impl Spawning for VanillaSpawning {
     }
 
     fn fate(&self, kind: &str, mob: &Watched) -> Fate {
-        let Some(kind) = self.data.kind(kind) else {
+        let found = match mob.category {
+            Some(_) => self.data.any_kind(kind),
+            None => self.data.kind(kind),
+        };
+        let Some(kind) = found else {
             return Fate::Stays;
         };
         // A plugin mob despawns by its own category, not by what it looks like.

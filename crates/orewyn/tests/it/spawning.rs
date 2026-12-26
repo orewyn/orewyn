@@ -5,7 +5,7 @@
 
 mod spawners;
 mod spread;
-mod structures;
+pub(crate) mod structures;
 
 use std::collections::BTreeMap;
 use std::time::Duration;

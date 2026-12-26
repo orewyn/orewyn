@@ -70,7 +70,7 @@ impl Structure {
     }
 }
 
-fn holds(b: &[i32; 6], pos: [i32; 3], reach: i32) -> bool {
+pub(super) fn holds(b: &[i32; 6], pos: [i32; 3], reach: i32) -> bool {
     (0..3).all(|i| (b[i] - reach..=b[i + 3] + reach).contains(&pos[i]))
 }
 

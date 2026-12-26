@@ -1,6 +1,6 @@
 # i0208. Plugin mobs are steered through one batched call
 
-Status: accepted
+Status: accepted. Reading mobs one call each is replaced by [ADR i1530](i1530-one-plugin-runs-every-mob.md).
 
 ## Context
 

@@ -172,5 +172,8 @@ bytes-out = "quadratic"
 [scenario."world:pen"]
 default = "linear"
 
+[scenario."world:pen-plugin"]
+default = "linear"
+
 [scenario."world:survival"]
 default = "linear"

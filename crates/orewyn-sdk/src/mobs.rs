@@ -8,6 +8,7 @@
 //! | What it sees | [`crate::Ctx::sense`] ([`crate::sensors`]) |
 //! | How it gets there | [`crate::Ctx::find_paths`] ([`crate::paths`]), then [`Walk`] |
 //! | How it moves | [`crate::Ctx::drive_mobs`], on `vanilla:physics` |
+//! | Where it is | [`crate::Ctx::entities`], all mobs of a world in one call |
 //!
 //! A world moves its mobs only when its config names `physics = "vanilla:physics"`, and
 //! only the types that walk in vanilla, the bee and the fish. A bee also flies: follow a
@@ -32,7 +33,7 @@
 //! ```
 
 pub use orewyn_shared::ai::{AiRandom, Walk, block_of, brain, goals};
-pub use orewyn_shared::world::mobs::{MAX_DRIVE, MobDrive};
+pub use orewyn_shared::world::mobs::{MAX_DRIVE, MobDrive, MobState};
 pub use orewyn_shared::world::physics::Drive;
 pub use orewyn_shared::world::ticks::TickRandom;
 
@@ -42,11 +43,11 @@ mod calls {
 
     use orewyn_shared::world::db;
 
-    use super::MobDrive;
+    use super::{MobDrive, MobState};
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
-    use crate::world::host::entities::write;
+    use crate::world::host::entities::{read, write};
 
     impl Ctx {
         /// Steers many of the plugin's mobs in one call. Each drive holds until the next
@@ -60,6 +61,29 @@ mod calls {
         pub fn drive_mobs(&mut self, world: WorldHandle, drives: &[MobDrive]) -> Result<(), Error> {
             let bytes = db::encode(&Vec::from(drives));
             Ok(write::drive(world.to_wit(), &bytes)?)
+        }
+
+        /// Reads every entity of this plugin in a world in one call, by number, as the
+        /// last tick left them: place, velocity, health and components. It costs one
+        /// call for any number of mobs, so a plugin that runs many reads them here
+        /// and steers them with [`Ctx::drive_mobs`]. Needs `host:entities/read`.
+        ///
+        /// ```
+        /// use orewyn::prelude::*;
+        ///
+        /// fn count(ctx: &mut Ctx, world: WorldHandle) -> Result<usize, Error> {
+        ///     let hurt = ctx.entities(world)?;
+        ///     Ok(hurt.iter().filter(|m| m.health.is_some_and(|h| h < 5.0)).count())
+        /// }
+        /// # let _ = count;
+        /// ```
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale or the permission is missing.
+        pub fn entities(&mut self, world: WorldHandle) -> Result<Vec<MobState>, Error> {
+            let bytes = read::entities(world.to_wit())?;
+            db::decode(&bytes).ok_or_else(|| Error::new("the entities are not readable"))
         }
     }
 }

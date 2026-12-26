@@ -5,6 +5,7 @@
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::{EntityChange, EntityView, Hide, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use orewyn_shared::world::db;
 
 use crate::plugin::host::ctx::Caller;
 use crate::plugin::host::host_api::{bad, failed};
@@ -148,6 +149,10 @@ pub(crate) fn call(
         ("entity", [Value::U32(number)]) => worlds
             .read_entity(&by, world, *number, state)
             .map(Value::Str)
+            .map_err(failed),
+        ("entities", []) => worlds
+            .read_entities(&by, world)
+            .map(|states| Value::Bytes(db::encode(&states)))
             .map_err(failed),
         ("component", [Value::U32(number), Value::Str(name)]) => worlds
             .read_entity(&by, world, *number, |v| {

@@ -5,12 +5,10 @@ use std::collections::BTreeMap;
 
 use crate::model::Metadata;
 use crate::plugin::contracts::Handle;
+use orewyn_shared::world::mobs::MobState;
 use orewyn_shared::world::physics::Drive;
 
 use super::{EntityTarget, Op, Sender, Worlds, lock_err};
-
-/// The most entities that one plugin has, over all worlds.
-pub const MAX_PLUGIN_ENTITIES: usize = 1024;
 
 /// Names an entity of a plugin.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -85,6 +83,12 @@ pub struct EntityView {
     pub components: BTreeMap<String, Vec<u8>>,
     /// What plugins store on it.
     pub values: Vec<u8>,
+    /// Its velocity, in blocks a tick.
+    pub velocity: [f64; 3],
+    /// Whether it stands on a block.
+    pub on_ground: bool,
+    /// Its health; `None` for a type that has none.
+    pub health: Option<f32>,
 }
 
 impl Worlds {
@@ -105,7 +109,7 @@ impl Worlds {
     /// # Errors
     ///
     /// A handle that is not a world, a world that does not exist yet, a spawn
-    /// with a number in use or over [`MAX_PLUGIN_ENTITIES`], or a change of
+    /// with a number in use or over [`Worlds::max_entities`], or a change of
     /// an entity that is not there.
     pub fn change_entity(
         &self,
@@ -117,7 +121,7 @@ impl Worlds {
         let key = self.entity_key(by, world, number)?;
         let loaded = self.row(&key.world).is_some();
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let there = q.entities.contains_key(&key);
+        let there = q.entities.kinds.contains_key(&key);
         match &change {
             EntityChange::Spawn { kind, .. } => {
                 if !loaded && !q.pending.contains_key(&key.world) {
@@ -126,11 +130,9 @@ impl Worlds {
                 if there {
                     return Err(format!("entity {number} is in this world already"));
                 }
-                let owned = q.entities.keys().filter(|k| k.plugin == key.plugin).count();
-                if owned >= MAX_PLUGIN_ENTITIES {
-                    return Err(format!(
-                        "a plugin has at most {MAX_PLUGIN_ENTITIES} entities"
-                    ));
+                let most = self.max_entities();
+                if !q.entities.room(&key.plugin, most) {
+                    return Err(format!("a plugin has at most {most} entities"));
                 }
                 q.entities.insert(key.clone(), kind.clone());
                 // Not what an entity that had the number before held.
@@ -160,7 +162,7 @@ impl Worlds {
     ) -> Result<String, String> {
         let key = self.entity_key(by, world, number)?;
         let q = self.queue.lock().map_err(|_| lock_err())?;
-        let kind = q.entities.get(&key).cloned();
+        let kind = q.entities.kinds.get(&key).cloned();
         kind.ok_or_else(|| format!("no entity {number} in this world"))
     }
 
@@ -181,6 +183,31 @@ impl Worlds {
         Ok(read(views.get(&key)))
     }
 
+    /// Every entity of the plugin in a world, as the last tick left it, by its number.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is not a world.
+    pub fn read_entities(&self, by: &Sender<'_>, world: Handle) -> Result<Vec<MobState>, String> {
+        let first = self.entity_key(by, world, 0)?;
+        let last = EntityKey {
+            number: u32::MAX,
+            ..first.clone()
+        };
+        let views = self.entity_views.read().map_err(|_| lock_err())?;
+        let states = views.range(first..=last).map(|(key, v)| MobState {
+            number: key.number,
+            kind: v.kind.clone(),
+            position: v.position,
+            rotation: v.rotation,
+            velocity: v.velocity,
+            on_ground: v.on_ground,
+            health: v.health,
+            components: v.components.clone().into_iter().collect(),
+        });
+        Ok(states.collect())
+    }
+
     /// Replaces what plugins read of their entities.
     pub(crate) fn publish_entities(&self, views: BTreeMap<EntityKey, EntityView>) {
         if let Ok(mut v) = self.entity_views.write() {
@@ -194,8 +221,8 @@ impl Worlds {
         let Ok(mut q) = self.queue.lock() else {
             return false;
         };
-        let owned = q.entities.keys().filter(|k| k.plugin == key.plugin).count();
-        if owned >= MAX_PLUGIN_ENTITIES || q.entities.contains_key(key) {
+        if !q.entities.room(&key.plugin, self.max_entities()) || q.entities.kinds.contains_key(key)
+        {
             return false;
         }
         q.entities.insert(key.clone(), kind.to_owned());
@@ -206,13 +233,13 @@ impl Worlds {
     pub(crate) fn number_taken(&self, key: &EntityKey) -> bool {
         self.queue
             .lock()
-            .is_ok_and(|q| q.entities.contains_key(key))
+            .is_ok_and(|q| q.entities.kinds.contains_key(key))
     }
 
     /// Stops counting the entities that are gone.
     pub(crate) fn forget_entities(&self, gone: impl Fn(&EntityKey) -> bool) {
         if let Ok(mut q) = self.queue.lock() {
-            q.entities.retain(|k, _| !gone(k));
+            q.entities.retain(|k| !gone(k));
         }
     }
 }

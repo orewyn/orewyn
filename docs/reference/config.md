@@ -111,6 +111,7 @@ The instance reads `orewyn.toml` (or the file given with `--config`). Every key 
 | `plugin-limits.max-copies` | `256` | Most plugin copies in the instance, over all worlds. A world that loads over the limit starts without the copies that do not fit. |
 | `plugin-limits.bus-payload-bytes` | `65536` | Largest payload of one message on the message bus, in bytes. |
 | `plugin-limits.bus-messages-per-tick` | `1024` | Most bus messages that one plugin copy sends in one tick. |
+| `plugin-limits.entities` | `1024` | Most entities that one plugin has, over all worlds, the mobs of its spawn rules included: 1 to 1000000. A spawn over it is refused, and a spawn rule spawns no more. Raise it for a plugin that runs the mobs of a busy world, as each entity costs tick time and memory. |
 | `database.url` | `"sqlite:orewyn.db"` | The database that plugins share: `sqlite:<file>`, `mysql://…`, `mariadb://…` or `postgres://…`. It is opened when a plugin first uses it. Instances of one cluster use one URL; SQLite can be shared on one machine only. |
 | `database.url-env` | `""` | An environment variable that holds the URL, so the config file holds no password. Empty uses `database.url`. |
 | `database.max-connections` | `8` | Most connections for each schema. |

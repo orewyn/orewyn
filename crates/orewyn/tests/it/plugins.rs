@@ -42,6 +42,7 @@ mod life;
 mod limits;
 mod links;
 mod loot;
+mod many_mobs;
 mod menus;
 mod message_clicks;
 mod npc_acts;

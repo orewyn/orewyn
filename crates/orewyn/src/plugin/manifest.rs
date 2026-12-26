@@ -82,7 +82,7 @@ struct Raw {
     #[serde(default)]
     cookies: Vec<String>,
     #[serde(default)]
-    spawns: BTreeMap<String, spawns::RawSpawn>,
+    spawns: BTreeMap<String, spawns::RawSpawns>,
 }
 
 fn default_roles() -> Vec<Role> {

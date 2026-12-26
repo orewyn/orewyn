@@ -9,6 +9,7 @@ use super::Category;
 use super::VanillaSpawning;
 use super::data::Entry;
 use super::place::{Place, distance_sq};
+use super::plugin;
 use super::tally::Tally;
 use crate::vanilla::worldgen::math::java::d2i;
 use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
@@ -211,7 +212,7 @@ impl Run<'_> {
         let ok = place.holds(kind)
             && rule.map_or_else(
                 || place.allows(kind, &mut random),
-                |r| (r.light.0..=r.light.1).contains(&place.raw_light()),
+                |r| plugin::meets(&place, r),
             )
             && place.fits(kind, feet)
             && !self.fresh_overlaps(kind, feet)
