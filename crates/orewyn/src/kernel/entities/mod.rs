@@ -5,9 +5,7 @@
 //! Dropped items and experience orbs move by [`crate::drops`], and mobs that walk by
 //! `vanilla:physics` ([ADR i0206](../../../../docs/adr/i0206-living-entities-on-physics.md)).
 //!
-//! All are saved with their chunk (module `saving`).
-//!
-//! `ponytail:` the caller moves the others.
+//! All are saved with their chunk (module `saving`). `ponytail:` the caller moves the others.
 
 mod anger;
 mod apply;
@@ -59,7 +57,6 @@ use crate::model::item::Gear;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
-use orewyn_shared::world::MobBody;
 use orewyn_shared::world::mobs::{Life, MobMind, Tame};
 use orewyn_shared::world::physics::Mover;
 pub(crate) use parts::{Kept, Natural};
@@ -106,7 +103,7 @@ pub(crate) struct Entity {
     /// The plugin's name for it, when a plugin spawned it.
     pub owner: Option<EntityKey>,
     /// The health and loot that its plugin gave it, for a plugin's mob with a body.
-    pub body: Option<Box<MobBody>>,
+    pub body: Option<Box<orewyn_shared::world::MobBody>>,
     /// What plugins store on it, as `host:data` answers it.
     pub values: Vec<u8>,
     /// What flies, when it was thrown.
