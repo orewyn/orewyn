@@ -38,6 +38,15 @@ Version 0.2.0; implemented by the host.
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
 
+## `host:cache/shared`
+
+Version 0.1.0; implemented by the host.
+
+- `get(key: Vec<u8>) -> Option<Vec<u8>>`
+- `claim(key: Vec<u8>) -> bool`
+- `wait(key: Vec<u8>) -> Option<Vec<u8>>`
+- `put(key: Vec<u8>, value: Vec<u8>) -> ()`
+
 ## `host:clients/manage`
 
 Version 0.1.0; implemented by the host.

@@ -9,7 +9,7 @@ use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
 use wasmtime::Engine;
 use wasmtime::component::types::{ComponentFunc, ComponentInstance, ComponentItem};
-use wasmtime::component::{Component, Linker, Type, Val};
+use wasmtime::component::{Component, Linker, LinkerInstance, Type, Val};
 
 use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
@@ -55,14 +55,16 @@ pub fn build(
         for (f, ty) in funcs {
             returns_result(&ty).map_err(|why| format!("it imports `{f}` of `{name}` {why}"))?;
             let f = f.to_owned();
-            let result = if contract == LOG {
-                let plugin = manifest.id.to_string();
-                def.func_new(&f.clone(), move |_, _, p, r| {
-                    log(&plugin, p, r);
-                    Ok(())
-                })
-            } else if contract == host_api::TELEMETRY {
-                host_telemetry::link(&mut def, &f, &ty)
+            let worldless = link_worldless(
+                &mut def,
+                contract,
+                &f,
+                &ty,
+                &manifest.id.to_string(),
+                &services.vanilla,
+            );
+            let result = if let Some(linked) = worldless {
+                linked
             } else if contract == host_api::DATABASE {
                 let queue = services.database.queue(manifest)?;
                 crate::plugin::host::host_database::link(&mut def, &f, queue, services, worlds)
@@ -72,8 +74,8 @@ pub fn build(
                 crate::plugin::host::host_structures::link(&mut def, &f, services, worlds)
             } else if contract == host_api::IMAGES {
                 crate::plugin::host::host_images::link(&mut def, &f, services, worlds)
-            } else if contract == host_api::VANILLA_DATA {
-                host_vanilla::link(&mut def, &f, &services.vanilla)
+            } else if contract == host_api::CACHE {
+                crate::plugin::host::host_cache::link(&mut def, &f)
             } else if contract == host_api::JOBS {
                 crate::plugin::host::host_jobs::link(&mut def, &f, services, worlds)
             } else if contract == host_api::CLUSTER {
@@ -116,8 +118,32 @@ fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
     }
 }
 
-/// The imports of a job: the log, the telemetry and the vanilla data, and a trap for everything else, so that a job sees no
-/// world and changes nothing
+/// Defines the imports that need no world, which a job has too. `None`: not one of them.
+fn link_worldless(
+    def: &mut LinkerInstance<'_, Ctx>,
+    contract: &str,
+    function: &str,
+    ty: &ComponentFunc,
+    plugin: &str,
+    files: &Arc<VanillaFiles>,
+) -> Option<wasmtime::Result<()>> {
+    Some(match contract {
+        LOG => {
+            let plugin = plugin.to_owned();
+            def.func_new(function, move |_, _, p, r| {
+                log(&plugin, p, r);
+                Ok(())
+            })
+        }
+        host_api::TELEMETRY => host_telemetry::link(def, function, ty),
+        host_api::CACHE => crate::plugin::host::host_cache::link(def, function),
+        host_api::VANILLA_DATA => host_vanilla::link(def, function, files),
+        _ => return None,
+    })
+}
+
+/// The imports of a job: those that need no world, and a trap for everything else, so that a job
+/// sees no world and changes nothing
 /// ([ADR i0507](../../../docs/adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
 ///
 /// # Errors
@@ -131,33 +157,26 @@ pub(crate) fn build_job(
 ) -> wasmtime::Result<Linker<Ctx>> {
     let mut linker: Linker<Ctx> = Linker::new(engine);
     for (name, item) in component.component_type().imports(engine) {
-        let contract = name.split_once('@').map(|(c, _)| c);
-        if contract == Some(host_api::TELEMETRY) {
-            let ComponentItem::ComponentInstance(inst) = &item.ty else {
-                continue;
-            };
-            let mut def = linker.instance(name)?;
-            for (function, ty) in functions(engine, inst) {
-                host_telemetry::link(&mut def, function, &ty)?;
-            }
-        }
-        if contract == Some(host_api::VANILLA_DATA) {
-            let ComponentItem::ComponentInstance(inst) = &item.ty else {
-                continue;
-            };
-            let mut def = linker.instance(name)?;
-            for (function, _) in functions(engine, inst) {
-                host_vanilla::link(&mut def, function, files)?;
-            }
-        }
-        if contract != Some(LOG) {
+        let ComponentItem::ComponentInstance(inst) = &item.ty else {
+            continue;
+        };
+        let contract = name.split_once('@').map_or(name, |(c, _)| c);
+        if ![
+            LOG,
+            host_api::TELEMETRY,
+            host_api::CACHE,
+            host_api::VANILLA_DATA,
+        ]
+        .contains(&contract)
+        {
             continue;
         }
-        let plugin = plugin.to_owned();
-        linker.instance(name)?.func_new("log", move |_, _, p, r| {
-            log(&plugin, p, r);
-            Ok(())
-        })?;
+        let mut def = linker.instance(name)?;
+        for (function, ty) in functions(engine, inst) {
+            if let Some(linked) = link_worldless(&mut def, contract, function, &ty, plugin, files) {
+                linked?;
+            }
+        }
     }
     linker.define_unknown_imports_as_traps(component)?;
     Ok(linker)

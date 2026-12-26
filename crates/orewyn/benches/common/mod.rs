@@ -42,6 +42,7 @@ pub fn limits() -> PluginLimits {
         memory_mib: 256,
         traps_before_disable: 3,
         entities: 1024,
+        shared_cache_mib: 256,
         job_deadline: Duration::from_secs(10),
     }
 }

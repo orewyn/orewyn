@@ -11,8 +11,8 @@ use crate::plugin::host::{
 use crate::plugin::host::ctx::{Caller, Ctx};
 
 pub(crate) use crate::plugin::host_contracts::{
-    CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY, STRUCTURES,
-    TELEMETRY, VANILLA_DATA,
+    CACHE, CLUSTER, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY,
+    STRUCTURES, TELEMETRY, VANILLA_DATA,
 };
 pub use crate::plugin::host_contracts::{HOST_CONTRACTS, read_only};
 

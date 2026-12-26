@@ -8,6 +8,7 @@ use crate::plugin::contracts::{ContractInfo, DynContract, Registry, RegistryErro
 pub mod host_advancements_tree;
 pub mod host_blocks_read;
 pub mod host_blocks_write;
+pub mod host_cache_shared;
 pub mod host_clients_manage;
 pub mod host_clients_read;
 pub mod host_cluster_services;
@@ -68,6 +69,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_advancements_tree::INFO,
     host_blocks_read::INFO,
     host_blocks_write::INFO,
+    host_cache_shared::INFO,
     host_clients_manage::INFO,
     host_clients_read::INFO,
     host_cluster_services::INFO,

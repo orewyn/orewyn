@@ -8,6 +8,7 @@ use wasmtime::component::{Component, Linker};
 use crate::config::PluginLimits;
 use crate::plugin::host::clock::Clock;
 use crate::plugin::host::ctx::Ctx;
+use crate::plugin::host::shared_cache::SharedCache;
 use crate::plugin::host::telemetry::PluginTelemetry;
 
 /// What every copy of one plugin ID shares.
@@ -26,6 +27,8 @@ pub struct Shared {
     pub telemetry: Arc<PluginTelemetry>,
     /// The clock of the engine.
     pub clock: Arc<Clock>,
+    /// The values that the copies share; a reload starts with an empty one.
+    pub(crate) cache: Arc<SharedCache>,
     /// Most bytes that one save may return.
     pub state_max: usize,
 }
@@ -45,6 +48,7 @@ impl Shared {
             limits,
             telemetry: Arc::clone(&self.telemetry),
             clock: Arc::clone(&self.clock),
+            cache: Arc::clone(&self.cache),
             state_max: self.state_max,
         })
     }

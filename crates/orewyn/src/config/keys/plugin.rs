@@ -40,6 +40,10 @@ pub(super) const KEYS: &[Key] = &[
         doc: "Memory for each plugin, in MiB. A plugin that grows past it traps. A plugin whose manifest asks for more gets it only with `raise-limits = true`.",
     },
     Key {
+        name: "plugin-limits.shared-cache-mib",
+        doc: "Most memory, in MiB, that the values of `host:cache/shared` of one plugin take: what the copies of a generator plugin share, so that they compute it once. The value used longest ago goes first, and a reload empties it. 0 keeps none. The chunks do not depend on this number. 0 to 4096.",
+    },
+    Key {
         name: "plugin-limits.job-deadline-ms",
         doc: "A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000.",
     },

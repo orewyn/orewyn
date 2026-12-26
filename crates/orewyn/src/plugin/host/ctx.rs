@@ -83,6 +83,10 @@ pub struct Ctx {
     /// functions not marked read-only, return an error
     /// ([ADR 0048](../../docs/adr/0048-read-only-calls-in-decide.md)).
     pub deciding: bool,
+    /// Who holds the claims of the shared cache: this copy.
+    pub(crate) holder: u64,
+    /// When the current call started.
+    pub(crate) started: std::time::Instant,
     /// The spans that this call has open.
     pub spans: crate::plugin::host::telemetry::OpenSpans,
     /// The blocks of the world that a claim call is for, only while it runs.

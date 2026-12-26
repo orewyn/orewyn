@@ -38,6 +38,21 @@ impl Flat {
     }
 ```
 
+## Share values between the copies
+
+The instance runs `generate` on one copy of the plugin for each thread, and each copy has its own memory. What one copy keeps in a variable, the others compute again. Put what many chunks read, such as the terrain of the chunks around, in the shared cache (`orewyn::cache`, permission `host:cache/use`, [ADR i1712](../../adr/i1712-the-copies-of-a-plugin-share-a-cache.md)):
+
+```rust,ignore
+// test/plugins/flat/src/lib.rs
+        let layers = cache::get_or_make(b"layers", || Ok::<_, Error>(alloc::vec![GROUND as u8]))
+```
+
+`get_or_make` gives the cached value, waits for the copy that computes it now, or computes it and keeps it for the others. For finer control use `get`, `claim`, `wait` and `put`: after a `claim` that gives `false`, a copy can do other work before it waits.
+
+- Put into the key everything that the value depends on: the seed, the dimension and the position.
+- A value can be missing at any time. The cache holds at most `plugin-limits.shared-cache-mib`, and a reload empties it. The chunks must be the same without it.
+- A value is copied into and out of the copy, so keep it for work that costs far more than that.
+
 ## Block states and heightmaps
 
 A block state is an ID of the vanilla block report. A name is either bare, which is the default state, or gives every property, as in `minecraft:lantern[hanging=false,waterlogged=false]`; a name with only some properties is refused. Ask the host for the ID of a name with `host:blocks/read` (`state_id`), and ask once: the plugin needs the permission in its manifest.
@@ -122,5 +137,5 @@ The four functions of the contract hand on to the helper: `orewyn::baked::status
 
 ## What to know
 
-- A WebAssembly generator runs on a copy of the plugin for each pool worker, but it is still slower than native code: a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is asked once the plugins have loaded, for a world whose config and storage give none.
+- A WebAssembly generator runs on a copy of the plugin for each pool worker ([share values between them](#share-values-between-the-copies)), but it is still slower than native code: a heavy generator belongs in a native foundation. The spawn point of a WebAssembly generator is asked once the plugins have loaded, for a world whose config and storage give none.
 - A plugin cannot call its own contract. Test a generator by joining a client, or by the functions as plain Rust in a unit test.

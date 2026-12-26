@@ -127,6 +127,33 @@ fn spares_answer_a_generator_and_leave_the_own_copy_to_the_ticks() {
 }
 
 #[test]
+fn what_one_copy_puts_in_the_shared_cache_is_computed_once_on_four_threads() {
+    let (provider, world) = flat();
+    let cache = Arc::clone(&provider.cell.lock().expect("the cell").shared.cache);
+    let start = std::sync::Barrier::new(4);
+    let chunks: Vec<_> = std::thread::scope(|scope| {
+        let threads: Vec<_> = (0..4)
+            .map(|_| {
+                scope.spawn(|| {
+                    start.wait();
+                    provider.call("generate", generate_args(&world))
+                })
+            })
+            .collect();
+        threads.into_iter().map(|t| t.join().unwrap()).collect()
+    });
+    assert!(chunks[0].is_ok(), "{:?}", chunks[0]);
+    assert!(chunks.iter().all(|chunk| *chunk == chunks[0]));
+    assert_eq!(cache.puts(), 1);
+    // `test:flat` leaves this claim to the end of the call.
+    let holder = crate::plugin::host::shared_cache::next_holder();
+    assert!(
+        cache.claim(holder, b"left"),
+        "the claim ended with its call"
+    );
+}
+
+#[test]
 fn a_thread_gets_the_spare_that_it_used_last() {
     let other = std::thread::spawn(|| std::thread::current().id())
         .join()

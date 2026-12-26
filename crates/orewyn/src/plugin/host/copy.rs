@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::time::Instant;
 
 use crate::kernel::{PluginFault, TickInput, TickOutput};
 use wasmtime::component::Instance;
@@ -13,6 +14,7 @@ use crate::plugin::host::copy_calls::Export;
 use crate::plugin::host::ctx::{Caller, Ctx, MemoryLimits};
 use crate::plugin::host::deadline::{arm, millis};
 pub use crate::plugin::host::shared::Shared;
+use crate::plugin::host::shared_cache;
 use crate::plugin::host::telemetry::OpenSpans;
 
 /// A live copy.
@@ -52,6 +54,12 @@ impl Copy {
                 ),
                 overrun: false,
                 deciding: false,
+                holder: shared_cache::next_holder(),
+                #[allow(
+                    clippy::disallowed_methods,
+                    reason = "bounds a wait for a cached value, which decides no output"
+                )]
+                started: Instant::now(),
                 spans: OpenSpans::default(),
                 level: None,
                 shared: Arc::clone(shared),
