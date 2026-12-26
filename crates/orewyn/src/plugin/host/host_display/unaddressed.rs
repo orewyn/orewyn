@@ -1,8 +1,12 @@
 //! The calls of `host:display/write` whose arguments do not start with a player.
 
 use super::{failed, tab, text};
-use crate::kernel::{Sender, Worlds};
+use crate::kernel::{Sender, Success, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
+use crate::plugin::host::host_commands::{heard_of, uuid};
+
+/// The most bytes of what a command says that it changed.
+const MAX_REPORT: usize = 32 * 1024;
 
 /// Answers the calls of `host:display/write` whose arguments do not start with a player
 /// that the other functions act on.
@@ -26,6 +30,35 @@ pub(crate) fn unaddressed(
             .command_result(by, *console, *value)
             .map(|()| Value::Unit)
             .map_err(failed),
+        (
+            "command-success",
+            [
+                Value::Str(sender),
+                Value::Str(executor),
+                Value::Str(world),
+                Value::U8(heard),
+                Value::U32(console),
+                Value::Bytes(bytes),
+            ],
+        ) => {
+            let text = text(worlds, bytes)?;
+            if text.to_plain().len() > MAX_REPORT {
+                return Err(failed("the text of a command is at most 32 KiB"));
+            }
+            let report = Success {
+                plugin: by.plugin.to_owned(),
+                sender: uuid(sender)?,
+                executor: uuid(executor)?,
+                world: world.clone(),
+                heard: heard_of(*heard),
+                console: *console,
+                text,
+            };
+            worlds
+                .command_success(by, report)
+                .map(|()| Value::Unit)
+                .map_err(failed)
+        }
         _ => crate::plugin::host::host_links::call(worlds, by, function, args),
     }
 }

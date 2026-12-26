@@ -5,11 +5,11 @@ sources = ["docs/guides/sdk/events.md", "crates/orewyn-sdk/src/cmd.rs", "crates/
 
 [fingerprint]
 "crates/orewyn-macros/src/handlers/command.rs" = "9ec8f318edcf3e37"
-"crates/orewyn-sdk/src/cmd.rs" = "fefcd597459f9dd6"
+"crates/orewyn-sdk/src/cmd.rs" = "2a39285754c8172d"
 "crates/orewyn-sdk/src/events/command.rs" = "1cdd0b492a4bdfc5"
 "crates/orewyn/src/model/command/parse.rs" = "0f36ffa5617f7b1e"
 "crates/orewyn/src/plugin/manifest/commands.rs" = "b0b83e822839736c"
-"docs/guides/sdk/events.md" = "92eb64426212e880"
+"docs/guides/sdk/events.md" = "a37535a375676ebc"
 "skills/orewyn-commands/examples/warps/Cargo.toml" = "c78205452318e1ec"
 "skills/orewyn-commands/examples/warps/README.md" = "09e305d33777cb47"
 "skills/orewyn-commands/examples/warps/clippy.toml" = "ed22a16db49a56e0"

@@ -61,7 +61,7 @@ impl Runs {
 }
 
 impl State {
-    fn entity_with_id(&self, id: Uuid) -> Option<EntityId> {
+    pub(super) fn entity_with_id(&self, id: Uuid) -> Option<EntityId> {
         let entity = || self.entities.all.iter().find(|(_, e)| e.uuid == id);
         self.players
             .get(&id)
@@ -78,6 +78,7 @@ impl State {
         };
         Source {
             level: ask.level.min(most),
+            rcon: self.consoles.rcon(ask.console),
             executor: ask.executor.and_then(|e| self.entity_with_id(e)),
             player: ask.sender.and_then(|p| self.players.get(&p).copied()),
             world,

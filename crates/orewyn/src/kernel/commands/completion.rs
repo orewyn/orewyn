@@ -120,6 +120,7 @@ impl State {
         match op {
             Op::ConsoleAnswer { console, text } => self.console_said(console, &text),
             Op::CommandResult(console, value) => self.console_result(console, value),
+            Op::CommandSuccess(report) => self.report_success(*report),
             Op::Suggest {
                 plugin,
                 ticket,
