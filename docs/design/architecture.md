@@ -81,6 +81,8 @@ orewyn_shared::guest (generated bindings; plugins under test/plugins/ depend on 
 3. The edge reads frames, decodes them with the generated codecs of the current state and moves through the states.
 4. On any error the edge sends a disconnect with a reason when the state allows it, logs the reason, and ends the task.
 
+The edge queues what a client does and unparks the kernel thread, which applies it at once or between two steps of the running tick ([ADR i1602](../adr/i1602-actions-apply-when-they-arrive.md)).
+
 There is no global mutable state. The instance builds one read-only `Arc` context at start: settings, the session service client, status data, registry data, and the online player counter (an atomic). Each online login makes its own X25519 key pair ([ADR 0018](../adr/0018-login-key-exchange.md)).
 
 ## The link between instances (0.6.0)
