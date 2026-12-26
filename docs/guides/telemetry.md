@@ -35,7 +35,7 @@ scrape_configs:
       - targets: ["127.0.0.1:9225"]
 ```
 
-`curl http://127.0.0.1:9225/metrics` shows what is there. The endpoint has no password: to scrape from another machine, use a tunnel or a proxy that checks who asks. It answers at most 16 connections at once, at most 4 from one address (an IPv6 `/64` is one address), and closes the others.
+`curl http://127.0.0.1:9225/metrics` shows what is there. The endpoint has no password: to scrape from another machine, use a tunnel or a proxy that checks who asks. It answers at most 16 connections at once, at most 4 from one address (an IPv6 `/64` is one address), and closes the others. On a loopback address it answers 403 to a request whose `Host` names another machine, which stops a web page from reading it.
 
 Dots become underscores there, and the unit and `total` are added: `minecraft.tick.duration` is `minecraft_tick_duration_seconds`. The reference lists both names.
 
