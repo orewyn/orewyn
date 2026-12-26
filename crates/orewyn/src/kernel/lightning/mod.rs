@@ -70,7 +70,7 @@ impl State {
         let made = self.weather.lightning.made;
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let entity = Entity::new(world.to_owned(), Uuid::from_u64_pair(hash, made), kind, at);
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         let mut random = TickRandom::new(&[SALT, self.tick, made]);

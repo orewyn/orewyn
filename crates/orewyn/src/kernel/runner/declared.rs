@@ -6,16 +6,11 @@ use std::collections::BTreeMap;
 use crate::kernel::events::Catalog;
 use crate::kernel::runner::KernelParts;
 
-/// What the manifests of all plugins declare: the events and the components. The slots are
-/// put in the order of their IDs first.
-pub(super) fn declared(parts: &mut KernelParts) -> (Catalog, BTreeMap<PluginId, usize>) {
+/// The events that this instance knows. The slots are put in the order of their IDs first,
+/// which is their place in the schedule.
+pub(super) fn declared(parts: &mut KernelParts) -> Catalog {
     parts.slots.sort_by_cached_key(|s| s.manifest.id.clone());
-    let manifests: Vec<&crate::plugin::Manifest> =
-        parts.slots.iter().map(|s| &s.manifest).collect();
-    (
-        Catalog::build(manifests.iter().copied()),
-        crate::kernel::pipeline::components::components(&manifests),
-    )
+    Catalog::build(parts.slots.iter().map(|s| &s.manifest))
 }
 
 /// The workers that run plugin calls, one if the pool does not start, and the threads that make

@@ -1,9 +1,8 @@
-//! `vanilla:spawning` and `vanilla:mobs`, for the worlds that move by `vanilla:physics`.
+//! `vanilla:spawning`, for the worlds that move by `vanilla:physics`.
 
 use std::sync::Arc;
 
 use anyhow::Context as _;
-use orewyn_shared::world::mobs::NativeMobs;
 use orewyn_shared::world::spawning::Spawning;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry};
 
@@ -11,8 +10,7 @@ use crate::config::Config;
 use crate::instance::WorldProviders;
 use crate::instance::first_party::PHYSICS;
 use crate::kernel::ChunkWorld;
-use crate::plugin::{Part, Parts, PluginId, Toggles};
-use crate::vanilla::mobs::VanillaMobs;
+use crate::plugin::{Part, Parts};
 
 /// The spawn cycle of the worlds that move by `vanilla:physics`; `None` when no world does.
 fn load(
@@ -45,21 +43,7 @@ fn load(
     Ok(Some(Arc::new(spawning)))
 }
 
-/// The vanilla mobs that `[plugins]` leaves on
-/// ([ADR 0670](../../../docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)).
-fn mobs(config: &Config) -> anyhow::Result<Arc<dyn NativeMobs>> {
-    let toggles = Toggles::new(config.plugins.toggles.iter().map(|(k, v)| (k.as_str(), *v)))?;
-    let group: PluginId = Part::Mobs.id().parse()?;
-    let mut on = Vec::new();
-    for name in crate::vanilla::mobs::names() {
-        if toggles.enabled_in(&format!("vanilla:mobs/{name}").parse()?, &group) {
-            on.push(name);
-        }
-    }
-    Ok(Arc::new(VanillaMobs::new(|name| on.contains(&name))))
-}
-
-/// Gives the worlds that move by `vanilla:physics` vanilla's mobs.
+/// Gives the worlds that move by `vanilla:physics` the spawn cycle.
 pub(crate) fn add<'a>(
     worlds: impl Iterator<Item = (&'a String, &'a mut ChunkWorld)>,
     p: &WorldProviders,
@@ -70,7 +54,6 @@ pub(crate) fn add<'a>(
     let Some(spawning) = load(p, config, blocks, biomes)? else {
         return Ok(());
     };
-    let mobs = mobs(config)?;
     let moves_by_vanilla = |id: &str| {
         let worlds = &config.worlds.worlds;
         worlds
@@ -80,7 +63,6 @@ pub(crate) fn add<'a>(
     for (id, world) in worlds {
         if moves_by_vanilla(id) {
             world.providers.spawning = Some(Arc::clone(&spawning));
-            world.providers.mobs = Some(Arc::clone(&mobs));
         }
     }
     Ok(())

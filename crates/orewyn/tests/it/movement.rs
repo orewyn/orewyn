@@ -60,7 +60,7 @@ impl WorldGenerator for Course {
 
 const WORLD: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
     [worlds]\ndefault = \"orewyn:course\"\nview-distance = 2\n\
-    [worlds.\"orewyn:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\n\
+    [worlds.\"orewyn:course\"]\ngenerator = \"test:course\"\nphysics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n\
     spawn = [0.5, 63.0, 0.5]\ngame-mode = \"survival\"\n";
 
 /// The package directory is returned with the instance: the instance watches
@@ -186,7 +186,10 @@ async fn a_plugin_that_decides_a_move_asks_how_far_a_player_gets_and_what_it_doe
     instance.shutdown().await;
 
     // Without physics nothing says how far a player gets.
-    let void = WORLD.replace("physics = \"vanilla:physics\"\n", "");
+    let void = WORLD.replace(
+        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n",
+        "",
+    );
     let (instance, _dir) = start("test:moves", &void).await;
     let mut ann = walker(&instance).await;
     ann.look(10.0, 0.0).await.unwrap();

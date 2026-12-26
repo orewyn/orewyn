@@ -5,43 +5,29 @@
 //! order and never touches a hash map.
 
 mod array;
+mod error;
+mod staged;
+mod write;
 
 use std::collections::BTreeMap;
 
 pub use array::ComponentArray;
+pub use error::StoreError;
+pub(crate) use staged::Staged;
 
 /// A stable 64-bit entity ID.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct EntityId(pub u64);
-
-/// Why a store call failed.
-#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
-#[non_exhaustive]
-pub enum StoreError {
-    /// The component type is not defined.
-    #[error("unknown component {0}")]
-    UnknownComponent(String),
-    /// The row has the wrong size.
-    #[error("component {component} rows are {expected} bytes, not {got}")]
-    WrongSize {
-        /// The component.
-        component: String,
-        /// The size of a row.
-        expected: usize,
-        /// The size given.
-        got: usize,
-    },
-    /// The entity does not exist.
-    #[error("no entity {0:?}")]
-    NoEntity(EntityId),
-}
 
 /// The store.
 #[derive(Debug, Default)]
 pub struct Store {
     next: u64,
     live: Vec<EntityId>,
-    arrays: BTreeMap<String, ComponentArray>,
+    /// The number of each component that was ever named: its place in `arrays`.
+    numbers: BTreeMap<String, usize>,
+    /// `None` for a component that is named and not defined.
+    arrays: Vec<Option<ComponentArray>>,
     layout: u64,
     /// Those whose components changed since [`Store::take_changed`].
     changed: Vec<EntityId>,
@@ -63,7 +49,7 @@ impl Store {
     ///
     /// Fails if the type exists with another size.
     pub fn define(&mut self, name: &str, size: usize) -> Result<(), StoreError> {
-        match self.arrays.get(name) {
+        match self.array(name) {
             Some(a) if a.size() != size => Err(StoreError::WrongSize {
                 component: name.to_owned(),
                 expected: a.size(),
@@ -71,23 +57,46 @@ impl Store {
             }),
             Some(_) => Ok(()),
             None => {
-                self.arrays
-                    .insert(name.to_owned(), ComponentArray::new(size));
+                self.put(name, Some(ComponentArray::new(size)));
                 Ok(())
             }
         }
     }
 
+    /// The number of a component, which stays for as long as the store does.
+    pub(crate) fn number(&mut self, name: &str) -> usize {
+        if let Some(&number) = self.numbers.get(name) {
+            return number;
+        }
+        self.arrays.push(None);
+        let number = self.arrays.len().saturating_sub(1);
+        self.numbers.insert(name.to_owned(), number);
+        number
+    }
+
+    /// The array of a component, by its number.
+    pub(crate) fn column(&self, number: usize) -> Option<&ComponentArray> {
+        self.arrays.get(number)?.as_ref()
+    }
+
+    fn put(&mut self, name: &str, array: Option<ComponentArray>) {
+        let number = self.number(name);
+        if let Some(slot) = self.arrays.get_mut(number) {
+            *slot = array;
+        }
+    }
+
     /// Replaces the array of a component with a migrated one.
     pub(crate) fn replace_array(&mut self, name: &str, array: ComponentArray) {
-        self.arrays.insert(name.to_owned(), array);
+        self.put(name, Some(array));
         self.all_changed = true;
         self.layout = self.layout.wrapping_add(1);
     }
 
     /// Drops a component type and its rows.
     pub(crate) fn drop_component(&mut self, name: &str) {
-        if self.arrays.remove(name).is_some() {
+        if self.array(name).is_some() {
+            self.put(name, None);
             self.all_changed = true;
             self.layout = self.layout.wrapping_add(1);
         }
@@ -109,6 +118,14 @@ impl Store {
         EntityId(self.next)
     }
 
+    /// Makes a reserved ID a live entity. Reserved IDs may enter out of order.
+    fn enter(&mut self, id: EntityId) {
+        if let Err(at) = self.live.binary_search(&id) {
+            self.live.insert(at, id);
+            self.layout = self.layout.wrapping_add(1);
+        }
+    }
+
     /// Removes an entity and all its components. Returns whether it existed.
     pub fn despawn(&mut self, id: EntityId) -> bool {
         let Ok(at) = self.live.binary_search(&id) else {
@@ -116,49 +133,11 @@ impl Store {
         };
         self.live.remove(at);
         self.changed.push(id);
-        for a in self.arrays.values_mut() {
+        for a in self.arrays.iter_mut().flatten() {
             a.remove(id);
         }
         self.layout = self.layout.wrapping_add(1);
         true
-    }
-
-    /// Sets a component of an entity, adding it if the entity has none.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the entity or the type does not exist or the row has the wrong size.
-    pub fn set(&mut self, id: EntityId, component: &str, row: &[u8]) -> Result<(), StoreError> {
-        if self.live.binary_search(&id).is_err() {
-            return Err(StoreError::NoEntity(id));
-        }
-        let array = self
-            .arrays
-            .get_mut(component)
-            .ok_or_else(|| StoreError::UnknownComponent(component.to_owned()))?;
-        if row.len() != array.size() {
-            return Err(StoreError::WrongSize {
-                component: component.to_owned(),
-                expected: array.size(),
-                got: row.len(),
-            });
-        }
-        self.changed.push(id);
-        if array.set(id, row) {
-            self.layout = self.layout.wrapping_add(1);
-        }
-        Ok(())
-    }
-
-    /// Takes a component off an entity.
-    pub(crate) fn unset(&mut self, id: EntityId, component: &str) {
-        if let Some(a) = self.arrays.get_mut(component)
-            && a.get(id).is_some()
-        {
-            a.remove(id);
-            self.changed.push(id);
-            self.layout = self.layout.wrapping_add(1);
-        }
     }
 
     /// The entities whose components changed since the last call, perhaps more than once;
@@ -170,21 +149,21 @@ impl Store {
 
     /// Every component of an entity, by name.
     pub(crate) fn rows_of(&self, id: EntityId) -> impl Iterator<Item = (&str, &[u8])> {
-        self.arrays
+        self.numbers
             .iter()
-            .filter_map(move |(name, a)| Some((name.as_str(), a.get(id)?)))
+            .filter_map(move |(name, &n)| Some((name.as_str(), self.column(n)?.get(id)?)))
     }
 
     /// The component of an entity.
     #[must_use]
     pub fn get(&self, id: EntityId, component: &str) -> Option<&[u8]> {
-        self.arrays.get(component)?.get(id)
+        self.array(component)?.get(id)
     }
 
     /// The array of a component type.
     #[must_use]
     pub fn array(&self, component: &str) -> Option<&ComponentArray> {
-        self.arrays.get(component)
+        self.column(*self.numbers.get(component)?)
     }
 
     /// Every live entity, in ID order.

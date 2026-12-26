@@ -132,7 +132,6 @@ impl State {
         self.catalog = std::sync::Arc::new(crate::kernel::events::Catalog::build(
             manifests.iter().copied(),
         ));
-        self.components = crate::kernel::pipeline::components::components(&manifests);
         for m in &manifests {
             crate::kernel::component_defs::define_all(&mut self.store, m);
         }
@@ -144,6 +143,7 @@ impl State {
             .collect();
         self.bands = events.bands;
         self.max_child_depth = events.max_child_depth;
+        self.route();
         self.publish_plugins();
     }
 }

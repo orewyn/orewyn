@@ -93,6 +93,7 @@ pub fn call(
         ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
             host_queued::query(worlds, &by, contract, f, args)
         }
+        ("host:mobs/ground", f, args) => host_queued::ground(worlds, f, args),
         (REGISTRY, f, args) => crate::plugin::host::host_registry::call(worlds, f, args),
         ("host:loot/tables" | "host:recipes/edit" | "host:advancements/tree", f, args) => {
             host_data::call(worlds, &by, contract, f, args)
@@ -127,7 +128,7 @@ pub fn call(
             worlds.wake_later(&by).map(|()| Value::Unit).map_err(failed)
         }
         ("host:http/serve", "respond", [Value::U64(request), Value::Bytes(response)]) => {
-            respond(worlds, &caller.plugin, *request, response)
+            host_queued::respond(worlds, &caller.plugin, *request, response)
         }
         ("host:display/write", f, args) if unaddressed(f) => {
             crate::plugin::host::host_display::unaddressed(worlds, &by, f, args)
@@ -226,21 +227,6 @@ fn shown(
         "host:npcs/write" => host_npcs::call(worlds, by, function, first, rest),
         _ => host_entities::call(worlds, caller, function, first, rest),
     }
-}
-
-/// The answer to an HTTP request that reached the plugin.
-fn respond(
-    worlds: &Worlds,
-    plugin: &str,
-    request: u64,
-    response: &[u8],
-) -> Result<Value, ContractError> {
-    let response = orewyn_shared::world::db::decode(response)
-        .ok_or_else(|| failed("the response is not valid"))?;
-    worlds
-        .http_respond(plugin, request, response)
-        .map(|()| Value::Unit)
-        .map_err(failed)
 }
 
 /// Whether [`host_worlds`] answers a contract.

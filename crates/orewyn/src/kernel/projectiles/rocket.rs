@@ -133,7 +133,7 @@ impl State {
             potion: None,
             wait: super::impact::Wait::default(),
         }));
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         let sound = "entity.firework_rocket.launch";

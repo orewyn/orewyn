@@ -135,7 +135,7 @@ impl State {
                 if self.entities.by_uuid.contains_key(&uuid) {
                     return;
                 }
-                let id = self.store.spawn();
+                let id = self.staged.spawn(&mut self.store, &world);
                 let mut entity = Entity::new(world, uuid, kind, position);
                 entity.data = data;
                 entity.steered = true;
@@ -192,6 +192,8 @@ impl State {
     }
 
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
+        let world = self.entities.all.get(&id).map(|e| e.world().clone());
+        let world = world.unwrap_or_default();
         self.throw_riders(id);
         self.release(id);
         self.raise_entity(REMOVED, id);
@@ -199,8 +201,8 @@ impl State {
             self.worlds.forget_entities(|k| *k == key);
         }
         self.entities.remove(id);
-        self.store.despawn(id);
-        self.handles.release(id);
+        self.staged.despawn(&mut self.store, &world, id);
+        self.staged.release(&self.handles, &world, id);
     }
 
     /// Takes away the entities of a world that unloads.

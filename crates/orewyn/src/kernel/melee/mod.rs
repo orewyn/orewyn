@@ -11,6 +11,7 @@ use crate::kernel::combat::{DamageKind, Effect, Exposure, Living, Traits, fall_d
 use crate::kernel::effects::Shown;
 use crate::kernel::entities::Fallen;
 use crate::kernel::hunger::Hunger;
+use crate::kernel::split::Numbers;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -24,6 +25,7 @@ mod land;
 mod mace;
 mod reach;
 mod spear;
+mod split;
 mod strength;
 mod using;
 mod wear;
@@ -98,7 +100,7 @@ pub(crate) struct Melee {
     pub(crate) fallen: BTreeMap<u64, Fallen>,
     /// Hits that were asked about, by number.
     waiting: BTreeMap<u64, Blow>,
-    pub(crate) numbered: u64,
+    pub(crate) numbered: Numbers,
     /// The cooldown at the packet of each attack that a plugin watches, by action number.
     swings: BTreeMap<u64, Option<u64>>,
     /// Changes of effects that a plugin watches, raised in the next tick.

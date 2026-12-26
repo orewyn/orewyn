@@ -24,7 +24,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Items | Inventories, containers, screens, menus, dropped items, item components, the recipe matcher | The vanilla recipes; the work of furnaces, brewing stands, enchanting tables, anvils and beacons |
 | Players | Health, using food and drink, effects, experience, death, respawn, game modes | Hunger, what food gives, healing by food, starving; beds and anchors as respawn points |
 | Combat | Damage stages, armour, enchantments in a fight, shields, melee, projectiles | |
-| Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, leads, riders | The mind of a mob, breeding, taming, trading, hives |
+| Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, leads, riders; the contract for mobs | The mind of a mob, breeding, taming, trading, hives |
 | Services for mobs | Paths, sensors, movement, the spawn cycle with its caps and despawning | Which mob spawns where, spawners |
 | Loot | The loot engine, what a broken block drops | What structure chests, fishing, vaults and brushing give |
 | Progress | The engine for advancements, storing and showing statistics, the recipe book | The vanilla advancements, counting the vanilla statistics, recipe unlocks |

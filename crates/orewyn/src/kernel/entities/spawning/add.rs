@@ -45,7 +45,7 @@ impl State {
     ) -> Option<EntityId> {
         let kind = EntityKind::by_name(&mob.kind)?;
         // The entity ID is new in every world, so the UUID is too.
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         let mut random = TickRandom::new(&[seed, self.tick, SALT, id.0]);
         let uuid = uuid::Builder::from_random_bytes(
             (u128::from(random.next_u64()) << 64 | u128::from(random.next_u64())).to_be_bytes(),
@@ -61,7 +61,7 @@ impl State {
         if let Some(key) = &owner
             && !self.worlds.adopt_entity(key, &mob.kind)
         {
-            self.store.despawn(id);
+            self.staged.despawn(&mut self.store, world, id);
             return None;
         }
         let mut entity = Entity::new(world.to_owned(), uuid, kind, mob.position);

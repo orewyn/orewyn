@@ -17,6 +17,7 @@ mod figures;
 mod gate;
 mod outcome;
 mod queue;
+mod split;
 mod unwatched;
 
 /// An action that waits for its event.
@@ -100,11 +101,7 @@ impl State {
     /// Whether a plugin subscribes to an event. An action that nobody
     /// watches costs no event.
     pub(crate) fn watched(&self, event: &str) -> bool {
-        self.slots
-            .iter()
-            .filter(|s| s.on)
-            .map(|s| &s.manifest)
-            .any(|m| m.events.contains_key(event))
+        self.routes.heard(&self.catalog, &self.slots, event)
     }
 
     /// Takes the queued actions. Moves that nobody watches apply at once, the

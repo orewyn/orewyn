@@ -1,10 +1,7 @@
 //! Calling one plugin copy: pack its queries, call it, take its output.
 
-use std::collections::BTreeMap;
-
 use crate::kernel::events::chain::Raise;
 use crate::kernel::plugin::{Command, PluginFault, TickInput, TickOutput};
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 use super::jobs::Job;
@@ -35,13 +32,7 @@ impl State {
             return Vec::new();
         };
         let id = slot.manifest.id.clone();
-        let rows: BTreeMap<String, &[EntityId]> = slot
-            .manifest
-            .queries
-            .keys()
-            .map(|q| (q.clone(), slot.state.rows(q)))
-            .collect();
-        let checked: Vec<Checked> = writes::check(&slot.manifest, &self.store, &rows, out.writes);
+        let checked: Vec<Checked> = writes::check(&id, &self.store, &slot.state, out.writes);
         writes::apply(&mut self.store, &[checked]);
         let mut raised = Vec::new();
         for c in out.commands {

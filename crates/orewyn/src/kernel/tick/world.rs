@@ -43,20 +43,31 @@ impl State {
         if paused {
             self.skip_block_ticks();
         } else {
+            #[cfg(debug_assertions)]
+            self.round_trip_players();
             self.simulate();
         }
         autosave
     }
 
     fn simulate(&mut self) {
-        for (name, step) in Self::SIMULATION {
+        for (name, step) in Self::CROSSING {
+            self.step(name, *step);
+        }
+        self.staged.fill(&mut self.store, self.chunks.keys());
+        for (name, step) in Self::EACH_WORLD {
+            self.world_step(name, *step);
+        }
+        for (name, step) in Self::SHARED {
             self.step(name, *step);
         }
     }
 
-    /// The steps of the simulation, in the order they run.
-    const SIMULATION: &[Step] = &[
-        ("portals", Self::tick_portals),
+    /// The first steps of the simulation, which cross worlds.
+    const CROSSING: &[Step] = &[("portals", Self::tick_portals)];
+
+    /// The steps that each world runs for itself, in the order they run.
+    const EACH_WORLD: &[Step] = &[
         ("push_carts", Self::push_carts),
         ("boats", Self::tick_boats),
         ("find_touching", Self::find_touching),
@@ -88,11 +99,25 @@ impl State {
         ("status_effects", Self::tick_status_effects),
         ("hunger", Self::tick_hunger),
         ("flight", Self::tick_flight),
+    ];
+
+    /// The last steps, which move players between worlds and change clocks that worlds
+    /// share.
+    const SHARED: &[Step] = &[
         ("rest", Self::tick_rest),
         ("spread", Self::tick_spread),
         ("compasses", Self::tick_compasses),
         ("advancements", Self::tick_advancements),
     ];
+
+    /// A step whose changes of the store wait until it ends, before any plugin hears of it.
+    fn world_step(&mut self, name: &'static str, work: fn(&mut Self)) {
+        self.next_point();
+        self.staged.begin(&self.store);
+        self.timed(name, work);
+        self.staged.apply(&mut self.store, &self.handles);
+        self.post_raised();
+    }
 
     /// One step of the tick: what waits is taken in before it, and what it raises is posted
     /// when it ends.

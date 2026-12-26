@@ -80,11 +80,16 @@ pub trait Driver {
     /// What each field is before any decision.
     fn defaults(&mut self, core: &Core) -> Defaults;
     /// Calls the subscribed handlers. Read-only.
-    fn decide(&mut self, def: &EventDef, items: &[&Core]) -> Decide;
+    fn decide(&mut self, number: usize, def: &EventDef, items: &[&Core]) -> Decide;
     /// Re-checks and applies the result of one event against live state.
     fn apply(&mut self, def: &EventDef, core: &Core, res: &Resolution) -> Applied;
     /// Lets handlers react to the events that were applied. Returns what they raised.
-    fn react(&mut self, def: &EventDef, items: &[(&Core, &Resolution)]) -> Vec<Raise>;
+    fn react(
+        &mut self,
+        number: usize,
+        def: &EventDef,
+        items: &[(&Core, &Resolution)],
+    ) -> Vec<Raise>;
     /// The event is done: answer the edge and clean up.
     fn done(&mut self, core: Core, work: &super::state::Work);
 }
@@ -179,14 +184,16 @@ impl<D: Driver> Chain<'_, D> {
             }
         }
         for (ty, events) in groups {
-            let Some(def) = self.driver.catalog().get(&ty).cloned() else {
+            let catalog = self.driver.catalog();
+            let found = catalog.number(&ty).zip(catalog.get(&ty).cloned());
+            let Some((number, def)) = found else {
                 tracing::warn!(
                     plugin.event.id = ty,
                     "an event that nobody defines was dropped"
                 );
                 continue;
             };
-            self.run_group(&def, events, next);
+            self.run_group((number, &def), events, next);
         }
     }
 }

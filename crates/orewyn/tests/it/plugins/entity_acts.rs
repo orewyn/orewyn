@@ -34,7 +34,7 @@ fn only(id: &str) -> plugins::Dir {
 /// A survival world with physics, which mobs need to be led, and only the plugin `id`.
 async fn instance_with(id: &str) -> (Instance, plugins::Dir) {
     let dir = only(id);
-    let physics = "physics = \"vanilla:physics\"\ngenerator";
+    let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
     let extra = world("survival", 0.5, None).replace("generator", physics);
     let config = plugins::config(&dir, &extra);
     common::logs::capture();

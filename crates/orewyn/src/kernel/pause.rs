@@ -1,5 +1,6 @@
 //! `pause-when-empty-seconds`: the worlds stand still while nobody is online.
 
+use crate::kernel::split::{Part, Split};
 use crate::kernel::tick::State;
 
 const TICKS_PER_SECOND: u64 = 20;
@@ -39,5 +40,38 @@ impl State {
     /// Keeps the delays of scheduled ticks while the blocks stand still.
     pub(crate) fn skip_block_ticks(&mut self) {
         self.chunks.values_mut().for_each(|c| c.ticks.skip());
+    }
+}
+
+#[allow(
+    clippy::unneeded_field_pattern,
+    reason = "a new field must say how it splits"
+)]
+impl Split for PlayState {
+    fn split(&mut self, part: &Part) -> Self {
+        let Self {
+            // Whether the instance is paused is decided on the tick thread.
+            empty_ticks,
+            paused,
+            distance_changed,
+            floating,
+        } = self;
+        Self {
+            empty_ticks: *empty_ticks,
+            paused: *paused,
+            distance_changed: *distance_changed,
+            floating: floating.split(part),
+        }
+    }
+
+    fn join(&mut self, other: Self) {
+        let Self {
+            empty_ticks: _,
+            paused: _,
+            distance_changed,
+            floating,
+        } = other;
+        self.distance_changed |= distance_changed;
+        self.floating.join(floating);
     }
 }

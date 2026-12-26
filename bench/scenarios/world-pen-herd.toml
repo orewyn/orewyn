@@ -1,0 +1,70 @@
+format = 1
+id = "world:pen-herd"
+# `world:pen` with the minds of the cows in a plugin, `test:herd`, which provides
+# `orewyn:mobs/api`. Compare it with `world:pen` (native) and `world:pen-plugin` (a plugin
+# that owns its cows). Its cows walk and look at one block a tick, and find no paths.
+stressor = "cows of a mob provider in a pen"
+unit = "cow"
+seed = 1
+sizes = [50, 200, 800]
+gate-sizes = [50, 200]
+warmup-ticks = 1000
+ticks = 600
+repeats = 1
+gate-warmup-ticks = 300
+gate-ticks = 100
+
+[instance]
+config = "bench/instances/flat.toml"
+extra = '''
+[worlds]
+default = "orewyn:world"
+view-distance = 4
+[worlds."orewyn:world"]
+spawn = [16.5, 63.0, 40.5]
+generator = "test:flat"
+physics = "vanilla:physics"
+mobs = "test:herd"
+'''
+
+[[instance.plugins]]
+package = "orewyn-test-flat"
+id = "test:flat"
+
+[[instance.plugins]]
+package = "orewyn-test-herd"
+id = "test:herd"
+
+[[group]]
+count = 1
+arrive = { pattern = "at-once" }
+behaviour = "idle"
+
+[[console]]
+at = 40
+run = "gamerule spawn_mobs false"
+
+[[console]]
+at = 40
+run = "gamerule max_entity_cramming 0"
+
+[[console]]
+at = 41
+run = "fill -1 63 -1 32 63 -1 minecraft:oak_fence"
+
+[[console]]
+at = 41
+run = "fill -1 63 25 32 63 25 minecraft:oak_fence"
+
+[[console]]
+at = 41
+run = "fill -1 63 0 -1 63 24 minecraft:oak_fence"
+
+[[console]]
+at = 41
+run = "fill 32 63 0 32 63 24 minecraft:oak_fence"
+
+[[console]]
+at = 60
+run = "summon minecraft:cow {col} 63 {row}"
+times = "size"

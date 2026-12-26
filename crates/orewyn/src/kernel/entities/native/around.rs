@@ -2,7 +2,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::mobs::{MobForage, MobPeer, MobPlayer, MobSenses};
+use orewyn_shared::world::mobs::{MobBatch, MobForage, MobPeer, MobPlayer, MobSense, MobSenses};
 
 use super::IGNITED;
 use crate::kernel::combat::Difficulty;
@@ -58,6 +58,51 @@ impl Around {
             feared: &self.feared,
             forage: self.forage.get(&id).copied(),
             breaks_doors: self.hard && e.breaks_doors,
+        })
+    }
+}
+
+impl Around {
+    /// What the mobs of a world sense in common, as a batch with no mob yet.
+    pub(super) fn shared(&self) -> MobBatch {
+        let peers = self.peers.iter();
+        MobBatch {
+            players: self.players.clone(),
+            peers: peers
+                .map(|(&kind, p)| (kind.to_owned(), p.clone()))
+                .collect(),
+            undead: self.undead.clone(),
+            feared: self.feared.clone(),
+            mobs: Vec::new(),
+        }
+    }
+
+    /// The senses of the mob `id` in the form that crosses to a plugin.
+    pub(super) fn sense(&self, id: EntityId, e: &Entity) -> Option<MobSense> {
+        let s = self.senses(id, e)?;
+        Some(MobSense {
+            number: id.0,
+            kind: e.kind.info()?.name.to_owned(),
+            seed: e.uuid.as_u64_pair().1,
+            feet: s.feet,
+            yaw: s.yaw,
+            size: s.size,
+            on_ground: s.on_ground,
+            id: s.id,
+            baby: s.baby,
+            in_love: s.in_love,
+            leash: s.leash,
+            hurt: s.hurt,
+            attacked: s.attacked,
+            curled: s.curled,
+            sitting: s.sitting,
+            owner: s.owner,
+            threat: s.threat,
+            target: s.target,
+            sees_target: s.sees_target,
+            ignited: s.ignited,
+            forage: s.forage,
+            breaks_doors: s.breaks_doors,
         })
     }
 }

@@ -1,0 +1,124 @@
+//! The table of the loaded plugins: who hears each event, who has work in every tick and
+//! the lane of each. It is built at start and at a reload, so that no tick looks at a plugin
+//! that has nothing to do
+//! ([ADR i1584](../../../docs/adr/i1584-one-table-says-which-plugin-hears-an-event.md)).
+//!
+//! A plugin is its place in the schedule. The table says nothing about a plugin that was
+//! turned off: the caller looks.
+
+use std::collections::BTreeMap;
+
+use crate::kernel::events::Catalog;
+use crate::kernel::slot::PluginSlot;
+use crate::kernel::store::Store;
+
+/// The plugins of one event.
+#[derive(Debug, Default, Clone)]
+struct Listeners {
+    subscribe: Vec<usize>,
+    decide: Vec<usize>,
+    react: Vec<usize>,
+}
+
+/// The table, with every list in the order of the schedule.
+#[derive(Debug, Default)]
+pub(crate) struct Routes {
+    /// By event number.
+    events: Vec<Listeners>,
+    /// The plugins with queries, which every tick calls.
+    systems: Vec<usize>,
+    /// The plugins that claim blocks.
+    claimants: Vec<usize>,
+    /// Plugins that can reach each other through contracts have one lane.
+    lanes: Vec<usize>,
+    ids: BTreeMap<String, usize>,
+}
+
+impl Routes {
+    /// Makes the table, and looks up the components of each plugin's queries.
+    pub(crate) fn build(catalog: &Catalog, slots: &mut [PluginSlot], store: &mut Store) -> Self {
+        let manifests: Vec<_> = slots.iter().map(|s| &s.manifest).collect();
+        let components = crate::kernel::pipeline::components::components(&manifests);
+        let mut routes = Self {
+            events: vec![Listeners::default(); catalog.all().count()],
+            ..Self::default()
+        };
+        for (i, slot) in slots.iter_mut().enumerate() {
+            slot.state.compile(&slot.manifest.queries, store);
+            routes.listen(catalog, i, slot);
+            if !slot.manifest.queries.is_empty() {
+                routes.systems.push(i);
+            }
+            if !slot.manifest.blocks.is_empty() {
+                routes.claimants.push(i);
+            }
+            let lane = components.get(slot.id()).copied().unwrap_or(usize::MAX);
+            routes.lanes.push(lane);
+            routes.ids.insert(slot.id().to_string(), i);
+        }
+        routes
+    }
+
+    fn listen(&mut self, catalog: &Catalog, i: usize, slot: &PluginSlot) {
+        for event in slot.manifest.events.keys() {
+            let Some(number) = catalog.number(event) else {
+                continue;
+            };
+            let (Some(def), Some(to)) = (catalog.get(event), self.events.get_mut(number)) else {
+                continue;
+            };
+            to.subscribe.push(i);
+            if slot.decides(def) {
+                to.decide.push(i);
+            }
+            if slot.reacts(def) {
+                to.react.push(i);
+            }
+        }
+    }
+
+    fn event(&self, number: usize) -> Option<&Listeners> {
+        self.events.get(number)
+    }
+
+    /// The plugins that subscribe to an event.
+    pub(crate) fn subscribers(&self, number: usize) -> &[usize] {
+        self.event(number).map_or(&[], |l| &l.subscribe)
+    }
+
+    /// The plugins that decide an event.
+    pub(crate) fn decides(&self, number: usize) -> &[usize] {
+        self.event(number).map_or(&[], |l| &l.decide)
+    }
+
+    /// The plugins that react to an event.
+    pub(crate) fn reacts(&self, number: usize) -> &[usize] {
+        self.event(number).map_or(&[], |l| &l.react)
+    }
+
+    pub(crate) fn systems(&self) -> &[usize] {
+        &self.systems
+    }
+
+    pub(crate) fn claimants(&self) -> &[usize] {
+        &self.claimants
+    }
+
+    pub(crate) fn lane(&self, plugin: usize) -> usize {
+        self.lanes.get(plugin).copied().unwrap_or(usize::MAX)
+    }
+
+    /// The place of a plugin in the schedule, by its ID.
+    pub(crate) fn slot(&self, id: &str) -> Option<usize> {
+        self.ids.get(id).copied()
+    }
+
+    /// Whether a plugin that is on subscribes to an event.
+    pub(crate) fn heard(&self, catalog: &Catalog, slots: &[PluginSlot], event: &str) -> bool {
+        catalog.number(event).is_some_and(|number| {
+            self.subscribers(number)
+                .iter()
+                .any(|&i| slots.get(i).is_some_and(|s| s.on))
+        })
+    }
+}

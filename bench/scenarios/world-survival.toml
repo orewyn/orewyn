@@ -25,6 +25,7 @@ view-distance = 8
 generator = "orewyn:flat"
 lighting = "vanilla:lighting"
 physics = "vanilla:physics"
+mobs = "vanilla:mobs"
 game-mode = "survival"
 difficulty = "hard"
 seed = "1"

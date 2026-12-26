@@ -161,7 +161,7 @@ impl State {
     pub(super) fn tie_knot(&mut self, world: &str, pos: Pos) -> Option<EntityId> {
         let kind = EntityKind::by_name("leash_knot")?;
         let [x, y, z] = pos.map(f64::from);
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
         let uuid = Uuid::from_u64_pair(hash, id.0 ^ self.tick.rotate_left(32));
         let position = [x + 0.5, y + KNOT_LIFT, z + 0.5];

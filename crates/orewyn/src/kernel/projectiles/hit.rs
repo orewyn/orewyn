@@ -119,7 +119,7 @@ impl State {
         let uuid = Uuid::from_u64_pair(random.next_u64(), random.next_u64());
         let mut entity = Entity::new(world.to_owned(), uuid, kind, at);
         entity.metadata = metadata;
-        let id = self.store.spawn();
+        let id = self.staged.spawn(&mut self.store, world);
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
         Some(id)
