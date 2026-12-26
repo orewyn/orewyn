@@ -1,7 +1,7 @@
 #!/bin/sh
 # Makes everything the full suite reads that is not in git: Mojang's data and the
-# recordings of the vanilla server. It accepts the Minecraft EULA. Needs Java 25,
-# and Java 17 and 21 for the old versions (docs/guides/reference-chunks.md).
+# recordings of the vanilla server. It accepts the Minecraft EULA. Needs Java 25
+# (docs/guides/reference-chunks.md).
 set -eu
 
 version=$(sed -n 's/^pub const VERSION_NAME: &str = "\(.*\)";$/\1/p' crates/orewyn/src/version.rs)
@@ -19,4 +19,5 @@ for preset in flat flat_features large_biomes amplified single_biome_surface; do
 done
 chunks --quick --set structures --seed 12345 --preset flat
 
-cargo xtask reference-upgrades --accept-eula
+# Without --java the old servers take the oldest Java of the machine.
+cargo xtask reference-upgrades --accept-eula --java "${JAVA:-java}"
