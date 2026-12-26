@@ -131,7 +131,7 @@ impl State {
         let most = usize::try_from(rule).unwrap_or(0).min(CEILING);
         // A function runs at least at level 2.
         let level = level.max(2);
-        self.functions.specs = Some((level, self.specs(level).into()));
+        self.functions.specs = Some((level, self.specs(level)));
         self.functions.runner = Some(Runner {
             left: most,
             most,
