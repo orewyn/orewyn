@@ -58,10 +58,10 @@ pub(super) fn dispatch(commands: &[CommandMethod]) -> Option<TokenStream> {
     let arms: Vec<_> = commands
         .iter()
         .flat_map(|c| {
-            let pattern = &c.pattern;
+            let patterns = c.patterns();
             c.suggesters.iter().map(move |(method, argument)| {
                 quote! {
-                    (#pattern, #argument) => {
+                    (#(#patterns)|*, #argument) => {
                         let words = self.#method(ctx, &r.event);
                         // Without the grant there is nobody to tell.
                         let _ = ctx.suggest(r.event.ticket, &words);

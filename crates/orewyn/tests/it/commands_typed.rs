@@ -227,5 +227,7 @@ async fn a_command_lists_who_is_online_and_reads_the_world() {
     let said = format!("{:?}", run(&mut ann, "census").await);
     assert!(said.contains("Ann, Bob seed "), "{said}");
     assert!(said.contains("aged true"), "{said}");
+    let said = format!("{:?}", run(&mut ann, "roll").await);
+    assert!(said.contains("Ann, Bob seed "), "{said}");
     instance.shutdown().await;
 }
