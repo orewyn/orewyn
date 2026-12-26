@@ -1,6 +1,6 @@
 //! Which parts of the worlds are active: the footprints of players and tickets, and the
 //! circuits that reach into them
-//! ([ADR i1583](../../../docs/adr/i1583-the-kernel-keeps-active-sections-not-regions.md)).
+//! ([ADR-0572](../../../docs/adr/ADR-0572-the-kernel-keeps-active-sections-not-regions.md)).
 
 mod activity;
 mod footprint;

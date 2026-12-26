@@ -2,7 +2,7 @@
 
 This is the prompt for the proxy milestone. It follows the roadmap entry "Proxy instance mode. Internal protocol with mTLS and signed identity". The gate is the one way in, and it knows who passes.
 
-Status: in progress. Planned on 2026-12-21, before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts). Built: the link and the certificates, and the `mode` key, with which a proxy links its game instances ([ADR i0264](../adr/i0264-instance-modes.md)), the game build without the Java protocol ([ADR i0550](../adr/i0550-game-build.md)), and the messages between a proxy and a game instance ([ADR i0265](../adr/i0265-messages-on-the-link.md)), with a signed player identity in them ([ADR i0266](../adr/i0266-signed-player-identity.md)), and the client view in the proxy, so players join through it ([ADR i0267](../adr/i0267-the-client-view-in-the-proxy.md)), and switching a player between game instances without a reconnect, with the `instance` command ([ADR i0268](../adr/i0268-switching-instances.md)), and plugin roles, with proxy plugins that check and route logins ([ADR i0269](../adr/i0269-plugins-on-a-proxy.md)), and plugins that move a player in play, with cookies ([ADR i0719](../adr/i0719-plugins-move-players.md)). The crates that this prompt names are now modules of `orewyn` ([ADR i0313](../adr/i0313-four-crates.md)).
+Status: in progress. Planned on 2026-12-21, before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts). Built: the link and the certificates, and the `mode` key, with which a proxy links its game instances ([ADR-0290](../adr/ADR-0290-instance-modes.md)), the game build without the Java protocol ([ADR-0385](../adr/ADR-0385-game-build.md)), and the messages between a proxy and a game instance ([ADR-0291](../adr/ADR-0291-messages-on-the-link.md)), with a signed player identity in them ([ADR-0292](../adr/ADR-0292-signed-player-identity.md)), and the client view in the proxy, so players join through it ([ADR-0293](../adr/ADR-0293-the-client-view-in-the-proxy.md)), and switching a player between game instances without a reconnect, with the `instance` command ([ADR-0294](../adr/ADR-0294-switching-instances.md)), and plugin roles, with proxy plugins that check and route logins ([ADR-0295](../adr/ADR-0295-plugins-on-a-proxy.md)), and plugins that move a player in play, with cookies ([ADR-0415](../adr/ADR-0415-plugins-move-players.md)). The crates that this prompt names are now modules of `orewyn` ([ADR-0312](../adr/ADR-0312-four-crates.md)).
 
 ---
 
@@ -12,7 +12,7 @@ Goal of this milestone: a proxy instance holds the client connections and routes
 
 Project context:
 
-- The design: [architecture](../design/architecture.md), [operations](../design/operations.md). Today the edge runs inside the game instance and talks to the kernel through bounded queues ([ADR 0029](../adr/0029-tick-loop-and-channels.md)).
+- The design: [architecture](../design/architecture.md), [operations](../design/operations.md). Today the edge runs inside the game instance and talks to the kernel through bounded queues ([ADR-0027](../adr/ADR-0027-tick-loop-and-channels.md)).
 
 ## Can start
 
@@ -48,7 +48,7 @@ Reuse:
 - `orewyn-model` for every message. `link.rs` is the seam: the link is a second transport behind it. `recorded.rs` already has the inputs in serialisable form; extend it, do not write a second set of message types.
 - The chunk bytes of `orewyn_shared::world::codec` for chunks on the link.
 - `Role` in `orewyn-plugin`, which already parses `roles`.
-- `orewyn::tools::bench::Swarm`, `orewyn-testclient` and the instance child process of `orewyn-bench` ([ADR 0054](../adr/0054-the-instance-runs-as-a-child-process.md)).
+- `orewyn::tools::bench::Swarm`, `orewyn-testclient` and the instance child process of `orewyn-bench` ([ADR-0047](../adr/ADR-0047-the-instance-runs-as-a-child-process.md)).
 
 Build for later:
 

@@ -1,6 +1,6 @@
 //! The host contract `host:profiles/lookup`: checks what is asked, asks the profile service
 //! beside the tick and gives the answer back to the copy that asked
-//! ([ADR i0529](../../../../docs/adr/i0529-plugins-look-up-profiles.md)).
+//! ([ADR-0375](../../../../docs/adr/ADR-0375-plugins-look-up-profiles.md)).
 
 use std::sync::Arc;
 

@@ -1,6 +1,6 @@
 //! The settings of worlds in `host:worlds`: the readers of `read` and the `set-*` functions of
 //! `manage`
-//! ([ADR i0520](../../../../../docs/adr/i0520-plugins-set-the-settings-of-a-world.md)).
+//! ([ADR-0367](../../../../../docs/adr/ADR-0367-plugins-set-the-settings-of-a-world.md)).
 
 use crate::kernel::{Sender, Setting, WeatherKind, Worlds};
 use crate::model::Difficulty;

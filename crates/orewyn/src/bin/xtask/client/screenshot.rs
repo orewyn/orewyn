@@ -1,6 +1,6 @@
 //! `cargo xtask screenshot`: join a running offline instance with the real client as
 //! `orewyn_camera` and save what it sees. It starts no instance and moves no player
-//! (ADR i0312).
+//! (ADR-0311).
 
 use std::io::{BufRead, Write};
 use std::path::{Path, PathBuf};

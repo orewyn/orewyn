@@ -1,5 +1,5 @@
 //! What plugins decide about sleeping and respawn points: `orewyn:player/sleep`, `wake` and
-//! `respawn-point` ([ADR i0737](../../../../../docs/adr/i0737-plugins-decide-sleep.md)). What no
+//! `respawn-point` ([ADR-0419](../../../../../docs/adr/ADR-0419-plugins-decide-sleep.md)). What no
 //! plugin watches happens at once; what one watches waits for the next tick.
 
 use orewyn_shared::world::behaviour::Pos;

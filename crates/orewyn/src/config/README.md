@@ -26,10 +26,10 @@ The `mode` key and the `[cluster]` table (`InstanceMode`, `Cluster`), see [the c
 
 The `[regions]` table (`simulation-distance-chunks`) and the `[tick]` table (`workers`; `RegionSettings`).
 
-`max-tick-time-ms` is the watchdog's limit ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
+`max-tick-time-ms` is the watchdog's limit ([ADR-0330](../../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
 The `[metrics]`, `[otlp]` and `[rcon]` tables (`RconSettings`, never printed with its password) and `crash-report-dir`.
 
 Also: the `[log]` table (`LogSettings`, `LogLevel`) and `log-level` in a plugin's table, see [the operations guide](../../../../docs/guides/operations.md#logs).
 
-`config-version` and the upgrade of an older file (`CONFIG_VERSION`; [ADR i0299](../../../../docs/adr/i0299-version-the-config-schema.md)).
+`config-version` and the upgrade of an older file (`CONFIG_VERSION`; [ADR-0308](../../../../docs/adr/ADR-0308-version-the-config-schema.md)).

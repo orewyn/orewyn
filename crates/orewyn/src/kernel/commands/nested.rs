@@ -1,6 +1,6 @@
 //! A plugin's command that `execute`, `return run` or a function runs: the plugin is
 //! called now, so that what it changes and its result are there for the next line
-//! ([ADR i1543](../../../../docs/adr/i1543-plugin-commands-run-where-they-stand.md)).
+//! ([ADR-0565](../../../../docs/adr/ADR-0565-plugin-commands-run-where-they-stand.md)).
 
 use crate::model::command::{CommandSpec, Invocation};
 

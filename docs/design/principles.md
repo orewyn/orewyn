@@ -23,7 +23,7 @@ Work that grows with players, mobs, worlds or plugins runs on all cores. A step 
 
 ## Standalone
 
-orewyn is complete on its own; plugins and the SDK are additions to it ([ADR i1524](../adr/i1524-orewyn-is-standalone.md)).
+orewyn is complete on its own; plugins and the SDK are additions to it ([ADR-0553](../adr/ADR-0553-orewyn-is-standalone.md)).
 
 - An instance runs and is fully tested with no plugin installed beyond the fixtures of its own tests.
 - Nothing here depends on or knows about a particular plugin or product built on orewyn: not in code, tests, config or docs.
@@ -57,7 +57,7 @@ orewyn is complete on its own; plugins and the SDK are additions to it ([ADR i15
 
 The owner asked on 2026-12-21 for repeatable and reusable code. These rules make that concrete; each milestone prompt from the movement milestone on lists what it reuses and what it adds for later ones, under "Shared and reused code".
 
-- Before new code, search for code that does the job and extend it. `cargo xtask check` refuses a copied block and an item that nothing uses ([ADR i1441](../adr/i1441-refuse-copied-and-unused-code.md)). A second copy of a mechanism needs an ADR that says why.
+- Before new code, search for code that does the job and extend it. `cargo xtask check` refuses a copied block and an item that nothing uses ([ADR-0539](../adr/ADR-0539-refuse-copied-and-unused-code.md)). A second copy of a mechanism needs an ADR that says why.
 - A mechanism that later milestones need (a behaviour library, a test harness, a recorder, a codec) lives in its own module or crate with a documented public API, not inside its first user.
 - Many similar things (blocks, mobs, recipes, formats) are one shared engine plus data or a small file each, with a coverage test that fails when one is missing.
 - Every result can be produced again: fixed seeds, fixed tick counts, ordered iteration, pinned tool and reference versions, and one `cargo xtask` command for each recording, comparison or generated file.

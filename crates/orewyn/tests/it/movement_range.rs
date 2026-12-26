@@ -1,6 +1,6 @@
 //! A position outside the range of the world is refused, also in a world that
 //! checks no moves because it has no physics provider
-//! ([ADR i1424](../../../docs/adr/i1424-refuse-a-position-outside-the-world.md)).
+//! ([ADR-0534](../../../docs/adr/ADR-0534-refuse-a-position-outside-the-world.md)).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

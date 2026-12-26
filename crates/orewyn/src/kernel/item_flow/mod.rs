@@ -1,5 +1,5 @@
 //! `orewyn:world/item-flow`: each item that is made, destroyed or moved between owners
-//! ([ADR i1197](../../../../docs/adr/i1197-item-flow-is-a-count-of-the-owners.md)).
+//! ([ADR-0487](../../../../docs/adr/ADR-0487-item-flow-is-a-count-of-the-owners.md)).
 //!
 //! While a plugin listens, the end of each tick counts what every owner holds and compares that
 //! with the last count. What the counts differ by is the flow, so the sum of the events is what

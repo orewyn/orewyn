@@ -1,7 +1,7 @@
 //! The PROXY protocol header, versions 1 and 2, that a TCP load balancer sends
 //! first on a connection to name the client's address
 //! ([specification](https://www.haproxy.org/download/3.2/doc/proxy-protocol.txt),
-//! [ADR i0438](../../docs/adr/i0438-proxy-protocol-from-trusted-addresses.md)).
+//! [ADR-0337](../../docs/adr/ADR-0337-proxy-protocol-from-trusted-addresses.md)).
 
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 

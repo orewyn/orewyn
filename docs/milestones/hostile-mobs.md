@@ -2,7 +2,7 @@
 
 This is the prompt for the hostile mobs milestone. It follows the roadmap entry "Hostile overworld mobs". Slugs come out after dark to eat what they can.
 
-Status: planned on 2026-12-21. In part: monster spawners work ([ADR i1274](../adr/i1274-spawners-count-down-in-the-live-state.md)). Built so far: zombies ([#1284](https://github.com/orewyn/orewyn/issues/1284)); creepers ([#1288](https://github.com/orewyn/orewyn/issues/1288)); potions and tipped arrows give mobs their effects ([ADR i1272](../adr/i1272-mobs-share-the-effects-of-players.md), [issue 1272](https://github.com/orewyn/orewyn/issues/1272)), and mobs wear, hold, drop, save and pick up gear ([#1273](https://github.com/orewyn/orewyn/issues/1273)). Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: planned on 2026-12-21. In part: monster spawners work ([ADR-0505](../adr/ADR-0505-spawners-count-down-in-the-live-state.md)). Built so far: zombies ([#1284](https://github.com/orewyn/orewyn/issues/1284)); creepers ([#1288](https://github.com/orewyn/orewyn/issues/1288)); potions and tipped arrows give mobs their effects ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md), [issue 1272](https://github.com/orewyn/orewyn/issues/1272)), and mobs wear, hold, drop, save and pick up gear ([#1273](https://github.com/orewyn/orewyn/issues/1273)). Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 

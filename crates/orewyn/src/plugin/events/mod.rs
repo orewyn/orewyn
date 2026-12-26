@@ -1,7 +1,7 @@
 //! The events that plugins can subscribe to, and the host components.
 //!
 //! An event is defined by a sidecar file next to its WIT package
-//! ([ADR 0042](../../../docs/adr/0042-the-sidecar-event-file.md)). The files of
+//! ([ADR-0035](../../../docs/adr/ADR-0035-the-sidecar-event-file.md)). The files of
 //! the host are compiled in; a plugin carries the definitions of its own
 //! events in its manifest.
 

@@ -1,5 +1,5 @@
 //! What a client types: chat. Vanilla's limits apply before anything reaches
-//! the kernel ([ADR 0204](../../../../docs/adr/0204-unsigned-chat.md)).
+//! the kernel ([ADR-0155](../../../../docs/adr/ADR-0155-unsigned-chat.md)).
 
 use std::time::Instant;
 
@@ -13,7 +13,7 @@ const COST: u32 = 20;
 const LIMIT: u32 = 200;
 /// What a request for completions adds, and the count at which it disconnects. A client
 /// sends one with each key typed, so 20 a second never add up and a burst of 500 fits
-/// ([ADR i1422](../../../../docs/adr/i1422-throttle-command-suggestions.md)).
+/// ([ADR-0532](../../../../docs/adr/ADR-0532-throttle-command-suggestions.md)).
 const SUGGESTION_COST: u32 = 1;
 const SUGGESTION_LIMIT: u32 = 500;
 /// The count falls by one in each tick.

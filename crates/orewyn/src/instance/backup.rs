@@ -24,7 +24,7 @@ const SERVICE: &str = "service";
 /// The paths of the saved worlds of the config and of the folder of the saved worlds of
 /// plugins. Worlds that share a save, or whose save is inside another's, are copied once.
 // ponytail: only the built-in storages, whose `path` is a file or folder; a world can name no
-// other yet. Upgrade path: decide it with the change that binds storage plugins (ADR i1165).
+// other yet. Upgrade path: decide it with the change that binds storage plugins (ADR-0475).
 fn sources(config: &Config) -> Vec<BackupSource> {
     let mut paths: BTreeMap<PathBuf, Vec<String>> = BTreeMap::new();
     let mut add = |path: &str, what: &str| {

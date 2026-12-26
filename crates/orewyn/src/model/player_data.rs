@@ -1,5 +1,5 @@
 //! What is kept of a player between visits, and where
-//! ([ADR 0201](../../docs/adr/0201-player-data-in-the-vanilla-format.md)).
+//! ([ADR-0152](../../docs/adr/ADR-0152-player-data-in-the-vanilla-format.md)).
 
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;

@@ -1,5 +1,5 @@
 //! Saved worlds on disk: the worlds that plugins create and that outlast a restart
-//! ([ADR i0545](../../../../docs/adr/i0545-saved-worlds-record-themselves.md)).
+//! ([ADR-0384](../../../../docs/adr/ADR-0384-saved-worlds-record-themselves.md)).
 //!
 //! Each is a folder `<namespace>/<name>` under `worlds.saved-folder`: an Anvil world and, beside
 //! it, the record that makes it a saved world.

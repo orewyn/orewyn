@@ -62,7 +62,7 @@ pub struct Cut {
 }
 
 /// The recipes of the instance with the edits of its plugins
-/// ([ADR i0445](../../../../../docs/adr/i0445-plugins-edit-recipes.md)).
+/// ([ADR-0344](../../../../../docs/adr/ADR-0344-plugins-edit-recipes.md)).
 pub trait RecipeEdits: Debug + Send + Sync {
     /// Adds or replaces the recipe `id` for `plugin`.
     ///

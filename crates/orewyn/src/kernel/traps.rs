@@ -29,7 +29,7 @@ impl State {
     }
 
     /// Counts the traps of each plugin. Too many turn it off, unless it is critical
-    /// ([ADR i1702](../../../../docs/adr/i1702-a-critical-plugin-is-never-stopped.md)).
+    /// ([ADR-0592](../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
     pub(crate) fn settle_traps(&mut self) {
         if !self
             .trapped

@@ -1,6 +1,6 @@
 //! Stations that a plugin runs: a furnace, a brewing stand and an enchanting table of
 //! `test:stations` in front of a client
-//! ([ADR i1534](../../../../../docs/adr/i1534-plugins-run-station-blocks.md)).
+//! ([ADR-0563](../../../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 

@@ -1,5 +1,5 @@
 //! A game instance that stops cleanly has its players moved first
-//! ([ADR i1220](../../../../docs/adr/i1220-a-stopping-instance-drains.md)).
+//! ([ADR-0489](../../../../docs/adr/ADR-0489-a-stopping-instance-drains.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

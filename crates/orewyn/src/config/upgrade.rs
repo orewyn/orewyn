@@ -1,5 +1,5 @@
 //! The version of the config schema, and the upgrade of an older file
-//! ([ADR i0299](../../../../docs/adr/i0299-version-the-config-schema.md)).
+//! ([ADR-0308](../../../../docs/adr/ADR-0308-version-the-config-schema.md)).
 
 use toml::{Table, Value};
 
@@ -21,7 +21,7 @@ const STEPS: [fn(&mut Table); CONFIG_VERSION as usize] = [unversioned, chunks_le
 fn unversioned(_: &mut Table) {}
 
 /// `worlds.job-share` was the share of a tick that made chunks. No tick makes them now
-/// ([ADR i1505](../../../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
+/// ([ADR-0550](../../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 fn chunks_left_the_tick(file: &mut Table) {
     if let Some(Value::Table(worlds)) = file.get_mut("worlds") {
         worlds.remove("job-share");

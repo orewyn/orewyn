@@ -1,5 +1,5 @@
 //! What plugins ask about their entities, what they read of them, and how
-//! many each may have ([ADR i0194](../../../../docs/adr/i0194-plugin-entities.md)).
+//! many each may have ([ADR-0265](../../../../docs/adr/ADR-0265-plugin-entities.md)).
 
 use std::sync::Arc;
 

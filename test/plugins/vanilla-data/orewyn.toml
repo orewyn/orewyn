@@ -1,4 +1,4 @@
-# The plugin of the vanilla data test (ADR i1528): `/vanilla read` answers with what it reads in
+# The plugin of the vanilla data test (ADR-0557): `/vanilla read` answers with what it reads in
 # a call, `/vanilla job` with what a job reads.
 [[plugin]]
 id = "test:vanilla-data"

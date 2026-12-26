@@ -1,6 +1,6 @@
 //! Blocks that a plugin claims: wheat grows by the random ticks of `test:crops` in front of a
 //! client, carrots keep the rule of the core, and two claims of one pair stop the start
-//! ([ADR i1532](../../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)).
+//! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 

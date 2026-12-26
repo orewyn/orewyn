@@ -61,7 +61,7 @@ fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
 # }
 ```
 
-`ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR i0521](../../adr/i0521-world-and-chunk-events.md)).
+`ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR-0368](../../adr/ADR-0368-world-and-chunk-events.md)).
 
 ## Timers
 
@@ -295,7 +295,7 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 # let _ = check;
 ```
 
-`ctx.tick()` tells events of different ticks apart. Inside a tick, `ctx.arrival()` tells when the client's message reached the instance, counted from when the instance stopped taking messages for the tick before, so two clicks of one tick are as far apart as their two values. Client events, those with a `seq`, have it; other events, such as `break-block`, `drop-item` or a sneak, give `None`. A replay gives the recorded value ([ADR i1196](../../adr/i1196-client-events-carry-their-arrival.md)). Values of 50 ms or more mean that the tick ran long.
+`ctx.tick()` tells events of different ticks apart. Inside a tick, `ctx.arrival()` tells when the client's message reached the instance, counted from when the instance stopped taking messages for the tick before, so two clicks of one tick are as far apart as their two values. Client events, those with a `seq`, have it; other events, such as `break-block`, `drop-item` or a sneak, give `None`. A replay gives the recorded value ([ADR-0486](../../adr/ADR-0486-client-events-carry-their-arrival.md)). Values of 50 ms or more mean that the tick ran long.
 
 The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
 
@@ -752,7 +752,7 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 
 ### Clicks in messages
 
-`on_click` makes a text of a message a button for only the player who got it. No command is needed, so nobody else can type it ([ADR i0510](../../adr/i0510-message-clicks.md)):
+`on_click` makes a text of a message a button for only the player who got it. No command is needed, so nobody else can type it ([ADR-0357](../../adr/ADR-0357-message-clicks.md)):
 
 ```rust
 use core::time::Duration;

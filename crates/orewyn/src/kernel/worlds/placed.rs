@@ -1,5 +1,5 @@
 //! What `host:entities/read.placed` answers, and the edits that plugins ask of stands and
-//! frames ([ADR i1367](../../../../docs/adr/i1367-plugins-name-placed-entities-by-uuid.md)).
+//! frames ([ADR-0518](../../../../docs/adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)).
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};

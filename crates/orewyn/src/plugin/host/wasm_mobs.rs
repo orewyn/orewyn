@@ -1,5 +1,5 @@
 //! The mobs of a plugin: the typed side of `orewyn:mobs/api`
-//! ([ADR i1705](../../docs/adr/i1705-a-plugin-runs-the-mobs-of-a-world.md)).
+//! ([ADR-0593](../../docs/adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)).
 //!
 //! The instance makes one for each plugin that a world names in `mobs`. The plugins load after
 //! that, so it is bound to the contract registry later, and asks then what the mobs are.

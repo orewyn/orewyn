@@ -1,6 +1,6 @@
 //! Hot reload in the kernel: what a reload set looks like to the tick loop,
 //! and how the loop applies it between two ticks
-//! ([ADR 0083](../../../docs/adr/0083-rollback-and-the-reload-budget.md)).
+//! ([ADR-0066](../../../docs/adr/ADR-0066-rollback-and-the-reload-budget.md)).
 
 mod apply;
 mod migrate;

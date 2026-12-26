@@ -1,5 +1,5 @@
 //! Reading JSON-RPC 2.0 messages as the vanilla management server reads them
-//! ([ADR 0697](../../../../docs/adr/0697-the-management-protocol.md)). Only the
+//! ([ADR-0253](../../../../docs/adr/ADR-0253-the-management-protocol.md)). Only the
 //! wire shapes live here: which methods exist is the business of the caller.
 
 mod name;

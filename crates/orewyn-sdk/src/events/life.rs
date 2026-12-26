@@ -1,5 +1,5 @@
 //! `orewyn:player/death` and `respawn`
-//! ([ADR i0960](../../../../docs/adr/i0960-plugins-decide-death-and-respawn.md)).
+//! ([ADR-0436](../../../../docs/adr/ADR-0436-plugins-decide-death-and-respawn.md)).
 
 use alloc::string::String;
 

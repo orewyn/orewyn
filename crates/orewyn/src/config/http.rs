@@ -1,6 +1,6 @@
 //! The `[http]` table: the listener that hands requests to plugins. Off by
 //! default and bound to localhost
-//! ([ADR 0650](../../docs/adr/0650-plugins-serve-http-through-the-instance.md)).
+//! ([ADR-0232](../../docs/adr/ADR-0232-plugins-serve-http-through-the-instance.md)).
 
 use std::net::{IpAddr, SocketAddr};
 

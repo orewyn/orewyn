@@ -1,5 +1,5 @@
 //! The queries of `host:sensors` between the plugin that asks and the kernel that looks
-//! ([ADR i0637](../../../../../docs/adr/i0637-sensors-answer-many-mobs-in-one-call.md)).
+//! ([ADR-0397](../../../../../docs/adr/ADR-0397-sensors-answer-many-mobs-in-one-call.md)).
 
 use std::collections::BTreeMap;
 

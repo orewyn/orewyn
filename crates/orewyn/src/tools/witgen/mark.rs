@@ -6,7 +6,7 @@ use crate::tools::witgen::model::Kind;
 
 /// Reads the mark: `exclusive`, `shared`, `host` or `hook`, with `engine` before the
 /// first two for a contract that the core defines
-/// ([ADR 0096](../../../docs/adr/0096-the-engine-mark-in-wit.md)). `None` means the
+/// ([ADR-0076](../../../docs/adr/ADR-0076-the-engine-mark-in-wit.md)). `None` means the
 /// interface is not a contract. `allow_engine` is false for the WIT of a plugin.
 pub(crate) fn read(
     docs: &str,

@@ -1,4 +1,4 @@
-//! The flat world of the core, `orewyn:flat` (ADR i1527): the world of an instance that
+//! The flat world of the core, `orewyn:flat` (ADR-0556): the world of an instance that
 //! configures none.
 
 use std::path::Path;

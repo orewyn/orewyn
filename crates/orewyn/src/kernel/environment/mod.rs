@@ -1,6 +1,6 @@
 //! What the world does to players: once a tick the blocks around them, the world border, the
 //! falling blocks that hit them and, on each move, their falls
-//! ([ADR i0197](../../../../docs/adr/i0197-environment-damage-reads-the-blocks-around-a-player.md)).
+//! ([ADR-0267](../../../../docs/adr/ADR-0267-environment-damage-reads-the-blocks-around-a-player.md)).
 //! The rules are [`crate::kernel::combat`]'s; a hit goes through the same event and stages as a
 //! melee hit.
 

@@ -1,5 +1,5 @@
 //! Blocks that one player's client shows and the world does not have
-//! ([ADR i0518](../../docs/adr/i0518-plugins-show-fake-blocks.md)).
+//! ([ADR-0365](../../docs/adr/ADR-0365-plugins-show-fake-blocks.md)).
 
 use crate::model::{ChunkChange, Text};
 

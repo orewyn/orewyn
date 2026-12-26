@@ -1,6 +1,6 @@
 //! The host contract `host:clients`: a player's game mode and abilities,
 //! kicks and teleports
-//! ([ADR 0111](../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+//! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{GameMode, PlayerCommand, Text};
@@ -80,7 +80,7 @@ pub(crate) fn call(
 }
 
 /// The longest payload a plugin may send
-/// ([ADR 0202](../../../docs/adr/0202-custom-payload-limit.md)).
+/// ([ADR-0153](../../../docs/adr/ADR-0153-custom-payload-limit.md)).
 const MAX_PAYLOAD: usize = 32_767;
 
 fn payload(channel: &str, data: &[u8]) -> Result<ClientOp, ContractError> {

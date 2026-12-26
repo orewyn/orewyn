@@ -1,5 +1,5 @@
 //! The placed entities of the loaded chunks
-//! ([ADR i0190](../../../../docs/adr/i0190-placed-entities-live-in-their-chunk.md)). They are
+//! ([ADR-0262](../../../../docs/adr/ADR-0262-placed-entities-live-in-their-chunk.md)). They are
 //! chunk data, like block entities: saved, unloaded and copied with their chunk.
 
 use std::sync::Arc;

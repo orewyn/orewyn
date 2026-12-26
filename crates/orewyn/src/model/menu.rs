@@ -1,7 +1,7 @@
 //! A menu that a plugin shows a player: a chest screen with named items
-//! ([ADR 0128](../../../docs/adr/0128-plugin-menus.md)). A click never moves
+//! ([ADR-0099](../../../docs/adr/ADR-0099-plugin-menus.md)). A click never moves
 //! one of its items; a player moves only items of their own, into and out of the
-//! slots that the plugin opens ([ADR i1014](../../../docs/adr/i1014-open-menu-slots.md)).
+//! slots that the plugin opens ([ADR-0444](../../../docs/adr/ADR-0444-open-menu-slots.md)).
 
 use std::borrow::Cow;
 

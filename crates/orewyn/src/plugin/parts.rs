@@ -1,5 +1,5 @@
 //! The parts of vanilla survival that `[plugins]` turns off one by one
-//! ([ADR i1526](../../../../docs/adr/i1526-each-part-of-survival-has-a-switch.md)). This is the
+//! ([ADR-0555](../../../../docs/adr/ADR-0555-each-part-of-survival-has-a-switch.md)). This is the
 //! only place that knows their IDs.
 
 use std::collections::BTreeMap;

@@ -1,5 +1,5 @@
 //! The events of a player's other acts
-//! ([ADR i1600](../../../../docs/adr/i1600-interact-and-more-player-acts.md)). Each can be
+//! ([ADR-0580](../../../../docs/adr/ADR-0580-interact-and-more-player-acts.md)). Each can be
 //! cancelled, and nothing happens until the answer.
 
 use alloc::string::String;

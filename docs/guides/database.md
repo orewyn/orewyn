@@ -37,7 +37,7 @@ A schema is a PostgreSQL schema, a MySQL database, or for SQLite a file `<schema
 
 ## Rights of the database user
 
-A plugin's SQL runs with the rights of the user in the URL. On SQLite the host refuses the statements that reach another file ([ADR i1413](../adr/i1413-plugin-sql-names-no-file.md)). MySQL and PostgreSQL text is passed on as it is, so give that user rights on its own database or schemas only:
+A plugin's SQL runs with the rights of the user in the URL. On SQLite the host refuses the statements that reach another file ([ADR-0524](../adr/ADR-0524-plugin-sql-names-no-file.md)). MySQL and PostgreSQL text is passed on as it is, so give that user rights on its own database or schemas only:
 
 - MySQL and MariaDB: no `FILE` privilege and no administrator account. `FILE` lets `LOAD DATA INFILE`, `SELECT ... INTO OUTFILE` and `LOAD_FILE()` read and write files of the database server.
 - PostgreSQL: not a superuser, and no member of `pg_read_server_files`, `pg_write_server_files` or `pg_execute_server_program`. Those let `COPY` to or from a file or program, `pg_read_file` and `lo_import` reach the database server.

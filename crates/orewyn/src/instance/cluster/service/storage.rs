@@ -1,5 +1,5 @@
 //! The storage of a service instance. No plugin can provide it
-//! ([ADR i1175](../../../../../../docs/adr/i1175-only-generation-is-a-plugin-engine-contract.md)).
+//! ([ADR-0479](../../../../../../docs/adr/ADR-0479-only-generation-is-a-plugin-engine-contract.md)).
 
 use std::pin::Pin;
 use std::sync::Arc;

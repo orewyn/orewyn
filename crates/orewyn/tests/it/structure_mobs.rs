@@ -1,5 +1,5 @@
 //! The mobs that a generator puts into a chunk, as those of structure templates, appear with their new chunk, and one that a plugin's spawn
-//! rule looks like appears as the plugin's (ADR i0209).
+//! rule looks like appears as the plugin's (ADR-0277).
 
 #![allow(
     clippy::unwrap_used,

@@ -18,7 +18,7 @@ Put the package of the plugin in the plugin directory. A world that names a gene
 
 ## The four functions of `orewyn:world-gen/api`
 
-Every function gets `about`: `orewyn::chunks::codec::decode_world` gives the world's ID, seed, dimension type, `structures` setting and preset ([ADR i1614](../../adr/i1614-plugin-generators-get-their-world-and-time.md)). A generator is pure: its answer depends on its arguments only.
+Every function gets `about`: `orewyn::chunks::codec::decode_world` gives the world's ID, seed, dimension type, `structures` setting and preset ([ADR-0584](../../adr/ADR-0584-plugin-generators-get-their-world-and-time.md)). A generator is pure: its answer depends on its arguments only.
 
 - `statuses(world, about)` gives the plan: the steps the generator takes and the neighbours each one reads, as the bytes of `StatusPlan`.
 - `generate(world, about, chunk, status, neighbours)` takes `chunk`, which is at the status before, to `status`, and gives it back. It runs beside the ticks.
@@ -42,7 +42,7 @@ impl Flat {
 
 ## Share values between the copies
 
-The instance runs `generate` on one copy of the plugin for each thread, and each copy has its own memory. What one copy keeps in a variable, the others compute again. Put what many chunks read, such as the terrain of the chunks around, in the shared cache (`orewyn::cache`, permission `host:cache/use`, [ADR i1712](../../adr/i1712-the-copies-of-a-plugin-share-a-cache.md)):
+The instance runs `generate` on one copy of the plugin for each thread, and each copy has its own memory. What one copy keeps in a variable, the others compute again. Put what many chunks read, such as the terrain of the chunks around, in the shared cache (`orewyn::cache`, permission `host:cache/use`, [ADR-0596](../../adr/ADR-0596-the-copies-of-a-plugin-share-a-cache.md)):
 
 ```rust,ignore
 // test/plugins/flat/src/lib.rs
@@ -94,7 +94,7 @@ Build a generator for speed. The templates have `opt-level = "s"` in `[profile.r
 
 ## Be searched and place structures
 
-Provide `orewyn:world-gen/structures` beside the generator, with `#[orewyn::provides("orewyn:world-gen/structures@0.2")]` and a second line under `[plugin.provides]` ([ADR i1529](../../adr/i1529-plugin-generators-answer-searches.md)). `test/plugins/landmarks` is an example.
+Provide `orewyn:world-gen/structures` beside the generator, with `#[orewyn::provides("orewyn:world-gen/structures@0.2")]` and a second line under `[plugin.provides]` ([ADR-0558](../../adr/ADR-0558-plugin-generators-answer-searches.md)). `test/plugins/landmarks` is an example.
 
 | Function | Who asks | Answer |
 |---|---|---|

@@ -1,5 +1,5 @@
 //! `mode` and the `[cluster]` table: what this instance is in a cluster
-//! ([ADR i0264](../../docs/adr/i0264-instance-modes.md)).
+//! ([ADR-0290](../../docs/adr/ADR-0290-instance-modes.md)).
 
 use std::collections::BTreeMap;
 use std::net::SocketAddr;

@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 /// The data folder of the run: the one that `OREWYN_DATA_DIR` names, else the
 /// one beside the sources of the harness. A git dependency has no data beside
 /// its sources, so `cargo orewyn test` sets the variable
-/// ([ADR i1180](../../../docs/adr/i1180-the-harness-takes-the-data-folder-from-the-environment.md)).
+/// ([ADR-0481](../../../docs/adr/ADR-0481-the-harness-takes-the-data-folder-from-the-environment.md)).
 ///
 /// # Errors
 ///

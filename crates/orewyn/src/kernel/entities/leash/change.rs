@@ -1,5 +1,5 @@
 //! One change of who holds a leash, which plugins may refuse: `orewyn:player/leash-entity` and
-//! `unleash-entity` ([ADR i1601](../../../../../../docs/adr/i1601-acts-on-entities-and-projectiles-are-held-back.md)).
+//! `unleash-entity` ([ADR-0581](../../../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
 
 use orewyn_shared::world::behaviour::Pos;
 

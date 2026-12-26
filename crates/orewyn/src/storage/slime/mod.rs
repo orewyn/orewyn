@@ -1,5 +1,5 @@
 //! `slime:storage`: the Slime world format of the Paper minigame tools
-//! ([ADR 0192](../../../docs/adr/0192-the-slime-format.md), which records what the format
+//! ([ADR-0144](../../../docs/adr/ADR-0144-the-slime-format.md), which records what the format
 //! description leaves open).
 //!
 //! Versions 12 and 13 are read and version 13 is written. A chunk is turned into the NBT of an

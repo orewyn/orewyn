@@ -1,5 +1,5 @@
 //! The scheduled backups of a service instance
-//! ([ADR i1127](../../../../docs/adr/i1127-the-service-instance-backs-up-its-storage.md)).
+//! ([ADR-0467](../../../../docs/adr/ADR-0467-the-service-instance-backs-up-its-storage.md)).
 
 use std::path::PathBuf;
 use std::time::Duration;

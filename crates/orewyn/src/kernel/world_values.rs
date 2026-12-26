@@ -1,6 +1,6 @@
 //! The values that plugins store on the worlds: read from the save when a world loads,
 //! written when the tick applies them and saved
-//! ([ADR i0988](../../../docs/adr/i0988-data-that-a-world-stores.md)).
+//! ([ADR-0440](../../../docs/adr/ADR-0440-data-that-a-world-stores.md)).
 
 use orewyn_shared::world::plugin_data;
 

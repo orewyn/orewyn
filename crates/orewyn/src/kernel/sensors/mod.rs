@@ -1,7 +1,7 @@
 //! The sensor queries of `host:sensors`: at the end of a tick, one pass files the living
 //! entities of each world asked about, and each mob learns what vanilla's sensors would
 //! see. The answers go to the copies that asked, which get them in the next tick
-//! ([ADR i0637](../../../../docs/adr/i0637-sensors-answer-many-mobs-in-one-call.md)).
+//! ([ADR-0397](../../../../docs/adr/ADR-0397-sensors-answer-many-mobs-in-one-call.md)).
 
 mod look;
 mod rules;

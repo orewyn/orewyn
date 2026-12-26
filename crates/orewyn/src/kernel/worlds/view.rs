@@ -1,5 +1,5 @@
 //! The view that plugins read: the worlds as the kernel last published them
-//! ([ADR i1594](../../../../../docs/adr/i1594-plugins-read-a-published-view.md)).
+//! ([ADR-0578](../../../../../docs/adr/ADR-0578-plugins-read-a-published-view.md)).
 //!
 //! A view is a [`Worlds`] of its own, whose tables are frozen and whose queue is the one of
 //! the live worlds. So a handler reads it with the same code, takes no lock that the tick

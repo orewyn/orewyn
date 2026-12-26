@@ -1,6 +1,6 @@
 # Reference chunks
 
-Reference chunks are chunks that the vanilla server wrote for a seed. The parity check compares orewyn's world generation with them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)).
+Reference chunks are chunks that the vanilla server wrote for a seed. The parity check compares orewyn's world generation with them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md)).
 
 ## Record them
 
@@ -36,9 +36,9 @@ For each set and seed, `data/vanilla/<version>/reference/<set>/<seed>/` holds a 
 - `order_dependent_blocks`: target chunks whose blocks alone differ between the two load orders. No check skips these; the terrain and light checks skip `order_dependent`.
 - `seconds_forward` and `seconds_reverse`: how long vanilla took for each run. These are the baseline for the benchmark of `vanilla:overworld`.
 
-Next to the manifest, `order.txt` lists the chunks in the order in which the first run decorated them, one line `dimension x z` for each. The recorder writes it with a Java agent (`crates/orewyn/java/DecorationOrderAgent.java`, built with the `javac` and `jar` next to `--java`) and fails when two decorations overlapped or a chunk was decorated twice, because the order would not be total ([ADR 0310](../adr/0310-parity-replays-vanillas-decoration-order.md)). It also freezes ticks before it loads chunks.
+Next to the manifest, `order.txt` lists the chunks in the order in which the first run decorated them, one line `dimension x z` for each. The recorder writes it with a Java agent (`crates/orewyn/java/DecorationOrderAgent.java`, built with the `javac` and `jar` next to `--java`) and fails when two decorations overlapped or a chunk was decorated twice, because the order would not be total ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)). It also freezes ticks before it loads chunks.
 
-A run fails when a server ran out of memory or did not exit cleanly, because the world it saved may be incomplete; delete nothing and run the command again with more free memory. A server may use 8 GB of heap; set `JDK_JAVA_OPTIONS` (for example `-Xmx10G`) to change that ([ADR 0610](../adr/0610-the-recorder-refuses-a-failed-server.md)).
+A run fails when a server ran out of memory or did not exit cleanly, because the world it saved may be incomplete; delete nothing and run the command again with more free memory. A server may use 8 GB of heap; set `JDK_JAVA_OPTIONS` (for example `-Xmx10G`) to change that ([ADR-0224](../adr/ADR-0224-the-recorder-refuses-a-failed-server.md)).
 
 Only generated data is compared (status, sections, heightmaps, block entities, ticks). `LastUpdate` and `InhabitedTime` are the clock of the run.
 
@@ -48,7 +48,7 @@ For each seed the recorder first starts the server once to read the world spawn 
 
 ## What the full check needs
 
-`cargo xtask check` sets `OREWYN_PARITY_REQUIRE=1`, so it fails while a recording that a test reads is missing ([ADR 0365](../adr/0365-the-full-check-requires-every-recording.md)):
+`cargo xtask check` sets `OREWYN_PARITY_REQUIRE=1`, so it fails while a recording that a test reads is missing ([ADR-0198](../adr/ADR-0198-the-full-check-requires-every-recording.md)):
 
 ```
 .github/scripts/test-data.sh
@@ -56,7 +56,7 @@ For each seed the recorder first starts the server once to read the world spawn 
 
 The script extracts the vanilla data, makes every recording and fetches the Slime tool, as [GitHub Actions](github-actions.md) does. To make one recording again, run its line of the script.
 
-`cargo xtask slime-tool` fetches the [Slime tool](../adr/i0305-the-slime-format-checked-against-the-tool.md), and its [1.21 build](../adr/i0306-slime-maps-of-older-minecraft.md), which needs Java 25 (`--java <path>`). `cargo xtask extract-data` removes the recordings, so record them again after it.
+`cargo xtask slime-tool` fetches the [Slime tool](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md), and its [1.21 build](../adr/ADR-0310-slime-maps-of-older-minecraft.md), which needs Java 25 (`--java <path>`). `cargo xtask extract-data` removes the recordings, so record them again after it.
 
 ## Check that vanilla opens an orewyn world
 
@@ -81,7 +81,7 @@ cargo xtask extract-data
 cargo xtask reference-upgrades --accept-eula
 ```
 
-The task downloads the server jars of 1.18.2, 1.19.4, 1.20.6, 1.21.1 and the release before the current one into `.cache/`, checked by SHA-1. Each needs a Java of at least the version Mojang names for it; the task looks at `--java`, `$JAVA`, `java` on the path, `/usr/lib/jvm/` and `/opt/jdk/`, and names the versions it could not record. `--version <id>` records one old version. All five take about ten minutes.
+The task downloads the server jars of 1.18.2, 1.19.4, 1.20.6, 1.21.1 and the release before the current one into `.cache/`, checked by SHA-1. Each needs a Java of at least the version Mojang names for it; the task looks at `--java`, `$JAVA`, `java` on the path, `/usr/lib/jvm/` and `/opt/jdk/`, and names the versions it could not record. `--java <path>` uses that one Java for every version; Java 25 runs them all. `--version <id>` records one old version. All five take about ten minutes.
 
 For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` holds:
 

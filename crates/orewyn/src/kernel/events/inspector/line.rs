@@ -13,7 +13,7 @@ use crate::kernel::events::decision::Outcome;
 /// The catalog and the config bound how many there are. A record keeps the
 /// number of a name, so keeping and dropping a record touches no shared
 /// count and no allocation
-/// ([ADR 0216](../../../../../docs/adr/0216-events-under-load.md)).
+/// ([ADR-0163](../../../../../docs/adr/ADR-0163-events-under-load.md)).
 #[derive(Debug, Default)]
 pub(super) struct Names {
     list: Vec<Arc<str>>,

@@ -7,7 +7,7 @@ xtask = "run --quiet --package orewyn --no-default-features --features xtask --b
 OREWYN_MANIFEST = { value = "crates/orewyn-sdk/tests/ui/orewyn.toml", relative = true }
 # The longest text, bytes or row that SQLite builds: 4 MiB, the budget of a
 # database answer. It can be set only when SQLite is compiled
-# (docs/adr/i1414-sqlite-values-are-bounded-when-it-is-compiled.md).
+# (docs/adr/ADR-0525-sqlite-values-are-bounded-when-it-is-compiled.md).
 LIBSQLITE3_FLAGS = "SQLITE_MAX_LENGTH=4194304 SQLITE_MAX_SQL_LENGTH=4194304"
 
 # The compiler of plugin components and the codecs run inside tests. Built

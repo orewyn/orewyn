@@ -1,5 +1,5 @@
 #!/bin/sh
-# Refuses a test run that is wider than the tests of the change (ADR i1762): a
+# Refuses a test run that is wider than the tests of the change (ADR-0602): a
 # `cargo test` or `cargo nextest run` that names no test or takes the whole
 # workspace, and a `cargo xtask check` that runs tests (no `--fast`). The hook
 # gets the tool call as JSON.

@@ -1,5 +1,5 @@
 //! The experience that breaking a block gives, as orbs
-//! ([ADR i0848](../../../../../docs/adr/i0848-block-experience-is-a-table-in-the-loot-book.md)).
+//! ([ADR-0425](../../../../../docs/adr/ADR-0425-block-experience-is-a-table-in-the-loot-book.md)).
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::game_rules::BLOCK_DROPS;

@@ -1,5 +1,5 @@
 //! The animals of a newly generated chunk: `NaturalSpawner.spawnMobsForChunkGeneration`
-//! ([ADR i0682](../../../../../docs/adr/i0682-animals-of-new-chunks.md)).
+//! ([ADR-0408](../../../../../docs/adr/ADR-0408-animals-of-new-chunks.md)).
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::HeightmapKind;

@@ -1,5 +1,5 @@
 //! What a plugin records with the logger, the meter and the tracer of the SDK
-//! (`host:telemetry`, ADR i1462).
+//! (`host:telemetry`, ADR-0545).
 
 use std::time::Duration;
 

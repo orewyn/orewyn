@@ -1,6 +1,6 @@
 //! The words that a plugin parses itself and asks the instance to resolve for a source
 //! (`host:commands/run.resolve`): selectors, positions and rotations
-//! ([ADR i1729](../../../../docs/adr/i1729-a-plugin-resolves-words-of-its-own.md)).
+//! ([ADR-0598](../../../../docs/adr/ADR-0598-a-plugin-resolves-words-of-its-own.md)).
 
 use orewyn_shared::world::tag::{Compound, Tag, binary};
 

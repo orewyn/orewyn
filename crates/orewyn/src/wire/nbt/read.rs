@@ -60,7 +60,7 @@ pub(super) const NETWORK_BUDGET: usize = 2 * 1024 * 1024;
 
 /// The memory that one NBT value from a file or from bytes the instance holds may take,
 /// counted the same way. It is the quota of vanilla's `level.dat` reader
-/// ([ADR i1417](../../../../../docs/adr/i1417-stored-nbt-has-a-memory-budget.md)).
+/// ([ADR-0527](../../../../../docs/adr/ADR-0527-stored-nbt-has-a-memory-budget.md)).
 const STORED_BUDGET: usize = 100 * 1024 * 1024;
 
 /// What is left of a budget. The costs are those of vanilla's `NbtAccounter`:

@@ -1,5 +1,5 @@
 //! What plugins store on a chunk and its blocks, under the chunk's `orewyn:data`
-//! ([ADR i0800](../../../../../../docs/adr/i0800-data-that-plugins-store.md)).
+//! ([ADR-0424](../../../../../../docs/adr/ADR-0424-data-that-plugins-store.md)).
 
 use std::collections::BTreeMap;
 

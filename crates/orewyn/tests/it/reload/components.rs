@@ -1,7 +1,7 @@
 //! Component schema versions at a reload: the rows carry over with no plugin
 //! code, a new layout is migrated, and a set that breaks a rule is refused
-//! ([ADR 0080](../../../../docs/adr/0080-component-versions-and-the-reader-rule.md),
-//! [ADR 0081](../../../../docs/adr/0081-migrations-on-column-copies.md)).
+//! ([ADR-0063](../../../../docs/adr/ADR-0063-component-versions-and-the-reader-rule.md),
+//! [ADR-0064](../../../../docs/adr/ADR-0064-migrations-on-column-copies.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

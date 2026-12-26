@@ -1,5 +1,5 @@
 //! The `[query]` table: the vanilla Query protocol over UDP. Off by default and bound to
-//! localhost ([ADR 0700](../../docs/adr/0700-the-query-listener.md)).
+//! localhost ([ADR-0254](../../docs/adr/ADR-0254-the-query-listener.md)).
 
 use std::net::SocketAddr;
 

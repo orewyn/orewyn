@@ -1,6 +1,6 @@
 //! Showing a world to a client: the join packet, the arrival at a spawn
 //! point and the respawn sequence of a world change
-//! ([ADR 0035](../../../../docs/adr/0035-respawn-sequence-for-a-world-change.md)).
+//! ([ADR-0032](../../../../docs/adr/ADR-0032-respawn-sequence-for-a-world-change.md)).
 
 use crate::model::Steering;
 use crate::model::{BlockPlace, Text, WorldInfo};
@@ -181,7 +181,7 @@ pub(crate) async fn respawn(
         data_to_keep: 0,
     })
     .await?;
-    // The order of a vanilla dimension change (ADR 0035): respawn, the player's
+    // The order of a vanilla dimension change (ADR-0032): respawn, the player's
     // position, the spawn point, then level chunks load start.
     position(io, world, teleports).await?;
     default_spawn(io, world).await?;

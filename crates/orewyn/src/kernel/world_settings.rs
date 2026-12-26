@@ -1,6 +1,6 @@
 //! The kernel's side of the settings of worlds: applies what plugins set, tells plugins of a
 //! change, publishes what they read and forgets the settings of a world that unloaded
-//! ([ADR i0520](../../../docs/adr/i0520-plugins-set-the-settings-of-a-world.md)).
+//! ([ADR-0367](../../../docs/adr/ADR-0367-plugins-set-the-settings-of-a-world.md)).
 
 use orewyn_shared::world::ticks::TickRandom;
 

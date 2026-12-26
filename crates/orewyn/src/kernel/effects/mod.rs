@@ -1,7 +1,7 @@
 //! The status effects of players: their ticks, and what the clients learn about them.
 //! Whatever changes the effects of a player, a command or a potion, changes only the
 //! player's state; once a tick the difference to what the clients know is sent
-//! ([ADR i0199](../../../../docs/adr/i0199-status-effects-are-synced-by-difference.md)).
+//! ([ADR-0269](../../../../docs/adr/ADR-0269-status-effects-are-synced-by-difference.md)).
 //! The rules are [`crate::kernel::combat`]'s.
 
 use std::collections::BTreeMap;

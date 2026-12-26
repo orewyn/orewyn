@@ -1,5 +1,5 @@
 //! Players of two proxies of one game instance see each other
-//! ([ADR i0653](../../../../docs/adr/i0653-players-of-other-proxies.md)).
+//! ([ADR-0402](../../../../docs/adr/ADR-0402-players-of-other-proxies.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

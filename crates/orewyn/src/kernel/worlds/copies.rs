@@ -23,7 +23,7 @@ pub struct Catalog {
 }
 
 /// The folder of the working folder that a plugin writes files to
-/// ([ADR i1835](../../../../../docs/adr/i1835-plugins-write-files-only-under-exports.md)).
+/// ([ADR-0609](../../../../../docs/adr/ADR-0609-plugins-write-files-only-under-exports.md)).
 const EXPORTS: &str = "exports";
 
 /// Checks the path that a plugin writes a new template or export to: inside `exports/`, so

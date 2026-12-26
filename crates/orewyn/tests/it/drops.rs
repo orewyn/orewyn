@@ -1,4 +1,4 @@
-//! Items that players drop: they lie in the world, merge and are picked up (ADR i0188).
+//! Items that players drop: they lie in the world, merge and are picked up (ADR-0260).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 

@@ -23,7 +23,7 @@ pub enum Travel {
     },
     /// The proxy moves the player to this game instance of its cluster, on the
     /// connection that the client has
-    /// ([ADR i0268](../../docs/adr/i0268-switching-instances.md)).
+    /// ([ADR-0294](../../docs/adr/ADR-0294-switching-instances.md)).
     Switch {
         /// The name in the proxy's `cluster.games`.
         instance: String,

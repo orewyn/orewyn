@@ -1,6 +1,6 @@
 //! A cluster upgrades one instance at a time: the service instance, then each
 //! game instance, then each proxy
-//! ([ADR i0281](../../../../docs/adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)).
+//! ([ADR-0303](../../../../docs/adr/ADR-0303-a-rolling-upgrade-goes-service-games-proxies.md)).
 //!
 //! An instance of the release before is this build speaking only the oldest
 //! link version that it still speaks, `OLDEST`, so that each link of a half

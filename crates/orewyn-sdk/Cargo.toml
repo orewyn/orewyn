@@ -23,7 +23,7 @@ path = "src/lib.rs"
 [features]
 default = ["logging-plugin"]
 # Each feature selects the WIT world that the plugin is built against
-# (ADR 0089). Enable one; when several are on (`--all-features`) the last
+# (ADR-0071). Enable one; when several are on (`--all-features`) the last
 # one listed wins. A plugin whose own WIT defines or consumes a contract
 # is built by `cargo orewyn build`, which sets `OREWYN_BINDINGS` and
 # `OREWYN_BASE_WORLD` and replaces the world.

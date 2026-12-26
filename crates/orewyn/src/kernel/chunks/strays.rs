@@ -1,6 +1,6 @@
 //! The chunks that hold an entity and are not loaded: they load for it, so that it is saved
 //! with them
-//! ([ADR i1125](../../../../../docs/adr/i1125-entities-load-the-chunk-they-are-in.md)).
+//! ([ADR-0465](../../../../../docs/adr/ADR-0465-entities-load-the-chunk-they-are-in.md)).
 
 use std::collections::BTreeSet;
 

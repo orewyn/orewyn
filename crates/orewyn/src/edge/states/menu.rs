@@ -1,5 +1,5 @@
 //! The menu that a client has open (`host:menus`,
-//! [ADR 0128](../../../../docs/adr/0128-plugin-menus.md)). The client
+//! [ADR-0099](../../../../docs/adr/ADR-0099-plugin-menus.md)). The client
 //! predicts what a click does to its items, so after every click the edge
 //! sends the contents again: a click never moves an item.
 

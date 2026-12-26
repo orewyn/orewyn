@@ -1,5 +1,5 @@
 //! A vanilla `server.properties` as the text of an orewyn config
-//! ([ADR i0433](../../../../../docs/adr/i0433-import-the-settings-of-a-vanilla-server.md)).
+//! ([ADR-0336](../../../../../docs/adr/ADR-0336-import-the-settings-of-a-vanilla-server.md)).
 
 mod features;
 mod properties;

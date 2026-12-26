@@ -2,7 +2,7 @@
 //!
 //! The edge turns Java packets into these types and these types into Java
 //! packets. Nothing here knows a packet or the plugin runtime
-//! ([ADR 0006](../../docs/adr/0006-one-protocol-variant-behind-the-edge.md)).
+//! ([ADR-0005](../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 

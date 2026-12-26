@@ -1,5 +1,5 @@
 //! Keeps the `SQLite` text of a plugin inside its database
-//! ([ADR i1413](../../../../docs/adr/i1413-plugin-sql-names-no-file.md)).
+//! ([ADR-0524](../../../../docs/adr/ADR-0524-plugin-sql-names-no-file.md)).
 
 use crate::plugin::host::db::error::Error;
 

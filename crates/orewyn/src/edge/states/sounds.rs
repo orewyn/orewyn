@@ -1,5 +1,5 @@
 //! The sounds that plugins play and stop
-//! ([ADR i0439](../../../../../docs/adr/i0439-plugin-sounds.md)).
+//! ([ADR-0338](../../../../../docs/adr/ADR-0338-plugin-sounds.md)).
 
 use crate::model::{NamedSound, SoundCategory, SoundFrom};
 use crate::protocol::generated::play::clientbound::{Sound, SoundEntity, StopSound};

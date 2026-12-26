@@ -1,5 +1,5 @@
 //! Which mobs have a body that the core runs: the vanilla ones, and those of plugins that
-//! were spawned with one ([ADR i1531](../../../../../docs/adr/i1531-mob-bodies.md)).
+//! were spawned with one ([ADR-0560](../../../../../docs/adr/ADR-0560-mob-bodies.md)).
 
 use super::Entity;
 

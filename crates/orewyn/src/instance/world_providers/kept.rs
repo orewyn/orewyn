@@ -7,7 +7,7 @@ use crate::kernel::Providers;
 use crate::model::world_storage::WorldMeta;
 
 /// Stops the start when a world names a generator that the core had before
-/// ([ADR i1535](../../../../docs/adr/i1535-the-core-does-not-generate-vanilla-terrain.md)).
+/// ([ADR-0564](../../../../docs/adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)).
 pub(super) fn check_named(w: &WorldDef, p: &super::WorldProviders) -> anyhow::Result<()> {
     let removed = ["vanilla:overworld", "vanilla:nether", "vanilla:end"];
     let named = w.generator.as_deref();
@@ -23,7 +23,7 @@ pub(super) fn check_named(w: &WorldDef, p: &super::WorldProviders) -> anyhow::Re
 
 /// Stops the start when the config names no world and storage holds one that the flat
 /// generator of the core did not make
-/// ([ADR i1527](../../../../docs/adr/i1527-the-core-has-a-flat-generator.md)).
+/// ([ADR-0556](../../../../docs/adr/ADR-0556-the-core-has-a-flat-generator.md)).
 pub(super) fn check_stored(
     config: &Config,
     w: &WorldDef,

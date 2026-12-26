@@ -20,7 +20,7 @@ pub struct SavedOwner {
 pub const MAX_BODY_HEALTH: f32 = 1024.0;
 
 /// What can be hurt of a mob that a plugin spawned
-/// (ADR i1531).
+/// (ADR-0560).
 #[derive(Debug, Clone, Default)]
 pub struct MobBody {
     /// Its health when nothing hurts it.

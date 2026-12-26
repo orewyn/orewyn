@@ -57,7 +57,7 @@ impl Cell {
 
     /// After a trap the old memory is gone: start a fresh copy and run `init`,
     /// then restore the last good save
-    /// ([ADR 0079](../../docs/adr/0079-periodic-saves-for-trap-recovery.md)).
+    /// ([ADR-0062](../../docs/adr/ADR-0062-periodic-saves-for-trap-recovery.md)).
     pub(crate) fn renew(&mut self, why: &str) {
         self.traps.add();
         tracing::warn!(

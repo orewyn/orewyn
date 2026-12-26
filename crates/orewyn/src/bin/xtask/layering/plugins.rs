@@ -2,7 +2,7 @@
 //! on `orewyn-sdk` and `orewyn-shared` and on no other orewyn crate. A template
 //! (under `templates/`) may depend on the SDK only. The harness links the instance,
 //! so both turn the SDK's feature `test` on in their dev-dependencies alone
-//! ([ADR 0085](../../../docs/adr/0085-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
+//! ([ADR-0068](../../../docs/adr/ADR-0068-the-sdk-crate-layout-and-the-orewyn-crate-name.md)).
 
 use std::fs;
 use std::path::Path;

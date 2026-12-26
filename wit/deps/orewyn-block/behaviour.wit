@@ -1,7 +1,7 @@
 package orewyn:block@0.1.0;
 
 /// The behaviour of the blocks that a plugin claims in `[plugin.blocks]`
-/// ([ADR i1532](../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)). A plugin
+/// ([ADR-0561](../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)). A plugin
 /// runs once for the instance and gets one call for each world.
 ///
 /// orewyn:contract hook

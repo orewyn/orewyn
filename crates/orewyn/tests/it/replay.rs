@@ -124,7 +124,7 @@ async fn a_recording_replays_with_every_digest_equal_twice() {
 }
 
 /// The bits of a NaN are those of the processor, so the same machine gives them again
-/// (ADR i1570).
+/// (ADR-0570).
 #[tokio::test]
 async fn a_plugin_that_makes_nan_values_replays() {
     let dir = stage(&[(

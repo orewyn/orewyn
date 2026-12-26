@@ -1,4 +1,4 @@
-//! The index of points of interest ([ADR i0228](../../../../../docs/adr/i0228-one-index-of-points-of-interest.md)):
+//! The index of points of interest ([ADR-0278](../../../../../docs/adr/ADR-0278-one-index-of-points-of-interest.md)):
 //! the points of each chunk in memory are those of its blocks, with the claims that the chunk
 //! holds; those of the other chunks are read from storage.
 
