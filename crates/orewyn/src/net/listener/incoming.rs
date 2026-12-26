@@ -17,8 +17,6 @@ pub struct Incoming {
     pub(super) stream: TcpStream,
     pub(super) peer: SocketAddr,
     pub(super) permit: Permit,
-    /// Whether the total was taken when it arrived.
-    pub(super) full: bool,
     pub(super) max_per_address: usize,
     pub(super) config: ConnectionConfig,
     pub(super) balancers: Arc<[(IpAddr, u8)]>,
@@ -34,13 +32,15 @@ impl Incoming {
 
     /// The connection, with the client's address as its peer. Behind a load
     /// balancer this waits for the header, so give it a time limit. A
-    /// connection over a limit is still returned, with [`Admission::Refused`],
-    /// so the caller can tell the client why before closing it.
+    /// connection over its address's share is still returned, with
+    /// [`Admission::Refused`], so the caller can tell the client why before
+    /// closing it.
     ///
     /// # Errors
     ///
     /// Behind a load balancer, fails if the other end is not a balancer or
-    /// does not start with a PROXY protocol header.
+    /// does not start with a PROXY protocol header, and if the client is over
+    /// its share with no room left to tell it.
     pub async fn open(mut self) -> io::Result<(Connection, Permit, Admission)> {
         let mut client = self.peer;
         if !self.balancers.is_empty() {
@@ -54,13 +54,16 @@ impl Incoming {
                 client = SocketAddr::new(named.ip().to_canonical(), named.port());
             }
         }
-        let within_share = self.permit.claim(client.ip(), self.max_per_address);
-        let admission = if self.full {
-            Admission::Refused("The server is full of connections. Try again later.")
-        } else if within_share {
-            Admission::Accepted
-        } else {
+        if !self.balancers.is_empty() && !self.permit.claim(client.ip(), self.max_per_address) {
+            return Err(io::Error::new(
+                io::ErrorKind::ConnectionRefused,
+                "too many connections from the address",
+            ));
+        }
+        let admission = if self.permit.refused {
             Admission::Refused("Too many connections from your address.")
+        } else {
+            Admission::Accepted
         };
         let connection = Connection::new(self.stream, client, self.config);
         Ok((connection, self.permit, admission))
