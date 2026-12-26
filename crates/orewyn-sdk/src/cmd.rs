@@ -66,10 +66,12 @@ mod args;
 mod reply;
 #[cfg(orewyn_worlds)]
 mod report;
+pub(crate) mod resolve;
 pub(crate) mod run;
 
 pub use args::{__arg, Arg, Duration, Entity, FromArg, Profile, Range, kind};
 pub use reply::IntoReply;
+pub use resolve::{Resolved, Words};
 pub use run::Ran;
 
 #[cfg(orewyn_worlds)]

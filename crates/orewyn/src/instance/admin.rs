@@ -24,7 +24,7 @@ pub(crate) struct Listeners {
     metrics: Option<TcpListener>,
     rcon: Option<(TcpListener, String)>,
     management: Option<(TcpListener, Management)>,
-    http: Option<TcpListener>,
+    http: Option<(TcpListener, usize)>,
     query: Option<UdpSocket>,
 }
 
@@ -44,6 +44,11 @@ async fn bind(addr: SocketAddr, what: &str) -> anyhow::Result<TcpListener> {
         .with_context(|| format!("binding {what} to {addr}"))
 }
 
+/// Whether another machine may reach `addr`.
+fn off_loopback(addr: SocketAddr) -> bool {
+    !addr.ip().to_canonical().is_loopback()
+}
+
 /// Binds what the config turns on, so that a taken port stops the start.
 pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
     let metrics = metrics::bind(config).await?;
@@ -59,7 +64,10 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
         None => None,
     };
     let http = match config.http {
-        Some(addr) => Some(bind(addr, "the HTTP listener").await?),
+        Some(h) => Some((
+            bind(h.bind, "the HTTP listener").await?,
+            h.max_connections_per_address,
+        )),
         None => None,
     };
     let query = match config.query {
@@ -92,8 +100,8 @@ impl Listeners {
         let tasks = TaskTracker::new();
         metrics.serve(self.metrics, &stop, &tasks);
         let rcon = self.rcon.as_ref().and_then(|(l, _)| l.local_addr().ok());
-        let http = self.http.as_ref().and_then(|l| l.local_addr().ok());
-        if let (Some(listener), Some(addr)) = (self.http, http) {
+        let http = self.http.as_ref().and_then(|(l, _)| l.local_addr().ok());
+        if let (Some((listener, share)), Some(addr)) = (self.http, http) {
             tracing::info!(
                 server.address = %addr.ip(),
                 server.port = addr.port(),
@@ -102,6 +110,7 @@ impl Listeners {
             tasks.spawn(plugin_http::serve(
                 listener,
                 addr,
+                share,
                 console.clone(),
                 stop.clone(),
                 tasks.clone(),
@@ -114,6 +123,14 @@ impl Listeners {
                     server.port = addr.port(),
                     "RCON listening"
                 );
+                if off_loopback(addr) {
+                    tracing::warn!(
+                        server.address = %addr.ip(),
+                        server.port = addr.port(),
+                        "RCON is not encrypted and rcon.bind is not a loopback address: \
+                         whoever is on the path reads the password"
+                    );
+                }
             }
             crate::instance::redact::protect(&password);
             tasks.spawn(rcon::serve(

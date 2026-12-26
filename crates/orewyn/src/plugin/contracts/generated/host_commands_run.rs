@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["run"],
+    functions: &["run", "resolve"],
 };
 
 /// The contract `host:commands/run`.
@@ -45,6 +45,22 @@ pub trait CommandsRun: Send + Sync {
         place: Vec<u8>,
         level: u8,
         heard: u8,
+        console: u32,
+        tag: u32,
+    ) -> Result<(), ContractError>;
+    /// `resolve`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn resolve(
+        &self,
+        words: String,
+        sender: String,
+        executor: String,
+        world: String,
+        place: Vec<u8>,
+        level: u8,
         console: u32,
         tag: u32,
     ) -> Result<(), ContractError>;
@@ -73,6 +89,20 @@ impl CommandsRun for Guard {
             line, sender, executor, world, place, level, heard, console, tag,
         )
     }
+    fn resolve(
+        &self,
+        words: String,
+        sender: String,
+        executor: String,
+        world: String,
+        place: Vec<u8>,
+        level: u8,
+        console: u32,
+        tag: u32,
+    ) -> Result<(), ContractError> {
+        self.inner
+            .resolve(words, sender, executor, world, place, level, console, tag)
+    }
 }
 
 /// Lets a caller that uses dynamic values call a typed provider.
@@ -97,6 +127,21 @@ impl DynContract for Adapter {
                     .run(
                         line, sender, executor, world, place, level, heard, console, tag,
                     )
+                    .map(Value::from)
+            }
+            "resolve" => {
+                let mut a = Args::new("resolve", args);
+                let words = a.string()?;
+                let sender = a.string()?;
+                let executor = a.string()?;
+                let world = a.string()?;
+                let place = a.bytes()?;
+                let level = a.u8()?;
+                let console = a.u32()?;
+                let tag = a.u32()?;
+                a.done()?;
+                self.0
+                    .resolve(words, sender, executor, world, place, level, console, tag)
                     .map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
@@ -130,6 +175,31 @@ impl CommandsRun for Proxy {
                 Value::from(place),
                 Value::from(level),
                 Value::from(heard),
+                Value::from(console),
+                Value::from(tag),
+            ],
+        )?)
+    }
+    fn resolve(
+        &self,
+        words: String,
+        sender: String,
+        executor: String,
+        world: String,
+        place: Vec<u8>,
+        level: u8,
+        console: u32,
+        tag: u32,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "resolve",
+            vec![
+                Value::from(words),
+                Value::from(sender),
+                Value::from(executor),
+                Value::from(world),
+                Value::from(place),
+                Value::from(level),
                 Value::from(console),
                 Value::from(tag),
             ],

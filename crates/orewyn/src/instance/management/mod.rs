@@ -104,6 +104,10 @@ fn secret(variable: Option<OsString>, config: &ManagementSettings) -> anyhow::Re
 }
 
 impl Management {
+    pub(crate) const fn encrypted(&self) -> bool {
+        self.tls.is_some()
+    }
+
     /// Reads the secret and the certificate, so that a wrong one stops the start.
     pub(crate) fn load(config: &ManagementSettings) -> anyhow::Result<Self> {
         let secret = secret(std::env::var_os(SECRET_VARIABLE), config)?;

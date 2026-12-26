@@ -486,6 +486,7 @@ path    = "worlds/world"
 
   Convert each dimension with `--dimension`. The converter copies chunks with their entities and points of interest; copy the `players` and `data` folders yourself.
 - A save rewrites each region file that has a changed chunk, a few megabytes for a full region. Disks with little write endurance and very frequent `save-interval`s suit Anvil better.
+- The chunks of one region are at most 512 MiB together before compression. A file over that is refused, and so is a save that would pass it.
 - orewyn reads both layouts of the format and writes the grid layout (`linearv2` tools). Tools that only read version 1 cannot open its files.
 - Vanilla and most map tools cannot read Linear. Convert back with `--to vanilla:anvil`.
 

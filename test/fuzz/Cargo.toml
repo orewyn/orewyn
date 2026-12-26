@@ -15,6 +15,7 @@ bytes = "1"
 orewyn = { path = "../../crates/orewyn", features = ["bench"] }
 orewyn-shared = { path = "../../crates/orewyn-shared", features = ["report"] }
 uuid = "1"
+xxhash-rust = { version = "0.8", features = ["xxh64"] }
 
 # Not part of the main workspace: it builds on nightly with cargo-fuzz.
 [workspace]
@@ -241,3 +242,10 @@ name = "nbt_file"
 path = "fuzz_targets/nbt_file.rs"
 test = false
 doc = false
+
+[[bin]]
+name = "stored_nbt"
+path = "fuzz_targets/stored_nbt.rs"
+test = false
+doc = false
+bench = false
