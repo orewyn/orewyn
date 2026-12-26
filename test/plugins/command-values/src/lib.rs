@@ -2,6 +2,7 @@
 #![no_std]
 
 use orewyn::cmd::{Arg, Resolved, Words};
+use orewyn::events::CommandSource;
 use orewyn::prelude::*;
 
 #[orewyn::plugin(id = "test:values")]
@@ -9,6 +10,8 @@ use orewyn::prelude::*;
 struct Values {
     /// Who hears what a chain resolved to.
     asked: Option<PlayerHandle>,
+    /// The source of the last `keep`, which `replay` misuses.
+    kept: Option<CommandSource>,
 }
 
 #[orewyn::handlers(id = "test:values")]
@@ -66,6 +69,29 @@ impl Values {
             &[Words::Entities(who), Words::Position(at)],
             7,
         )
+    }
+
+    /// Runs a line as itself, asking for every level.
+    #[orewyn::command("boost <line:text>")]
+    fn boost(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
+        let mut source = cmd
+            .source()
+            .cloned()
+            .ok_or_else(|| Error::new("no source"))?;
+        source.level = 4;
+        cmd.run(ctx, &source, line, 0)
+    }
+
+    #[orewyn::command("keep")]
+    fn keep(&mut self, _ctx: &mut Ctx, cmd: &Command) {
+        self.kept = cmd.source().cloned();
+    }
+
+    /// Runs a line as whoever ran `keep`, as a plugin that mixes up its sources would.
+    #[orewyn::command("replay <line:text>")]
+    fn replay(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
+        let source = self.kept.clone().ok_or_else(|| Error::new("no source"))?;
+        cmd.run(ctx, &source, line, 0)
     }
 
     #[orewyn::resolved]
