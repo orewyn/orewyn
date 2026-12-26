@@ -33,6 +33,9 @@ const LOGIN_TIMEOUT: Duration = Duration::from_secs(10);
 const IDLE_TIMEOUT: Duration = Duration::from_mins(30);
 /// Time for the kernel to run a command.
 const COMMAND_TIMEOUT: Duration = Duration::from_secs(10);
+/// Time for a client to take an answer. One that stops reading would else
+/// keep its place for good.
+const WRITE_TIMEOUT: Duration = Duration::from_secs(10);
 
 struct Rcon {
     password: String,
@@ -99,6 +102,23 @@ impl Rcon {
         }
     }
 
+    /// Writes an answer, for at most [`WRITE_TIMEOUT`].
+    async fn answer(
+        &self,
+        stream: &mut TcpStream,
+        id: i32,
+        kind: i32,
+        text: &str,
+    ) -> io::Result<()> {
+        let write = protocol::write(stream, id, kind, text);
+        tokio::select! {
+            // The write goes first: `stop` still gets its answer.
+            biased;
+            r = tokio::time::timeout(WRITE_TIMEOUT, write) => r?,
+            () = self.stop.cancelled() => Err(io::Error::other("the instance stops")),
+        }
+    }
+
     /// Runs a line at operator level 4, as standard input does.
     async fn run(&self, line: String) -> String {
         let said = self.console.rcon(line);
@@ -137,11 +157,11 @@ impl Rcon {
                 }
             }
             drop(pending);
-            return protocol::write(&mut stream, -1, COMMAND, "").await;
+            return self.answer(&mut stream, -1, COMMAND, "").await;
         }
         self.guard.passed(address);
         drop(pending);
-        protocol::write(&mut stream, login.id, COMMAND, "").await?;
+        self.answer(&mut stream, login.id, COMMAND, "").await?;
         while let Some(packet) = self.next(&mut stream, IDLE_TIMEOUT).await? {
             let answer = if packet.kind == COMMAND {
                 let line = String::from_utf8_lossy(&packet.body);
@@ -151,7 +171,8 @@ impl Rcon {
             } else {
                 format!("Unknown request {:x}", packet.kind)
             };
-            protocol::write(&mut stream, packet.id, RESPONSE, &answer).await?;
+            self.answer(&mut stream, packet.id, RESPONSE, &answer)
+                .await?;
         }
         Ok(())
     }

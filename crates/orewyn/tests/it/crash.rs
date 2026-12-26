@@ -2,16 +2,19 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+use std::net::SocketAddr;
 use std::path::Path;
 use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::{CrashReporter, Instance};
-use orewyn::kernel::replay::read;
+use orewyn::kernel::replay::{ReplayFile, read};
 use orewyn::kernel::{PluginFault, PluginInstance, TickInput, TickOutput, TrapSignal};
 use orewyn::model::Input;
 use orewyn::plugin::host::{NativeContext, NativePlugin};
 use orewyn::tools::testclient::TestClient;
+use tokio::io::AsyncWriteExt as _;
+use tokio::net::TcpStream;
 
 /// A native plugin that panics on the first status ping it sees.
 struct Bomb;
@@ -20,7 +23,8 @@ impl NativePlugin for Bomb {
     fn manifest(&self) -> &'static str {
         "id = \"test:bomb\"\nversion = \"1.0.0\"\n\
          [provides]\n\"test:engine-collision/api\" = \"1.0.0\"\n\
-         [events.\"orewyn:status/ping\"]\n"
+         [events.\"orewyn:status/ping\"]\n\
+         [permissions]\nrequest = [\"host:http/serve\"]\n"
     }
 
     fn start(self: Box<Self>, _: &NativeContext) -> Result<Box<dyn PluginInstance>, String> {
@@ -30,7 +34,11 @@ impl NativePlugin for Bomb {
 
 impl PluginInstance for Bomb {
     #[allow(clippy::panic_in_result_fn, reason = "the panic is what is tested")]
-    fn tick(&mut self, _: TickInput) -> Result<TickOutput, PluginFault> {
+    fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
+        // The tick that panics is not in the replay, so a request passes.
+        if !input.messages.is_empty() {
+            return Ok(TickOutput::default());
+        }
         panic!("planted-password was sent to 203.0.113.7:4000")
     }
 
@@ -64,7 +72,9 @@ pub(crate) fn write_config(dir: &Path, out: &Path) -> std::path::PathBuf {
          crash-report-dir = {:?}\n\
          [replay]\nrecord = true\npath = {:?}\n\
          [rcon]\nenabled = true\nport = 0\npassword = \"planted-password\"\n\
+         [http]\nenabled = true\nport = 0\n\
          [plugins]\ndir = {:?}\n\
+         [plugins.\"test:bomb\"]\npermissions.approved = [\"host:http/serve\"]\n\
          [worlds.\"orewyn:world\"]\n",
         out.display().to_string(),
         dir.join("run.orewynrpl").display().to_string(),
@@ -88,6 +98,41 @@ pub(crate) fn run_alone(name: &str, value: &std::ffi::OsStr) -> std::process::Ex
         .env(ALONE, value)
         .status()
         .unwrap()
+}
+
+/// Sends a request whose secrets the instance cannot know by name. The
+/// stream is returned so that the request stays open.
+async fn send_secrets(address: SocketAddr) -> TcpStream {
+    let mut http = TcpStream::connect(address).await.unwrap();
+    http.write_all(
+        b"POST /test/bomb/planted-path?token=planted-query HTTP/1.1\r\nHost: localhost\r\n\
+          X-Api-Key: planted-header\r\nContent-Length: 12\r\n\r\nplanted-body",
+    )
+    .await
+    .unwrap();
+    http
+}
+
+/// The replay holds the request of [`send_secrets`] and none of its secrets.
+fn assert_request_hidden(recorded: &ReplayFile) {
+    let requests: Vec<_> = recorded
+        .ticks
+        .iter()
+        .flat_map(|t| &t.inputs)
+        .filter_map(|i| match i {
+            Input::Http(request) => Some(request),
+            _ => None,
+        })
+        .collect();
+    let [request] = requests.as_slice() else {
+        panic!("the last ticks hold the request, not {requests:?}")
+    };
+    // The prefix stays: a replay finds the plugin by it.
+    assert_eq!(request.path, "/test/bomb/<redacted>");
+    assert_eq!(request.query, "<redacted>");
+    assert_eq!(request.body, b"<redacted>");
+    assert_eq!(request.header("host"), Some("localhost"));
+    assert_eq!(request.header("x-api-key"), Some("<redacted>"));
 }
 
 /// The crash reporter replaces the panic hook of the whole process. Under `cargo test` the
@@ -117,6 +162,7 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
     player.login("Dee", |_, _| {}).await.unwrap();
     player.configure(None).await.unwrap();
     player.join().await.unwrap();
+    let _http = send_secrets(instance.http_addr().unwrap()).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     let mut ping = TestClient::connect(instance.local_addr()).await.unwrap();
     let _ = ping.status().await;
@@ -164,5 +210,6 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
         .collect();
     assert_eq!(joined.len(), 1, "the last ticks hold the join");
     assert!(joined.iter().all(std::net::IpAddr::is_unspecified));
+    assert_request_hidden(&recorded);
     instance.shutdown().await;
 }

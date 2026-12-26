@@ -2,13 +2,25 @@
 
 use std::net::Ipv4Addr;
 
+use orewyn_shared::world::http::Request;
+
 use super::addresses::anonymise_bans;
-use super::{cluster, config, folder, text};
+use super::{SECRET, cluster, config, folder, text};
 use crate::kernel::replay::TickRecord;
 use crate::model::{Acted, ClientAction, ConnectionInfo, Input, ManagementCall};
 
+/// Headers of a recorded HTTP request whose value stays. Any other one can
+/// hold a secret under a name of its own, such as `x-api-key`.
+const PLAIN: [&str; 5] = [
+    "accept",
+    "content-length",
+    "content-type",
+    "host",
+    "user-agent",
+];
+
 /// Hides what a recorded tick holds about players' addresses and secrets. The
-/// digest stays, so a replay differs only where a plugin used an address.
+/// digest stays, so a replay differs only where a plugin used what is hidden.
 pub fn replay(tick: &mut TickRecord) {
     for input in &mut tick.inputs {
         let connection = match input {
@@ -41,11 +53,8 @@ pub fn replay(tick: &mut TickRecord) {
                 folder::hide(change);
                 continue;
             }
-            // Proxies name the client in headers.
             Input::Http(request) => {
-                for (_, value) in &mut request.headers {
-                    *value = text(value);
-                }
+                hide_request(request);
                 continue;
             }
             _ => continue,
@@ -66,6 +75,34 @@ fn anonymise(connection: &mut ConnectionInfo) {
     connection.remote_ip = Ipv4Addr::UNSPECIFIED.into();
     // Proxies that forward addresses put them in the host name.
     connection.host = text(&connection.host);
+}
+
+/// Hides what an HTTP client sent. The instance cannot know the secrets in
+/// it, so only the prefix that names the plugin stays of the path, and nothing
+/// of the query and the body
+/// ([ADR-0623](../../../../docs/adr/ADR-0623-a-crash-replay-drops-http-data.md)).
+fn hide_request(request: &mut Request) {
+    // The slash after `/<namespace>/<name>`.
+    if let Some((end, _)) = request.path.match_indices('/').nth(2)
+        && end + 1 < request.path.len()
+    {
+        request.path.truncate(end + 1);
+        request.path.push_str(SECRET);
+    }
+    if !request.query.is_empty() {
+        SECRET.clone_into(&mut request.query);
+    }
+    if !request.body.is_empty() {
+        request.body = SECRET.into();
+    }
+    for (name, value) in &mut request.headers {
+        if PLAIN.contains(&name.as_str()) {
+            // A proxy or a browser can name an address here.
+            *value = text(value);
+        } else {
+            SECRET.clone_into(value);
+        }
+    }
 }
 
 /// Hides what a player typed.
