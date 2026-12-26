@@ -12,4 +12,4 @@ The benchmark tool of orewyn: a swarm of simulated players drives a real instanc
 - Guide: [docs/guides/benchmarks.md](../../../../../docs/guides/benchmarks.md).
 - `compare` runs orewyn and the vanilla server side by side and holds the ratios in `bench/compare.toml` ([ADR 0189](../../../../../docs/adr/0189-comparing-with-the-vanilla-server.md)).
 
-Since 0.0.6: the `move` step has `spread` (blocks between the homes of neighbouring players, so that no two footprints meet), and a scenario's `instance.extra` adds TOML tables (`[tick]`, `[regions]`) to the instance config. Scenarios `core:active-sections-*` measure the active sections.
+The `move` step has `spread` (blocks between the homes of neighbouring players, so that no two footprints meet), and a scenario's `instance.extra` adds TOML tables (`[tick]`, `[regions]`) to the instance config. Scenarios `core:active-sections-*` measure the active sections.

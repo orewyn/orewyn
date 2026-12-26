@@ -4,7 +4,7 @@ Status: accepted; the contract is superseded by [i1175](i1175-only-generation-is
 
 ## Context
 
-0.1.4 upgrades worlds of older Java versions, and world storage stays a reader and writer of the current format only ([worlds](../design/worlds.md)). A third party must be able to replace the upgrade.
+The world upgrades milestone upgrades worlds of older Java versions, and world storage stays a reader and writer of the current format only ([worlds](../design/worlds.md)). A third party must be able to replace the upgrade.
 
 ## Decision
 

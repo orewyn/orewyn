@@ -27,6 +27,6 @@ Known limits, each a shortcut:
 
 - Support is judged by whole cubes, not by collision shapes.
 - An armour stand does not fall, and does not rest on slabs.
-- A hanging entity is not popped off when its support goes. None can be hit, broken or changed yet (milestone [0.3.1](../milestones/0.3.1.md)).
+- A hanging entity is not popped off when its support goes. None can be hit, broken or changed yet ([combat milestone](../milestones/combat.md)).
 - The `entity_data` and `custom_name` components of the item are not applied.
 - Plugins do not see these entities. [ADR i1140](i1140-entities-are-named-by-uuid-for-stored-data.md) later let them store values on one, named by its UUID.

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-The manual skill evaluation of milestone 0.0.9 gives six tasks to two coding agents. `cargo xtask check` cannot run agents ([ADR 0100](0100-the-skills-drift-check.md)), and a person who repeats the evaluation by hand prepares and judges each run differently.
+The manual skill evaluation of the agent skills milestone gives six tasks to two coding agents. `cargo xtask check` cannot run agents ([ADR 0100](0100-the-skills-drift-check.md)), and a person who repeats the evaluation by hand prepares and judges each run differently.
 
 ## Decision
 

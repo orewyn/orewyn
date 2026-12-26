@@ -92,7 +92,7 @@ assert_eq!(seen.reached_play, 64);
 
 `Observed` has what the players saw: how many reached play, were disconnected and why, status answers, decode failures and the slip. `Swarm::new().verify_codecs(true).run_with(addr, &scenario, &behaviours, size)` also checks every packet. Tests with one client keep `TestClient`.
 
-## Region scenarios (0.0.6)
+## Region scenarios
 
 The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: the player at index `i` walks around `x = i * spread` blocks, so with a spread of 1000 each player is in a region of its own, and with 700 neighbours' regions keep merging and splitting. A scenario sets `instance.extra` for tables such as `[tick] workers = 4`.
 
@@ -103,11 +103,11 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 
 ## World scenarios
 
-`world:explore` and `world:join-burst` use `bench/instances/flat.toml` and `test:flat` (`cargo xtask plugins` builds it). The behaviour `flyer` uses the `fly` option of the `move` step: each move goes that many blocks further along x, in the lane at `z = index * spread`, so players with a spread of 64 or more never share a chunk. The scenario puts the world in `instance.extra`, because the runner adds the port to the end of the instance file. The numbers are in [performance](../design/performance.md#worlds-010).
+`world:explore` and `world:join-burst` use `bench/instances/flat.toml` and `test:flat` (`cargo xtask plugins` builds it). The behaviour `flyer` uses the `fly` option of the `move` step: each move goes that many blocks further along x, in the lane at `z = index * spread`, so players with a spread of 64 or more never share a chunk. The scenario puts the world in `instance.extra`, because the runner adds the port to the end of the instance file. The numbers are in [performance](../design/performance.md#worlds).
 
 `world:block-edit` needs the test plugins too. The plugin `test:flood` places glowstone and takes it away on every other tick (`settings = { sources, apart, period, light }`), so its size is the number of blocks that change in a tick. `world:furnaces` uses the same plugin with `settings = { furnaces }`: that many furnaces smelt at once. `core:inventory-click` sends left clicks on each player's own inventory, so its size is the number of clicks in a tick.
 
-`world:template-copies` (0.1.3) sets `instance.template-chunks = 1024`: the runner writes a flat Anvil template of that many chunks into the run folder and declares it as `test:arena`. Its stressor is the copies, one player each, with the setting `bench` of `test:templates`. The numbers are in [performance](../design/performance.md#temporary-worlds-from-templates-013).
+`world:template-copies` sets `instance.template-chunks = 1024`: the runner writes a flat Anvil template of that many chunks into the run folder and declares it as `test:arena`. Its stressor is the copies, one player each, with the setting `bench` of `test:templates`. The numbers are in [performance](../design/performance.md#temporary-worlds-from-templates).
 
 ## Time until a change shows
 

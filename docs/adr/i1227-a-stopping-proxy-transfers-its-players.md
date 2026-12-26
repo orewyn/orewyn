@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A cluster upgrades one instance at a time ([milestone 0.6.3](../milestones/0.6.3.md)). A game instance's players can stay on their connection, which the proxy holds. A proxy's players cannot: the connection ends with the process. Java clients from 1.20.5 on take a transfer packet and connect to the address in it.
+A cluster upgrades one instance at a time ([failover milestone](../milestones/failover.md)). A game instance's players can stay on their connection, which the proxy holds. A proxy's players cannot: the connection ends with the process. Java clients from 1.20.5 on take a transfer packet and connect to the address in it.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # Worlds
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A plugin is on for the whole instance or off. That one copy gets the events, rows and calls of every world, temporary ones included. Events and rows say which world they are from.
 

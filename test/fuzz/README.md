@@ -20,13 +20,13 @@ For a crash, the input is in `artifacts/<target>/`. Minimise it with `cargo +nig
 
 The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `orewyn::plugin`: any text or bytes must parse or fail with an error, never panic.
 
-Since 0.6.0: `link_reader` fuzzes what a link reads from a peer: `orewyn::net::link`'s frames, handshake and token parser. `link_messages` fuzzes the messages between a proxy and a game instance.
+`link_reader` fuzzes what a link reads from a peer: `orewyn::net::link`'s frames, handshake and token parser. `link_messages` fuzzes the messages between a proxy and a game instance.
 
-Since 0.0.5: `replay_file` fuzzes the reader of replay files (any bytes are an error or a file, never a panic) and `scenario_parse` fuzzes the scenario and behaviour parsers of `orewyn-bench`. `snbt` fuzzes the reader of NBT written as text, which `setblock` and `fill` take from their sender.
+`replay_file` fuzzes the reader of replay files (any bytes are an error or a file, never a panic) and `scenario_parse` fuzzes the scenario and behaviour parsers of `orewyn-bench`. `snbt` fuzzes the reader of NBT written as text, which `setblock` and `fill` take from their sender.
 
-Since 0.8.1: `slime_world` fuzzes the reader of Slime worlds, both as a file and behind the compression.
-Since 0.8.2: `linear_region` fuzzes the Linear reader, both layouts behind their signatures.
+`slime_world` fuzzes the reader of Slime worlds, both as a file and behind the compression.
+`linear_region` fuzzes the Linear reader, both layouts behind their signatures.
 
-Since 0.8.0: `polar_file` fuzzes the Polar reader (any bytes are an error or a world that can be written and read again).
+`polar_file` fuzzes the Polar reader (any bytes are an error or a world that can be written and read again).
 
-Since 0.7.0: `management_message` fuzzes what `orewyn::net` reads from a management client: any text is a request, an error or a close, never a panic.
+`management_message` fuzzes what `orewyn::net` reads from a management client: any text is a request, an error or a close, never a panic.

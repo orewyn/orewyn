@@ -9,7 +9,7 @@ Status: accepted (changes the file layout of [0003](0003-licence.md) and [0012](
 ## Decision
 
 - Git tracks nothing under `data/vanilla/`; `.gitignore` excludes the whole folder.
-- `extract-data` writes `data/vanilla/NOTICE`, so the data on disk still says whose it is. `LICENSE` states the exclusion itself.
+- `extract-data` writes `data/vanilla/NOTICE`, so the data on disk still says whose it is.
 - What the folder holds is described in [the vanilla data guide](../guides/vanilla-data.md).
 
 ## Consequences

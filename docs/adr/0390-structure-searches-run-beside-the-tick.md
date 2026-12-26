@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.1.5 asks for `nearest(world, structure, position, radius)` as a host service; [ADR 0168](0168-structure-data-in-chunks-and-the-lookup.md) left it until a user existed. A search takes up to 36 ms on the recorded set ([ADR 0215](0215-a-structure-search-asks-for-a-start-point.md)), more for the first search of a seed, which loads its generator. A tick is 50 ms and a plugin's hard deadline is 20 ms, so a call that searches inside the tick would cost the tick of every player and could trap the plugin.
+The structures milestone asks for `nearest(world, structure, position, radius)` as a host service; [ADR 0168](0168-structure-data-in-chunks-and-the-lookup.md) left it until a user existed. A search takes up to 36 ms on the recorded set ([ADR 0215](0215-a-structure-search-asks-for-a-start-point.md)), more for the first search of a seed, which loads its generator. A tick is 50 ms and a plugin's hard deadline is 20 ms, so a call that searches inside the tick would cost the tick of every player and could trap the plugin.
 
 ## Decision
 
@@ -23,4 +23,4 @@ The six questions of the [security standards](../design/security.md#before-you-m
 
 ## Consequences
 
-A plugin gets its answer one tick or more later, and keeps the ticket to match it. `/locate` and eyes of ender (0.2.4) use the same trait call. All three vanilla dimensions can be searched ([ADR 0350](0350-structure-starts-in-the-nether-and-the-end.md)); a structure that a dimension cannot have answers that there is none.
+A plugin gets its answer one tick or more later, and keeps the ticket to match it. `/locate` and eyes of ender (chat and commands milestone) use the same trait call. All three vanilla dimensions can be searched ([ADR 0350](0350-structure-starts-in-the-nether-and-the-end.md)); a structure that a dimension cannot have answers that there is none.

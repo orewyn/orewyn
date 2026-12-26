@@ -1,4 +1,4 @@
-//! Preview: this API changes before 0.7.3.
+//! Preview: this API can still change.
 //!
 //! The attribute macros of the orewyn SDK. Use them through the `orewyn` crate:
 //!

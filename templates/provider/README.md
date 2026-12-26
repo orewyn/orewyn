@@ -1,6 +1,6 @@
 # provider template
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 One plugin that provides engine contracts and adds game logic. It provides the two test engine contracts, `test:engine-motion/api` (exclusive) and `test:engine-collision/api` (shared), and it sets the MOTD of the server list.
 

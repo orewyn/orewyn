@@ -17,4 +17,4 @@ The SDK depended on cooper ([ADR 0605](0605-cooper-in-its-own-repository.md)) an
 
 ## Consequences
 
-The core is usable alone, and it builds with a released Cargo. A plugin that used `orewyn::satchel` depends on `cooper` itself once orewyn/cooper#36 is done. Until then, a plugin that needs one of the helpers that left stays on an older orewyn revision.
+The core is usable alone, and it builds with a released Cargo. A plugin that used the re-export of `cooper` depends on `cooper` itself once orewyn/cooper#36 is done. Until then, a plugin that needs one of the helpers that left stays on an older orewyn revision.

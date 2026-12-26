@@ -13,4 +13,4 @@ Status: accepted
 
 ## Consequences
 
-Plugins cannot name `WorldStorage`, so it can change after 1.0, and no feature flag or list of re-exports has to keep it hidden. `OldChunks` is frozen with `orewyn::chunks`. A storage that holds no old chunks states that with an empty `impl OldChunks`.
+Plugins cannot name `WorldStorage`, so it can change after the stable release, and no feature flag or list of re-exports has to keep it hidden. `OldChunks` is frozen with `orewyn::chunks`. A storage that holds no old chunks states that with an empty `impl OldChunks`.

@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Inventories, player files, block entities, packets and later item entities and trades need one stack type ([milestone 0.2.2](../milestones/0.2.2.md)). Vanilla 26.x stacks carry about a hundred data components, and the kernel reads almost none of them.
+Inventories, player files, block entities, packets and later item entities and trades need one stack type ([inventories milestone](../milestones/inventories.md)). Vanilla 26.x stacks carry about a hundred data components, and the kernel reads almost none of them.
 
 ## Decision
 

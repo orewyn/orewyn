@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.1.0 stores worlds in Anvil, so that vanilla and orewyn open each other's worlds. The container (region files, compression, `.mcc` files) is independent of the chunk model, which is built in parallel by another track. A chunk must never be left half written, also after `kill -9`.
+The overworld milestone stores worlds in Anvil, so that vanilla and orewyn open each other's worlds. The container (region files, compression, `.mcc` files) is independent of the chunk model, which is built in parallel by another track. A chunk must never be left half written, also after `kill -9`.
 
 ## Decision
 

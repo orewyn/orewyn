@@ -1,6 +1,6 @@
 # Blocks with behaviour
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A plugin can claim vanilla blocks and decide what they do. It claims pairs of a block and a hook, so that two plugins can hold different hooks of one block. The hooks are listed below ([ADR i1532](../../adr/i1532-plugins-give-blocks-their-behaviour.md)).
 

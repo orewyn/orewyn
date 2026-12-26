@@ -1,6 +1,6 @@
 # contract template
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 Two plugins and a contract, in one workspace:
 

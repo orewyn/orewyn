@@ -23,7 +23,7 @@ fn skill_in(root: &std::path::Path, name: &str, text: &str) -> Skill {
 }
 
 const GOOD: &str =
-    "---\nname: orewyn-demo\ndescription: Use it.\n---\nPreview: this API changes before 0.7.3.\n";
+    "---\nname: orewyn-demo\ndescription: Use it.\n---\nPreview: this API can still change.\n";
 
 #[test]
 fn a_name_that_differs_from_the_folder_and_a_long_description_fail() {
@@ -130,6 +130,19 @@ fn a_changed_source_fails_until_accepted() {
     let mut again = Vec::new();
     fingerprint::check(&root, &skill, &mut again);
     assert!(again.is_empty(), "{again:?}");
+}
+
+#[test]
+fn accept_solves_a_merge_conflict_in_the_fingerprints() {
+    let root = temp("conflict");
+    let skill = skill_in(&root, "orewyn-demo", GOOD);
+    fs::write(root.join("src.txt"), "one").unwrap_or_default();
+    let conflicted = "sources = [\"src.txt\"]\n\n[fingerprint]\n<<<<<<< HEAD\n\"src.txt\" = \"a\"\n=======\n\"src.txt\" = \"b\"\n>>>>>>> main\n";
+    fs::write(skill.dir.join("sources.toml"), conflicted).unwrap_or_default();
+    fingerprint::accept(&root, &skill).unwrap_or_else(|e| panic!("{e}"));
+    let mut problems = Vec::new();
+    fingerprint::check(&root, &skill, &mut problems);
+    assert!(problems.is_empty(), "{problems:?}");
 }
 
 #[test]

@@ -2,7 +2,7 @@
 name: orewyn-plugin-start
 description: Use when starting an orewyn plugin or deciding what it does: game logic, engine contracts or both, one plugin ID or several, which template, and the first keys of orewyn.toml.
 ---
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 # Start an orewyn plugin
 

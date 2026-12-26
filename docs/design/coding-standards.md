@@ -20,14 +20,14 @@ A change to orewyn is good when all of this holds:
 
 ## The name
 
-The project is **orewyn**, written in lower case everywhere: in prose, at the start of a sentence, in headings and titles, and in text a player or an admin sees. Code follows the casing its language asks for, and only there: `OrewynExports` for a type, `OREWYN_PACKAGE` for a constant or an environment variable. The check step "coding standards" refuses a capitalised `orewyn` and the old name ([ADR 0490](../adr/0490-rename-the-project-to-orewyn.md)).
+The project is **orewyn**, written in lower case everywhere: in prose, at the start of a sentence, in headings and titles, and in text a player or an admin sees. Code follows the casing its language asks for, and only there: `OrewynExports` for a type, `OREWYN_PACKAGE` for a constant or an environment variable. The check step "coding standards" refuses a capitalised `orewyn`.
 
 ## Where the rules are enforced
 
 | Guardrail | Where | What it holds |
 |---|---|---|
 | Lints | `[workspace.lints]` in the root `Cargo.toml`, `clippy.toml` | The rules below marked **lint** |
-| The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds the old name or a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
+| The name | `cargo xtask check`, step "coding standards" | No tracked file or path holds a capitalised `orewyn` outside an identifier ([the name](#the-name)) |
 | No cooper | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names cooper and no Rust file uses its paths ([ADR i0552](../adr/i0552-the-sdk-stands-without-cooper.md)) |
 | Standalone | `cargo xtask check`, step "coding standards" | No tracked file or path names a product built on orewyn ([principles](principles.md#standalone)) |
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
@@ -50,7 +50,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Telemetry names | `cargo xtask check`, step "coding standards" | Every field of a `tracing` macro is in the attribute registry `orewyn::telemetry` ([telemetry.md](telemetry.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR 0147](../adr/0147-hooks-install-themselves.md), [ADR 0621](../adr/0621-no-tests-before-a-push.md)) |
-| Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests of its files; the full check runs only with `OREWYN_FULL_CHECK` ([ADR i0479](../adr/i0479-test-only-the-changed-files.md)) |
+| Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR i1762](../adr/i1762-threads-run-only-the-tests-they-wrote.md)) |
 | Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, no ADR number that main already uses, and `xtask` still builds on main afterwards ([ADR i0602](../adr/i0602-the-merge-builds-xtask.md)) ([ADR 0360](../adr/0360-check-what-changed-and-watch-main.md)) |
 
 ## Lint exceptions

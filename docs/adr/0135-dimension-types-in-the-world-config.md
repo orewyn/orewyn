@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-0.1.1 adds the Nether, and 0.1.2 the End. The height and the sky light of a world were constants of the overworld in the server, the Anvil codec and the test client.
+The Nether milestone adds the Nether, and the End milestone the End. The height and the sky light of a world were constants of the overworld in the server, the Anvil codec and the test client.
 
 ## Decision
 

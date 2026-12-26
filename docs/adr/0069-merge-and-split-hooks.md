@@ -14,8 +14,8 @@ When regions merge or split, the copies of region-scope plugins end, start or ch
 - A plugin without the hooks loses the in-memory state of a copy that ends. The host logs once at start that this is so. Components survive because they belong to the entities.
 - The hooks are the host's own contract (`orewyn:contract host`): no plugin provides it to others, and it is not routed by handle.
 
-The bytes are what the save and restore of 0.0.7 can reuse: a plugin that serialises its state for a merge can serialise it for a save. 0.0.7 decides whether it adds a hook pair for save or reuses these.
+The bytes are what the save and restore of the hot reload milestone can reuse: a plugin that serialises its state for a merge can serialise it for a save. The hot reload milestone decides whether it adds a hook pair for save or reuses these.
 
 ## Consequences
 
-The hook contract is stable at 0.1.0 for 0.0.6 only; 0.0.7 may extend it. Test plugins with and without hooks show the difference (`a_plugin_with_hooks_keeps_its_state_across_a_merge_and_one_without_loses_it`).
+The hook contract is stable at 0.1.0 for the parallel regions milestone only; the hot reload milestone may extend it. Test plugins with and without hooks show the difference (`a_plugin_with_hooks_keeps_its_state_across_a_merge_and_one_without_loses_it`).

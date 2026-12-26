@@ -21,4 +21,4 @@ The host runs Wasmtime synchronously, and the whole host API (the epoch deadline
 
 ## Consequences
 
-Calls from region copies to instance providers are serial: a provider that many regions call is a bottleneck, as in the design. Calls give the same answers on 1 and on 8 workers (a test). The per-call round count is coarser than the barrier rounds of the prompt: a caller that makes eight independent calls uses eight rounds here. Recorded as a change from the prompt in the 0.0.6 report.
+Calls from region copies to instance providers are serial: a provider that many regions call is a bottleneck, as in the design. Calls give the same answers on 1 and on 8 workers (a test). The per-call round count is coarser than the barrier rounds of the prompt: a caller that makes eight independent calls uses eight rounds here. Recorded as a change from the prompt in the parallel regions report.

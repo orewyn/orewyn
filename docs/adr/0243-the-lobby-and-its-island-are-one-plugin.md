@@ -4,7 +4,7 @@ Status: accepted. Date: 2026-12-23.
 
 ## Context
 
-The example lobby is a steampunk island that shows off `orewyn::kit`. No plugin can place blocks in a running world yet (0.2.1), so the island comes from a world generator. The generator was first a second package, `plugins/example/skyport`, so that the code on chunk workers held no permission to message or move players. An admin then had to install two packages, and the owner asked for one plugin.
+The example lobby is a steampunk island that shows off `orewyn::kit`. No plugin can place blocks in a running world yet (breaking and placing milestone), so the island comes from a world generator. The generator was first a second package, `plugins/example/skyport`, so that the code on chunk workers held no permission to message or move players. An admin then had to install two packages, and the owner asked for one plugin.
 
 ## Decision
 

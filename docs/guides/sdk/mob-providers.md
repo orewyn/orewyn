@@ -1,6 +1,6 @@
 # Run the mobs of a world
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A plugin that provides `orewyn:mobs/api` chooses what the mobs of a world do. The bodies, their health, gear, place and saving belong to the instance. Use [`orewyn::mobs`](mobs.md) instead for mobs that your plugin spawns and owns, such as the pet of a minigame.
 

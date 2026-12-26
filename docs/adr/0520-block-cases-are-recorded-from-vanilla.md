@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Placement and neighbour rules of `vanilla:blocks` were checked against a table that was written by hand (`tests/blocks/table`), so a rule that was read wrongly was also tested wrongly. Fluids, fire, growth and falling blocks (0.2.3) need the same kind of check, also tick by tick. ADR 0133 allows recorded vanilla results as test data, and the circuit cases already use it.
+Placement and neighbour rules of `vanilla:blocks` were checked against a table that was written by hand (`tests/blocks/table`), so a rule that was read wrongly was also tested wrongly. Fluids, fire, growth and falling blocks (fluids and portals milestone) need the same kind of check, also tick by tick. ADR 0133 allows recorded vanilla results as test data, and the circuit cases already use it.
 
 ## Decision
 

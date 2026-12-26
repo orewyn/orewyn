@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-A ban or an operator set on one game instance has to hold on the others ([milestone 0.6.2](../milestones/0.6.2.md)). Each instance has its own vanilla files and checks logins without waiting for the network, also while the service instance is away.
+A ban or an operator set on one game instance has to hold on the others ([cluster services milestone](../milestones/cluster-services.md)). Each instance has its own vanilla files and checks logins without waiting for the network, also while the service instance is away.
 
 ## Decision
 

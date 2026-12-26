@@ -1,6 +1,6 @@
 # Glossary
 
-Use these terms in all documents and APIs. Do not use "server" as a term: write "cluster" or "instance". (Crate and binary names from milestone 0.0.1, such as `orewyn`, keep their names.)
+Use these terms in all documents and APIs. Do not use "server" as a term: write "cluster" or "instance". (Crate and binary names from the protocol and status milestone, such as `orewyn`, keep their names.)
 
 ## Design terms
 
@@ -49,13 +49,13 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Random sequence | A named random source of a world, which continues from roll to roll ([loot](design/loot.md#random-sources)). |
 | DataVersion | The number that vanilla writes into saved data for the version that wrote it, for example 2860 for 1.18. |
 | Fixer | One step of the upgrade: what changes at one DataVersion. |
-| Ticket | A reason to keep a chunk loaded: a player's view, in 0.1.0. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
+| Ticket | A reason to keep a chunk loaded: a player's view, in the overworld milestone. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
 | Hot chunk, warm chunk | A hot chunk has its model in memory. A warm one is held packed, because nothing uses it, and any read makes it hot ([ADR i1434](adr/i1434-a-chunk-nobody-uses-is-held-packed.md)). |
-| Template | A named, read-only world that temporary worlds are created from, declared in config (0.1.3). |
+| Template | A named, read-only world that temporary worlds are created from, declared in config (temporary worlds milestone). |
 | Copy (of a template) | A temporary world created from a template. It shares the template's chunks until it writes them. Not the same as a plugin copy. |
 | Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
 | Ticket of a point of interest | A free place at a point of interest: a claim takes one, a release gives it back. Not a chunk ticket. |
-| Reference chunk | A chunk recorded from the vanilla server, to compare orewyn's generation with (0.1.0). |
+| Reference chunk | A chunk recorded from the vanilla server, to compare orewyn's generation with (overworld milestone). |
 | Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR 0220](adr/0220-pure-combat-rules.md)). `orewyn:player/damage` carries them ([ADR i0196](adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). |
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Active section | A section in the footprint of a player or a chunk ticket, or of a circuit that reaches into one. |

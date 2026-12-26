@@ -1,6 +1,6 @@
 # Logs, metrics and traces of a plugin
 
-Preview: this API changes before 0.7.3.
+Preview: this API can still change.
 
 A plugin tells what it does through a logger, a meter and a tracer (`orewyn::telemetry`, permission `host:telemetry/write`). The admin sees it beside the telemetry of the instance, in the same places ([telemetry guide](../telemetry.md)).
 

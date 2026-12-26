@@ -1,6 +1,6 @@
 # Events: bands, ranks, conflict reports, the inspector
 
-This guide is for admins and plugin authors. It describes the event pipeline of milestone 0.0.4. The design is in [events](../design/events.md); every host event and field is in [the reference](../reference/events.md).
+This guide is for admins and plugin authors. It describes the event pipeline. The design is in [events](../design/events.md); every host event and field is in [the reference](../reference/events.md).
 
 ## Bands
 

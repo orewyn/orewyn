@@ -4,7 +4,7 @@ Status: accepted
 
 ## Context
 
-Milestone 0.8.0 adds `polar:storage`. The reference implementation (hollow-cube/polar, commit `12568e87`, format version 8, MIT) is ahead of its `FORMAT.md`. The format has no chunk status, no light below or above the build height, no entities and no scheduled ticks. Its user data is free for the application that wrote it.
+The Polar milestone adds `polar:storage`. The reference implementation (hollow-cube/polar, commit `12568e87`, format version 8, MIT) is ahead of its `FORMAT.md`. The format has no chunk status, no light below or above the build height, no entities and no scheduled ticks. Its user data is free for the application that wrote it.
 
 ## Decision
 
@@ -18,4 +18,4 @@ Milestone 0.8.0 adds `polar:storage`. The reference implementation (hollow-cube/
 
 ## Consequences
 
-A world from a later Minestom release is refused until the upgrader has fixers for it. A Polar world has no seed and no spawn point: the config or the generator gives them. Templates from Polar wait for the templates of 0.1.3.
+A world from a later Minestom release is refused until the upgrader has fixers for it. A Polar world has no seed and no spawn point: the config or the generator gives them. Templates from Polar wait for the templates of the temporary worlds milestone.

@@ -4,7 +4,7 @@ Status: accepted (numbered 0122 until ADR 0126 made numbers unique)
 
 ## Context
 
-Milestone 0.1.0 asks for `example:flat`, a world generator written with the SDK and run as WebAssembly, that replaces a native generator by config alone. The kernel's chunk manager calls the typed trait `WorldGenerator` of `orewyn-world` ([ADR 0115](0115-chunk-loading-tickets-and-pool-jobs.md)), on pool threads. A WebAssembly plugin implements the contract `orewyn:world-gen/api`, which carries chunks as bytes. Three things were missing: a plugin that can read and write those bytes, a bridge from the contract to the trait, and a way to name a plugin in `generator`.
+The overworld milestone asks for `example:flat`, a world generator written with the SDK and run as WebAssembly, that replaces a native generator by config alone. The kernel's chunk manager calls the typed trait `WorldGenerator` of `orewyn-world` ([ADR 0115](0115-chunk-loading-tickets-and-pool-jobs.md)), on pool threads. A WebAssembly plugin implements the contract `orewyn:world-gen/api`, which carries chunks as bytes. Three things were missing: a plugin that can read and write those bytes, a bridge from the contract to the trait, and a way to name a plugin in `generator`.
 
 ## Decision
 

@@ -1,6 +1,6 @@
 # World storage and sharding
 
-## The chunk model (0.1.0)
+## The chunk model
 
 The chunk model is the crate `orewyn_shared::world` ([ADR 0105](../adr/0105-the-chunk-model-and-its-crate.md)). It has no I/O and no threads and knows no Java packet types. Generation, storage and lighting depend on it, not on each other.
 
@@ -9,15 +9,15 @@ The chunk model is the crate `orewyn_shared::world` ([ADR 0105](../adr/0105-the-
 - A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that orewyn writes back unchanged.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. Anvil saves them by vanilla's names ([ADR 0138](../adr/0138-vanilla-chunk-status-names-in-anvil.md)). A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
-## Dimension types (0.1.1, [ADR 0135](../adr/0135-dimension-types-in-the-world-config.md))
+## Dimension types ([ADR 0135](../adr/0135-dimension-types-in-the-world-config.md))
 
 A world's `type` names a vanilla dimension type: `minecraft:overworld`, `minecraft:the_nether` or `minecraft:the_end`. The server reads it from `data/vanilla/<version>/data/minecraft/dimension_type/`: the lowest block, the height, "has sky light", the logical height, the ceiling and the ambient light. The chunk model carries the first three (`orewyn_shared::world::Dimension`), so light, storage and the edge need no other lookup: in a dimension without sky light the light engine computes only block light (the sky layer is zero, which counts as lit), Anvil saves no sky light, and the edge sends no sky masks. The client gets the type's registry ID in the join and `respawn` packets. A generator says which types it fills (`dimension-types`). Worlds of different types share an Anvil save ([ADR 0136](../adr/0136-worlds-share-a-vanilla-save-folder.md)).
 
-## The End (0.1.2)
+## The End
 
-The core generates no End terrain: a generator plugin such as `fallow:world-gen` does ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). Each obsidian spike carries its [end crystal](#end-crystals). The dragon fight is 0.3.6.
+The core generates no End terrain: a generator plugin such as `fallow:world-gen` does ([ADR i1535](../adr/i1535-the-core-does-not-generate-vanilla-terrain.md)). Each obsidian spike carries its [end crystal](#end-crystals). The dragon fight is in the [end mobs milestone](../milestones/end-mobs.md).
 
-## Engine contracts for worlds (0.1.0)
+## Engine contracts for worlds
 
 One exclusive engine contract, routed by world ([ADR 0107](../adr/0107-the-world-engine-contracts.md)):
 
@@ -27,11 +27,11 @@ One exclusive engine contract, routed by world ([ADR 0107](../adr/0107-the-world
 
 A world names its generator, storage and lighting in its config ([guide](../guides/worlds.md)). Only a generator can be a plugin. Storage and lighting are built in ([ADR i1169](../adr/i1169-storage-is-not-a-plugin-contract.md), [ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)): the storages implement the trait `orewyn::model::world_storage::WorldStorage` ([ADR i1174](../adr/i1174-world-storage-lives-in-the-instance.md)), and `vanilla:lighting` implements `orewyn::model::lighting::Lighting` ([ADR i1178](../adr/i1178-lighting-and-upgrade-traits-live-in-the-instance.md)). The chunks of a WebAssembly generator travel as bytes in the formats of `orewyn_shared::world::codec`; a native generator implements the trait in `orewyn_shared::world::provider` and skips the bytes.
 
-## Lighting (0.1.0)
+## Lighting
 
-`vanilla:lighting` is the module `orewyn::vanilla::light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, beside the ticks after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla leaves sky light out of a save where it can derive it, so in a dimension with sky light `vanilla:anvil` reads a missing layer above the highest stored one as full sky light, and one below it in an empty chunk section as a copy of the lowest layer of the section above (the void under the islands of the End). A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it, as does the light parity check on recorded chunks of all three dimensions ([ADR 0380](../adr/0380-light-reference-and-spawn-on-finished-chunks.md)). A block change updates the stored light ([below](#light-after-a-block-change-021)).
+`vanilla:lighting` is the module `orewyn::vanilla::light` ([ADR 0112](../adr/0112-the-vanilla-light-engine-and-its-oracle.md)). It lights a chunk once, from the chunk and its eight neighbours at `features` or higher, beside the ticks after `features`. Chunks that come from storage with light keep it; chunks without light are lit. Vanilla leaves sky light out of a save where it can derive it, so in a dimension with sky light `vanilla:anvil` reads a missing layer above the highest stored one as full sky light, and one below it in an empty chunk section as a copy of the lowest layer of the section above (the void under the islands of the End). A block that emits light is a source of block light. Each step into a block takes away `max(1, dampening)`, and two block faces that together cover the whole square stop light. Sky light is 15 in each column from its lowest source upwards and spreads from there. The engine finds the fixed point of these rules, so it gives vanilla's levels without vanilla's queue, and a Java oracle that lights random worlds with the vanilla engine checks it, as does the light parity check on recorded chunks of all three dimensions ([ADR 0380](../adr/0380-light-reference-and-spawn-on-finished-chunks.md)). A block change updates the stored light ([below](#light-after-a-block-change)).
 
-## Light after a block change (0.2.1)
+## Light after a block change
 
 At the end of a tick the kernel gives the lighting provider the tick's changed positions and the chunks around them, and sends each client the light sections that differ ([ADR 0550](../adr/0550-block-changes-update-light-with-queues.md)). `vanilla:lighting` takes away the light that may have come through a changed cell and spreads the light around it again, with vanilla's decrease and increase queues, so an edit costs as much as the light it changes. At the edge of the loaded chunks, and for a chunk with more than 512 changes in a tick, whole chunks are lit again instead, at most nine a tick.
 
@@ -39,7 +39,7 @@ At the end of a tick the kernel gives the lighting provider the tick's changed p
 
 A generator gives each block that has a block entity vanilla's data for a new one, which `extract-data` records from the server's own classes, and features fill it: the loot table and seed of a chest, the mob of a spawner, the bees of a nest, the exit of an end gateway ([ADR 0340](../adr/0340-block-entity-data-is-a-typed-value-until-storage-encodes-it.md)). The chunk saves it. The chunk packet names its type and carries what vanilla's `getUpdateTag` sends, so a loot table never reaches a client ([ADR 0341](../adr/0341-what-a-client-sees-of-a-block-entity.md)).
 
-## Block changes (0.2.1)
+## Block changes
 
 A client digs and places in creative and survival mode (the `game-mode` key of its world, else the `gamemode` key for a new player, `survival` by default). The kernel checks the mode, the reach and, in survival, the break time of the empty hand, and writes through one path that players and neighbour updates share ([ADR 0195](../adr/0195-block-changes-apply-in-the-kernel.md)). A write queues a neighbour update for the six neighbours and then a shape update for each, in vanilla's orders, depth first, at most 1,000,000 in one chain. A changed chunk is saved by the schedule of the chunk loader, and each client that has it gets the changed blocks, batched for each chunk section.
 
@@ -102,7 +102,7 @@ A piston plays its sound when it extends or retracts, and the clients move its a
 
 Not built: note blocks and dispensers, steps and hits, and the smoke of water that boils away.
 
-## Ticks (0.2.3, [ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
+## Ticks ([ADR 0281](../adr/0281-scheduled-and-random-ticks.md))
 
 Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks. A test can freeze both and run one tick at a time.
 
@@ -141,9 +141,9 @@ Not built: dispensers, flaming arrows, priming `unstable` TNT by breaking it, bl
 
 A player places a crystal on obsidian or bedrock that has air above and nothing in the way, and each spike of a new End carries one above its fire ([ADR i1279](../adr/i1279-end-crystals.md)). A hand, an arrow, a trident, anything thrown or a charge takes a crystal away and sets off an explosion of radius 6 where it stood. An explosion that reaches a crystal takes it away without a second one. A crystal is saved as vanilla's `minecraft:end_crystal`, with `ShowBottom` and `beam_target`; a beam shows where saved data gives it a target.
 
-Not yet as in vanilla: loose items and orbs do not keep a crystal from being placed, a placed block may overlap one, mobs' blows and fire leave it alone, and no fire is relit under it. The dragon does not heal from it (0.3.6).
+Not yet as in vanilla: loose items and orbs do not keep a crystal from being placed, a placed block may overlap one, mobs' blows and fire leave it alone, and no fire is relit under it. The dragon does not heal from it (end mobs milestone).
 
-## Loading chunks (0.1.0, [ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
+## Loading chunks ([ADR 0115](../adr/0115-chunk-loading-tickets-and-pool-jobs.md))
 
 - Players hold tickets for the square of `worlds.view-distance` chunks around them. The kernel expands tickets into the chunks that generation steps read, from the generator's plan.
 - Generation and lighting run beside the ticks, on `tick.generation-threads` threads of their own ([ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md)). A tick applies the steps that have finished, in chunk position order, and hands out the ones that are ready, nearest to a player first; it waits for neither. A step depends only on what it reads, so the number of threads and the load change when a chunk is ready and never what is in it. A chunk that changed or left while its step ran drops the result.
@@ -160,7 +160,7 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 `host:storage/write` lets a plugin save a persistent world now, set blocks in stored chunks that are not loaded, and export a world as `anvil`, `polar`, `slime` or `schem`. An export reads the stored chunks with the loaded ones over them and runs beside the tick.
 
-## Templates and copies (0.1.3)
+## Templates and copies
 
 A template is a named, read-only world, declared by the admin in config and opened read-only by its storage ([ADR 0223](../adr/0223-templates-in-config-and-read-only-storage.md)). A temporary world can be created from it: a copy.
 
@@ -188,7 +188,7 @@ Distances are in chunks, as vanilla's ticket levels give them. The sections of t
 
 `pregenerate` asks for the chunks of a rectangle in bands of 16 rows, 64 at a time, with the same pins as a held write, queued behind the views of players. A chunk that reached `full` is let go and leaves memory 40 ticks later. The count of the chunks done, in that order, is recorded in `pregenerate-file` right after a save of the world, so a restart goes on from chunks that storage holds.
 
-## Portals (0.2.3, [ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
+## Portals ([ADR 0622](../adr/0622-portals-travel-in-the-kernel.md))
 
 Worlds with the same `storage` and `path` are the dimensions of one save, and their portals link them: overworld with Nether, overworld with End. An overworld can name other worlds with `nether` and `end`, and the way back is the same link reversed. A fire in an obsidian frame of 2 by 3 to 21 by 21 fills it with portal blocks. A player in survival travels after 80 ticks in the portal, in creative at once. The destination is loaded first; then the nearest portal within 16 blocks of the scaled position in the Nether, or 128 in the overworld, is used, and without one a portal is built as vanilla builds it. Loaded chunks are searched as they are, the others through the storage's [points of interest](#entity-and-point-of-interest-files-adr-0221). Twelve eyes of ender in a ring of frames open an end portal. It leads to the obsidian platform at 100, 49, 0 of the End, and an end portal there leads back to the spawn point.
 
@@ -218,17 +218,17 @@ Each world has one storage, built into the instance. The default is `vanilla:anv
 
 | Format | Description | Use | Milestone |
 |---|---|---|---|
-| Anvil | Standard Java region files (.mca) | Default. Standard Java worlds. | 0.1.0 |
-| Polar | Compact format, loaded into memory | Minigame templates | 0.8.0 |
-| Slime | Compact format, loaded into memory | Minigame templates | 0.8.1 |
-| Linear | Compressed region files | Large survival worlds | 0.8.2 |
-| Bedrock LevelDB | Bedrock world format | Bedrock worlds | After v1 |
-| Database | Chunks in a database | Sharding | After v1 |
+| Anvil | Standard Java region files (.mca) | Default. Standard Java worlds. | Overworld |
+| Polar | Compact format, loaded into memory | Minigame templates | Polar |
+| Slime | Compact format, loaded into memory | Minigame templates | Slime |
+| Linear | Compressed region files | Large survival worlds | Linear |
+| Bedrock LevelDB | Bedrock world format | Bedrock worlds | After the stable release |
+| Database | Chunks in a database | Sharding | After the stable release |
 
 - The core chunk model is independent of format. Storages convert to and from it.
 - A separate world-upgrade step, `vanilla:upgrade`, upgrades old Anvil data (by DataVersion) before load. Anvil support does not include upgrades.
 
-## World upgrades (0.1.4)
+## World upgrades
 
 The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR 0142](../adr/0142-the-world-upgrade-contract.md)). A plugin cannot replace it: it is not a contract ([ADR i1175](../adr/i1175-only-generation-is-a-plugin-engine-contract.md)). `vanilla:upgrade` is the module `orewyn::storage::upgrade`: one fixer for each DataVersion step from 1.18 ([ADR 0143](../adr/0143-1-18-is-the-oldest-version-that-is-upgraded.md)), with rename tables that orewyn writes ([ADR 0144](../adr/0144-rename-tables-are-written-by-orewyn.md)). Unknown keys pass through, and a failing step names the DataVersion and the key.
 
@@ -238,7 +238,7 @@ The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR 0142
 
 The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. A generator plugin reads those chunks through `OldChunks::old_chunk` to blend new terrain with them. Old chunks are never generated again, and the surface heights of old chunks are saved in their `blending_data` ([ADR i0422](../adr/i0422-blending-with-old-chunks.md)).
 
-Planned build order: the chunk model, generation contract, storage and lighting, the vanilla overworld and Anvil in [0.1.0](../milestones/0.1.0.md); the Nether in [0.1.1](../milestones/0.1.1.md); the End in [0.1.2](../milestones/0.1.2.md); templates and copy-on-write temporary worlds in [0.1.3](../milestones/0.1.3.md); world upgrades, from 1.18 on, in [0.1.4](../milestones/0.1.4.md); structures in [0.1.5](../milestones/0.1.5.md).
+Planned build order: the chunk model, generation contract, storage and lighting, the vanilla overworld and Anvil in [overworld](../milestones/overworld.md); the Nether in [nether](../milestones/nether.md); the End in [the end](../milestones/the-end.md); templates and copy-on-write temporary worlds in [temporary worlds](../milestones/temporary-worlds.md); world upgrades, from 1.18 on, in [world upgrades](../milestones/world-upgrades.md); structures in [structures](../milestones/structures.md).
 
 ## Linear region files ([ADR 0695](../adr/0695-linear-region-files.md))
 
@@ -250,7 +250,7 @@ Planned build order: the chunk model, generation contract, storage and lighting,
 
 `slime:storage` is Slime ([ADR 0192](../adr/0192-the-slime-format.md)): versions 12 and 13 are read and 13 is written, and data of an older Minecraft, back to 1.18, is upgraded as it is read ([ADR i0306](../adr/i0306-slime-maps-of-older-minecraft.md)). Chunks go through `orewyn::storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. Both directions are tested against the tool's own library ([ADR i0305](../adr/i0305-the-slime-format-checked-against-the-tool.md)).
 
-### Polar (0.8.0, [ADR 0191](../adr/0191-the-polar-storage.md))
+### Polar ([ADR 0191](../adr/0191-the-polar-storage.md))
 
 `polar:storage` is in the crate `orewyn::storage`. It reads Polar versions 1 to 8 and writes version 8, as the reference implementation of Hollow Cube does at commit `12568e87`. The whole world is one file: it is decoded into memory when the world opens and written whole, to a temporary file that is renamed, when chunks are saved. Chunks that are not finished are not written. Unknown block states and biomes, a newer version, data from before 1.18 and a file with another height than the world's dimension type are refused. Lengths are limited (64 Ki chunks, 512 MiB of world data).
 
@@ -276,9 +276,9 @@ The core places no structures in terrain: the generator plugin does, and answers
 
 ## Sharding
 
-Sharding is an optional plugin. It is not in v1 and it is off by default. The core API includes its rules from v1, so a plugin that follows them needs no change when sharding arrives.
+Sharding is an optional plugin. It is not in the stable release and it is off by default. The core API includes its rules from the stable release on, so a plugin that follows them needs no change when sharding arrives.
 
-Rules in the core API from v1:
+Rules in the core API from the stable release on:
 
 - A plugin's memory stays on one instance. State that a sharded world shares between instances goes in components or cluster services.
 - An effect across a shard border is a message. It arrives at the next tick.

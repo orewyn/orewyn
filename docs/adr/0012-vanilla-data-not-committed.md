@@ -1,6 +1,6 @@
 # 0012. Do not commit vanilla data
 
-Status: accepted (changes the milestone 0.0.1 prompt, which had the data tool commit its output)
+Status: accepted (changes the protocol and status milestone prompt, which had the data tool commit its output)
 
 ## Context
 

@@ -4,7 +4,7 @@ Status: accepted; how a plugin declares a command is superseded by [ADR 0280](02
 
 ## Context
 
-A client wants a command tree and completions, the console runs the same lines, and plugins add commands. [Milestone 0.2.4](../milestones/0.2.4.md) lists the vanilla commands as first-party plugins `vanilla:commands/...`.
+A client wants a command tree and completions, the console runs the same lines, and plugins add commands. The [chat and commands milestone](../milestones/chat-and-commands.md) lists the vanilla commands as first-party plugins `vanilla:commands/...`.
 
 ## Decision
 
