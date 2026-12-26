@@ -81,6 +81,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 - **test** (`plugins/data.rs`, `world/plugin_data.rs`): a value that a plugin stores on a chunk or block is NBT with a key in a namespace, changes only through its plugin unless shared, and has a limit for each owner, chunk and tick ([ADR i0800](../adr/i0800-data-that-plugins-store.md)).
 - **test** (`saved_entities.rs`): a stored entity is run only with a finite position in its chunk and, for one of a plugin, only while that plugin runs with the same component versions; the rest is written back as it was. **review** ([ADR i1036](../adr/i1036-entities-are-saved-with-their-chunk.md)): the entity files are read by the lossless decoder within the region file limits.
 - **test** (`plugin/host/host_entities/mob.rs`): a mob with a body that a plugin spawns is of a living type, with a finite health above 0 and at most 1024 and a loot table name of at most 256 bytes; it counts against the plugin's entities ([ADR i1531](../adr/i1531-mob-bodies.md)).
+- **test** (`crates/orewyn/tests/it/kernel/forged_events.rs`): a plugin raises only the events that it defines, with a payload of at most 64 KiB, so a subscriber knows who an event is from. The kernel drops any other raise, on every path: a system, an apply, a react and a command.
 - A native plugin is not in the sandbox. It runs only when the admin compiles it in or approves it.
 
 ### The HTTP listener
