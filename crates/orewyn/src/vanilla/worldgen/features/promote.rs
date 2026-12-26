@@ -11,34 +11,6 @@ use super::region::Region;
 use super::registry::{State, flag};
 use super::survive::can_survive;
 
-/// `BlockBehaviour.UPDATE_SHAPE_ORDER`.
-const ORDER: [Dir; 6] = [
-    Dir::West,
-    Dir::East,
-    Dir::North,
-    Dir::South,
-    Dir::Down,
-    Dir::Up,
-];
-
-/// Updates the marked blocks of the chunk at `pos`, and forgets the marks.
-pub fn promote(region: &mut Region, pos: (i32, i32)) {
-    let Some(chunk) = region.chunk_mut(pos) else {
-        return;
-    };
-    let marked = std::mem::take(&mut chunk.post_process);
-    region.center = pos;
-    for [x, y, z] in marked {
-        let state = region.get(x, y, z);
-        let updated = ORDER.into_iter().fold(state, |state, towards| {
-            update_shape(region, state, [x, y, z], towards)
-        });
-        if updated != state {
-            region.set(x, y, z, updated);
-        }
-    }
-}
-
 /// What the block `state` at `pos` becomes when its neighbour `towards` changes. Blocks whose
 /// update only schedules a tick (leaves, sugar cane, cactus, falling blocks) stay as they are.
 #[must_use]

@@ -34,7 +34,7 @@ pub fn config_at(world: &Path, worlds: &str, spawn: [i32; 3]) -> Config {
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
          [worlds]\nview-distance = {DISTANCE}\n{worlds}\
-         [worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\nstorage = \"vanilla:anvil\"\n\
+         [worlds.\"orewyn:world\"]\ngenerator = \"orewyn:flat\"\nstorage = \"vanilla:anvil\"\n\
          lighting = \"vanilla:lighting\"\nspawn = {spawn:?}\npath = {:?}\n",
         world.display()
     );

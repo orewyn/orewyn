@@ -1,5 +1,4 @@
-//! What the world no longer does by itself: the day, mobs, fishing, commands and the vanilla
-//! generators.
+//! What the world no longer does by itself: the day, mobs, fishing and commands.
 
 use std::time::Duration;
 
@@ -11,7 +10,7 @@ use super::off;
 use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use common::beds::{bed, said, stand};
-use common::building::{joined, plain, providers, start, world};
+use common::building::{joined, start, world};
 use common::lists::Lists;
 use common::worlds::seen;
 
@@ -113,16 +112,4 @@ async fn without_commands_only_those_that_run_the_instance_are_left() {
     let listed = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("Ann"));
     assert!(got.iter().any(listed), "{got:?}");
     instance.shutdown().await;
-}
-
-#[tokio::test]
-async fn without_the_generators_a_world_that_names_one_does_not_start() {
-    let text = format!(
-        "[worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\n{}",
-        off(&["vanilla:worldgen"])
-    );
-    let config = plain(&text);
-    let started = Instance::start_full(&config, Vec::new(), None, &providers("stone")).await;
-    let why = started.err().expect("no start").to_string();
-    assert!(why.contains("turns off"), "{why}");
 }

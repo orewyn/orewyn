@@ -15,17 +15,6 @@ pub enum Algorithm {
     Xoroshiro,
 }
 
-impl Algorithm {
-    /// `newInstance(seed)`.
-    #[must_use]
-    pub fn new_random(self, seed: i64) -> WorldRandom {
-        match self {
-            Self::Legacy => WorldRandom::Legacy(LegacyRandom::new(seed)),
-            Self::Xoroshiro => WorldRandom::Xoroshiro(XoroshiroRandom::new(seed)),
-        }
-    }
-}
-
 /// A random source of either algorithm.
 #[derive(Clone, Debug)]
 pub enum WorldRandom {

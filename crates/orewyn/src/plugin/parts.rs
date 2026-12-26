@@ -10,8 +10,6 @@ use crate::plugin::{PluginId, Toggles};
 /// A part of vanilla survival.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Part {
-    /// The vanilla world generators.
-    Worldgen,
     /// What mobs do, and which mobs appear by themselves.
     Mobs,
     /// Circuits, pistons, hoppers and dispensers.
@@ -51,7 +49,6 @@ impl Part {
     #[must_use]
     pub const fn id(self) -> &'static str {
         match self {
-            Self::Worldgen => "vanilla:worldgen",
             Self::Mobs => "vanilla:mobs",
             Self::Redstone => "vanilla:redstone",
             Self::Growth => "vanilla:growth",
@@ -75,8 +72,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 17] = [
-        Self::Worldgen,
+    const ALL: [Self; 16] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
