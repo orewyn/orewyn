@@ -100,13 +100,7 @@ impl State {
             let intent = Intent::Reel { held };
             st.asking_fish(player, FishState::ReelIn, intent, line)
         });
-        // The allowed reel flings what was asked about, with its experience.
-        asked.map(|mut d| {
-            if d.drops.is_some() && d.experience.is_none() {
-                d.experience = Some(0);
-            }
-            d
-        })
+        asked
     }
 
     /// Whether the fish bites now.
