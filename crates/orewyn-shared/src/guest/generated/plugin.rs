@@ -2220,6 +2220,7 @@ pub mod orewyn {
                 /// The portal block that the player stands in.
                 pub block: BlockPosition,
                 /// The ID of the linked world, which the player travels to unless a plugin sets another.
+                /// Empty when no world is linked: the portal then leads nowhere unless a plugin sets one.
                 pub to: _rt::String,
             }
             impl ::core::fmt::Debug for PortalTravel {
