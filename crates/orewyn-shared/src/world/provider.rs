@@ -65,6 +65,11 @@ pub struct Found {
 /// `orewyn:world-gen/api`. A generator is pure: its output depends only on the seed, the chunk
 /// position, the status and the neighbours, so it is the same on any worker.
 pub trait WorldGenerator: Send + Sync {
+    /// The ID of the plugin that generates; `None` for a built-in generator.
+    fn plugin(&self) -> Option<&str> {
+        None
+    }
+
     /// The steps that the generator can take, with the neighbours each needs.
     fn plan(&self, world: &WorldCtx) -> StatusPlan;
 

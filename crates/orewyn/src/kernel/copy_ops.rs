@@ -64,6 +64,7 @@ impl State {
     /// Drops the chunks of a world that unloaded.
     pub(crate) fn unload_chunks(&mut self, id: &str) {
         self.chunks.remove(id);
+        self.work_out_critical();
         self.activity
             .set_circuits(id, std::collections::BTreeSet::new());
         self.activity.keep(id, std::iter::empty());

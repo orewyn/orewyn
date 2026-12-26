@@ -4,7 +4,9 @@
 
 | Failure | Detection | Effect | Recovery |
 |---|---|---|---|
-| Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Disable after repeated traps. |
+| Plugin trap | Wasmtime trap | That plugin copy only | New copy, restore from the last save. Disable after repeated traps, unless a world uses the plugin ([plugins](plugins.md)). |
+| A chunk step of a generator fails | The step returns an error or traps | That chunk, and those that need it | Tried again at once, then after 1 second, doubling to 1 minute. The third failure in a row raises `orewyn::alert`. |
+| A plugin that a world needs does not load | The start | The instance | The start stops with an error that names the plugin. |
 | Native foundation panic or hung tick | Panic, or the watchdog | The game instance | The process exits with status 1 and the service manager restarts it. Players reconnect, or the proxy moves them. |
 | Game instance crash or hang | The link ends, at once or after 30 seconds of silence | Players on that instance | The proxy moves players to another instance, in the order of `cluster.fallback`, on the same connection ([ADR i0279](../adr/i0279-players-of-a-lost-instance-move.md)). |
 | Game instance stops cleanly | It says so on the link | Players on that instance | The proxy moves them first, in the same order, and sends it no new players; then the instance stops ([ADR i1220](../adr/i1220-a-stopping-instance-drains.md)). |

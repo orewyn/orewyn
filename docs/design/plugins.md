@@ -8,7 +8,7 @@ Milestone 0.0.2 builds the plugin host. It works for one event, the server list 
 - A package is a component with an `orewyn:manifest` custom section that holds one or more manifests ([ADR 0026](../adr/0026-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
 - The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Each function of an import of a host contract must be one that the contract has: a component declares these names itself. Anything else fails to link, with the reason in the log.
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
-- Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. At `traps-before-disable` the plugin and its hard dependents are turned off.
+- Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. At `traps-before-disable` the plugin and its hard dependents are turned off, unless it is critical.
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR 0028](../adr/0028-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native foundations use the same manifest and registry through the `NativeFoundation` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR 0033](../adr/0033-handles-and-no-std-guests.md)).
@@ -219,7 +219,8 @@ interface api {
 - At the hard deadline, the call traps. A trap ends the plugin copy, and its memory is lost.
 - After a trap, the host makes a new copy from host components. It calls the restore hook with the last saved state.
 - The timeout result of the field applies to the decision of that call.
-- Repeated traps disable the plugin and alert the admin.
+- Repeated traps disable the plugin and alert the admin. A critical plugin only raises the alert.
+- A plugin is critical while a loaded world uses a behaviour that it provides: the generator of a world, or a claim on blocks or stations while a world is loaded. A plugin that a critical one requires is critical too. Nothing turns it off while the instance runs: each failure ends one copy, a new copy that does not start is tried again after 1 second, doubling to 1 minute, and a changed toggle or a removed package applies at the next start. A chunk step that failed is tried again the same way ([ADR i1702](../adr/i1702-a-critical-plugin-is-never-stopped.md)).
 
 ## Hot reload
 
@@ -236,7 +237,7 @@ Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-
 - Components carry over with no plugin code.
 - Component schemas have versions. A new layout needs a higher version and a migration; a reader declares the version it reads ([ADR 0080](../adr/0080-component-versions-and-the-reader-rule.md), [ADR 0081](../adr/0081-migrations-on-column-copies.md)).
 - The host refuses a reload that breaks a contract that dependents use. A minor or patch change keeps dependents linked.
-- Native foundations update only with a restart; a toggle of one applies at the next start and the log says so.
+- Native foundations update only with a restart; a toggle of one applies at the next start and the log says so. A toggle or a removed package of a critical plugin waits for the next start too; new code of it still reloads.
 - A reload set is an input of the replay: the tick that applied it records the package bytes and the config text ([ADR 0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)).
 - One serialisation system does three tasks: save, shard migration and hot reload. 0.0.7 builds it for save and hot reload.
 - Known limits: the pause grows with the size of the state (see [performance](performance.md)); a plugin that the traps disabled is not turned on again by a reload of the same code.

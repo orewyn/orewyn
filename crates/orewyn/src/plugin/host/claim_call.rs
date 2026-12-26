@@ -82,7 +82,7 @@ impl Cell {
         &mut self,
         call: impl FnOnce(&mut Copy) -> Result<Result<T, String>, PluginFault>,
     ) -> Result<T, PluginFault> {
-        let Some(copy) = self.copy.as_mut() else {
+        let Some(copy) = self.live() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
         let result = call(copy).and_then(|r| r.map_err(PluginFault::Failed));

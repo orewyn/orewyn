@@ -153,6 +153,9 @@ impl WorldChunks {
 
     /// The step that the chunk at `pos` can take now, if its neighbours are there.
     pub(super) fn job(&self, pos: ChunkPos) -> Option<Job> {
+        if self.waits(pos) {
+            return None;
+        }
         let center = self.entries.get(&pos)?.chunk.as_ref()?;
         let action = self.action(center.status);
         let (radius, needs) = match action {
@@ -186,16 +189,9 @@ impl WorldChunks {
                 }
                 e.chunk = Some(Arc::new(chunk));
                 e.version += 1;
+                self.step_done(job.pos);
             }
-            Some(Err(why)) => {
-                tracing::error!(
-                    minecraft.world.id = %self.ctx.world,
-                    minecraft.world.chunk.position = ?job.pos,
-                    exception.message = %why,
-                    "a chunk step failed"
-                );
-                e.failed = true;
-            }
+            Some(Err(why)) => self.step_failed(job.pos, &why),
             None => {}
         }
         self.changed(job.pos);

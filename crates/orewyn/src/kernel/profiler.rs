@@ -22,6 +22,8 @@ struct Cost {
 pub(crate) struct Diagnostics {
     /// Traps of each plugin over all its copies, since it was loaded.
     pub trap_totals: BTreeMap<PluginId, u32>,
+    /// The ticks of the latest traps of each critical plugin.
+    pub recent_traps: BTreeMap<PluginId, std::collections::VecDeque<u64>>,
     /// The run of `profiler`, if one is on.
     pub profiler: Option<Profiler>,
 }

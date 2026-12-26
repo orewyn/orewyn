@@ -8,6 +8,7 @@
 #![deny(clippy::indexing_slicing)]
 
 mod allow;
+mod backoff;
 mod bindings;
 mod boot;
 mod cache;
@@ -86,6 +87,7 @@ mod prepare;
 mod provider;
 mod reload;
 mod render;
+mod required;
 mod services;
 mod setup;
 mod shared;
