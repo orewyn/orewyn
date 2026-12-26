@@ -7,8 +7,10 @@
 //! of a tick.
 
 mod shared;
+mod sound;
 
 pub use shared::Shared;
+pub use sound::SoundSource;
 
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{
@@ -112,20 +114,6 @@ pub enum ClientOp {
     },
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
-}
-
-/// The entity a sound comes from.
-#[derive(Debug, Clone, PartialEq)]
-pub enum SoundSource {
-    /// A player.
-    Player(EntityId),
-    /// The plugin's NPC with this number, in the listener's world.
-    Npc {
-        /// The plugin.
-        plugin: String,
-        /// Its number for the NPC.
-        number: u32,
-    },
 }
 
 impl Worlds {
