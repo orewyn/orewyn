@@ -37,7 +37,6 @@ mod service;
 mod sessions;
 mod settings;
 mod templates;
-mod toml_error;
 mod upgrade;
 mod world_table;
 mod worlds;

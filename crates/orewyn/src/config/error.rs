@@ -39,6 +39,6 @@ pub enum ConfigError {
 impl ConfigError {
     /// Why `text` is no config. There is no `From`: the error of `toml` quotes the line.
     pub(crate) fn parse(error: &toml::de::Error, text: &str) -> Self {
-        Self::Parse(crate::config::toml_error::told_de(error, text))
+        Self::Parse(crate::toml_error::told_de(error, text))
     }
 }

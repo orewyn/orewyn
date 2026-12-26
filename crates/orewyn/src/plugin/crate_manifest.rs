@@ -8,6 +8,7 @@
 use crate::plugin::error::ManifestError;
 use crate::plugin::manifest::Manifest;
 use crate::plugin::section::SEPARATOR;
+use crate::toml_error::told_de;
 
 /// Splits the text of an `orewyn.toml` into the manifest documents of a
 /// package, joined by the separator line. Each document is checked with
@@ -18,7 +19,8 @@ use crate::plugin::section::SEPARATOR;
 /// Fails when the text is not TOML, holds anything but `[[plugin]]` tables,
 /// or a plugin's manifest is not valid.
 pub fn documents_from_orewyn_toml(text: &str) -> Result<String, ManifestError> {
-    let doc: toml::Table = toml::from_str(text).map_err(|e| ManifestError::Toml(e.to_string()))?;
+    let doc: toml::Table =
+        toml::from_str(text).map_err(|e| ManifestError::Toml(told_de(&e, text)))?;
     let mut docs = Vec::new();
     for (key, value) in &doc {
         if key != "plugin" {
