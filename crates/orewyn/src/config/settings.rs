@@ -90,7 +90,7 @@ pub struct Config {
     /// The management protocol, when it is on.
     pub management: Option<crate::config::management::ManagementSettings>,
     /// Where the HTTP listener of the plugins listens, when it is on.
-    pub http: Option<SocketAddr>,
+    pub http: Option<crate::config::http::HttpSettings>,
     /// Where the Query protocol is answered, when it is on.
     pub query: Option<SocketAddr>,
     pub forwarding: crate::config::forwarding::Forwarding,

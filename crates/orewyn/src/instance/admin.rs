@@ -24,7 +24,7 @@ pub(crate) struct Listeners {
     metrics: Option<TcpListener>,
     rcon: Option<(TcpListener, String)>,
     management: Option<(TcpListener, Management)>,
-    http: Option<TcpListener>,
+    http: Option<(TcpListener, usize)>,
     query: Option<UdpSocket>,
 }
 
@@ -59,7 +59,10 @@ pub(crate) async fn listen(config: &Config) -> anyhow::Result<Listeners> {
         None => None,
     };
     let http = match config.http {
-        Some(addr) => Some(bind(addr, "the HTTP listener").await?),
+        Some(h) => Some((
+            bind(h.bind, "the HTTP listener").await?,
+            h.max_connections_per_address,
+        )),
         None => None,
     };
     let query = match config.query {
@@ -92,8 +95,8 @@ impl Listeners {
         let tasks = TaskTracker::new();
         metrics.serve(self.metrics, &stop, &tasks);
         let rcon = self.rcon.as_ref().and_then(|(l, _)| l.local_addr().ok());
-        let http = self.http.as_ref().and_then(|l| l.local_addr().ok());
-        if let (Some(listener), Some(addr)) = (self.http, http) {
+        let http = self.http.as_ref().and_then(|(l, _)| l.local_addr().ok());
+        if let (Some((listener, share)), Some(addr)) = (self.http, http) {
             tracing::info!(
                 server.address = %addr.ip(),
                 server.port = addr.port(),
@@ -102,6 +105,7 @@ impl Listeners {
             tasks.spawn(plugin_http::serve(
                 listener,
                 addr,
+                share,
                 console.clone(),
                 stop.clone(),
                 tasks.clone(),

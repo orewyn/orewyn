@@ -88,7 +88,10 @@ A plugin with the permission `host:http/serve` answers HTTP requests. The instan
 enabled = true
 # bind = "127.0.0.1"
 # port = 8765
+# max-connections-per-address = 16
 ```
+
+The listener takes 64 connections at once, at most 16 from one address (an IPv6 `/64` is one address). It closes a connection over either limit. A reverse proxy has one address for all its clients: behind one, set `max-connections-per-address = 64` and limit each client in the proxy.
 
 The plugin `acme:shop` gets every request under `http://127.0.0.1:8765/acme/shop/`, with the path below that prefix. The SDK side is in [Data](sdk/data.md#serve-http).
 
