@@ -12,6 +12,7 @@ use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use common::beds::{bed, said, stand};
 use common::building::{joined, plain, providers, start, world};
+use common::lists::Lists;
 use common::worlds::seen;
 
 async fn started(mode: &str, part: &str) -> Instance {
@@ -80,9 +81,16 @@ async fn without_fishing_no_fish_bites() {
 
 #[tokio::test]
 async fn without_commands_only_those_that_run_the_instance_are_left() {
-    let instance = started("survival", "vanilla:commands").await;
+    // Ann is an operator, in lists of the test's own.
+    let lists = Lists::new("parts-commands");
+    let config = format!(
+        "{}{}{}",
+        lists.toml(),
+        world("survival", 0.5, None),
+        off(&["vanilla:commands"])
+    );
+    let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("op Ann");
     seen(&mut ann, 300).await;
     ann.command("give Ann diamond").await.unwrap();
     instance.command("give Ann diamond");
