@@ -1,12 +1,17 @@
-//! The test plugin of many mobs: `horde spawn` and `horde read`.
+//! The test plugin of many mobs: `horde spawn` and `horde read`, and the cows of the
+//! benchmark `world:pen-plugin`.
 #![no_std]
 
+use orewyn::mobs::{Drive, MobDrive};
 use orewyn::prelude::*;
 
 /// Spawns zombies and reads them all; its manifest has the spawn rules of the tests.
 #[orewyn::plugin(id = "test:horde")]
 #[derive(Default)]
-pub struct Horde;
+pub struct Horde {
+    /// Whether it runs its cows: only the benchmark asks.
+    herding: bool,
+}
 
 #[orewyn::handlers(id = "test:horde")]
 impl Horde {
@@ -34,6 +39,61 @@ impl Horde {
             ctx.attach_component(world, 0, "test:horde-mark", &[1, 2, 3, 4])?;
         }
         ctx.tell(player, &format!("spawned {spawned}: {why}"))
+    }
+
+    /// Spawns one cow of the benchmark's pen; from then on the plugin runs its cows.
+    #[orewyn::command("horde cow <number:int(0..5000)> <x:int(0..31)> <z:int(0..200)>")]
+    fn cow(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        number: i64,
+        x: i64,
+        z: i64,
+    ) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        let [number, x, z] = [number, x, z].map(|v| u32::try_from(v).unwrap_or(0));
+        let at = [f64::from(x) + 0.5, 63.0, f64::from(z) + 0.5];
+        self.herding = true;
+        ctx.spawn_entity(world, number, "cow", at, [0.0, 0.0])
+    }
+
+    /// The work of a plugin that runs many mobs: one read and one drive a tick. Each cow
+    /// walks one quarter of the time, towards its own side.
+    #[orewyn::tick]
+    fn herd(&mut self, ctx: &mut Ctx) {
+        if !self.herding {
+            return;
+        }
+        let Ok(world) = ctx.world("orewyn:world") else {
+            return;
+        };
+        let phase = ctx.tick() / 40;
+        let drives: Vec<MobDrive> = ctx
+            .entities(world)
+            .unwrap_or_default()
+            .into_iter()
+            .map(|cow| {
+                let walks = (u64::from(cow.number) + phase).is_multiple_of(4);
+                let drive = if walks {
+                    Drive {
+                        ahead: 1.0,
+                        speed: 0.2,
+                        ..Drive::default()
+                    }
+                } else {
+                    Drive::default()
+                };
+                // Four ways, by number.
+                let yaw = f32::from(u8::try_from(cow.number % 4).unwrap_or(0)) * 90.0;
+                MobDrive {
+                    number: cow.number,
+                    yaw,
+                    drive,
+                }
+            })
+            .collect();
+        let _ = ctx.drive_mobs(world, &drives);
     }
 
     /// Reads every mob of the world in one call.

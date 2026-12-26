@@ -17,6 +17,8 @@ Status: accepted
 
 ## Consequences
 
+- Measured with `world:pen` and `world:pen-plugin` (the same cows, read and driven by one plugin each tick, no senses or paths), one run each at 200 and 800 cows: 9.4 µs of median tick a cow against 7.8 µs native, and 6.8 KiB of memory against 6.3 KiB.
+
 - A rule with `biomes = ["minecraft:the_void"]` no longer keeps a plugin to the mobs of structure templates for a type such as the villager, as such a type can now spawn by itself. A height below the world does.
 - The mobs of two rules for one type look alike in `entity-spawned`. A plugin tells them apart by their place; a rule name in the event is the upgrade.
 - A read of many mobs is as large as their components, and each tick the kernel still copies every plugin entity for it ([ADR i0194](i0194-plugin-entities.md) names the upgrade). The plugin's call has its deadline: a plugin that works through thousands of mobs spreads the work over ticks.
