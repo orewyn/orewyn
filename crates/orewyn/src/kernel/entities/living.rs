@@ -1,13 +1,16 @@
 //! Mobs that walk: each tick `vanilla:physics` moves them on, as it moves players
 //! ([ADR i0206](../../../../../docs/adr/i0206-living-entities-on-physics.md)).
 //!
-//! `ponytail:` on the tick thread and in no replay, as loose entities are; they do not push
-//! each other. Upgrade path: a system for each region on the pool.
+//! Each body moves on the workers, as it reads only blocks and itself; falls are applied
+//! after all moved ([ADR i1516](../../../../../docs/adr/i1516-mobs-compute-on-the-workers.md)).
+//!
+//! `ponytail:` in no replay, as loose entities are; mobs do not push each other.
 
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Role;
 use std::sync::Arc;
 
-use orewyn_shared::world::physics::{Build, MoveEffects, Mover};
+use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics};
 
 use super::sizes::living_size;
 use super::walkers::{FLYERS, WALKERS};
@@ -60,49 +63,86 @@ fn move_effects(effects: &Effects) -> MoveEffects {
     }
 }
 
+/// One mob to move: what its physics reads of the world, and its own body.
+struct Walk<'a> {
+    id: EntityId,
+    chunks: &'a WorldChunks,
+    physics: Arc<dyn Physics>,
+    body: Mover,
+    drive: Drive,
+    flaps: bool,
+}
+
+impl Walk<'_> {
+    /// Moves the body; writes nothing else, so that all mobs move at once.
+    fn live(&mut self) {
+        let body = &mut self.body;
+        self.physics
+            .live(&Loaded(Some(self.chunks)), body, self.drive);
+        // A chicken flaps as it falls, as `Chicken.aiStep`.
+        if self.flaps && !body.on_ground && body.velocity[1] < 0.0 {
+            body.velocity[1] *= 0.6;
+        }
+    }
+}
+
 impl State {
-    /// Moves the mobs that a player keeps active, in the order of their IDs.
+    /// Moves the mobs that a player keeps active: their bodies on the workers, then what
+    /// follows from each move here, in the order of their IDs.
     pub(crate) fn tick_living(&mut self) {
         let mut active = self.entities.all.with(Role::Living);
         active.retain(|id| {
             let e = self.entities.all.get(id);
             e.is_some_and(|e| e.vehicle.is_none() && self.simulates(e))
         });
-        for id in active {
-            self.step_living(id);
+        let mut pace = std::mem::take(&mut self.entities.paces.living);
+        let mut walks: Vec<Walk<'_>> = active.iter().filter_map(|&id| self.walk(id)).collect();
+        self.pool.map_paced(&mut pace, &mut walks, Walk::live);
+        let moved: Vec<(EntityId, Mover)> = walks.into_iter().map(|w| (w.id, w.body)).collect();
+        self.entities.paces.living = pace;
+        for (id, body) in moved {
+            self.moved(id, body);
         }
     }
 
-    fn step_living(&mut self, id: EntityId) {
-        let Some(e) = self.entities.all.get_mut(&id) else {
-            return;
-        };
-        // A world with no blocks or no physics holds things where they are.
-        let Some(chunks) = self.chunks.get(&e.world) else {
-            return;
-        };
-        let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
-            return;
-        };
-        let Some(body) = &mut e.living else { return };
+    /// What the physics of one mob needs, if its world has blocks and physics: a world
+    /// with neither holds things where they are.
+    fn walk(&self, id: EntityId) -> Option<Walk<'_>> {
+        let e = self.entities.all.get(&id)?;
+        let chunks = self.chunks.get(&e.world)?;
+        let physics = chunks.providers.physics.clone()?;
+        let mut body = Mover::clone(e.living.as_deref()?);
         // What others changed since the last tick: a move, a push.
         (body.pos, body.velocity) = (e.position, e.velocity);
         [body.yaw, body.pitch] = e.rotation;
         body.effects = move_effects(&e.wounds.effects);
         let mut drive = body.drive.unwrap_or_default();
-        if !body.swims && !e.kind.info().is_some_and(|k| FLYERS.contains(&k.name)) {
+        let kind = e.kind.info().map(|k| k.name);
+        if !body.swims && !kind.is_some_and(|k| FLYERS.contains(&k)) {
             drive.flight = None;
         }
-        let from = body.pos[1];
-        physics.live(&Loaded(Some(chunks)), body, drive);
-        // A chicken flaps as it falls, as `Chicken.aiStep`.
-        let flaps = e.kind.info().is_some_and(|k| k.name == "chicken");
-        if flaps && !body.on_ground && body.velocity[1] < 0.0 {
-            body.velocity[1] *= 0.6;
-        }
+        let flaps = kind == Some("chicken");
+        Some(Walk {
+            id,
+            chunks,
+            physics,
+            body,
+            drive,
+            flaps,
+        })
+    }
+
+    fn moved(&mut self, id: EntityId, body: Mover) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        let from = e.position[1];
         (e.position, e.velocity) = (body.pos, body.velocity);
         e.on_ground = body.on_ground;
         let drop = from - e.position[1];
+        if let Some(own) = &mut e.living {
+            **own = body;
+        }
         self.mob_fell(id, drop);
     }
 }
