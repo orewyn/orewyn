@@ -5,6 +5,7 @@
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::DismountReason;
 
 impl State {
     /// Seats a mob, if the vehicle has one of its `seats` free.
@@ -69,7 +70,28 @@ impl State {
         if self.entities.all.contains_key(&rider) {
             self.unseat_mob(rider, None);
         } else {
-            self.entities.riding.dismount(rider);
+            let why = self.why_stranded(rider);
+            self.unseat_player(rider, why);
+        }
+    }
+
+    /// Why a player that can not stay in its seat left it.
+    fn why_stranded(&self, rider: EntityId) -> DismountReason {
+        let vehicle = self.entities.riding.vehicle_of(rider);
+        let boat = vehicle.and_then(|v| self.tracking.boat_world(v));
+        let there = boat.as_ref().filter(|(world, number)| {
+            self.chunks
+                .get(world)
+                .is_some_and(|c| c.boats.get(*number).is_some())
+        });
+        if self.deaths.is_dead(rider) {
+            DismountReason::Death
+        } else if self.mode_of(rider) == crate::model::GameMode::Spectator {
+            DismountReason::Spectator
+        } else if there.is_some_and(|(world, _)| self.members.get(&rider) != Some(world)) {
+            DismountReason::WorldChange
+        } else {
+            DismountReason::VehicleGone
         }
     }
 
@@ -77,7 +99,7 @@ impl State {
     pub(crate) fn eject(&mut self, world: &str, number: u64) {
         if let Some(id) = self.tracking.boat_id(world, number) {
             for rider in self.entities.riding.riders(id).to_vec() {
-                self.get_off(rider);
+                self.get_off(rider, DismountReason::Thrown);
             }
         }
     }

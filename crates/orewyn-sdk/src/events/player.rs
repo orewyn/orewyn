@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
 use super::{Decisions, Event, Raised, Step};
 use crate::handles::PlayerHandle;
+use crate::world::orewyn::player::events as pe;
 
 /// `orewyn:player/login`: raised after the session check and before login success.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -182,4 +183,15 @@ impl Decisions<PlayerJoin> {
     decide_fn!(
         /// Adds a step to the text below the player list.
         transform_tab_footer, JOIN_FIELDS, "tab-footer", Transform(Step));
+}
+
+pub(super) fn moved(player: PlayerHandle, seq: u64, m: &pe::Movement) -> Raised {
+    Raised::PlayerMove(PlayerMove {
+        player,
+        seq,
+        position: m.position.map(|p| [p.x, p.y, p.z]),
+        rotation: m.rotation.map(|r| [r.yaw, r.pitch]),
+        on_ground: m.on_ground,
+        horizontal_collision: m.horizontal_collision,
+    })
 }

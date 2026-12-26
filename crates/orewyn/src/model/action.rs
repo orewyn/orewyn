@@ -44,6 +44,8 @@ pub struct CreativeItem {
 pub enum ClientAction {
     /// `orewyn:player/move`.
     Move(Movement),
+    /// `orewyn:player/vehicle-move`: the client moved the vehicle that it steers.
+    VehicleMove(Box<crate::model::VehicleMove>),
     /// `orewyn:player/pong`: the answer to a ping.
     Pong(i32),
     /// The client opened the statistics screen. Not an event.

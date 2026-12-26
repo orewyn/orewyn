@@ -7,6 +7,7 @@ use crate::kernel::riding::Hull;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::chunk_at;
+use crate::model::DismountReason;
 
 /// Ticks under water until a boat throws its riders off.
 const DROWNS_AFTER: u32 = 60;
@@ -102,7 +103,7 @@ impl State {
         self.entities.riding.moored(id, hull);
         for (seat, &rider) in riders.iter().enumerate() {
             if drowned >= DROWNS_AFTER {
-                self.get_off(rider);
+                self.get_off(rider, DismountReason::Submerged);
             } else {
                 let mob = !self.members.contains_key(&rider);
                 let seat = seat_of(kind, position, yaw, seat, riders.len(), mob);

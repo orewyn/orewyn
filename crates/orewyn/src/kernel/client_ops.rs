@@ -1,7 +1,7 @@
 //! Applies the client changes that plugins asked for
 //! ([ADR 0111](../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
 
-use crate::model::{Abilities, PlayerCommand, SoundFrom};
+use crate::model::{Abilities, DismountReason, PlayerCommand, SoundFrom};
 use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
@@ -21,7 +21,7 @@ impl State {
                 // As vanilla: a teleport ends a spectator's view through an entity.
                 self.stop_camera(entity);
                 // As vanilla: a teleport takes a rider off its vehicle.
-                self.entities.riding.dismount(entity);
+                self.unseat_player(entity, DismountReason::Teleport);
                 // The kernel's position is the target from this tick on.
                 let finite = position.iter().all(|v| v.is_finite())
                     && rotation.iter().all(|v| v.is_finite());

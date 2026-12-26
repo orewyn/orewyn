@@ -42,6 +42,7 @@ use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
 use super::recipe::RecipeLoad;
 use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
+use super::ride::{PlayerDismount, PlayerMount, PlayerVehicleMove};
 use super::status::StatusPing;
 use super::use_item::{PlayerIgnite, PlayerUseBucket};
 
@@ -138,6 +139,12 @@ pub enum Raised {
     PlayerBreakBlock(PlayerBreakBlock),
     /// `orewyn:player/place-block`.
     PlayerPlaceBlock(PlayerPlaceBlock),
+    /// `orewyn:player/mount`.
+    PlayerMount(PlayerMount),
+    /// `orewyn:player/dismount`.
+    PlayerDismount(PlayerDismount),
+    /// `orewyn:player/vehicle-move`.
+    PlayerVehicleMove(PlayerVehicleMove),
     /// `orewyn:player/toggle-sneak`.
     PlayerToggleSneak(PlayerToggleSneak),
     /// `orewyn:player/toggle-sprint`.

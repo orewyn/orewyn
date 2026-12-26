@@ -15,10 +15,12 @@ impl State {
                 using_item: self.uses_item(entity),
                 ..body.stance
             };
-            if row.stance != stance || row.vitals != vitals {
+            let ride = self.ride_of(entity);
+            if row.stance != stance || row.vitals != vitals || row.ride != ride {
                 self.worlds.set_client(entity, |row| {
                     row.stance = stance;
                     row.vitals = vitals;
+                    row.ride.clone_from(&ride);
                 });
             }
         }

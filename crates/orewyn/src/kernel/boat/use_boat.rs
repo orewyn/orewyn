@@ -1,6 +1,7 @@
 //! What a player does to a boat: getting in, opening its chest and breaking it.
 
-use super::{HEIGHT, WIDTH};
+use super::{Boats, HEIGHT, WIDTH};
+use crate::kernel::events::wire::Change;
 use crate::kernel::inventory::Holding;
 use crate::kernel::riding::Hull;
 use crate::kernel::store::EntityId;
@@ -59,6 +60,12 @@ impl State {
                 },
             );
             self.forget_fall(player);
+            self.entities
+                .riding
+                .named(vehicle, kind.id(), Boats::uuid(&world, number));
+            if let Some(ride) = self.ride_of(player) {
+                self.report(player, Change::Mount(ride));
+            }
         } else if kind.has_chest() {
             self.open_vehicle(player, Holding::Boat(number));
         }

@@ -33,6 +33,8 @@ pub struct ClientRow {
     pub operator: u8,
     /// What the body does, as of the start of this tick.
     pub stance: Stance,
+    /// What the player sits on, as of the start of this tick.
+    pub ride: Option<crate::model::Ride>,
     /// Health, food, experience, effects and attributes, as of the start of
     /// this tick.
     pub vitals: Vitals,
