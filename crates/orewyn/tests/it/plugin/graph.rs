@@ -7,7 +7,10 @@ use crate::plugin::common;
 use common::{Catalog, id, manifest, no_off};
 use std::collections::BTreeMap;
 
-use orewyn::plugin::{GraphError, conflict_report, field_conflicts, resolve};
+use orewyn::config::{Config, EventSettings};
+use orewyn::kernel::PluginInstance;
+use orewyn::plugin::host::{Host, Idle, NativeContext, NativePlugin};
+use orewyn::plugin::{GraphError, conflict_report, event_conflicts, field_conflicts, resolve};
 
 #[test]
 fn a_missing_contract_names_plugin_and_contract() {
@@ -152,11 +155,43 @@ fn a_plugin_cannot_define_the_event_of_another() {
     let define = "[events.defines.\"acme:shop/sale\"]\n";
     let shop = manifest("acme:shop", define);
     let other = manifest("acme:zzz", define);
-    for set in [[&shop, &other], [&other, &shop]] {
-        let err = field_conflicts(&set).unwrap_err().to_string();
+    for set in [[shop.clone(), other.clone()], [other, shop]] {
+        let err = event_conflicts(&set).unwrap_err().to_string();
         assert_eq!(
             err,
-            "acme:shop and acme:zzz both define the event acme:shop/sale; disable one of them"
+            "acme:shop and acme:zzz both define the event acme:shop/sale; remove one of them"
         );
     }
+}
+
+/// A plugin that only has a manifest: a start that checks plugins never starts it.
+struct Listed(&'static str);
+
+impl NativePlugin for Listed {
+    fn manifest(&self) -> &str {
+        self.0
+    }
+
+    fn start(self: Box<Self>, _: &NativeContext) -> Result<Box<dyn PluginInstance>, String> {
+        Ok(Box::new(Idle))
+    }
+}
+
+#[test]
+fn a_plugin_cannot_take_the_event_of_one_that_is_off() {
+    let owner = "id = \"acme:shop\"\nversion = \"1.0.0\"\n[events.defines.\"acme:shop/sale\"]\n";
+    let other = "id = \"acme:zzz\"\nversion = \"1.0.0\"\n[events.defines.\"acme:shop/sale\"]\n";
+    let dir = tempfile::tempdir().unwrap();
+    let mut settings = Config::default().plugins;
+    settings.dir = dir.path().to_owned();
+    settings.toggles.insert("acme:shop".to_owned(), false);
+    let natives: Vec<Box<dyn NativePlugin>> =
+        vec![Box::new(Listed(owner)), Box::new(Listed(other))];
+    let err = Host::check_plugins(&settings, &EventSettings::default(), natives)
+        .unwrap_err()
+        .to_string();
+    assert!(
+        err.contains("both define the event acme:shop/sale"),
+        "{err}"
+    );
 }
