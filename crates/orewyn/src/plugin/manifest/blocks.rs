@@ -47,3 +47,33 @@ pub(super) fn check(m: &Manifest) -> Result<(), String> {
     }
     Ok(())
 }
+
+#[cfg(test)]
+mod tests {
+    use crate::plugin::Manifest;
+
+    fn parse(permission: &str, blocks: &str) -> Result<Manifest, String> {
+        let text = format!(
+            "id = \"a:b\"\nversion = \"1.0.0\"\nkind = \"extension\"\n\
+             [permissions]\nrequest = [{permission}]\n[blocks]\n{blocks}\n"
+        );
+        Manifest::parse(&text).map_err(|e| e.to_string())
+    }
+
+    #[test]
+    fn a_claim_names_a_block_and_a_hook_and_needs_the_permission() {
+        let held = "\"host:blocks/behaviour\"";
+        let wheat = "\"minecraft:wheat\" = [\"random-tick\"]";
+        assert!(parse(held, wheat).is_ok());
+        let cases = [
+            ("", wheat, "needs the permission"),
+            (held, "wheat = [\"random-tick\"]", "is not a block"),
+            (held, "\"minecraft:wheat\" = []", "claims no hook"),
+            (held, "\"minecraft:wheat\" = [\"use\"]", "unknown variant"),
+        ];
+        for (permission, blocks, why) in cases {
+            let error = parse(permission, blocks).expect_err(blocks);
+            assert!(error.contains(why), "{error}");
+        }
+    }
+}

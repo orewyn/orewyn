@@ -9,7 +9,7 @@ use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
 
 /// A plugin that claims blocks, as the tables were made from it.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug)]
 struct Claimant {
     id: PluginId,
     /// The blocks whose random ticks it claims.
@@ -17,17 +17,34 @@ struct Claimant {
     select: crate::plugin::WorldSelect,
 }
 
-fn claimant(slot: &PluginSlot) -> Option<Claimant> {
-    let blocks = &slot.manifest.blocks;
-    (slot.on && slot.world.is_none() && !blocks.is_empty()).then(|| Claimant {
-        id: slot.manifest.id.clone(),
-        random: blocks
-            .iter()
-            .filter(|(_, hooks)| hooks.contains(&BlockHook::RandomTick))
-            .map(|(block, _)| block.clone())
-            .collect(),
-        select: slot.select.clone(),
-    })
+/// Whether the slot runs a plugin that claims blocks. A plugin that claims runs once for the
+/// instance.
+fn claims(slot: &PluginSlot) -> bool {
+    slot.on && slot.world.is_none() && !slot.manifest.blocks.is_empty()
+}
+
+/// The blocks whose random ticks a slot claims.
+fn random(slot: &PluginSlot) -> impl Iterator<Item = &String> {
+    let blocks = slot.manifest.blocks.iter();
+    blocks
+        .filter(|(_, hooks)| hooks.contains(&BlockHook::RandomTick))
+        .map(|(block, _)| block)
+}
+
+impl Claimant {
+    fn new(slot: &PluginSlot) -> Self {
+        Self {
+            id: slot.manifest.id.clone(),
+            random: random(slot).cloned().collect(),
+            select: slot.select.clone(),
+        }
+    }
+
+    fn is(&self, slot: &PluginSlot) -> bool {
+        self.id == slot.manifest.id
+            && self.select == slot.select
+            && self.random.iter().eq(random(slot))
+    }
 }
 
 /// The plugins that claim blocks, and what each has read of the worlds.
@@ -42,11 +59,14 @@ pub(crate) struct Claims {
 impl Claims {
     /// Takes the claimants from the running plugins.
     pub(crate) fn update(&mut self, slots: &[PluginSlot]) {
-        let now = slots.iter().filter_map(claimant);
-        if now.clone().eq(self.claimants.iter().cloned()) {
+        let now = || slots.iter().filter(|s| claims(s));
+        // Asked in every tick, so without a copy of anything while nothing changed.
+        let same = now().count() == self.claimants.len()
+            && self.claimants.iter().zip(now()).all(|(c, s)| c.is(s));
+        if same {
             return;
         }
-        self.claimants = now.collect();
+        self.claimants = now().map(Claimant::new).collect();
         self.stamp = self.stamp.wrapping_add(1);
         let claims = &self.claimants;
         self.held
