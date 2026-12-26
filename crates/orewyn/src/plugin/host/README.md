@@ -13,7 +13,7 @@ Notes: a provider call uses `try_lock` and gives `busy` when the plugin is in a 
 
 Must not depend on: `orewyn::protocol`, `orewyn::edge`.
 
-Since 0.0.3: the placement of each plugin (`worlds`) with its refusals, and the host contracts for worlds and player messages (`host_api`). A plugin runs once; a contract call for a world where its provider is not enabled is refused ([ADR i1582](../../../../../docs/adr/i1582-each-plugin-runs-once-per-instance.md)). `Host::start` takes the persistent worlds.
+Since 0.0.3: the host contracts for worlds and player messages (`host_api`). A plugin runs once and serves every world ([ADR i1707](../../../../../docs/adr/i1707-plugins-run-on-the-whole-instance.md)). `Host::start` takes the persistent worlds.
 
 Since 0.0.4: `Host::start` takes `PipelineSettings` and fails with `BootError::Conflicts` when the conflict report has errors. `Host::check_plugins` builds the report without starting (`--check-plugins`). A Decide call may call only read-only contract functions.
 

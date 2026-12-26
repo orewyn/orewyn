@@ -69,7 +69,6 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
         cache_dir: std::path::PathBuf::new(),
         toggles: BTreeMap::new(),
         approved,
-        worlds: BTreeMap::new(),
         bands: BTreeMap::new(),
         hosts: BTreeMap::new(),
         raised: BTreeSet::default(),

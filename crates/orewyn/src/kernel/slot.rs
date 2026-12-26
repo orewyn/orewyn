@@ -2,9 +2,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::plugin::{DecisionKind, EventDef, Manifest, PluginId, WorldSelect};
+use crate::plugin::{DecisionKind, EventDef, Manifest, PluginId};
 
-use crate::kernel::events::state::Core;
 use crate::kernel::plugin::PluginInstance;
 use crate::kernel::query::QueryState;
 
@@ -20,8 +19,6 @@ pub struct PluginSlot {
     pub(crate) traps: u32,
     /// Whether the plugin still runs.
     pub(crate) on: bool,
-    /// The worlds that the plugin sees.
-    pub(crate) select: WorldSelect,
 }
 
 impl PluginSlot {
@@ -34,20 +31,7 @@ impl PluginSlot {
             state: QueryState::default(),
             traps: 0,
             on: true,
-            select: WorldSelect::All,
         }
-    }
-
-    /// Limits the plugin to the worlds that match.
-    #[must_use]
-    pub fn selecting(mut self, select: WorldSelect) -> Self {
-        self.select = select;
-        self
-    }
-
-    /// Whether the plugin is enabled in a world.
-    pub(crate) fn sees(&self, world: &str) -> bool {
-        self.select.selects(world)
     }
 
     /// The plugin ID.
@@ -84,11 +68,5 @@ impl PluginSlot {
             .events
             .get(&def.id)
             .is_some_and(|sub| sub.react || def.fields.is_empty())
-    }
-
-    /// Whether the plugin gets an event: every event with no world, and the events of the
-    /// worlds where it is enabled.
-    pub(crate) fn sees_event(&self, def: &EventDef, core: &Core) -> bool {
-        !def.world || self.sees(&core.world)
     }
 }

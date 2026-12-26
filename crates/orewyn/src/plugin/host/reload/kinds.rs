@@ -53,8 +53,6 @@ pub(super) fn hash_of(p: &Package) -> u64 {
 /// What each plugin of the set needs.
 pub(super) enum Kind {
     Replace,
-    /// The worlds change: a new copy, with the state restored.
-    Restart,
     Add,
     Remove,
 }
@@ -84,9 +82,7 @@ pub(super) fn kinds(live: &Live, c: &Candidate) -> BTreeMap<PluginId, Kind> {
                 let new_hash = package_of(c, id).map(hash_of);
                 let code = new_hash != live.hashes.get(id).copied();
                 let manifest = manifest_of(c, id) != live.manifests.iter().find(|m| &m.id == id);
-                if c.placements.get(id) != live.placements.get(id) {
-                    Kind::Restart
-                } else if code || manifest || raised_changed(live, c, id) {
+                if code || manifest || raised_changed(live, c, id) {
                     Kind::Replace
                 } else {
                     continue;

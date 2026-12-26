@@ -2,10 +2,9 @@
 
 use std::sync::{Arc, Mutex};
 
-use crate::kernel::Worlds;
+use crate::plugin::Manifest;
 use crate::plugin::contracts::Registry;
 use crate::plugin::contracts::generated::{CONTRACTS, provide_dynamic};
-use crate::plugin::{Manifest, WorldSelect};
 
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::provider::WasmProvider;
@@ -14,7 +13,6 @@ use crate::plugin::host::provider::WasmProvider;
 pub(super) fn provide_all(
     manifest: &Manifest,
     registry: &Arc<Registry>,
-    worlds: &Arc<Worlds>,
     from: &Provider,
 ) -> Result<(), String> {
     for contract in manifest.provides.keys() {
@@ -40,8 +38,6 @@ pub(super) fn provide_all(
             ),
             contract: contract.clone(),
             version,
-            select: from.select.clone(),
-            worlds: Arc::clone(worlds),
         });
         let plugin = manifest.id.to_string();
         if known.is_some() {
@@ -58,20 +54,14 @@ pub(super) fn provide_all(
 #[derive(Clone)]
 pub(crate) struct Provider {
     pub(crate) cell: Arc<Mutex<Cell>>,
-    pub(crate) select: WorldSelect,
 }
 
 impl Provider {
     /// Registers the contracts of `manifest`, after removing those of its plugin. A failure
     /// is logged: the reload that calls this can no longer be undone.
-    pub(crate) fn register(
-        &self,
-        manifest: &Manifest,
-        registry: &Arc<Registry>,
-        worlds: &Arc<Worlds>,
-    ) {
+    pub(crate) fn register(&self, manifest: &Manifest, registry: &Arc<Registry>) {
         registry.remove_plugin(&manifest.id.to_string());
-        if let Err(e) = provide_all(manifest, registry, worlds, self) {
+        if let Err(e) = provide_all(manifest, registry, self) {
             tracing::error!(
                 plugin.id = %manifest.id,
                 exception.message = %e,

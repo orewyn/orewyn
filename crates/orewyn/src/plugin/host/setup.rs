@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use crate::config::{PluginLimits, PluginSettings};
 use crate::kernel::{KernelConfig, Worlds};
-use crate::model::WorldSet;
 use crate::plugin::PluginId;
 
 use crate::plugin::host::engine::HostEngine;
@@ -22,7 +21,6 @@ pub(crate) fn reload_context(
     engine: &Arc<HostEngine>,
     registry: &Arc<crate::kernel::Registry>,
     worlds: Arc<Worlds>,
-    world_set: &WorldSet,
     limits: PluginLimits,
     pipeline: &PipelineSettings<'_>,
     tx: crate::kernel::reload::ReloadSender,
@@ -32,7 +30,6 @@ pub(crate) fn reload_context(
         engine: Arc::clone(engine),
         registry: Arc::clone(registry),
         worlds,
-        world_set: world_set.clone(),
         limits,
         services: Arc::clone(&pipeline.services),
         settings: pipeline.reload,
@@ -97,7 +94,6 @@ pub(crate) fn kernel_config(
 pub(crate) struct Start {
     pub(crate) manifests: Vec<crate::plugin::Manifest>,
     pub(crate) graph: crate::plugin::Resolved,
-    pub(crate) placements: BTreeMap<PluginId, crate::plugin::WorldSelect>,
     pub(crate) providers: BTreeMap<PluginId, crate::plugin::host::start::Provider>,
     pub(crate) natives: std::collections::BTreeSet<PluginId>,
 }
@@ -129,7 +125,6 @@ pub(crate) fn live_of(
         natives: start.natives,
         hashes,
         graph: start.graph,
-        placements: start.placements,
         providers: start.providers,
     }
 }

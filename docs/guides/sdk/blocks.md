@@ -19,7 +19,7 @@ request = ["host:blocks/behaviour", "host:blocks/read", "host:log/write"]
 "minecraft:wheat" = ["random-tick"]
 ```
 
-A pair that a plugin claims has only the plugin's rule, so wheat above grows only as the plugin says. A pair that no plugin claims keeps the rule of the core. Two plugins that claim the same pair stop the start with a message that names both. The plugin runs once for the instance: a claim does not go with a `scope` of world or region. Its claims hold in the worlds where it is enabled, which for an extension with no `worlds` list is the default world.
+A pair that a plugin claims has only the plugin's rule, so wheat above grows only as the plugin says. A pair that no plugin claims keeps the rule of the core. Two plugins that claim the same pair stop the start with a message that names both. A claim holds in every world.
 
 `host:log/write` is needed by every plugin with a claim, because its log lines leave the call that way.
 

@@ -101,18 +101,12 @@ impl State {
             .any(|s| s.needs_player && s.syntax == *syntax)
     }
 
-    /// The world of a command with no player: the default world if the plugin is enabled
-    /// there, else the first world that it is enabled in.
+    /// The world of a command with no player, the default world, if a plugin that runs has it.
     fn console_place(&self, name: &str) -> Option<String> {
-        let default = self.worlds.default_world();
-        let slot = self
-            .slots
+        self.slots
             .iter()
-            .find(|s| s.on && s.manifest.commands.contains_key(name))?;
-        if slot.sees(default) {
-            return Some(default.to_owned());
-        }
-        self.worlds.list().into_iter().find(|w| slot.sees(w))
+            .any(|s| s.on && s.manifest.commands.contains_key(name))
+            .then(|| self.worlds.default_world().to_owned())
     }
 
     /// Raises the event of a plugin's command that the console or RCON ran.

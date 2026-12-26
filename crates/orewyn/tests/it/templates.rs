@@ -61,7 +61,6 @@ async fn start(
     more: &str,
 ) -> anyhow::Result<(Instance, plugins::Dir)> {
     let dir = plugins::package_of("orewyn_test_templates")
-        .set("test:templates", "worlds = [\"orewyn:lobby\", \"test:*\"]")
         .settings("test:templates", &format!("save-to = {saved:?}"));
     let config = config(&dir, format, template, more);
     let providers = WorldProviders::default().generator("test:other", other());
@@ -157,7 +156,6 @@ async fn a_plugin_writes_stored_chunks_and_exports_them() {
     let lobby = tmp.path().join("lobby");
     make_template(ANVIL, &lobby).await;
     let dir = plugins::package_of("orewyn_test_templates")
-        .set("test:templates", "worlds = [\"orewyn:lobby\"]")
         .settings("test:templates", &format!("export-to = {out:?}"));
     let worlds = format!(
         "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n\

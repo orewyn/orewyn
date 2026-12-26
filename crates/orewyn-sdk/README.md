@@ -11,13 +11,12 @@ The guest SDK for orewyn plugins written in Rust. The package is `orewyn-sdk` an
 
 | Module | What it wraps |
 |---|---|
-| `plugin` | The plugin type, start, scope context |
+| `plugin` | The plugin type and its start |
 | `events` | Typed events and decision builders, one method for each kind a field allows |
 | `contracts` | Typed calls to contracts; every call returns `Result` |
 | `components` | Typed slices over query columns, write columns |
 | `commands` | The command buffer: log lines and raised events |
-| `messages` | The host message bus, by world or region key |
-| `hooks` | Save, restore, merge and split hooks |
+| `hooks` | Save and restore hooks |
 | `random` | The seeded generator for an entity or chunk |
 | `text` | Text components and the `text!` macro |
 | `particles` | Particles with options, in frames |

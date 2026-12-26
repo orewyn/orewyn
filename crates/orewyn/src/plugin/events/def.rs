@@ -152,7 +152,7 @@ pub struct EventDef {
     pub id: String,
     /// The roles that handle it.
     pub roles: Vec<Role>,
-    /// Whether the event names a world. A plugin receives it only for the worlds where it is enabled.
+    /// Whether the event names a world.
     pub world: bool,
     /// The fields, in the order of the sidecar file.
     pub fields: Vec<FieldDef>,

@@ -1,6 +1,6 @@
 # i1582. Each plugin runs once per instance
 
-Status: accepted
+Status: accepted; "`worlds = [...]` stays" is replaced by [ADR i1707](i1707-plugins-run-on-the-whole-instance.md)
 
 ## Context
 

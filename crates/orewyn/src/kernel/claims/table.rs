@@ -19,7 +19,6 @@ type Owners = [u16; BlockHook::COUNT];
 struct Claimant {
     id: PluginId,
     blocks: BTreeMap<String, BTreeSet<BlockHook>>,
-    select: crate::plugin::WorldSelect,
 }
 
 /// Whether the slot runs a plugin that claims blocks. A plugin that claims runs once for the
@@ -33,14 +32,11 @@ impl Claimant {
         Self {
             id: slot.manifest.id.clone(),
             blocks: slot.manifest.blocks.clone(),
-            select: slot.select.clone(),
         }
     }
 
     fn is(&self, slot: &PluginSlot) -> bool {
-        self.id == slot.manifest.id
-            && self.select == slot.select
-            && self.blocks == slot.manifest.blocks
+        self.id == slot.manifest.id && self.blocks == slot.manifest.blocks
     }
 }
 
@@ -76,15 +72,11 @@ impl Claims {
     }
 
     /// Makes the table of a world again, if the claimants changed since it was made.
-    pub(crate) fn apply(&self, world: &str, chunks: &mut WorldChunks) {
+    pub(crate) fn apply(&self, chunks: &mut WorldChunks) {
         if chunks.ticks.claimed.stamp == self.stamp {
             return;
         }
-        let sees = |c: &&Claimant| c.select.selects(world);
-        let mine: Vec<(u16, &Claimant)> = (1..)
-            .zip(&self.claimants)
-            .filter(|(_, c)| sees(c))
-            .collect();
+        let mine: Vec<(u16, &Claimant)> = (1..).zip(&self.claimants).collect();
         let owner = owners(chunks, &mine);
         let native = &chunks.ticks.randomly;
         let random = BlockHook::RandomTick as usize;

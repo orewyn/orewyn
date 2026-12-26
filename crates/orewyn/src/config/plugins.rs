@@ -81,9 +81,9 @@ pub struct PluginTable {
     /// Gone: only refused, with a message that says why.
     #[serde(skip_serializing)]
     pub scope: Option<Gone>,
-    /// The worlds where the plugin runs; an entry can end with `*`. Missing
-    /// follows the parent ID.
-    pub worlds: Option<Vec<String>>,
+    /// Gone: only refused, with a message that says why.
+    #[serde(skip_serializing)]
+    pub worlds: Option<Gone>,
     /// `admin`, `protection`, `gameplay` or `cosmetic`: moves the plugin to another band.
     /// Missing keeps the band of the manifest.
     pub band: Option<String>,
@@ -130,8 +130,6 @@ pub struct PluginSettings {
     pub hosts: BTreeMap<String, Hosts>,
     /// The plugin IDs that may have the call limits that their manifest asks for.
     pub raised: BTreeSet<String>,
-    /// The `worlds` list of each plugin ID that has one.
-    pub worlds: BTreeMap<String, Vec<String>>,
     /// The band of each plugin ID that the config moves.
     pub bands: BTreeMap<String, String>,
     /// The log level of each plugin ID that has one.
@@ -159,7 +157,7 @@ impl Hosts {
     }
 }
 
-/// Why a config that still has a key of the plugin scopes is refused.
+/// Why a config that still has a key that limits a plugin to part of an instance is refused.
 pub(crate) const RUNS_ONCE: &str = "the plugin now runs once, so delete this key";
 
 pub(crate) fn bad(key: &'static str, reason: &str) -> ConfigError {
@@ -178,7 +176,6 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
     let mut approved = BTreeMap::new();
     let mut raised = BTreeSet::new();
     let mut hosts = BTreeMap::new();
-    let mut worlds = BTreeMap::new();
     let mut bands = BTreeMap::new();
     let mut namespaces = BTreeMap::new();
     let mut log_levels = BTreeMap::new();
@@ -194,15 +191,15 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
                 if t.scope.is_some() {
                     return Err(bad("plugins.<id>.scope", RUNS_ONCE));
                 }
+                if t.worlds.is_some() {
+                    return Err(bad("plugins.<id>.worlds", RUNS_ONCE));
+                }
                 if let Some(band) = t.band {
                     bands.insert(id.clone(), band);
                 }
                 if let Some(level) = t.log_level {
                     let level = LogLevel::parse("plugins.<id>.log-level", &level)?;
                     log_levels.insert(id.clone(), level);
-                }
-                if let Some(list) = t.worlds {
-                    worlds.insert(id.clone(), list);
                 }
                 if let Some(tables) = t.database {
                     namespaces.insert(id.clone(), tables);
@@ -224,7 +221,6 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
         approved,
         hosts,
         raised,
-        worlds,
         bands,
         namespaces,
         log_levels,

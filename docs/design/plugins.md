@@ -16,9 +16,8 @@ Milestone 0.0.2 builds the plugin host. It works for one event, the server list 
 
 ## What exists in 0.0.3
 
-Milestone 0.0.3 adds worlds; a plugin runs once for all of them ([ADR i1582](../adr/i1582-each-plugin-runs-once.md)). Guide: [worlds](../guides/worlds.md), and [plugins](../guides/plugins.md) for the settings.
+Milestone 0.0.3 adds worlds. A plugin runs once and serves all of them ([Worlds and plugins](#worlds-and-plugins)). Guide: [worlds](../guides/worlds.md), and [plugins](../guides/plugins.md) for the settings.
 
-- The `worlds` setting. A list of world IDs, where an entry can end with `*`. A foundation with no list runs in all worlds, an extension with none in the default world only ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)). A child ID inherits `worlds` from its parent, and its own setting wins.
 - New events `orewyn:world/player-entered` and `orewyn:world/player-left`, and new host contracts `host:worlds/read`, `host:worlds/manage` and `host:players/message`, each with a permission of the same name.
 - 0.0.10 adds the host contracts `host:clients/read` (game mode, abilities, client information, latency; [ADR 0114](../adr/0114-client-information-and-latency.md)) and `host:clients/manage` (kick, setback teleport, game mode, abilities). A setback drops the client's moves until the client confirms it ([ADR 0111](../adr/0111-host-clients-and-the-setback-rule.md)). `host:settings/read` gives a plugin its own folder, `plugins/<namespace>.<name>/`: the values of its `config.toml`, its files and their nested values ([ADR 0580](../adr/0580-a-folder-for-each-plugin.md)). `host:settings/write` adds keys that are not set, and a change on disk reaches the plugin without a restart ([ADR i0527](../adr/i0527-nested-settings-and-changes.md)).
 - 0.0.12 raises events for what a client does ([ADR 0132](../adr/0132-client-events.md)): `orewyn:player/move` for each movement packet, which a plugin can cancel to set the client back, and `orewyn:player/pong` for the answer to `ping` of `host:clients/manage`.
@@ -68,7 +67,6 @@ A plugin is a foundation, an extension, or both. All kinds use the same manifest
 | Examples | vanilla:anvil, vanilla:physics, vanilla:lighting, vanilla:redstone, vanilla:mobs/zombie, polar:storage | acme:bedwars |
 | Runtime | Native or WebAssembly | WebAssembly |
 | Native code | First-party, or third-party if the admin approves | Not permitted |
-| Enabled in | All worlds, unless the admin restricts it | Worlds that the admin selects |
 | Update | Native: restart. WebAssembly: hot reload. | Hot reload |
 
 If an interface is an engine contract that the core defines, its implementation is a foundation. Any developer can write a foundation.
@@ -77,11 +75,38 @@ An engine contract is marked `orewyn:contract engine exclusive` or `orewyn:contr
 
 - A plugin with `foundation` in its kind provides at least one engine contract, and a plugin that provides one has `foundation` in its kind. It can provide several, and other contracts beside them. `orewyn::plugin` checks both when it parses the manifest.
 - A plugin with `extension` in its kind can do what an extension does, and is always WebAssembly. Only a plugin whose kind is `foundation` alone can be native.
-- A plugin with `foundation` in its kind and no `worlds` setting runs in all worlds.
 - Two providers of an exclusive engine contract stop the start; the message names both. Disabling a plugin that provides several engine contracts disables all of them.
 - One ID with both kinds fits an engine part and game logic that share state and are always on together. Several IDs under one parent in one crate fit a case where an admin must be able to turn the game logic off and keep the engine.
 
 `templates/foundation` shows the one-ID layout ([ADR 0097](../adr/0097-the-foundation-template.md)). 0.0.9 has test engine contracts only (`test:engine-motion/api`, `test:engine-collision/api`); the first real one comes in 0.1.0.
+
+## Worlds and plugins
+
+A plugin is on for the whole instance or off ([ADR i1707](../adr/i1707-plugins-run-on-the-whole-instance.md)). Every plugin, foundation or extension, gets the events, rows and calls of all worlds, temporary ones included. Its block claims hold in all of them. Events and rows say which world they are from.
+
+A plugin that is meant for some worlds decides that in its own code. If the admin should choose the worlds, the plugin reads a setting of its own ([example](../guides/sdk/scopes.md#choose-worlds-in-the-plugin)). The settings of a world, such as its generator, physics, light and storage, belong to the world.
+
+## Parallelism
+
+What runs in parallel:
+
+- The kernel runs on a work-stealing thread pool. With 1 core there is 1 worker and no lock cost ([ADR 0067](../adr/0067-the-single-worker-path.md)).
+- Different plugins run in parallel. Plugins that call each other run in one lane, in a fixed order, so they need no locks ([ADR 0073](../adr/0073-lanes-and-snapshot-phases.md)).
+- Heavy jobs run as pool jobs: compression, pathfinding, loading, saving. Generation and lighting run on threads beside the ticks ([ADR i1505](../adr/i1505-chunks-are-made-beside-the-ticks.md)).
+- I/O threads encode and compress packets.
+- Plugins cannot start threads.
+
+One plugin handles its calls one at a time, so a plugin with heavy work for many worlds does it on one core. Generators and jobs are the exception: they run in copies of their own beside the ticks.
+
+Tick phases. A barrier separates each phase: prepare (on the tick thread: positions, active sections), decide, apply (on the tick thread) and react. Each phase reads a snapshot and applies its writes after it ends, in plugin-ID order, so a phase gives the same result on one worker and on many. A replay recorded with one `tick.workers` plays back with any other.
+
+### Active sections
+
+The kernel simulates the active sections of each world. A plugin does not see them.
+
+- A section is 8 × 8 chunks.
+- A player keeps the sections of its footprint active: the chunks within `regions.simulation-distance-chunks` (default 10; [ADR i0794](../adr/i0794-settings-of-the-worlds.md)). A loaded redstone circuit that reaches into a footprint keeps its other sections active too ([ADR i0236](../adr/i0236-circuit-sections-are-active.md)).
+- The kernel does not group them into regions ([ADR i1583](../adr/i1583-the-kernel-keeps-active-sections-not-regions.md)).
 
 ## IDs
 
@@ -209,7 +234,6 @@ Built in 0.0.7 ([milestone](../milestones/0.0.7.md), [ADR 0076](../adr/0076-the-
 - Every `save-interval-ticks` ticks the kernel saves each copy that has a save hook. A copy that traps restarts from its last save instead of empty ([ADR 0079](../adr/0079-periodic-saves-for-trap-recovery.md)).
 - Components carry over with no plugin code.
 - Component schemas have versions. A new layout needs a higher version and a migration; a reader declares the version it reads ([ADR 0080](../adr/0080-component-versions-and-the-reader-rule.md), [ADR 0081](../adr/0081-migrations-on-column-copies.md)).
-- A change of `worlds` is a reload of that plugin.
 - The host refuses a reload that breaks a contract that dependents use. A minor or patch change keeps dependents linked.
 - Native foundations update only with a restart; a toggle of one applies at the next start and the log says so.
 - A reload set is an input of the replay: the tick that applied it records the package bytes and the config text ([ADR 0084](../adr/0084-a-reload-is-an-input-of-the-replay.md)).

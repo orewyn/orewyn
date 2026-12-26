@@ -276,7 +276,7 @@ interface types {
     decide: list<batch>,
     react: list<reaction>,
     apply: option<apply-request>,
-    /// The world events of the worlds where the plugin is enabled, in order.
+    /// The world events of all worlds, in order.
     events: list<world-event>,
     /// The messages of the host since the last tick.
     messages: list<message>,

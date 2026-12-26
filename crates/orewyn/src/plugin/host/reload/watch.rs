@@ -84,7 +84,7 @@ fn wait(ctx: &Context, polled: Instant, changed_at: Option<Instant>) -> Duration
 /// Checks, builds and sends one reload set, and waits for the kernel's answer.
 fn reload(ctx: &Context, live: &mut Live) {
     let built = checks::read_inputs(ctx, live)
-        .and_then(|i| checks::candidate(ctx, live, i))
+        .and_then(|i| checks::candidate(live, i))
         .and_then(|c| build::build(ctx, live, c));
     let built = match built {
         Ok(Some(b)) => b,

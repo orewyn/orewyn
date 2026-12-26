@@ -16,7 +16,7 @@ Public API:
 
 Must not depend on: other orewyn crates, or any Java packet type.
 
-Since 0.0.3: the `[worlds]` table (`WorldSettings`) and `worlds` in a plugin's table.
+Since 0.0.3: the `[worlds]` table (`WorldSettings`).
 
 Since 0.0.4: the `[events]` table (`max-child-depth`, `rank`, `[events.inspector]`) and `band` in a plugin's table.
 
