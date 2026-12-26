@@ -1,13 +1,11 @@
 //! Preview: this API changes before 0.7.3.
 //!
-//! The Rust SDK for orewyn plugins. A plugin is a WebAssembly component; this
-//! crate is the thin, typed layer between your code and the bindings of the
-//! host's WIT. It adds no behaviour that the host does not have: every call
-//! goes through the host.
+//! The Rust SDK for orewyn plugins. A plugin is a WebAssembly component; this crate
+//! is the thin, typed layer between your code and the bindings of the host's WIT. It
+//! adds no behaviour that the host does not have: every call goes through the host.
 //!
-//! Plugin code is `no_std`: a plugin has no clock, no threads and no sockets,
-//! and the SDK offers no API for them. Use the [`prelude`], which brings
-//! `String`, `Vec`, `format!` and `vec!` from `alloc`.
+//! Plugin code is `no_std`, with no clock, threads or sockets. Use the [`prelude`],
+//! which brings `String`, `Vec`, `format!` and `vec!` from `alloc`.
 //!
 //! | Module | What it wraps |
 //! |---|---|

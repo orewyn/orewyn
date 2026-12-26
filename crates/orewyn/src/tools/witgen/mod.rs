@@ -17,6 +17,7 @@ mod mark;
 pub mod model;
 pub mod plugin;
 pub mod ty;
+mod typed;
 
 use std::io::Write as _;
 use std::process::{Command, Stdio};

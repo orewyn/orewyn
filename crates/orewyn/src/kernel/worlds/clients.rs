@@ -6,7 +6,9 @@
 //! are queued like every other request and applied after the plugin calls
 //! of a tick.
 
-use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
+mod shared;
+
+pub use shared::Shared;
 
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{
@@ -42,40 +44,6 @@ pub struct ClientRow {
     pub statistics: Shared<Statistics>,
     /// The advancements, when this instance has them.
     pub advancements: Option<Shared<Box<dyn PlayerAdvancements>>>,
-}
-
-/// What the kernel changes and plugins read, without a copy each tick.
-#[derive(Default)]
-pub struct Shared<T>(Arc<Mutex<T>>);
-
-impl<T> std::fmt::Debug for Shared<T> {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("Shared")
-    }
-}
-
-impl<T> Shared<T> {
-    /// Takes `value` over.
-    pub fn new(value: T) -> Self {
-        Self(Arc::new(Mutex::new(value)))
-    }
-
-    /// The value. Held for one read or one change.
-    pub fn lock(&self) -> MutexGuard<'_, T> {
-        self.0.lock().unwrap_or_else(PoisonError::into_inner)
-    }
-}
-
-impl<T> Clone for Shared<T> {
-    fn clone(&self) -> Self {
-        Self(Arc::clone(&self.0))
-    }
-}
-
-impl<T> PartialEq for Shared<T> {
-    fn eq(&self, other: &Self) -> bool {
-        Arc::ptr_eq(&self.0, &other.0)
-    }
 }
 
 /// A change of a player's client, as a plugin asked for it.
