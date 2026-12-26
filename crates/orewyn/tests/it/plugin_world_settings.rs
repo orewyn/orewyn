@@ -91,6 +91,8 @@ async fn a_match_world_has_settings_of_its_own_and_loses_them_when_it_unloads() 
         ],
     )
     .await;
+    // The time may come after the plugin's messages.
+    read_until(&mut bob, |c| c.time().is_some()).await;
     assert!(bob.time().is_some_and(|(_, day)| day != 6000));
     assert!(bob.border().is_none_or(|b| b.new_size > 1_000_000.0));
 

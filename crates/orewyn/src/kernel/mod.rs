@@ -90,6 +90,7 @@ pub mod reload;
 pub mod replay;
 mod replies;
 mod rest;
+pub use rest::RestChange;
 mod riding;
 mod rules;
 mod runner;

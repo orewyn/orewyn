@@ -53,6 +53,7 @@ impl State {
                 lines,
             } => return self.open_virtual_editor(entity, plugin, number, *lines),
             ClientOp::Body(change) => return self.change_body(entity, change),
+            ClientOp::Rest(change) => return self.change_rest(entity, change),
             ClientOp::Statistic {
                 kind,
                 key,

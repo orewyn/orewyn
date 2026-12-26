@@ -25,6 +25,21 @@ interface read {
   /// sunrise and one day is 24000.
   time: func(target: world-handle) -> result<u64, string>;
 
+  /// The dimension type of a world, such as `minecraft:the_nether`, from the world's
+  /// first tick on.
+  dimension: func(target: world-handle) -> result<string, string>;
+
+  /// How the day clock of a world runs. `rate` is ticks of day time for each tick of the
+  /// world. A paused clock stands still, as does any clock while the game rule
+  /// `advance_time` or `vanilla:daylight` is off.
+  record clock-row {
+    rate: f32,
+    paused: bool,
+  }
+
+  /// The day clock of a world, from the world's first tick on.
+  clock: func(target: world-handle) -> result<clock-row, string>;
+
   /// `clear`, `rain` or `thunder`, as the kernel had it at the start of this tick.
   weather: func(target: world-handle) -> result<string, string>;
 
