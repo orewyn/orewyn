@@ -1,5 +1,5 @@
 //! The `[service]` table: the storage of a service instance
-//! ([ADR i0274](../../docs/adr/i0274-service-instance-and-its-storage.md)).
+//! ([ADR-0299](../../docs/adr/ADR-0299-service-instance-and-its-storage.md)).
 
 use std::path::PathBuf;
 

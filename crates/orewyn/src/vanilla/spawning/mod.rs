@@ -1,10 +1,9 @@
-//! `vanilla:spawning`: the natural spawn cycle of 26.4.1, as `NaturalSpawner` and
-//! `SpawnPlacements` run it: categories, caps, spawn costs, the lists of each biome, the
-//! rules for light and block, and despawning
-//! ([ADR i0207](../../../../../docs/adr/i0207-the-spawn-cycle.md)).
+//! `vanilla:spawning`: the natural spawn cycle of 26.4.1, as vanilla runs it: categories, caps,
+//! spawn costs, the lists of each biome, the rules for light and block, and despawning
+//! ([ADR-0275](../../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 //!
-//! `ponytail:` no mob gets the random gear of `finalizeSpawn` (the mob milestones),
-//! and the world is at normal difficulty with no thunder, as the kernel is.
+//! `ponytail:` no mob gets random gear (the mob milestones), and the world is at normal difficulty
+//! with no thunder, as the kernel is.
 
 mod biomes;
 mod commit;
@@ -112,7 +111,7 @@ impl Spawning for VanillaSpawning {
         category: Option<Category>,
         position: [f64; 3],
     ) -> u32 {
-        // `Monster.updateNoActionTime`: a monster in the light idles three times as fast.
+        // A monster in the light idles three times as fast.
         let monster = category.or_else(|| self.category(kind)) == Some(Category::Monster)
             && !matches!(
                 kind,

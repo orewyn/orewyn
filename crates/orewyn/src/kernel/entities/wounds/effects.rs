@@ -1,6 +1,5 @@
-//! The status effects of a mob that can be hurt: what gives them, their ticks and what
-//! clients see, as `LivingEntity.tickEffects` of 26.4.1. The rules are the players'
-//! ([`crate::kernel::combat`]).
+//! The status effects of a mob that can be hurt: what gives them, their ticks and what clients see,
+//! as vanilla does. The rules are the players' ([`crate::kernel::combat`]).
 //!
 //! `ponytail:` no plugin hears of a change, and wind charged, weaving, oozing and infested
 //! do nothing when the mob dies. Upgrade path: `effect-change` for every living entity.
@@ -47,7 +46,7 @@ pub(crate) fn undead(kind: &str) -> bool {
     kind == "zombified_piglin" || UNDEAD.contains(&kind)
 }
 
-/// Whether a mob of this type takes this effect, as vanilla's `canBeAffected`.
+/// Whether a mob of this type takes this effect, as vanilla does.
 fn affects(kind: &str, effect: Effect) -> bool {
     let spider = matches!(kind, "spider" | "cave_spider");
     match effect {

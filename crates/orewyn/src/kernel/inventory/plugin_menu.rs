@@ -1,6 +1,6 @@
 //! A plugin menu with slots that the player may fill and empty. It is an inventory screen
 //! with no block: the kernel holds what the player puts in, and gives it back when the
-//! screen closes ([ADR i1014](../../../../docs/adr/i1014-open-menu-slots.md)).
+//! screen closes ([ADR-0444](../../../../docs/adr/ADR-0444-open-menu-slots.md)).
 
 use std::borrow::Cow;
 

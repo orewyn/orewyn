@@ -1,8 +1,9 @@
 //! What a client says about itself: its brand, the plugin channels it
 //! registers and its settings, and what changes in play
-//! ([ADR 0114](../../docs/adr/0114-client-information-and-latency.md)).
+//! ([ADR-0091](../../docs/adr/ADR-0091-client-information-and-latency.md)).
 
 use std::fmt::Write as _;
+use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
@@ -12,8 +13,9 @@ use serde::{Deserialize, Serialize};
 pub struct ClientInfo {
     /// The brand from `minecraft:brand`, such as `vanilla`; empty if none.
     pub brand: String,
-    /// The channels from `minecraft:register`, in the order sent.
-    pub channels: Vec<String>,
+    /// The channels from `minecraft:register`, in the order sent. Shared by the
+    /// copies, so that a change of the settings does not copy them.
+    pub channels: Arc<Vec<String>>,
     /// The language, such as `en_us`.
     pub locale: String,
     /// The view distance in chunks.

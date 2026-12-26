@@ -1,5 +1,4 @@
-//! Building what a traveller arrives in: a Nether portal (vanilla's
-//! `PortalForcer.createPortal`) and the obsidian platform of the End.
+//! Building what a traveller arrives in: a Nether portal and the obsidian platform of the End.
 
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
@@ -60,8 +59,7 @@ impl Frame {
     }
 }
 
-/// The columns around `center` in the order of vanilla's `spiralAround`: east first, then
-/// south.
+/// The columns around `center` in vanilla's spiral order: east first, then south.
 fn spiral([x, _, z]: Pos) -> impl Iterator<Item = [i32; 2]> {
     const LEGS: [[i32; 2]; 4] = [[1, 0], [0, 1], [-1, 0], [0, -1]];
     // Leg `n` of the spiral is `n / 2 + 1` long.
@@ -196,8 +194,7 @@ pub(super) fn create(editor: &mut Editor<'_>, ideal: Pos, axis_x: bool) -> Optio
     Some(corner)
 }
 
-/// The obsidian platform under `spawn` and the air above it (vanilla's
-/// `EndPlatformFeature`).
+/// The obsidian platform under `spawn` and the air above it.
 pub(super) fn end_platform(editor: &mut Editor<'_>, [x, y, z]: Pos) {
     let Some(obsidian) = editor
         .chunks
@@ -224,7 +221,7 @@ pub(super) fn end_platform(editor: &mut Editor<'_>, [x, y, z]: Pos) {
 mod tests {
     use super::*;
 
-    /// The order of vanilla's `spiralAround`, which decides between equally near places.
+    /// Vanilla's spiral order, which decides between equally near places.
     #[test]
     fn the_spiral_goes_east_then_south_and_covers_its_square() {
         let columns: Vec<[i32; 2]> = spiral([0, 0, 0]).collect();

@@ -1,5 +1,5 @@
-//! Cakes and candle cakes: vanilla's `CakeBlock` and `CandleCakeBlock`. A click eats a slice,
-//! and a candle stands on a whole cake.
+//! Cakes and candle cakes: as in vanilla. A click eats a slice, and a candle stands on a whole
+//! cake.
 
 use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Side, Used, Vary};
 use orewyn_shared::world::ticks::Reaction;

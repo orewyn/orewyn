@@ -2,7 +2,7 @@
 //! the crates, read from their manifests.
 //!
 //! The rules are in code, not in prose, so a forbidden dependency fails
-//! `cargo xtask check` ([ADR 0024](../../../docs/adr/0024-plugin-host-crate-layout.md)).
+//! `cargo xtask check` ([ADR-0022](../../../docs/adr/ADR-0022-plugin-host-crate-layout.md)).
 
 mod crates;
 mod modules;

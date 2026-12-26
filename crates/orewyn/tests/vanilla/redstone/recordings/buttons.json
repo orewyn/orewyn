@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:oak_button[face=floor,facing=north,powered=false]": {"conductor":false,"sturdy":0,"push":"popped","fixed":false,"entity":false},
  "minecraft:oak_button[face=floor,facing=north,powered=true]": {"conductor":false,"sturdy":0,"push":"popped","fixed":false,"entity":false},

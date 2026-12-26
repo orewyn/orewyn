@@ -1,10 +1,10 @@
 # World rules
 
-The rules of a whole world are the module `orewyn::vanilla::rules` ([ADR 0185](../adr/0185-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Weather is `orewyn_shared::world::weather`, which the kernel ticks, shows and saves ([ADR i0256](../adr/i0256-the-kernel-ticks-the-weather.md)). Sleeping is counted by `orewyn_shared::world::sleep` and applied by the kernel ([ADR i0257](../adr/i0257-sleep-beds-and-respawn-points.md)). Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR 0663](../adr/0663-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR 0710](../adr/0710-the-kernel-ticks-and-enforces-the-world-border.md)). The day cycle belongs to [chat and commands](../milestones/chat-and-commands.md).
+The rules of a whole world are the module `orewyn::vanilla::rules` ([ADR-0137](../adr/ADR-0137-the-world-rules-crate.md)). It holds state and makes decisions; the server applies them. Weather is `orewyn_shared::world::weather`, which the kernel ticks, shows and saves ([ADR-0288](../adr/ADR-0288-the-kernel-ticks-the-weather.md)). Sleeping is counted by `orewyn_shared::world::sleep` and applied by the kernel ([ADR-0289](../adr/ADR-0289-sleep-beds-and-respawn-points.md)). Game rules are `orewyn_shared::world::game_rules`, and the kernel applies them ([ADR-0237](../adr/ADR-0237-the-kernel-holds-the-game-rules.md)). The world border is `orewyn_shared::world::border`, and the kernel ticks, shows and enforces it ([ADR-0255](../adr/ADR-0255-the-kernel-ticks-and-enforces-the-world-border.md)). The day cycle belongs to [chat and commands](../milestones/chat-and-commands.md).
 
 ## Game rules
 
-One typed registry holds every rule of vanilla 26.4.1 with its ID, category, type, default and bounds ([ADR 0186](../adr/0186-the-game-rule-registry.md)). A typed key (`KEEP_INVENTORY`, `RANDOM_TICK_SPEED`) reads a value of the right type. A change returns a `RuleChange`. No plugin event carries it yet.
+One typed registry holds every rule of vanilla 26.4.1 with its ID, category, type, default and bounds ([ADR-0138](../adr/ADR-0138-the-game-rule-registry.md)). A typed key (`KEEP_INVENTORY`, `RANDOM_TICK_SPEED`) reads a value of the right type. A change returns a `RuleChange`. No plugin event carries it yet.
 
 `/gamerule` asks and sets the rules of the sender's world. A change is saved at once and applies at once. A world with no saved rules starts with vanilla's defaults, and `random_tick_speed` with the config's `tick.random-tick-speed`.
 
@@ -37,7 +37,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `fall_damage`, `fire_damage`, `drowning_damage`, `freeze_damage` | Whether players take the damage types of vanilla's `is_fall` (which holds the landing of an ender pearl), `is_fire`, `is_drowning` and `is_freezing` tags. Air, flames and frost still show |
 | `reduced_debug_info` | Whether the client's debug screen hides coordinates and the like, told when the rule or the player's world changes |
 | `ender_pearls_vanish_on_death` | Whether the pearls that a player has in the air go when it dies |
-| `keep_inventory`, `show_death_messages`, `immediate_respawn` | What [happens at death](../adr/i0200-death-and-respawn.md) |
+| `keep_inventory`, `show_death_messages`, `immediate_respawn` | What [happens at death](../adr/ADR-0270-death-and-respawn.md) |
 | `pvp`, `natural_health_regeneration` | Whether players can hurt each other (with `pvp` off no player hurts another in any way, and arrows and tridents fly past them), and whether a fed player heals |
 | `advance_weather`, `max_snow_accumulation_height` | Whether the [weather](#weather) changes by itself, and how deep snow gets |
 | `spawn_mobs`, `spawn_monsters` | Whether mobs, and monsters among them, spawn |
@@ -56,9 +56,9 @@ Each chunk within the simulation distance gets a weather tick of one column with
 
 Vanilla draws these from unseeded generators, so there is no seed to match.
 
-In a thunderstorm the sky is as dark to monsters as at night, riptide and conduits take rain for water, and a channeling trident that hits under an open sky calls a bolt. Lightning strikes ticking chunks in vanilla's chance, is drawn to a lightning rod within 128 blocks or to an exposed living entity, and starts fire on normal and hard, powers rods and cleans copper. It harms players, turns pigs into zombified piglins and villagers into witches, charges creepers, recolours mooshrooms, removes turtles (leaving a bowl) and loose items, and damages carts. Now and then it leaves a skeleton horse whose trap springs when a player comes within 10 blocks ([ADR i0878](../adr/i0878-the-kernel-runs-lightning.md)). Cases of all of it are recorded from vanilla (`cargo xtask lightning-record`).
+In a thunderstorm the sky is as dark to monsters as at night, riptide and conduits take rain for water, and a channeling trident that hits under an open sky calls a bolt. Lightning strikes ticking chunks in vanilla's chance, is drawn to a lightning rod within 128 blocks or to an exposed living entity, and starts fire on normal and hard, powers rods and cleans copper. It harms players, turns pigs into zombified piglins and villagers into witches, charges creepers, recolours mooshrooms, removes turtles (leaving a bowl) and loose items, and damages carts. Now and then it leaves a skeleton horse whose trap springs when a player comes within 10 blocks ([ADR-0427](../adr/ADR-0427-the-kernel-runs-lightning.md)). Cases of all of it are recorded from vanilla.
 
-A plugin hears of a strike before it happens and can cancel it (`orewyn:world/lightning-strike`, [ADR i0926](../adr/i0926-plugins-decide-lightning-strikes.md)). A villager that a bolt spares without fire, within sight of a player, earns that player `lightning_rod_with_villager_no_fire`, and a channeled bolt on a villager earns its thrower `very_very_frightening`.
+A plugin hears of a strike before it happens and can cancel it (`orewyn:world/lightning-strike`, [ADR-0433](../adr/ADR-0433-plugins-decide-lightning-strikes.md)). A villager that a bolt spares without fire, within sight of a player, earns that player `lightning_rod_with_villager_no_fire`, and a channeled bolt on a villager earns its thrower `very_very_frightening`.
 
 Not built yet: bolts and traps are not saved, the helmets and bows of the skeletons of a trap are never enchanted, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
 
@@ -66,19 +66,19 @@ Not built yet: bolts and traps are not saved, the helmets and bows of the skelet
 
 A click on a bed sets the player's respawn point, and in the dark the player lies down. As vanilla, a bed refuses with its message when it is too far (3 blocks, 2 up or down), covered by a full block, taken, when it is day, or, outside creative mode, when a monster is within 8 blocks (5 up or down). A sleeper gets up with the button of its client, when day comes, when it is hurt or moved, and when its bed is gone. It then stands beside the bed. A straw bed sets no respawn point and falls apart when its sleeper gets up.
 
-Plugins decide through `orewyn:player/sleep`, `wake` and `respawn-point` ([ADR i0737](../adr/i0737-plugins-decide-sleep.md), [guide](../guides/sdk/events.md#sleep-and-respawn-points)).
+Plugins decide through `orewyn:player/sleep`, `wake` and `respawn-point` ([ADR-0419](../adr/ADR-0419-plugins-decide-sleep.md), [guide](../guides/sdk/events.md#sleep-and-respawn-points)).
 
 `Sleepers` counts active players, sleepers and players asleep for 100 ticks, once a tick for each world. The night is skipped when both sleeper counts reach `players_sleeping_percentage` of the active players, rounded up and at least one; players read the count above the hotbar. The skip moves the clock to the next morning if `advance_time` holds, and wakes everyone.
 
 ## Respawn points
 
-A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`. A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point, [spread](#spread-around-the-spawn-point) as a new player is. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR i0904](../adr/i0904-a-player-who-leaves-dead-respawns-at-the-join.md)).
+A player's respawn point is a bed or a respawn anchor, kept in its player data as vanilla's `respawn`. A respawn anchor takes up to four glowstone, and a click on a charged one in the Nether sets the respawn point there. Each respawn at it takes a charge. A respawn waits for the chunk of the point to load. When the bed or the charge is gone, the player is told and comes back at the world's spawn point, [spread](#spread-around-the-spawn-point) as a new player is. A player who leaves from the death screen is saved with no health and respawns the same way when it joins again ([ADR-0432](../adr/ADR-0432-a-player-who-leaves-dead-respawns-at-the-join.md)).
 
 ### Spread around the spawn point
 
 A new player, and a dead one with no respawn point, appears within `respawn_radius` blocks of the world's spawn point, or less where the [world border](#world-border) is nearer. The columns of that square are tried once each, in a scattered order, and the first that can be stood in is taken: on the top full block, with no fluid above it and room for a body. With none, or a radius of 0, the player appears on the spawn point. A search waits for the chunk of a column to load, for 10 seconds at most.
 
-A spawn point that the config sets is exact, and so is that of a spectator, of an adventure player and of a world without sky light ([ADR i1043](../adr/i1043-a-configured-spawn-is-exact.md)). Against vanilla, only a full cube counts as ground, so no spot is on a slab or stairs.
+A spawn point that the config sets is exact, and so is that of a spectator, of an adventure player and of a world without sky light ([ADR-0450](../adr/ADR-0450-a-configured-spawn-is-exact.md)). Against vanilla, only a full cube counts as ground, so no spot is on a slab or stairs.
 
 In the Nether and the End a bed explodes when used, as does a charged anchor outside the Nether. The explosion sets fire on solid ground, and whoever it kills dies by "Intentional Game Design". An anchor is heard when it is charged and when it becomes a respawn point; the player who respawns at it hears a charge go.
 
@@ -98,7 +98,7 @@ The harm that the safe zone and the damage amount describe is kept and saved, an
 
 ## Locator bar
 
-Each client is told where the other players of its world are, as vanilla does, once a tick ([ADR i0416](../adr/i0416-waypoints-are-worked-out-each-tick.md), [ADR i1592](../adr/i1592-the-locator-bar-looks-only-at-pairs-that-changed.md)). How much it is told depends on the distance:
+Each client is told where the other players of its world are, as vanilla does, once a tick ([ADR-0322](../adr/ADR-0322-waypoints-are-worked-out-each-tick.md), [ADR-0577](../adr/ADR-0577-the-locator-bar-looks-only-at-pairs-that-changed.md)). How much it is told depends on the distance:
 
 | The other player is | The client is told | Told again when |
 |---|---|---|
@@ -112,7 +112,7 @@ Where orewyn differs: players have no attributes yet, so `waypoint_transmit_rang
 
 ## Where they are saved
 
-As vanilla 26.4.1 does, in gzip NBT `{data, DataVersion}` files, read and written by `orewyn::storage::anvil` ([ADR 0187](../adr/0187-world-rules-are-saved-as-vanilla-does.md)):
+As vanilla 26.4.1 does, in gzip NBT `{data, DataVersion}` files, read and written by `orewyn::storage::anvil` ([ADR-0139](../adr/ADR-0139-world-rules-are-saved-as-vanilla-does.md)):
 
 | State | File | One for each |
 |---|---|---|

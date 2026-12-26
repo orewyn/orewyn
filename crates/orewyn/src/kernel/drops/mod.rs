@@ -1,5 +1,5 @@
 //! Items and experience orbs that lie loose in a world
-//! ([ADR i0188](../../../../../docs/adr/i0188-loose-items-and-orbs.md)). Each is an entity of
+//! ([ADR-0260](../../../../../docs/adr/ADR-0260-loose-items-and-orbs.md)). Each is an entity of
 //! [`crate::kernel::entities`] with a [`Loose`] part, so clients see it through entity tracking.
 
 mod experience;
@@ -232,7 +232,7 @@ impl State {
         self.spawn_loose(world, position, velocity, loose);
     }
 
-    /// Drops a stack from a mob, as vanilla's `Entity.spawnAtLocation`.
+    /// Drops a stack from a mob, as vanilla does.
     pub(crate) fn drop_from_entity(&mut self, world: &str, at: [f64; 3], stack: ItemStack) {
         let mut random = self.drop_random();
         let mut aside = || unit(&mut random) * 0.2 - 0.1;

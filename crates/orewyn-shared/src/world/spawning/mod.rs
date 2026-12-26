@@ -1,6 +1,6 @@
 //! What the natural spawn cycle of a world needs and answers: the kernel owns the mobs and
 //! runs the cycle once a tick, and a provider decides what spawns and what despawns
-//! ([ADR i0207](../../../../docs/adr/i0207-the-spawn-cycle.md)).
+//! ([ADR-0275](../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 
 use alloc::sync::Arc;
 
@@ -22,7 +22,7 @@ pub use structures::{ChunkBounds, StructureBounds};
 
 /// The natural spawning that a plugin declares for a mob of its own, as one entry of a
 /// biome's spawn list
-/// ([ADR i0728](../../../../../docs/adr/i0728-plugin-mobs-join-the-spawn-cycle.md)).
+/// ([ADR-0418](../../../../../docs/adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpawnRule {
     /// The vanilla type that the mob looks like, without `minecraft:`: its body and the
@@ -196,9 +196,9 @@ pub trait Spawning: Send + Sync {
     /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
     fn size(&self, kind: &str) -> Option<(f64, f64)>;
 
-    /// How a mob of type `kind` looks that is new at `pos`, as vanilla's `finalizeSpawn`
-    /// decides it; `roll` is a random number. `group` is what the mobs before it in its group
-    /// or herd have in common, which this one joins.
+    /// How a mob of type `kind` looks that is new at `pos`, decided as vanilla does; `roll` is a
+    /// random number. `group` is what the mobs before it in its group or herd have in common, which
+    /// this one joins.
     fn looks(
         &self,
         _view: &dyn SpawnView,

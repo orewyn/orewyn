@@ -1,5 +1,5 @@
 //! The host contracts `host:inventory/read` and `write`
-//! ([ADR i0440](../../../../../docs/adr/i0440-plugins-change-inventories.md)).
+//! ([ADR-0339](../../../../../docs/adr/ADR-0339-plugins-change-inventories.md)).
 
 use crate::kernel::{Sender, Worlds};
 use crate::model::item::InventoryOp;

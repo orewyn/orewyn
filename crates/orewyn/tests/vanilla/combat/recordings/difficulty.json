@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask combat-record --accept-eula",
 "fights": [
  {"spec":{"name":"zombie on easy","attacker":{"type":"zombie"},"victim":{"armor":{"chest":{"item":"iron_chestplate"}}},"hits":[{"ticks":0}],"difficulty":"easy"},"hits":[{"health":17.975,"absorption":0.0,"blocking":false}]},
  {"spec":{"name":"zombie on normal","attacker":{"type":"zombie"},"victim":{"armor":{"chest":{"item":"iron_chestplate"}}},"hits":[{"ticks":0}],"difficulty":"normal"},"hits":[{"health":17.54,"absorption":0.0,"blocking":false}]},

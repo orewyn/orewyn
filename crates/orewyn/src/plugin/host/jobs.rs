@@ -1,6 +1,6 @@
 //! The job pool of `host:jobs`: threads that run a plugin's long calculations in a fresh copy
 //! of its code, which sees no world
-//! ([ADR i0507](../../../docs/adr/i0507-jobs-run-plugin-code-beside-the-tick.md)).
+//! ([ADR-0355](../../../docs/adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex, PoisonError};

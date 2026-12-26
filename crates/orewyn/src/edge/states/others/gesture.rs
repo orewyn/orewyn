@@ -1,5 +1,5 @@
 //! What the entities in view hold, wear and do
-//! ([ADR i0188](../../../../../docs/adr/0711-equipment-swings-and-cracks.md)).
+//! ([ADR-0256](../../../../../docs/adr/ADR-0256-equipment-swings-and-cracks.md)).
 
 use crate::model::Tracked;
 use crate::protocol::marker;

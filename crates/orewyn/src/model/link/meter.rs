@@ -1,6 +1,6 @@
 //! Where the edge counts each connection, and where the kernel takes the counts once a
 //! tick. Shared memory, not a queue: a client cannot make it grow
-//! ([ADR i1195](../../../../docs/adr/i1195-connection-health.md)).
+//! ([ADR-0485](../../../../docs/adr/ADR-0485-connection-health.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError, Weak};

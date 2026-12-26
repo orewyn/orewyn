@@ -22,8 +22,8 @@ impl State {
         self.award_experience_toward(world, position, [0.0; 3], points);
     }
 
-    /// Drops the orbs off `position` the way of `direction`, as vanilla's
-    /// `ExperienceOrb.awardWithDirection`. A zero `direction` scatters them where they are.
+    /// Drops the orbs off `position` the way of `direction`, as vanilla does. A zero `direction`
+    /// scatters them where they are.
     pub(crate) fn award_experience_toward(
         &mut self,
         world: &str,

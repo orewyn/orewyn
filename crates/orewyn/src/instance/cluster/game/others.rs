@@ -1,6 +1,6 @@
 //! Tells a proxy of the players of other proxies, in the stream of the player
 //! who is shown them, so that each card arrives before what needs it
-//! ([ADR i0653](../../../../../docs/adr/i0653-players-of-other-proxies.md)).
+//! ([ADR-0402](../../../../../docs/adr/ADR-0402-players-of-other-proxies.md)).
 
 use std::collections::BTreeMap;
 

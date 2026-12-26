@@ -8,8 +8,8 @@ use super::{Fluid, Kind};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::{State, StateRegistry, Tags, flag};
 
-/// Vanilla's `canPassThroughWall` from the block of `from` through its side `side` into the
-/// block of `to`.
+/// Whether fluid can pass the wall from the block of `from` through its side `side` into the block
+/// of `to`.
 pub(super) fn passes(w: &World<'_>, side: Side, from: State, to: State) -> bool {
     if w.flag(from, flag::FULL_COLLISION) || w.flag(to, flag::FULL_COLLISION) {
         return false;
@@ -18,8 +18,7 @@ pub(super) fn passes(w: &World<'_>, side: Side, from: State, to: State) -> bool 
     (a.is_empty() && b.is_empty()) || !faces_close(side, a, b)
 }
 
-/// Vanilla's `mergedFaceOccludes`: whether the faces of the two shapes that touch cover the
-/// whole square between the blocks.
+/// Whether the faces of the two shapes that touch cover the whole square between the blocks.
 fn faces_close(side: Side, from: &[Aabb], to: &[Aabb]) -> bool {
     let (axis, positive) = match side {
         Side::Down => (1, false),
@@ -65,7 +64,7 @@ fn covers(boxes: &[&Aabb], u: usize, v: usize) -> bool {
 
 /// The block holds fluids inside itself, as a waterlogged block or kelp does.
 const CONTAINER: u8 = 1;
-/// Vanilla's `canHoldAnyFluid`.
+/// Whether the block can hold any fluid.
 const HOLDS_ANY: u8 = 1 << 1;
 /// The block has a `waterlogged` property.
 const WATERLOGGABLE: u8 = 1 << 2;
@@ -114,13 +113,13 @@ pub(super) fn waterloggable(w: &World<'_>, state: State) -> bool {
     w.data.holds.has(state, WATERLOGGABLE)
 }
 
-/// Vanilla's `canHoldAnyFluid`.
+/// Whether the block can hold any fluid.
 pub(super) fn holds_any(w: &World<'_>, state: State) -> bool {
     w.data.holds.has(state, HOLDS_ANY)
 }
 
-/// Vanilla's `canHoldSpecificFluid`: a block that holds fluids inside itself takes only the
-/// water source, and only if it can be waterlogged.
+/// A block that holds fluids inside itself takes only the water source, and only if it can be
+/// waterlogged.
 pub(super) fn holds(w: &World<'_>, state: State, fluid: Fluid) -> bool {
     !w.data.holds.has(state, CONTAINER)
         || (waterloggable(w, state) && fluid.source && fluid.kind == Kind::Water)

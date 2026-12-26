@@ -1,5 +1,5 @@
 //! The precompiled plugin cache
-//! ([ADR 0082](../../../../docs/adr/0082-the-precompiled-plugin-cache.md)).
+//! ([ADR-0065](../../../../docs/adr/ADR-0065-the-precompiled-plugin-cache.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

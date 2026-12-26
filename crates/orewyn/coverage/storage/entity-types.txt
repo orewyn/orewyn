@@ -1,5 +1,5 @@
 # Which milestone builds each entity type of the vanilla registry `minecraft:entity_type`
-# (26.4.1). One `<name> <milestone>` per line; see ADR 0163 for the rules.
+# (26.4.1). One `<name> <milestone>` per line; see ADR-0119 for the rules.
 
 # 0.3.0
 armor_stand 0.3.0

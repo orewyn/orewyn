@@ -6,9 +6,8 @@
 //! with `generate-structures=false` (`true` for the `structures` set): once loading the chunks in order, once in
 //! the reverse order. The first run is kept as a world folder. Chunks that
 //! differ between the runs depend on vanilla's load order, and the manifest
-//! lists them. A Java agent writes the order in which the first run decorated its chunks into
-//! `order.txt`, which the features parity check replays (`order.rs`). `--preset` records an
-//! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR 0012). `--entities` records
+//! lists them. `--preset` records an
+//! overworld of another world preset (`preset.rs`). Nothing it writes is committed (ADR-0011). `--entities` records
 //! entity and POI files instead (`entities.rs`).
 
 mod animals;
@@ -16,7 +15,6 @@ mod dimension;
 mod entities;
 mod entity_commands;
 mod landmarks;
-mod order;
 pub mod pack;
 mod plan;
 mod preset;
@@ -71,7 +69,6 @@ pub fn run(args: &[String]) -> Result<()> {
     let (sets, seeds) = selection(args)?;
     let quick = args.iter().any(|a| a == "--quick");
     let data_format = data_format(&vanilla)?;
-    let agent = order::build_agent(&java, &root.join(".cache/decoration-agent"))?;
     let base = Config {
         java,
         jar,
@@ -81,7 +78,6 @@ pub fn run(args: &[String]) -> Result<()> {
         dimension,
         vanilla_data: vanilla.join("data"),
         data_format,
-        agent,
         preset,
     };
     for set in sets {
@@ -171,7 +167,6 @@ fn record_one(
         out.push(format!("preset_{}", preset.name));
     }
     let out = out.join(forward.set.name()).join(forward.seed.to_string());
-    let order = order::read(&forward.order_file(), forward.dimension.id)?;
     let outcome = record::record(
         &forward.world(),
         &reverse.world(),
@@ -179,7 +174,6 @@ fn record_one(
         &batches,
         forward.dimension,
     )?;
-    fs::copy(forward.order_file(), out.join(order::ORDER_FILE))?;
     record::write_manifest(
         &out,
         &record::Manifest {
@@ -194,11 +188,10 @@ fn record_one(
         },
     )?;
     eprintln!(
-        "wrote {}: {} target chunks, {} stored, {} decorated, {} depend on the load order",
+        "wrote {}: {} target chunks, {} stored, {} depend on the load order",
         out.display(),
         outcome.targets,
         outcome.stored,
-        order.len(),
         outcome.order_dependent.len()
     );
     Ok(())

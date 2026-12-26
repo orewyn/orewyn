@@ -50,13 +50,13 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | DataVersion | The number that vanilla writes into saved data for the version that wrote it, for example 2860 for 1.18. |
 | Fixer | One step of the upgrade: what changes at one DataVersion. |
 | Ticket | A reason to keep a chunk loaded: a player's view, in the overworld milestone. A chunk with no ticket unloads after `worlds.unload-delay` ticks. |
-| Hot chunk, warm chunk | A hot chunk has its model in memory. A warm one is held packed, because nothing uses it, and any read makes it hot ([ADR i1434](adr/i1434-a-chunk-nobody-uses-is-held-packed.md)). |
+| Hot chunk, warm chunk | A hot chunk has its model in memory. A warm one is held packed, because nothing uses it, and any read makes it hot ([ADR-0537](adr/ADR-0537-a-chunk-nobody-uses-is-held-packed.md)). |
 | Template | A named, read-only world that temporary worlds are created from, declared in config (temporary worlds milestone). |
 | Copy (of a template) | A temporary world created from a template. It shares the template's chunks until it writes them. Not the same as a plugin copy. |
 | Point of interest | A block that AI and travel look up by type, such as a bed, a workstation or a Nether portal, stored in `poi/` files. |
 | Ticket of a point of interest | A free place at a point of interest: a claim takes one, a release gives it back. Not a chunk ticket. |
 | Reference chunk | A chunk recorded from the vanilla server, to compare orewyn's generation with (overworld milestone). |
-| Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR 0220](adr/0220-pure-combat-rules.md)). `orewyn:player/damage` carries them ([ADR i0196](adr/i0196-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). |
+| Damage stage | One reduction of a hit: armour, resistance, enchantments, absorption. Its inputs are fields that a plugin can change before the hit is applied ([ADR-0166](adr/ADR-0166-pure-combat-rules.md)). `orewyn:player/damage` carries them ([ADR-0266](adr/ADR-0266-melee-damage-is-a-kernel-pipeline-with-stage-events.md)). |
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Active section | A section in the footprint of a player or a chunk ticket, or of a circuit that reaches into one. |
 | Footprint | The sections that a player keeps active around its position. |
@@ -130,7 +130,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Polar | A compact world format of Hollow Cube: a whole world in one file, loaded at once. The storage `polar:storage`. |
 | Region file | An Anvil file `r.<x>.<z>.mca` that holds 32 by 32 chunks in 4 KiB sectors. Not the same as a region of the kernel. |
 | Test scenario | The inputs of a plugin test: seed, worlds, simulated players and what they do, other plugins, a number of steps, reloads. Not the benchmark's scenario ([guide](guides/sdk/testing.md)). |
-| Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR 0090](adr/0090-the-observation-log.md)). |
+| Observation log | What the players of a test scenario saw, sorted by step. Internal state is not in it ([ADR-0072](adr/ADR-0072-the-observation-log.md)). |
 | Structure | A built thing that the generator places across chunks, such as a village or a stronghold. |
 | Structure set | Vanilla's group of structures that share one placement: the chunks that may hold a start, and how one structure is drawn. |
 | Structure start | One structure at one chunk, with its pieces. A chunk that a start reaches holds a reference to it. |

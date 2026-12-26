@@ -1,6 +1,6 @@
 //! What a tick or a use of an item does to a world. A change that plugins can cancel applies
 //! at once when nobody watches its event; otherwise it waits one tick to be decided
-//! ([ADR 0510](../../../../docs/adr/0510-block-events-and-fluid-ticks.md)).
+//! ([ADR-0209](../../../../docs/adr/ADR-0209-block-events-and-fluid-ticks.md)).
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::ticks::{Cause, Change, Reaction};

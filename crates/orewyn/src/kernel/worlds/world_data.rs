@@ -1,5 +1,5 @@
 //! `host:data`: what plugins store on a world
-//! ([ADR i0988](../../../../docs/adr/i0988-data-that-a-world-stores.md)).
+//! ([ADR-0440](../../../../docs/adr/ADR-0440-data-that-a-world-stores.md)).
 
 use std::collections::BTreeSet;
 

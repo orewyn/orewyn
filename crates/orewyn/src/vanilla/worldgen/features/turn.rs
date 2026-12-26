@@ -1,5 +1,5 @@
-//! `BlockState.rotate` and `BlockState.mirror`. Vanilla writes them block class by block
-//! class; the classes agree property by property, so they are written once here.
+//! Rotating and mirroring block states. The rules agree property by property, so they are written
+//! once here.
 
 use super::registry::{State, StateRegistry};
 use crate::vanilla::worldgen::structure::{Direction, Mirror, Rotation};
@@ -120,7 +120,7 @@ impl StateRegistry {
         out
     }
 
-    /// `StairBlock.mirror`: only stairs that face along the flipped axis change.
+    /// Only stairs that face along the flipped axis change.
     fn mirror_stairs(&self, state: State, mirror: Mirror, facing: &str, shape: &str) -> State {
         if !Direction::parse(facing).is_some_and(|d| mirror.flips(d)) {
             return state;

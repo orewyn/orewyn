@@ -222,8 +222,7 @@ impl State {
     }
 }
 
-/// The nearest portal block, and of equally near ones the lowest (vanilla's
-/// `findClosestPortalPosition`).
+/// The nearest portal block, and of equally near ones the lowest.
 fn closest(chunks: &WorldChunks, to: Pos, radius: i32, bounds: Bounds) -> Option<Pos> {
     let found = chunks.survey(to, radius, poi_type(NETHER_PORTAL).into_iter().collect())?;
     let found = found.finish().unwrap_or_else(|why| {

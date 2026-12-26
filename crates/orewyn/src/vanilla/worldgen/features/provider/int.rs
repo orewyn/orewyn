@@ -13,7 +13,7 @@ use crate::vanilla::worldgen::random::RandomSource;
 pub enum IntProvider {
     /// A fixed value.
     Constant(i32),
-    /// `Mth.randomBetweenInclusive`.
+    /// A number from `min` to `max`, both included.
     Uniform(i32, i32),
     /// `min + nextInt(nextInt(max - min + 1) + 1)`.
     BiasedToBottom(i32, i32),

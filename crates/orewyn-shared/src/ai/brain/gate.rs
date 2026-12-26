@@ -1,4 +1,4 @@
-//! A gate: behaviours that start and stop together (`GateBehavior`, `RunOne`).
+//! A gate: behaviours that start and stop together.
 
 use alloc::vec::Vec;
 

@@ -1,6 +1,6 @@
-//! What the surroundings do to a player, one tick at a time: fire, lava, water, air,
-//! magma, campfires, powder snow, cactus, suffocation, the void and the world border. The numbers and their order are vanilla's
-//! (`Entity.baseTick`, `LivingEntity.baseTick` and the blocks' `entityInside`).
+//! What the surroundings do to a player, one tick at a time: fire, lava, water, air, magma,
+//! campfires, powder snow, cactus, suffocation, the void and the world border. The numbers and
+//! their order are vanilla's.
 
 /// The most air a player holds, in ticks.
 pub const MAX_AIR: i32 = 300;

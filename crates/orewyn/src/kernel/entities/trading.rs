@@ -1,5 +1,4 @@
-//! What a villager does when a player uses it, and what a trade gives it and the player
-//! (`Villager.mobInteract` and `rewardTradeXp` in 26.4.1).
+//! What a villager does when a player uses it, and what a trade gives it and the player.
 //!
 //! `ponytail:` no offer is restocked and demand is not worked out again, as that happens at a
 //! villager's job site, and gossip and the hero effect move no price. Upgrade path:

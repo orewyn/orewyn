@@ -7,17 +7,17 @@
 /test/fuzz/artifacts
 /orewyn.toml
 /.cache
-# Mojang data is never committed (ADR 0012).
+# Mojang data is never committed (ADR-0011).
 /data/vanilla/
 /test/plugins/**/target
 .play/
-cache/
+/cache/
+/crates/*/cache/
 /logs
 /crash-reports
 # What an instance that a test starts in its crate folder writes there.
 /crates/*/logs/
 /crates/*/worlds/
-/crates/*/reference/**/logs/
 
 # Leftovers of a merge.
 *.orig

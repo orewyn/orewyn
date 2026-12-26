@@ -1,5 +1,5 @@
 //! What the kernel drains from the edge, in a form a replay can feed back
-//! ([ADR 0059](../../docs/adr/0059-the-replay-boundary-at-the-kernels-input.md)).
+//! ([ADR-0052](../../docs/adr/ADR-0052-the-replay-boundary-at-the-kernels-input.md)).
 
 use serde::{Deserialize, Serialize};
 use tokio::sync::{mpsc, oneshot};
@@ -141,7 +141,7 @@ impl EdgeLink {
                 Fed::Nothing
             }
             Input::Client { uuid, change } => {
-                self.client(uuid, change);
+                self.queue_change(uuid, change);
                 Fed::Nothing
             }
             Input::Console(line) => {

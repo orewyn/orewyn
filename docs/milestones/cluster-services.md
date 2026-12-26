@@ -2,7 +2,7 @@
 
 This is the prompt for the cluster services milestone. It follows the roadmap entry "Cluster services: player data, chat across the cluster". Every plot draws from the same well.
 
-Status: in progress. Built: the service instance mode, which game instances link to, and its storage ([ADR i0274](../adr/i0274-service-instance-and-its-storage.md)), and the outbox of the game instances ([ADR i0278](../adr/i0278-outbox.md)), and claims that give a player's data one writer ([ADR i1093](../adr/i1093-the-service-hands-a-key-to-one-instance.md)), and operators and bans across the game instances ([ADR i1128](../adr/i1128-the-cluster-shares-bans-and-operators.md)), and player data with inventory and position ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md)), and one player list for the game instances of a proxy ([ADR i1135](../adr/i1135-one-player-list-for-a-proxy.md)), and cluster-scope contracts for plugins ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)), and advancements and statistics with the player data ([ADR i1095](../adr/i1095-advancements-and-statistics-in-the-player-file.md)), and chat through the service instance ([ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md)). And private messages across instances ([ADR i1184](../adr/i1184-private-messages-across-instances.md)). Planned on 2026-12-21. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: in progress. Built: the service instance mode, which game instances link to, and its storage ([ADR-0299](../adr/ADR-0299-service-instance-and-its-storage.md)), and the outbox of the game instances ([ADR-0300](../adr/ADR-0300-outbox.md)), and claims that give a player's data one writer ([ADR-0457](../adr/ADR-0457-the-service-hands-a-key-to-one-instance.md)), and operators and bans across the game instances ([ADR-0468](../adr/ADR-0468-the-cluster-shares-bans-and-operators.md)), and player data with inventory and position ([ADR-0458](../adr/ADR-0458-a-game-instance-holds-its-players.md)), and one player list for the game instances of a proxy ([ADR-0470](../adr/ADR-0470-one-player-list-for-a-proxy.md)), and cluster-scope contracts for plugins ([ADR-0455](../adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)), and advancements and statistics with the player data ([ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)), and chat through the service instance ([ADR-0473](../adr/ADR-0473-chat-goes-through-the-service-instance.md)). And private messages across instances ([ADR-0483](../adr/ADR-0483-private-messages-across-instances.md)). Planned on 2026-12-21. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 
@@ -24,8 +24,8 @@ In scope:
 
 - A fourth instance mode, `mode = "service"`, beside those of the proxy milestone, with a storage behind the engine contract `orewyn:service-storage`; the first provider is `sqlite:storage`, one embedded database file. Built.
 - Player data (inventory, position, advancements, statistics) in the service, with ownership handed over on a switch.
-- Cluster chat (through the service instance, [ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md): a proxy plugin does not see chat), private messages, the player list, ops and bans.
-- Cluster-scope contracts for plugins, with async results as events, and the manifest permission `cluster-services`. The provider runs on the service instance, under the role `service` ([ADR i1075](../adr/i1075-cluster-providers-run-on-the-service-instance.md)). Built.
+- Cluster chat (through the service instance, [ADR-0473](../adr/ADR-0473-chat-goes-through-the-service-instance.md): a proxy plugin does not see chat), private messages, the player list, ops and bans.
+- Cluster-scope contracts for plugins, with async results as events, and the manifest permission `cluster-services`. The provider runs on the service instance, under the role `service` ([ADR-0455](../adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)). Built.
 - The outbox. Built.
 
 Out of scope:
@@ -46,7 +46,7 @@ Reuse:
 
 - The link, certificates and cluster test harness of the proxy milestone.
 - The vanilla player data, statistics and advancement formats of the milestones for blocks and players and for advancements. The service stores those bytes and does not define a new format.
-- `orewyn-witgen` and the dynamic contracts of the host ([ADR 0094](../adr/0094-dynamic-contracts-in-the-host.md)) for cluster-scope contracts. The chat events, commands and ban files of the chat and commands milestone.
+- `orewyn-witgen` and the dynamic contracts of the host ([ADR-0075](../adr/ADR-0075-dynamic-contracts-in-the-host.md)) for cluster-scope contracts. The chat events, commands and ban files of the chat and commands milestone.
 
 Build for later:
 

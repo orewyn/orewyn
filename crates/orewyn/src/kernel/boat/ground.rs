@@ -1,4 +1,4 @@
-//! The ground under a boat that slides (`AbstractBoat.getGroundFriction`).
+//! The ground under a boat that slides.
 
 use orewyn_shared::world::behaviour::BlockView;
 use orewyn_shared::world::physics::Aabb;
@@ -6,7 +6,7 @@ use orewyn_shared::world::physics::Aabb;
 use super::float::{Sea, ceil, floor};
 
 impl Sea<'_> {
-    /// The mean friction of the blocks right under the box; 0 with none (`getGroundFriction`).
+    /// The mean friction of the blocks right under the box; 0 with none.
     // complexity: 21, from before the limit (#1446)
     pub(super) fn friction(&self, body: Aabb) -> f32 {
         let slab = Aabb {

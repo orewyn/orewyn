@@ -10,7 +10,7 @@ The core is Rust. Plugins are WebAssembly components on Wasmtime, with contracts
 | Plugin tier 2 | WebAssembly components | Default for all other plugins |
 | Plugin tier 3 | External services over the network | Cluster services, web panel, chat bridges |
 | Contracts | One WIT set for tiers 1 and 2 | A plugin can move from WebAssembly to native code if profiling shows a need. Needs the platform's own code generator. |
-| Telemetry | OpenTelemetry, written with `tracing` and exported over OTLP or to Prometheus | One model for logs, metrics and traces that every backend reads ([telemetry.md](telemetry.md), [ADR i1457](../adr/i1457-opentelemetry-for-logs-metrics-and-traces.md)) |
+| Telemetry | OpenTelemetry, written with `tracing` and exported over OTLP or to Prometheus | One model for logs, metrics and traces that every backend reads ([telemetry.md](telemetry.md), [ADR-0541](../adr/ADR-0541-opentelemetry-for-logs-metrics-and-traces.md)) |
 
 Go was not selected:
 
@@ -25,4 +25,4 @@ The core, the SDKs and the contracts use the MIT licence.
 
 Vanilla data is Mojang's work. The project does not license it under MIT or under any other licence, and grants no rights to it. It lives in `data/vanilla/`, with its own notice. The MIT licence file names `data/vanilla/` as excluded. Use of the data must follow the Minecraft EULA and the Mojang usage guidelines.
 
-The TDD has the repository include vanilla data. The owner later decided not to commit it: `cargo xtask extract-data` fetches it from Mojang ([ADR 0012](../adr/0012-vanilla-data-not-committed.md)).
+The TDD has the repository include vanilla data. The owner later decided not to commit it: `cargo xtask extract-data` fetches it from Mojang ([ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md)).

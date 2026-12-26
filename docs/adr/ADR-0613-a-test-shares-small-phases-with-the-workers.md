@@ -1,0 +1,17 @@
+# ADR-0613. A test shares small phases with the workers
+
+## Context
+
+The number of workers must change no result. A phase too small to be worth sharing stays on the tick thread, so a test with a few mobs never uses the workers. Work that small, once shared, is often done by one worker before another wakes, so it finishes in order and a wrong order goes unseen.
+
+## Decision
+
+`RegionSettings::share_small_phases` sends every paced phase to the pool. No config key sets it, so only a program that builds the settings can. With it, each unit of a phase first pauses, every third one longer, so that the workers take the work and finish it out of order. It is not part of the config digest of a recording.
+
+A test records an instance with mobs in two worlds and replays the recording with other numbers of workers. Every tick must have the same digest.
+
+## Consequences
+
+- A change that lets the order of completion reach a result fails the test only in a tick where two mobs do something whose order a client can see.
+- The pauses make a test instance slower.
+- A phase on the pool is covered if it uses `Pool::map_paced`. A phase on `Pool::map` shares without the setting, but finishes in order when it is small.

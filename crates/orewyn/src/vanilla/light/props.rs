@@ -21,13 +21,13 @@ const EMPTY: Mask = [0; 4];
 pub struct StateLight {
     /// The light the state gives (0 to 15).
     pub emission: u8,
-    /// How much light it takes away, `lightBlock` (0 to 15).
+    /// How much light it takes away (0 to 15).
     pub dampening: u8,
     /// Whether the block is air (`air`, `cave_air` or `void_air`). Vanilla skips chunk sections
     /// that hold only air when it looks for the lowest sky light source of a column.
     pub air: bool,
-    /// The occlusion shape of each face. All empty for a state whose shape does not count
-    /// (vanilla: not `canOcclude` or not `useShapeForLightOcclusion`).
+    /// The occlusion shape of each face. All empty for a state whose shape does not count (as
+    /// vanilla decides it).
     pub faces: [Mask; DIRECTIONS],
 }
 
@@ -131,7 +131,7 @@ impl LightProps {
     ///
     /// The rows go from the text into fixed arrays and from there into classes: as a tree of
     /// JSON values the report took 48 MB to read
-    /// ([ADR 0266](../../../../docs/adr/0266-tables-are-shared-and-chunks-are-packed.md)).
+    /// ([ADR-0186](../../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
     ///
     /// # Errors
     ///

@@ -1,6 +1,6 @@
 //! The figures of the connections: taken once a tick, and one event for each player
 //! however many samples a proxy sent
-//! ([ADR i1195](../../../../docs/adr/i1195-connection-health.md)).
+//! ([ADR-0485](../../../../docs/adr/ADR-0485-connection-health.md)).
 
 use std::collections::BTreeMap;
 

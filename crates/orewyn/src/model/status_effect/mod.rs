@@ -1,6 +1,6 @@
 //! Status effects: which there are, the active ones of an entity, and what a client
 //! is told about them
-//! ([ADR i0199](../../../docs/adr/i0199-status-effects-are-synced-by-difference.md)).
+//! ([ADR-0269](../../../docs/adr/ADR-0269-status-effects-are-synced-by-difference.md)).
 
 use serde::{Deserialize, Serialize};
 

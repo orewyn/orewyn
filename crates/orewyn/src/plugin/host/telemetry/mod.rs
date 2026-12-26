@@ -1,5 +1,5 @@
 //! What plugins record about themselves
-//! ([ADR i1462](../../../../../docs/adr/i1462-plugins-record-telemetry-through-the-host.md)).
+//! ([ADR-0545](../../../../../docs/adr/ADR-0545-plugins-record-telemetry-through-the-host.md)).
 //! Nothing here tells a plugin whether anybody listens: a replay would differ.
 
 mod metrics;

@@ -1,5 +1,5 @@
 # id, category, type, default, min, max, needs an experiment
-# Java Edition 26.4.1. Recorded by xtask/java/WorldRulesOracle.java.
+# Java Edition 26.4.1.
 minecraft:advance_time	updates	boolean	true	-	-	false
 minecraft:advance_weather	updates	boolean	true	-	-	false
 minecraft:allow_entering_nether_using_portals	misc	boolean	true	-	-	false

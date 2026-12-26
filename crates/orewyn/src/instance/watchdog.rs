@@ -1,6 +1,6 @@
 //! Ends a process whose instance no longer ticks, so that the service manager
 //! restarts it
-//! ([ADR i0427](../../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
+//! ([ADR-0330](../../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
 use std::sync::Arc;
 use std::time::Duration;

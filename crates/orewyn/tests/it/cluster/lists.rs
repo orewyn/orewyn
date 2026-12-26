@@ -1,6 +1,6 @@
 //! The operators and bans that the game instances of a cluster share through
 //! the service instance
-//! ([ADR i1128](../../../../docs/adr/i1128-the-cluster-shares-bans-and-operators.md)).
+//! ([ADR-0468](../../../../docs/adr/ADR-0468-the-cluster-shares-bans-and-operators.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

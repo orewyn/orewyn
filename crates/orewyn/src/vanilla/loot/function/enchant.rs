@@ -55,7 +55,7 @@ fn level_of(map: &serde_json::Map<String, Value>, id: &str) -> i32 {
     level.and_then(|l| i32::try_from(l).ok()).unwrap_or(0)
 }
 
-/// `ItemStack.enchant`: keeps the higher level.
+/// Keeps the higher level.
 fn enchant(stack: &mut ItemStack, id: &str, level: i32) {
     update(stack, |map| {
         let level = level_of(map, id).max(level.min(255));
@@ -108,7 +108,7 @@ fn randomly(
     enchant(stack, id, level);
 }
 
-/// `enchantItem`: what an enchanting table of `cost` levels would give.
+/// What an enchanting table of `cost` levels would give.
 fn with_levels(stack: &mut ItemStack, env: &mut Env<'_, '_>, options: &[usize], cost: i32) {
     let selected = select(env.data, env.random, stack, options, cost);
     if stack.is("minecraft:book") {
@@ -122,7 +122,7 @@ fn with_levels(stack: &mut ItemStack, env: &mut Env<'_, '_>, options: &[usize], 
     }
 }
 
-/// `selectEnchantment`, as positions with their levels.
+/// The chosen enchantments, as positions with their levels.
 pub(crate) fn select(
     data: &LootData,
     random: &mut dyn LootRandom,
@@ -166,7 +166,7 @@ pub(crate) fn select(
     selected
 }
 
-/// `WeightedRandom.getRandomItem`.
+/// A weighted random item.
 fn take_weighted(
     available: &[(usize, i32, i32)],
     random: &mut dyn LootRandom,

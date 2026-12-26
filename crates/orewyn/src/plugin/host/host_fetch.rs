@@ -1,6 +1,6 @@
 //! The host contract `host:http/send`: asks the instance to send a request beside the
 //! tick and gives the answer back to the copy that asked
-//! ([ADR i0528](../../../../docs/adr/i0528-plugins-send-http-requests.md)).
+//! ([ADR-0374](../../../../docs/adr/ADR-0374-plugins-send-http-requests.md)).
 
 use std::sync::Arc;
 

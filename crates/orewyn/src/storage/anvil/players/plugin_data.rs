@@ -1,5 +1,5 @@
 //! What plugins store on a player, under `orewyn:data` of its file
-//! ([ADR i1010](../../../../../../docs/adr/i1010-data-that-plugins-store-on-players.md)).
+//! ([ADR-0442](../../../../../../docs/adr/ADR-0442-data-that-plugins-store-on-players.md)).
 //! [`WorldFolder::write_player`] keeps the keys it does not know, so a save keeps the values.
 
 use uuid::Uuid;

@@ -1,4 +1,4 @@
-# component, saved NBT, sent bytes: `cargo xtask components-record`
+# component, saved NBT, sent bytes, as recorded from vanilla
 minecraft:max_stack_size 0a0300186d696e6563726166743a6d61785f737461636b5f73697a650000001000 0110
 minecraft:max_damage 0a0300146d696e6563726166743a6d61785f64616d616765000000fa00 02fa01
 minecraft:damage 0a0300106d696e6563726166743a64616d6167650000000300 0303

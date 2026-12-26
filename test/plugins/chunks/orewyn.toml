@@ -1,4 +1,4 @@
-# The plugin of the world and chunk event tests (ADR i0521): it says which events it heard and
+# The plugin of the world and chunk event tests (ADR-0368): it says which events it heard and
 # keeps a chunk with nobody near it.
 [[plugin]]
 id = "test:chunks"

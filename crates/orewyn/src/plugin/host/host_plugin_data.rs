@@ -1,5 +1,5 @@
 //! The host contracts `host:data/read` and `write`
-//! ([ADR i0800](../../../docs/adr/i0800-data-that-plugins-store.md)).
+//! ([ADR-0424](../../../docs/adr/ADR-0424-data-that-plugins-store.md)).
 
 use uuid::Uuid;
 

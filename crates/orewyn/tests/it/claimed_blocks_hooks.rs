@@ -1,6 +1,6 @@
 //! The other hooks of claimed blocks: `test:crops` answers each with a block of its own above
 //! the claimed one, which a client sees
-//! ([ADR i1532](../../../../docs/adr/i1532-plugins-give-blocks-their-behaviour.md)).
+//! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 

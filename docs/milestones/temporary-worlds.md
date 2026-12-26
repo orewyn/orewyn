@@ -35,7 +35,7 @@ Out of scope:
 
 - Block changes by players (the breaking and placing milestone). In this milestone a copy's chunks change only through a plugin that writes blocks, through `host:blocks/write`, a batch of block states set at the end of the tick. The block editing of the blocks and players milestones landed first, so this milestone uses it and adds no write path of its own.
 - Polar, Slime and Linear (the world formats milestones).
-- Entities in templates (the entities milestone). The entity files of a template are ignored. Since the entities milestone the copies hold the placed ones ([ADR i0190](../adr/i0190-placed-entities-live-in-their-chunk.md)).
+- Entities in templates (the entities milestone). The entity files of a template are ignored. Since the entities milestone the copies hold the placed ones ([ADR-0262](../adr/ADR-0262-placed-entities-live-in-their-chunk.md)).
 
 ## Templates
 

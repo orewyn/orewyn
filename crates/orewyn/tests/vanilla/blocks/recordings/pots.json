@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "steps": [
  [[-2,0,0,"minecraft:flower_pot"]],
  [[-2,0,0,"minecraft:potted_poppy"]],

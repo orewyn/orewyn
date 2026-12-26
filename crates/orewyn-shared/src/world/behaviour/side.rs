@@ -15,7 +15,7 @@ pub enum Side {
 }
 
 impl Side {
-    /// The order in which vanilla sends neighbour changes (`NeighborUpdater.UPDATE_ORDER`).
+    /// The order in which vanilla sends neighbour changes.
     pub const NEIGHBOUR_ORDER: [Self; 6] = [
         Self::West,
         Self::East,

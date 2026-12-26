@@ -1,5 +1,5 @@
 //! What lightning does, replayed from what the vanilla server did with the cases of
-//! `tests/vanilla/lightning` (`cargo xtask lightning-record`, issue #878).
+//! `tests/vanilla/lightning` (issue #878).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
@@ -24,11 +24,18 @@ fn cases(file: &str) -> Vec<(Value, Value)> {
     let (specs, recorded) = (read("cases"), read("recordings"));
     let specs = specs.as_array().unwrap();
     let recorded = recorded["cases"].as_array().unwrap();
-    assert_eq!(specs.len(), recorded.len(), "record the {file} cases again");
+    assert_eq!(
+        specs.len(),
+        recorded.len(),
+        "the {file} recording does not match its cases"
+    );
     let pairs = specs.iter().zip(recorded);
     pairs
         .map(|(s, r)| {
-            assert_eq!(s["name"], r["name"], "record the {file} cases again");
+            assert_eq!(
+                s["name"], r["name"],
+                "the {file} recording does not match its cases"
+            );
             (s.clone(), r.clone())
         })
         .collect()

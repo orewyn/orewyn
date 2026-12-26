@@ -1,6 +1,6 @@
 //! The W3C trace context that one instance hands to another over the link, so
 //! that the trace of a login goes on there
-//! ([ADR i1461](../../../../docs/adr/i1461-the-link-carries-the-trace-context.md)).
+//! ([ADR-0544](../../../../docs/adr/ADR-0544-the-link-carries-the-trace-context.md)).
 
 use tracing::Span;
 

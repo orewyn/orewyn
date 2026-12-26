@@ -1,5 +1,4 @@
-//! Beehives and bee nests: full of honey, they give combs to shears and honey to a bottle
-//! (`BeehiveBlock`).
+//! Beehives and bee nests: full of honey, they give combs to shears and honey to a bottle.
 //!
 //! The bees inside are the kernel's (`kernel/hives`).
 //!

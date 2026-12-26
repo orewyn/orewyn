@@ -95,8 +95,8 @@ impl State {
         })
     }
 
-    /// A click on an offer of the list: the payment in the slots goes back, and the
-    /// inventory pays for the offer as far as it can (`MerchantMenu.tryMoveItems`).
+    /// A click on an offer of the list: the payment in the slots goes back, and the inventory pays
+    /// for the offer as far as it can.
     pub(crate) fn select_trade(&mut self, player: EntityId, index: u32) {
         let Some(open) = self.inventory(player).open.clone() else {
             return;

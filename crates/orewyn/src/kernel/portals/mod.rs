@@ -1,6 +1,6 @@
 //! Nether and end portals: a fire lights a frame, a player who stays in a portal travels to the
 //! linked world, and the Nether portal that leads back is found or built there
-//! ([ADR 0622](../../../docs/adr/0622-portals-travel-in-the-kernel.md)).
+//! ([ADR-0228](../../../docs/adr/ADR-0228-portals-travel-in-the-kernel.md)).
 
 use std::collections::BTreeMap;
 

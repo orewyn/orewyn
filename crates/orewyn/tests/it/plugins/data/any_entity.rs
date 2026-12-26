@@ -1,4 +1,4 @@
-//! The values on entities that no plugin spawned, named by their UUIDs (ADR i1140).
+//! The values on entities that no plugin spawned, named by their UUIDs (ADR-0471).
 
 use std::collections::BTreeSet;
 

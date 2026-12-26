@@ -1,6 +1,6 @@
 //! Which entities reach into the blocks that entities matter to, such as pressure plates and
-//! tripwires (`Entity.checkInsideBlocks`). The blocks hear of them after the entities moved; the
-//! block ticks look again before they run, as vanilla's ask where entities are then.
+//! tripwires. The blocks hear of them after the entities moved; the block ticks look again before
+//! they run, as vanilla's ask where entities are then.
 //!
 //! `ponytail:` players, mobs, item entities, experience orbs, minecarts, falling blocks and arrows
 //! only, each where it is at the end of the tick and not along its path. Mobs have the size of an
@@ -50,8 +50,7 @@ fn floor(v: f64) -> i32 {
     v.floor() as i32
 }
 
-/// The box of a mob, or nothing for what is no mob and for a bat, which sets off no block
-/// (`isIgnoringBlockTriggers`).
+/// The box of a mob, or nothing for what is no mob and for a bat, which sets off no block.
 fn mob_toucher(e: &Entity) -> Option<Toucher> {
     let name = e.kind.info()?.name;
     let (width, height, _) = living_size(name).filter(|_| name != "bat")?;
@@ -82,7 +81,7 @@ fn blocks(t: &Toucher) -> impl Iterator<Item = Pos> + use<> {
 }
 
 impl Editor<'_> {
-    /// Tells each block that an entity is in (`entityInside`), in the order of their positions.
+    /// Tells each block that an entity is in, in the order of their positions.
     pub(crate) fn entities_inside(&mut self) {
         let touched: Vec<Pos> = self.chunks.live.touching.keys().copied().collect();
         for pos in touched {

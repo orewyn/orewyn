@@ -18,7 +18,7 @@ impl State {
             let Some(e) = self.entities.all.get(&id) else {
                 continue;
             };
-            // As `Mob.requiresCustomPersistence`: a leashed mob stays.
+            // As in vanilla, a leashed mob stays.
             let Some(mob) = e.natural.filter(|_| e.leash.is_none()) else {
                 continue;
             };

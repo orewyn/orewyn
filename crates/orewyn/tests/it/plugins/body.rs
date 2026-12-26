@@ -1,6 +1,6 @@
 //! `host:players/state` and `host:players/change`: a plugin reads and changes a
 //! player's health, food, experience, effects, attributes and velocity
-//! (ADR i0441).
+//! (ADR-0340).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 

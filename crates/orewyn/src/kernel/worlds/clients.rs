@@ -1,6 +1,6 @@
 //! What plugins read and change about a player's client: the game mode and
 //! abilities, kicks and teleports
-//! ([ADR 0111](../../../../docs/adr/0111-host-clients-and-the-setback-rule.md)).
+//! ([ADR-0089](../../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 //!
 //! Reads answer from the directory as of the last applied change. Changes
 //! are queued like every other request and applied after the plugin calls
@@ -123,6 +123,13 @@ impl Worlds {
         self.handles
             .resolve(player)
             .ok_or_else(|| "not a live player handle".to_owned())
+    }
+
+    /// The handles of every player who is online.
+    pub(crate) fn online(&self) -> Vec<Handle> {
+        let dir = self.dir.read().ok();
+        let players = dir.iter().flat_map(|d| d.player_client.iter());
+        players.map(|(e, _)| self.handles.ensure(*e)).collect()
     }
 
     /// The client row of a player.

@@ -41,7 +41,7 @@ Out of scope:
 
 Reuse, and build nothing new:
 
-- Every recorder and check from earlier milestones for the version update: `cargo xtask extract-data`, `capture`, `reference-chunks`, `codegen`, `reference-upgrades` (world upgrades), `behaviour-record` (redstone test suite), `movement-record` (movement), and the coverage tables of passive mobs and weather and sleep, which name each new block, entity and item.
+- Every recorder and check from earlier milestones for the version update: `cargo xtask extract-data`, `capture`, `reference-chunks`, `codegen`, `reference-upgrades` (world upgrades), and the coverage tables of passive mobs and weather and sleep, which name each new block, entity and item.
 - `cargo xtask bench` and the Paper comparison of the performance pass, the cluster failure tests of failover, the fuzz command of the security review, the release candidate package test and `cargo xtask release` of the API freeze, the storage conformance suite on all four formats.
 
 Leave for after the stable release:
@@ -56,7 +56,7 @@ Integration tests assert what a client observes.
 
 ## Benchmarks
 
-- The full suite on one machine that the report describes, because baselines belong to a machine ([ADR 0057](../adr/0057-baselines-on-the-machine.md)). Paper runs on the same one.
+- The full suite on one machine that the report describes, because baselines belong to a machine ([ADR-0050](../adr/ADR-0050-baselines-on-the-machine.md)). Paper runs on the same one.
 
 ## Docs and decisions
 
@@ -69,7 +69,7 @@ Integration tests assert what a client observes.
 
 - [ ] `cargo xtask check` passes.
 - [ ] 100 % of Tier 1 behaviour tests pass and 100 % of sampled chunks match.
-- [ ] The automated test suites pass on the release build, and no Tier 1 issue is open. There is no timed soak run ([ADR i1767](../adr/i1767-no-soak-run-for-the-stable-release.md)).
+- [ ] The automated test suites pass on the release build, and no Tier 1 issue is open. There is no timed soak run ([ADR-0604](../adr/ADR-0604-no-soak-run-for-the-stable-release.md)).
 - [ ] 20 TPS at peak with a 99th percentile under 50 ms, less CPU and memory than Paper.
 - [ ] A hot reload on the author's server misses no tick. The first-plugin time of the API freeze milestone (under one hour) still holds. Outside contributors and plugins are counted, with no target.
 - [ ] Plugins built with the first release candidate load.

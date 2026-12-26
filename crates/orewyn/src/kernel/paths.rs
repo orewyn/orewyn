@@ -1,7 +1,7 @@
 //! The path searches of `host:paths`: after the writes of a tick are published, the
 //! waiting queries of each world run as pool jobs under a limit of visited nodes, and
 //! the answers go to the plugins that asked, which get them in the next tick
-//! ([ADR i0204](../../../../docs/adr/i0204-plugins-ask-for-paths.md)).
+//! ([ADR-0272](../../../../docs/adr/ADR-0272-plugins-ask-for-paths.md)).
 
 use std::collections::BTreeMap;
 

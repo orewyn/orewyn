@@ -1,5 +1,5 @@
 //! Chat: the defaults of `orewyn:player/chat` and the delivery of a message
-//! to its recipients ([ADR 0204](../../../docs/adr/0204-unsigned-chat.md)).
+//! to its recipients ([ADR-0155](../../../docs/adr/ADR-0155-unsigned-chat.md)).
 
 use crate::model::{ClientAction, ClusterSaid, PlayerCommand, Span, Text};
 
@@ -91,7 +91,7 @@ impl State {
 
     /// Shows a line to every player of this instance and, on a game instance
     /// with a service instance, to the players of the others
-    /// ([ADR i1156](../../../../docs/adr/i1156-chat-goes-through-the-service-instance.md)).
+    /// ([ADR-0473](../../../../docs/adr/ADR-0473-chat-goes-through-the-service-instance.md)).
     fn deliver_to_cluster(&mut self, line: &Text) {
         self.deliver_chat(&self.everyone(), line);
         let Some(cluster) = &self.commands.cluster else {

@@ -2,8 +2,8 @@
 //! takes both from the team of the entity, and has each name in one team. An outlined or
 //! hidden name is therefore in a team of its own, with the settings of the plugin's team
 //! that it left
-//! ([ADR i0544](../../../../../docs/adr/i0544-plugins-outline-entities-for-viewers.md),
-//! [ADR i0530](../../../../../docs/adr/i0530-npcs-are-clicked-dressed-and-animated.md)).
+//! ([ADR-0383](../../../../../docs/adr/ADR-0383-plugins-outline-entities-for-viewers.md),
+//! [ADR-0376](../../../../../docs/adr/ADR-0376-npcs-are-clicked-dressed-and-animated.md)).
 
 use crate::model::board::TeamRules;
 use crate::model::{TEAM_COLORS, Text};

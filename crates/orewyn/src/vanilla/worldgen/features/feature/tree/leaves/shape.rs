@@ -1,4 +1,4 @@
-//! `BitSetDiscreteVoxelShape` over the box of a tree, with `forAllFaces`.
+//! A bit set of the voxels in the box of a tree, with a walk over its faces.
 
 use crate::vanilla::worldgen::features::pos::Pos;
 use crate::vanilla::worldgen::features::predicate::Dir;

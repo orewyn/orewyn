@@ -7,7 +7,7 @@
 
 Preview: this API can still change.
 
-The cargo subcommand for orewyn plugins. It adds nothing that cargo does not do and prints each cargo command it runs ([ADR 0087](../../../../../docs/adr/0087-cargo-orewyn-and-its-three-commands.md)).
+The cargo subcommand for orewyn plugins. It adds nothing that cargo does not do and prints each cargo command it runs ([ADR-0070](../../../../../docs/adr/ADR-0070-cargo-orewyn-and-its-three-commands.md)).
 
 | Command | What it does |
 |---|---|

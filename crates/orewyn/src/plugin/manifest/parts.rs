@@ -13,7 +13,7 @@ pub struct Permissions {
     #[serde(default)]
     pub network: bool,
     /// The cluster-scope contracts that the plugin calls, by name
-    /// ([ADR i1075](../../../../docs/adr/i1075-cluster-providers-run-on-the-service-instance.md)).
+    /// ([ADR-0455](../../../../docs/adr/ADR-0455-cluster-providers-run-on-the-service-instance.md)).
     #[serde(default)]
     pub cluster_services: Vec<String>,
     /// The permissions, such as `host:players/read`.
@@ -29,7 +29,7 @@ pub const MAX_MEMORY_MIB: u32 = 4096;
 
 /// Higher call limits than the instance's, for a plugin that needs them. They
 /// apply only when the config sets `raise-limits` for the plugin, and never
-/// lower a limit ([ADR 0651](../../../../docs/adr/0651-plugins-ask-for-higher-call-limits.md)).
+/// lower a limit ([ADR-0233](../../../../docs/adr/ADR-0233-plugins-ask-for-higher-call-limits.md)).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Deserialize)]
 #[serde(deny_unknown_fields, rename_all = "kebab-case")]
 pub struct CallLimits {

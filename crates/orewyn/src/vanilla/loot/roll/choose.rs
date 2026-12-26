@@ -1,4 +1,4 @@
-//! Which entry a roll of a pool takes: `LootPool.addRandomItem`.
+//! Which entry a roll of a pool takes.
 
 use super::{Candidate, Env, Roller};
 use crate::vanilla::loot::entry::{Composite, Entry, Kind, Node, Pool};

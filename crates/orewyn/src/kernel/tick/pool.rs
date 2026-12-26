@@ -1,8 +1,8 @@
 //! The work-stealing pool, and the one place where the kernel and the host
-//! start threads ([ADR 0066](../../../../docs/adr/0066-the-pool-crate.md)).
+//! start threads ([ADR-0057](../../../../docs/adr/ADR-0057-the-pool-crate.md)).
 //!
 //! `workers = 1` has no pool: [`Pool::map`] is a loop on the calling thread
-//! ([ADR 0067](../../../../docs/adr/0067-the-single-worker-path.md)). In both
+//! ([ADR-0058](../../../../docs/adr/ADR-0058-the-single-worker-path.md)). In both
 //! paths the results come back in the order of the units, so the worker
 //! count changes the time of a phase and never its result.
 

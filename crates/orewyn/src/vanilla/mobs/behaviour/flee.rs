@@ -1,5 +1,5 @@
-//! Running from a player or a mob near by, as `AvoidEntityGoal` of 26.4.1: to a block
-//! farther from them. Nobody in creative mode or in a peaceful world frightens.
+//! Running from a player or a mob near by, as vanilla does: to a block farther from them. Nobody in
+//! creative mode or in a peaceful world frightens.
 //!
 //! `ponytail:` it sees through walls, where vanilla needs a line of sight. Upgrade path: the
 //! sight of players as mobs' senses.

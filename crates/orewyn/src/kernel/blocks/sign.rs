@@ -1,5 +1,5 @@
-//! Signs by hand, as vanilla's `SignBlock` and `SignBlockEntity`: a placed sign opens its
-//! editor, a click edits it again, dyes, ink sacs and honeycomb change it.
+//! Signs by hand, as vanilla does: a placed sign opens its editor, a click edits it again, dyes,
+//! ink sacs and honeycomb change it.
 
 mod click;
 mod face;

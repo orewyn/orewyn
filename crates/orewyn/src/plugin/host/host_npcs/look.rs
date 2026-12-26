@@ -1,5 +1,5 @@
 //! The values of `look`: what entity an NPC appears as
-//! ([ADR i0543](../../../../docs/adr/i0543-npcs-of-any-entity-kind.md)). Each
+//! ([ADR-0382](../../../../docs/adr/ADR-0382-npcs-of-any-entity-kind.md)). Each
 //! key is checked against the kind and turned into its index in the entity data
 //! of vanilla 26.4.
 

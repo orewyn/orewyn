@@ -38,8 +38,7 @@ fn along(pos: BlockPos, shape: RailShape, forward: bool) -> (BlockPos, bool, Rai
 }
 
 impl Redstone {
-    /// `findPoweredRailSignal`: whether a powered rail of the same block leads from `pos` to
-    /// one with a signal.
+    /// Whether a powered rail of the same block leads from `pos` to one with a signal.
     fn finds_power<H: Host>(&self, h: &H, pos: BlockPos, forward: bool, depth: u32) -> bool {
         if depth >= REACH {
             return false;
@@ -73,7 +72,7 @@ impl Redstone {
             && (self.has_neighbor_signal(h, pos) || self.finds_power(h, pos, forward, depth + 1))
     }
 
-    /// `PoweredRailBlock.updateState`.
+    /// Updates the power of a powered rail.
     pub(crate) fn update_powered_rail<H: Host>(&self, h: &mut H, pos: BlockPos, state: u32) {
         let i = self.table.info(state);
         let power = self.has_neighbor_signal(h, pos)

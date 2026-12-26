@@ -1,6 +1,6 @@
 //! `host:data`: what plugins store on chunks, blocks, players, entities and items is saved
-//! with its owner, and only its plugin changes it unless it is shared (ADR i0800, ADR i1010,
-//! ADR i1034, ADR i1140).
+//! with its owner, and only its plugin changes it unless it is shared (ADR-0424, ADR-0442,
+//! ADR-0447, ADR-0471).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

@@ -1,5 +1,5 @@
 //! `orewyn:physics/api`: how a box moves through the blocks
-//! ([ADR 0198](../../../docs/adr/0198-collision-shapes-and-vanilla-physics.md)).
+//! ([ADR-0149](../../../docs/adr/ADR-0149-collision-shapes-and-vanilla-physics.md)).
 
 mod mover;
 

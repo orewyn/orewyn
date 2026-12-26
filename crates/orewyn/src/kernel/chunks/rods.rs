@@ -1,4 +1,4 @@
-//! The lightning rod that draws a strike, as vanilla's `ServerLevel.findLightningRod`.
+//! The lightning rod that draws a strike, as vanilla does.
 
 use orewyn_shared::world::HeightmapKind;
 use orewyn_shared::world::behaviour::Pos;

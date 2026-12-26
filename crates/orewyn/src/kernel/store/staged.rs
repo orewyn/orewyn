@@ -1,6 +1,6 @@
 //! What the steps of the simulation do to the store and the handle table, kept in a list
 //! for each world until the step ends, so that two worlds can do it at the same time
-//! ([ADR i1646](../../../../docs/adr/i1646-worlds-take-entity-ids-from-a-stock.md)).
+//! ([ADR-0587](../../../../docs/adr/ADR-0587-worlds-take-entity-ids-from-a-stock.md)).
 //!
 //! Outside a step every call goes to the store at once.
 

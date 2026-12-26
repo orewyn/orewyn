@@ -1,6 +1,6 @@
 //! The link speaks every version back to the last release, so `OLDEST` is never
 //! above the `VERSION` of its tag
-//! ([ADR i1254](../../../docs/adr/i1254-the-link-speaks-back-to-the-last-release.md)).
+//! ([ADR-0498](../../../docs/adr/ADR-0498-the-link-speaks-back-to-the-last-release.md)).
 
 use std::path::Path;
 

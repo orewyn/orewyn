@@ -1,6 +1,6 @@
 //! The `[regions]` and `[tick]` tables: how far around a player a world is active and
 //! how many workers tick it
-//! ([ADR i1583](../../docs/adr/i1583-the-kernel-keeps-active-sections-not-regions.md)).
+//! ([ADR-0572](../../docs/adr/ADR-0572-the-kernel-keeps-active-sections-not-regions.md)).
 
 use serde::{Deserialize, Serialize};
 

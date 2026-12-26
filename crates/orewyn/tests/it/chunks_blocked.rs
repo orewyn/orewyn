@@ -1,5 +1,5 @@
 //! Ticks do not wait for the generator
-//! ([ADR i1505](../../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
+//! ([ADR-0550](../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

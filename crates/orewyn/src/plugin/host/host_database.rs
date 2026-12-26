@@ -1,5 +1,5 @@
 //! The host contract `host:database/query`: the linker gives each plugin the
-//! queue of its own tables ([ADR 0241](../../../docs/adr/0241-the-database-is-a-host-service.md)).
+//! queue of its own tables ([ADR-0171](../../../docs/adr/ADR-0171-the-database-is-a-host-service.md)).
 
 use std::sync::Arc;
 
@@ -14,7 +14,7 @@ use crate::plugin::host::services::HostServices;
 
 /// Defines `submit` for one plugin. Its types are static: a request can be large, and as
 /// dynamic values each byte of it would be one `Val`
-/// ([ADR i1415](../../../docs/adr/i1415-a-memory-limit-holds-for-the-whole-copy.md)).
+/// ([ADR-0526](../../../docs/adr/ADR-0526-a-memory-limit-holds-for-the-whole-copy.md)).
 pub(crate) fn link(
     def: &mut LinkerInstance<'_, Ctx>,
     function: &str,

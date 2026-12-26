@@ -1,4 +1,4 @@
-//! Putting a boat into the world with its item (`BoatItem.use`).
+//! Putting a boat into the world with its item.
 
 use orewyn_shared::world::BoatKind;
 use orewyn_shared::world::physics::Aabb;

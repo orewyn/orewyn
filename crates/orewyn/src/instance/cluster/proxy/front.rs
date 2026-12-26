@@ -1,6 +1,6 @@
 //! The players of a proxy: its game port and the edges behind it, one for each
 //! game instance, which hold what each client has seen
-//! ([ADR i0267](../../../../../docs/adr/i0267-the-client-view-in-the-proxy.md)).
+//! ([ADR-0293](../../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::SocketAddr;

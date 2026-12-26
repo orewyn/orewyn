@@ -1,5 +1,4 @@
-//! Throwing a trident and what it does to what it meets, as vanilla's `TridentItem` and
-//! `ThrownTrident`.
+//! Throwing a trident and what it does to what it meets, as in vanilla.
 
 use super::bow::Draw;
 use super::launch::Launch;

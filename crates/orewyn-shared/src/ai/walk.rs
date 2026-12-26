@@ -1,5 +1,4 @@
-//! Walking a path, as vanilla 26.4.1's `PathNavigation.followThePath` and `MoveControl` do:
-//! head for the next node, and jump when it is above a step.
+//! Walking a path, as in vanilla 26.4.1: head for the next node, and jump when it is above a step.
 
 use alloc::vec::Vec;
 
@@ -76,7 +75,7 @@ impl Walk {
     }
 
     /// Which way a mob at `position` that flies heads up or down for the node ahead: 1,
-    /// -1 or 0, as vanilla's `FlyingMoveControl`. Call it after [`Walk::steer`].
+    /// -1 or 0, as in vanilla. Call it after [`Walk::steer`].
     #[must_use]
     pub fn climb(&self, position: [f64; 3]) -> f32 {
         let Some(node) = self.nodes.get(self.next) else {
@@ -92,8 +91,8 @@ impl Walk {
         }
     }
 
-    /// What a fish at `position` that swims at `speed` adds upwards for the node ahead,
-    /// as vanilla's `FishMoveControl`. Call it after [`Walk::steer`].
+    /// What a fish at `position` that swims at `speed` adds upwards for the node ahead, as vanilla
+    /// does. Call it after [`Walk::steer`].
     #[must_use]
     pub fn lift(&self, position: [f64; 3], width: f32, speed: f32) -> f32 {
         let Some(to) = self.ahead(width) else {

@@ -1,6 +1,5 @@
-//! What a player does by hand with an armour stand, an item frame or a painting: put an item
-//! on it, turn it or take it, and break what hangs (`ArmorStand.interact`,
-//! `ItemFrame.interact` and `HangingEntity.hurtServer` of 26.4.1).
+//! What a player does by hand with an armour stand, an item frame or a painting: put an item on it,
+//! turn it or take it, and break what hangs.
 //!
 //! `ponytail:` a stand gives up its pieces from the head down, not by the height of the
 //! click, does not swap a piece for another, and is not broken. Upgrade path: the place of

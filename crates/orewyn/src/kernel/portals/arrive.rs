@@ -1,5 +1,5 @@
-//! Where in the portal at the other end a traveller appears: at the same place across and up
-//! as it stood in the portal that it left (vanilla's `getDimensionTransitionFromExit`).
+//! Where in the portal at the other end a traveller appears: at the same place across and up as it
+//! stood in the portal that it left.
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 

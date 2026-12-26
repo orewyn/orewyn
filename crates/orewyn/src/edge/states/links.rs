@@ -1,5 +1,5 @@
 //! What ties one entity a client shows to another: who rides what, and the camera of a
-//! spectator ([ADR i0417](../../../../docs/adr/i0417-spectator-camera.md)).
+//! spectator ([ADR-0323](../../../../docs/adr/ADR-0323-spectator-camera.md)).
 
 use crate::model::LeashHolder;
 use crate::protocol::generated::play::clientbound::{SetCamera, SetEntityLink, SetPassengers};

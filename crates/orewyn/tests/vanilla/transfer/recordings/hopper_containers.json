@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:brewing_stand[has_bottle_0=false,has_bottle_1=false,has_bottle_2=false]": {"conductor":false,"sturdy":4096,"instrument":0,"analog":1,"push":"push_pull","fixed":false,"entity":true},
  "minecraft:brewing_stand[has_bottle_0=true,has_bottle_1=false,has_bottle_2=false]": {"conductor":false,"sturdy":4096,"instrument":0,"analog":1,"push":"push_pull","fixed":false,"entity":true},

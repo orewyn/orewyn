@@ -1,8 +1,8 @@
 //! Crash reports: a panic writes the version, the redacted config, the plugin
 //! list and, when recording is on, a redacted copy of the replay
-//! ([ADR 0253](../../../docs/adr/0253-crash-reports.md)). It also ends a
+//! ([ADR-0180](../../../docs/adr/ADR-0180-crash-reports.md)). It also ends a
 //! process that no longer ticks
-//! ([ADR i0427](../../../docs/adr/i0427-end-a-process-that-no-longer-ticks.md)).
+//! ([ADR-0330](../../../docs/adr/ADR-0330-end-a-process-that-no-longer-ticks.md)).
 
 use std::fmt::Write as _;
 use std::fs::OpenOptions;

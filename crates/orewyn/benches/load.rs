@@ -3,7 +3,7 @@
 //! reacts to or decides every move. The numbers are the median time of one
 //! tick, and the part of it that is spent in the plugin. Run with
 //! `cargo bench -p orewyn --bench load` after `cargo xtask plugins`
-//! ([ADR 0216](../../../docs/adr/0216-events-under-load.md)).
+//! ([ADR-0163](../../../docs/adr/ADR-0163-events-under-load.md)).
 
 #![allow(
     clippy::disallowed_methods,

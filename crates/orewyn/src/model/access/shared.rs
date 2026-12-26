@@ -1,6 +1,6 @@
 //! The operators and bans as the instances of a cluster share them: one value
 //! for each entry, by key, and `null` for one that was removed
-//! ([ADR i1128](../../../../docs/adr/i1128-the-cluster-shares-bans-and-operators.md)).
+//! ([ADR-0468](../../../../docs/adr/ADR-0468-the-cluster-shares-bans-and-operators.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::net::IpAddr;

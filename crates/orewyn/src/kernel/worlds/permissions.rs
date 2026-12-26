@@ -59,4 +59,14 @@ impl Worlds {
             .and_then(|all| all.get(id).map(|c| c.day))
             .unwrap_or(0)
     }
+
+    /// The ticks that a world has run.
+    #[must_use]
+    pub fn game_time(&self, id: &str) -> u64 {
+        self.clocks
+            .read()
+            .ok()
+            .and_then(|all| all.get(id).map(|c| c.game))
+            .unwrap_or(0)
+    }
 }

@@ -1,4 +1,4 @@
-//! `JigsawPlacement.generateJigsaw`: what a jigsaw block grows.
+//! What a jigsaw block grows.
 
 use serde_json::Value;
 

@@ -1,5 +1,5 @@
 //! The event settings of the config, checked against the plugins, and the
-//! conflict report ([ADR 0046](../../docs/adr/0046-the-global-rank-list.md)).
+//! conflict report ([ADR-0039](../../docs/adr/ADR-0039-the-global-rank-list.md)).
 
 use std::collections::BTreeMap;
 

@@ -1,5 +1,4 @@
-//! Jigsaw blocks: an operator sets one on its screen and generates from it, as vanilla's
-//! `JigsawBlockEntity` does.
+//! Jigsaw blocks: an operator sets one on its screen and generates from it, as vanilla does.
 
 use std::sync::Arc;
 

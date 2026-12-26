@@ -1,5 +1,5 @@
-//! The animals of a newly generated chunk: `NaturalSpawner.spawnMobsForChunkGeneration`
-//! ([ADR i0682](../../../../../docs/adr/i0682-animals-of-new-chunks.md)).
+//! The animals of a newly generated chunk
+//! ([ADR-0408](../../../../../docs/adr/ADR-0408-animals-of-new-chunks.md)).
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::HeightmapKind;
@@ -81,7 +81,7 @@ pub(super) fn run(
     herds.spawned
 }
 
-/// `setDecorationSeed` of a `WorldgenRandom` over a legacy source.
+/// The decoration seed over a legacy random source.
 fn decoration_random(seed: i64, [x, z]: [i32; 2]) -> LegacyRandom {
     let mut random = LegacyRandom::new(seed);
     let (a, b) = (random.next_long() | 1, random.next_long() | 1);
@@ -183,7 +183,7 @@ impl Herds<'_> {
         Attempt::Spawned
     }
 
-    /// `getTopNonCollidingPos`.
+    /// The highest position where the mob does not collide.
     fn height(&self, kind: &Kind, x: i32, z: i32) -> Option<i32> {
         let map = match kind.name.as_str() {
             "ocelot" | "parrot" => HeightmapKind::MotionBlocking,

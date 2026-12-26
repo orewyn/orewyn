@@ -23,7 +23,7 @@ pub struct Ctx {
     pub shared: std::sync::Arc<crate::plugin::host::copy::Shared>,
     /// The current call decides events: host imports that write, and contract
     /// functions not marked read-only, return an error
-    /// ([ADR 0048](../../docs/adr/0048-read-only-calls-in-decide.md)).
+    /// ([ADR-0041](../../docs/adr/ADR-0041-read-only-calls-in-decide.md)).
     pub deciding: bool,
     /// Who holds the claims of the shared cache: this copy.
     pub(crate) holder: u64,

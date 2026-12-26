@@ -1,4 +1,4 @@
-//! Brains, as `Brain`, `Sensor`, `Behavior`, `GateBehavior` and `MemorySlot` of vanilla 26.4.1.
+//! Brains, as vanilla 26.4.1 has them.
 //!
 //! A mob names its memories (`K`), the values they hold (`V`) and its activities (`A`), and
 //! gives its context type `C` to its sensors and behaviours.

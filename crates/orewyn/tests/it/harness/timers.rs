@@ -1,4 +1,4 @@
-//! Timers (`host:schedule`, ADR i0506) through the harness.
+//! Timers (`host:schedule`, ADR-0354) through the harness.
 
 use orewyn::tools::harness::prelude::*;
 

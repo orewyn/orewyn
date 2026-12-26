@@ -33,7 +33,7 @@ const PLAIN: Landing = Landing {
     kind: "fall",
 };
 
-/// Vanilla's `SpeleothemBlock.fallOn`.
+/// A fall on a speleothem.
 const STALAGMITE: Landing = Landing {
     extra: 2.5,
     softer: 2.0,

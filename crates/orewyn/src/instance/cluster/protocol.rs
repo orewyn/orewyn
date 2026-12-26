@@ -1,6 +1,6 @@
 //! The messages of the link between a proxy and a game instance: what
 //! `model::link` carries between the edge and the kernel, as bytes
-//! ([ADR i0265](../../../../../docs/adr/i0265-messages-on-the-link.md)).
+//! ([ADR-0291](../../../../../docs/adr/ADR-0291-messages-on-the-link.md)).
 //!
 //! A message is one `MessagePack` value with named fields, so a field added
 //! with a default is read by the version before. A new kind of message is not:
@@ -161,7 +161,7 @@ pub enum ToProxy {
         uuid: Uuid,
     },
     /// The game instance stops: the proxy moves its players to another one and
-    /// gives it no new ones ([ADR i1220](../../../../../docs/adr/i1220-a-stopping-instance-drains.md)).
+    /// gives it no new ones ([ADR-0489](../../../../../docs/adr/ADR-0489-a-stopping-instance-drains.md)).
     Draining,
 }
 

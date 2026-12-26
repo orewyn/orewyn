@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "steps": [
  [[0,0,0,"minecraft:lava[level=0]"]],
  [[1,0,0,"minecraft:lava[level=2]"],[-1,0,0,"minecraft:lava[level=2]"],[0,0,1,"minecraft:lava[level=2]"],[0,0,-1,"minecraft:lava[level=2]"]],

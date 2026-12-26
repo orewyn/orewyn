@@ -1,5 +1,5 @@
 //! Vanilla combat rules for any living entity, as pure functions on plain
-//! state ([ADR 0220](../../../../docs/adr/0220-pure-combat-rules.md)).
+//! state ([ADR-0166](../../../../docs/adr/ADR-0166-pure-combat-rules.md)).
 //!
 //! Nothing here knows a player connection, a packet or an event. The caller
 //! owns the entities, asks for a [`PendingHit`], lets an event change its
@@ -7,8 +7,8 @@
 //! so the same input gives the same result.
 //!
 //! Numbers that are in `data/vanilla` (damage types, their tags, enchantment
-//! values) are read by [`CombatData::load`]. The rest are copied from the
-//! vanilla classes of 26.4.1.
+//! values) are read by [`CombatData::load`]. The rest are tables that
+//! match vanilla 26.4.1.
 
 mod attack;
 mod damage;

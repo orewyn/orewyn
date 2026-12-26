@@ -1,5 +1,5 @@
 //! The `{...}` data of the block arguments of `setblock` and `fill`
-//! ([ADR 0694](../../../../docs/adr/0694-block-data-in-setblock-and-fill.md)).
+//! ([ADR-0250](../../../../docs/adr/ADR-0250-block-data-in-setblock-and-fill.md)).
 
 use std::sync::Arc;
 

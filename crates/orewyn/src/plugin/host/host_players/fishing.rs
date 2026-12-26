@@ -1,4 +1,4 @@
-//! The bite on a player's fishing line: `host:players/change.bite` and `end-bite` ([ADR i1605](../../../../docs/adr/i1605-plugins-run-fishing.md)).
+//! The bite on a player's fishing line: `host:players/change.bite` and `end-bite` ([ADR-0583](../../../../docs/adr/ADR-0583-plugins-run-fishing.md)).
 
 use super::failed;
 use crate::kernel::{ClientOp, Sender, Worlds};

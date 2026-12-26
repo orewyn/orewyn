@@ -62,7 +62,7 @@ pub struct Region {
     chunks: BTreeMap<(i32, i32), ChunkData>,
     /// The chunk being decorated: writes land in the 3 by 3 chunks around it.
     pub center: (i32, i32),
-    /// `isAir` of void air, the block outside the height.
+    /// Void air, the block outside the height, is air.
     void_air: State,
     extent: Dimension,
     anchors: Anchors,
@@ -160,7 +160,7 @@ impl Region {
             })
     }
 
-    /// `ensureCanWrite`: whether a position is in the 3 by 3 chunks around the centre.
+    /// Whether a position is in the 3 by 3 chunks around the centre.
     #[must_use]
     pub fn can_write(&self, x: i32, z: i32) -> bool {
         self.writes_anywhere
@@ -187,8 +187,8 @@ impl Region {
         if !same_block {
             chunk.replace_block_entity([x, y, z], shared.registry.new_block_entity(state));
         }
-        // Every status from `terrain` on keeps the final heightmaps and not the `_WG` ones
-        // (`ChunkStatus.heightmapsAfter`). A map that is not primed yet needs no update.
+        // Every status from `terrain` on keeps the final heightmaps and not the `_WG` ones. A map
+        // that is not primed yet needs no update.
         for map in [
             Heightmap::WorldSurface,
             Heightmap::OceanFloor,
@@ -212,7 +212,7 @@ impl Region {
         true
     }
 
-    /// `markPosForPostProcessing`.
+    /// Marks a position for the step after generation.
     pub fn mark(&mut self, x: i32, y: i32, z: i32) {
         if let Some(chunk) = self.chunks.get_mut(&(x >> 4, z >> 4)) {
             chunk.post_process.push([x, y, z]);

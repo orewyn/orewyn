@@ -1,5 +1,5 @@
-//! The power of dust, and the order in which a change spreads (vanilla's
-//! `DefaultRedstoneWireEvaluator`; the experimental evaluator is off).
+//! The power of dust, and the order in which a change spreads (vanilla's default; the experimental
+//! evaluator is off).
 
 use orewyn_shared::world::BlockPos;
 

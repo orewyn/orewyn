@@ -1,5 +1,5 @@
 //! The game instance's part of the operators and bans that the cluster shares
-//! ([ADR i1128](../../../../docs/adr/i1128-the-cluster-shares-bans-and-operators.md)).
+//! ([ADR-0468](../../../../docs/adr/ADR-0468-the-cluster-shares-bans-and-operators.md)).
 
 use std::sync::Arc;
 

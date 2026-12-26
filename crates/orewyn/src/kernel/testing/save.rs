@@ -1,5 +1,4 @@
-//! The save button of a test instance block, as vanilla's `StructureBlockEntity`
-//! saves the box of a structure.
+//! The save button of a test instance block, which saves the box of a structure as vanilla does.
 
 use orewyn_shared::world::behaviour::Pos;
 

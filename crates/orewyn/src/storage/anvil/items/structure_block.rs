@@ -14,16 +14,16 @@ use crate::wire::{Encode as _, Nbt, NbtCompound, encode_to_vec};
 
 mod schematic_entity;
 
-/// The names of `Mirror.LEGACY_CODEC`, in the order of the values.
+/// The names of the mirrors, in the order of the values.
 const MIRRORS: [&str; 3] = ["NONE", "LEFT_RIGHT", "FRONT_BACK"];
-/// The names of `Rotation.LEGACY_CODEC`.
+/// The names of the rotations.
 const ROTATIONS: [&str; 4] = [
     "NONE",
     "CLOCKWISE_90",
     "CLOCKWISE_180",
     "COUNTERCLOCKWISE_90",
 ];
-/// The names of `StructureMode.LEGACY_CODEC`.
+/// The names of the structure block modes.
 const MODES: [&str; 4] = ["SAVE", "LOAD", "CORNER", "DATA"];
 /// The longest text of a data block.
 const MAX_TEXT: usize = 128;

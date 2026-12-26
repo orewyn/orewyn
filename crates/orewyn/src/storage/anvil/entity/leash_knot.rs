@@ -1,6 +1,5 @@
-//! Leash knots. Vanilla 26.4.1 adds no data of its own when it saves one
-//! (`LeashFenceKnotEntity.addAdditionalSaveData` is empty); a knot read from
-//! an older world may carry `block_pos`.
+//! Leash knots. Vanilla 26.4.1 adds no data of its own when it saves one ; a knot read from an
+//! older world may carry `block_pos`.
 
 nbt_fields! {
     /// A leash knot on a fence.

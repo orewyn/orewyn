@@ -1,6 +1,6 @@
 //! The chunk tickets of the worlds: read from the save before the first tick of a world,
 //! counted down, saved, and told to the regions
-//! ([ADR i0415](../../../docs/adr/i0415-chunk-tickets.md)).
+//! ([ADR-0321](../../../docs/adr/ADR-0321-chunk-tickets.md)).
 
 use std::collections::BTreeSet;
 

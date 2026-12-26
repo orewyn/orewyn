@@ -1,5 +1,5 @@
 //! The chunks that plugins keep loaded (`keep-chunk` of `host:worlds/manage`):
-//! who holds which ([ADR i0521](../../../../../docs/adr/i0521-world-and-chunk-events.md)).
+//! who holds which ([ADR-0368](../../../../../docs/adr/ADR-0368-world-and-chunk-events.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

@@ -1,4 +1,4 @@
-//! The lectern, which a page turn powers for a moment (`LecternBlock`).
+//! The lectern, which a page turn powers for a moment.
 
 use orewyn_shared::world::BlockPos;
 

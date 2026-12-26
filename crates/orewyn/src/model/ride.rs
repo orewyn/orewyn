@@ -1,5 +1,5 @@
 //! What a player sits on, and what its client says about it
-//! ([ADR i1568](../../../docs/adr/i1568-plugins-see-rides.md)). Nothing here names a kind of
+//! ([ADR-0569](../../../docs/adr/ADR-0569-plugins-see-rides.md)). Nothing here names a kind of
 //! vehicle.
 
 use std::fmt::Write as _;

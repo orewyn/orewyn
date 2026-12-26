@@ -7,7 +7,7 @@ use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::look::{self, HORIZONTAL};
 
-/// Vanilla's `isExceptionForConnection`: sturdy blocks that nothing connects to.
+/// Sturdy blocks that nothing connects to.
 pub(crate) fn excluded(w: &World<'_>, state: State) -> bool {
     w.is(state, "LeavesBlock")
         || w.is(state, "ShulkerBoxBlock")

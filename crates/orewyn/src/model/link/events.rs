@@ -54,6 +54,12 @@ impl EdgeEvents {
         let events = drain(&self.presence, usize::MAX);
         let taken = u64::try_from(events.len()).unwrap_or(u64::MAX);
         self.acts.presence.fetch_sub(taken, Ordering::Release);
+        self.acts
+            .changes
+            .give_back(events.iter().filter_map(|event| match event {
+                EdgeEvent::Client { uuid, .. } => Some(*uuid),
+                _ => None,
+            }));
         events
     }
 
@@ -69,7 +75,7 @@ impl EdgeEvents {
         // Read before the drain: what arrives during it is fresh again.
         let queued = self.acts.queued.load(Ordering::Acquire);
         let taken = drain(&self.actions, max);
-        self.acts.shares.give_back(&taken);
+        self.acts.shares.give_back(taken.iter().map(|a| a.uuid));
         if taken.len() < max {
             self.acts.seen.store(queued, Ordering::Relaxed);
         }

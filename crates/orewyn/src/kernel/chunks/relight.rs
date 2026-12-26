@@ -1,5 +1,5 @@
 //! Light after block changes. The provider updates the light of the chunks around the changes
-//! ([ADR 0550](../../../../docs/adr/0550-block-changes-update-light-with-queues.md)). Where it
+//! ([ADR-0215](../../../../docs/adr/ADR-0215-block-changes-update-light-with-queues.md)). Where it
 //! cannot, at the edge of the loaded chunks and where one tick changes very much of a chunk, the
 //! chunks are lit again as a whole from their 3 by 3 neighbours, as pool jobs.
 //!

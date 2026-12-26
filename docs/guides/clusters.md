@@ -36,7 +36,7 @@ certificates = "cluster-certs"
 listen = "10.0.0.11:25566"
 ```
 
-The normal binary runs every mode. To build one without the Java protocol code, for game instances only, run `cargo build --release -p orewyn --no-default-features --features instance` ([ADR i0550](../adr/i0550-game-build.md)). It refuses `standalone` and `proxy`, and runs `game` and `service`.
+The normal binary runs every mode. To build one without the Java protocol code, for game instances only, run `cargo build --release -p orewyn --no-default-features --features instance` ([ADR-0385](../adr/ADR-0385-game-build.md)). It refuses `standalone` and `proxy`, and runs `game` and `service`.
 
 A proxy runs no world, and only the [plugins of the role `proxy`](#plugins). Players connect to it on `bind` and `port`. It dials every game instance in `cluster.games`, and dials one again when its link ends.
 
@@ -67,7 +67,7 @@ In the server's `server.properties`, set `online-mode=false`: the proxy has chec
 
 ### Forwarding the player to Paper
 
-Without forwarding, the server sees the proxy's address and gives each player an offline UUID and no skin. Paper can take the real identity from the proxy with Velocity's "modern" forwarding ([ADR i0272](../adr/i0272-forwarding-to-external-instances.md)):
+Without forwarding, the server sees the proxy's address and gives each player an offline UUID and no skin. Paper can take the real identity from the proxy with Velocity's "modern" forwarding ([ADR-0297](../adr/ADR-0297-forwarding-to-external-instances.md)):
 
 ```toml
 # orewyn.toml of the proxy
@@ -98,7 +98,7 @@ Every server that has the secret can log in as any player on the others, so give
 
 There the proxy only carries the packets: the player list, `ban` in play and the plugins of game instances do not reach them.
 
-A player moves to and from an external instance on the same connection, as between game instances ([ADR i0273](../adr/i0273-switching-to-external-instances.md)). On a game instance, `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance. On an external instance, the proxy takes `/instance <name>` itself from a player whom the **proxy's** `ops.json` lists with level 2 or higher; everyone else's command goes to the external instance. A plugin of the external server moves a player as it would behind BungeeCord or Velocity, operator or not: it sends `Connect` and the instance's name on the `BungeeCord` channel ([ADR i1192](../adr/i1192-moves-on-the-bungeecord-channel.md)). No setting is needed on the server, and `bungeecord: false` can stay. No other message of that channel, such as `GetServers` or `ConnectOther`, is answered.
+A player moves to and from an external instance on the same connection, as between game instances ([ADR-0298](../adr/ADR-0298-switching-to-external-instances.md)). On a game instance, `/instance <name>` or a plugin's [move](#move-players) names an external instance as it names a game instance. On an external instance, the proxy takes `/instance <name>` itself from a player whom the **proxy's** `ops.json` lists with level 2 or higher; everyone else's command goes to the external instance. A plugin of the external server moves a player as it would behind BungeeCord or Velocity, operator or not: it sends `Connect` and the instance's name on the `BungeeCord` channel ([ADR-0484](../adr/ADR-0484-moves-on-the-bungeecord-channel.md)). No setting is needed on the server, and `bungeecord: false` can stay. No other message of that channel, such as `GetServers` or `ConnectOther`, is answered.
 
 ```java
 ByteArrayDataOutput out = ByteStreams.newDataOutput();
@@ -156,9 +156,9 @@ The name is that of a folder in `backup.folder`, such as `2026-12-25_03-00-00`. 
 
 While the service is down, game instances start and play goes on. They dial again, at most 10 seconds apart.
 
-What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR i0278](../adr/i0278-outbox.md)). Operators and bans go this way, and a program that embeds the instance writes its own values with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
+What a game instance writes to the service waits in its outbox, the file `cluster.outbox` (default `outbox.db`), and arrives once and in order when the service is back, also after a restart of the game instance ([ADR-0300](../adr/ADR-0300-outbox.md)). Operators and bans go this way, and a program that embeds the instance writes its own values with `Instance::outbox`. Give each instance its own file on a local disk, keep it as you keep a world, and do not delete it while writes may wait. When the writes that wait reach 256 MiB, further writes are refused.
 
-A program that embeds the instance can also take a value for this instance alone: `Outbox::claim` answers with it and with the epoch to write with, or says which instance holds it, and `Outbox::release` gives it up after the last write. An instance that is not linked keeps what it holds for 25 seconds ([ADR i1093](../adr/i1093-the-service-hands-a-key-to-one-instance.md)). A claim fails while the service is away.
+A program that embeds the instance can also take a value for this instance alone: `Outbox::claim` answers with it and with the epoch to write with, or says which instance holds it, and `Outbox::release` gives it up after the last write. An instance that is not linked keeps what it holds for 25 seconds ([ADR-0457](../adr/ADR-0457-the-service-hands-a-key-to-one-instance.md)). A claim fails while the service is away.
 
 If the service cannot make a write, such as on a full disk, its log says why, and the writes of that game instance wait until it can.
 
@@ -168,7 +168,7 @@ A plugin that lists the role `service` runs once for the cluster, here, and the 
 
 ## Chat
 
-What a player says reaches the players of every game instance that names the same service instance ([ADR i1156](../adr/i1156-chat-goes-through-the-service-instance.md)). There is nothing to set up.
+What a player says reaches the players of every game instance that names the same service instance ([ADR-0473](../adr/ADR-0473-chat-goes-through-the-service-instance.md)). There is nothing to set up.
 
 - The line arrives as the instance of the sender shows it, after its chat plugins.
 - A line whose readers a plugin picked, such as team chat or a muted player, stays on that instance. A plugin that takes one reader out of every line therefore keeps all chat there.
@@ -178,7 +178,7 @@ What a player says reaches the players of every game instance that names the sam
 
 ### Private messages
 
-`/msg`, `/tell` and `/w` with a player's name reach that player on any game instance of the same service instance ([ADR i1184](../adr/i1184-private-messages-across-instances.md)). The sender of one to another instance reads the confirmation a moment later.
+`/msg`, `/tell` and `/w` with a player's name reach that player on any game instance of the same service instance ([ADR-0483](../adr/ADR-0483-private-messages-across-instances.md)). The sender of one to another instance reads the confirmation a moment later.
 
 - While the service instance is away, a player of another instance is not found.
 - A selector such as `@a`, the console and RCON reach the players of their own instance only.
@@ -265,7 +265,7 @@ Players on an external instance that is lost are disconnected.
 
 ## Upgrade a cluster
 
-Upgrade one instance at a time and the players stay connected ([ADR i0281](../adr/i0281-a-rolling-upgrade-goes-service-games-proxies.md)). The cluster runs on while some instances are upgraded, because each release links with the release before it ([ADR i1254](../adr/i1254-the-link-speaks-back-to-the-last-release.md)). An upgrade that skips a release may be refused, with an error that names the link versions of both instances: upgrade through each release, or stop the whole cluster. A cluster built from main before [#1386](https://github.com/orewyn/orewyn/issues/1386) is stopped as a whole once, to take the new handshake. Proxies need [`transfer-to`](#when-a-proxy-stops), and you need two game instances and two proxies, or the players of the only one wait or are disconnected. [A proxy that stops](#when-a-proxy-stops) still disconnects a player on an external instance, and one who is logging in or changing instance.
+Upgrade one instance at a time and the players stay connected ([ADR-0303](../adr/ADR-0303-a-rolling-upgrade-goes-service-games-proxies.md)). The cluster runs on while some instances are upgraded, because each release links with the release before it ([ADR-0498](../adr/ADR-0498-the-link-speaks-back-to-the-last-release.md)). An upgrade that skips a release may be refused, with an error that names the link versions of both instances: upgrade through each release, or stop the whole cluster. A cluster built from main before [#1386](https://github.com/orewyn/orewyn/issues/1386) is stopped as a whole once, to take the new handshake. Proxies need [`transfer-to`](#when-a-proxy-stops), and you need two game instances and two proxies, or the players of the only one wait or are disconnected. [A proxy that stops](#when-a-proxy-stops) still disconnects a player on an external instance, and one who is logging in or changing instance.
 
 1. **The service instance.** Stop it and start the new version. Players play on, and their saves wait at the game instances. Nobody can join or change instance until it is back. Wait until every game instance logs `service instance linked`.
 2. **The game instances**, one at a time, as in [Restart a game instance](#restart-a-game-instance).
@@ -287,7 +287,7 @@ Restart one game instance at a time, and wait until the proxy logs that it is li
 
 ## When a proxy stops
 
-A proxy that stops, such as for an upgrade, disconnects its players unless it knows where to send them ([ADR i1227](../adr/i1227-a-stopping-proxy-transfers-its-players.md)):
+A proxy that stops, such as for an upgrade, disconnects its players unless it knows where to send them ([ADR-0492](../adr/ADR-0492-a-stopping-proxy-transfers-its-players.md)):
 
 ```toml
 # orewyn.toml of each proxy
@@ -305,7 +305,7 @@ A player on an [external instance](#external-instances), and one who is still lo
 
 ## Players across instances
 
-A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects, advancements, statistics and plugin values on every such instance ([ADR i1094](../adr/i1094-a-game-instance-holds-its-players.md), [ADR i1095](../adr/i1095-advancements-and-statistics-in-the-player-file.md)). The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
+A game instance that names a service instance in `[cluster.service]` keeps its players there instead of in its world folder. A player then has the same inventory, position, health, experience, recipes, effects, advancements, statistics and plugin values on every such instance ([ADR-0458](../adr/ADR-0458-a-game-instance-holds-its-players.md), [ADR-0459](../adr/ADR-0459-advancements-and-statistics-in-the-player-file.md)). The position is restored as it was saved, in the world of the same ID if the instance has one and at the spawn point if not.
 
 A player is saved when they leave, every five minutes and when the instance stops. An instance that is killed loses what happened since the last save, and nothing else. Its players can join another instance once the service has not heard from it for 25 seconds; they wait that long in the loading screen.
 
@@ -317,7 +317,7 @@ A player whom the service does not know yet brings the player file, advancements
 
 Run two or more proxies with the same `cluster.games` [behind a load balancer](#a-load-balancer), each with a certificate of its own. When one dies, its players lose the connection and can join through another at once. One that [stops](#when-a-proxy-stops) can send them there itself.
 
-A player has one connection to the cluster: a second login ends the first with "You logged in from another location", as on a vanilla server ([ADR i0280](../adr/i0280-the-newest-login-wins-across-proxies.md)). Proxies that send a player to different game instances need the [service instance](#the-service-instance) for this. Without it, each game instance knows its own players only.
+A player has one connection to the cluster: a second login ends the first with "You logged in from another location", as on a vanilla server ([ADR-0302](../adr/ADR-0302-the-newest-login-wins-across-proxies.md)). Proxies that send a player to different game instances need the [service instance](#the-service-instance) for this. Without it, each game instance knows its own players only.
 
 ## Traces
 
@@ -335,6 +335,6 @@ Instances talk over TCP with mutual TLS 1.3. A game instance believes whoever it
 
 ## Player identity
 
-The proxy signs who each player is, and a game instance accepts each signed identity once ([ADR i0266](../adr/i0266-signed-player-identity.md)). Keep the clocks of the proxy and game hosts in step (NTP): an identity is refused when it is over 30 seconds old or over 5 seconds ahead. A game instance also accepts none for about 5 seconds after its start, so logins in that moment fail and the player has to try again.
+The proxy signs who each player is, and a game instance accepts each signed identity once ([ADR-0292](../adr/ADR-0292-signed-player-identity.md)). Keep the clocks of the proxy and game hosts in step (NTP): an identity is refused when it is over 30 seconds old or over 5 seconds ahead. A game instance also accepts none for about 5 seconds after its start, so logins in that moment fail and the player has to try again.
 
 A game instance logs `a player's identity is refused:` with the proxy's name and the reason, such as `token too old` or `token from the future: check the clocks`. It warns once for each link; later refusals on that link are at `debug`.

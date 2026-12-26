@@ -1,5 +1,4 @@
-//! Vanilla's `FlowingFluid`: the tick of a fluid, what flows into a block, and where the fluid
-//! spreads.
+//! The tick of a fluid, what flows into a block, and where the fluid spreads.
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 use orewyn_shared::world::game_rules::GameRules;
@@ -43,8 +42,7 @@ pub(super) struct Flow<'a> {
     pub(super) rules: Rules,
 }
 
-/// Vanilla's `FlowingFluid.tick`: a flow that is fed differently changes or dries up, and what
-/// is left spreads.
+/// A flow that is fed differently changes or dries up, and what is left spreads.
 pub(super) fn tick(w: &World<'_>, pos: Pos, state: State) -> Reaction {
     let mut reaction = Reaction::default();
     let Some(mut fluid) = Fluid::of(w, state) else {
@@ -100,15 +98,15 @@ impl<'a> Flow<'a> {
         Fluid::of(&self.w, state).filter(|f| f.kind == self.kind)
     }
 
-    /// Vanilla's `canMaybePassThrough`: the wall lets the fluid through, the block there can
-    /// hold a fluid, and it is not a source of this one.
+    /// The wall lets the fluid through, the block there can hold a fluid, and it is not a source of
+    /// this one.
     pub(super) fn may_pass(&self, from: State, side: Side, to: State) -> bool {
         !self.same(to).is_some_and(|f| f.source)
             && shape::holds_any(&self.w, to)
             && shape::passes(&self.w, side, from, to)
     }
 
-    /// Vanilla's `isWaterHole`: whether the fluid at `pos` can fall.
+    /// Whether the fluid at `pos` can fall.
     pub(super) fn is_hole(&self, pos: Pos) -> bool {
         let state = self.get(pos);
         let below = self.get(Side::Down.from(pos));
@@ -118,7 +116,7 @@ impl<'a> Flow<'a> {
                 || (shape::holds_any(&self.w, below) && shape::holds(&self.w, below, flowing)))
     }
 
-    /// Vanilla's `getNewLiquid`: what flows into the block of `state` at `pos`.
+    /// What flows into the block of `state` at `pos`.
     pub(super) fn new_fluid(&self, pos: Pos, state: State) -> Option<Fluid> {
         let (mut most, mut sources) = (0, 0);
         for side in HORIZONTAL {
@@ -144,7 +142,7 @@ impl<'a> Flow<'a> {
         (amount > 0).then(|| Fluid::flowing(self.kind, amount, false))
     }
 
-    /// Vanilla's `canBeReplacedWith` of the fluid in `there`, for `fluid` coming toward `side`.
+    /// Whether the fluid in `there` can be replaced by `fluid` coming toward `side`.
     pub(super) fn replaceable(&self, there: State, fluid: Fluid, side: Side) -> bool {
         match Fluid::of(&self.w, there) {
             None => true,
@@ -153,7 +151,7 @@ impl<'a> Flow<'a> {
         }
     }
 
-    /// Vanilla's `sourceNeighborCount`.
+    /// The number of source blocks beside a position.
     fn sources_beside(&self, pos: Pos) -> usize {
         HORIZONTAL
             .into_iter()
@@ -198,7 +196,7 @@ impl<'a> Flow<'a> {
         }
     }
 
-    /// Vanilla's `spreadTo`, as a change that plugins can cancel. A block that the flow washes
+    /// The spread into a block, as a change that plugins can cancel. A block that the flow washes
     /// away drops its loot where the change applies.
     fn spread_to(&self, from: Pos, side: Side, fluid: Fluid, out: &mut Vec<Change>) {
         let to = side.from(from);

@@ -1,6 +1,6 @@
 //! The time, weather and border that the client shows: the world's own, as the
 //! kernel tells them, unless a plugin set others for this player
-//! ([ADR i0519](../../../../docs/adr/i0519-per-player-environment.md)).
+//! ([ADR-0366](../../../../docs/adr/ADR-0366-per-player-environment.md)).
 
 use crate::model::{
     EnvironmentChange, PlayerBorder, PlayerCommand, PlayerTime, Weather, WeatherShown,

@@ -1,5 +1,5 @@
 //! When a phase is worth the workers, and the pause that lets a test hand them any phase
-//! ([ADR i1654](../../../../../../docs/adr/i1654-tests-share-small-phases.md)).
+//! ([ADR-0613](../../../../../../docs/adr/ADR-0613-a-test-shares-small-phases-with-the-workers.md)).
 
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::Duration;

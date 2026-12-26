@@ -118,8 +118,8 @@ fn build(
     };
     let mut plot = plot(world, lib, &pieces, all);
     plot.region.write_anywhere();
-    // As vanilla, which places with `BoundingBox.infinite()`: an entity of a template may
-    // stand outside its box, and is placed all the same.
+    // As vanilla, which places without a bounding box: an entity of a template may stand outside
+    // its box, and is placed all the same.
     let far = i32::MAX / 2;
     let site = Site {
         chunk_box: BBox {

@@ -1,4 +1,4 @@
-//! The enchanting table: vanilla's `EnchantmentMenu` over the enchantment data.
+//! The enchanting table, as in vanilla, over the enchantment data.
 
 use orewyn_shared::world::enchanting::{BUTTONS, Offer};
 
@@ -56,7 +56,7 @@ pub(crate) fn tagged(data: &LootData, tag: &str, block: &str) -> bool {
     members.is_ok_and(|m| m.iter().any(|name| &**name == block))
 }
 
-/// `getEnchantmentCost`: 0 for a button that would cost less than its place.
+/// 0 for a button that would cost less than its place.
 fn cost(random: &mut LegacyRandom, slot: i32, shelves: i32) -> i32 {
     let base =
         random.next_int_bounded(8) + 1 + (shelves >> 1) + random.next_int_bounded(shelves + 1);
@@ -68,7 +68,7 @@ fn cost(random: &mut LegacyRandom, slot: i32, shelves: i32) -> i32 {
     if cost < slot + 1 { 0 } else { cost }
 }
 
-/// `getEnchantmentList`, as positions with their levels. It seeds `random`, which the
+/// The enchantments of an offer, as positions with their levels. It seeds `random`, which the
 /// caller draws the clue from afterwards.
 fn list(
     data: &LootData,

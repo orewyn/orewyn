@@ -1,4 +1,4 @@
-//! The values that `describe` sets ([ADR i0189](../../../../docs/adr/i0189-display-entity-data.md)).
+//! The values that `describe` sets ([ADR-0261](../../../../docs/adr/ADR-0261-display-entity-data.md)).
 //! Each key is checked against the type of the entity and turned into its index in the
 //! synchronised data of vanilla 26.4.
 

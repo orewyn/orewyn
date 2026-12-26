@@ -1,4 +1,4 @@
-//! How the bobber flies, floats and hangs: `FishingHook.tick`.
+//! How the bobber flies, floats and hangs.
 
 use std::sync::Arc;
 

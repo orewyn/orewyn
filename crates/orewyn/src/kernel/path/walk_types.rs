@@ -1,5 +1,4 @@
-//! Path types as a walking or flying mob sees them
-//! (`getPathTypeStatic`, `getPathTypeOfMob` and `FlyNodeEvaluator.getPathType`).
+//! Path types as a walking or flying mob sees them.
 
 use orewyn_shared::world::BlockPos;
 
@@ -50,7 +49,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         kind
     }
 
-    /// `checkNeighbourBlocks`: danger or water next to the cell.
+    /// Danger or water next to the cell.
     fn neighbour_kind(&mut self, pos: BlockPos, fallback: PathType) -> PathType {
         // The hottest loop: record the box read once, not per block.
         self.s.read(offset(pos, -1, -1, -1));
@@ -105,7 +104,7 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         set
     }
 
-    /// `getPathTypeOfMob`: one type for the whole box.
+    /// One type for the whole box.
     pub(super) fn kind_of_mob(&mut self, pos: BlockPos) -> PathType {
         let set = self.kinds_in_box(pos);
         let present = || PathType::ALL.into_iter().filter(|k| set & k.bit() != 0);

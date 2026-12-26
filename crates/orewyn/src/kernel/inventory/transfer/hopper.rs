@@ -1,4 +1,4 @@
-//! Hoppers, as vanilla's `HopperBlockEntity` ticks them.
+//! Hoppers, ticked as in vanilla.
 //!
 //! `ponytail:` every hopper near a player reads its container each tick that it is not cooling
 //! down, and the cooldown is not saved. Upgrade path: sleep until something near it changes

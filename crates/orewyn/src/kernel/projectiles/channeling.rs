@@ -10,8 +10,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
 
-/// How far inside the block that it hit a bolt comes down, as vanilla's
-/// `clampLocationWithin`.
+/// How far inside the block that it hit a bolt comes down, as vanilla does.
 const INSIDE: f64 = 1.0e-5;
 
 impl State {

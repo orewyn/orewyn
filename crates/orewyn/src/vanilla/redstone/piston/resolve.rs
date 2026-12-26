@@ -27,7 +27,7 @@ struct Resolver<'a, H> {
 }
 
 impl Redstone {
-    /// `isPushable`: whether a piston moves `state` at `pos` in `direction`.
+    /// Whether a piston moves `state` at `pos` in `direction`.
     pub(super) fn is_pushable<H: Host>(
         &self,
         h: &H,
@@ -134,8 +134,8 @@ impl<H: Host> Resolver<'_, H> {
             .is_pushable(self.h, state, pos, self.push, allow_destroy, connection)
     }
 
-    /// `addBlockLine`: the line through `start`, with what sticks behind it and what it
-    /// pushes ahead. False if the piston cannot move.
+    /// The line through `start`, with what sticks behind it and what it pushes ahead. False if the
+    /// piston cannot move.
     // complexity: 24, from before the limit (#1446)
     fn line(&mut self, start: BlockPos, connection: Direction) -> bool {
         let mut state = self.h.state(start);
@@ -217,7 +217,7 @@ impl<H: Host> Resolver<'_, H> {
         true
     }
 
-    /// `addBranchingBlocks`: the lines beside a slime or honey block.
+    /// The lines beside a slime or honey block.
     fn branches(&mut self, from: BlockPos) -> bool {
         let state = self.h.state(from);
         let push = self.push;

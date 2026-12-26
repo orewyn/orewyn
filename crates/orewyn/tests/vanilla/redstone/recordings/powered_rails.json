@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:activator_rail[powered=false,shape=ascending_east,waterlogged=false]": {"conductor":false,"sturdy":0},
  "minecraft:activator_rail[powered=false,shape=east_west,waterlogged=false]": {"conductor":false,"sturdy":0},

@@ -1,5 +1,5 @@
-//! Which mob takes what from a dispenser: the `allowed_entities` of the items, and the
-//! `canUseSlot` and `canDispenserEquipIntoSlot` of the mobs of 26.4.1.
+//! Which mob takes what from a dispenser: the `allowed_entities` of the items, and which slots each
+//! mob can use and a dispenser can fill, as in vanilla 26.4.1.
 
 use super::Wearer;
 use crate::model::EquipmentSlot;

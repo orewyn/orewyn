@@ -7,8 +7,8 @@ use super::{Cx, Dice, Growth, off};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::State;
 
-/// `CropBlock.getGrowthSpeed`: more for farmland around, wet farmland most, halved when the same
-/// crop is planted in a block and not in rows.
+/// More for farmland around, wet farmland most, halved when the same crop is planted in a block and
+/// not in rows.
 // complexity: 21, from before the limit (#1446)
 pub(super) fn growth_speed(cx: Cx<'_>) -> f32 {
     let below = Side::Down.from(cx.pos);

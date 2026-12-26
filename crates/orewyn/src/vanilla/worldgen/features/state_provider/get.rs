@@ -105,7 +105,7 @@ impl StateProvider {
         }
     }
 
-    /// `DualNoiseProvider.getState`.
+    /// The state of the dual noise provider.
     fn dual_noise(&self, pos: [i32; 3]) -> State {
         let Self::DualNoise {
             noise,

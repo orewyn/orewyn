@@ -60,7 +60,7 @@ impl Aliases {
     }
 }
 
-/// `WeightedList.getRandomOrThrow` over `[{data, weight}]`.
+/// A weighted random entry of `[{data, weight}]`.
 fn pick<'a>(entries: &'a Value, random: &mut LegacyRandom) -> Option<&'a Value> {
     let entries = entries.as_array()?;
     let weight = |e: &Value| java::l2i(e["weight"].as_i64().unwrap_or(0));

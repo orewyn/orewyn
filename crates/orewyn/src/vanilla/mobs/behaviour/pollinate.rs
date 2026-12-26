@@ -1,5 +1,5 @@
-//! Gathering nectar, as `Bee.BeePollinateGoal` of 26.4.1: to the nearest flower, and after
-//! 400 ticks at it the nectar is gathered.
+//! Gathering nectar, as vanilla does: to the nearest flower, and after 400 ticks at it the nectar
+//! is gathered.
 //!
 //! `ponytail:` it holds still at the flower, where vanilla's hovers about it and hums.
 //! Upgrade path: the sound of pollination and the hover offsets.

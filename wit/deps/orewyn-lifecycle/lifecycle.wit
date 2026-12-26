@@ -1,7 +1,7 @@
 package orewyn:lifecycle@0.1.0;
 
 /// Save and restore of a plugin's memory state, for hot reload and for the
-/// restore after a trap ([ADR i1585](../../../docs/adr/i1585-the-state-of-a-plugin-is-one-piece.md)).
+/// restore after a trap ([ADR-0574](../../../docs/adr/ADR-0574-the-state-of-a-plugin-is-one-piece.md)).
 /// The bytes are the plugin's own serialisation; the host stores them and
 /// never reads them.
 ///
@@ -18,7 +18,7 @@ interface state {
 }
 
 /// A migration of the rows of one component to a new layout
-/// ([ADR 0081](../../../docs/adr/0081-migrations-on-column-copies.md)).
+/// ([ADR-0064](../../../docs/adr/ADR-0064-migrations-on-column-copies.md)).
 ///
 /// orewyn:contract hook
 interface migrate {

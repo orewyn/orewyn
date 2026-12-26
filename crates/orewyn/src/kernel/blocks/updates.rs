@@ -65,8 +65,7 @@ impl Editor<'_> {
             self.broke(pos, state);
             self.changed.broken.push((pos, state));
         }
-        // As vanilla's `updateOrDestroy`: a block that only changes its shape tells no
-        // neighbour.
+        // As in vanilla, a block that only changes its shape tells no neighbour.
         let updates = if live.is_some() && next != air {
             Flags::SHAPES
         } else {

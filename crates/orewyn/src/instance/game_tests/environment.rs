@@ -1,5 +1,5 @@
 //! The test environments of the data packs, as vanilla's `TestEnvironmentDefinition`
-//! ([ADR i1040](../../../../../docs/adr/i1040-test-environments-hold-for-one-run.md)).
+//! ([ADR-0449](../../../../../docs/adr/ADR-0449-test-environments-hold-for-one-run.md)).
 
 use serde_json::Value;
 

@@ -1,5 +1,5 @@
-//! Flying about, as `Bee.BeeWanderGoal` of 26.4.1: now and then, when it has arrived, to a
-//! place a little above the ground.
+//! Flying about, as vanilla does: now and then, when it has arrived, to a place a little above the
+//! ground.
 //!
 //! `ponytail:` any way from where it is, where vanilla prefers where the bee looks and, far
 //! from its hive or its flower, the way back, and now and then heads for the floor itself.
@@ -61,7 +61,7 @@ pub(super) fn spot(world: &dyn MobWorld, targets: &[([i32; 3], i32)]) -> Option<
         let ground = (y - DEPTH..y + DEPTH)
             .rev()
             .find(|&at| world.solid([x, at, z]) && air(x, at + 1, z))?;
-        // As `RandomPos.moveUpToAboveSolid`: up from the first air, and short of a ceiling.
+        // Up from the first air, and short of a ceiling.
         let free = ground + 1;
         let above = (free + 1..=free + height).take_while(|&at| air(x, at, z));
         Some([x, above.last().unwrap_or(free), z])

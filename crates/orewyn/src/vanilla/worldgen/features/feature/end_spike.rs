@@ -90,7 +90,7 @@ impl EndSpike {
         });
         let (x, y, z) = (spike.center_x, spike.height, spike.center_z);
         ctx.region.set(x, y, z, self.bedrock);
-        // `FireBlock.getState` on bedrock is the default fire.
+        // Fire on bedrock is the default fire.
         ctx.region.set(x, y + 1, z, self.fire);
     }
 

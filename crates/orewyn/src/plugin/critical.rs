@@ -1,6 +1,6 @@
 //! Which plugins are critical: those whose behaviour a loaded world uses. Nothing turns one off
 //! while the instance runs
-//! ([ADR i1702](../../../../docs/adr/i1702-a-critical-plugin-is-never-stopped.md)).
+//! ([ADR-0592](../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
 
 use std::collections::BTreeMap;
 

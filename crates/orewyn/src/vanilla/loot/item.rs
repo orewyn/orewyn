@@ -1,5 +1,5 @@
 //! The neutral item stack that loot produces: an item ID, a count and data
-//! components as JSON ([ADR 0170](../../../docs/adr/0170-the-loot-crate-and-its-item-stack.md)).
+//! components as JSON ([ADR-0123](../../../docs/adr/ADR-0123-the-loot-crate-and-its-item-stack.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

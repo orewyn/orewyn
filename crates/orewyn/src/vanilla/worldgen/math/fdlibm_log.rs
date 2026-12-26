@@ -1,4 +1,10 @@
 //! fdlibm's `__ieee754_log`, as `StrictMath.log` runs it.
+//
+// The algorithm and constants are from fdlibm, under this notice:
+// Copyright (C) 1993 by Sun Microsystems, Inc. All rights reserved.
+// Developed at SunPro, a Sun Microsystems, Inc. business. Permission to use,
+// copy, modify, and distribute this software is freely granted, provided that
+// this notice is preserved.
 
 use crate::vanilla::worldgen::math::java;
 

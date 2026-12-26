@@ -1,5 +1,4 @@
-//! The geometry of the rail shapes, as `AbstractMinecart.EXITS` and `OldMinecartBehavior`
-//! have it.
+//! The geometry of the rail shapes, as vanilla does.
 
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
@@ -111,7 +110,7 @@ pub(super) fn ends([i, j, k]: Pos, rail: &Rail) -> [[f64; 3]; 2] {
     })
 }
 
-/// The point of the track next to `position` (`OldMinecartBehavior.getPos`).
+/// The point of the track next to `position`.
 pub(super) fn on_track(chunks: &WorldChunks, position: [f64; 3]) -> Option<[f64; 3]> {
     let pos = under(chunks, position);
     let rail = at(chunks, pos)?;

@@ -4,9 +4,9 @@
 ([parity](parity.md)): update order, tick timing and quirks are those of vanilla 26.4.1 with the
 experimental redstone variant off.
 
-It runs in every world that loads chunks ([ADR i0234](../adr/i0234-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
+It runs in every world that loads chunks ([ADR-0279](../adr/ADR-0279-redstone-runs-inside-the-kernel-writer.md)); `[plugins] "vanilla:redstone" = false` turns it off. In a running world, players place, break and click dust, torches, repeaters, comparators, levers, buttons, lamps, doors, trapdoors, gates, pressure plates, tripwires,
 targets, observers, hoppers, droppers, dispensers, the crafter, pistons and sticky pistons, the four rails, note blocks, bells, copper bulbs, trapped chests, big dripleaves, daylight detectors, lecterns, playing jukeboxes, comparators read containers and blocks with a signal of their own, and comparator
-outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR i0599](../adr/i0599-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
+outputs are saved. Arrows and tridents hold wooden buttons down, press plates and hit targets, and other thrown things hit targets too ([ADR-0390](../adr/ADR-0390-arrows-reach-blocks-through-the-flight-and-the-touch-list.md)).
 Not yet in a running world: item frames. A powered TNT is
 primed and [explodes](worlds.md#explosions-and-tnt); in a world without physics it stays a block.
 
@@ -16,9 +16,9 @@ Hoppers move items as vanilla's do: one item each 8 ticks, out first and then in
 container above or the item entities that lie on them, and not while a signal holds them. A
 full block above keeps item entities from them, except a beehive or bee nest. They use every
 container, a jukebox among them, which plays the disc that goes in, whether a hopper or a player put it there
-([ADR i0647](../adr/i0647-a-playing-jukebox-is-kept-in-the-world.md)).
+([ADR-0401](../adr/ADR-0401-a-playing-jukebox-is-kept-in-the-world.md)).
 Comparators read them. The code is `kernel::inventory::transfer`
-([ADR i0612](../adr/i0612-one-item-transfer-module.md), which lists what it leaves out).
+([ADR-0393](../adr/ADR-0393-one-item-transfer-module.md), which lists what it leaves out).
 
 The cases in `tests/vanilla/transfer` are recorded like circuit cases and also watch the slots of
 containers. The item sorter matches vanilla on each of 1,000 ticks.
@@ -112,7 +112,7 @@ signal and the result. Cases: `tests/vanilla/transfer`.
 ## Entities
 
 Players, mobs, item entities, experience orbs and falling blocks press plates and tripwires
-([ADR i0235](../adr/i0235-the-kernel-notes-which-entities-touch-a-block.md)), whether a plugin,
+([ADR-0280](../adr/ADR-0280-the-kernel-notes-which-entities-touch-a-block.md)), whether a plugin,
 a spawn egg or the spawn cycle made the mob. A mob has the size of an adult of its type.
 Spectators, bats and entities that do not tick press nothing.
 
@@ -130,14 +130,14 @@ straight shape of the way the player looked.
 ## Minecarts
 
 `orewyn::kernel::minecart` runs the plain, chest, hopper, furnace and TNT minecarts with vanilla's old
-minecart physics ([ADR i0633](../adr/i0633-minecarts.md),
-[ADR i0634](../adr/i0634-minecart-kinds.md)). Their items put them on a rail. A cart rides slopes
+minecart physics ([ADR-0395](../adr/ADR-0395-minecarts.md),
+[ADR-0396](../adr/ADR-0396-minecart-kinds.md)). Their items put them on a rail. A cart rides slopes
 and curves, is sped up and braked by powered rails, presses detector rails, is pushed by players
 and other carts, and stops a moving cart that runs into it. Carts are saved in their chunk, as
 vanilla saves them.
 
 Hits, arrows, tridents, explosions, fire and lava damage a cart, and enough damage breaks it into
-its item unless `doEntityDrops` is off ([ADR i0786](../adr/i0786-minecart-damage.md)). A hit or a
+its item unless `doEntityDrops` is off ([ADR-0421](../adr/ADR-0421-minecart-damage.md)). A hit or a
 projectile of a player in creative takes it away without the item. A snowball, egg or ender pearl
 only wobbles it. An explosion also pushes it. A wind burst
 pushes it and does not harm it.
@@ -157,9 +157,9 @@ pushes it and does not harm it.
   would break it while it moves light it with a short, random fuse of at most 38 ticks. The faster it goes, the stronger the explosion, and
   a lit cart leaves rails and what they lie on. With `tnt_explodes` off it is not lit, and one that
   would explode stays, or goes without a trace if it was lit
-  ([ADR i0722](../adr/i0722-tnt-minecart.md)).
+  ([ADR-0416](../adr/ADR-0416-tnt-minecart.md)).
 
-Rides are cases in `tests/vanilla/minecart`, recorded by `cargo xtask behaviour-record` like
+Rides are cases in `tests/vanilla/minecart`, recorded from vanilla like
 the circuits. Sixteen cases match vanilla in position, speed and direction on every tick. Items that
 move between carts and blocks are a case in `tests/vanilla/transfer`.
 
@@ -206,7 +206,7 @@ engine relies on:
 - Scheduled ticks run in order of time, priority and scheduling. A second tick for the same
   position and block is ignored. The game time advances before the ticks run.
 - `torch_toggles` and the comparator outputs live with the world, not in the engine
-  ([ADR 0178](../adr/0178-redstone-state-belongs-to-the-region.md)).
+  ([ADR-0130](../adr/ADR-0130-redstone-state-belongs-to-the-region.md)).
 
 `crates/orewyn/tests/it/vanilla/redstone/common/` is a complete host in memory. The host of a
 running world is `vanilla::redstone::RedstoneLive` over the kernel's `BlockLevel`.
@@ -215,7 +215,7 @@ running world is `vanilla::redstone::RedstoneLive` over the kernel's `BlockLevel
 
 Vanilla notifies the seven positions around a dust whose power changed in the iteration order of
 a Java `HashSet`. The engine computes that order from the positions
-([ADR 0179](../adr/0179-dust-notifications-follow-the-java-set-order.md)). No order comes from a
+([ADR-0131](../adr/ADR-0131-dust-notifications-follow-the-java-set-order.md)). No order comes from a
 Rust hash map.
 
 ## Quasi-connectivity
@@ -232,7 +232,7 @@ when it gets power or is clicked on a side that it swings to. A copper bulb turn
 signal, and comparators read 15 from a lit one. A trapped chest gives one signal for each player
 who has it open, up to 15, and closes the screen of one who leaves its reach. The engine names a
 sound ([`Noise`](../../crates/orewyn/src/vanilla/redstone/host.rs)); the running world turns it into
-the effect ([ADR i0240](../adr/i0240-the-engine-names-its-sounds.md)).
+the effect ([ADR-0283](../adr/ADR-0283-the-engine-names-its-sounds.md)).
 
 Not built: arrows and explosions that ring a bell, the glow of raiders near a ringing bell, the
 sound of a custom head on a note block, and the game events that sculk sensors hear.
@@ -254,7 +254,7 @@ A detector gives the sky light above it less the darkening of the hour and the w
 the angle of the sun dims it towards morning and evening; a click by a player who may build
 inverts it, to 15 less that sky light. As vanilla's block entity, it reads the sky every 20
 ticks, in a dimension with sky light and in loaded chunks that a player keeps active
-([ADR i0935](../adr/i0935-the-kernel-clocks-daylight-detectors.md)). The case is in
+([ADR-0434](../adr/ADR-0434-the-kernel-clocks-daylight-detectors.md)). The case is in
 `crates/orewyn/tests/vanilla/daylight/`.
 
 ## Big dripleaves
@@ -268,7 +268,7 @@ after the scheduled ticks; clients get each event and move the arm themselves. T
 move are `moving_piston` blocks with a `minecraft:piston` block entity, saved as vanilla saves it,
 and arrive after two ticks. Slime and honey blocks stick as in vanilla, the two not to each
 other, and a piston moves at most twelve blocks
-([ADR i0237](../adr/i0237-pistons-run-as-block-events-in-the-kernel.md)). Water stays behind
+([ADR-0282](../adr/ADR-0282-pistons-run-as-block-events-in-the-kernel.md)). Water stays behind
 when a waterlogged block is pushed. A block never moves into a chunk that is not loaded.
 
 Moving blocks push loose items and experience orbs, slime throws them and honey carries them.
@@ -278,15 +278,13 @@ Not yet: other entities, the world border for entities, and breaking a moving bl
 
 A section that holds a loaded redstone block, and chains to a player's footprint through such
 sections, is active. So a loaded circuit runs as a whole, also where no player is near
-([ADR i0236](../adr/i0236-circuit-sections-are-active.md)). The kernel ticks the blocks of a
+([ADR-0281](../adr/ADR-0281-circuit-sections-are-active.md)). The kernel ticks the blocks of a
 world on one thread, so a circuit behaves the same with any number of workers.
 
 ## Circuit cases
 
 A case in `crates/orewyn/tests/vanilla/redstone/cases` states the blocks, the inputs of each
-tick, what to watch and how many ticks to run. `cargo xtask behaviour-record --accept-eula`
-writes what vanilla showed on each tick to `tests/vanilla/redstone/recordings`; no expected value is
-written by hand. The tests in `tests/it/vanilla/redstone` run each case on an in-memory host and on the kernel's
+tick, what to watch and how many ticks to run. The recordings are committed; no task records new ones. The tests in `tests/it/vanilla/redstone` run each case on an in-memory host and on the kernel's
 block writer, and fail at the first tick and watch that differ. After a change to a case, record again.
 
 The cases in `tests/vanilla/arrows` also shoot arrows and throw snowballs (`shoot`), and run only on the kernel's block writer.
@@ -294,7 +292,7 @@ The cases in `tests/vanilla/arrows` also shoot arrows and throw snowballs (`shoo
 ## What is verified
 
 53 circuits and 2 arrow cases match the vanilla server on every tick
-([ADR 0176](../adr/0176-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
+([ADR-0129](../adr/ADR-0129-circuit-cases-are-data-and-vanilla-records-them.md)): dust (also across
 a chunk section border), torches and burnout, repeater delay, lock and priority, comparator
 compare, subtract and containers, latches, clocks, zero-tick pulses, doors, lamps, trapdoors,
 gates, TNT, buttons, plates, tripwires (also disarmed and broken lines), targets, pistons (the limit of twelve, slime and honey branches, immovable and popped blocks, quasi-connectivity, short and zero-tick pulses, two flying machines), rails (shapes,

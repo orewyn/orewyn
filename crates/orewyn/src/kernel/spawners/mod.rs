@@ -1,5 +1,5 @@
-//! Monster spawners, as vanilla's `BaseSpawner` ticks them
-//! ([ADR i1274](../../../../../docs/adr/i1274-spawners-count-down-in-the-live-state.md)).
+//! Monster spawners, ticked as in vanilla
+//! ([ADR-0505](../../../../../docs/adr/ADR-0505-spawners-count-down-in-the-live-state.md)).
 //!
 //! A world keeps the places of its spawners (`LiveState::spawners`), taken up when a block
 //! is set or a chunk is loaded, with the ticks that each has left. The block entity holds the
@@ -146,7 +146,7 @@ impl State {
         TickRandom::new(&[seed, self.tick, salt, x, y, z])
     }
 
-    /// `BaseSpawner.delay`: draws the next delay and mob, saves both and tells the viewers.
+    /// Draws the next delay and mob, saves both and tells the viewers.
     fn redraw(&mut self, world: &str, pos: Pos, state: u32, settings: &SpawnerSettings) {
         let mut random = self.spawner_random(world, pos, REDRAW);
         let span = u32::try_from(settings.max_delay.saturating_sub(settings.min_delay));

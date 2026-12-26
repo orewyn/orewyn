@@ -1,7 +1,7 @@
 //! The players an instance can name: those in the user cache, and else
 //! Mojang's profile service. Commands ask in online mode
-//! ([ADR i0426](../../../docs/adr/i0426-offline-players-by-name.md)); plugins
-//! ask in both modes ([ADR i0529](../../../docs/adr/i0529-plugins-look-up-profiles.md)).
+//! ([ADR-0329](../../../docs/adr/ADR-0329-offline-players-by-name.md)); plugins
+//! ask in both modes ([ADR-0375](../../../docs/adr/ADR-0375-plugins-look-up-profiles.md)).
 
 mod cache;
 mod profiles;

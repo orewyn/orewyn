@@ -20,9 +20,9 @@ fn target_strength(point: [f64; 3]) -> u8 {
 }
 
 impl Redstone {
-    /// `onProjectileHit`: a big dripleaf tilts all the way. On a target, a hit nearer to the
-    /// middle of a face gives more, for longer from an arrow, and a target that still shows an
-    /// earlier hit ignores it. False for a block that is no target.
+    /// A big dripleaf tilts all the way. On a target, a hit nearer to the middle of a face gives
+    /// more, for longer from an arrow, and a target that still shows an earlier hit ignores it.
+    /// False for a block that is no target.
     pub fn projectile_hit<H: Host>(
         &self,
         h: &mut H,

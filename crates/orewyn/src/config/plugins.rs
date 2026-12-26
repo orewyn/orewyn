@@ -3,7 +3,7 @@
 //! A plugin key is `true` or `false`, or a table with `enabled`,
 //! `permissions.approved` and more. TOML cannot hold `"a:b" = true` and
 //! `[plugins."a:b".permissions]` together, so the table form carries both
-//! ([ADR 0027](../../docs/adr/0027-plugin-config-tables.md)).
+//! ([ADR-0025](../../docs/adr/ADR-0025-plugin-config-tables.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;

@@ -1,4 +1,4 @@
-//! `stepped_column_cluster` (`SteppedColumnClusterFeature`): the basalt columns of the deltas.
+//! `stepped_column_cluster`: the basalt columns of the deltas.
 
 use serde_json::Value;
 
@@ -46,7 +46,7 @@ impl Columns {
         let reach = height.min(self.cluster_reach.sample(ctx.random));
         let mut placed = false;
         for _ in 0..self.column_count.sample(ctx.random) {
-            // `randomBetweenClosed`: one draw for each axis, also for the flat Y.
+            // One draw for each axis, also for the flat Y.
             let x = random_between(ctx.random, origin[0] - reach, origin[0] + reach);
             let y = random_between(ctx.random, origin[1], origin[1]);
             let z = random_between(ctx.random, origin[2] - reach, origin[2] + reach);
@@ -59,7 +59,7 @@ impl Columns {
         placed
     }
 
-    /// `placeColumn`: a square of stacks, lower towards its edge.
+    /// A square of stacks, lower towards its edge.
     fn column(&self, ctx: &mut Ctx, origin: [i32; 3], height: i32, reach: i32) -> bool {
         let mut placed = false;
         for at in square(origin, reach) {

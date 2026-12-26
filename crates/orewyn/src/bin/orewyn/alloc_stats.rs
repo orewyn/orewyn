@@ -1,6 +1,6 @@
 //! The allocation counts that the metrics report.
 
-/// The counting allocator ([ADR 0062](../../docs/adr/0062-metrics-feature-and-counting-allocator.md)).
+/// The counting allocator ([ADR-0055](../../docs/adr/ADR-0055-metrics-feature-and-counting-allocator.md)).
 #[cfg(feature = "metrics")]
 #[global_allocator]
 static ALLOC: &stats_alloc::StatsAlloc<std::alloc::System> = &stats_alloc::INSTRUMENTED_SYSTEM;

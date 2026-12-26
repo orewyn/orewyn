@@ -1,5 +1,5 @@
 //! Who a player is, as a proxy vouches for it to one game instance
-//! ([ADR i0266](../../../../../../docs/adr/i0266-signed-player-identity.md)).
+//! ([ADR-0292](../../../../../../docs/adr/ADR-0292-signed-player-identity.md)).
 //! A login carries it as a signed token ([`crate::net::link::token`]) and in no
 //! other form, and only an accepted login may join.
 

@@ -25,6 +25,12 @@ interface read {
   /// sunrise and one day is 24000.
   time: func(target: world-handle) -> result<u64, string>;
 
+  /// The ticks that a world has run, from the world's first tick on.
+  game-time: func(target: world-handle) -> result<u64, string>;
+
+  /// The seed of a world.
+  seed: func(target: world-handle) -> result<s64, string>;
+
   /// The dimension type of a world, such as `minecraft:the_nether`, from the world's
   /// first tick on.
   dimension: func(target: world-handle) -> result<string, string>;

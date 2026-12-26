@@ -12,7 +12,7 @@ Project context:
 
 - The earlier milestones are done: the edge, the plugin host at instance, world and region scope, the event pipeline, the benchmark tool and replay, parallel ticks, hot reload, and the Rust SDK preview (`orewyn-sdk`, `orewyn-sdk-macros`, `orewyn-sdk-test`, `cargo-orewyn`, three templates, the SDK guides).
 - A skill is a folder with a `SKILL.md` file (YAML front matter with `name` and `description`, then Markdown instructions) and optional files beside it. Claude Code reads skills from `.claude/skills/<name>/`; other agents read them from `.agent/skills/<name>/`. The agent loads a skill when its description matches the task.
-- [ADR 0010](../adr/0010-agent-setup.md) says custom skills are added only when a task repeats three times. Building a plugin repeats for every plugin author, so this milestone adds them. Record this in an ADR that amends ADR 0010.
+- [ADR-0009](../adr/ADR-0009-agent-setup.md) says custom skills are added only when a task repeats three times. Building a plugin repeats for every plugin author, so this milestone adds them. Record this in an ADR that amends ADR-0009.
 - The owner's requirements, from 2026-12-21: skills live in a top-level `skills/` folder, with a symlink for each skill in `.agent/skills/` and in `.claude/skills/`; as the SDK and everything else develops, so do the skills; a plugin can be a foundation and an extension at the same time, and can cover several foundations.
 - The SDK is a preview until the API freeze. The skills are too. Say so in every skill.
 
@@ -93,14 +93,14 @@ kind    = ["foundation", "extension"]
 - `kind` takes a string or a list of `foundation` and `extension`. A string means a list of one, so every existing manifest still parses unchanged. An empty list or a repeated entry is an error.
 - A plugin with `foundation` in its kind must provide at least one engine contract. One that provides an engine contract must have `foundation` in its kind. A plugin can provide any number of engine contracts, and other contracts beside them.
 - A plugin with `extension` in its kind can do what an extension does today.
-- Default worlds: a plugin with `foundation` in its kind and no `worlds` setting runs in all worlds, as a foundation does today ([ADR 0036](../adr/0036-default-world-selection-for-extensions.md)). The engine contract must be there wherever the engine runs.
+- Default worlds: a plugin with `foundation` in its kind and no `worlds` setting runs in all worlds, as a foundation does today. The engine contract must be there wherever the engine runs.
 - Native code: a plugin with `extension` in its kind is always WebAssembly. Only a plugin whose kind is `foundation` alone can be native.
 - Each engine contract keeps its own exclusive or shared setting. An exclusive engine contract with two providers stops the start, as any exclusive contract does today, and the message names both plugins and the contract.
 - Disabling a plugin that provides several engine contracts disables all of them. Its hard dependents are disabled as today.
 
 Engine contracts:
 
-- An engine contract is a contract that the core defines and a foundation implements. This milestone marks it in WIT with the doc line `orewyn:contract engine`, beside the existing `exclusive` or `shared` mark (`/// orewyn:contract engine exclusive`). The contract generator records the mark in `ContractInfo`, as it records the routable mark ([ADR 0037](../adr/0037-the-routable-mark-in-the-contract-generator.md)).
+- An engine contract is a contract that the core defines and a foundation implements. This milestone marks it in WIT with the doc line `orewyn:contract engine`, beside the existing `exclusive` or `shared` mark (`/// orewyn:contract engine exclusive`). The contract generator records the mark in `ContractInfo`, as it records the routable mark.
 - Only WIT in the repository's `wit/` folder can carry the mark. The SDK's contract generator refuses it in a plugin's own WIT, because a plugin cannot define an engine contract.
 - Test engine contracts for this milestone: `test:engine-motion/api` (exclusive) and `test:engine-collision/api` (shared), in `wit/test/`. The overworld milestone adds the first real one.
 
@@ -132,7 +132,7 @@ Checks (all deterministic, no network):
 2. Names in the text: every `orewyn::` path, attribute and macro resolves against `orewyn-sdk` (the check writes one Rust file that `use`s each path and builds it); every manifest key in a TOML block exists in `orewyn-plugin`'s manifest; every `cargo orewyn` subcommand and flag exists in `cargo-orewyn`'s argument parser; every event and contract ID exists; every relative link resolves.
 3. Code: every Rust block compiles, with the code-block check of the Rust SDK milestone, and every manifest block parses.
 4. Coverage: every public module of `orewyn-sdk`, every public item of the `orewyn-sdk-test` prelude, every top-level manifest key, every `cargo orewyn` subcommand, every template and every SDK guide is named in at least one skill. A new SDK module, key, command or template fails the check until a skill covers it. An item can be listed in `skills/uncovered.toml` with the reason, for an item that a plugin author never needs; the list starts empty.
-5. Fingerprints: `sources.toml` lists the files and globs the skill teaches from, and a stable hash of their contents ([ADR 0061](../adr/0061-the-stable-hash.md)). When a source changes and the fingerprint does not, the check fails and names the skill, the files that changed and `cargo xtask skills --accept <name>`. `--accept` updates the fingerprint only; the person or agent running it confirms that they read the skill against the change.
+5. Fingerprints: `sources.toml` lists the files and globs the skill teaches from, and a stable hash of their contents ([ADR-0054](../adr/ADR-0054-the-stable-hash.md)). When a source changes and the fingerprint does not, the check fails and names the skill, the files that changed and `cargo xtask skills --accept <name>`. `--accept` updates the fingerprint only; the person or agent running it confirms that they read the skill against the change.
 6. Examples: each skill's example builds with `cargo orewyn build` and passes `cargo orewyn test` (not `--fast`).
 7. Install: `cargo orewyn new` into a temporary folder installs every skill except `orewyn-skills-maintain`, with working symlinks, a `.orewyn-rev` and absolute doc links that point at the given `rev` (not `--fast`).
 
@@ -160,7 +160,7 @@ The owner gave the requirements on 2026-12-21. The planner made these choices; e
 1. Foundation and extension in one plugin: one plugin ID whose `kind` is a list, as the owner described it. The owner confirmed this on 2026-12-21. The skills still teach the other layout, several IDs under one parent in one crate, for when an admin must be able to turn the game logic off and keep the engine.
 2. The symlink folder for other agents is `.agent/skills/`, as the owner wrote it. Some tools read `.agents/skills/` instead. Do not add a second folder without asking.
 3. Skills are installed into plugin crates by `cargo orewyn new`, because most plugins live outside this repository. Without it, the skills help only work on the test plugins and templates in this repository.
-4. The drift check uses fingerprints plus name, code and coverage checks, not a model run. `cargo xtask check` must be deterministic and work offline ([ADR 0014](../adr/0014-pre-commit-checks-instead-of-ci.md)).
+4. The drift check uses fingerprints plus name, code and coverage checks, not a model run. `cargo xtask check` must be deterministic and work offline ([ADR-0013](../adr/ADR-0013-pre-commit-checks-instead-of-ci.md)).
 5. Skill names start with `orewyn-` so that they do not clash with a plugin author's own skills after `cargo orewyn new` installs them.
 
 ## Crates and layout
@@ -244,7 +244,7 @@ Pass: every run loads the right skill, and five of six build and pass on the fir
 - Update `docs/guides/sdk/concepts.md` and `getting-started.md` for the plugin kind and the installed skills.
 - Update `AGENTS.md`, `CLAUDE.md` (the skills are in `.claude/skills/`) and `docs/README.md` as listed in The update rule.
 - Skills: this milestone adds all eight skills.
-- An ADR for each decision. At least: skills in `skills/` with symlinks (amends ADR 0010), the plugin kind as a list and engine contracts, the engine mark in WIT, the `foundation` template, installing skills with `cargo orewyn new`, the drift check and fingerprints, and the update rule.
+- An ADR for each decision. At least: skills in `skills/` with symlinks (amends ADR-0009), the plugin kind as a list and engine contracts, the engine mark in WIT, the `foundation` template, installing skills with `cargo orewyn new`, the drift check and fingerprints, and the update rule.
 
 ## Acceptance criteria
 

@@ -69,7 +69,7 @@ pub struct TickRecord {
     pub reload: Vec<ReloadRecord>,
     /// The chunk steps that the tick handed out and took in, in each world. When a step is
     /// done depends on the clock, so a replay takes that from here
-    /// ([ADR i1505](../../../../../docs/adr/i1505-chunks-are-made-beside-the-ticks.md)).
+    /// ([ADR-0550](../../../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub jobs: BTreeMap<String, ChunkJobs>,
     /// The average tick time that plugins could read in this tick, in microseconds.
@@ -101,7 +101,7 @@ pub struct ReloadFile {
 }
 
 /// A reload set as the tick that applied it saw it
-/// ([ADR 0084](../../../../docs/adr/0084-reload-in-replay.md)).
+/// ([ADR-0067](../../../../docs/adr/ADR-0067-reload-in-replay.md)).
 #[derive(Debug, Clone, PartialEq, Eq, Default, Serialize, Deserialize)]
 pub struct ReloadRecord {
     /// The packages of the set.

@@ -21,7 +21,7 @@ const SIDES: [Side; 6] = [
     Side::East,
 ];
 
-/// Vanilla's `getFireTickDelay`: a tick of fire is due after 30 to 39 ticks.
+/// A tick of fire is due after 30 to 39 ticks.
 fn delay(random: u32) -> u32 {
     30 + random % 10
 }
@@ -43,7 +43,7 @@ fn beside_fuel(w: &World<'_>, pos: Pos) -> bool {
     SIDES.iter().any(|s| can_burn(w, w.get(s.from(pos))))
 }
 
-/// The fire that a new flame at `pos` is: vanilla's `BaseFireBlock.getState`.
+/// The fire that a new flame at `pos` is, as in vanilla.
 pub(crate) fn state_at(w: &World<'_>, pos: Pos) -> Option<State> {
     let below_pos = Side::Down.from(pos);
     let below = w.get(below_pos);

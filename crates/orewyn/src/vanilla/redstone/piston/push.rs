@@ -1,4 +1,4 @@
-//! `moveBlocks`: the blocks turn into moving blocks, and the neighbours learn of it.
+//! The blocks turn into moving blocks, and the neighbours learn of it.
 
 use std::collections::BTreeMap;
 

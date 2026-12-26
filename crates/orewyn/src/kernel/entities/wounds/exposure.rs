@@ -1,8 +1,8 @@
 //! What the surroundings do to a mob that can be hurt: fire, water, the blocks around it and
 //! long falls, by the rules for players
-//! ([ADR i1234](../../../../../../docs/adr/i1234-mobs-share-the-exposure-of-players.md)).
+//! ([ADR-0493](../../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)).
 //!
-//! The world border hurts only players, as `LivingEntity.baseTick` of 26.4.1 does.
+//! The world border hurts only players, as vanilla does.
 //!
 //! `ponytail:` fire, air and falls are not saved with the mob, a burning mob neither looks
 //! for water nor melts powder snow, and sweet berry bushes scratch only players. Upgrade
@@ -22,7 +22,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Effect, MetadataValue, SoundCategory};
 
-/// Vanilla's `getFireImmuneTicks` of an entity that is no player.
+/// The ticks before fire catches on an entity that is no player, as in vanilla.
 const FIRE_IMMUNE: i32 = -1;
 /// The metadata index of the shared flags, the bit of the flames in it, and the index of the
 /// ticks frozen.
@@ -106,8 +106,8 @@ impl State {
         Some(at)
     }
 
-    /// A fish or a squid holds its breath out of water, not in it
-    /// (`WaterAnimal.handleAirSupply`), and a fish flops about on the floor (`AbstractFish.aiStep`).
+    /// A fish or a squid holds its breath out of water, not in it, and a fish flops about on the
+    /// floor.
     fn out_of_water(&mut self, id: EntityId, at: &mut Surroundings) {
         let tick = self.tick;
         let Some(e) = self.entities.all.get_mut(&id) else {

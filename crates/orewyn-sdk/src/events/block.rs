@@ -1,5 +1,5 @@
 //! The events of what blocks do by themselves
-//! ([ADR 0510](../../../../docs/adr/0510-block-events-and-fluid-ticks.md)). A cancel stops that
+//! ([ADR-0209](../../../../docs/adr/ADR-0209-block-events-and-fluid-ticks.md)). A cancel stops that
 //! one change. A change whose event a plugin watches applies one tick later.
 
 use super::decisions::{Cancellable, FieldDef};

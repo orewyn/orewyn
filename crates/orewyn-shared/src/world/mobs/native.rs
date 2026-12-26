@@ -1,5 +1,5 @@
 //! What a native mob sees of its world and answers in one tick, and who makes its mind
-//! ([ADR 0670](https://github.com/orewyn/orewyn/blob/main/docs/adr/0670-the-vanilla-mobs-are-a-native-module.md)).
+//! ([ADR-0240](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 //! The instance implements [`MobWorld`]; the mobs implement the two other traits.
 
 use alloc::string::String;
@@ -139,7 +139,7 @@ pub trait MobWorld {
     fn grazeable(&self, block: [i32; 3]) -> bool;
 }
 
-/// A step of a mob that eats grass, as `EatBlockGoal` of 26.4.1.
+/// A step of a mob that eats grass, as vanilla does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Graze {
     /// It lowers its head.
@@ -148,7 +148,7 @@ pub enum Graze {
     Bites,
 }
 
-/// A step of a squid's stroke, as `Squid.aiStep` of 26.4.1.
+/// A step of a squid's stroke, as vanilla does.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum Jet {
     /// Its tentacles start a new stroke, which its clients must hear of.

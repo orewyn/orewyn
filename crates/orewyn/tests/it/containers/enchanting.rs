@@ -35,8 +35,7 @@ pub(crate) fn set_experience(save: &Path, level: i32, seed: i32) {
     gz.finish().unwrap();
 }
 
-/// The line `diamond_sword 15 42` of `reference/vanilla/enchant.txt` is what this table
-/// offers: 4, 9 and 30 levels, the last for Knockback II and Sweeping Edge III.
+/// A diamond sword with 15 bookshelves and seed 42 is offered: 4, 9 and 30 levels, the last for Knockback II and Sweeping Edge III.
 #[tokio::test]
 async fn a_table_enchants_as_vanilla_does_for_the_seed() {
     let dir = tempfile::tempdir().unwrap();

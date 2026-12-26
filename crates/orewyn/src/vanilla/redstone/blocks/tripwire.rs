@@ -24,7 +24,7 @@ fn line_box(attached: bool) -> TouchBox {
     }
 }
 
-/// Why a hook works out its line again (the arguments of `calculateState`).
+/// Why a hook works out its line again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Change {
     /// A player placed the hook.
@@ -68,8 +68,8 @@ impl Redstone {
         self.table.with_side(state, dir, side)
     }
 
-    /// Tells the hook at the western or northern end of the line of the tripwire at `pos`,
-    /// which is now `wire` (`updateSource`).
+    /// Tells the hook at the western or northern end of the line of the tripwire at `pos`, which is
+    /// now `wire`.
     pub(crate) fn update_line<H: Host>(&self, h: &mut H, pos: BlockPos, wire: u32) {
         for dir in [Direction::South, Direction::West] {
             let mut at = pos;
@@ -95,7 +95,7 @@ impl Redstone {
         h.update_neighbors(offset(pos, facing.opposite()), i.block);
     }
 
-    /// `affectNeighborsAfterRemoval` of a hook.
+    /// A hook was removed.
     pub(crate) fn hook_removed<H: Host>(&self, h: &mut H, pos: BlockPos, old: u32) {
         let i = self.table.info(old);
         if i.attached || i.powered {
@@ -106,8 +106,8 @@ impl Redstone {
         }
     }
 
-    /// `TripWireHookBlock.calculateState`: reads the line from the hook `state` at `pos` and
-    /// sets both hooks and the tripwires between them.
+    /// Reads the line from the hook `state` at `pos` and sets both hooks and the tripwires between
+    /// them.
     // complexity: 27, from before the limit (#1446)
     pub(crate) fn calculate_line<H: Host>(
         &self,

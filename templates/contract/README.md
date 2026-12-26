@@ -13,4 +13,4 @@ cargo orewyn build      # both packages, with bindings made from the WIT
 cargo orewyn test       # the consumer's tests load the provider with .sibling("...")
 ```
 
-The host registers a contract that no built-in plugin knows ([ADR 0094](../../docs/adr/0094-dynamic-contracts-in-the-host.md)). See the [contracts guide](../../docs/guides/sdk/contracts.md).
+The host registers a contract that no built-in plugin knows ([ADR-0075](../../docs/adr/ADR-0075-dynamic-contracts-in-the-host.md)). See the [contracts guide](../../docs/guides/sdk/contracts.md).

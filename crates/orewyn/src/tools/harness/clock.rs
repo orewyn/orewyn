@@ -4,7 +4,7 @@
 //! step 1 starts [`WARMUP_TICKS`] after it. So the ticks of a step, counted from the join, are
 //! the same in every run, and so is the phase of a plugin that acts every N ticks, for N that
 //! divides [`JOIN_PHASE`]
-//! ([ADR 0134](../../../docs/adr/0134-the-harness-files-observations-by-tick.md)).
+//! ([ADR-0105](../../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
 
 /// Server ticks that one scenario step lasts.
 pub const STEP_TICKS: u64 = 3;

@@ -1,6 +1,6 @@
 //! Writes of plugins to chunks that no player is near: the chunks load for them, and a write
 //! to a chunk that the generator has not finished waits for it
-//! ([ADR 0693](../../../../docs/adr/0693-writes-to-unloaded-chunks-of-temporary-worlds.md)).
+//! ([ADR-0249](../../../../docs/adr/ADR-0249-writes-to-unloaded-chunks-of-temporary-worlds.md)).
 
 use orewyn_shared::world::behaviour::Flags;
 use std::collections::BTreeMap;

@@ -4,7 +4,7 @@
 //! Versions 1 and 2 compress the whole region as one stream. The grid version, which that
 //! code numbers 3 and its document calls version 2, compresses squares of chunks on their
 //! own. orewyn reads all of them and writes the grid version
-//! ([ADR 0673](../../../../../docs/adr/0673-linear-region-files.md)).
+//! ([ADR-0251](../../../../../docs/adr/ADR-0251-linear-region-files.md)).
 
 use xxhash_rust::xxh64::xxh64;
 

@@ -1,5 +1,5 @@
 //! A player's statistics: one counter store, and vanilla's `stats/<uuid>.json`
-//! ([ADR i0253](../../../../docs/adr/i0253-statistics-travel-with-the-player-data.md)).
+//! ([ADR-0286](../../../../docs/adr/ADR-0286-statistics-travel-with-the-player-data.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

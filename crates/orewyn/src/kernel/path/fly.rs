@@ -1,4 +1,4 @@
-//! Flying (`FlyNodeEvaluator`).
+//! Flying.
 
 use orewyn_shared::world::BlockPos;
 

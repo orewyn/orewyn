@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:redstone_lamp[lit=false]": {"conductor":true,"sturdy":262143,"push":"push_pull","fixed":false,"entity":false},
  "minecraft:redstone_lamp[lit=true]": {"conductor":true,"sturdy":262143,"push":"push_pull","fixed":false,"entity":false},

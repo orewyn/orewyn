@@ -1,5 +1,5 @@
 //! What assembly reads of a structure template, in the JSON that `extract-data` writes
-//! (ADR 0211): `size`, `palette` or `palettes`, and `blocks` with `pos`, `state` and `nbt`.
+//! (ADR-0160): `size`, `palette` or `palettes`, and `blocks` with `pos`, `state` and `nbt`.
 
 use crate::vanilla::worldgen::math::java;
 use std::path::Path;
@@ -85,8 +85,7 @@ impl Template {
             return Ok(Self::default());
         };
         let file = root.join(format!("structure/{name}.json"));
-        // Vanilla's own pools name a few templates that the jar lacks; it places nothing
-        // for them (`getOrEmpty`).
+        // Vanilla's own pools name a few templates that the jar lacks; it places nothing for them.
         if !file.exists() {
             return Ok(Self::default());
         }

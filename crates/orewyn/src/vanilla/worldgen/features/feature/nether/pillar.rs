@@ -1,5 +1,4 @@
-//! `single_block_pillar` (`SingleBlockPillarFeature`): basalt pillars, with a cap feature at
-//! their end.
+//! `single_block_pillar`: basalt pillars, with a cap feature at their end.
 
 use crate::vanilla::worldgen::math::java;
 use std::sync::Arc;

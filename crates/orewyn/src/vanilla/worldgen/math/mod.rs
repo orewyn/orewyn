@@ -1,5 +1,5 @@
-//! Java's maths, bit for bit: `StrictMath` is fdlibm, so a port of fdlibm
-//! gives the same result on every machine. Floats stay `f32` where vanilla's do.
+//! Java's maths, bit for bit: `StrictMath` is fdlibm, so fdlibm's algorithms
+//! give the same result on every machine. Floats stay `f32` where vanilla's do.
 
 mod fdlibm_log;
 mod fdlibm_sin;

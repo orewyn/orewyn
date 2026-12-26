@@ -1,6 +1,6 @@
-//! One tick of a player: the client's `aiStep` with `Player.tick` around it.
-//! Other living entities share it, without what only a player does
-//! ([ADR 0540](../../../../docs/adr/0540-player-movement-in-vanilla-physics.md)).
+//! One tick of a player: movement as the client steps it. Other living entities share it, without
+//! what only a player does
+//! ([ADR-0214](../../../../docs/adr/ADR-0214-player-movement-in-vanilla-physics.md)).
 //!
 //! `ponytail:` no attributes of items, boats or other entities, and a move of more
 //! than a block a tick skips the blocks in the middle of it. Upgrade path: each gets
@@ -127,7 +127,7 @@ impl Step<'_> {
             _ => 0.0,
         };
         if self.wet.deeper_than(threshold) {
-            // `Mob.jumpInLiquid`: only a player or a mob that floats swims up softly.
+            // Only a player or a mob that floats swims up softly.
             let sinks = self.body.drive.is_some_and(|d| !d.floats);
             self.body.velocity[1] += if sinks { 0.3 } else { f64::from(0.04_f32) };
         } else if self.body.on_ground && self.body.jump_delay == 0 {
@@ -136,7 +136,7 @@ impl Step<'_> {
         }
     }
 
-    /// `aiStep`: what is left of the speed, the keys, and the move.
+    /// What is left of the speed, the keys, and the move.
     fn advance(&mut self, keys: Keys) {
         self.body.jump_delay = self.body.jump_delay.saturating_sub(1);
         let [x, y, z] = self.body.velocity;

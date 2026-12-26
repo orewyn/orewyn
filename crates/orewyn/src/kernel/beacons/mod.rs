@@ -1,5 +1,5 @@
-//! Beacons and conduits: the blocks that give effects to the players around them, as
-//! vanilla's `BeaconBlockEntity` and `ConduitBlockEntity` tick them.
+//! Beacons and conduits: the blocks that give effects to the players around them, ticked as in
+//! vanilla.
 //!
 //! A world keeps the places of its sources (`LiveState::sources`), taken up when a block is
 //! set or a chunk is loaded, so a tick costs what exists of them and not the world.

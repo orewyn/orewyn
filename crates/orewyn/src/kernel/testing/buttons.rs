@@ -1,4 +1,4 @@
-//! The buttons of a test instance block, as vanilla's `TestInstanceBlockEntity`.
+//! The buttons of a test instance block, as vanilla does.
 
 use orewyn_shared::world::behaviour::Pos;
 
@@ -35,7 +35,7 @@ impl State {
             TestAction::Save => {
                 self.save_test(player, world, pos, data);
             }
-            // As a vanilla server, which saves and has nowhere to export to (ADR i1108).
+            // As a vanilla server, which saves and has nowhere to export to (ADR-0462).
             TestAction::Export if self.save_test(player, world, pos, data) => {
                 let text = "Test structure exporting is disabled".to_owned();
                 let message = PlayerCommand::Message(colored(text, "red"));

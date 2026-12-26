@@ -63,8 +63,8 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
     }
 }
 
-/// Vanilla's `GameTestInstance.describe` of a test of a function, one row a line, the values
-/// in blue. `None` is the screen's "No such test".
+/// The description of a test of a function, one row a line, the values in blue. `None` is the
+/// screen's "No such test".
 fn describe(test: Option<&TestDescription>) -> Result<TextComponent, EdgeError> {
     let translate = |key: &str| NbtCompound::default().with("translate", Nbt::String(key.into()));
     let Some(test) = test else {

@@ -55,7 +55,7 @@ impl Cherry {
         });
     }
 
-    /// `placeLeavesRowWithHangingLeavesBelow`.
+    /// Places a row of leaves with leaves that hang below it.
     fn row_hanging(&self, p: &mut Placer, origin: Pos, cr: i32, y: i32, dt: bool) {
         self.row(p, origin, cr, y, dt);
         let extra = i32::from(dt);

@@ -22,7 +22,7 @@ pub enum Direction {
 }
 
 impl Direction {
-    /// Every direction, in the order of vanilla's `Direction.values()`.
+    /// Every direction, in vanilla's order.
     pub const ALL: [Self; 6] = [
         Self::Down,
         Self::Up,

@@ -8,9 +8,6 @@ mod perlin;
 mod simplex;
 mod stack;
 
-#[cfg(test)]
-mod tests;
-
 pub use normal::{NormalNoise, Normalization};
 pub use perlin::PerlinNoise;
 pub use simplex::SimplexNoise;

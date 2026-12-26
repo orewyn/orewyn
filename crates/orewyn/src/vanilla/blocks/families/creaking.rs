@@ -1,5 +1,5 @@
 //! The creaking heart: between two pale oak logs that lie the way it does, it is no longer
-//! uprooted (`CreakingHeartBlock`).
+//! uprooted.
 //!
 //! `ponytail:` it never wakes, since there is no creaking. Upgrade path: the creaking mob and
 //! the heart's block entity.

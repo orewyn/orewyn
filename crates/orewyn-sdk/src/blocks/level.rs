@@ -124,8 +124,7 @@ impl<'a> Level<'a> {
         self.sections.held.get(&at)
     }
 
-    /// Sets the block at `at`, as vanilla's `setBlock` does with updates of the neighbours
-    /// and of the clients.
+    /// Sets the block at `at`, as vanilla does with updates of the neighbours and of the clients.
     ///
     /// # Errors
     ///

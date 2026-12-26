@@ -39,7 +39,7 @@ fn shaped(w: &World<'_>, pos: Pos, state: State, connected: [bool; 4]) -> State 
     w.with(out, "up", if up { "true" } else { "false" })
 }
 
-/// Vanilla's `shouldRaisePost`.
+/// Whether the wall raises its post.
 fn post(w: &World<'_>, above: State, state: State, [north, east, south, west]: [bool; 4]) -> bool {
     if w.tagged(above, "walls") && w.prop(above, "up") == "true" {
         return true;

@@ -1,4 +1,4 @@
-//! When and where lightning strikes, as vanilla's `ServerLevel.tickThunder`.
+//! When and where lightning strikes, as vanilla does.
 
 use super::WeatherLevels;
 use crate::world::behaviour::Pos;

@@ -1,5 +1,5 @@
 //! Clients of a proxy see what clients of a standalone instance see
-//! ([ADR i0267](../../../../docs/adr/i0267-the-client-view-in-the-proxy.md)).
+//! ([ADR-0293](../../../../docs/adr/ADR-0293-the-client-view-in-the-proxy.md)).
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 

@@ -1,5 +1,5 @@
 //! The rules of the values that plugins store: whose key it is, who may change it and how much
-//! an owner holds ([ADR i0800](../../../../docs/adr/i0800-data-that-plugins-store.md)).
+//! an owner holds ([ADR-0424](../../../../docs/adr/ADR-0424-data-that-plugins-store.md)).
 
 use crate::world::prelude::{Box, String, ToOwned, Vec};
 use crate::world::tag::{Compound, Tag, binary};

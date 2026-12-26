@@ -16,7 +16,7 @@ pub enum Rotation {
 }
 
 impl Rotation {
-    /// Every rotation, in `Rotation.values()` order.
+    /// Every rotation, in vanilla's order.
     pub const ALL: [Self; 4] = [
         Self::None,
         Self::Clockwise90,
@@ -24,7 +24,7 @@ impl Rotation {
         Self::Counterclockwise90,
     ];
 
-    /// The position turned about the origin (`StructureTemplate.transform`, no mirror).
+    /// The position turned about the origin (no mirror).
     #[must_use]
     pub fn apply(self, [x, y, z]: Pos) -> Pos {
         match self {
@@ -55,7 +55,7 @@ impl Rotation {
         }
     }
 
-    /// The box of a template of `size` placed at `pos` (`StructureTemplate.getBoundingBox`).
+    /// The box of a template of `size` placed at `pos`.
     #[must_use]
     pub fn template_box(self, pos: Pos, size: Pos) -> BBox {
         let far = self.apply([size[0] - 1, size[1] - 1, size[2] - 1]);

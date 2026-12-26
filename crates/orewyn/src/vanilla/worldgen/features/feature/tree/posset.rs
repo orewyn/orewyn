@@ -1,8 +1,8 @@
-//! A `HashSet<BlockPos>` that iterates in the order of Java's `HashSet` ([`java_set_order`]).
+//! A set of block positions that iterates in the order of Java's `HashSet` ([`java_set_order`]).
 //!
-//! The tree feature hands its sets to the decorators as lists sorted by Y, and `List.sort` is
-//! stable, so blocks of one Y keep the order in which the Java `HashSet` iterated them. The
-//! decorators draw random numbers along that order.
+//! The tree feature hands its sets to the decorators as lists sorted by Y with a stable sort, so
+//! blocks of one Y keep the order in which the Java `HashSet` iterated them. The decorators draw
+//! random numbers along that order.
 
 use std::collections::BTreeSet;
 
@@ -42,7 +42,7 @@ impl PosSet {
         java_set_order(&self.order)
     }
 
-    /// Like `java_order`, then sorted by Y with a stable sort, as `TreeDecorator.Context` does.
+    /// Like `java_order`, then sorted by Y with a stable sort, as vanilla does.
     #[must_use]
     pub fn sorted_by_y(&self) -> Vec<Pos> {
         let mut v = self.java_order();

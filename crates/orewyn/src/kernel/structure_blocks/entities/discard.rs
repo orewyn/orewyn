@@ -1,5 +1,5 @@
-//! What a test clears out of its box before it places its structure, as vanilla's
-//! `removeEntities`: every entity but the players, without drops.
+//! What a test clears out of its box before it places its structure, as vanilla does: every entity
+//! but the players, without drops.
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;

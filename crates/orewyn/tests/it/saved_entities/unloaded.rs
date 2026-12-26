@@ -1,4 +1,4 @@
-//! An entity in a chunk that is not loaded is saved too: its chunk loads for it (ADR i1125).
+//! An entity in a chunk that is not loaded is saved too: its chunk loads for it (ADR-0465).
 
 use std::time::Duration;
 

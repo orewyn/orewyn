@@ -1,4 +1,4 @@
-//! `host:jobs` (ADR i0507): a plugin's long calculation runs beside the tick, in a copy that
+//! `host:jobs` (ADR-0355): a plugin's long calculation runs beside the tick, in a copy that
 //! sees no world, and a replay gives the same ticks.
 
 use std::time::Duration;

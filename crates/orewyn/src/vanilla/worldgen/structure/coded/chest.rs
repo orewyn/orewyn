@@ -1,4 +1,4 @@
-//! `StructurePiece.createChest` and `reorient`: chests that face away from a wall.
+//! Chests of structure pieces: chests that face away from a wall.
 
 use super::{Pos, State, flag};
 use crate::vanilla::worldgen::features::Dir;
@@ -8,7 +8,7 @@ fn name(region: &Region, [x, y, z]: Pos) -> &str {
     region.shared.registry.name(region.get(x, y, z))
 }
 
-/// `StructurePiece.reorient`: the chest state at `pos`.
+/// The chest state at `pos`.
 #[must_use]
 pub fn reorient(region: &Region, pos: Pos) -> State {
     let registry = &region.shared.registry;

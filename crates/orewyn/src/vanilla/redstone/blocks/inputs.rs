@@ -14,8 +14,7 @@ const PLATE: TouchBox = TouchBox {
     max: [0.9375, 0.25, 0.9375],
 };
 
-/// The shape of a button (`ButtonBlock.getShape`), where an arrow holds it down. A pressed one
-/// is half as deep.
+/// The shape of a button, where an arrow holds it down. A pressed one is half as deep.
 fn button_box(i: &Info) -> TouchBox {
     let depth = if i.powered { 0.0625 } else { 0.125 };
     let (near, far) = (0.3125, 0.6875);
@@ -50,8 +49,7 @@ fn button_box(i: &Info) -> TouchBox {
 }
 
 impl Redstone {
-    /// A player uses the block (`useWithoutItem`). `facing` is where the player looks. False if
-    /// nothing happened.
+    /// A player uses the block. `facing` is where the player looks. False if nothing happened.
     pub fn use_block<H: Host>(&self, h: &mut H, pos: BlockPos, facing: Direction) -> bool {
         let state = h.state(pos);
         match self.table.info(state).kind {

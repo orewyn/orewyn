@@ -71,7 +71,7 @@ impl PathType {
     }
 }
 
-/// The cost of each path type for one mob (`Mob.pathfindingMalus`).
+/// The cost of each path type for one mob.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Malus([f32; 27]);
 

@@ -1,4 +1,4 @@
-//! A shot out of a dispenser, as vanilla's `ShootProjectileDispenseBehavior`.
+//! A shot out of a dispenser, as vanilla does.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;

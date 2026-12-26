@@ -1,5 +1,4 @@
-//! Where lightning strikes in the ticking chunks of a stormy world, as vanilla's
-//! `ServerLevel.tickThunder`.
+//! Where lightning strikes in the ticking chunks of a stormy world, as vanilla does.
 
 use std::collections::BTreeSet;
 

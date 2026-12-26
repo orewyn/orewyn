@@ -22,7 +22,7 @@ fn own_slot(slot: u8) -> Option<usize> {
 }
 
 impl State {
-    /// Takes what the book screen sends, as vanilla's `handleEditBook`.
+    /// Takes what the book screen sends, as vanilla does.
     pub(crate) fn edit_book(
         &mut self,
         player: EntityId,

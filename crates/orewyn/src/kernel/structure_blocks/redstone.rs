@@ -1,5 +1,5 @@
-//! What a redstone signal does to a structure block, as vanilla's `StructureBlock`: a
-//! signal that arrives presses the button of the block's mode, once.
+//! What a redstone signal does to a structure block, as vanilla does: a signal that arrives presses
+//! the button of the block's mode, once.
 
 use orewyn_shared::world::behaviour::Pos;
 

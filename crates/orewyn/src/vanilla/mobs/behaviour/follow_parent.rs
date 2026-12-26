@@ -1,5 +1,5 @@
-//! A baby that stays with a grown animal, as `FollowParentGoal` of 26.4.1: the nearest one
-//! within 8 blocks, and 4 up or down, when it is 3 blocks away or more.
+//! A baby that stays with a grown animal, as vanilla does: the nearest one within 8 blocks, and 4
+//! up or down, when it is 3 blocks away or more.
 
 use orewyn_shared::ai::goals::{Goal, reduced_tick_delay};
 

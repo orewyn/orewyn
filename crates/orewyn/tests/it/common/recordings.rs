@@ -1,6 +1,6 @@
 //! What a test does without a vanilla recording: it skips and says so, and in the full
 //! `cargo xtask check`, which sets `OREWYN_PARITY_REQUIRE`, it fails
-//! ([ADR 0365](../../../../../docs/adr/0365-the-full-check-requires-every-recording.md)).
+//! ([ADR-0198](../../../../../docs/adr/ADR-0198-the-full-check-requires-every-recording.md)).
 //! `orewyn` includes this file too.
 #![allow(dead_code, reason = "each test binary uses a part of this module")]
 

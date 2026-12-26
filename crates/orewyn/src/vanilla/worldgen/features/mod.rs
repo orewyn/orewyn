@@ -1,5 +1,5 @@
-//! World features: the 26.4.1 feature pipeline (`applyBiomeDecoration`), placement modifiers, block
-//! predicates, state providers and the feature types the overworld uses.
+//! World features: the 26.4.1 feature pipeline, placement modifiers, block predicates, state
+//! providers and the feature types the overworld uses.
 
 #![allow(
     clippy::manual_midpoint,

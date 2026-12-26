@@ -1,6 +1,6 @@
 # Milestone: benchmark tool
 
-This is the prompt for the benchmark tool milestone. It follows the roadmap entry "Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate. Deterministic replay." The roadmap said "in CI"; the owner replaced GitHub CI with commit checks ([ADR 0014](../adr/0014-pre-commit-checks-instead-of-ci.md)), so the gate runs in `cargo xtask check`.
+This is the prompt for the benchmark tool milestone. It follows the roadmap entry "Custom benchmark tool: simulated players built on the platform's own protocol codecs (client direction), scripted behaviour patterns, swarms of many players. Growth-curve regression gate. Deterministic replay." The roadmap said "in CI"; the owner replaced GitHub CI with commit checks ([ADR-0013](../adr/ADR-0013-pre-commit-checks-instead-of-ci.md)), so the gate runs in `cargo xtask check`.
 
 Status: approved. The owner approved the crate layout and delegated the open questions; the answers are at the end.
 
@@ -53,7 +53,7 @@ Layout (the owner approved it on 2026-12-20; record it in an ADR):
 | `bench/behaviours/` | Named behaviours, one TOML file each | |
 | `bench/curves.toml` | The expected growth class of each scenario and metric. Committed, reviewed like code. | |
 
-- `orewyn-bench` drives an instance as a black box over the protocol. It knows Java packets only through `orewyn-testclient`, so ADR 0006 holds: `orewyn-bench` does not depend on `orewyn-protocol`. Add this to the dependency check.
+- `orewyn-bench` drives an instance as a black box over the protocol. It knows Java packets only through `orewyn-testclient`, so ADR-0005 holds: `orewyn-bench` does not depend on `orewyn-protocol`. Add this to the dependency check.
 - Measured numbers depend on the machine, so they are not committed. They go to `target/orewyn-bench/`.
 
 ## Scenarios
@@ -166,7 +166,7 @@ Metrics for each run:
 - `orewyn --metrics-out <file>` writes one JSON line each second: tick durations since the last line, counters, and the tick number. `ponytail:` a file, not an endpoint; the operations milestone adds the metrics endpoint and this flag reads from it.
 - Tick timing is always on; it costs one clock read for each tick. Counters and the counting allocator compile in only with the `metrics` cargo feature. They use counters local to each task or thread, flushed once a second, not shared atomics on hot paths.
 - Measure only the window after `warmup-ticks`. Stop the instance gracefully at the end, and check it exits cleanly.
-- Choose crates for process CPU and memory (for example `sysinfo`) and for the counting allocator (for example `stats_alloc`) with the dependency rules of [ADR 0009](../adr/0009-dependencies.md). No `unsafe` in orewyn code: the allocator crate holds it.
+- Choose crates for process CPU and memory (for example `sysinfo`) and for the counting allocator (for example `stats_alloc`) with the dependency rules of [ADR-0008](../adr/ADR-0008-dependencies.md). No `unsafe` in orewyn code: the allocator crate holds it.
 
 ## Growth curves
 
@@ -209,7 +209,7 @@ Recording:
 - It records the result of every host import whose result does not follow from the inputs (wall-clock reads, if any remain). The design already requires this for immediate contract calls; record those too when they exist.
 - Each tick ends with a digest of the kernel's outputs to the edge (status answers, messages to players). Use a stable hash with a fixed algorithm, not `std`'s `DefaultHasher`.
 - The header holds the orewyn version, the protocol version, a digest of the config and a digest of each plugin package.
-- File format: a small format of orewyn's own, versioned (`OREWRPL1`), like the capture format of [ADR 0022](../adr/0022-capture-vanilla-server-traffic.md). Write it in a bounded buffer; a full buffer drops the recording with a log line, never a tick.
+- File format: a small format of orewyn's own, versioned (`OREWRPL1`), like the capture format of [ADR-0020](../adr/ADR-0020-capture-vanilla-server-traffic.md). Write it in a bounded buffer; a full buffer drops the recording with a log line, never a tick.
 - Recording is off by default. `[replay] record = true` in the config, or `--record <file>`, turns it on.
 
 Replay:
@@ -259,7 +259,7 @@ Fuzz tests:
 - `docs/design/testing.md`: the swarm API, replays of failed tests.
 - A guide in `docs/guides/benchmarks.md`: run the gate and the full suite, read a report, write a scenario and a behaviour, accept a baseline, replay a failed test.
 - The scenario format and the `[replay]` config keys appear in `docs/reference/` through `cargo xtask docs`.
-- ADRs, at least: the crate layout; the instance as a child process; the scenario and behaviour format; curve fitting and classes; baselines on the machine, not in git; the gate in the commit checks (it amends ADR 0014); the replay boundary at the kernel's input; the replay file format; the stable hash; the counting allocator and the `metrics` feature.
+- ADRs, at least: the crate layout; the instance as a child process; the scenario and behaviour format; curve fitting and classes; baselines on the machine, not in git; the gate in the commit checks (it amends ADR-0013); the replay boundary at the kernel's input; the replay file format; the stable hash; the counting allocator and the `metrics` feature.
 - A README for `orewyn-bench`. Update the READMEs of `orewyn-testclient` and `orewyn-kernel`, and the project map in `AGENTS.md`.
 
 ## Acceptance criteria

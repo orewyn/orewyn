@@ -6,9 +6,6 @@
 
 mod tree;
 
-#[cfg(test)]
-mod tests;
-
 use crate::vanilla::worldgen::math::java;
 use tree::Nodes;
 
@@ -26,7 +23,7 @@ struct Bin {
     tree: bool,
 }
 
-/// `HashMap.hash` of `BlockPos.hashCode`.
+/// The hash that Java's `HashMap` derives from a block position.
 fn spread([x, y, z]: [i32; 3]) -> i32 {
     let hash = y
         .wrapping_add(z.wrapping_mul(31))

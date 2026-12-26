@@ -1,5 +1,5 @@
-//! Rolling a table: pools, entry choice and the flow of stacks through the
-//! functions, in `LootTable.getRandomItems`'s order.
+//! Rolling a table: pools, entry choice and the flow of stacks through the functions, in vanilla's
+//! order.
 
 mod choose;
 
@@ -203,7 +203,7 @@ fn emit(
     sink(stack, env.data);
 }
 
-/// `createStackSplitter`.
+/// Splits stacks above the maximum size before they leave the table.
 fn split(mut stack: ItemStack, data: &LootData, out: &mut Vec<ItemStack>) {
     data.items.strip_defaults(&mut stack);
     // Every item stacks to one, so a single item needs no lookup.

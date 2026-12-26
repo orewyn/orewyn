@@ -3,12 +3,12 @@
 //!
 //! The epoch only moves while a call runs. Deadlines are set relative to the epoch at the start
 //! of a call, so an epoch that stands still between calls changes no deadline
-//! ([ADR 0160](../../docs/adr/0160-ticks-cost-what-changed.md)).
+//! ([ADR-0118](../../docs/adr/ADR-0118-ticks-cost-what-changed.md)).
 //!
 //! Waking a sleeping thread costs the caller more than a short call does. So between calls the
 //! thread dozes: it looks every [`DOZE`] whether a call runs, and a call wakes nobody. After
 //! [`QUIET`] looks with no call it parks, and an instance whose plugins are idle is not woken
-//! ([ADR i0343](../../../../docs/adr/i0343-the-epoch-clock-dozes-between-calls.md)).
+//! ([ADR-0314](../../../../docs/adr/ADR-0314-the-epoch-clock-dozes-between-calls.md)).
 
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};

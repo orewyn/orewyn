@@ -1,5 +1,5 @@
 //! `host:blocks/read.fetch`, light and block entities: what a plugin reads of chunks beyond
-//! blocks, biomes and heights ([ADR 0641](../../../../docs/adr/0641-plugins-fetch-unloaded-chunks.md)).
+//! blocks, biomes and heights ([ADR-0231](../../../../docs/adr/ADR-0231-plugins-fetch-unloaded-chunks.md)).
 
 use std::sync::Arc;
 

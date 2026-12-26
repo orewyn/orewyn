@@ -1,4 +1,4 @@
-//! The index of points of interest ([ADR i0228](../../../../../docs/adr/i0228-one-index-of-points-of-interest.md)):
+//! The index of points of interest ([ADR-0278](../../../../../docs/adr/ADR-0278-one-index-of-points-of-interest.md)):
 //! the points of each chunk in memory are those of its blocks, with the claims that the chunk
 //! holds; those of the other chunks are read from storage.
 
@@ -27,8 +27,8 @@ pub(crate) struct Survey {
 
 impl WorldChunks {
     /// The points of the types `wanted` within `radius` blocks of `center` on x and z, at any
-    /// height (vanilla's `getInSquare`), in the chunks that are in memory. They come chunk by
-    /// chunk (z, then x), lowest first in each.
+    /// height, in the chunks that are in memory. They come chunk by chunk (z, then x), lowest first
+    /// in each.
     #[must_use]
     pub fn points_within(
         &self,

@@ -1,5 +1,5 @@
 //! The random calls loot makes, and vanilla's named random sequences
-//! ([ADR 0172](../../../docs/adr/0172-loot-random-sources.md)).
+//! ([ADR-0125](../../../docs/adr/ADR-0125-loot-random-sources.md)).
 
 use std::collections::BTreeMap;
 
@@ -12,9 +12,9 @@ use crate::vanilla::loot::item::Id;
 pub trait LootRandom {
     /// `nextInt(bound)`.
     fn int(&mut self, bound: i32) -> i32;
-    /// `nextFloat()`.
+    /// The next float.
     fn float(&mut self) -> f32;
-    /// `nextBoolean()`.
+    /// The next boolean.
     fn boolean(&mut self) -> bool;
 }
 
@@ -32,7 +32,7 @@ impl<R: RandomSource> LootRandom for R {
     }
 }
 
-/// `Mth.nextInt`: `min..=max`, and no draw when there is nothing to choose.
+/// `min..=max`, and no draw when there is nothing to choose.
 pub(crate) fn between(random: &mut dyn LootRandom, min: i32, max: i32) -> i32 {
     if min >= max {
         return min;
@@ -48,7 +48,7 @@ pub(crate) fn pick(random: &mut dyn LootRandom, len: usize) -> Option<usize> {
     usize::try_from(random.int(bound)).ok()
 }
 
-/// `Util.shuffle`.
+/// A shuffle with vanilla's draws.
 pub(crate) fn shuffle<T>(random: &mut dyn LootRandom, list: &mut [T]) {
     for i in (1..list.len()).rev() {
         if let Some(j) = pick(random, i + 1) {
@@ -60,9 +60,7 @@ pub(crate) fn shuffle<T>(random: &mut dyn LootRandom, list: &mut [T]) {
 const GOLDEN: i64 = -7_046_029_254_386_353_131;
 const SILVER: i64 = 7_640_891_576_956_012_809;
 
-/// `RandomSupport.mixStafford13`.
-// ponytail: a copy of the private function in `crate::vanilla::worldgen::random`, which
-// another change is rewriting. Upgrade path: export it from there and delete this.
+/// Vanilla's `mixStafford13` hash.
 fn mix(z: i64) -> i64 {
     let shift = |z: i64, by: u32| z ^ z.cast_unsigned().wrapping_shr(by).cast_signed();
     let z = shift(z, 30).wrapping_mul(-4_658_895_280_553_007_687);

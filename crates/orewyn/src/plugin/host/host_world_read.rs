@@ -37,6 +37,8 @@ pub(crate) fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, 
             .to_owned(),
         )),
         "time" => Ok(Value::U64(worlds.day_time(&id))),
+        "game-time" => Ok(Value::U64(worlds.game_time(&id))),
+        "seed" => Ok(Value::S64(row.seed)),
         other => Err(bad(other)),
     }
 }

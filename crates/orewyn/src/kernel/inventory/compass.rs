@@ -1,5 +1,5 @@
 //! Compasses that point at a lodestone
-//! ([ADR i1338](../../../../../docs/adr/i1338-compasses-point-at-lodestones.md)).
+//! ([ADR-0512](../../../../../docs/adr/ADR-0512-compasses-point-at-lodestones.md)).
 
 use std::sync::Arc;
 

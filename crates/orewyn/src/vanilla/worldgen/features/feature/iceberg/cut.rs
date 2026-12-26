@@ -15,7 +15,7 @@ fn offset(ctx: &mut Ctx, width: i32) -> i32 {
     }
 }
 
-/// `generateCutOut`.
+/// Cuts a part out of the iceberg.
 pub(super) fn cut_out(ctx: &mut Ctx, berg: &Berg) {
     let sign_x = if ctx.random.next_boolean() { -1 } else { 1 };
     let sign_z = if ctx.random.next_boolean() { -1 } else { 1 };

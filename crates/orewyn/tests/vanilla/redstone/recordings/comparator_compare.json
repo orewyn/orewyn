@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask behaviour-record --accept-eula",
 "facts": {
  "minecraft:comparator[facing=west,mode=compare,powered=false]": {"conductor":false,"sturdy":4161,"push":"popped","fixed":false,"entity":true},
  "minecraft:comparator[facing=west,mode=compare,powered=true]": {"conductor":false,"sturdy":4161,"push":"popped","fixed":false,"entity":true},

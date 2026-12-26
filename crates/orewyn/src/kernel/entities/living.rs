@@ -1,8 +1,8 @@
 //! Mobs that walk: each tick `vanilla:physics` moves them on, as it moves players
-//! ([ADR i0206](../../../../../docs/adr/i0206-living-entities-on-physics.md)).
+//! ([ADR-0274](../../../../../docs/adr/ADR-0274-living-entities-on-physics.md)).
 //!
 //! Each body moves on the workers, as it reads only blocks and itself; falls are applied
-//! after all moved ([ADR i1516](../../../../../docs/adr/i1516-mobs-compute-on-the-workers.md)).
+//! after all moved ([ADR-0552](../../../../../docs/adr/ADR-0552-mobs-compute-on-the-workers.md)).
 //!
 //! `ponytail:` in no replay, as loose entities are; mobs do not push each other.
 
@@ -79,7 +79,7 @@ impl Walk<'_> {
         let body = &mut self.body;
         self.physics
             .live(&Loaded(Some(self.chunks)), body, self.drive);
-        // A chicken flaps as it falls, as `Chicken.aiStep`.
+        // A chicken flaps as it falls, as vanilla does.
         if self.flaps && !body.on_ground && body.velocity[1] < 0.0 {
             body.velocity[1] *= 0.6;
         }

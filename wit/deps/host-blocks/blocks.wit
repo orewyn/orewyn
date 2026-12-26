@@ -65,9 +65,8 @@ interface read {
   /// a world without the `physics` key.
   has-collision: func(target: world-handle, state: u32) -> result<bool, string>;
 
-  /// Whether rain falls on the block at positions, as vanilla's `isRainingAt`: one byte for
-  /// each, 1 when it does and 0 when it does not or the chunk cannot be read. It takes
-  /// positions as `blocks` does.
+  /// Whether rain falls on the block at positions, as vanilla does: one byte for each, 1 when it
+  /// does and 0 when it does not or the chunk cannot be read. It takes positions as `blocks` does.
   rain: func(target: world-handle, positions: list<u8>) -> result<list<u8>, string>;
 
   /// The block entities of chunks. A column is the chunk position, as two

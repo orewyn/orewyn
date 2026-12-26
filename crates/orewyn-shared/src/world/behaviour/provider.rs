@@ -16,8 +16,8 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
     /// The states that using an item places.
     fn place(&self, view: &dyn BlockView, placement: &Placement<'_>) -> Placed;
 
-    /// Vanilla's `updateShape`: the state of the block at `pos` after its neighbour on `side`
-    /// changed to `neighbour`. Air means that the block breaks.
+    /// The state of the block at `pos` after its neighbour on `side` changed to `neighbour`. Air
+    /// means that the block breaks.
     fn update_shape(
         &self,
         view: &dyn BlockView,
@@ -27,14 +27,14 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
         neighbour: u32,
     ) -> u32;
 
-    /// Vanilla's `onPlace`, after the block at `pos` was set: the blocks to set at once, in
-    /// order, such as lava that turns to stone and water a sponge takes up.
+    /// Called after the block at `pos` was set: the blocks to set at once, in order, such as lava
+    /// that turns to stone and water a sponge takes up.
     fn on_place(&self, _view: &dyn BlockView, _pos: Pos, _state: u32) -> Vec<(Pos, u32)> {
         Vec::new()
     }
 
-    /// Vanilla's `neighborChanged`, after a neighbour at `source` changed. Returns the blocks to set,
-    /// in order. Fluids and redstone plug in here.
+    /// Called after a neighbour at `source` changed. Returns the blocks to set, in order. Fluids
+    /// and redstone plug in here.
     fn neighbour_changed(
         &self,
         _view: &dyn BlockView,
@@ -45,8 +45,8 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
         Vec::new()
     }
 
-    /// Vanilla's `onPlace` and scheduling after a block was set or told of a neighbour change:
-    /// the delay and priority of the tick that it wants. A waiting tick is not added twice.
+    /// Scheduling after a block was set or told of a neighbour change: the delay and priority of
+    /// the tick that it wants. A waiting tick is not added twice.
     fn tick_after_update(
         &self,
         _view: &dyn BlockView,
@@ -94,8 +94,8 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
         Reaction::default()
     }
 
-    /// A player clicks a block, such as a door (`useItemOn`, `useWithoutItem`). Asked after
-    /// containers and before [`Self::use_item`]; not when the player sneaks with an item.
+    /// A player clicks a block, such as a door. Asked after containers and before
+    /// [`Self::use_item`]; not when the player sneaks with an item.
     fn use_block(
         &self,
         _view: &dyn BlockView,
@@ -165,7 +165,7 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
         Reaction::default()
     }
 
-    /// Vanilla's `FallingBlockEntity.tick` after a falling block of this provider moved.
+    /// The step of a falling block of this provider after it moved.
     fn land(&self, _view: &dyn BlockView, _fall: &Fall, _random: &mut TickRandom) -> Landing {
         Landing::Fly
     }

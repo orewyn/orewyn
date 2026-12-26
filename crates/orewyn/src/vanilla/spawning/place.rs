@@ -79,8 +79,8 @@ impl Place<'_> {
         self.dimmed_light(self.view.sky_darken())
     }
 
-    /// The brightness as monsters weigh it: a thunderstorm dims the sky as far as night
-    /// does, for `Monster.isDarkEnoughToSpawn` alone.
+    /// The brightness as monsters weigh it: a thunderstorm dims the sky as far as night does, only
+    /// for whether it is dark enough for monsters.
     pub(super) fn monster_light(&self) -> u8 {
         const THUNDER_DARKEN: u8 = 10;
         if self.view.thundering() {
@@ -124,7 +124,7 @@ impl Place<'_> {
             .any(|p| distance_sq(*p, centre) < blocks * blocks)
     }
 
-    /// `SpawnPlacements.isSpawnPositionOk`.
+    /// Whether the placement type of the mob allows the position.
     pub(super) fn holds(&self, kind: &Kind) -> bool {
         let [x, _, z] = self.pos.map(f64::from);
         if kind.traits.placement != Placement::Anywhere && !self.cycle.border.contains(x, z, 0.0) {

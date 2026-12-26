@@ -1,6 +1,5 @@
 {
 "version": "26.4.1",
-"command": "cargo xtask combat-record --accept-eula",
 "fights": [
  {"spec":{"name":"bare hand","attacker":{},"victim":{},"hits":[{"ticks":0}]},"hits":[{"health":19.0,"absorption":0.0,"blocking":false}]},
  {"spec":{"name":"sword","attacker":{"weapon":"diamond_sword"},"victim":{},"hits":[{"ticks":0}]},"hits":[{"health":13.0,"absorption":0.0,"blocking":false}]},

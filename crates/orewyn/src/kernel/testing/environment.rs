@@ -1,6 +1,6 @@
 //! The environment of a test: its settings are made when a run starts, and those from
 //! before are put back when it ends or is stopped
-//! ([ADR i1040](../../../../../docs/adr/i1040-test-environments-hold-for-one-run.md)).
+//! ([ADR-0449](../../../../../docs/adr/ADR-0449-test-environments-hold-for-one-run.md)).
 
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{Setting, WeatherKind};
