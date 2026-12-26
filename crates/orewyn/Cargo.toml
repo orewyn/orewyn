@@ -219,6 +219,10 @@ name = "compression"
 harness = false
 
 [[bench]]
+name = "bystanders"
+harness = false
+
+[[bench]]
 name = "dispatch"
 harness = false
 

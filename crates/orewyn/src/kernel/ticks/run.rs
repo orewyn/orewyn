@@ -49,7 +49,9 @@ impl State {
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
         let mut stormy = Vec::new();
-        self.claims.update(&self.slots);
+        let claimants = self.routes.claimants().iter();
+        self.claims
+            .update(&claimants.filter_map(|&i| self.slots.get(i)));
         for (world, chunks) in &mut self.chunks {
             chunks.live.items = Some(std::sync::Arc::clone(&self.inventories.data));
             chunks.set_day_time(self.worlds.day_time(world));

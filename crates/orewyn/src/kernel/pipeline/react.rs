@@ -11,13 +11,15 @@ use crate::kernel::plugin::WorldEvent;
 use crate::kernel::tick::State;
 
 impl State {
-    pub(crate) fn react(&mut self, def: &EventDef, items: &[(&Core, &Resolution)]) -> Vec<Raise> {
+    pub(crate) fn react(
+        &mut self,
+        number: usize,
+        def: &EventDef,
+        items: &[(&Core, &Resolution)],
+    ) -> Vec<Raise> {
         let mut jobs = Vec::new();
-        for (i, slot) in self.slots.iter().enumerate() {
-            if !slot.on || !slot.reacts(def) {
-                continue;
-            }
-            if items.is_empty() {
+        for &i in self.routes.reacts(number) {
+            if items.is_empty() || !self.slots.get(i).is_some_and(|s| s.on) {
                 continue;
             }
             let events: Vec<WorldEvent> = items

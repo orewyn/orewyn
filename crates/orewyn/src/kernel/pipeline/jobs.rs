@@ -11,9 +11,8 @@
 use std::collections::BTreeMap;
 use std::time::Duration;
 
-use crate::plugin::PluginId;
-
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput};
+use crate::kernel::routes::Routes;
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::tick::State;
 
@@ -49,7 +48,7 @@ impl State {
         if jobs.is_empty() {
             return Vec::new();
         }
-        let mut units: Vec<Lane<'_>> = lanes(&mut self.slots, &self.components, jobs)
+        let mut units: Vec<Lane<'_>> = lanes(&mut self.slots, &self.routes, jobs)
             .into_values()
             .map(|jobs| Lane { jobs })
             .collect();
@@ -89,7 +88,7 @@ impl State {
 /// Sorts the jobs into lanes.
 fn lanes<'a>(
     slots: &'a mut [PluginSlot],
-    components: &BTreeMap<PluginId, usize>,
+    routes: &Routes,
     jobs: Vec<Job>,
 ) -> BTreeMap<usize, Vec<LaneJob<'a>>> {
     let by_slot: BTreeMap<usize, Fill> = jobs.into_iter().map(|j| (j.slot, j.fill)).collect();
@@ -102,8 +101,7 @@ fn lanes<'a>(
             break;
         };
         next = index + 1;
-        let component = components.get(slot.id()).copied().unwrap_or(usize::MAX);
-        lanes.entry(component).or_default().push(LaneJob {
+        lanes.entry(routes.lane(index)).or_default().push(LaneJob {
             slot,
             index,
             fill: Some(fill),
@@ -123,9 +121,7 @@ impl View<'_> {
     /// Packs the batch of a plugin, fills the input and runs the call.
     fn run(&self, job: &mut LaneJob<'_>) -> Done {
         let slot = &mut *job.slot;
-        let queries = slot
-            .state
-            .pack(self.store, self.handles, &slot.manifest.queries);
+        let queries = slot.state.pack(self.store, self.handles);
         let mut input = TickInput {
             tick: self.tick,
             queries,

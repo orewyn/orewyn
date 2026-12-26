@@ -55,8 +55,10 @@ pub(crate) struct State {
     pub pool: pool::Pool,
     /// What a lane costs, which decides whether the pool is worth waking.
     pub pace: pool::Pace,
-    /// The group of each plugin that can reach others through contracts.
-    pub components: BTreeMap<PluginId, usize>,
+    /// Which plugin hears what, and its lane.
+    pub(crate) routes: crate::kernel::routes::Routes,
+    /// Raised by a plugin that trapped.
+    pub(crate) trapped: crate::kernel::TrapSignal,
     /// Player positions and the sections of each world that are active.
     pub activity: crate::kernel::region::Activity,
     /// The partition: the world of each player entity.

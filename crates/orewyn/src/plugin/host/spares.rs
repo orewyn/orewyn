@@ -13,13 +13,13 @@
 //! `ponytail:` a tick that calls such a plugin still waits for the chunk that its copy makes, at
 //! most the hard deadline. Upgrade path: restore the last save into each spare.
 
-use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread::{self, ThreadId};
 
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
 use crate::plugin::contracts::generated::orewyn_world_gen_structures as structures_api;
 use crate::plugin::contracts::{ContractError, Value};
+use crate::plugin::host::traps::Traps;
 use crate::plugin::{Manifest, PluginId};
 
 use crate::plugin::host::backoff::Backoff;
@@ -69,12 +69,12 @@ fn take<T>(idle: &mut Vec<(ThreadId, T)>, thread: ThreadId) -> Option<T> {
 /// The spare copies of one plugin.
 pub(crate) struct Spares {
     /// The trap count of the plugin, shared with its own copy.
-    traps: Arc<AtomicU32>,
+    traps: Arc<Traps>,
     state: Mutex<State>,
 }
 
 impl Spares {
-    pub(crate) fn new(traps: Arc<AtomicU32>) -> Self {
+    pub(crate) fn new(traps: Arc<Traps>) -> Self {
         Self {
             traps,
             state: Mutex::default(),
@@ -146,7 +146,7 @@ impl Spares {
         };
         let answer = copy.contract(contract, version, function, args);
         if let Err(ContractError::Trapped(why)) = &answer {
-            self.traps.fetch_add(1, Ordering::Relaxed);
+            self.traps.add();
             tracing::warn!(
                 plugin.id = %code.manifest.id,
                 exception.message = %why,

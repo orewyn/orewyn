@@ -24,13 +24,19 @@ impl State {
     /// Whether the plugin is on. What a plugin asked in the tick that stopped it
     /// must not stay: nothing would take it away again.
     pub(crate) fn plugin_runs(&self, plugin: &str) -> bool {
-        let runs = |id: &PluginId| id.as_str() == plugin;
-        self.slots.iter().any(|s| s.on && runs(&s.manifest.id))
+        let slot = self.routes.slot(plugin).and_then(|i| self.slots.get(i));
+        slot.is_some_and(|s| s.on)
     }
 
     /// Counts the traps of each plugin. Too many turn it off, unless it is critical
     /// ([ADR i1702](../../../../docs/adr/i1702-a-critical-plugin-is-never-stopped.md)).
     pub(crate) fn settle_traps(&mut self) {
+        if !self
+            .trapped
+            .swap(false, std::sync::atomic::Ordering::Relaxed)
+        {
+            return;
+        }
         let limit = self.cfg.traps_before_disable;
         let mut off: Vec<PluginId> = Vec::new();
         let kept = self.worlds.critical();
