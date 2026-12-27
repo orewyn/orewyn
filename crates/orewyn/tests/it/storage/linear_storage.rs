@@ -3,11 +3,13 @@
 
 use orewyn::model::world_storage::WorldStorage;
 use orewyn::protocol::{Nbt, NbtCompound, NbtList};
-use orewyn::storage::anvil::{AnvilStorage, Compression, RegionFormat, Regions, WorldFolder};
+use orewyn::storage::anvil::{
+    AnvilStorage, Compression, LinearRegion, RegionFile, RegionFormat, Regions, WorldFolder,
+};
 use orewyn::storage::convert;
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType};
 
-use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};
+use crate::storage::anvil_helpers::{VERSION, codec, overworld, stone_chunk};
 
 const WORLD: &str = "orewyn:world";
 const CHUNKS: [(i32, i32); 3] = [(0, 0), (-1, 3), (40, -33)];
@@ -72,7 +74,7 @@ fn a_world_round_trips_through_linear() {
     let dir = tempfile::tempdir().unwrap();
     let path = |name: &str| dir.path().join(name).to_str().unwrap().to_owned();
     let (first, linear, last) = (path("first"), path("linear"), path("last"));
-    let source = open(RegionFormat::Anvil, &first);
+    let source = open(RegionFile::FORMAT, &first);
     let chunks: Vec<Chunk> = CHUNKS
         .iter()
         .map(|&(x, z)| stone_chunk(&codec(VERSION), x, z))
@@ -80,7 +82,7 @@ fn a_world_round_trips_through_linear() {
     source.save(WORLD, &chunks).unwrap();
     write_sidecars(&first);
 
-    let middle = open(RegionFormat::Linear, &linear);
+    let middle = open(LinearRegion::FORMAT, &linear);
     assert_eq!(convert(&source, &middle, WORLD, |_| {}).unwrap().written, 3);
     let region = WorldFolder::new(&linear)
         .dimension_dir(DimensionType::OVERWORLD)
@@ -88,7 +90,7 @@ fn a_world_round_trips_through_linear() {
         .join("region");
     assert!(region.join("r.0.0.linear").exists() && !region.join("r.0.0.mca").exists());
 
-    let target = open(RegionFormat::Anvil, &last);
+    let target = open(RegionFile::FORMAT, &last);
     assert_eq!(convert(&middle, &target, WORLD, |_| {}).unwrap().written, 3);
     let seen = blocks(&source);
     assert!(seen.iter().all(Option::is_some));
@@ -105,11 +107,11 @@ fn a_world_of_the_other_format_is_refused() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
     let path = path.to_str().unwrap();
-    open(RegionFormat::Anvil, path)
+    open(RegionFile::FORMAT, path)
         .save(WORLD, &[stone_chunk(&codec(VERSION), 0, 0)])
         .unwrap();
     let err = AnvilStorage::new(codec(VERSION))
-        .with_region_format(RegionFormat::Linear)
+        .with_region_format(LinearRegion::FORMAT)
         .open(WORLD, path, &overworld())
         .unwrap_err();
     assert!(

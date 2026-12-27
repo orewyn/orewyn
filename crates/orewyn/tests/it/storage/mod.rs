@@ -7,14 +7,10 @@
     reason = "a test fails by panicking, also in a shared helper"
 )]
 
-pub(crate) mod anvil_blending_storage;
 mod anvil_crash;
-mod anvil_entities;
-mod anvil_entity_coverage;
 mod anvil_entity_reference;
-mod anvil_placed;
-mod anvil_session_lock;
-pub(crate) mod anvil_storage;
+#[path = "../../../../orewyn-anvil/tests/it/helpers.rs"]
+pub(crate) mod anvil_helpers;
 mod anvil_vanilla_reference;
 mod common;
 mod convert_resume;
