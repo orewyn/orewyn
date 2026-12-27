@@ -11,8 +11,11 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
 | Tests of the change | `cargo xtask check --changed --tests`: the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for pull requests to start from |
 | Result | Passes when Lint and Tests of the change passed. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
+| Build the tests | Builds the test plugins and every test once, in the nightly run |
+| Full suite | Runs what was built, in shards, in the nightly run. When the recordings are there, a missing one fails |
+| Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check, in the nightly run |
 
-No job runs every test, on a pull request or on main ([ADR-0730](../adr/ADR-0730-ci-runs-no-full-suite.md)). A change can break a test of a crate that it did not touch, and no job then shows it.
+Every test runs once a night on main, and when someone starts the workflow by hand, and not after a change ([ADR-0730](../adr/ADR-0730-the-full-suite-runs-nightly.md)). So a change that breaks a test of a crate that it did not touch shows in the next nightly run.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 

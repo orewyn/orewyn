@@ -1,5 +1,6 @@
 # The checks of a pull request, and of main after each merge. Lint and Tests of
-# the change decide whether a pull request can merge, and no job runs every test.
+# the change decide whether a pull request can merge. Every test runs once a
+# night, and when someone starts the workflow by hand.
 # Who can start a run, and why the workflow is built as it is:
 # docs/guides/github-actions.md.
 name: Check
@@ -11,6 +12,9 @@ on:
     types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
+  # Every test, once a night.
+  schedule:
+    - cron: "13 1 * * *"
   workflow_dispatch:
 
 # Each job asks for what it needs. None but `prune`, which runs no code of the
@@ -36,6 +40,10 @@ env:
   # Mojang's data, for the jobs that run tests.
   DATA_PATHS: |
     data/vanilla
+  # What rust-cache keeps the built dependencies of, for the full suite.
+  RUST_WORKSPACES: |
+    .
+    test/plugins
 
 defaults:
   run:
@@ -201,7 +209,7 @@ jobs:
     needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
-      needs.data.result != 'failure'
+      needs.data.result != 'failure' && github.event_name != 'schedule'
     concurrency: changed-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -296,13 +304,162 @@ jobs:
               xargs --no-run-if-empty -n 1 gh cache delete
           done
 
+  # Builds every test once, for the shards of the nightly run.
+  build:
+    name: Build the tests
+    needs: [gate, data]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      needs.data.result != 'failure' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/scripts/install-tool.sh nextest
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          shared-key: tests
+          workspaces: ${{ env.RUST_WORKSPACES }}
+          cache-bin: "false"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
+      - name: Build the plugins that the tests load
+        run: cargo xtask plugins
+      - name: Build the tests
+        run: >-
+          cargo nextest archive --locked --workspace --all-features
+          --config profile.dev.package.orewyn.opt-level=2
+          --archive-file tests.tar.zst
+      # Anyone can download an artifact, so none holds Mojang's data.
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: tests
+          path: |
+            tests.tar.zst
+            test/plugins/target/packages
+            test/plugins/target/wasm32-wasip2/release/*.wasm
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
+
+  test:
+    name: Full suite (${{ matrix.shard }} of 4)
+    needs: [gate, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    strategy:
+      # Every shard reports, so one run shows all that is broken.
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: .github/scripts/install-tool.sh nextest
+      - run: rustup toolchain install
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - uses: actions/cache/restore@v6.1.0
+        id: data
+        with:
+          key: ${{ needs.gate.outputs.data }}
+          path: ${{ env.DATA_PATHS }}
+      - name: Extract the data that the cache no longer holds
+        if: steps.data.outputs.cache-matched-key == ''
+        run: cargo xtask extract-data
+      - uses: actions/download-artifact@v8.0.2
+        with:
+          name: tests
+      - name: Run the shard
+        env:
+          # What this job restored, not what the gate saw: GitHub can drop the
+          # recordings between the two, and the prefix then matches the data alone.
+          RECORDED: ${{ needs.gate.outputs.recorded == 'true' && steps.data.outputs.cache-matched-key == needs.gate.outputs.data }}
+          SHARD: ${{ matrix.shard }}
+        run: |
+          # A test whose recording is missing then fails instead of passing.
+          if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
+          # The archive leaves out this folder, which cargo makes for the tests.
+          mkdir -p target/tmp
+          # compile_fail calls the compiler, so it has a job of its own.
+          cargo nextest run --archive-file tests.tar.zst --extract-to . --extract-overwrite \
+            --no-fail-fast --partition "slice:$SHARD/4" -E 'not binary(compile_fail)'
+
+  # What the full check runs beside the tests.
+  examples:
+    name: ${{ matrix.name }}
+    needs: [gate, data]
+    if: >-
+      !cancelled() && needs.gate.outputs.tests == 'true' &&
+      needs.data.result != 'failure' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    permissions:
+      contents: read
+    env:
+      CARGO_INCREMENTAL: "0"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Doc tests
+            command: cargo test --locked --all-features --doc --workspace
+          - name: Compile errors of the SDK
+            command: cargo test --locked --workspace --all-features --test compile_fail
+          - name: Templates
+            command: cargo xtask templates
+          - name: Skill examples
+            command: cargo xtask skills-examples
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: rustup toolchain install
+      - uses: Swatinem/rust-cache@v2.9.3
+        with:
+          shared-key: tests
+          workspaces: ${{ env.RUST_WORKSPACES }}
+          cache-bin: "false"
+          save-if: "false"
+      - uses: actions/cache/restore@v6.1.0
+        id: data
+        with:
+          key: ${{ needs.gate.outputs.data }}
+          path: ${{ env.DATA_PATHS }}
+      - if: steps.data.outputs.cache-matched-key == ''
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Extract the data that the cache no longer holds
+        if: steps.data.outputs.cache-matched-key == ''
+        run: cargo xtask extract-data
+      - name: Run
+        env:
+          COMMAND: ${{ matrix.command }}
+        run: $COMMAND
+
   # The one result that a ruleset requires. It does not wait for the full suite.
   # It runs even when the gate refused the run, because GitHub counts a skipped
   # job as passed. Main has none: a later commit ends jobs of an earlier one that wait.
   # It also runs when someone cancels the run, and fails then, for the same reason.
   result:
     name: Result
-    if: ${{ always() && !github.event.repository.private && github.event_name != 'push' && github.event.action != 'closed' }}
+    if: ${{ always() && !github.event.repository.private && github.event_name != 'push' && github.event_name != 'schedule' && github.event.action != 'closed' }}
     needs: [gate, lint, changed]
     runs-on: ubuntu-slim
     timeout-minutes: 5
