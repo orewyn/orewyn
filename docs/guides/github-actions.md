@@ -15,6 +15,8 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Full suite | Runs what was built, in shards, in the nightly run. When the recordings are there, a missing one fails |
 | Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check, in the nightly run |
 
+A merge of documents that no test reads starts no job on main but Gate. The nightly run and the daily CodeQL scan do nothing when main has no new commit.
+
 Every test runs once a night on main, and when someone starts the workflow by hand, and not after a change ([ADR-0730](../adr/ADR-0730-the-full-suite-runs-nightly.md)). So a change that breaks a test of a crate that it did not touch shows in the next nightly run.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.

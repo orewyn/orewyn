@@ -82,10 +82,17 @@ jobs:
         id: paths
         run: |
           tests=true
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            # The checked out commit is the pull request merged into main.
+          case "$GITHUB_EVENT_NAME" in
+          pull_request | push)
+            # The checked out commit is the pull request merged into main, or
+            # the one commit of a squash merge.
             tests=$(git diff --name-only --no-renames HEAD^1 HEAD | .github/scripts/needs-tests.sh)
-          fi
+            ;;
+          schedule)
+            # Nothing is new since the last night.
+            if [ "$(git log -1 --format=%ct)" -lt "$(date -d '26 hours ago' +%s)" ]; then tests=false; fi
+            ;;
+          esac
           echo "tests=$tests" | tee -a "$GITHUB_OUTPUT"
       - id: key
         run: echo "key=$(.github/scripts/data-key.sh)" >> "$GITHUB_OUTPUT"
@@ -103,6 +110,9 @@ jobs:
   lint:
     name: Lint
     needs: gate
+    # Every pull request, for its title and documents. Otherwise only for a
+    # change that needs tests.
+    if: needs.gate.outputs.tests == 'true' || github.event_name == 'pull_request'
     concurrency: lint-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45

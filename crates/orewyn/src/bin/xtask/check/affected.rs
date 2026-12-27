@@ -18,13 +18,15 @@ use super::narrow::{self, Checkout, Files, Tests, is_markdown};
 const COMPILED: [&str; 3] = ["bench", "schema", "wit"];
 
 /// What every plugin builds against, the skill examples too.
-const SDK: [&str; 3] = ["crates/orewyn-sdk/", "crates/orewyn-macros/", "wit/"];
-
-/// The changed paths that the templates step covers.
-const TEMPLATES: [&str; 6] = [
+const SDK: [&str; 4] = [
     "crates/orewyn-sdk/",
     "crates/orewyn-macros/",
+    "crates/orewyn-shared/src/guest/",
     "wit/",
+];
+
+/// The changed paths that the templates step covers.
+const TEMPLATES: [&str; 3] = [
     "templates/",
     "crates/orewyn/src/bin/cargo-orewyn/",
     "crates/orewyn/src/bin/xtask/templates.rs",
@@ -208,10 +210,12 @@ fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Selection {
         });
     let steps = [
         (Step::Plugins, loads_plugins || touched(&["test/plugins/"])),
-        (Step::Templates, touched(&TEMPLATES)),
+        (Step::Templates, touched(&SDK) || touched(&TEMPLATES)),
         (
             Step::SkillExamples,
-            touched(&SDK) || changed.iter().any(|p| is_skill_example(p)),
+            touched(&SDK)
+                || touched(&["crates/orewyn/src/bin/xtask/skills/examples.rs"])
+                || changed.iter().any(|p| is_skill_example(p)),
         ),
     ];
     Selection {
