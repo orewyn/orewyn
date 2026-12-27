@@ -1,23 +1,13 @@
 //! A player's status effects.
 
-use alloc::string::String;
 use alloc::vec::Vec;
+
+pub use orewyn_shared::world::StatusEffect;
 
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
 use crate::world::host::players::{change, state};
-
-/// A status effect.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct StatusEffect {
-    /// Its name without `minecraft:`, such as `speed`.
-    pub name: String,
-    /// The level minus one.
-    pub amplifier: u8,
-    /// Ticks left, or -1 for one that never ends.
-    pub duration: i32,
-}
 
 fn effect_of(line: &str) -> Option<StatusEffect> {
     let mut words = line.split(' ');

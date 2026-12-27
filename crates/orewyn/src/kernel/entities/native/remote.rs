@@ -6,6 +6,7 @@ use std::collections::BTreeSet;
 use orewyn_shared::world::mobs::{MobAction, MobBatch};
 
 use super::Herd;
+use super::around::NEAR;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -28,7 +29,7 @@ impl State {
             answers.retain(|a| asked.contains(&a.number));
             answers.sort_by_key(|a| a.number);
             answers.dedup_by_key(|a| a.number);
-            chosen.extend(answers.iter().map(|a| (EntityId(a.number), a.action)));
+            chosen.extend(answers.into_iter().map(|a| (EntityId(a.number), a.action)));
         }
         chosen
     }
@@ -37,7 +38,14 @@ impl State {
     pub(super) fn batch_of(&self, herd: &Herd) -> MobBatch {
         let mut batch = herd.around.shared();
         batch.mobs = (herd.ids.iter())
-            .filter_map(|&id| herd.around.sense(id, self.entities.all.get(&id)?))
+            .filter_map(|&id| {
+                let mut mob = herd.around.sense(id, self.entities.all.get(&id)?)?;
+                let range = self
+                    .monster_of(id)
+                    .map_or(NEAR, |m| m.follow_range.max(NEAR));
+                mob.near = herd.around.near(mob.feet, &mob.kind, range);
+                Some(mob)
+            })
             .collect();
         batch
     }

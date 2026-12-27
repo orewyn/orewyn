@@ -34,6 +34,55 @@ request = ["host:mobs/ground"]
 
 `test/plugins/herd` is a small example.
 
+## Fight
+
+The instance picks no target for your mobs. Your mind does it, with two fields of `MobAction`.
+
+`target` sets whom the mob goes for. `MobTarget::Keep` changes nothing. `MobTarget::Entity(id)` takes the `id` of a player in `MobSenses::players` or of a mob in `MobSenses::near` or `peers`. `MobTarget::Nobody` leaves them. The instance also leaves a target that dies, leaves the world or goes into creative or spectator. In peaceful, a mob cannot go for a player.
+
+`attack` does one attack in this tick. Set it only when your mind wants an attack, and keep your own count of ticks between two.
+
+| `MobAttack` | What happens |
+|---|---|
+| `Bite` | A hit on the target with the `bite` of the type |
+| `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
+| `Shoot` | An arrow, snowball or small fireball from the eyes of the mob to the point `at`, at most one in 5 ticks |
+
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on.
+
+The instance does not check reach. Check the distance to the target before a hit. An arrow falls, so aim above a far target.
+
+```rust,ignore
+use orewyn::chunks::StatusEffect;
+use orewyn::chunks::mobs::{MobAction, MobAttack, MobHit, MobProjectile, MobShot, MobTarget};
+
+// Go for the nearest cow, and poison it when it is near.
+let cow = senses.near.iter().find(|m| m.kind == "cow");
+let poison = StatusEffect { name: "poison".into(), amplifier: 0, duration: 100 };
+let action = MobAction {
+    target: cow.map_or(MobTarget::Keep, |c| MobTarget::Entity(c.id)),
+    attack: in_reach.then(|| MobAttack::Hit(MobHit { damage: 3.0, effects: vec![poison] })),
+    ..MobAction::facing(senses.yaw)
+};
+
+// Shoot at a point, at 1.6 blocks a tick with the spread of a skeleton on normal.
+let shot = MobAttack::Shoot(MobShot {
+    projectile: MobProjectile::Arrow,
+    at: aim,
+    speed: 1.6,
+    spread: 6.0,
+});
+```
+
+`MobSenses` tells you about others:
+
+| Field | Holds |
+|---|---|
+| `near` | Living mobs of other types, nearest first: at most 8, within 16 blocks or the longer `follow_range` of the type |
+| `hurt_by` | The ID of the player or mob that hit this mob in the last 5 seconds |
+| `target` | The feet of whom the mob goes for |
+| `sees_target` | Whether the mob sees them |
+
 ## Spawn lists
 
 In a world that moves by `vanilla:physics`, the spawn cycle reads your lists instead of those of the vanilla data. An empty answer means that no mob spawns by itself, but for the [spawn rules](mobs.md) of plugins' own mobs.

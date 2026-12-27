@@ -40,6 +40,7 @@ mod rocket_burst;
 mod saving;
 mod shoot;
 mod sound;
+mod spawn;
 mod step;
 mod strike;
 mod struck;
@@ -47,6 +48,7 @@ mod stuck;
 mod targets;
 mod thrown;
 mod trident;
+mod volley;
 mod wind;
 
 pub(crate) use ammo::is_arrow;

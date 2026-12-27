@@ -29,7 +29,10 @@ impl State {
 
     /// Whether the thrower is still in the way that the thing is about to fly.
     pub(super) fn near_owner(&self, world: &str, shot: &Shot) -> bool {
-        let owner = shot.owner.and_then(|o| self.player_box(world, o));
+        let owner = shot.owner.and_then(|o| {
+            let mob = || self.entities.all.get(&o).and_then(mob_box);
+            self.player_box(world, o).or_else(mob)
+        });
         let way = shot
             .flight
             .body()
@@ -51,7 +54,8 @@ impl State {
         });
         let mobs = self.entities.all.of(world).filter_map(|(&id, e)| {
             let body = mob_box(e)?;
-            (!shot.has_passed(id)).then_some((id, body))
+            let own = shot.owner == Some(id) && !shot.left_owner;
+            (!own && !shot.has_passed(id)).then_some((id, body))
         });
         let carts = self
             .known_carts(world)

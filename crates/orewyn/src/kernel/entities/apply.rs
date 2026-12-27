@@ -109,6 +109,7 @@ impl Entities {
         }
         if let Some(e) = self.all.remove(&id) {
             self.by_uuid.remove(&e.uuid);
+            self.shots.remove(&id);
             if let Some(key) = &e.owner {
                 self.owned.remove(key);
             }
