@@ -1,4 +1,4 @@
-# ADR-0683. A horizontal position of the SDK ignores y
+# ADR-0684. A horizontal position of the SDK ignores y
 
 ## Context
 

@@ -6,13 +6,16 @@
 use crate::kernel::common;
 
 use std::collections::BTreeMap;
+use std::time::Duration;
 
-use common::{parts_full, request};
-use orewyn::kernel::EventSettings;
+use common::{join_rx, parts_full, request};
 use orewyn::kernel::replay::{
     Header, MemorySink, Recorder, Stepper, TickRecord, read, write_header,
 };
-use orewyn::model::{Fed, Input, LoginRequest, PlayerProfile, WorldSet};
+use orewyn::kernel::{EventSettings, Kernel, Recording};
+use orewyn::model::{
+    Acted, ClientAction, ClientChange, EdgeLink, Fed, Input, LoginRequest, PlayerProfile, WorldSet,
+};
 use proptest::prelude::*;
 use uuid::Uuid;
 
@@ -166,6 +169,11 @@ proptest! {
     }
 }
 
+fn chat(link: &EdgeLink, player: Uuid, text: &str) {
+    let said = ClientAction::Chat(text.to_owned());
+    link.acted(Acted::new(player, said).unwrap());
+}
+
 #[test]
 fn a_cut_file_is_an_error_not_a_prefix() {
     let ticks = play(&[vec![Input::Status(request())], vec![]]);
@@ -180,4 +188,54 @@ fn a_cut_file_is_an_error_not_a_prefix() {
     assert!(read(&bytes).is_ok());
     assert!(read(&bytes[..bytes.len() - 1]).is_err());
     assert!(read(b"NOTMAGIC....").is_err());
+}
+
+/// Joins, console lines, client changes, actions and leaves that were taken in between
+/// ticks are taken at the same places by a replay.
+#[tokio::test]
+async fn what_was_taken_between_ticks_replays_to_the_same_digests() {
+    let (mut parts, link) =
+        parts_full(Vec::new(), WorldSet::default(), 3, EventSettings::default());
+    parts.config.tick = Duration::from_millis(300);
+    let sink = MemorySink::new();
+    let recorder = Recorder::start(sink.writer(), &header(true)).unwrap();
+    parts.recording = Some(Recording {
+        recorder,
+        full: true,
+    });
+    let kernel = Kernel::start(parts).unwrap();
+    let pause = || tokio::time::sleep(Duration::from_millis(50));
+    pause().await;
+    let (ann, _ann_sees) = join_rx(&link, "Ann");
+    pause().await;
+    let (bob, _bob_sees) = join_rx(&link, "Bob");
+    link.client(bob, ClientChange::Latency(7));
+    chat(&link, ann, "one");
+    chat(&link, bob, "two");
+    drop(link.rcon("list".to_owned()));
+    link.left(bob);
+    chat(&link, ann, "three");
+    tokio::time::sleep(Duration::from_millis(700)).await;
+    kernel.shutdown();
+    let ticks = read(&sink.bytes()).unwrap().ticks;
+    let taken = ticks.iter().flat_map(|t| &t.inputs).any(|i| {
+        matches!(i, Input::Taken { inputs, .. }
+            if inputs.iter().any(|i| matches!(i, Input::Joined { .. })))
+    });
+    assert!(taken, "no join was taken between ticks: {ticks:?}");
+
+    let (parts, link) = parts_full(Vec::new(), WorldSet::default(), 3, EventSettings::default());
+    let mut stepper = Stepper::new(parts, true);
+    let mut held = Vec::new();
+    for recorded in ticks {
+        for i in recorded.inputs.iter().flat_map(Input::flat) {
+            if let fed @ Fed::Commands(_) = link.feed(i.clone()) {
+                held.push(fed);
+            }
+        }
+        stepper.follow(&recorded);
+        let replayed = stepper.step().unwrap();
+        assert_eq!(replayed.inputs, recorded.inputs, "tick {}", recorded.tick);
+        assert_eq!(replayed.outputs, recorded.outputs, "tick {}", recorded.tick);
+    }
 }

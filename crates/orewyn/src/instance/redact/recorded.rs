@@ -22,45 +22,7 @@ const PLAIN: [&str; 5] = [
 /// Hides what a recorded tick holds about players' addresses and secrets. The
 /// digest stays, so a replay differs only where a plugin used what is hidden.
 pub fn replay(tick: &mut TickRecord) {
-    for input in &mut tick.inputs {
-        let connection = match input {
-            Input::Joined { connection, .. } => connection,
-            Input::Login(request) => &mut request.connection,
-            Input::Status(request) => &mut request.connection,
-            // Lines that people typed, such as `ban-ip`.
-            Input::Console(line) | Input::Rcon(line) => {
-                *line = text(line);
-                continue;
-            }
-            Input::Said(said) => {
-                cluster::redact(said);
-                continue;
-            }
-            Input::Acted(acted) => {
-                hide_line(acted);
-                continue;
-            }
-            Input::Taken { acts, .. } => {
-                acts.iter_mut().for_each(hide_line);
-                continue;
-            }
-            // Bans of the management protocol name addresses.
-            Input::Management(ManagementCall::IpBans(call)) => {
-                anonymise_bans(call);
-                continue;
-            }
-            Input::Folder(change) => {
-                folder::hide(change);
-                continue;
-            }
-            Input::Http(request) => {
-                hide_request(request);
-                continue;
-            }
-            _ => continue,
-        };
-        anonymise(connection);
-    }
+    tick.inputs.iter_mut().for_each(hide_input);
     for reload in &mut tick.reload {
         if let Some(c) = &mut reload.config {
             *c = config(c);
@@ -69,6 +31,46 @@ pub fn replay(tick: &mut TickRecord) {
     for line in tick.outputs.iter_mut().flatten() {
         *line = text(line);
     }
+}
+
+fn hide_input(input: &mut Input) {
+    let connection = match input {
+        Input::Joined { connection, .. } => connection,
+        Input::Login(request) => &mut request.connection,
+        Input::Status(request) => &mut request.connection,
+        // Lines that people typed, such as `ban-ip`.
+        Input::Console(line) | Input::Rcon(line) => {
+            *line = text(line);
+            return;
+        }
+        Input::Said(said) => {
+            cluster::redact(said);
+            return;
+        }
+        Input::Acted(acted) => {
+            hide_line(acted);
+            return;
+        }
+        Input::Taken { inputs, .. } => {
+            inputs.iter_mut().for_each(hide_input);
+            return;
+        }
+        // Bans of the management protocol name addresses.
+        Input::Management(ManagementCall::IpBans(call)) => {
+            anonymise_bans(call);
+            return;
+        }
+        Input::Folder(change) => {
+            folder::hide(change);
+            return;
+        }
+        Input::Http(request) => {
+            hide_request(request);
+            return;
+        }
+        _ => return,
+    };
+    anonymise(connection);
 }
 
 fn anonymise(connection: &mut ConnectionInfo) {
