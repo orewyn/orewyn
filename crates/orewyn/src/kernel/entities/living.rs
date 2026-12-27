@@ -119,6 +119,10 @@ impl State {
         body.no_gravity = e.no_gravity();
         let mut drive = body.drive.unwrap_or_default();
         let kind = e.kind.info().map(|k| k.name);
+        // A bat with no mind stays where it is: gravity would take it off its ceiling.
+        if body.drive.is_none() && kind == Some("bat") {
+            return None;
+        }
         if !body.swims && !kind.is_some_and(|k| FLYERS.contains(&k)) {
             drive.flight = None;
         }

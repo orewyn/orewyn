@@ -30,7 +30,7 @@ const FLAGS: u8 = 0;
 const ON_FIRE: i8 = 0x01;
 const FROZEN: u8 = 7;
 /// The mobs that act of the entity type tag `#fall_damage_immune`.
-const FALL_IMMUNE: [&str; 3] = ["bee", "chicken", "magma_cube"];
+const FALL_IMMUNE: [&str; 4] = ["bat", "bee", "chicken", "magma_cube"];
 
 /// Shows the flames and the frost of a mob where its clients see something else, as after a
 /// load, which keeps what was shown but not the fire and the cold.
