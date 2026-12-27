@@ -1,5 +1,5 @@
 //! What the provider of a world's mobs sets on how one looks
-//! ([ADR-0709](../../../../../../docs/adr/ADR-0709-the-provider-of-mobs-sets-how-they-look.md)).
+//! ([ADR-0716](../../../../../../docs/adr/ADR-0716-the-provider-of-mobs-sets-how-they-look.md)).
 
 use orewyn_shared::world::mobs::MobLooks;
 
