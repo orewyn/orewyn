@@ -193,4 +193,32 @@ pub trait PlayerStore: Send + Sync {
     ///
     /// The data cannot be written, or there is none of the player.
     fn set_plugin_data(&self, uuid: Uuid, data: &[u8]) -> Result<(), String>;
+
+    /// The compound that keeping `player` would write, as network NBT: what orewyn writes
+    /// over every other key of the stored data.
+    ///
+    /// # Errors
+    ///
+    /// The stored data cannot be read, or the store keeps none.
+    fn nbt(&self, _uuid: Uuid, _player: &SavedPlayer) -> Result<Vec<u8>, String> {
+        Err("this store keeps no player data".to_owned())
+    }
+
+    /// The player that the compound of a player holds.
+    ///
+    /// # Errors
+    ///
+    /// No player can be read from it.
+    fn read_nbt(&self, _uuid: Uuid, _nbt: &[u8]) -> Result<SavedPlayer, String> {
+        Err("this store keeps no player data".to_owned())
+    }
+
+    /// Keeps the whole compound of a player and answers what it holds.
+    ///
+    /// # Errors
+    ///
+    /// The data cannot be written, or a player cannot be read from it.
+    fn set_nbt(&self, _uuid: Uuid, _nbt: &[u8]) -> Result<SavedPlayer, String> {
+        Err("this store keeps no player data".to_owned())
+    }
 }

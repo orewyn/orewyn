@@ -3,7 +3,7 @@
 
 use super::pretty::pretty;
 use super::{Filler, compound_of, compounds, literal};
-use crate::model::nbt_path::NbtPath;
+use crate::wire::nbt::path::NbtPath;
 use crate::wire::{Nbt, NbtCompound};
 
 /// The most `nbt` parts that one component reads, as vanilla limits its resolving.
@@ -26,7 +26,10 @@ impl Filler<'_> {
             return Err("`interpret` and `plain` can't both be on".to_owned());
         }
         let path = c.get("nbt").and_then(Nbt::as_str);
-        let path = path.and_then(NbtPath::parse).ok_or("Invalid NBT path")?;
+        // A part has a path; the empty one, which `host:nbt` takes for the whole, is none.
+        let path = path.filter(|p| !p.is_empty());
+        let path = path.and_then(|p| NbtPath::parse(p).ok());
+        let path = path.ok_or("Invalid NBT path")?;
         let text = |key| c.get(key).and_then(Nbt::as_str);
         let source = text("entity")
             .map(DataSource::Entity)

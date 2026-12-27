@@ -4,6 +4,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use crate::model::item::{Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes};
+use crate::storage::anvil::crafting::BareGrind;
 use anyhow::Context as _;
 use orewyn_datapack::Content;
 use serde_json::Value;
@@ -31,8 +32,8 @@ impl Built {
 }
 
 /// Reads the recipes of the data and the packs with the `changes` of plugins. Without
-/// `vanilla` there are no recipes of vanilla but those of the kinds that plugins turned on,
-/// and no grindstone or loom.
+/// `vanilla` there are no recipes of vanilla but those of the kinds that plugins turned on, a
+/// grindstone that makes nothing and no loom.
 pub(super) fn recipes(
     vanilla: bool,
     version: &Path,
@@ -91,6 +92,8 @@ pub(super) fn recipes(
     built.recipes.format = Some(Arc::clone(format));
     if vanilla {
         super::stations::load(version, items, &content.tags, &mut built.recipes)?;
+    } else {
+        built.recipes.grinding = Some(Arc::new(BareGrind));
     }
     Ok(built.finish())
 }

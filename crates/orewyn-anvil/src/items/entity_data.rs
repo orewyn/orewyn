@@ -21,6 +21,18 @@ impl DataFormat for VanillaContainers {
         Some(encode_to_vec(&data))
     }
 
+    fn entity_of_data(&self, old: &SavedEntity, data: &[u8]) -> Option<SavedEntity> {
+        let whole = compound::write(old, "the data of an entity").ok()?;
+        let mut new = crate::model::compound(data).ok()?;
+        for key in ["id", "orewyn", "Passengers"] {
+            new.remove(key);
+            if let Some(kept) = whole.get(key) {
+                new.insert(key, kept.clone());
+            }
+        }
+        compound::read(&new)
+    }
+
     fn player_data(&self, player: &SavedPlayer, uuid: Uuid) -> Vec<u8> {
         let mut data = PlayerData::of(player).to_nbt();
         if let Some(held) = selected(&data) {

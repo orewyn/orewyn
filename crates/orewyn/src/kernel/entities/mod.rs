@@ -7,7 +7,7 @@
 //!
 //! All are saved with their chunk (module `saving`). `ponytail:` the caller moves the others.
 
-mod act;
+pub(crate) mod act;
 mod anger;
 mod apply;
 mod body;

@@ -17,7 +17,7 @@ mod stack;
 #[cfg(test)]
 mod tests;
 
-pub use grind::Grind;
+pub use grind::{BareGrind, Grind};
 pub use loom::Loom;
 pub use smithing::{Transform, Trim};
 pub(crate) use stack::{components, list, number, with};

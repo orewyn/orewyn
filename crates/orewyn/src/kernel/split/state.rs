@@ -94,6 +94,7 @@ impl State {
             blocks: _,
             projectiles: _,
             charts: _,
+            command_storage: _,
             inventories: _,
             paths: _,
             vibrations: _,

@@ -154,6 +154,17 @@ macro_rules! __export_blocks {
                     target, seed, at, player, creative, &input, &addition, name,
                 )
             }
+            fn grind(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                items: $crate::__private::Vec<u8>,
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::station::Ground>,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::grind(target, seed, at, &items)
+            }
             fn beacon(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

@@ -1,0 +1,13 @@
+# Reads and changes data by NBT path, for the integration tests of `host:nbt`.
+[[plugin]]
+id = "test:nbt-data"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:nbt/read",
+    "host:nbt/write",
+    "host:players/message",
+    "host:registry/read",
+]
