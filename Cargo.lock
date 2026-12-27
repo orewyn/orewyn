@@ -2209,6 +2209,7 @@ dependencies = [
  "opentelemetry_sdk",
  "orewyn",
  "orewyn-shared",
+ "orewyn-telemetry",
  "png",
  "proc-macro2",
  "prometheus",
@@ -2297,6 +2298,18 @@ dependencies = [
  "serde_json",
  "thiserror",
  "wit-bindgen 0.64.1",
+]
+
+[[package]]
+name = "orewyn-telemetry"
+version = "0.0.1"
+dependencies = [
+ "hyper",
+ "opentelemetry",
+ "opentelemetry-http",
+ "opentelemetry_sdk",
+ "tracing",
+ "tracing-opentelemetry",
 ]
 
 [[package]]

@@ -1,12 +1,11 @@
 //! An empty bucket takes up the source that the player looks at, and a bucket of water or lava puts
-//! a source down. A glass bottle fills a glass bottle from the water source that the player looks
-//! at, which stays, as in vanilla.
+//! a source down.
 
-use orewyn_shared::world::behaviour::{Effect, Held, ItemEdit, ItemUse, Pos, Used, Vary};
+use orewyn_shared::world::behaviour::{Effect, Held, ItemUse, Pos, Used, Vary};
 use orewyn_shared::world::ticks::{Reaction, Released};
 
 use super::release::{mob_of, release};
-use super::{Fluid, Kind, ray, shape};
+use super::{Fluid, Kind, bottle, ray, shape};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::sounds::break_effect;
 use crate::vanilla::worldgen::features::{State, flag};
@@ -15,7 +14,7 @@ use crate::vanilla::worldgen::features::{State, flag};
 /// client uses the item in the air next.
 pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
     let kind = match used.item {
-        "minecraft:glass_bottle" => return fill_bottle(w, used),
+        "minecraft:glass_bottle" => return bottle::use_item(w, used),
         "minecraft:bucket" => None,
         "minecraft:water_bucket" => Some(Kind::Water),
         "minecraft:lava_bucket" => Some(Kind::Lava),
@@ -42,35 +41,6 @@ pub(crate) fn use_item(w: &World<'_>, used: &ItemUse<'_>) -> Used {
     used_up(done.map(|done| release(w, used.item, done)))
 }
 
-fn fill_bottle(w: &World<'_>, used: &ItemUse<'_>) -> Used {
-    // As for a bucket: the client uses the bottle in the air after a click on a block.
-    if used.clicked.is_some() {
-        return Used::NotMine;
-    }
-    let look = (used.yaw, used.pitch);
-    let water = ray::hit(w, used.eyes, look, used.reach, true).filter(|(pos, _)| {
-        let fluid = Fluid::of(w, w.get(*pos));
-        fluid.is_some_and(|f| matches!(f.kind, Kind::Water))
-    });
-    let Some((pos, _)) = water else {
-        return Used::NotMine;
-    };
-    let sound = w
-        .data
-        .sounds
-        .named("item.bottle.fill", 1.0, (1.0, Vary::No));
-    Used::Done {
-        reaction: Reaction {
-            effects: sound
-                .map(|s| (pos, Effect::PlayerSound(s)))
-                .into_iter()
-                .collect(),
-            ..Reaction::default()
-        },
-        held: Held::Edited(ItemEdit::WaterBottle),
-    }
-}
-
 /// What a dispenser does with a bucket at `front`: the block in front of it.
 pub(crate) fn dispense(w: &World<'_>, item: &str, front: Pos) -> Used {
     let done = match item {
@@ -82,28 +52,6 @@ pub(crate) fn dispense(w: &World<'_>, item: &str, front: Pos) -> Used {
         _ => return Used::NotMine,
     };
     used_up(done.map(|done| release(w, item, done)))
-}
-
-/// The water at `front` fills a dispenser's glass bottle, flowing water too.
-pub(crate) fn bottle(w: &World<'_>, front: Pos) -> Used {
-    let fluid = Fluid::of(w, w.get(front));
-    if !fluid.is_some_and(|f| matches!(f.kind, Kind::Water)) {
-        return Used::Refused;
-    }
-    let sound = w
-        .data
-        .sounds
-        .named("item.bottle.fill", 1.0, (1.0, Vary::No));
-    Used::Done {
-        reaction: Reaction {
-            effects: sound
-                .map(|s| (front, Effect::Sound(s)))
-                .into_iter()
-                .collect(),
-            ..Reaction::default()
-        },
-        held: Held::Edited(ItemEdit::WaterBottle),
-    }
 }
 
 /// A bucket of a solid at `pos`: powder snow goes into air only.
@@ -121,6 +69,7 @@ fn snow(w: &World<'_>, pos: Pos) -> Option<Done> {
         item: "minecraft:bucket",
         effects: sound.map(Effect::Sound).into_iter().collect(),
         mob: None,
+        washes: false,
     })
 }
 
@@ -128,6 +77,7 @@ fn used_up(done: Option<Done>) -> Used {
     done.map_or(Used::Refused, |done| Used::Done {
         reaction: Reaction {
             effects: done.effects.into_iter().map(|e| (done.at, e)).collect(),
+            washes: done.washes.then_some(done.at).into_iter().collect(),
             blocks: vec![(done.at, done.state)],
             releases: done
                 .mob
@@ -155,6 +105,8 @@ pub(super) struct Done {
     item: &'static str,
     pub(super) effects: Vec<Effect>,
     pub(super) mob: Option<&'static str>,
+    /// Whether the block at `at` is washed away and drops its loot.
+    washes: bool,
 }
 
 /// What picking up leaves at `pos`, and the bucket that it fills.
@@ -197,6 +149,7 @@ fn fill(w: &World<'_>, pos: Pos) -> Option<Done> {
             .chain(sound.map(Effect::PlayerSound))
             .collect(),
         mob: None,
+        washes: false,
     })
 }
 
@@ -215,6 +168,7 @@ fn pour(w: &World<'_>, pos: Pos, kind: Kind) -> Option<Done> {
         Kind::Lava => "item.bucket.empty_lava",
     };
     let mut broke = None;
+    let mut washes = false;
     let mut sound = w.data.sounds.named(emptied, 1.0, (1.0, Vary::No));
     let next = if kind == Kind::Water && w.view.ultrawarm() {
         // The water boils away, and the bucket is empty all the same.
@@ -235,6 +189,8 @@ fn pour(w: &World<'_>, pos: Pos, kind: Kind) -> Option<Done> {
         // What the fluid washes away breaks.
         if !w.flag(state, flag::AIR) && !w.is(state, "LiquidBlock") && replaceable {
             broke = break_effect(w, state);
+            // Lava burns what it takes.
+            washes = kind == Kind::Water;
         }
         source.state(w)
     };
@@ -244,5 +200,6 @@ fn pour(w: &World<'_>, pos: Pos, kind: Kind) -> Option<Done> {
         item: "minecraft:bucket",
         effects: broke.into_iter().chain(sound.map(Effect::Sound)).collect(),
         mob: None,
+        washes,
     })
 }

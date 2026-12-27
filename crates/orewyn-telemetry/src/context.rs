@@ -1,12 +1,13 @@
 //! The W3C trace context that one instance hands to another over the link, so
 //! that the trace of a login goes on there
-//! ([ADR-0544](../../../../docs/adr/ADR-0544-the-link-carries-the-trace-context.md)).
+//! ([ADR-0544](../../../docs/adr/ADR-0544-the-link-carries-the-trace-context.md)).
 
 use tracing::Span;
 
 /// The `traceparent` of `span`, or `None` when its trace is not exported.
-#[cfg(feature = "instance")]
-pub(crate) fn of(span: &Span) -> Option<String> {
+#[cfg(feature = "propagation")]
+#[must_use]
+pub fn of(span: &Span) -> Option<String> {
     use hyper::header::HeaderMap;
     use opentelemetry::propagation::TextMapPropagator as _;
     use opentelemetry_http::HeaderInjector;
@@ -21,15 +22,16 @@ pub(crate) fn of(span: &Span) -> Option<String> {
 }
 
 /// Without a running instance nothing is traced.
-#[cfg(not(feature = "instance"))]
-pub(crate) const fn of(_: &Span) -> Option<String> {
+#[cfg(not(feature = "propagation"))]
+#[must_use]
+pub const fn of(_: &Span) -> Option<String> {
     None
 }
 
 /// Puts `span` into the trace of `traceparent`. Anything that is none leaves it
 /// the root of its own trace.
-#[cfg(feature = "instance")]
-pub(crate) fn follow(span: &Span, traceparent: Option<&str>) {
+#[cfg(feature = "propagation")]
+pub fn follow(span: &Span, traceparent: Option<&str>) {
     use hyper::header::{HeaderMap, HeaderName, HeaderValue};
     use opentelemetry::propagation::TextMapPropagator as _;
     use opentelemetry_http::HeaderExtractor;

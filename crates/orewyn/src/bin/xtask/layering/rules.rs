@@ -1,6 +1,12 @@
 //! The tables of the layering rules, kept apart from the code that checks them.
 
-/// A module of `orewyn` and the other modules it may use.
+/// A crate that came out of `orewyn`, and the other crates of the workspace it
+/// may depend on. The compiler holds the rest: a crate can name only those
+/// ([ADR-0693](../../../docs/adr/ADR-0693-a-crate-for-each-concern.md)).
+pub(super) const CRATES: [ModuleRule; 1] = [("orewyn-telemetry", &[])];
+
+/// A module of `orewyn` and the other modules it may use. A module that became a
+/// crate keeps its row: `orewyn` re-exports it under the same path.
 pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 
 /// Every module that has a direction of its own. A file belongs to the longest

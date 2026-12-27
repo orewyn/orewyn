@@ -18,7 +18,7 @@ impl Kernel {
 }
 
 impl Entities {
-    fn named(&mut self, uuid: Uuid) -> Option<(EntityId, &mut Entity)> {
+    pub(super) fn named(&mut self, uuid: Uuid) -> Option<(EntityId, &mut Entity)> {
         let id = *self.by_uuid.get(&uuid)?;
         self.all.get_mut(&id).map(|e| (id, e))
     }

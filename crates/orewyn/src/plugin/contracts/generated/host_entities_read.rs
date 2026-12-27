@@ -16,5 +16,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "entities",
         "component",
         "placed",
+        "items",
+        "carts",
     ],
 };

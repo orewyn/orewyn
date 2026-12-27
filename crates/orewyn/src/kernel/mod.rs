@@ -193,6 +193,7 @@ pub use claims::{
 pub use commands::CommandEnv;
 pub(crate) use commands::{Asked, Success, game_commands};
 pub use config::KernelConfig;
+pub use entities::EntityDeed;
 pub(crate) use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};
 pub use entities::{Act, EntityOp, Origin, walker};
 pub use event_settings::EventSettings;
@@ -206,6 +207,7 @@ pub use plugin::{
     ColumnInput, Command, HostMessage, PluginFault, PluginInstance, QueryInput, TickInput,
     TickOutput, TrapSignal, WorldEvent, WriteColumn,
 };
+pub(crate) use projectiles::is_projectile;
 pub use query::{QueryState, matching_rows, pack_column};
 pub use runner::{Kernel, KernelParts, Recording};
 pub use save_health::SaveStats;
@@ -226,3 +228,4 @@ pub use worlds::{
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
+pub(crate) use worlds::{SeenCart, SeenItem, Spot};
