@@ -3,9 +3,12 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use std::time::Duration;
+
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
+use tokio::time::Instant;
 
 use crate::common::building::{joined, providers, registry_id};
 use crate::common::mobs::byte;
@@ -127,5 +130,57 @@ async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
         s.contains(&Other::Damaged(bob))
     })
     .await;
+    instance.shutdown().await;
+}
+
+/// Runs `any tags <who>` until `ann` hears each of `wanted`, and returns what the last run
+/// told. A tag shows from the tick after it was given.
+async fn told(
+    instance: &Instance,
+    ann: &mut TestClient,
+    who: &str,
+    wanted: &[&str],
+) -> Vec<String> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    loop {
+        instance.command(&format!("any tags {who}"));
+        let seen = ann.seen_for(Duration::from_millis(500)).await.unwrap();
+        let told: Vec<String> = seen
+            .into_iter()
+            .filter_map(|s| match s {
+                Seen::Message(m) => Some(m),
+                _ => None,
+            })
+            .collect();
+        if wanted.iter().all(|w| told.iter().any(|m| m.contains(w))) {
+            return told;
+        }
+        assert!(Instant::now() < deadline, "{told:#?}");
+    }
+}
+
+#[tokio::test]
+async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
+    let dir = plugins::package_of("orewyn_test_entities");
+    let config = plugins::config(&dir, &config(None));
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
+    let instance = instance.await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    summon(&instance, &mut ann).await;
+    let _bob = joined(&instance, "Bob").await;
+
+    instance.command("any tag @e[type=cow]");
+    instance.command("any tag Ann");
+    let both = ["minecraft:cow [marked]", "minecraft:player [marked]"];
+    let found = told(&instance, &mut ann, "@e[tag=marked]", &both).await;
+    // Bob has no tag.
+    assert_eq!(found.len(), 2, "{found:#?}");
+
+    instance.command("any untag @e[type=cow]");
+    let untagged = ["minecraft:cow []"];
+    told(&instance, &mut ann, "@e[type=cow]", &untagged).await;
+    let found = told(&instance, &mut ann, "@e[tag=marked]", &["minecraft:player"]).await;
+    assert_eq!(found.len(), 1, "{found:#?}");
     instance.shutdown().await;
 }

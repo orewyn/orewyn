@@ -60,7 +60,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `spectate` | none | [#1734](https://github.com/orewyn/orewyn/issues/1734) |
 | `spreadplayers` | `ctx.height`, `teleport`, `teleport_any` | Teams: [#1725](https://github.com/orewyn/orewyn/issues/1725) |
 | `summon` | `ctx.strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | [#1726](https://github.com/orewyn/orewyn/issues/1726) |
-| `tag` | none | [#1723](https://github.com/orewyn/orewyn/issues/1723) |
+| `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
 | `team`, `teammsg` | only what one player sees (`ctx.team`) | [#1725](https://github.com/orewyn/orewyn/issues/1725) |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
 | `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |

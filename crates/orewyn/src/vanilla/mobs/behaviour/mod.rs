@@ -5,6 +5,7 @@ mod anger;
 mod body;
 mod breach;
 mod breed;
+mod cube;
 mod curl;
 mod fish;
 mod flee;
@@ -32,6 +33,7 @@ mod tempt;
 mod tests;
 mod way;
 
+pub use cube::CubeMind;
 pub use fish::FishMind;
 pub use mind::Mind;
 pub use squid::SquidMind;

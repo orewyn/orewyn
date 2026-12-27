@@ -7,7 +7,6 @@ extern crate alloc;
 use alloc::format;
 use alloc::vec::Vec;
 
-use orewyn::jobs::{Done, Ticket};
 use orewyn::prelude::*;
 
 #[orewyn::plugin]
@@ -52,7 +51,7 @@ impl Jobs {
     }
 
     #[orewyn::job_done]
-    fn done(&mut self, ctx: &mut Ctx, done: &Done) {
+    fn done(&mut self, ctx: &mut Ctx, done: &Answer<Vec<u8>>) {
         let Some(at) = self.open.iter().position(|(t, ..)| *t == done.ticket) else {
             return;
         };

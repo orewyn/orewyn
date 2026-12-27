@@ -1,7 +1,7 @@
 //! Finding paths for mobs (`host:paths/query`), with vanilla's node costs. Needs the
 //! permission `host:paths/find` and a world-aware plugin world.
 //!
-//! Ask for the paths of all mobs in one call. It returns a [`Ticket`], and the searches
+//! Ask for the paths of all mobs in one call. It returns a [`Ticket`](crate::Ticket), and the searches
 //! run beside your handlers, under a limit of work for each tick. The answers arrive in
 //! later ticks at `#[orewyn::pathed]`, one call possibly in several parts. A plugin has
 //! at most [`MAX_WAITING_PATHS`] queries waiting. A call that would pass it takes none
@@ -9,7 +9,7 @@
 //!
 //! ```
 //! use orewyn::prelude::*;
-//! use orewyn::paths::{PathMode, PathQuery, Pathed};
+//! use orewyn::paths::{PathAnswer, PathMode, PathQuery};
 //!
 //! fn chase(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 //!     let zombie = PathQuery::new(1, PathMode::Walk, [0.5, 64.0, 0.5], 0.6, 1.95, [8, 64, 0]);
@@ -17,8 +17,8 @@
 //!     Ok(())
 //! }
 //!
-//! fn found(ctx: &mut Ctx, reply: &Pathed) {
-//!     for answer in &reply.answers {
+//! fn found(ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
+//!     for answer in reply.result.iter().flatten() {
 //!         if let Some(path) = &answer.path {
 //!             ctx.info(format!("mob {}: {} steps", answer.id, path.nodes.len()));
 //!         }
@@ -34,19 +34,10 @@ pub use orewyn_shared::world::paths::{
     FoundPath, MAX_WAITING_PATHS, PathAnswer, PathMode, PathQuery,
 };
 
-pub use crate::db::Ticket;
+use crate::answer::Answer;
 use crate::error::Error;
 
 pub(crate) const SENDER: &str = "host:paths";
-
-/// Answers to queries of one call.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Pathed {
-    /// The ticket that [`crate::Ctx::find_paths`] returned.
-    pub ticket: Ticket,
-    /// The answers that are ready, each with the number of its query.
-    pub answers: Vec<PathAnswer>,
-}
 
 /// Whether a call was refused because too many queries of the plugin wait.
 #[must_use]
@@ -54,11 +45,9 @@ pub fn is_busy(error: &Error) -> bool {
     alloc::format!("{error}").starts_with(orewyn_shared::world::paths::BUSY)
 }
 
-pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Option<Pathed> {
-    Some(Pathed {
-        ticket: Ticket(ticket),
-        answers: db::decode(bytes)?,
-    })
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Vec<PathAnswer>> {
+    let result = db::decode(bytes).ok_or_else(|| Error::new("the answers are not valid"));
+    Answer::new(ticket, result)
 }
 
 #[cfg(orewyn_worlds)]
@@ -67,7 +56,8 @@ mod calls {
 
     use orewyn_shared::world::db;
 
-    use super::{PathQuery, Ticket};
+    use super::PathQuery;
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
