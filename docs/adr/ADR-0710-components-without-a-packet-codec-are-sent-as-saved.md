@@ -1,4 +1,4 @@
-# ADR-0704. A component without a packet codec is sent as it is saved
+# ADR-0710. A component without a packet codec is sent as it is saved
 
 ## Context
 
