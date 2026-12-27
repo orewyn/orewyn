@@ -59,6 +59,15 @@ fn looks_of(parent: &Entity, kind: &str) -> Vec<Metadata> {
 }
 
 impl State {
+    /// Makes a summoned animal the baby that a negative `age` says, if its type grows up.
+    pub(crate) fn set_young(&mut self, id: EntityId, age: i32) {
+        let young = self.entities.all.get_mut(&id);
+        let young = young.filter(|e| e.kind.info().is_some_and(|k| grows(k.name)));
+        if let Some(e) = young.filter(|_| age < 0) {
+            e.grown_to(Life { age, love: 0 });
+        }
+    }
+
     /// Returns whether a spawn egg in the hand made a baby of the mob `target`, whose type
     /// the egg is of. Creative mode keeps the egg.
     pub(super) fn egg_on_mob(

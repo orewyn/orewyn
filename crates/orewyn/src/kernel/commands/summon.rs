@@ -1,7 +1,7 @@
 //! `summon`: puts a mob or a lightning bolt into the sender's world.
 //!
 //! `ponytail:` only mobs and lightning. Of the data of a mob, its looks, name and gear run,
-//! and `IsBaby` and `CanBreakDoors` of a zombie; the rest is kept and saved with it, as a
+//! the `Age` of a baby animal, and `IsBaby` and `CanBreakDoors` of a zombie; the rest is kept and saved with it, as a
 //! spawn egg's. Upgrade path: the other entity types and what the kernel runs of saved mobs.
 
 use orewyn_shared::world::spawning::Looks;
@@ -11,6 +11,7 @@ use crate::model::item::SummonData;
 
 use super::Source;
 use crate::kernel::lightning::Cause;
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
@@ -47,20 +48,25 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
             return st.reply(by, "Unable to summon entity");
         };
         if let Some(data) = data {
-            // Both horns first, so that the data may say otherwise.
-            if kind == "goat" {
-                st.horn_goat(id);
-            }
-            if kind == "zombie" {
-                st.set_zombie(id, data.baby, data.breaks_doors);
-            }
-            st.wear(id, kind, data.nbt);
-        } else {
-            // As vanilla, one summoned with data gets none of the gear of a new mob.
-            st.outfit(id);
+            apply(st, id, kind, data);
         }
     }
     st.success(by, &format!("Summoned new {}", title(kind)));
+}
+
+/// Gives the summoned mob `id` what its data says.
+fn apply(st: &mut State, id: EntityId, kind: &str, data: SummonData) {
+    // Both horns first, so that the data may say otherwise.
+    if kind == "goat" {
+        st.horn_goat(id);
+    }
+    if kind == "zombie" {
+        st.set_zombie(id, data.baby, data.breaks_doors);
+    }
+    if let Some(age) = data.age {
+        st.set_young(id, age);
+    }
+    st.wear(id, kind, data.nbt);
 }
 
 /// Whether vanilla lets an entity be summoned at `at`.
