@@ -19,7 +19,7 @@ A plugin with `host:advancements/write` adds advancements in a reaction to `orew
 
 ## Plugins and progress
 
-A plugin reads, grants and revokes advancements, reads and changes statistics and shows toasts with `host:progress/read` and `write`, and hears of completions, revokes and counted changes ([ADR-0379](../adr/ADR-0379-plugins-change-progress.md), [guide](../guides/sdk/events.md#a-players-progress-and-toasts)).
+A plugin reads, grants and revokes advancements, reads and changes statistics and shows toasts with `host:progress/read` and `write`, tells the advancements of an eye of ender that it threw ([ADR-0679](../adr/ADR-0679-plugins-tell-advancements-of-an-eye-of-ender.md)), and hears of completions, revokes and counted changes ([ADR-0379](../adr/ADR-0379-plugins-change-progress.md), [guide](../guides/sdk/events.md#a-players-progress-and-toasts)).
 
 ## Statistics
 
@@ -63,13 +63,14 @@ Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/p
 | `player_hurt_entity`, `entity_hurt_player` | A melee blow between players. The type of damage is not known, so a condition on it is undecided |
 | `player_killed_entity` | A player killing a farm animal or another player. The blow is not known, so a condition on it is undecided |
 | `entity_killed_player` | A player killed by another player |
+| `used_ender_eye` | A plugin that throws an eye of ender and tells of it |
 | `used_totem` | A [totem of undying](../adr/ADR-0488-the-totem-of-undying.md) saving a player |
 | `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `levitation` | Telling advancements of projectiles' kills, effects and mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
 | `effects_changed` | A status effect that the player got, kept longer or lost, told with those it has then. Its source is not known, so a condition on it is undecided |
 | `channeled_lightning`, `lightning_strike` | A bolt that a trident called, and a bolt that goes out near the player |
 | `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
-| `target_hit`, `used_ender_eye`, `avoid_vibration` | Projectiles and vibrations |
+| `target_hit`, `avoid_vibration` | Projectiles and vibrations |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
 | `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither |
