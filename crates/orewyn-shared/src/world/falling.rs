@@ -13,9 +13,9 @@ pub struct SavedFall {
     pub motion: [f64; 3],
     /// Ticks fallen.
     pub time: u32,
-    /// Ticks until primed TNT explodes; `None` for a falling block.
+    /// Ticks until primed TNT explodes. `None` is for a falling block.
     pub fuse: Option<u16>,
-    /// Every other field of the entity as network NBT, written back as it was; empty for an
+    /// Every other field of the entity as network NBT, written back as it was. It is empty for an
     /// entity that the running world made.
     pub nbt: Vec<u8>,
 }

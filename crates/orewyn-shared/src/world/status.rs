@@ -3,7 +3,7 @@
 use crate::world::error::WorldError;
 use crate::world::prelude::*;
 
-/// How far a chunk has come. The names are those of the config and the contracts; chunk NBT has
+/// How far a chunk has come. The names are those of the config and the contracts. Chunk NBT has
 /// vanilla's names, which `orewyn::storage::anvil` maps.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
 #[repr(u8)]
@@ -67,9 +67,8 @@ impl Status {
     }
 }
 
-/// One step of generation: to reach `status`, the step needs the chunks within `radius`
-/// (a square: 1 means 3 by 3) to be at `needs` or higher. The chunk itself must be at the
-/// status before.
+/// One step of generation. To reach `status`, the step needs the chunks within `radius` (a square:
+/// 1 means 3 by 3) to be at `needs` or higher. The chunk itself must be at the status before.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Step {
     /// The status that the step produces.
@@ -88,8 +87,8 @@ pub struct StatusPlan {
 }
 
 impl StatusPlan {
-    /// A plan of steps with rising statuses; each step needs neighbours at a status that the
-    /// plan has produced already.
+    /// A plan of steps with rising statuses. Each step needs neighbours at a status that the plan
+    /// has produced already.
     ///
     /// # Errors
     ///

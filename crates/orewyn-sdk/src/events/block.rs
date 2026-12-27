@@ -46,8 +46,8 @@ block_events!(
     BlockSpread => "orewyn:block/spread",
     /// `orewyn:block/grow`: a block grows, such as a crop or a tree.
     BlockGrow => "orewyn:block/grow",
-    /// `orewyn:block/explode`: an explosion takes the block at `to`; `from` is the block of
-    /// its center and `state` is air.
+    /// `orewyn:block/explode`: an explosion takes the block at `to`. `from` is the block of its
+    /// center and `state` is air.
     BlockExplode => "orewyn:block/explode",
     /// `orewyn:block/burn`: fire burns the block at `to` away, or takes its place.
     BlockBurn => "orewyn:block/burn",

@@ -1,6 +1,6 @@
 //! Menus: a chest or other vanilla screen with named items that a player cannot
-//! take, slots that a player may fill ([`Menu::open_slot`]), and working stations
-//! with no block (`host:menus/write`). Each call applies after this tick's calls.
+//! take. Menus can also have slots that a player can fill ([`Menu::open_slot`]). They can be
+//! working stations with no block (`host:menus/write`). Each call applies after this tick's calls.
 //!
 //! ```
 //! use orewyn::prelude::*;

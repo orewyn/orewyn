@@ -21,8 +21,8 @@ fn text(bytes: &[u8]) -> Option<String> {
     core::str::from_utf8(bytes).ok().map(ToString::to_string)
 }
 
-/// `orewyn:advancement/done`: a player completed an advancement, recipes included. A
-/// cancel stops the chat message; the rewards are given all the same.
+/// `orewyn:advancement/done`: a player completed an advancement, recipes included. A cancel stops
+/// the chat message. The player gets the rewards all the same.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdvancementDone {
     /// Who completed it.

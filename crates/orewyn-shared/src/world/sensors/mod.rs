@@ -51,7 +51,7 @@ impl SenseQuery {
 pub struct Sensed {
     /// The UUID of the player or the entity.
     pub uuid: u128,
-    /// The entity type without `minecraft:`; `player` for a player.
+    /// The entity type without `minecraft:`. It is `player` for a player.
     pub kind: String,
     /// The number, when the plugin that asks spawned it.
     pub number: Option<u32>,
@@ -59,7 +59,7 @@ pub struct Sensed {
     pub position: [f64; 3],
     /// Whether the mob sees it: in range for how well it shows, with a line of sight.
     pub visible: bool,
-    /// Whether the mob may attack it and sees it.
+    /// Whether the mob can attack it and sees it.
     pub attackable: bool,
 }
 
@@ -80,7 +80,7 @@ impl Senses {
         self.players.iter().find(|p| p.visible)
     }
 
-    /// The nearest player that the mob may attack.
+    /// The nearest player that the mob can attack.
     #[must_use]
     pub fn nearest_attackable_player(&self) -> Option<&Sensed> {
         self.players.iter().find(|p| p.attackable)
@@ -92,7 +92,7 @@ impl Senses {
 pub struct SenseAnswer {
     /// The number of the query.
     pub id: u32,
-    /// What the mob sees; `None` when the plugin has no living entity of that number.
+    /// What the mob sees. `None` is when the plugin has no living entity of that number.
     pub senses: Option<Senses>,
 }
 

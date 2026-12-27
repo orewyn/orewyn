@@ -18,9 +18,9 @@ fn sample(random: &mut TickRandom, (min, max): (i32, i32)) -> i32 {
 pub struct Weather {
     /// Ticks for which the sky is held clear.
     pub clear_weather_time: i32,
-    /// Ticks until rain starts or stops; 0 to draw a new time.
+    /// Ticks until rain starts or stops. The value 0 means that a new time is drawn.
     pub rain_time: i32,
-    /// Ticks until thunder starts or stops; 0 to draw a new time.
+    /// Ticks until thunder starts or stops. The value 0 means that a new time is drawn.
     pub thunder_time: i32,
     /// Whether it is meant to rain.
     pub raining: bool,
@@ -92,8 +92,7 @@ impl Weather {
     }
 }
 
-/// Counts one timer down; at zero the weather flips, and at the next tick a
-/// new time is drawn.
+/// Counts one timer down. At zero the weather flips, and at the next tick a new time is drawn.
 fn step(time: &mut i32, on: &mut bool, random: &mut TickRandom, duration: (i32, i32)) {
     if *time > 0 {
         *time -= 1;

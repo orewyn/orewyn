@@ -15,7 +15,7 @@ pub enum Growing {
 
 /// Part of [`super::BlockBehaviour`].
 pub trait Grows {
-    /// What `how` does to the block at `pos`; `None` where the block does not take it. A tree
+    /// What `how` does to the block at `pos`. `None` is where the block does not take it. A tree
     /// without room is an empty reaction.
     fn grow_now(
         &self,

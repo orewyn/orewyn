@@ -127,8 +127,27 @@ fn lints(root: &Path, scope: &Selection) -> Result<()> {
                 .join()
                 .map_err(|_| anyhow!("a compile check panicked"))??;
         }
-        Ok(())
-    })
+        anyhow::Ok(())
+    })?;
+    if scope.touches(&["crates/orewyn-sdk/", "crates/orewyn-macros/", "Cargo."]) {
+        sdk_rustdoc(root)?;
+    }
+    Ok(())
+}
+
+/// Builds the rustdoc of the SDK for the two worlds that show the most of it, so that no link
+/// is broken. In a smaller world a link to a call that the world does not have cannot resolve.
+fn sdk_rustdoc(root: &Path) -> Result<()> {
+    let deny = [("RUSTDOCFLAGS", "-D warnings")];
+    let args = "doc --no-deps --manifest-path crates/orewyn-sdk/Cargo.toml --features report,";
+    for world in ["block-plugin", "stateful-world-plugin"] {
+        let args = format!("{args}{world}");
+        let args: Vec<&str> = args.split(' ').collect();
+        cargo_with(root, "rustdoc of the SDK", &args, &deny)?;
+    }
+    let args = "doc --no-deps --package orewyn-macros";
+    let args: Vec<&str> = args.split(' ').collect();
+    cargo_with(root, "rustdoc of the macros", &args, &deny)
 }
 
 /// Whether a changed path can stop a fuzz target from building.

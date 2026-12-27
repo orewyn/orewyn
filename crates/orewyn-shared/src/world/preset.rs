@@ -35,7 +35,7 @@ pub struct Flat {
     pub features: bool,
     /// Whether lava lakes are placed.
     pub lakes: bool,
-    /// The structure sets that may start; `None` allows every one.
+    /// The structure sets that can start. `None` allows every one.
     pub structure_sets: Option<Vec<String>>,
 }
 

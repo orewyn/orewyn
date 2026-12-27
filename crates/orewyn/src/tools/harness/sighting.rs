@@ -57,8 +57,8 @@ impl View {
             .collect()
     }
 
-    /// The first step at which `player` saw an entity of this `kind` within `distance` blocks
-    /// of `target`, or `None` when none got there before the run ended.
+    /// The first step at which `player` saw an entity of this `kind` within `distance` blocks of
+    /// `target`. `None` when no entity got there before the run ended.
     #[must_use]
     pub fn reached(
         &self,

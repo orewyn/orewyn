@@ -2,8 +2,8 @@
 //! Needs the permission `host:loot/write` and a world-aware plugin world.
 //!
 //! Edit in a reaction to [`orewyn:loot/load`](crate::events::LootLoad). The host keeps the
-//! edits of each plugin, so doing one again changes nothing, and drops them when the plugin is
-//! reloaded or removed. Two plugins that add pools to one table both keep theirs; of two that
+//! edits of each plugin, so doing one again changes nothing. The host drops them when the plugin
+//! is reloaded or removed. Two plugins that add pools to one table both keep theirs. Of two that
 //! replace one table, the one whose ID sorts last wins.
 //!
 //! ```
@@ -91,7 +91,7 @@ mod calls {
         }
 
         /// One roll of `table` for a fishing line, as vanilla rolls a catch, such as
-        /// `minecraft:gameplay/fishing`: `tool` is the rod, `open_water` decides treasure and
+        /// `minecraft:gameplay/fishing`. `tool` is the rod, `open_water` decides treasure and
         /// `at` is where the bobber is.
         ///
         /// # Errors

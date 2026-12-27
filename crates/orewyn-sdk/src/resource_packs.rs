@@ -74,8 +74,8 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the handle is stale, the URL is not `https`, the hash is not a
-        /// SHA-1, the number is above 15 or the permission is missing.
+        /// When the handle is stale, the URL is not `https`, or the hash is not a
+        /// SHA-1. Also when the number is above 15 or the permission is missing.
         pub fn send_resource_pack(
             &mut self,
             player: PlayerHandle,

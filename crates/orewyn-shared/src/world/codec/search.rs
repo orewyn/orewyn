@@ -20,7 +20,7 @@ fn pos(r: &mut Reader<'_>) -> Result<[i32; 3], WorldError> {
     Ok([r.i32()?, r.i32()?, r.i32()?])
 }
 
-/// What a search found as bytes; no bytes when it found nothing.
+/// What a search found as bytes. There are no bytes when it found nothing.
 #[must_use]
 pub fn encode_found(found: Option<&Found>) -> Vec<u8> {
     let mut out = Vec::new();
@@ -105,7 +105,7 @@ pub fn decode_built(bytes: &[u8]) -> Result<Option<Built>, WorldError> {
     Ok(Some(built))
 }
 
-/// An old chunk as bytes; no bytes when there is none.
+/// An old chunk as bytes. There are no bytes when there is none.
 #[must_use]
 pub fn encode_old_chunk(old: Option<&OldChunk>) -> Vec<u8> {
     let mut out = Vec::new();

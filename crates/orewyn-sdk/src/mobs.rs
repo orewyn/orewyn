@@ -1,6 +1,5 @@
-//! Mobs of your own. A mob is an entity that the plugin spawned
-//! ([`crate::Ctx::spawn_entity`]) and runs: it looks like a vanilla type and does what its
-//! goals or its brain say.
+//! Mobs of your own. A mob is an entity that the plugin spawns ([`crate::Ctx::spawn_entity`]) and
+//! runs. It looks like a vanilla type and does what its goals or its brain say.
 //!
 //! | Part | What gives it |
 //! |---|---|
@@ -50,9 +49,10 @@ mod calls {
     use crate::world::host::entities::{read, write};
 
     impl Ctx {
-        /// Steers many of the plugin's mobs in one call. Each drive holds until the next
-        /// one for its mob. A number with no entity and a type that does not walk are
-        /// passed over, and a type that neither flies nor swims ignores [`Drive::flight`]. Needs `host:entities/write`.
+        /// Steers many of the mobs of the plugin in one call. Each drive holds until the next one
+        /// for its mob. The host skips a number with no entity and a type that does not walk. A
+        /// type that neither flies nor swims ignores [`Drive::flight`](super::Drive::flight). Needs
+        /// `host:entities/write`.
         ///
         /// # Errors
         ///

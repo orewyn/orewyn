@@ -10,10 +10,10 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::data::{read, write};
 
-/// Names an entity in a world: a number of this plugin, `(plugin ID, number)` for one of
-/// another plugin, or [`EntityName::Uuid`] with the UUID of any entity but a player, as
-/// events, rays and sensors give them. Only the UUID names one that no plugin spawned, such as a zombie of the spawn cycle,
-/// a dropped item or a placed armour stand.
+/// Names an entity in a world. It is a number of this plugin, `(plugin ID, number)` for
+/// one of another plugin, or [`EntityName::Uuid`]. That takes the UUID of any entity but
+/// a player, as events, rays and sensors give them. Only the UUID names one that no plugin
+/// spawned, such as a zombie of the spawn cycle, a dropped item or a placed armour stand.
 ///
 /// The values are saved with the entity and go when it is removed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -102,7 +102,7 @@ impl Ctx {
         Self::write_entity_data(world, entity.into(), key, &entry(&value.into(), false))
     }
 
-    /// As [`Ctx::set_entity_data`], and other plugins may change the value.
+    /// As [`Ctx::set_entity_data`], and other plugins can change the value.
     ///
     /// # Errors
     ///

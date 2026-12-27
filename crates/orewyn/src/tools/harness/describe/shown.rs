@@ -2,9 +2,8 @@
 
 use crate::tools::testclient::{Seen, ShownDialog};
 
-/// A dialog on one line: title, paragraphs, input keys and buttons, and for one
-/// that is more than a form of buttons that answer, its type, settings and
-/// actions.
+/// A dialog on one line: title, paragraphs, input keys and buttons. A dialog that is more than a
+/// form of buttons that answer also shows its type, settings and actions.
 pub(super) fn dialog(d: &ShownDialog) -> String {
     let inputs: Vec<&str> = d.inputs.iter().map(|(key, _)| key.as_str()).collect();
     let mut line = format!(

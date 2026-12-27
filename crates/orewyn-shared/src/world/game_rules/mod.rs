@@ -172,7 +172,7 @@ macro_rules! game_rules {
     };
 }
 
-/// Builds a typed key; only the table calls it, so a key always fits its rule.
+/// Builds a typed key. Only the table calls it, so a key always fits its rule.
 struct BoundKey;
 
 impl BoundKey {
@@ -190,7 +190,7 @@ mod table;
 pub use table::*;
 
 impl GameRule {
-    /// The rule with this ID; `minecraft:` may be left out.
+    /// The rule with this ID. You can leave out `minecraft:`.
     #[must_use]
     pub fn from_id(id: &str) -> Option<Self> {
         let path = id.strip_prefix("minecraft:").unwrap_or(id);

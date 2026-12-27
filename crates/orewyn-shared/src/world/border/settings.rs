@@ -58,7 +58,7 @@ impl Border {
         }
     }
 
-    /// The border that was saved; a change under way goes on.
+    /// The border that was saved. A change under way goes on.
     ///
     /// # Errors
     ///

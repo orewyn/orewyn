@@ -34,9 +34,9 @@ impl Builder {
 }
 
 impl PalettedContainer {
-    /// Writes `values` to the entries from 0. The container ends exactly as after
-    /// [`Self::set`] for each entry in order (the same palette order and storage), but a
-    /// container of one value is built in one pass instead of growing a step at a time.
+    /// Writes `values` to the entries from 0. The container ends exactly as after [`Self::set`] for
+    /// each entry in order (the same palette order and storage). But a container of one value is
+    /// built in one pass instead of growing a step at a time.
     pub fn set_all(&mut self, values: &[u32]) {
         let Repr::Single(first) = self.repr else {
             return self.set_each(values);
@@ -78,8 +78,8 @@ impl PalettedContainer {
         }
     }
 
-    /// The palette kind and bits that a container of one value reaches when its palette grows
-    /// to `len` values one at a time; `None` when it ends with global IDs.
+    /// The palette kind and bits that a container of one value reaches when its palette grows to
+    /// `len` values one at a time. `None` is when it ends with global IDs.
     fn grown(&self, len: usize) -> Option<(PaletteKind, u8)> {
         let mut bits = 0;
         loop {

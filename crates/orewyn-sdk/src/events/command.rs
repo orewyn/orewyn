@@ -1,4 +1,7 @@
-//! `orewyn:player/command`: a player, standard input or RCON ran a command.
+//! `orewyn:player/command`: a player typed a command that exists and that the player has permission
+//! to run. It also comes when standard input or RCON ran a command of a plugin. A cancel stops the
+//! command. To add a command, do not handle this event. Write a `#[orewyn::command]` method (see
+//! [`crate::cmd`]).
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -8,21 +11,22 @@ use super::{Event, Raised};
 use crate::cmd::{Arg, Entity};
 use crate::handles::PlayerHandle;
 
-/// `orewyn:player/command`: a player typed a command that exists and that the
-/// player may run, or standard input or RCON ran a command of a plugin. A cancel stops it. To add a command, do not handle this
-/// event: write a `#[orewyn::command]` method (see [`crate::cmd`]).
+/// `orewyn:player/command`: a player typed a command that exists and that the player has permission
+/// to run. It also comes when standard input or RCON ran a command of a plugin. A cancel stops the
+/// command. To add a command, do not handle this event. Write a `#[orewyn::command]` method (see
+/// [`crate::cmd`]).
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerCommand {
-    /// Who typed it; `None` for standard input, RCON and functions that run by themselves.
+    /// Who typed it. `None` for standard input, RCON and functions that run by themselves.
     pub player: Option<PlayerHandle>,
     /// What `answer_console` takes, for a command that no player's line raised: from
     /// standard input or RCON, or run by a function or `execute`.
     pub console: Option<u32>,
-    /// Orders this against other client events; 0 for the console.
+    /// Orders this against other client events. 0 for the console.
     pub seq: u64,
     /// The line without its `/`.
     pub line: String,
-    /// The plugin command that the line matched; `None` for a built-in one.
+    /// The plugin command that the line matched. `None` for a built-in command.
     pub call: Option<CommandCall>,
     /// The sign whose click ran it, at operator level 2 and from the middle of the sign.
     /// The player hears nothing of such a command.
@@ -61,10 +65,10 @@ pub struct CommandCall {
 /// Who runs a command, as whom and where. `execute` and functions change it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CommandSource {
-    /// The player who sent the line; `None` for standard input, RCON and functions that
-    /// run by themselves.
+    /// The player who sent the line. `None` for standard input, RCON and functions that run by
+    /// themselves.
     pub sender: Option<Entity>,
-    /// What `@s` means; `None` for nothing.
+    /// What `@s` means. `None` when it means nothing.
     pub executor: Option<Entity>,
     /// The ID of the world.
     pub world: String,

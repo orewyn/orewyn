@@ -6,7 +6,7 @@ sources = ["docs/guides/sdk/contracts.md", "crates/orewyn-sdk/src/contracts.rs",
 [fingerprint]
 "crates/orewyn-macros/src/contract.rs" = "5bbe75a6341d87ba"
 "crates/orewyn-macros/src/provides.rs" = "6c68c1645108f0bb"
-"crates/orewyn-sdk/src/contracts.rs" = "2be166e64c44e50c"
+"crates/orewyn-sdk/src/contracts.rs" = "b874b75cfa226f5b"
 "docs/guides/sdk/contracts.md" = "7d59c6654a1afa1d"
 "skills/orewyn-contracts/examples/greetings/Cargo.toml" = "17f046460808d744"
 "skills/orewyn-contracts/examples/greetings/README.md" = "6ae8d831e4a7031c"

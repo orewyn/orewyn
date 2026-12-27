@@ -11,8 +11,8 @@ mod wire;
 /// The most rays in one call.
 pub const MAX_RAYS: usize = 4096;
 
-/// The most blocks that the rays of one call may cross together. A ray crosses at most the
-/// sum of its way along the three axes, and three.
+/// The most blocks that the rays of one call can cross together. A ray crosses at most the sum of
+/// its way along the three axes, and three.
 pub const MAX_RAY_BLOCKS: usize = 65_536;
 
 /// The most entries of each of [`Blocks::through`], [`Entities::kinds`] and
@@ -57,8 +57,8 @@ pub struct Blocks {
 pub struct Entities {
     /// How far each box is widened on every side, for a thick ray.
     pub margin: f32,
-    /// Entity types without `minecraft:`, `player` for players; empty for all but `item`
-    /// and `experience_orb`, which a ray hits only when they are named.
+    /// Entity types without `minecraft:`, `player` for players. It is empty for all but `item` and
+    /// `experience_orb`, which a ray hits only when they are named.
     pub kinds: Vec<String>,
     /// UUIDs that the ray passes, such as that of who shoots.
     pub skip: Vec<u128>,
@@ -71,9 +71,9 @@ pub struct Ray {
     pub from: [f64; 3],
     /// Where it ends.
     pub to: [f64; 3],
-    /// The blocks that stop it; `None` to pass all blocks.
+    /// The blocks that stop it. `None` is to pass all blocks.
     pub blocks: Option<Blocks>,
-    /// The entities that stop it; `None` to pass all entities.
+    /// The entities that stop it. `None` is to pass all entities.
     pub entities: Option<Entities>,
 }
 
@@ -113,9 +113,9 @@ pub struct BlockHit {
 /// The entity that a ray meets first.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EntityHit {
-    /// Its UUID; that of the player for a player.
+    /// Its UUID. For a player it is the UUID of the player.
     pub uuid: u128,
-    /// The entity type without `minecraft:`; `player` for a player.
+    /// The entity type without `minecraft:`. It is `player` for a player.
     pub kind: String,
     /// The number, when the plugin that asks spawned it.
     pub number: Option<u32>,

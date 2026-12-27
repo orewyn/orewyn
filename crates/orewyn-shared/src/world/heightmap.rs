@@ -48,8 +48,8 @@ impl HeightmapKind {
     }
 }
 
-/// The heightmaps of a chunk. A value is the height above the bottom of the dimension of the
-/// first free block, as vanilla stores it; a column with no block has 0.
+/// The heightmaps of a chunk. A value is the height of the first free block above the bottom of the
+/// dimension, as vanilla stores it. A column with no block has 0.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Heightmaps {
     maps: [Option<Box<[u16; 256]>>; 6],

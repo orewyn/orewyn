@@ -1,5 +1,5 @@
 //! The plugin's own folder, `plugins/<namespace>.<name>/`
-//! (`host:settings/read`, which may run in decide). `ctx.setting` reads its
+//! (`host:settings/read`, which you can call in decide). `ctx.setting` reads its
 //! `config.toml`: values are text, a list arrives with its items separated by
 //! commas, and a child ID also reads its parents' values. `ctx.config_file`
 //! reads any file of the folder, and `ctx.config_tree` reads a TOML file with
@@ -109,19 +109,19 @@ mod calls {
                 .ok_or_else(|| Error::new("the settings tree is not valid"))
         }
 
-        /// Adds `value`, written as TOML (`"8"` is a number, `"\"8\""` a
-        /// string), at the dotted `key` of a TOML file of the folder when
-        /// nothing is there, under `comment`. The rest of the file stays.
-        /// Gives `false` when the key is set. Needs `host:settings/write`.
+        /// Adds `value` at the dotted `key` of a TOML file of the folder when nothing is there,
+        /// under `comment`. The value is written as TOML: `"8"` is a number, and `"\"8\""` is a
+        /// string. The rest of the file stays. Gives `false` when the key is set. Needs
+        /// `host:settings/write`.
         ///
         /// Every copy reads the key from the next tick, when
-        /// `#[orewyn::settings_changed]` runs, so that no copy sees a folder
+        /// `#[orewyn::settings_changed]` runs. Thus no copy sees a folder
         /// change in the middle of a tick.
         ///
         /// # Errors
         ///
-        /// When the key, the value or the file is not valid TOML, a part of the
-        /// key is not a table, the folder is full or the permission is missing.
+        /// When the key, the value or the file is not valid TOML, or a part of the
+        /// key is not a table. Also when the folder is full or the permission is missing.
         pub fn add_setting(
             &mut self,
             path: &str,

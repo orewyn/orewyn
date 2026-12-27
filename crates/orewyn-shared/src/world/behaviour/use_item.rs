@@ -9,7 +9,7 @@ use crate::world::ticks::Reaction;
 pub struct ItemUse<'a> {
     /// The item, such as `minecraft:water_bucket`.
     pub item: &'a str,
-    /// The clicked block, the clicked side and where on it; `None` for a use in the air. A
+    /// The clicked block, the clicked side and where on it. `None` is for a use in the air. A
     /// client that clicks a block with an item that does nothing to it uses it in the air next.
     pub clicked: Option<(Pos, Side, [f32; 3])>,
     /// Where the player's eyes are.
@@ -20,8 +20,8 @@ pub struct ItemUse<'a> {
     pub pitch: f32,
     /// How far the player reaches a block, in blocks.
     pub reach: f64,
-    /// Whether a shield in the other hand waits for this use, so that a tool leaves the
-    /// block as it is: the player holds one and does not sneak.
+    /// Whether a shield in the other hand waits for this use, so that a tool leaves the block as it
+    /// is. This is true when the player holds one and does not sneak.
     pub shielded: bool,
 }
 
@@ -47,7 +47,7 @@ pub struct BlockUse<'a> {
     pub face: Side,
     /// Where on the block, from its lowest corner.
     pub cursor: [f32; 3],
-    /// The held item; `None` for an empty hand.
+    /// The held item. `None` is for an empty hand.
     pub item: Option<&'a str>,
     /// Where the player's eyes are.
     pub eyes: [f64; 3],
@@ -70,7 +70,7 @@ pub struct ItemFacts {
     pub dyed: bool,
     /// It has a banner pattern, `minecraft:banner_patterns`.
     pub patterned: bool,
-    /// The chance in percent that a composter gains a layer from it; 0 for none.
+    /// The chance in percent that a composter gains a layer from it. The chance is 0 for none.
     pub compost: u8,
 }
 
@@ -96,7 +96,7 @@ pub enum ItemEdit {
     reason = "made once for a click and matched at once; a box would cost an allocation"
 )]
 pub enum Used {
-    /// The provider does nothing with this use; the next one is asked.
+    /// The provider does nothing with this use. The next one is asked.
     NotMine,
     /// The item does something, but not here.
     Refused,

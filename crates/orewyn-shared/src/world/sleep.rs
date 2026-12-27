@@ -1,7 +1,7 @@
 //! Sleeping: how many players must lie down, and what a skipped night changes.
 //!
-//! The count is a sum, so each region of a world counts its own players and one
-//! task of the world adds them up and decides.
+//! The count is a sum, so each region of a world counts its own players. One task of the world adds
+//! them up and decides.
 
 use crate::world::game_rules::{
     ADVANCE_TIME, ADVANCE_WEATHER, GameRules, PLAYERS_SLEEPING_PERCENTAGE,
@@ -22,7 +22,7 @@ pub struct Sleepers {
 }
 
 impl Sleepers {
-    /// Counts one player; `slept` is the ticks in bed, or `None` if up.
+    /// Counts one player. `slept` is the ticks in bed, or `None` if up.
     pub fn count(&mut self, spectator: bool, slept: Option<u32>) {
         let deep = slept.is_some_and(|t| t >= DEEP_SLEEP_TICKS);
         self.deep = self.deep.saturating_add(u32::from(deep));
@@ -48,8 +48,8 @@ impl Sleepers {
             .max(1)
     }
 
-    /// Whether the players are told about sleeping now that the count went from
-    /// `before` to this: someone is or was in bed, and a number moved.
+    /// Whether the players are told about sleeping now that the count went from `before` to this.
+    /// This is true when someone is or was in bed, and a number moved.
     #[must_use]
     pub fn announces(&self, before: Self, rules: &GameRules) -> bool {
         rules.int(PLAYERS_SLEEPING_PERCENTAGE) <= 100

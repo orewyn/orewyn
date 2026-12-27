@@ -1,13 +1,12 @@
-//! The status ping decision as a plain struct, for plugins that set a few
-//! fields of the server list entry. The decision types of each world are
-//! generated into their own module, so the macro builds the struct and its
-//! conversion for the module that the plugin uses.
+//! The status ping decision as a plain struct, for plugins that set a few fields of the server list
+//! entry. The decision types of each world are generated into their own module. Thus the macro
+//! builds the struct and its conversion for the module that the plugin uses.
 
 /// Defines `PingDecision`, `ping_requests` and `ping_batch` for the world
 /// module `$m` of this crate, such as `logging_plugin`.
 ///
-/// `PingDecision` has one `Option` for each field of the ping; a field that
-/// is set becomes a `set` decision (an `add` for each line of the sample).
+/// `PingDecision` has one `Option` for each field of the ping. A field that is set becomes a `set`
+/// decision (an `add` for each line of the sample).
 #[macro_export]
 macro_rules! ping_decisions {
     ($m:ident) => {

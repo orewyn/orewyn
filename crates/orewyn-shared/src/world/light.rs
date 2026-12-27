@@ -24,7 +24,7 @@ pub enum SectionLight {
 }
 
 impl SectionLight {
-    /// The level at a block of the chunk section (each of `x`, `y`, `z` 0 to 15); `None` if unlit.
+    /// The level at a block of the chunk section (each of `x`, `y`, `z` 0 to 15). `None` if unlit.
     #[must_use]
     pub fn get(&self, x: usize, y: usize, z: usize) -> Option<u8> {
         match self {
@@ -38,7 +38,7 @@ impl SectionLight {
         }
     }
 
-    /// Sets the level at a block; an unlit or uniform section becomes data first.
+    /// Sets the level at a block. An unlit or uniform section becomes data first.
     pub fn set(&mut self, x: usize, y: usize, z: usize, level: u8) {
         if let Self::Uniform(l) = self {
             if *l == level & 15 {
@@ -63,7 +63,7 @@ impl SectionLight {
     }
 }
 
-/// The light of a chunk: sky and block layers, each with one entry for every chunk section
+/// The light of a chunk. It has sky and block layers, each with one entry for every chunk section
 /// plus one below and one above the build height (`sections + 2`).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ChunkLight {

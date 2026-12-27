@@ -14,6 +14,7 @@ mod lints;
 mod locks;
 mod naming;
 mod releases;
+mod rustdoc;
 mod skips;
 mod sources;
 mod telemetry;
@@ -36,7 +37,7 @@ pub(crate) use locks::sync as sync_locks;
 pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
-         complexity, copied code, unused code, test layout, ADR numbers, lock files, recording skips, telemetry names, the name, standalone, the oldest \
+         complexity, copied code, unused code, test layout, ADR numbers, lock files, recording skips, telemetry names, the rustdoc of the SDK, the name, standalone, the oldest \
          link version)"
     );
     let mut problems = Vec::new();
@@ -65,6 +66,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     // Fuzz targets are not members of the workspace.
     file_length::check(root, &root.join("test/fuzz"), &mut problems)?;
     complexity::check(&sources, &mut problems)?;
+    rustdoc::check(&sources, &mut problems);
     lints::own_tables(root, members, &mut problems)?;
     adr::check(root, &mut problems)?;
     locks::check(root, &mut problems)?;

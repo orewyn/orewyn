@@ -75,9 +75,9 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the handle is stale, a follow range is not one that a mob has, too many
-        /// mobs were asked about in this tick ([`crate::sensors::is_busy`]) or the
-        /// permission is missing.
+        /// When the handle is stale or a follow range is not one that a mob has. Also when too many
+        /// mobs were asked about in this tick ([`crate::sensors::is_busy`]) or the permission is
+        /// missing.
         pub fn sense(
             &mut self,
             world: WorldHandle,

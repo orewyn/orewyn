@@ -1,8 +1,8 @@
 //! Preview: this API can still change.
 //!
-//! The test harness for orewyn plugins. It runs a real core with real plugins in
-//! one process, with simulated players on the real protocol, and tests what a
-//! player or another plugin can observe. It is not a mock of the host.
+//! The test harness for orewyn plugins. It runs a real core with real plugins in one process, with
+//! simulated players on the real protocol. It tests what a player or another plugin can observe. It
+//! is not a mock of the host.
 //!
 //! A scenario holds inputs only: a seed, worlds, players and what they do, other
 //! plugins, a number of steps, and when to reload. A run is deterministic in what

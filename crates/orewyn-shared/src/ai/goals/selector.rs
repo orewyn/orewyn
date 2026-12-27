@@ -10,8 +10,8 @@ use super::{Flag, Flags, Goal};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub struct GoalId(u32);
 
-/// Whether a mob chooses its goals in this tick, or only ticks the running ones that ask for
-/// every tick. `age` is the mob's own tick count; the entity ID spreads mobs over both ticks.
+/// Whether a mob chooses its goals in this tick, or only ticks the running ones that ask for every
+/// tick. `age` is the mob's own tick count. The entity ID spreads mobs over both ticks.
 #[must_use]
 pub const fn is_full_tick(age: u32, entity_id: u32) -> bool {
     age <= 1 || age.wrapping_add(entity_id).is_multiple_of(2)
@@ -42,8 +42,8 @@ impl<C: ?Sized, G: Goal<C> + ?Sized> Slot<C, G> {
     }
 }
 
-/// The goals of one mob. A lower priority number wins. `G` is how the goals are boxed:
-/// name `dyn Goal<C> + Send` for a selector that another thread may own.
+/// The goals of one mob. A lower priority number wins. `G` is how the goals are boxed: name
+/// `dyn Goal<C> + Send` for a selector that another thread can own.
 pub struct GoalSelector<C: ?Sized, G: ?Sized = dyn Goal<C>> {
     slots: Vec<Slot<C, G>>,
     /// The goal that holds each flag, by [`Flag::index`].
@@ -159,7 +159,7 @@ impl<C: ?Sized, G: Goal<C> + ?Sized> GoalSelector<C, G> {
         }
     }
 
-    /// Whether the goal at `at` may take every flag it wants.
+    /// Whether the goal at `at` can take every flag it wants.
     fn can_replace(&self, at: usize) -> bool {
         let slot = &self.slots[at];
         slot.flags.iter().all(|flag| {

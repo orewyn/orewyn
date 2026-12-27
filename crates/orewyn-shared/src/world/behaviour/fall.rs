@@ -23,7 +23,7 @@ pub struct Fall {
 pub enum Landing {
     /// It keeps falling.
     Fly,
-    /// It ends as blocks, set in this order; each updates its neighbours.
+    /// It ends as blocks, set in this order. Each updates its neighbours.
     Place(Vec<(Pos, u32)>),
     /// It ends without a block.
     ///

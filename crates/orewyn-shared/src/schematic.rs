@@ -1,7 +1,7 @@
-//! Read a Sponge schematic (`.schem`, versions 2 and 3) and write one (version 3),
-//! the format that the common world editors use, from the
-//! [specification](https://github.com/SpongePowered/Schematic-Specification).
-//! Blocks, block entities and entities are kept; biomes are not.
+//! Read a Sponge schematic (`.schem`, versions 2 and 3) and write one (version 3), the format that
+//! the common world editors use, from the
+//! [specification](https://github.com/SpongePowered/Schematic-Specification). Blocks, block
+//! entities and entities are kept. Biomes are not.
 //!
 //! ```no_run
 //! use orewyn_shared::schematic::Schematic;
@@ -110,7 +110,7 @@ impl Schematic {
     /// Reads a gzip-compressed schematic.
     ///
     /// # Errors
-    /// [`Error`] names what is wrong; nothing is read in part.
+    /// [`Error`] names what is wrong. Nothing is read in part.
     pub fn read(bytes: &[u8]) -> Result<Self, Error> {
         Self::from_nbt(&gzip::inflate(bytes, MAX_BYTES)?)
     }

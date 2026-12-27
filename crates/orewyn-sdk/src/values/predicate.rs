@@ -36,7 +36,8 @@ enum Test {
 #[derive(Debug, Clone, PartialEq)]
 pub struct ItemPredicate {
     items: Items,
-    /// All must hold; of each, one alternative that is not negated, or does not hold.
+    /// All groups must hold. A group holds when one of its alternatives holds, or when a negated
+    /// alternative does not hold.
     tests: Vec<Vec<(bool, Test)>>,
 }
 

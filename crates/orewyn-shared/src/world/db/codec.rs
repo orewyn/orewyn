@@ -9,8 +9,8 @@ use super::{Migration, Output, Request, Sql, Statement, Value};
 pub trait Wire: Sized {
     /// Appends the bytes of `self`.
     fn put(&self, out: &mut Vec<u8>);
-    /// Reads one value from the front of `input`; `None` when the bytes are
-    /// cut short or not this type.
+    /// Reads one value from the front of `input`. Returns `None` when the bytes are cut short or
+    /// not this type.
     fn take(input: &mut &[u8]) -> Option<Self>;
 }
 

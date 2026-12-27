@@ -1,6 +1,6 @@
-//! The values that a command argument holds as text: a component, an item with components,
-//! particle options and an item predicate, written as vanilla's commands take them
-//! (`host:registry/read`).
+//! The values that a command argument holds as text, written as vanilla's commands take them
+//! (`host:registry/read`). These are a component, an item with components, particle options
+//! and an item predicate.
 //!
 //! ```
 //! use orewyn::prelude::*;

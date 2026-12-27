@@ -1,5 +1,6 @@
-//! `orewyn:player/drop-item`, `pickup-item`, `consume-item` and `damage-item`
-//! ([ADR-0361](../../../../docs/adr/ADR-0361-item-events-hold-the-act-back.md)).
+//! `orewyn:player/drop-item`: a player is about to drop an item. The player uses the drop key,
+//! clicks outside the screen or over a slot, or takes it out of a creative inventory. A cancel
+//! keeps the item where it was.
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::{Event, Raised};
@@ -7,9 +8,9 @@ use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 use alloc::string::String;
 
-/// `orewyn:player/drop-item`: a player is about to drop an item, with the drop key, by a click
-/// outside the screen or over a slot, or out of a creative inventory. A cancel keeps it where
-/// it was.
+/// `orewyn:player/drop-item`: a player is about to drop an item. The player uses the drop key,
+/// clicks outside the screen or over a slot, or takes it out of a creative inventory. A cancel
+/// keeps the item where it was.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerDropItem {
     /// The player.

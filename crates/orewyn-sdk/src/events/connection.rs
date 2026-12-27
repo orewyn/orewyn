@@ -39,8 +39,8 @@ pub struct PlayerConnection {
     pub budget_used: u32,
     /// The round trip of the last answered keep-alive, in milliseconds.
     pub round_trip_ms: Option<u32>,
-    /// How long the keep-alive that is not answered yet has waited, in milliseconds; 0
-    /// when none waits.
+    /// How long the keep-alive that has no answer yet has waited, in milliseconds. 0 when none
+    /// waits.
     pub waiting_ms: u32,
 }
 

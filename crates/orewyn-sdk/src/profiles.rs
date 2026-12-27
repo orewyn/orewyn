@@ -38,7 +38,7 @@ pub struct Profile {
     pub id: String,
     /// The name as the profile writes it.
     pub name: String,
-    /// The signed skin, ready for [`Npc`](crate::npcs::Npc); `None`
+    /// The signed skin, ready for [`Npc`](crate::npcs::Npc). It is `None`
     /// for a player without one.
     pub skin: Option<Skin>,
 }

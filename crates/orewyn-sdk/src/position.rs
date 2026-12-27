@@ -5,8 +5,8 @@ use alloc::vec::Vec;
 
 use crate::error::Error;
 
-/// The position that `text` names; `None` when it is empty, which leaves the choice to
-/// the instance.
+/// The position that `text` names. It is `None` when `text` is empty, which leaves the choice
+/// to the instance.
 pub(crate) fn spawn_of(text: &str) -> Result<Option<(f64, f64, f64)>, Error> {
     if text.trim().is_empty() {
         return Ok(None);

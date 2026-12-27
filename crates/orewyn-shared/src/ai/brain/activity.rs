@@ -92,8 +92,8 @@ impl<K: Ord + Copy, V, A: Copy + Eq> Mind<K, V, A> {
         }
     }
 
-    /// Chooses the first of `activities` that its memories allow; keeps the current one if
-    /// none does.
+    /// Chooses the first of `activities` that its memories allow. Keeps the current one if none
+    /// does.
     pub fn set_active_activity_to_first_valid(&mut self, activities: &[A]) {
         let valid = activities.iter().find(|a| self.requirements_met(**a));
         if let Some(activity) = valid.copied() {

@@ -37,7 +37,7 @@ pub enum Arg {
     Absent,
 }
 
-/// The two ends of a range, such as `2..5`, `..5` or `3..`; a lone number is both.
+/// The two ends of a range, such as `2..5`, `..5` or `3..`. A lone number is both ends.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct Range {
     /// The least value, if the range has one.
@@ -97,7 +97,7 @@ pub mod kind {
     pub struct Vec2;
     pub struct Column;
     pub struct Range;
-    /// An argument that may be left out.
+    /// An argument that the sender can leave out.
     pub struct Optional<K>(K);
 }
 

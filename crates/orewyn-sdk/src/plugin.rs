@@ -1,7 +1,7 @@
 //! The plugin type, its handlers and the dispatch table.
 //!
-//! `#[orewyn::plugin]` marks a struct as a plugin and `#[orewyn::handlers]` marks the impl
-//! block of its handlers. The macros write these traits; plugin code rarely names them.
+//! `#[orewyn::plugin]` marks a struct as a plugin. `#[orewyn::handlers]` marks the impl block of
+//! its handlers. The macros write these traits, and plugin code rarely names them.
 //!
 //! ```
 //! # use orewyn::prelude::Plugin;
@@ -20,8 +20,8 @@ pub use id::Plugin;
 mod stations;
 pub use stations::StationHandlers;
 
-/// What a plugin does with each call. Every method has a default that does
-/// nothing; `#[orewyn::handlers]` writes the ones that the plugin has.
+/// What a plugin does with each call. Every method has a default that does nothing.
+/// `#[orewyn::handlers]` writes the methods that the plugin has.
 #[diagnostic::on_unimplemented(
     message = "`{Self}` has no handlers block",
     label = "add `#[orewyn::handlers]` to an impl block of this plugin (it can be empty)"
@@ -136,7 +136,7 @@ pub trait Handlers: StationHandlers {
     ) {
     }
 
-    /// A player right-clicks a claimed block; true takes the use (`#[orewyn::use_block]`).
+    /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return true to take the use.
     #[cfg(orewyn_blocks)]
     fn use_block(
         &mut self,
@@ -176,7 +176,7 @@ pub trait Handlers: StationHandlers {
     ///
     /// # Errors
     ///
-    /// Why there is no result; the plugin that started the job reads it.
+    /// Why there is no result. The plugin that started the job reads it.
     fn job(&mut self, _ctx: &mut Ctx, _input: &[u8]) -> Result<Vec<u8>, Error> {
         Err(Error::new("the plugin has no job handler"))
     }

@@ -53,8 +53,8 @@ pub struct PlayerToggleSprint {
     pub sprinting: bool,
 }
 
-/// `orewyn:player/toggle-glide`: a player is about to glide with an elytra, or has landed. A
-/// cancel keeps a player from gliding; it does nothing to a landing.
+/// `orewyn:player/toggle-glide`: a player is about to glide with an elytra, or has landed. A cancel
+/// keeps a player from gliding. It does nothing to a landing.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerToggleGlide {
     /// The player.
@@ -88,16 +88,16 @@ pub struct PlayerSettings {
     pub player: PlayerHandle,
 }
 
-/// `orewyn:player/push`: the server gave a player's own client a velocity, such as knockback,
-/// an explosion, the pull of a fishing rod or a launch by a plugin. It is heard before any move
-/// that it can explain.
+/// `orewyn:player/push`: the instance gave the client of a player a velocity. Causes are knockback,
+/// an explosion, the pull of a fishing rod and a launch by a plugin. The event comes before any
+/// move that it can explain.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerPush {
     /// The player.
     pub player: PlayerHandle,
     /// `[x, y, z]`, in blocks per tick.
     pub velocity: [f64; 3],
-    /// Whether the client adds it to its own velocity; otherwise it replaces it.
+    /// Whether the client adds it to its own velocity. If not, it replaces that velocity.
     pub adds: bool,
 }
 

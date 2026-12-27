@@ -22,8 +22,8 @@ use alloc::vec::Vec;
 use crate::error::Error;
 use crate::world::host::vanilla_data::files;
 
-/// The names in `folder`, sorted; a folder ends with `/`. The empty string is the folder of
-/// the data itself.
+/// The names in `folder`, sorted. The name of a folder ends with `/`. The empty string is the
+/// folder of the data itself.
 ///
 /// # Errors
 ///
@@ -42,8 +42,8 @@ pub fn size(path: &str) -> Result<u64, Error> {
     files::size(path).map_err(Error::new)
 }
 
-/// The bytes of the file `path` from `offset`, at most 1 MiB of them; none at and after the
-/// end.
+/// The bytes of the file `path` from `offset`, at most 1 MiB of them. It gives no bytes at
+/// and after the end.
 ///
 /// # Errors
 ///

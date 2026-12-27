@@ -81,12 +81,12 @@ mod calls {
         }
 
         /// Exports a world to `path`, a new file or folder under `exports/`. `region`
-        /// is two corners, both included; a schematic needs it, the other formats take the
+        /// is two corners, both included. A schematic needs it, and the other formats take the
         /// whole world without it. It runs beside the tick: ask [`Ctx::export_status`].
         ///
         /// # Errors
         ///
-        /// When the path may not be written, or an export of this plugin still runs.
+        /// When the path must not be written, or an export of this plugin still runs.
         pub fn export_world(
             &mut self,
             world: WorldHandle,

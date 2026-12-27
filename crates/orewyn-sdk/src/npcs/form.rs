@@ -78,10 +78,10 @@ impl NpcForm {
         self.flag("baby", true)
     }
 
-    /// The variant: of a `cat` (such as `siamese`), `wolf` (such as `ashen`),
-    /// `cow`, `pig`, `chicken` or `frog` (`cold`, `temperate`, `warm`),
-    /// `zombie_nautilus`, `axolotl`, `fox` (`red`, `snow`), `llama`, `mooshroom`
-    /// (`red`, `brown`), `parrot`, `rabbit` or `salmon` (`small`, `medium`, `large`).
+    /// The variant of the mob. It applies to a `cat` (such as `siamese`), `wolf` (such as `ashen`),
+    /// `cow`, `pig`, `chicken` or `frog` (`cold`, `temperate`, `warm`).
+    /// It also applies to a `zombie_nautilus`, `axolotl`, `fox` (`red`, `snow`), `llama`,
+    /// `mooshroom` (`red`, `brown`), `parrot`, `rabbit` or `salmon` (`small`, `medium`, `large`).
     #[must_use]
     pub fn variant(self, name: &str) -> Self {
         self.named("variant", name)

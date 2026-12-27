@@ -8,8 +8,8 @@ pub enum Strategy {
         /// Bits of a global ID: the ceiling of the log2 of the state count.
         global_bits: u8,
     },
-    /// 4096 biomes, one for each block of a chunk section (as in vanilla 26.4.1; the 64 noise
-    /// biomes of generation are not stored).
+    /// 4096 biomes, one for each block of a chunk section (as in vanilla 26.4.1). The 64 noise
+    /// biomes of generation are not stored.
     Biomes {
         /// Bits of a global ID: the ceiling of the log2 of the biome count.
         global_bits: u8,
@@ -55,7 +55,7 @@ impl Strategy {
     }
 
     /// Blocks use a linear palette up to 4 bits (never fewer than 4), a hash palette up to 8 bits
-    /// and global IDs above; biomes use a linear palette up to 4 bits (the bits as they are), a
+    /// and global IDs above. Biomes use a linear palette up to 4 bits (the bits as they are), a
     /// hash palette up to 8 bits and global IDs above.
     pub(crate) fn config(self, bits: u8) -> Config {
         match (self, bits) {

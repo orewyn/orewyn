@@ -7,8 +7,8 @@ use super::{PalettedContainer, WireView};
 use crate::world::bits::unpack;
 
 impl PalettedContainer {
-    /// Whether `wanted` accepts a value of the palette. It reads no entries, so it may say yes
-    /// for a value that no entry holds any more.
+    /// Whether `wanted` accepts a value of the palette. It reads no entries, so it can say yes for
+    /// a value that no entry holds any more.
     #[must_use]
     pub fn may_hold(&self, wanted: impl Fn(u32) -> bool) -> bool {
         match self.wire() {
@@ -102,7 +102,7 @@ mod tests {
         }
     }
 
-    /// The palette answers without reading the entries, so a replaced value may still count.
+    /// The palette answers without reading the entries, so a replaced value can still count.
     #[test]
     fn a_palette_may_hold_a_value_that_no_entry_holds_any_more() {
         let strategy = Strategy::Blocks { global_bits: 15 };

@@ -48,6 +48,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR-0198](../adr/ADR-0198-the-full-check-requires-every-recording.md)) |
 | Telemetry names | `cargo xtask check`, step "coding standards" | Every field of a `tracing` macro is in the attribute registry `orewyn::telemetry` ([telemetry.md](telemetry.md)) |
+| Rustdoc of the SDK | `cargo xtask check`, steps "coding standards" and "rustdoc of the SDK" | The language rules of [Rustdoc of the SDK](#rustdoc-of-the-sdk), and no broken link ([ADR-0670](../adr/ADR-0670-the-rustdoc-of-the-sdk-is-simplified-technical-english.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR-0114](../adr/ADR-0114-hooks-install-themselves.md), [ADR-0227](../adr/ADR-0227-no-tests-before-a-push.md)) |
 | Workflows | `gh actions-lock --verify`, `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Locked actions, read-only tokens, no untrusted text in a script |
@@ -72,6 +73,16 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: accept the most general borrowed type (`&str`, `&[T]`, `impl AsRef<Path>`), return owned types. Take ownership only when the function keeps the value.
 - **lint** (`trivial_casts`, `trivial_numeric_casts`, pedantic's `cast_*`): no `as` cast that can lose data or does nothing. Use `From`, `TryFrom` or a typed binding.
 - **lint** (`pub_without_shorthand`, `unused_qualifications`, `redundant_imports`, `unused_lifetimes`, `redundant_lifetimes`): no noise in paths, imports and lifetimes.
+
+## Rustdoc of the SDK
+
+Plugin authors read the rustdoc of `orewyn-sdk`, `orewyn-macros`, `orewyn-shared` and the test harness. It is in Simplified Technical English ([ASD-STE100](https://www.asd-ste100.org)), with the rules that the pages of [orewyn/docs](https://github.com/orewyn/docs/blob/main/docs/standards.md#language) follow ([ADR-0670](../adr/ADR-0670-the-rustdoc-of-the-sdk-is-simplified-technical-english.md)).
+
+- **lint** (`missing_docs`, pedantic's `missing_errors_doc`): every public item has rustdoc, and a function that can fail says when it fails.
+- **`cargo xtask check`**: at most 25 words in a sentence and 6 sentences in a paragraph. No semicolon, dash, contraction, "should", "may" or filler. This holds for each doc comment of these crates, also of a private item.
+- **`cargo xtask check`**: each link in the rustdoc of the SDK and its macros leads to an item.
+- **test**: the rustdoc of `#[orewyn::handlers]` lists every attribute that the macro reads.
+- **review**: the first sentence says what the item is or does. Use the active voice, the present tense and one word for one thing. "Must" is a duty and "can" is a possibility. Say what an empty value, `0` or `None` means. No check compares the words with the dictionary of the standard.
 
 ## Simplicity
 

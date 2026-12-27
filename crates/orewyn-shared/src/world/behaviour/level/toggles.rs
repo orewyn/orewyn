@@ -10,9 +10,9 @@ const WINDOW: u64 = 60;
 /// This many toggles of one torch inside the window burn it out.
 const LIMIT: u32 = 8;
 
-/// The torch history of one world or region. A region merge appends the other history; it is
-/// not saved, as in vanilla. Each entry expires after 60 ticks, so it is bounded by the number
-/// of torch ticks in that time.
+/// The torch history of one world or region. A region merge appends the other history. It is not
+/// saved, as in vanilla. Each entry expires after 60 ticks, so it is bounded by the number of torch
+/// ticks in that time.
 #[derive(Debug, Clone, Default)]
 pub struct TorchToggles {
     order: VecDeque<(BlockPos, u64)>,
