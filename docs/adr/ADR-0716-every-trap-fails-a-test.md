@@ -1,4 +1,4 @@
-# ADR-0714. Every trap fails a test, also one in a job
+# ADR-0716. Every trap fails a test, also one in a job
 
 ## Context
 
