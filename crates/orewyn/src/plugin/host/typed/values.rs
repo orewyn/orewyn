@@ -57,7 +57,6 @@ scalar! {
     Uint: u32 = U32;
     Ulong: u64 = U64;
     Int: i32 = S32;
-    Long: i64 = S64;
 }
 
 pub(crate) struct Str;

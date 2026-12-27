@@ -133,7 +133,8 @@ fn start(
     let items = std::sync::Arc::new(
         crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
     );
-    let mut players = player_store::settings(config, chunked.physics, &items, None)
+    let packs = crate::instance::data_packs::of(config);
+    let mut players = player_store::settings(config, chunked.physics, &items, None, &packs)
         .map_err(ReplayRunError::Data)?;
     players.hardcore.clone_from(&worlds.hardcore);
     players.store = players.store.map(super::detached::players);
@@ -164,7 +165,7 @@ fn start(
                 backups: None,
                 seeds: chunked.seeds,
                 directory: crate::instance::directory::replayed(config),
-                ..crate::instance::commands::env(config, std::sync::Arc::new(access))
+                ..crate::instance::commands::env(config, std::sync::Arc::new(access), &packs)
             },
             events: &config.events,
             regions: config.regions,

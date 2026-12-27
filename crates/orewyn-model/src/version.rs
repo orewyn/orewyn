@@ -6,3 +6,6 @@ pub const PROTOCOL_VERSION: i32 = 779;
 
 /// The game version of the codecs and the vanilla data.
 pub const VERSION_NAME: &str = "26.4.1";
+
+/// The major and minor data pack format of that version.
+pub const DATA_PACK_FORMAT: (u32, u32) = (129, 0);

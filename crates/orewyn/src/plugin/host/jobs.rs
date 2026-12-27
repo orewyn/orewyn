@@ -8,7 +8,9 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use crate::kernel::{Command, HostMessage, JOB_DONE_EVENT, JOB_INPUT_SENDER, TickInput};
+use crate::kernel::{
+    Command, HostMessage, JOB_DONE_EVENT, JOB_INPUT_SENDER, PluginFault, TickInput,
+};
 use crate::model::{EdgeLink, HostReply};
 use orewyn_shared::world::images::{decode_rendered, encode_rendered};
 
@@ -127,7 +129,12 @@ fn run(job: &Work) -> Result<Vec<u8>, String> {
         }],
         ..TickInput::default()
     };
-    let out = copy.tick(input).map_err(|e| e.to_string())?;
+    let out = copy.tick(input).map_err(|fault| {
+        if let PluginFault::Trap(why) = &fault {
+            code.traps.add(why);
+        }
+        fault.to_string()
+    })?;
     // A job changes nothing, so of its commands only the log lines and the result count.
     let mut raised = None;
     for command in out.commands {

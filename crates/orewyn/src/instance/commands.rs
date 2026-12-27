@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::model::RegistrySync;
+use orewyn_datapack::Packs;
 
 use crate::config::{Cluster, Config, Mode, WorldDef};
 use crate::kernel::CommandEnv;
@@ -201,7 +202,7 @@ pub(crate) fn restore_default_game_mode(
 }
 
 /// The command settings of an instance.
-pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
+pub(crate) fn env(config: &Config, access: Arc<Access>, packs: &Packs) -> CommandEnv {
     let offline: fn(&str) -> uuid::Uuid = crate::net::auth::offline_uuid;
     let mut disabled: BTreeSet<String> = config.commands.disabled.iter().cloned().collect();
     // Only the players of a proxy can be moved, and those are on a game instance. The proxy
@@ -217,7 +218,7 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         disabled.extend(crate::kernel::game_commands());
     }
     CommandEnv {
-        functions: Arc::new(crate::instance::functions::of(config, parts)),
+        functions: Arc::new(crate::instance::functions::of(packs, parts)),
         disabled,
         permissions: config.commands.permissions.clone(),
         access,

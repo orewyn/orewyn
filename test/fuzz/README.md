@@ -33,7 +33,7 @@ The manifest targets (`manifest`, `manifest_section`, `manifest_package`) fuzz `
 
 `structure_file` fuzzes the readers of structure templates and schematics (NBT, gzip NBT and JSON). `chunk_codec` fuzzes what reads a stored chunk past NBT: the chunk model, entities and points of interest.
 
-`data_pack` fuzzes what an instance reads from data packs, as a folder and as a zip: functions, function tags, test instances, test environments and structures.
+`data_pack` fuzzes what an instance reads from data packs, as a folder and as a zip: functions, function tags, test instances, test environments, structures, `pack.mcmeta` and `level.dat`.
 
 `world_files` fuzzes the files of a world past NBT: `level.dat`, the world generation settings, player data, saved data, maps, statistics and advancements. `server_properties` fuzzes the import of `server.properties`, and `upgrade_nbt` the upgrade of old chunks, `level.dat`, block entities and entities.
 
