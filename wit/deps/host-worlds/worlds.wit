@@ -52,6 +52,12 @@ interface read {
   /// `peaceful`, `easy`, `normal` or `hard`.
   difficulty: func(target: world-handle) -> result<string, string>;
 
+  /// The local difficulty at the column of the block `x` and `z`, as vanilla's debug
+  /// screen shows it: 0 on peaceful, else 0.75 to 6.75. It grows with the days of the
+  /// world, the moon and the time that players have stayed near the chunk, which is
+  /// counted once a second. Fails when the chunk is not loaded.
+  local-difficulty: func(target: world-handle, x: s32, z: s32) -> result<f32, string>;
+
   /// The value of a game rule, such as `advance_time`: `true`, `false` or a number.
   rule: func(target: world-handle, name: string) -> result<string, string>;
 

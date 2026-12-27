@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod add;
 mod despawn;
+mod inhabit;
 mod newborn;
 
 use crate::kernel::tick::State;

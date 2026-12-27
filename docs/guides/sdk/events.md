@@ -629,6 +629,8 @@ ctx.clear_respawn_point(player)
 
 To run sleep yourself, set `"vanilla:sleep" = false`: a bed then does nothing when clicked, nobody counts the sleepers and daylight wakes nobody. A sleeper still gets up when hurt, moved, when the bed breaks or when the client asks. To run the day yourself, set `"vanilla:daylight" = false`, and set the time and the weather with `set_world_time` and `set_world_weather`. `ctx.dimension(world)` and `ctx.world_clock(world)` (`rate`, `paused`) read the dimension type and the day clock, with `host:worlds/read`.
 
+`ctx.local_difficulty(world, x, z)?` gives the [local difficulty](../../design/world-rules.md#local-difficulty) of the chunk of a block, 0 to 6.75, as the start of the tick had it. It fails when the chunk is not loaded. It needs `host:worlds/read`. Arm or strengthen the monsters of a place by it.
+
 ```rust
 use orewyn::prelude::*;
 

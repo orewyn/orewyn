@@ -92,6 +92,7 @@ impl Worlds {
     tables!(
         dir,
         chunks,
+        inhabited,
         versions,
         fetched,
         registry,

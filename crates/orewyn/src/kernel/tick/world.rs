@@ -100,6 +100,7 @@ impl State {
         ("block_entities", Self::tick_block_entities, Stands),
         ("detectors", Self::tick_detectors, Stands),
         ("spawning", Self::tick_spawning, Stands),
+        ("inhabited", Self::tick_inhabited, Stands),
         ("wounds", Self::tick_wounds, Goes),
         ("mob_effects", Self::tick_mob_effects, Goes),
         ("leashes", Self::tick_leashes, Goes),
