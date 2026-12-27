@@ -1,6 +1,6 @@
 //! The hand with which a player uses an item: eating, drinking, drawing, blocking and the
 //! like. The client walks slowly meanwhile, and others see the use
-//! ([ADR-0801](../../../../../docs/adr/ADR-0698-others-see-every-item-use.md)).
+//! ([ADR-0801](../../../../../docs/adr/ADR-0699-others-see-every-item-use.md)).
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;

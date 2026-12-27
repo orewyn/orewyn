@@ -1,4 +1,4 @@
-# ADR-0698. Others see every item use, by the hand that the kernel keeps in use
+# ADR-0699. Others see every item use, by the hand that the kernel keeps in use
 
 ## Context
 
