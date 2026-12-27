@@ -173,3 +173,6 @@ impl Menu {
 
 #[cfg(orewyn_worlds)]
 mod calls;
+mod trades;
+
+pub use trades::{Trade, TradeMenu};

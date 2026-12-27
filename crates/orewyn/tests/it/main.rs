@@ -14,6 +14,7 @@ mod advancements;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
+mod arenas;
 mod arrow_effects;
 mod backups;
 mod beacons;
