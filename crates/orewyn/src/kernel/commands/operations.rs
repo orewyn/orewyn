@@ -63,8 +63,18 @@ pub(super) fn default_game_mode(st: &mut State, by: &Source, i: &Invocation) {
 }
 
 impl State {
-    /// Sets the game mode of new players, for `/defaultgamemode` and for plugins.
+    /// Sets the game mode of new players, for `/defaultgamemode` and for plugins, and
+    /// keeps it in the save of the default world.
     pub(crate) fn set_default_game_mode(&mut self, mode: GameMode) {
+        let world = self.worlds.default_world();
+        let slot = self.commands.rules.get(world);
+        if let Some(Err(e)) = slot.map(|s| s.saved.set_default_game_mode(mode)) {
+            tracing::warn!(
+                minecraft.world.id = %world,
+                exception.message = %e,
+                "the default game mode was not saved"
+            );
+        }
         let live = self.commands.access.live();
         live.set(Setting::GameMode(mode));
         // With `force-gamemode` the players who are online take it too, as in vanilla.

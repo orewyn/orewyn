@@ -45,7 +45,7 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 | `orewyn:world/chunk-unloaded` | A ready chunk left memory |
 | `orewyn:world/chunk-generated` | The generator finished a new chunk, before its `chunk-loaded` |
 
-None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those.
+None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk`, a `ChunkPos`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those.
 
 ```rust
 # use orewyn::prelude::*;
@@ -54,7 +54,7 @@ None has a player. `event.world` names the world, and a chunk event has the chun
 # impl Chunks {
 #[orewyn::on_world("orewyn:world/chunk-generated")]
 fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
-    if let Some([x, z]) = event.chunk {
+    if let Some(ChunkPos { x, z }) = event.chunk {
         ctx.info(format!("new chunk {x} {z} in {}", event.world));
     }
 }
@@ -267,7 +267,7 @@ fn warn(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.player_time(player, 18_000, false)?;
     ctx.player_weather(player, Weather::Thunder)?;
     // 40 blocks wide around 0, 0; the screen edge turns red within 10 blocks.
-    ctx.player_border(player, (0.0, 0.0), 40.0, 10)?;
+    ctx.player_border(player, [0.0, 0.0, 0.0], 40.0, 10)?;
     ctx.reset_player_time(player)?;
     ctx.reset_player_weather(player)?;
     ctx.reset_player_border(player)
@@ -313,7 +313,7 @@ use orewyn::prelude::*;
 
 fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
     match ev.position {
-        Some([_, y, _]) if y > 320.0 => Decisions::new().cancel(),
+        Some(Vec3 { y, .. }) if y > 320.0 => Decisions::new().cancel(),
         _ => Decisions::new(),
     }
 }
@@ -640,6 +640,8 @@ ctx.clear_respawn_point(player)
 
 To run sleep yourself, set `"vanilla:sleep" = false`: a bed then does nothing when clicked, nobody counts the sleepers and daylight wakes nobody. A sleeper still gets up when hurt, moved, when the bed breaks or when the client asks. To run the day yourself, set `"vanilla:daylight" = false`, and set the time and the weather with `set_world_time` and `set_world_weather`. `ctx.dimension(world)` and `ctx.world_clock(world)` (`rate`, `paused`) read the dimension type and the day clock, with `host:worlds/read`.
 
+`ctx.set_world_clock_rate(world, rate)` (0.00001 to 1000) and `ctx.set_world_clock_paused(world, paused)` change the day clock, as `/time rate`, `/time pause` and `/time resume` do in vanilla, with `host:worlds/manage`. Both apply at the end of the tick and are saved with the world. Worlds of one save share a clock, and `orewyn:world/settings-changed` names only the world of the call. A plugin that runs the day itself reads `rate` and `paused` and follows them.
+
 ```rust
 use orewyn::prelude::*;
 
@@ -901,7 +903,7 @@ impl Warps {
         ctx: &mut Ctx,
         _cmd: &Command,
         who: &[PlayerHandle],
-        to: [f64; 3],
+        to: Vec3,
     ) -> Result<Text, Error> {
         for player in who {
             ctx.teleport(*player, to, [0.0, 0.0])?;
@@ -929,7 +931,7 @@ The instance does the rest for each command:
 | `<x:bool>` | `bool` |
 | `<x:player>` (a name, or a [selector](../commands.md#selectors) for one player) | `PlayerHandle` |
 | `<x:players>` (also selectors for several players, such as `@a[distance=..5]`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
-| `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `[f64; 3]` |
+| `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `Vec3` |
 | `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` |
 | `<x:duration>` (as in vanilla: `90` ticks, `4.5s`, `2d`) | `orewyn::cmd::Duration` |
 | `<x:item>` (an item ID, with any components, such as `stick[max_stack_size=1]`) | `&str` or `String`, the ID with its namespace |
@@ -937,9 +939,9 @@ The instance does the rest for each command:
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
 | `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
-| `<x:block_pos>` | `[i32; 3]` |
+| `<x:block_pos>` | `BlockPos` |
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
-| `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `[f32; 2]`, `f64` |
+| `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `Rotation`, `f64` |
 | `<x:int_range>`, `<x:float_range>` (`5`, `1..5`, `..5`, `3..`) | `orewyn::cmd::Range` |
 | `<x:message>` (last; selectors become names for operators) | `&str` or `String` |
 | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` (the client completes the registry) | `&str` or `String`, with its namespace |
@@ -974,7 +976,7 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 ```rust,ignore
 // skills/orewyn-commands/examples/warps/src/lib.rs
     #[orewyn::command("back [spot:position]")]
-    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<Vec3>) -> Text {
         text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
     }
 ```

@@ -91,8 +91,8 @@ impl StateGuest for Counter {
     }
 
     fn restore(_from_version: String, state: Vec<u8>) -> Result<(), String> {
-        let count = <[u8; 4]>::try_from(state.get(..4).unwrap_or_default())
-            .map_or(0, u32::from_le_bytes);
+        let count =
+            <[u8; 4]>::try_from(state.get(..4).unwrap_or_default()).map_or(0, u32::from_le_bytes);
         let mode = STATE.with(State::default, |s| s.mode.clone());
         match mode.as_str() {
             "restore-error" => return Err("restore refuses the state".into()),

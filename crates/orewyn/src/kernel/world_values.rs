@@ -50,6 +50,7 @@ impl State {
     pub(crate) fn autosave_values(&mut self) {
         if self.autosaves() && self.tick.is_multiple_of(SAVE_EVERY) {
             self.save_values();
+            self.save_maps();
         }
     }
 

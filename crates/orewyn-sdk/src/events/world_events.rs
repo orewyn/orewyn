@@ -3,6 +3,7 @@
 use alloc::string::String;
 
 use crate::handles::PlayerHandle;
+use crate::{ChunkPos, Vec3};
 
 /// Which world event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,7 +56,7 @@ impl WorldEventKind {
 /// What of a world was set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorldSetting {
-    /// The time of day.
+    /// The time of day, or how its clock runs.
     Time,
     /// The weather.
     Weather,
@@ -82,7 +83,7 @@ pub struct EventEntity {
     /// Its UUID, which names it for [`Ctx::entity_data`](crate::Ctx::entity_data).
     pub uuid: u128,
     /// Where it was.
-    pub position: [f64; 3],
+    pub position: Vec3,
 }
 
 /// Something happened in a world. A player entered or left, a copy was reset, or an entity appeared
@@ -102,8 +103,8 @@ pub struct WorldEvent {
     /// The entity of an entity event, such as a dropped item or an entity that a plugin spawned. It
     /// is never a player, an NPC or a falling block.
     pub entity: Option<EventEntity>,
-    /// The chunk of a chunk event, as `[x, z]` in chunk coordinates.
-    pub chunk: Option<[i32; 2]>,
+    /// The chunk of a chunk event.
+    pub chunk: Option<ChunkPos>,
 }
 
 impl WorldEvent {
@@ -149,7 +150,7 @@ pub(crate) fn world_event(
         world: e.world_name,
         other_world: e.other_world,
         entity: e.entity.map(event_entity),
-        chunk: e.chunk.map(|c| [c.x, c.z]),
+        chunk: e.chunk.map(|c| [c.x, c.z]).map(Into::into),
     })
 }
 
@@ -160,6 +161,6 @@ pub(super) fn event_entity(i: crate::world::orewyn::plugin::types::EntityInfo) -
         plugin: i.plugin,
         number: i.number,
         uuid: (u128::from(i.uuid_high) << 64) | u128::from(i.uuid_low),
-        position: [i.x, i.y, i.z],
+        position: [i.x, i.y, i.z].into(),
     }
 }

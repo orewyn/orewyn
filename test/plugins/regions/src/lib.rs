@@ -7,9 +7,9 @@ use alloc::string::{String, ToString};
 use alloc::vec;
 use alloc::vec::Vec;
 
+use g::exports::orewyn::plugin::entry::{Guest, Requirements, TickInput, TickOutput};
 use orewyn_shared::guest::state::Single;
 use orewyn_shared::guest::world_plugin as g;
-use g::exports::orewyn::plugin::entry::{Guest, Requirements, TickInput, TickOutput};
 
 /// The thousands of steps of this plugin, from its ID.
 static WORK: Single<u32> = Single::new();
@@ -27,7 +27,11 @@ fn spin(thousands: u32) {
 
 impl Guest for Work {
     fn init(id: String) -> Result<Requirements, String> {
-        let thousands = id.rsplit('-').next().and_then(|n| n.parse().ok()).unwrap_or(1);
+        let thousands = id
+            .rsplit('-')
+            .next()
+            .and_then(|n| n.parse().ok())
+            .unwrap_or(1);
         WORK.with(|| 0, |w| *w = thousands);
         Ok(Requirements {
             reads: vec!["host:player/profile".to_string()],

@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use crate::config::Config;
 use crate::kernel::PlayerSettings;
-use crate::model::item::{ItemData, Maps};
+use crate::model::item::{ItemData, MapStore};
 use crate::model::statistics::Statistics;
 use crate::model::{GameMode, PlayerStore, SavedPlayer};
 use crate::plugin::{Part, Parts};
@@ -126,12 +126,12 @@ pub(crate) fn saved_world(config: &Config) -> Option<&crate::config::WorldDef> {
 }
 
 /// The maps of the save.
-fn maps(config: &Config) -> anyhow::Result<Option<Arc<dyn Maps>>> {
-    let Some(world) = saved_world(config) else {
-        return Ok(None);
-    };
+fn maps(config: &Config) -> anyhow::Result<Option<Arc<dyn MapStore>>> {
     let version = crate::instance::first_party::data_version(&config.data_dir)?;
-    let maps = AnvilMaps::new(&world.path, version).read_only(world.read_only);
+    let maps = match saved_world(config) {
+        Some(world) => AnvilMaps::new(&world.path, version).read_only(world.read_only),
+        None => AnvilMaps::unsaved(version),
+    };
     Ok(Some(Arc::new(maps)))
 }
 
@@ -174,6 +174,7 @@ pub(crate) fn settings(
             None => of(config, &items)?,
         },
         maps: maps(config)?,
+        map_rules: Arc::new(crate::instance::vanilla::map_rules(&config.data_dir)?),
         tests: crate::instance::game_tests::of(config)?,
         items,
         ..crate::instance::settings::player_settings(config)

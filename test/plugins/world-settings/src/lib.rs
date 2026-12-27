@@ -23,7 +23,7 @@ fn create(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.set_game_rule(world, "advance_time", false)?;
     ctx.set_difficulty(world, Difficulty::Hard)?;
     ctx.set_world_weather(world, orewyn::display::Weather::Rain, 1000)?;
-    ctx.set_border_center(world, 8.0, -8.0)?;
+    ctx.set_border_center(world, [8.0, 0.0, -8.0])?;
     ctx.set_border_size(world, 100.0, 0)?;
     ctx.set_border_size(world, 20.0, 12_000)?;
     ctx.set_border_harm(
@@ -49,7 +49,7 @@ fn read(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
         ctx.weather(world)?,
         ctx.difficulty(world)?,
         ctx.game_rule(world, "advance_time")?,
-        border.center[1],
+        border.center.z,
         border.target_size,
         border.harm.warning_ticks,
     );
@@ -68,6 +68,25 @@ fn read(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 
 #[orewyn::handlers(id = "test:settings")]
 impl Settings {
+    /// `clock pause|resume|read|<rate>` changes or reads the clock of the default world.
+    #[orewyn::command("clock <what:word>", needs_player)]
+    fn clock(&mut self, ctx: &mut Ctx, _: &Command, what: &str) -> Result<String, Error> {
+        let world = ctx.world("orewyn:world")?;
+        match what {
+            "pause" => ctx.set_world_clock_paused(world, true)?,
+            "resume" => ctx.set_world_clock_paused(world, false)?,
+            "read" => {
+                let clock = ctx.world_clock(world)?;
+                return Ok(format!("clock {} {}", clock.rate, clock.paused));
+            }
+            rate => {
+                let rate = rate.parse().map_err(|_| Error::new("not a rate"))?;
+                ctx.set_world_clock_rate(world, rate)?;
+            }
+        }
+        Ok(format!("done {what}"))
+    }
+
     #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if !event.other_world.is_empty() {

@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::model::item::{ContainerData, ItemData, ItemStack, Maps, RecipeBook};
+use crate::model::item::{ContainerData, ItemData, ItemStack, RecipeBook};
 use crate::model::{Experience, PlayerCommand, SavedItems, SavedPlayer};
 use orewyn_shared::world::behaviour::Pos;
 
@@ -166,7 +166,7 @@ impl Inventory {
 #[derive(Debug, Default)]
 pub(crate) struct Inventories {
     pub data: Arc<ItemData>,
-    pub maps: Option<Arc<dyn Maps>>,
+    pub maps: Option<Arc<crate::kernel::maps::MapShelf>>,
     pub players: BTreeMap<EntityId, Inventory>,
     pub furnaces: Furnaces,
     pub stands: Stands,
@@ -232,7 +232,7 @@ impl State {
 
 impl State {
     /// The maps that a cartography table changes; none with `vanilla:crafting` off.
-    fn working_maps(&self) -> Option<&Arc<dyn Maps>> {
+    fn working_maps(&self) -> Option<&Arc<crate::kernel::maps::MapShelf>> {
         let on = self.cfg.parts.on(crate::plugin::Part::Crafting);
         self.inventories.maps.as_ref().filter(|_| on)
     }

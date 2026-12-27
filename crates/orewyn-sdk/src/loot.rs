@@ -39,6 +39,7 @@ mod calls {
     use alloc::vec::Vec;
 
     use super::LootStack;
+    use crate::Vec3;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
@@ -105,8 +106,9 @@ mod calls {
             tool: Option<&Item>,
             luck: i32,
             open_water: bool,
-            [x, y, z]: [f64; 3],
+            at: impl Into<Vec3>,
         ) -> Result<Vec<Item>, Error> {
+            let Vec3 { x, y, z } = at.into();
             let tool = crate::inventory::packed_from(tool.map_or(&[], core::slice::from_ref))?;
             let rolled =
                 tables::roll_fishing(world.to_wit(), table, &tool, luck, open_water, x, y, z)?;

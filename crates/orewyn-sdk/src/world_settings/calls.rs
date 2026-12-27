@@ -5,6 +5,7 @@ use alloc::string::{String, ToString};
 use core::fmt::Display;
 
 use super::{BorderHarm, Difficulty, WorldBorder, WorldClock};
+use crate::Vec3;
 use crate::clients::GameMode;
 use crate::ctx::Ctx;
 use crate::display::Weather;
@@ -26,6 +27,33 @@ impl Ctx {
     /// When the handle is not a world.
     pub fn set_world_time(&mut self, world: WorldHandle, day_time: u64) -> Result<(), Error> {
         Ok(manage::set_time(world.to_wit(), day_time)?)
+    }
+
+    /// Sets the ticks of day time that the clock of a world counts for each tick, from
+    /// 0.00001 to 1000, as `/time rate` does. 1 is the usual day, 2 a day of half the
+    /// length. It is saved with the world, and worlds of one save share it. Needs
+    /// `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is not a world or the rate is out of range.
+    pub fn set_world_clock_rate(&mut self, world: WorldHandle, rate: f32) -> Result<(), Error> {
+        Ok(manage::set_clock_rate(world.to_wit(), rate)?)
+    }
+
+    /// Pauses or resumes the clock of a world, as `/time pause` and `/time resume` do. A
+    /// paused clock stands still until it is resumed, whatever `advance_time` says. It is
+    /// saved with the world, and worlds of one save share it. Needs `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is not a world.
+    pub fn set_world_clock_paused(
+        &mut self,
+        world: WorldHandle,
+        paused: bool,
+    ) -> Result<(), Error> {
+        Ok(manage::set_clock_paused(world.to_wit(), paused)?)
     }
 
     /// The dimension type of a world, such as `minecraft:the_nether`. Needs
@@ -104,9 +132,13 @@ impl Ctx {
         Ok(manage::set_difficulty(world.to_wit(), difficulty.name())?)
     }
 
-    /// Sets the game mode of new players of the instance, as `/defaultgamemode` does:
-    /// with `force-gamemode` the players who are online take it too. It lasts until the
-    /// instance stops. Needs `host:worlds/manage`.
+    /// Sets the game mode of new players of the instance, as `/defaultgamemode` does.
+    /// With `force-gamemode` the players who are online take it too. Needs
+    /// `host:worlds/manage`.
+    ///
+    /// A default world that is stored in a folder keeps the mode over a restart. It then
+    /// replaces the config's `gamemode`. Without such a world, or with a `read-only` one,
+    /// the mode lasts until the instance stops.
     ///
     /// # Errors
     ///
@@ -147,7 +179,7 @@ impl Ctx {
     pub fn world_border(&self, world: WorldHandle) -> Result<WorldBorder, Error> {
         let b = read::border(world.to_wit())?;
         Ok(WorldBorder {
-            center: [b.center_x, b.center_z],
+            center: Vec3::new(b.center_x, 0.0, b.center_z),
             size: b.size,
             target_size: b.target_size,
             ticks_left: u64::try_from(b.ticks_left).unwrap_or(0),
@@ -165,7 +197,12 @@ impl Ctx {
     /// # Errors
     ///
     /// When the centre is too far out.
-    pub fn set_border_center(&mut self, world: WorldHandle, x: f64, z: f64) -> Result<(), Error> {
+    pub fn set_border_center(
+        &mut self,
+        world: WorldHandle,
+        center: impl Into<Vec3>,
+    ) -> Result<(), Error> {
+        let Vec3 { x, z, .. } = center.into();
         Ok(manage::set_border_center(world.to_wit(), x, z)?)
     }
 
