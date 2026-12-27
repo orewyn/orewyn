@@ -39,7 +39,7 @@ const PLAIN: [&str; 21] = [
 ];
 
 /// The plain methods that are hooks of the `block-plugin` world.
-const BLOCKS: [&str; 12] = [
+const BLOCKS: [&str; 14] = [
     "random_tick",
     "scheduled_tick",
     "neighbour_changed",
@@ -52,6 +52,8 @@ const BLOCKS: [&str; 12] = [
     "smelt",
     "brew",
     "enchant_offers",
+    "smith",
+    "forge",
 ];
 
 /// The plain methods that are hooks of the `stateful-world-plugin` world.
@@ -96,7 +98,7 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     } else {
         commands
     };
-    let (handlers, state) = impls(&marked, &commands);
+    let [handlers, stations, state] = impls(&marked, &commands);
     // Without the stateful world these methods are never called.
     let needs_hooks = marked
         .iter()
@@ -115,6 +117,7 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         #imp
 
         impl ::orewyn::plugin::Handlers for #self_ty { #handlers }
+        impl ::orewyn::plugin::StationHandlers for #self_ty { #stations }
         impl ::orewyn::hooks::StateHooks for #self_ty { #state }
     })
 }

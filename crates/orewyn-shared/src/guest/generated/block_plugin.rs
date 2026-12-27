@@ -29264,8 +29264,10 @@ pub mod exports {
             }
 
             /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
-            /// `smelt`, `brew` and `enchant`
-            /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)). The core keeps the
+            /// `smelt`, `brew`, `enchant`,
+            /// `smith` and `forge`
+            /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
+            /// [ADR-0667](../../../docs/adr/ADR-0667-plugins-run-smithing-tables-and-anvils.md)). The core keeps the
             /// screen, the slots, the hoppers, the fuel and the saved progress; the plugin decides what
             /// is made, how long it takes and what it costs. Items are packed as in
             /// `host:inventory/read`. A plugin reads and writes blocks in these calls as in
@@ -29339,6 +29341,25 @@ pub mod exports {
                             .field("levels", &self.levels)
                             .field("lapis", &self.lapis)
                             .field("becomes", &self.becomes)
+                            .finish()
+                    }
+                }
+                /// What an anvil makes.
+                #[derive(Clone)]
+                pub struct Forged {
+                    /// One entry: the result.
+                    pub becomes: _rt::Vec<u8>,
+                    /// The levels that taking it costs, at least 1.
+                    pub levels: u32,
+                    /// How many items of the addition a take uses up; 0 keeps them all.
+                    pub used: u8,
+                }
+                impl ::core::fmt::Debug for Forged {
+                    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                        f.debug_struct("Forged")
+                            .field("becomes", &self.becomes)
+                            .field("levels", &self.levels)
+                            .field("used", &self.used)
                             .finish()
                     }
                 }
@@ -29772,6 +29793,260 @@ pub mod exports {
                         }
                     }
                 }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_smith_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: i64,
+                    arg4: *mut u8,
+                    arg5: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg5;
+                            T_::smith(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                arg3 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg4.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(e) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                                match e {
+                                    Some(e) => {
+                                        *ptr2
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (1i32) as u8;
+                                        let vec3 =
+                                            <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                        let ptr3 = vec3.as_ptr().cast::<u8>();
+                                        let len3 = vec3.len();
+                                        ::core::mem::forget(vec3);
+                                        *ptr2
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>() = len3;
+                                        *ptr2
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>() = ptr3.cast_mut();
+                                    }
+                                    None => {
+                                        *ptr2
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (0i32) as u8;
+                                    }
+                                };
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec4 = (e.into_bytes()).into_boxed_slice();
+                                let ptr4 = vec4.as_ptr().cast::<u8>();
+                                let len4 = vec4.len();
+                                ::core::mem::forget(vec4);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len4;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr4.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_smith<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => {
+                                let l1 = i32::from(
+                                    *arg0.add(::core::mem::size_of::<*const u8>()).cast::<u8>(),
+                                );
+                                match l1 {
+                                    0 => (),
+                                    _ => {
+                                        let l2 = *arg0
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>();
+                                        let l3 = *arg0
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>();
+                                        let base4 = l2;
+                                        let len4 = l3;
+                                        _rt::cabi_dealloc(base4, len4 * 1, 1);
+                                    }
+                                }
+                            }
+                            _ => {
+                                let l5 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l5, l6, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_forge_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: i64,
+                    arg4: i32,
+                    arg5: i32,
+                    arg6: i32,
+                    arg7: *mut u8,
+                    arg8: usize,
+                    arg9: *mut u8,
+                    arg10: usize,
+                    arg11: *mut u8,
+                    arg12: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result3 = {
+                            let len0 = arg8;
+                            let len1 = arg10;
+                            let len2 = arg12;
+                            let bytes2 = _rt::Vec::from_raw_parts(arg11.cast(), len2, len2);
+                            T_::forge(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                arg3 as u64,
+                                super::super::super::super::host::types::handles::PlayerHandle {
+                                    slot: arg4 as u32,
+                                    generation: arg5 as u32,
+                                },
+                                _rt::bool_lift(arg6 as u8),
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg7.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg9.cast(),
+                                    len1,
+                                    len1,
+                                )),
+                                _rt::string_lift(bytes2),
+                            )
+                        };
+                        let ptr4 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result3 {
+                            Ok(e) => {
+                                *ptr4.add(0).cast::<u8>() = (0i32) as u8;
+                                match e {
+                                    Some(e) => {
+                                        *ptr4
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (1i32) as u8;
+                                        let Forged {
+                                            becomes: becomes5,
+                                            levels: levels5,
+                                            used: used5,
+                                        } = e;
+                                        let vec6 = <_ as Into<_rt::Vec<_>>>::into(becomes5)
+                                            .into_boxed_slice();
+                                        let ptr6 = vec6.as_ptr().cast::<u8>();
+                                        let len6 = vec6.len();
+                                        ::core::mem::forget(vec6);
+                                        *ptr4
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>() = len6;
+                                        *ptr4
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>() = ptr6.cast_mut();
+                                        *ptr4
+                                            .add(4 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<i32>() = _rt::as_i32(levels5);
+                                        *ptr4
+                                            .add(4 + 4 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (_rt::as_i32(used5)) as u8;
+                                    }
+                                    None => {
+                                        *ptr4
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (0i32) as u8;
+                                    }
+                                };
+                            }
+                            Err(e) => {
+                                *ptr4.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec7 = (e.into_bytes()).into_boxed_slice();
+                                let ptr7 = vec7.as_ptr().cast::<u8>();
+                                let len7 = vec7.len();
+                                ::core::mem::forget(vec7);
+                                *ptr4
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len7;
+                                *ptr4
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr7.cast_mut();
+                            }
+                        };
+                        ptr4
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_forge<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => {
+                                let l1 = i32::from(
+                                    *arg0.add(::core::mem::size_of::<*const u8>()).cast::<u8>(),
+                                );
+                                match l1 {
+                                    0 => (),
+                                    _ => {
+                                        let l2 = *arg0
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>();
+                                        let l3 = *arg0
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>();
+                                        let base4 = l2;
+                                        let len4 = l3;
+                                        _rt::cabi_dealloc(base4, len4 * 1, 1);
+                                    }
+                                }
+                            }
+                            _ => {
+                                let l5 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l5, l6, 1);
+                            }
+                        }
+                    }
+                }
                 pub trait Guest {
                     /// Asked when a furnace, blast furnace or smoker at `at` holds an input, one entry with
                     /// its count. `none` if the input does not cook. The answer is kept until a slot is
@@ -29812,6 +30087,33 @@ pub mod exports {
                         item: _rt::Vec<u8>,
                         enchanting: u32,
                     ) -> ::core::result::Result<_rt::Vec<::core::option::Option<Offer>>, _rt::String>;
+                    /// Asked for what the smithing table at `at` makes of the entries of the slots that hold
+                    /// one (0 the template, 1 the base, 2 the addition), one of each item. `none` if they make
+                    /// nothing; else one entry, the result. A take uses up one of each. Asked again at each
+                    /// click and each change of the screen, so the same items must give the same answer.
+                    #[allow(async_fn_in_trait)]
+                    fn smith(
+                        target: WorldHandle,
+                        seed: u64,
+                        at: u64,
+                        items: _rt::Vec<u8>,
+                    ) -> ::core::result::Result<::core::option::Option<_rt::Vec<u8>>, _rt::String>;
+                    /// Asked for what the anvil at `at` makes of `input` (one entry, with its count) and the
+                    /// second slot (one entry, or empty), with the name that `player` typed, which may be
+                    /// empty. `creative` says whether the player pays no levels. A take uses up the whole
+                    /// input. Asked again at each click and each change of the screen, so the same arguments
+                    /// must give the same answer.
+                    #[allow(async_fn_in_trait)]
+                    fn forge(
+                        target: WorldHandle,
+                        seed: u64,
+                        at: u64,
+                        player: PlayerHandle,
+                        creative: bool,
+                        input: _rt::Vec<u8>,
+                        addition: _rt::Vec<u8>,
+                        name: _rt::String,
+                    ) -> ::core::result::Result<::core::option::Option<Forged>, _rt::String>;
                 }
                 #[doc(hidden)]
                 #[macro_export]
@@ -29847,6 +30149,26 @@ pub mod exports {
       #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23offers"))]
       unsafe extern "C" fn _post_return_offers(arg0: *mut u8,) {
         unsafe { $($path_to_types)*::__post_return_offers::<$ty>(arg0) }
+      }
+      #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#smith"))]
+      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23smith"))]
+      unsafe extern "C" fn export_smith(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: *mut u8,arg5: usize,) -> *mut u8 {
+        unsafe { $($path_to_types)*::_export_smith_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5) }
+      }
+      #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#smith"))]
+      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23smith"))]
+      unsafe extern "C" fn _post_return_smith(arg0: *mut u8,) {
+        unsafe { $($path_to_types)*::__post_return_smith::<$ty>(arg0) }
+      }
+      #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#forge"))]
+      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23forge"))]
+      unsafe extern "C" fn export_forge(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: i32,arg5: i32,arg6: i32,arg7: *mut u8,arg8: usize,arg9: *mut u8,arg10: usize,arg11: *mut u8,arg12: usize,) -> *mut u8 {
+        unsafe { $($path_to_types)*::_export_forge_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12) }
+      }
+      #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#forge"))]
+      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23forge"))]
+      unsafe extern "C" fn _post_return_forge(arg0: *mut u8,) {
+        unsafe { $($path_to_types)*::__post_return_forge::<$ty>(arg0) }
       }
     };);
   }
@@ -47289,8 +47611,8 @@ macro_rules! __export_block_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27316] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb0\xd4\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27486] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xda\xd5\x01\x01A\x02\
 \x01A\xab\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -47895,24 +48217,28 @@ s\x01\x06\x01@\x03\x06target\x03\x04seedw\x06starts\x04\0\x05\x04\0\x0fscheduled
 placings\x01\x07\x04\0\x09removings\x01\x07\x04\0\x0cblock-events\x01\x07\x04\0\x0f\
 entity-contacts\x01\x07\x01j\x01\x7f\x01s\x01@\x07\x06target\x03\x04seedw\x02atw\
 \x06player\x01\x04face}\x08off-hand\x7f\x04items\0\x08\x04\0\x09use-block\x01\x09\
-\x04\0\x1corewyn:block/behaviour@0.1.0\x05c\x01B\x18\x02\x03\x02\x01\x03\x04\0\x0d\
+\x04\0\x1corewyn:block/behaviour@0.1.0\x05c\x01B\"\x02\x03\x02\x01\x03\x04\0\x0d\
 player-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01\
 r\x03\x07becomes\x04\x04time{\x0aexperiencev\x04\0\x07smelted\x03\0\x05\x01r\x02\
 \x07bottles\x04\x04time{\x04\0\x06brewed\x03\0\x07\x01r\x04\x05needsy\x06levelsy\
-\x05lapis}\x07becomes\x04\x04\0\x05offer\x03\0\x09\x01k\x06\x01j\x01\x0b\x01s\x01\
-@\x04\x06target\x03\x04seedw\x02atw\x05input\x04\0\x0c\x04\0\x05smelt\x01\x0d\x01\
-k\x08\x01j\x01\x0e\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0aingredient\x04\
-\x07bottles\x04\0\x0f\x04\0\x04brew\x01\x10\x01k\x0a\x01p\x11\x01j\x01\x12\x01s\x01\
-@\x06\x06target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0aenchantingy\0\x13\
-\x04\0\x06offers\x01\x14\x04\0\x1aorewyn:block/station@0.1.0\x05d\x02\x03\0>\x0c\
-requirements\x02\x03\0>\x0atick-input\x02\x03\0>\x0btick-output\x01B\x0f\x02\x03\
-\x02\x01e\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01f\x04\0\x0atick-input\x03\
-\0\x02\x02\x03\x02\x01g\x04\0\x0btick-output\x03\0\x04\x01j\x01\x01\x01s\x01@\x01\
-\x02ids\0\x06\x04\0\x04init\x01\x07\x01j\0\x01s\x01@\0\0\x08\x04\0\x05start\x01\x09\
-\x01j\x01\x05\x01s\x01@\x01\x05input\x03\0\x0a\x04\0\x04tick\x01\x0b\x04\0\x19or\
-ewyn:plugin/entry@0.4.0\x05h\x04\0\x20orewyn:plugin/block-plugin@0.4.0\x04\0\x0b\
-\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwi\
-t-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
+\x05lapis}\x07becomes\x04\x04\0\x05offer\x03\0\x09\x01r\x03\x07becomes\x04\x06le\
+velsy\x04used}\x04\0\x06forged\x03\0\x0b\x01k\x06\x01j\x01\x0d\x01s\x01@\x04\x06\
+target\x03\x04seedw\x02atw\x05input\x04\0\x0e\x04\0\x05smelt\x01\x0f\x01k\x08\x01\
+j\x01\x10\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0aingredient\x04\x07bottl\
+es\x04\0\x11\x04\0\x04brew\x01\x12\x01k\x0a\x01p\x13\x01j\x01\x14\x01s\x01@\x06\x06\
+target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0aenchantingy\0\x15\x04\0\x06\
+offers\x01\x16\x01k\x04\x01j\x01\x17\x01s\x01@\x04\x06target\x03\x04seedw\x02atw\
+\x05items\x04\0\x18\x04\0\x05smith\x01\x19\x01k\x0c\x01j\x01\x1a\x01s\x01@\x08\x06\
+target\x03\x04seedw\x02atw\x06player\x01\x08creative\x7f\x05input\x04\x08additio\
+n\x04\x04names\0\x1b\x04\0\x05forge\x01\x1c\x04\0\x1aorewyn:block/station@0.1.0\x05\
+d\x02\x03\0>\x0crequirements\x02\x03\0>\x0atick-input\x02\x03\0>\x0btick-output\x01\
+B\x0f\x02\x03\x02\x01e\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01f\x04\0\x0at\
+ick-input\x03\0\x02\x02\x03\x02\x01g\x04\0\x0btick-output\x03\0\x04\x01j\x01\x01\
+\x01s\x01@\x01\x02ids\0\x06\x04\0\x04init\x01\x07\x01j\0\x01s\x01@\0\0\x08\x04\0\
+\x05start\x01\x09\x01j\x01\x05\x01s\x01@\x01\x05input\x03\0\x0a\x04\0\x04tick\x01\
+\x0b\x04\0\x19orewyn:plugin/entry@0.4.0\x05h\x04\0\x20orewyn:plugin/block-plugin\
+@0.4.0\x04\0\x0b\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09producers\x01\x0cproces\
+sed-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
             #[cfg(not(target_family = "wasm"))]
             const _: () = {

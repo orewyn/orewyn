@@ -1,5 +1,27 @@
 //! What the station of a screen makes of its inputs.
 
+use crate::model::item::{ItemStack, Made};
+
+/// What the plugin of a claimed smithing table says it makes.
+pub(crate) struct Smithed {
+    /// The inputs that it was asked about.
+    pub inputs: [Option<ItemStack>; 3],
+    pub result: Option<ItemStack>,
+}
+
+impl Smithed {
+    /// The answer, if `grid` holds the items that were asked about, however many of each.
+    pub(super) fn made(&self, grid: &[Option<&ItemStack>]) -> Option<Made> {
+        let same = |(a, b): (Option<&ItemStack>, Option<&ItemStack>)| match (a, b) {
+            (Some(a), Some(b)) => a.same_as(b),
+            (a, b) => a.is_none() && b.is_none(),
+        };
+        let inputs = self.inputs.iter().map(Option::as_ref);
+        let asked = inputs.zip(grid.iter().copied()).all(same);
+        self.result.clone().filter(|_| asked).map(Made::from)
+    }
+}
+
 /// How a grid makes its output.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Make {

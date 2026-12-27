@@ -73,7 +73,7 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 
-The hooks `smelt`, `brew` and `enchant` are the [station blocks](#station-blocks).
+The hooks `smelt`, `brew`, `enchant`, `smith` and `forge` are the [station blocks](#station-blocks).
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
@@ -81,13 +81,15 @@ Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level
 
 ## Station blocks
 
-A plugin can run the work of a furnace, a brewing stand or an enchanting table ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
+A plugin can run the work of a furnace, a brewing stand, an enchanting table, a smithing table or an anvil ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md), [ADR-0667](../../adr/ADR-0667-plugins-run-smithing-tables-and-anvils.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
 
 | Claim in `[plugin.blocks]` | Block | Attribute | The plugin returns |
 |---|---|---|---|
 | `smelt` | furnace, blast furnace, smoker | `#[orewyn::smelt]` | `Option<Smelted>`: the result, the ticks and the experience |
 | `brew` | brewing stand | `#[orewyn::brew]` | `Option<Brewed>`: the three bottles and the ticks |
 | `enchant` | enchanting table | `#[orewyn::enchant_offers]` | `[Option<EnchantOffer>; 3]`: the level, the price and the result of each button |
+| `smith` | smithing table | `#[orewyn::smith]` | `Option<Item>`: the result |
+| `forge` | anvil, chipped anvil, damaged anvil (claim each) | `#[orewyn::forge]` | `Option<Forged>`: the result, the levels and how many of the addition are used up |
 
 ```toml
 [plugin.permissions]
@@ -128,6 +130,20 @@ impl Stations {
 
 The `brew` handler has the arguments `ingredient: &Item` and `bottles: &[Option<Item>; 3]` after `at`. `level` reads and writes blocks as in the other hooks, for example to count bookshelves.
 
+The `smith` handler has the argument `items: &[Option<Item>; 3]` after `at`: the template, the base and the addition that are there, one of each. The `forge` handler has `forging: &Forging`:
+
+```rust,ignore
+#[orewyn::forge]
+fn forge(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, forging: &Forging) -> Option<Forged> {
+    let emerald = forging.addition.as_ref()?.id() == "minecraft:emerald";
+    (emerald && forging.input.id() == "minecraft:stick").then(|| Forged {
+        becomes: Item::new("blaze_rod"),
+        levels: 2,
+        used: 1,
+    })
+}
+```
+
 A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says, and `vanilla:crafting` does not have to be on.
 
 To claim a campfire, claim `"minecraft:campfire"` or `"minecraft:soul_campfire"` with `smelt`.
@@ -140,6 +156,10 @@ For the recipes of the instance, those of other plugins included, request `host:
 - A furnace keeps the experience of what it cooked, up to 1000 points for each item, until a player takes the output, also over a restart.
 - A claimed stand takes any item into its ingredient and bottle slots, one into each bottle slot. A shift click puts an item that does not stack into a bottle slot first.
 - The enchanting table is asked again at each change of its screen and at the press. Give the same offers for the same item and seed, or the player pays for another offer than the one shown.
+- The smithing table and the anvil ask at each click and each change of their screen. Give the same answer for the same arguments, or the player gets nothing for the click.
+- A take from a claimed smithing table uses up one of each item. A shift click repeats while the items stay the same.
+- A take from a claimed anvil uses up the whole input, the levels and `used` of the addition; `used: 0` keeps it. The anvil wears as usual. The levels are at least 1, and a creative player pays none. A client says "Too Expensive!" from 40 levels on, but lets the player take the result.
+- A smithing table or anvil that a plugin opens with no block keeps the rules of the instance.
 - The client lets a player press button 1, 2 or 3 only with that many lapis lazuli and the level `needs`, even if the press takes less. The button names the first enchantment of the result.
 
 ## Cost

@@ -2,7 +2,7 @@
 
 use wasmtime::component::{ComponentType, Lift};
 
-use crate::kernel::{Answer, Brewed, Level, Offered, PluginFault, Question, Smelted};
+use crate::kernel::{Answer, Brewed, Level, Offered, PluginFault, Question, Reforged, Smelted};
 use crate::plugin::BlockHook;
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::claim_call::{STATION, STATION_VERSION};
@@ -32,6 +32,14 @@ struct WitOffer {
     levels: u32,
     lapis: u8,
     becomes: Vec<u8>,
+}
+
+#[derive(ComponentType, Lift)]
+#[component(record)]
+struct WitForged {
+    becomes: Vec<u8>,
+    levels: u32,
+    used: u8,
 }
 
 type Answered<T> = (Result<T, String>,);
@@ -92,6 +100,29 @@ impl Cell {
                         r.map(|o| Answer::Offers(o.into_iter().map(|o| o.map(offered)).collect()))
                     })
             }),
+            Question::Smith { items } => self.claim_call(|copy| {
+                let params = |world: WitWorld| (world, seed, at, items.as_slice());
+                let name = BlockHook::Smith.export();
+                copy.with_level::<_, Answered<Option<Vec<u8>>>>(level, STATIONS, name, params)
+                    .map(|(r,)| r.map(Answer::Smithed))
+            }),
+            Question::Forge {
+                player,
+                creative,
+                input,
+                addition,
+                name: typed,
+            } => self.claim_call(|copy| {
+                let params = |world: WitWorld| {
+                    let player: WitWorld = (*player).into();
+                    let (input, addition) = (input.as_slice(), addition.as_slice());
+                    let typed = typed.as_str();
+                    (world, seed, at, player, *creative, input, addition, typed)
+                };
+                let name = BlockHook::Forge.export();
+                copy.with_level::<_, Answered<Option<WitForged>>>(level, STATIONS, name, params)
+                    .map(|(r,)| r.map(|f| Answer::Forged(f.map(reforged))))
+            }),
         }
     }
 }
@@ -102,5 +133,13 @@ fn offered(offer: WitOffer) -> Offered {
         levels: offer.levels,
         lapis: offer.lapis,
         becomes: offer.becomes,
+    }
+}
+
+fn reforged(forged: WitForged) -> Reforged {
+    Reforged {
+        becomes: forged.becomes,
+        levels: forged.levels,
+        used: forged.used,
     }
 }

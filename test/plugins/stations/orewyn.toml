@@ -1,5 +1,6 @@
 # The test plugin of claimed stations: cobblestone smelts into diamonds, water buckets brew into lava
-# buckets with a diamond, and an enchanting table offers a stick two things.
+# buckets with a diamond, an enchanting table offers a stick two things, and a smithing table and an
+# anvil make a blaze rod of a stick.
 [[plugin]]
 id = "test:stations"
 version = "0.0.1"
@@ -14,3 +15,7 @@ request = ["host:blocks/behaviour", "host:log/write", "host:recipes/read"]
 "minecraft:soul_campfire" = ["smelt"]
 "minecraft:brewing_stand" = ["brew"]
 "minecraft:enchanting_table" = ["enchant"]
+"minecraft:smithing_table" = ["smith"]
+"minecraft:anvil" = ["forge"]
+"minecraft:chipped_anvil" = ["forge"]
+"minecraft:damaged_anvil" = ["forge"]

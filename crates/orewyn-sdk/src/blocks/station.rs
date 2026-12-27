@@ -1,7 +1,12 @@
 //! What a plugin answers for the station blocks that it claims with the hooks `smelt`,
-//! `brew` and `enchant`: the instance keeps the screen, the slots, the hoppers, the fuel
-//! and the progress; the plugin says what is made, how long it takes and what it costs.
+//! `brew`, `enchant`, `smith` and `forge`: the instance keeps the screen, the slots, the
+//! hoppers, the fuel and the progress; the plugin says what is made, how long it takes and
+//! what it costs. A claimed smithing table (`#[orewyn::smith]`) answers with the result
+//! item.
 
+use alloc::string::String;
+
+use crate::handles::PlayerHandle;
 use crate::items::Item;
 
 /// What a claimed furnace, blast furnace, smoker or campfire makes (`#[orewyn::smelt]`). A
@@ -50,4 +55,43 @@ pub struct EnchantOffer {
     pub lapis: u8,
     /// What the item becomes. The button names its first enchantment.
     pub becomes: Item,
+}
+
+/// What a claimed anvil is asked about (`#[orewyn::forge]`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Forging {
+    /// Who has the anvil open.
+    pub player: PlayerHandle,
+    /// Whether the player pays no levels.
+    pub creative: bool,
+    /// The first slot, with its count. A take uses it up.
+    pub input: Item,
+    /// The second slot.
+    pub addition: Option<Item>,
+    /// What the player typed in the name field; empty if nothing.
+    pub name: String,
+}
+
+/// What a claimed anvil makes. The instance keeps the screen, takes the levels and wears the
+/// anvil.
+///
+/// ```ignore
+/// #[orewyn::forge]
+/// fn forge(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, on: &Forging) -> Option<Forged> {
+///     (on.input.id() == "minecraft:stick").then(|| Forged {
+///         becomes: Item::new("minecraft:blaze_rod"),
+///         levels: 2,
+///         used: 0,
+///     })
+/// }
+/// ```
+#[derive(Debug, Clone, PartialEq)]
+pub struct Forged {
+    /// The result.
+    pub becomes: Item,
+    /// The levels that taking it costs, at least 1. A client says "Too Expensive!" from 40
+    /// on, but lets the player take the result.
+    pub levels: u32,
+    /// How many items of the addition a take uses up; 0 keeps them all.
+    pub used: u8,
 }

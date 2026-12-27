@@ -16,6 +16,7 @@ use crate::hooks::StateHooks;
 use crate::plugin::{Handlers, Plugin};
 
 mod blocks;
+mod stations;
 
 /// Every plugin that has handlers and hooks is an instance. Not for plugin code.
 pub trait Instance: Any + BlockInstance {

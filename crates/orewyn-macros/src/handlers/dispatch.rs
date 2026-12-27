@@ -39,13 +39,16 @@ fn reaction_event(ty: &Type) -> Type {
     ty.clone()
 }
 
-/// The bodies of the two trait impls: handlers and state hooks.
-pub(super) fn impls(marked: &[Marked], commands: &[CommandMethod]) -> (TokenStream, TokenStream) {
+/// The plain methods that answer for a claimed station block.
+const STATIONS: [&str; 5] = ["smelt", "brew", "enchant_offers", "smith", "forge"];
+
+/// The bodies of the three trait impls: handlers, station handlers and state hooks.
+pub(super) fn impls(marked: &[Marked], commands: &[CommandMethod]) -> [TokenStream; 3] {
     let mut decide = Vec::new();
     let mut react = Vec::new();
     let mut world = Vec::new();
     let mut interact = Vec::new();
-    let (mut handlers, mut state) = (Vec::new(), Vec::new());
+    let (mut handlers, mut stations, mut state) = (Vec::new(), Vec::new(), Vec::new());
     for m in marked {
         let name = &m.name;
         let ty = m.event.as_ref();
@@ -89,6 +92,7 @@ pub(super) fn impls(marked: &[Marked], commands: &[CommandMethod]) -> (TokenStre
                     return Some(d.into_list());
                 }
             }),
+            Role::Plain(p) if STATIONS.contains(p) => plain(p, name, &mut stations, &mut state),
             Role::Plain(p) => plain(p, name, &mut handlers, &mut state),
         }
     }
@@ -115,7 +119,7 @@ pub(super) fn impls(marked: &[Marked], commands: &[CommandMethod]) -> (TokenStre
             fn world_event(&mut self, ctx: &mut ::orewyn::Ctx, event: &::orewyn::events::WorldEvent) { #(#world)* }
         });
     }
-    (quote!(#(#handlers)*), quote!(#(#state)*))
+    [handlers, stations, state].map(|methods| quote!(#(#methods)*))
 }
 
 type Out = Vec<TokenStream>;
@@ -138,6 +142,8 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, state: &mut Out) {
         "smelt" => handlers.push(quote! { fn smelt(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, input: &::orewyn::items::Item) -> ::core::option::Option<::orewyn::blocks::Smelted> { self.#name(ctx, level, at, input) } }),
         "brew" => handlers.push(quote! { fn brew(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, ingredient: &::orewyn::items::Item, bottles: &[::core::option::Option<::orewyn::items::Item>; 3]) -> ::core::option::Option<::orewyn::blocks::Brewed> { self.#name(ctx, level, at, ingredient, bottles) } }),
         "enchant_offers" => handlers.push(quote! { fn enchant_offers(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, player: ::orewyn::handles::PlayerHandle, item: &::orewyn::items::Item, seed: u32) -> [::core::option::Option<::orewyn::blocks::EnchantOffer>; 3] { self.#name(ctx, level, at, player, item, seed) } }),
+        "smith" => handlers.push(quote! { fn smith(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, items: &[::core::option::Option<::orewyn::items::Item>; 3]) -> ::core::option::Option<::orewyn::items::Item> { self.#name(ctx, level, at, items) } }),
+        "forge" => handlers.push(quote! { fn forge(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, forging: &::orewyn::blocks::Forging) -> ::core::option::Option<::orewyn::blocks::Forged> { self.#name(ctx, level, at, forging) } }),
         "timer" => handlers.push(quote! { fn timer(&mut self, ctx: &mut ::orewyn::Ctx, name: &str) { self.#name(ctx, name); } }),
         "command_ran" => handlers.push(quote! { fn command_ran(&mut self, ctx: &mut ::orewyn::Ctx, ran: &::orewyn::cmd::Ran) { self.#name(ctx, ran); } }),
         "resolved" => handlers.push(quote! { fn resolved(&mut self, ctx: &mut ::orewyn::Ctx, resolved: &::orewyn::cmd::Resolved) { self.#name(ctx, resolved); } }),

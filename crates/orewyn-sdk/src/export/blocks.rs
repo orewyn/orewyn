@@ -129,6 +129,31 @@ macro_rules! __export_blocks {
             > {
                 $crate::rt::station::offers(target, seed, at, player, &item, enchanting)
             }
+            fn smith(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                items: $crate::__private::Vec<u8>,
+            ) -> Result<Option<$crate::__private::Vec<u8>>, $crate::__private::String> {
+                $crate::rt::station::smith(target, seed, at, &items)
+            }
+            fn forge(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                player: $crate::world::host::types::handles::PlayerHandle,
+                creative: bool,
+                input: $crate::__private::Vec<u8>,
+                addition: $crate::__private::Vec<u8>,
+                name: $crate::__private::String,
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::station::Forged>,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::forge(
+                    target, seed, at, player, creative, &input, &addition, name,
+                )
+            }
         }
     };
 }
