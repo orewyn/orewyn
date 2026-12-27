@@ -56,7 +56,7 @@ fn text_that_is_no_path_is_refused() {
     ] {
         assert!(NbtPath::parse(text).is_err(), "{text}");
     }
-    assert!(NbtPath::parse(&"a.".repeat(MAX_DEPTH)).is_ok());
+    assert!(NbtPath::parse("a.".repeat(MAX_DEPTH).trim_end_matches('.')).is_ok());
     assert!(NbtPath::parse(&"a.".repeat(MAX_DEPTH + 1)).is_err());
 }
 
