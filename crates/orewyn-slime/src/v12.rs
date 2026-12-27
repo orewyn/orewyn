@@ -2,13 +2,13 @@
 //! scheduled ticks, and before each of the two light arrays of a section a byte that says
 //! whether it is there, block light first.
 
-use crate::storage::anvil::ChunkCodec;
+use orewyn_anvil::ChunkCodec;
 use orewyn_shared::world::LIGHT_BYTES;
 
 use super::Slime;
 use super::chunk::{Layout, Light, read_body};
 use super::cursor::Cursor;
-use crate::storage::whole::WorldImage;
+use orewyn_storage::WorldImage;
 
 pub(super) fn read(
     slime: &Slime,

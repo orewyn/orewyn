@@ -28,11 +28,46 @@ request = ["host:mobs/ground"]
 
 ## The three functions
 
-- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, what tames it, whether it can be leashed. A type that you leave out stands still.
+- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, whether it can be leashed, and its [rules](#rules-of-the-body). A type that you leave out stands still and has no rules.
 - `spawns(world)` is asked once at load too. Answer `orewyn::mob_provider::spawns` of the [spawn lists](#spawn-lists).
 - `think(world, mobs)` is one call for the mobs of a world in one tick. Hand it to `Minds::think`, which gives each mob its `MobMind` and encodes what each does.
 
 `test/plugins/herd` is a small example.
+
+## Rules of the body
+
+The instance keeps the bodies, and your rules say what happens to them. In a world that you run, vanilla's rules do not apply. Without a rule, a type does not do it.
+
+```rust,ignore
+use orewyn::chunks::mobs::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
+
+// A sheep as in vanilla.
+let sheep = MobType {
+    kind: "sheep".into(),
+    eats: vec!["minecraft:wheat".into()],
+    rules: MobRules {
+        breeding: Some(Breeding { love: 600, rest: 6_000, growth: 24_000, experience: [1, 7] }),
+        shearing: Some(Shearing { table: "minecraft:shearing/sheep".into(), becomes: None }),
+        grazing: Some(Grazing { plants: true, turf: true, growth: 60, regrows: true }),
+        ..MobRules::default()
+    },
+    ..MobType::default()
+};
+```
+
+| Rule | What it says | What your mind does |
+|---|---|---|
+| `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience | Name the `mate` |
+| `taming` | The item, and one use in how many tames | |
+| `shearing` | The loot table, and the type that the mob turns into | |
+| `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
+| `laying` | The loot table and the sound | Set `lays` |
+
+- A baby takes its looks from a parent. Food makes it grow faster.
+- A sheep, a snow golem and a bogged show that they are shorn and give no more. Another type gives each time. A baby gives nothing.
+- A table is one of vanilla or of a data pack. It is rolled for the mob, so it can ask for the variant and the colour of a sheep.
+- In vanilla, a mooshroom becomes a `cow`, one bone or item in three tames, a chicken lays from `minecraft:gameplay/chicken_lay` and an armadillo from `minecraft:gameplay/armadillo_shed`.
+- A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0 or a name of over 256 bytes stops the instance at start.
 
 ## Fight
 

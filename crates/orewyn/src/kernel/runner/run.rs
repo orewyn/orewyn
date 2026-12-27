@@ -70,6 +70,8 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
             next = now + interval;
         }
     }
+    // A command typed before `stop` waits for a tick that does not come.
+    state.post_console();
 }
 
 /// No batch is taken in this close to the next tick, so that the tick starts in time.

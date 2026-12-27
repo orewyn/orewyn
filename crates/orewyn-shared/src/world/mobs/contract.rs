@@ -4,11 +4,12 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MobForage, MobPeer, MobPlayer, Monster};
+use super::{MobForage, MobPeer, MobPlayer, MobRules, Monster};
 
 mod action;
 mod attack;
 mod parts;
+mod rules;
 mod senses;
 mod spawns;
 mod types;
@@ -30,14 +31,14 @@ pub struct MobType {
     pub bite: Option<f32>,
     /// What it has as a monster.
     pub monster: Option<Monster>,
-    /// The item that tames it.
-    pub tamed_by: Option<String>,
     /// Whether a player can lead it on a leash.
     pub leashes: bool,
     /// Whether it explodes beside its target.
     pub swells: bool,
     /// The blocks that it gathers nectar from. It is empty for one that lives in no hive.
     pub forages: Vec<String>,
+    /// How it breeds, is tamed and sheared, grazes and lays.
+    pub rules: MobRules,
 }
 
 #[cfg(test)]

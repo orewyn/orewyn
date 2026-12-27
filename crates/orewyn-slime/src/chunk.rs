@@ -3,15 +3,15 @@
 
 use std::collections::BTreeSet;
 
-use crate::model::world_upgrade::UPGRADE_CHUNK;
-use crate::storage::anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
-use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
+use orewyn_anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
+use orewyn_model::model::world_upgrade::UPGRADE_CHUNK;
+use orewyn_model::wire::{Encode as _, Nbt, NbtCompound, NbtList};
 use orewyn_shared::world::Chunk;
 
 use super::cursor::{Cursor, parse};
 use super::sections::{add_sections, read_sections};
 use super::{MAX_CHUNKS, MAX_PART, Slime, flag};
-use crate::storage::whole::WorldImage;
+use orewyn_storage::WorldImage;
 
 /// The opaque key of the custom compound of a chunk.
 pub(super) const CUSTOM: &str = "orewyn:slime_custom";

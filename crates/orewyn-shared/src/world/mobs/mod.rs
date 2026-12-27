@@ -12,6 +12,7 @@ mod looks;
 mod monster;
 mod native;
 mod provider;
+mod rules;
 mod tame;
 mod wire;
 
@@ -29,6 +30,7 @@ pub use native::{
     MobSurroundings, MobWorld,
 };
 pub use provider::{NativeMobs, RemoteMobs};
+pub use rules::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
 pub use tame::Tame;
 
 /// The largest size of `side`, `ahead`, `speed` and `flight` of a [`Drive`] that a plugin sends.

@@ -1,0 +1,107 @@
+//! What a mob does when it breeds, is tamed, is sheared, eats grass or lays. The core keeps
+//! the body. In a world whose mobs are a plugin's, these are the rules of that plugin
+//! ([ADR-0730](../../../../../docs/adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md)).
+
+use alloc::string::String;
+
+/// The longest name of a loot table, sound, item or type in a rule.
+const LONGEST: usize = 256;
+/// The most experience that one breeding gives.
+const MOST_EXPERIENCE: u32 = 1_000;
+
+/// The rules of one type of mob. A rule that is absent means that the type does not do it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct MobRules {
+    /// A grown one that eats its food falls in love, and two in love can have a baby.
+    pub breeding: Option<Breeding>,
+    /// An item tames it.
+    pub taming: Option<Taming>,
+    /// Shears take something from it.
+    pub shearing: Option<Shearing>,
+    /// What a bite of grass does.
+    pub grazing: Option<Grazing>,
+    /// What it drops when its mind says that it lays.
+    pub laying: Option<Laying>,
+}
+
+/// How two mobs of a type have a baby.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Breeding {
+    /// The ticks for which a fed one is in love.
+    pub love: u16,
+    /// The ticks before a parent can be in love again.
+    pub rest: u32,
+    /// The ticks that the baby takes to grow up.
+    pub growth: u32,
+    /// The least and the most experience that a breeding gives.
+    pub experience: [u32; 2],
+}
+
+/// How a player tames a mob of a type.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Taming {
+    /// The item, as `namespace:name`.
+    pub item: String,
+    /// One use in this many tames. 1 always does.
+    pub one_in: u32,
+}
+
+/// What shears take from a grown mob of a type. A sheep, a snow golem and a bogged show that
+/// they are shorn and give no more until they are not.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Shearing {
+    /// The loot table that is rolled for the mob.
+    pub table: String,
+    /// The type, without `minecraft:`, that the mob turns into, as a mooshroom does.
+    pub becomes: Option<String>,
+}
+
+/// What a mob of a type gets from the grass that its mind bites.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not a state"
+)]
+pub struct Grazing {
+    /// It eats the plant that it stands in, if sheep can eat it.
+    pub plants: bool,
+    /// It turns the grass block below it to dirt.
+    pub turf: bool,
+    /// The seconds that a bite takes off the growing of a baby.
+    pub growth: u32,
+    /// A shorn one is no longer shorn.
+    pub regrows: bool,
+}
+
+/// What a grown mob of a type drops when its mind says that it lays.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Laying {
+    /// The loot table that is rolled for the mob.
+    pub table: String,
+    /// The sound that it makes, as `entity.chicken.egg`.
+    pub sound: String,
+}
+
+impl MobRules {
+    /// Whether every number and name is one that the core takes.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        let fits = |name: &str| !name.is_empty() && name.len() <= LONGEST;
+        let ticks = |n: u32| i32::try_from(n).is_ok();
+        self.breeding.is_none_or(|b| {
+            let [least, most] = b.experience;
+            ticks(b.rest) && ticks(b.growth) && least <= most && most <= MOST_EXPERIENCE
+        }) && self
+            .taming
+            .as_ref()
+            .is_none_or(|t| fits(&t.item) && t.one_in > 0)
+            && self
+                .shearing
+                .as_ref()
+                .is_none_or(|s| fits(&s.table) && s.becomes.as_deref().is_none_or(fits))
+            && self
+                .laying
+                .as_ref()
+                .is_none_or(|l| fits(&l.table) && fits(&l.sound))
+    }
+}

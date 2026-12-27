@@ -3,7 +3,7 @@ use std::path::Path;
 use orewyn_shared::world::{Dimension, DimensionType, Formats, Strategy};
 
 use super::*;
-use crate::storage::whole::{WholeWorld, WorldFile, WorldImage};
+use crate::storage::{WholeWorld, WorldFile, WorldImage};
 
 /// A format that keeps only chunk positions, and says that it drops block entities.
 struct Positions;
