@@ -29,4 +29,4 @@ pub use trigger::{Trigger, TriggerEvent};
 ///
 /// ponytail: older files are read as they are, without vanilla's data fixers.
 /// Upgrade path: run them through `crate::storage::upgrade` before loading.
-pub const DATA_VERSION: i64 = 5141;
+pub const DATA_VERSION: i64 = orewyn_model::version::DATA_VERSION as i64;

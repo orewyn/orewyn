@@ -11,14 +11,14 @@ use common::plugins;
 use common::reload::{self, Running};
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-const EDITOR: &str = "test:recipes";
+pub(super) const EDITOR: &str = "test:recipes";
 
 /// A flat world with its floor at y 62, so that stations can stand beside a player.
-const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
+pub(super) const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
     game-mode = \"survival\"\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
 
 /// A player at `x`, with these items in the hotbar, in order.
-async fn player(running: &Running, name: &str, x: i32, items: &[&str]) -> Player {
+pub(super) async fn player(running: &Running, name: &str, x: i32, items: &[&str]) -> Player {
     let mut player = Player::new(joined(&running.instance, name).await);
     running.instance.command(&format!("tp {name} {x}.5 63 0.5"));
     player.wait(500).await;
@@ -30,21 +30,27 @@ async fn player(running: &Running, name: &str, x: i32, items: &[&str]) -> Player
 }
 
 /// What the player's own grid makes of the stack in the hotbar slot `from`.
-async fn crafted(player: &mut Player, from: i16) {
+pub(super) async fn crafted(player: &mut Player, from: i16) {
     player.pick(36 + from).await;
     player.pick(1).await;
     player.wait(500).await;
 }
 
 /// The stack goes back to where it came from.
-async fn put_back(player: &mut Player, from: i16) {
+pub(super) async fn put_back(player: &mut Player, from: i16) {
     player.pick(1).await;
     player.pick(36 + from).await;
     player.wait(300).await;
 }
 
 /// Opens a station of this block beside the player, and shift clicks the hotbar slots into it.
-async fn station(running: &Running, player: &mut Player, x: i32, block: &str, inputs: &[i16]) {
+pub(super) async fn station(
+    running: &Running,
+    player: &mut Player,
+    x: i32,
+    block: &str,
+    inputs: &[i16],
+) {
     if player.open.is_some() {
         player.close().await;
     }

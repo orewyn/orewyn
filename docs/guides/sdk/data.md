@@ -350,6 +350,23 @@ let line = ctx.fill_placeholders(player, LINE);
 
 `ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [cooper](https://github.com/orewyn/cooper/blob/main/docs/guides/cooper.md#values-of-other-plugins): the value cannot add a tag.
 
+## The scoreboard
+
+The instance has one scoreboard that every player, every selector and every plugin share. Change it with `host:scoreboard/write`, read it with `host:scoreboard/read`:
+
+```rust
+// test/plugins/scoreboard/src/lib.rs
+ctx.set_objective("kills", &Objective::new("Kills"))?;
+ctx.add_score("Ann", "kills", 2)?;
+ctx.set_score_display(&DisplaySlot::Sidebar, "kills")?;
+```
+
+A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` finds the players. A change applies after this tick's calls, so a read in the same call does not see it. One that cannot apply, such as for an objective that is not there, is logged and dropped.
+
+A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
+
+`ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is not saved: set it up again at start.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
