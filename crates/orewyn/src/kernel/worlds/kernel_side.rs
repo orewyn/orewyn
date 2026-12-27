@@ -5,6 +5,7 @@ use super::share::Share;
 use super::{Op, Queue, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 use crate::model::InstanceFacts;
+use std::sync::Arc;
 
 /// By sender, then in the order that sender asked, whatever thread ran first.
 fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
