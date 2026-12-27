@@ -13,12 +13,11 @@ use crate::cargo_orewyn::{deny_warnings, lock_like_workspace, nested, target_dir
 /// Copies the template with `cargo orewyn new`, builds it, and writes both packages to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     eprintln!("plugin: provider template (engine and caller)");
-    crate::cargo_orewyn::build(root)?;
     let work = root.join("target/provider-fixture");
     let _ = std::fs::remove_dir_all(&work);
     std::fs::create_dir_all(&work)?;
     let orewyn = |dir: &Path, target: &Path, args: &[&str]| -> Result<()> {
-        let mut command = Command::new(root.join("target/debug/cargo-orewyn"));
+        let mut command = Command::new(crate::cargo_orewyn::path(root));
         let status = deny_warnings(nested(root, &mut command))
             .env("CARGO_TARGET_DIR", target)
             .current_dir(dir)

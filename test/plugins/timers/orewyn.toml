@@ -8,6 +8,9 @@ roles = ["game"]
 [plugin.permissions]
 request = ["host:players/read", "host:players/message", "host:schedule/timers"]
 
+[plugin.events."orewyn:player/join"]
+react = true
+
 [plugin.components."test:timers/since"]
 size = 4
 

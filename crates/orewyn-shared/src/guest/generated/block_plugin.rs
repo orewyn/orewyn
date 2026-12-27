@@ -29266,7 +29266,7 @@ pub mod exports {
             /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
             /// `smelt`, `brew`, `enchant`, `beacon` and `conduit`
             /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
-            /// [ADR-0667](../../../docs/adr/ADR-0667-plugins-give-the-effects-of-beacons-and-conduits.md)).
+            /// [ADR-0668](../../../docs/adr/ADR-0668-plugins-give-the-effects-of-beacons-and-conduits.md)).
             /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
             /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
             /// what it costs, and what a beacon or conduit gives to whom. Items are packed as in

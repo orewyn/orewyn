@@ -108,6 +108,7 @@ pub mod mobs;
 pub mod npcs;
 #[cfg(orewyn_worlds)]
 pub mod old_chunks;
+mod outcome;
 pub mod particles;
 pub mod paths;
 pub mod placeholders;
@@ -176,6 +177,7 @@ pub use vec3::Vec3;
 /// What the macros expand to. Not for plugin code.
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::outcome::Outcome;
     pub use alloc::boxed::Box;
     pub use alloc::format;
     pub use alloc::string::String;
