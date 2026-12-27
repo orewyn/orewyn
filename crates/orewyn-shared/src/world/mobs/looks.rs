@@ -1,5 +1,5 @@
 //! What a provider of mobs sets on how one of its mobs looks
-//! ([ADR-0721](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0721-the-provider-of-mobs-sets-how-they-look.md)).
+//! ([ADR-0725](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0725-the-provider-of-mobs-sets-how-they-look.md)).
 
 use crate::world::tag::{Compound, Tag};
 
