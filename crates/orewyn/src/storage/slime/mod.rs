@@ -2,13 +2,18 @@
 //! ([ADR-0144](../../../docs/adr/ADR-0144-the-slime-format.md), which records what the format
 //! description leaves open).
 //!
-//! Versions 12 and 13 are read and version 13 is written. A chunk is turned into the NBT of an
+//! Versions 9 to 13 are read and version 13 is written. A chunk is turned into the NBT of an
 //! Anvil chunk and back, so `crate::storage::anvil` stays the one converter of chunk NBT.
 
 mod chunk;
 mod cursor;
+mod lists;
+mod sections;
+mod v10;
+mod v11;
 mod v12;
 mod v13;
+mod v9;
 mod write;
 
 use std::sync::Arc;
@@ -87,11 +92,14 @@ impl WorldFile for Slime {
         }
         let version = input.u8()?;
         let read = match version {
+            9 => v9::read,
+            10 => v10::read,
+            11 => v11::read,
             12 => v12::read,
             13 => v13::read,
             _ => {
                 return Err(format!(
-                    "Slime version {version}: orewyn reads versions 12 and {NEWEST}"
+                    "Slime version {version}: orewyn reads versions 9 to {NEWEST}"
                 ));
             }
         };

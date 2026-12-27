@@ -89,7 +89,12 @@ async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
         "{told:?}"
     );
 
+    let told = pick(&mut ann, 6).await;
+    assert!(!told.says("done: test:eye"), "{told:?}");
     let told = pick(&mut ann, 5).await;
+    assert!(told.says("done: test:eye"), "{told:?}");
+
+    let told = pick(&mut ann, 7).await;
     for why in [
         "no advancement `test:nowhere`",
         "has no criterion `nothing`",

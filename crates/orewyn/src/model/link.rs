@@ -18,7 +18,7 @@ use meter::Meters;
 use shares::Shares;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, SyncSender, TrySendError, sync_channel};
-use std::sync::{Arc, OnceLock};
+use std::sync::{Arc, Mutex, OnceLock};
 use std::thread::Thread;
 use std::time::{Duration, Instant};
 
@@ -45,7 +45,7 @@ pub struct EdgeLink {
     pub(crate) presence: SyncSender<EdgeEvent>,
     pub(crate) status: SyncSender<StatusEvent>,
     pub(crate) login: SyncSender<LoginEvent>,
-    actions: SyncSender<Acted>,
+    actions: SyncSender<(u64, Acted)>,
     status_wait: Duration,
     said: cookies::Said,
     meters: Meters,
@@ -61,7 +61,8 @@ pub struct EdgeEvents {
     presence: Receiver<EdgeEvent>,
     status: Receiver<StatusEvent>,
     login: Receiver<LoginEvent>,
-    actions: Receiver<Acted>,
+    /// Each with the player events that were queued before it.
+    actions: Receiver<(u64, Acted)>,
     said: cookies::Said,
     meters: Meters,
     bell: Bell,
@@ -76,6 +77,10 @@ struct Acts {
     seen: AtomicU64,
     /// The player events queued and not yet taken in.
     presence: AtomicU64,
+    /// The player events ever queued: the place of the last one in its queue.
+    sent: AtomicU64,
+    /// Held while an event is queued and counted, so that `sent` is its place.
+    order: Mutex<()>,
     shares: Shares,
     /// The places of client changes in the presence queue.
     changes: Shares,
@@ -107,6 +112,8 @@ pub fn edge_channel(
         queued: AtomicU64::new(0),
         seen: AtomicU64::new(0),
         presence: AtomicU64::new(0),
+        sent: AtomicU64::new(0),
+        order: Mutex::new(()),
         shares: Shares::actions(),
         changes: Shares::changes(presence_capacity),
         status_full: Quiet::default(),
@@ -216,7 +223,8 @@ impl EdgeLink {
 
     /// Queues an action as it is: a replayed one keeps its recorded arrival.
     pub(super) fn queue_action(&self, acted: Acted) {
-        if let Err(TrySendError::Full(refused)) = self.actions.try_send(acted) {
+        let after = self.acts.sent.load(Ordering::Acquire);
+        if let Err(TrySendError::Full((_, refused))) = self.actions.try_send((after, acted)) {
             self.acts.shares.give_back([refused.uuid]);
             if self.acts.shares.tell_full() {
                 tracing::warn!("the client action queue is full; actions are dropped");
