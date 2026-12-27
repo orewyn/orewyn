@@ -71,6 +71,68 @@ fn held(player: &Player, a: &str, b: &str) -> (i32, i32) {
     (screen.total(item(a)), screen.total(item(b)))
 }
 
+/// Uses the villager and waits for the screen of the plugin.
+async fn trade_with(player: &mut Player, villager: i32) {
+    player
+        .client
+        .use_entity(villager, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    player.open = None;
+    player
+        .until(|p| {
+            let list = p.client.merchant_offers();
+            p.open.is_some() && list.is_some_and(|l| l.container_id.0 == p.window())
+        })
+        .await;
+}
+
+#[tokio::test]
+async fn a_plugin_trades_with_a_villager_that_it_did_not_spawn() {
+    let dir = plugins::package_of("orewyn_test_trades").toggle("vanilla:trading", false);
+    let instance = plugins::start(&dir, TWO_WORLDS).await;
+    let mut ann = join(&instance, "Ann").await.0;
+    instance.command("gamemode survival Ann");
+    instance.command("give Ann wheat 20");
+    let wanted = entity_kind("villager");
+    let of = |o: &Other| match o {
+        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
+        _ => None,
+    };
+    // The plugin's own trader first, so that the summoned one is the other.
+    let got = others_until(&mut ann, |got| got.iter().any(|o| of(o).is_some())).await;
+    let own = got.iter().find_map(of).unwrap();
+    instance.command(
+        "summon villager 0.5 63 2.5 {NoAI:1b,VillagerData:{profession:\"minecraft:farmer\",level:1,type:\"minecraft:plains\"}}",
+    );
+    let other = |o: &Other| of(o).filter(|&id| id != own);
+    let got = others_until(&mut ann, |got| got.iter().any(|o| other(o).is_some())).await;
+    let villager = got.iter().find_map(other).unwrap();
+    let mut ann = Player::new(ann);
+
+    trade_with(&mut ann, villager).await;
+    let list = offers(&ann);
+    assert_eq!((list.offers.len(), list.offers[0].uses), (1, 0));
+    let window = ann.window();
+    buy_all(&mut ann).await;
+    hears(&mut ann, "trade 2 0 5").await;
+    ann.client.close_window(window).await.unwrap();
+    hears(&mut ann, "closed 2").await;
+
+    // The villager's data holds what the next screen shows.
+    trade_with(&mut ann, villager).await;
+    let list = offers(&ann);
+    assert_eq!(
+        (
+            list.offers[0].uses,
+            list.villager_level.0,
+            list.villager_xp.0
+        ),
+        (5, 2, 5)
+    );
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn a_plugin_hears_a_trade_and_changes_the_offers_of_the_open_screen() {
     let (instance, mut ann) = open(20).await;

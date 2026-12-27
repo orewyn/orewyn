@@ -29,6 +29,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "slot-items",
         "open-station",
         "open-trades",
+        "open-trades-on",
         "close",
     ],
 };
@@ -101,6 +102,22 @@ pub trait MenusWrite: Send + Sync {
         player: Handle,
         menu: u32,
         mob: u32,
+        title: Vec<u8>,
+        items: Vec<u8>,
+        offers: Vec<u8>,
+        level: u8,
+        xp: u32,
+    ) -> Result<(), ContractError>;
+    /// `open-trades-on`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn open_trades_on(
+        &self,
+        player: Handle,
+        menu: u32,
+        uuid: String,
         title: Vec<u8>,
         items: Vec<u8>,
         offers: Vec<u8>,
@@ -192,6 +209,23 @@ impl MenusWrite for Guard {
         self.inner
             .open_trades(player, menu, mob, title, items, offers, level, xp)
     }
+    fn open_trades_on(
+        &self,
+        player: Handle,
+        menu: u32,
+        uuid: String,
+        title: Vec<u8>,
+        items: Vec<u8>,
+        offers: Vec<u8>,
+        level: u8,
+        xp: u32,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner
+            .open_trades_on(player, menu, uuid, title, items, offers, level, xp)
+    }
     fn close(&self, player: Handle, menu: u32) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
             return Err(ContractError::InvalidHandle(player));
@@ -270,6 +304,21 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0
                     .open_trades(player, menu, mob, title, items, offers, level, xp)
+                    .map(Value::from)
+            }
+            "open-trades-on" => {
+                let mut a = Args::new("open-trades-on", args);
+                let player = a.handle()?;
+                let menu = a.u32()?;
+                let uuid = a.string()?;
+                let title = a.bytes()?;
+                let items = a.bytes()?;
+                let offers = a.bytes()?;
+                let level = a.u8()?;
+                let xp = a.u32()?;
+                a.done()?;
+                self.0
+                    .open_trades_on(player, menu, uuid, title, items, offers, level, xp)
                     .map(Value::from)
             }
             "close" => {
@@ -376,6 +425,31 @@ impl MenusWrite for Proxy {
                 Value::from(player),
                 Value::from(menu),
                 Value::from(mob),
+                Value::from(title),
+                Value::from(items),
+                Value::from(offers),
+                Value::from(level),
+                Value::from(xp),
+            ],
+        )?)
+    }
+    fn open_trades_on(
+        &self,
+        player: Handle,
+        menu: u32,
+        uuid: String,
+        title: Vec<u8>,
+        items: Vec<u8>,
+        offers: Vec<u8>,
+        level: u8,
+        xp: u32,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "open-trades-on",
+            vec![
+                Value::from(player),
+                Value::from(menu),
+                Value::from(uuid),
                 Value::from(title),
                 Value::from(items),
                 Value::from(offers),

@@ -35,15 +35,22 @@ impl Queue {
 }
 
 impl State {
+    /// Decides whether blocks tick in this tick, before the chunks count it. The count of a
+    /// tick that stands is taken back at once, so that what is scheduled during it, whenever
+    /// it arrives, is due as many steps later as its delay says.
+    pub(crate) fn begin_block_tick(&mut self, paused: bool) {
+        // Frozen by a plugin or a test (`Pace::freeze_block_ticks`): the clock of blocks stands
+        // still. `ponytail:` a minecart that a player rides stands still too; vanilla moves it.
+        self.blocks.stand = paused || self.ticking.stands() || !self.stats.pace().take_block_tick();
+        if self.blocks.stand {
+            self.skip_block_ticks();
+        }
+    }
+
     /// Runs the ticks of the chunks that are within the simulation distance of a player, or
     /// that a ticket keeps ticking.
     pub(crate) fn tick_blocks(&mut self) {
-        // Frozen by a plugin or a test (`Pace::freeze_block_ticks`): the clock of blocks stands
-        // still. `ponytail:` a minecart that a player rides stands still too; vanilla moves it.
-        if self.ticking.stands() || !self.stats.pace().take_block_tick() {
-            // After the chunks counted this tick, so what the actions of the tick scheduled is
-            // due as many steps later as its delay says.
-            self.chunks.values_mut().for_each(|c| c.ticks.skip());
+        if self.blocks.stand {
             return;
         }
         let distance = i32::try_from(self.cfg.simulation_distance).unwrap_or(i32::MAX);
