@@ -15,20 +15,13 @@ use super::{Worlds, plugin_data, rays};
 use crate::kernel::store::ComponentView;
 
 mod memory;
+mod name;
+pub(in crate::kernel::worlds) use name::checked_name;
 mod reading;
 pub(crate) use reading::Reading;
 
-/// The longest name that a plugin is told something by.
-const MAX_NAME: usize = 256;
 /// The most names of one plugin that wait for its writes.
 const MAX_WAITING: usize = 1024;
-
-pub(super) fn checked_name(name: &str) -> Result<(), String> {
-    if name.len() > MAX_NAME {
-        return Err(format!("a name is at most {MAX_NAME} bytes"));
-    }
-    Ok(())
-}
 
 /// The newest view, and the plugins that keep one or wait for one.
 #[derive(Debug, Default)]

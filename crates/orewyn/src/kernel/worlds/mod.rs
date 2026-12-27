@@ -18,30 +18,9 @@ use std::sync::{Arc, Mutex};
 
 use table::Table;
 
-use crate::plugin::contracts::Handle;
-
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::EntityId;
 use crate::model::InstanceFacts;
-
-/// One world in the directory.
-#[derive(Debug, Clone)]
-pub struct WorldRow {
-    /// Where a player appears.
-    pub spawn: (f64, f64, f64),
-    /// Whether the config made it (it lives as long as the instance).
-    pub persistent: bool,
-    /// Players in it.
-    pub players: u32,
-    /// Its handle.
-    pub handle: Handle,
-    /// Whether it is a copy of a template.
-    pub copy: bool,
-    /// Whether it is a saved world.
-    pub saved: bool,
-    /// The seed of its providers, which seeds the loot rolls of plugins.
-    pub seed: i64,
-}
 
 #[derive(Debug, Clone, Default)]
 struct Directory {
@@ -226,6 +205,8 @@ pub(crate) use plugin_entities::EntityViews;
 pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;
 mod reads;
+mod row;
+pub use row::WorldRow;
 mod settings;
 pub use settings::{Edited, FolderWrite, PluginFolder};
 mod scene;
