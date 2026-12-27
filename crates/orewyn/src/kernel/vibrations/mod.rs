@@ -6,9 +6,10 @@
 mod ears;
 mod emit;
 mod line;
+mod near;
 mod stride;
 
-pub(crate) use emit::centre;
+pub(crate) use near::centre;
 
 use std::collections::BTreeMap;
 
@@ -21,12 +22,15 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::vibrations::EarChange;
 use crate::kernel::{VIBRATIONS_SENDER, region::Position};
 use crate::model::particles::{
-    ParticleBatch, ParticleData, ParticleDot, ParticleStyle, VibrationTarget,
+    MAX_STYLES, ParticleBatch, ParticleData, ParticleDot, ParticleStyle, VibrationTarget,
 };
 use crate::model::{HostReply, PlayerCommand};
 
 /// How far the travelling particle is seen.
 const SEEN: f64 = 32.0;
+
+/// Where a particle starts, where it goes and how long it flies.
+type Sent = ([f64; 3], VibrationTarget, u32);
 
 /// A vibration on its way to one listener, which hears no other while it travels.
 #[derive(Debug)]
@@ -67,12 +71,12 @@ impl Vibrations {
 impl State {
     /// Takes over what plugins did to their listeners in this tick.
     fn apply_listeners(&mut self) {
-        for (plugin, change) in self.worlds.take_ear_changes() {
+        for ((plugin, id), change) in self.worlds.take_ear_changes() {
             match change {
                 EarChange::Set { world, listener } => {
                     self.vibrations.ears.set(plugin, world, listener);
                 }
-                EarChange::Remove { id } => {
+                EarChange::Remove => {
                     let key = (plugin, id);
                     self.vibrations.ears.remove(&key);
                     self.vibrations.flights.remove(&key);
@@ -91,6 +95,8 @@ impl State {
 
     /// Takes away the listeners of a world that unloads.
     pub(crate) fn drop_listeners_in(&mut self, world: &str) {
+        // Those that were set in this tick go too.
+        self.apply_listeners();
         let gone = self.vibrations.ears.drop_where(|_, w| w == world);
         self.vibrations.flights.retain(|_, f| f.world != world);
         self.worlds.forget_listeners(&gone, None);
@@ -103,16 +109,7 @@ impl State {
             return;
         }
         let tick = self.tick;
-        let new = self.vibrations.flights.values_mut().filter(|f| f.fresh);
-        let shown: Vec<_> = new
-            .map(|f| {
-                f.fresh = false;
-                (f.world.clone(), f.heard.position, f.to, f.travels)
-            })
-            .collect();
-        for (world, from, to, ticks) in shown {
-            self.show_vibration(&world, from, to, ticks);
-        }
+        self.show_vibrations();
         let mut arrived: BTreeMap<String, Vec<Heard>> = BTreeMap::new();
         self.vibrations.flights.retain(|(plugin, _), flight| {
             let due = flight.due <= tick;
@@ -132,39 +129,65 @@ impl State {
         }
     }
 
-    /// The particle that flies from where a vibration was made to its listener.
-    fn show_vibration(&mut self, world: &str, from: [f64; 3], to: VibrationTarget, ticks: u64) {
-        let near: Vec<EntityId> = self
-            .players
-            .values()
-            .copied()
-            .filter(|p| {
-                let there = self.members.get(p).is_some_and(|w| w == world);
-                let at = self.activity.positions.get(p).map(Position::block);
-                there
-                    && at.is_some_and(|at| {
-                        let far = at.iter().zip(from).map(|(a, b)| (a - b).powi(2));
-                        far.sum::<f64>() < SEEN * SEEN
-                    })
-            })
-            .collect();
-        let ticks = u32::try_from(ticks).unwrap_or(u32::MAX).max(1);
-        for player in near {
-            let style = ParticleStyle {
-                name: "vibration".to_owned(),
-                data: ParticleData::Vibration { to, ticks },
-                force: false,
-            };
-            let dot = ParticleDot {
-                style: 0,
-                position: from,
-                motion: [0.0; 3],
-            };
-            let batch = ParticleBatch {
-                styles: vec![style],
-                dots: vec![dot],
-            };
+    /// Shows what set out since the last tick: in each world at most [`MAX_STYLES`]
+    /// particles, as one batch for each player.
+    fn show_vibrations(&mut self) {
+        let mut shown: BTreeMap<String, Vec<Sent>> = BTreeMap::new();
+        for flight in self.vibrations.flights.values_mut().filter(|f| f.fresh) {
+            flight.fresh = false;
+            let sent = shown.entry(flight.world.clone()).or_default();
+            if sent.len() < MAX_STYLES {
+                let ticks = u32::try_from(flight.travels).unwrap_or(u32::MAX).max(1);
+                sent.push((flight.heard.position, flight.to, ticks));
+            }
+        }
+        for (world, sent) in shown {
+            self.show_in(&world, &sent);
+        }
+    }
+
+    /// The particles that fly from where vibrations were made to their listeners.
+    fn show_in(&mut self, world: &str, sent: &[Sent]) {
+        let mut batches = Vec::new();
+        for &player in self.players.values() {
+            let there = self.members.get(&player).is_some_and(|w| w == world);
+            let at = self.activity.positions.get(&player).map(Position::block);
+            if let Some(at) = at.filter(|_| there)
+                && let Some(batch) = batch(at, sent)
+            {
+                batches.push((player, batch));
+            }
+        }
+        for (player, batch) in batches {
             self.send_command(player, PlayerCommand::Particles(batch));
         }
     }
+}
+
+/// The particles of `sent` that a player at `at` sees.
+fn batch(at: [f64; 3], sent: &[Sent]) -> Option<ParticleBatch> {
+    let mut batch = ParticleBatch {
+        styles: Vec::new(),
+        dots: Vec::new(),
+    };
+    for &(position, to, ticks) in sent {
+        let far = at.iter().zip(position).map(|(a, b)| (a - b).powi(2));
+        if far.sum::<f64>() >= SEEN * SEEN {
+            continue;
+        }
+        let Ok(style) = u8::try_from(batch.styles.len()) else {
+            break;
+        };
+        batch.styles.push(ParticleStyle {
+            name: "vibration".to_owned(),
+            data: ParticleData::Vibration { to, ticks },
+            force: false,
+        });
+        batch.dots.push(ParticleDot {
+            style,
+            position,
+            motion: [0.0; 3],
+        });
+    }
+    (!batch.dots.is_empty()).then_some(batch)
 }

@@ -16,15 +16,16 @@ const MAX_BYTES: usize = 1 << 17;
 #[derive(Debug)]
 pub(crate) enum EarChange {
     Set { world: String, listener: Listener },
-    Remove { id: u32 },
+    Remove,
 }
 
 #[derive(Debug, Default)]
 pub(super) struct EarBooks {
     /// The numbers that each plugin has a listener under, to hold the limit.
     held: BTreeMap<String, BTreeSet<u32>>,
-    /// Not yet seen by the kernel, with the plugin of each.
-    changes: Vec<(String, EarChange)>,
+    /// Not yet seen by the kernel, by plugin and number: the last change of a listener
+    /// is the one that counts, so there are no more than the plugin has listeners.
+    changes: BTreeMap<(String, u32), EarChange>,
 }
 
 fn list<T: db::Wire>(bytes: &[u8]) -> Result<Vec<T>, String> {
@@ -63,7 +64,8 @@ impl Worlds {
         held.extend(new);
         books.changes.extend(listeners.into_iter().map(|listener| {
             let world = world.clone();
-            (by.plugin.to_owned(), EarChange::Set { world, listener })
+            let key = (by.plugin.to_owned(), listener.id);
+            (key, EarChange::Set { world, listener })
         }));
         Ok(())
     }
@@ -79,22 +81,20 @@ impl Worlds {
         for id in ids {
             let held = books.held.get_mut(by.plugin);
             if held.is_some_and(|h| h.remove(&id)) {
-                let change = (by.plugin.to_owned(), EarChange::Remove { id });
-                books.changes.push(change);
+                let key = (by.plugin.to_owned(), id);
+                books.changes.insert(key, EarChange::Remove);
             }
         }
         Ok(())
     }
 
-    /// The changes since the last call, by plugin and each plugin's in the order it made
-    /// them, so that they do not depend on which thread ran first.
-    pub(crate) fn take_ear_changes(&self) -> Vec<(String, EarChange)> {
+    /// The changes since the last call, in the order of plugin and number, so that they
+    /// do not depend on which thread ran first.
+    pub(crate) fn take_ear_changes(&self) -> BTreeMap<(String, u32), EarChange> {
         let Ok(mut books) = self.ears.lock() else {
-            return Vec::new();
+            return BTreeMap::new();
         };
-        let mut changes = std::mem::take(&mut books.changes);
-        changes.sort_by(|a, b| a.0.cmp(&b.0));
-        changes
+        std::mem::take(&mut books.changes)
     }
 
     /// Forgets the numbers of the listeners that the kernel dropped, and the changes of a
@@ -110,7 +110,7 @@ impl Worlds {
         }
         if let Some(plugin) = plugin {
             books.held.remove(plugin);
-            books.changes.retain(|(owner, _)| owner != plugin);
+            books.changes.retain(|(owner, _), _| owner != plugin);
         }
     }
 }

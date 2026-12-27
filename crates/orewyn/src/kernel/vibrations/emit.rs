@@ -1,43 +1,20 @@
 //! What something that happens sends to the listeners near it.
 
+use std::collections::BTreeMap;
+
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::vibrations::{Cause, Ear, Heard, MAX_LISTEN_RANGE, Vibration};
+use orewyn_shared::world::vibrations::{Cause, Heard, Vibration};
 
 use super::Flight;
-use super::ears::Key;
 use super::line::{block_of, occluded};
-use crate::kernel::entities::living_size;
+use super::near::squared;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
-use crate::model::particles::VibrationTarget;
 
 /// Blocks under which nothing makes a vibration, and through which none passes.
 const DAMPENS: &str = "minecraft:dampens_vibrations";
 const OCCLUDES: &str = "minecraft:occludes_vibration_signals";
-
-/// A listener that a vibration may reach.
-struct Near {
-    key: Key,
-    /// Where it hears.
-    at: [f64; 3],
-    to: VibrationTarget,
-}
-
-fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
-    a.iter().zip(b).map(|(a, b)| (a - b).powi(2)).sum()
-}
-
-/// The centre of a block.
-pub(crate) fn centre(at: Pos) -> [f64; 3] {
-    at.map(|v| f64::from(v) + 0.5)
-}
-
-/// Vanilla's test of range, between the blocks of the two.
-fn within(source: [f64; 3], listener: [f64; 3], range: u8) -> bool {
-    let apart = squared(centre(block_of(source)), centre(block_of(listener)));
-    apart <= f64::from(range) * f64::from(range)
-}
 
 impl State {
     /// Something of `kind` happened at `position`, caused by `by`. `through` are the
@@ -62,6 +39,8 @@ impl State {
         }
         let tick = self.tick;
         let mut cause = None;
+        // Many listeners share a block, and the line to it is looked at once.
+        let mut lines = BTreeMap::new();
         for near in near {
             let distance = squared(position, near.at).sqrt();
             let held = self.vibrations.flights.get(&near.key);
@@ -72,7 +51,13 @@ impl State {
                         && kind.frequency() > f.heard.vibration.frequency();
                 !f.fresh || !better
             });
-            if loses || occluded(position, near.at, |at| self.tagged(world, at, OCCLUDES)) {
+            if loses {
+                continue;
+            }
+            let stopped = *lines.entry(block_of(near.at)).or_insert_with(|| {
+                occluded(position, near.at, |at| self.tagged(world, at, OCCLUDES))
+            });
+            if stopped {
                 continue;
             }
             let cause = cause.get_or_insert_with(|| self.cause_of(by));
@@ -149,83 +134,5 @@ impl State {
             kind: "player".to_owned(),
             number: None,
         })
-    }
-
-    /// The listeners whose range `source` is in, in blocks by column and then in mobs.
-    fn listeners_near(&self, world: &str, source: [f64; 3]) -> Vec<Near> {
-        let Some(room) = self.vibrations.ears.rooms.get(world) else {
-            return Vec::new();
-        };
-        let mut near = Vec::new();
-        let [x, _, z] = block_of(source);
-        let reach = i32::from(MAX_LISTEN_RANGE);
-        for column_x in (x - reach) >> 4..=(x + reach) >> 4 {
-            let columns = (column_x, (z - reach) >> 4)..=(column_x, (z + reach) >> 4);
-            for key in room.blocks.range(columns).flat_map(|(_, keys)| keys) {
-                let Some((_, listener)) = self.vibrations.ears.all.get(key) else {
-                    continue;
-                };
-                let Ear::Block(block) = listener.ear else {
-                    continue;
-                };
-                let at = centre(block);
-                if within(source, at, listener.range) {
-                    near.push(Near {
-                        key: key.clone(),
-                        at,
-                        to: VibrationTarget::Block(block),
-                    });
-                }
-            }
-        }
-        if !room.mobs.is_empty() {
-            self.mobs_near(world, source, &mut near);
-        }
-        near
-    }
-
-    /// The listeners in the mobs near `source`, found in the grid that tracking keeps.
-    fn mobs_near(&self, world: &str, source: [f64; 3], near: &mut Vec<Near>) {
-        let Some(grid) = self.tracking.grids.of(world) else {
-            return;
-        };
-        // A block more for the eyes above the feet and the move since the last tracking.
-        let reach = f64::from(MAX_LISTEN_RANGE) + 8.0;
-        let mut ids = Vec::new();
-        grid.within_box(
-            source.map(|v| v - reach),
-            source.map(|v| v + reach),
-            &mut ids,
-        );
-        let Some(room) = self.vibrations.ears.rooms.get(world) else {
-            return;
-        };
-        for id in ids {
-            let Some(entity) = self.entities.all.get(&id) else {
-                continue;
-            };
-            let Some(owner) = &entity.owner else {
-                continue;
-            };
-            let Some(keys) = room.mobs.get(&(owner.plugin.clone(), owner.number)) else {
-                continue;
-            };
-            let size = entity.kind.info().and_then(|k| living_size(k.name));
-            let eyes = size.map_or(0.0, |(.., eyes)| f64::from(eyes * entity.scale()));
-            let mut at = entity.position;
-            at[1] += eyes;
-            for key in keys {
-                let heard = self.vibrations.ears.all.get(key);
-                if heard.is_some_and(|(_, l)| within(source, at, l.range)) {
-                    #[expect(clippy::cast_possible_truncation, reason = "a height of a few blocks")]
-                    let y_offset = eyes as f32;
-                    near.push(Near {
-                        key: key.clone(),
-                        at,
-                        to: VibrationTarget::Entity { id: id.0, y_offset },
-                    });
-                }
-            }
-        }
     }
 }

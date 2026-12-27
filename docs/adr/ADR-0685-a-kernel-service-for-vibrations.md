@@ -10,8 +10,9 @@ Vanilla's sculk sensors, shriekers, wardens and allays listen for the same vibra
 
 ## Consequences
 
-- Listeners in blocks are filed by chunk column and listeners in mobs are found through the grid that tracking keeps, so a listener that is not near costs nothing and a world with none costs one lookup.
+- Listeners in blocks are filed by chunk column, so one that is not near costs nothing, and a world with no listener costs one lookup. Up to 64 listening mobs of a world are looked up one by one; above that they are found through the grid that tracking keeps.
+- At most 64 particles of a world are shown in a tick.
 - What a listener does with what it hears, such as a sensor's cooldown and signal, is the plugin's.
 - Heard are the steps and landings of players and of mobs that physics moves, the blocks that players place and break, the containers with a lid that they open, the projectiles that they throw and every projectile that lands. Other events of vanilla, such as eating or an explosion, are added as `Vibration` kinds when a plugin needs them.
-- A mob listener is found only in a world that has had a player, where tracking keeps its grid.
+- Above 64 listening mobs, one is found only in a world that has had a player, where tracking keeps its grid.
 - Listeners are not saved. A plugin sets them again after a restart.
