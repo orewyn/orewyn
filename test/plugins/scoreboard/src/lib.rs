@@ -1,6 +1,6 @@
 //! `/setup` shows Ann's kills in the sidebar, `/report` says what the plugin reads, `/own`
 //! and `/back` give one player a sidebar of its own and take it away, and `/use` enables a
-//! trigger and uses it twice.
+//! trigger and uses it twice. `/mark <entities>` scores each of them.
 #![no_std]
 
 extern crate alloc;
@@ -60,6 +60,18 @@ impl Scores {
         ctx.set_trigger("Ann", "vote", true)?;
         ctx.take_trigger_add("Ann", "vote", 5)?;
         ctx.take_trigger_add("Ann", "vote", 5)?;
+        Ok(())
+    }
+
+    #[orewyn::command("mark <who:entities>")]
+    fn mark(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        who.iter()
+            .try_for_each(|one| ctx.set_score(&one.uuid, "kills", 7))?;
         Ok(())
     }
 

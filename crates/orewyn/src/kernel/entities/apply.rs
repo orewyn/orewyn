@@ -193,7 +193,15 @@ impl State {
         }
     }
 
+    /// Takes away an entity for good: it died or was discarded.
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
+        self.forget_scores(id);
+        self.unload_entity(id);
+    }
+
+    /// Takes an entity out of the loaded ones. Storage may bring it back, so it keeps what
+    /// outlives it, such as its scores.
+    pub(crate) fn unload_entity(&mut self, id: EntityId) {
         let world = self.entities.all.get(&id).map(|e| e.world().clone());
         let world = world.unwrap_or_default();
         self.throw_riders(id);
@@ -209,12 +217,16 @@ impl State {
     }
 
     /// Takes away the entities of a world that unloads.
-    pub(crate) fn drop_entities(&mut self, world: &str) {
+    pub(crate) fn drop_entities(&mut self, world: &str, stored: bool) {
         let gone: Vec<EntityId> = self.entities.all.of(world).map(|(&id, _)| id).collect();
         for id in gone {
             // The world goes, so nothing is left to drop a lead into.
             self.forget_leash(id);
-            self.remove_entity(id);
+            if stored {
+                self.unload_entity(id);
+            } else {
+                self.remove_entity(id);
+            }
         }
         self.entities.all.forget(world);
     }

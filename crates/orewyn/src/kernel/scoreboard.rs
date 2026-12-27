@@ -29,6 +29,17 @@ impl State {
         }
     }
 
+    /// Ends the scores of an entity that dies or is taken away for good, as vanilla does.
+    /// A player is not in the entity table, and keeps its scores.
+    pub(crate) fn forget_scores(&mut self, id: EntityId) {
+        let Some(holder) = self.entities.all.get(&id).map(|e| e.uuid.to_string()) else {
+            return;
+        };
+        let mut updates = Vec::new();
+        self.change_scoreboard(ScoreChange::RemoveScore(holder, None), &mut updates);
+        self.tell_scoreboard(&updates);
+    }
+
     /// Tells every client the updates, as one command each: a client's queue is short.
     pub(crate) fn tell_scoreboard(&mut self, updates: &[ScoreboardUpdate]) {
         if updates.is_empty() {
