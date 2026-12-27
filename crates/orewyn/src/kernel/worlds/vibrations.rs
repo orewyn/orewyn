@@ -1,5 +1,5 @@
 //! The listeners of `host:vibrations` on their way from the plugin to the kernel
-//! ([ADR-0677](../../../../../docs/adr/ADR-0687-a-kernel-service-for-vibrations.md)).
+//! ([ADR-0677](../../../../../docs/adr/ADR-0690-a-kernel-service-for-vibrations.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 

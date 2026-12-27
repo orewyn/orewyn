@@ -9,7 +9,8 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
-use crate::model::item::{ItemStack, MapChange, Maps, NewMap};
+use crate::model::item::{ItemKind, ItemStack, MapChange, MapStore, MapTarget};
+use crate::model::map::MapData;
 use crate::model::statistics::Statistics;
 use crate::model::{Fed, PlayerStore, SavedPlayer, Setting};
 use orewyn_shared::world::poi::Point;
@@ -151,29 +152,52 @@ pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
     Arc::new(DetachedPlayers(inner))
 }
 
-/// Maps that offer and take as the save does, and keep no new one.
+/// Maps that read as the save does, and write nothing.
 #[derive(Debug)]
-struct DetachedMaps(Arc<dyn Maps>);
+struct DetachedMaps(Arc<dyn MapStore>);
 
-impl Maps for DetachedMaps {
-    fn saved(&self, map: &ItemStack) -> bool {
-        self.0.saved(map)
+impl MapStore for DetachedMaps {
+    fn read(&self, id: i32) -> Result<Option<MapData>, String> {
+        self.0.read(id)
     }
 
-    fn offer(&self, map: &ItemStack, change: MapChange) -> Option<ItemStack> {
-        self.0.offer(map, change)
-    }
-
-    fn take(&self, offered: &ItemStack, ahead: usize) -> Option<(ItemStack, NewMap)> {
-        self.0.take(offered, ahead)
-    }
-
-    fn save(&self, _maps: &[NewMap]) -> Result<(), String> {
+    fn write(&self, _id: i32, _map: &MapData) -> Result<(), String> {
         Ok(())
+    }
+
+    fn last_id(&self) -> Result<i32, String> {
+        self.0.last_id()
+    }
+
+    fn writable(&self) -> bool {
+        self.0.writable()
+    }
+
+    fn map_id(&self, stack: &ItemStack) -> Option<i32> {
+        self.0.map_id(stack)
+    }
+
+    fn mark(&self, stack: &ItemStack) -> Option<MapChange> {
+        self.0.mark(stack)
+    }
+
+    fn stamped(
+        &self,
+        kind: &Arc<ItemKind>,
+        count: u8,
+        base: &ItemStack,
+        id: i32,
+        mark: Option<MapChange>,
+    ) -> Option<ItemStack> {
+        self.0.stamped(kind, count, base, id, mark)
+    }
+
+    fn targets(&self, stack: &ItemStack) -> Vec<MapTarget> {
+        self.0.targets(stack)
     }
 }
 
-pub(crate) fn maps(inner: Arc<dyn Maps>) -> Arc<dyn Maps> {
+pub(crate) fn maps(inner: Arc<dyn MapStore>) -> Arc<dyn MapStore> {
     Arc::new(DetachedMaps(inner))
 }
 

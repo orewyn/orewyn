@@ -20,7 +20,7 @@ mod tests;
 pub use grind::Grind;
 pub use loom::Loom;
 pub use smithing::{Transform, Trim};
-pub(in crate::storage::anvil) use stack::{components, number, with};
+pub(in crate::storage::anvil) use stack::{components, list, number, with};
 
 /// The stars of a firework rocket or the shapes of a star.
 pub type Shapes = Vec<(&'static str, Ingredient)>;

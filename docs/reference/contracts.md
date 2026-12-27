@@ -611,6 +611,8 @@ Version 0.5.0; implemented by the host.
 - `reset(target: Handle) -> ()`
 - `unload(target: Handle) -> ()`
 - `set-time(target: Handle, day_time: u64) -> ()`
+- `set-clock-rate(target: Handle, rate: f32) -> ()`
+- `set-clock-paused(target: Handle, paused: bool) -> ()`
 - `set-weather(target: Handle, weather: String, ticks: u32) -> ()`
 - `set-difficulty(target: Handle, difficulty: String) -> ()`
 - `set-default-game-mode(mode: String) -> ()`

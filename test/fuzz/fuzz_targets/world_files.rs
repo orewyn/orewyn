@@ -7,7 +7,7 @@ use std::path::Path;
 use std::sync::LazyLock;
 
 use libfuzzer_sys::fuzz_target;
-use orewyn::model::item::{ItemTable, MapChange, Maps as _, NewMap};
+use orewyn::model::item::{ItemTable, MapStore as _};
 use orewyn::model::statistics::Statistics;
 use orewyn::model::time::SavedClock as _;
 use orewyn::model::values::SavedValues as _;
@@ -101,11 +101,7 @@ fn read(root: &Path) {
         read_only: true,
     }
     .read();
-    // Scaling map 0 reads it and the last ID, and writes a new map from them.
-    let scale = NewMap {
-        id: 1,
-        from: 0,
-        change: MapChange::Scale,
-    };
-    let _ = AnvilMaps::new(root, 0).save(&[scale]);
+    let maps = AnvilMaps::new(root, 0).read_only(true);
+    let _ = maps.read(0);
+    let _ = maps.last_id();
 }

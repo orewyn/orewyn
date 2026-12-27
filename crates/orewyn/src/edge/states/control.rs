@@ -1,6 +1,5 @@
-//! What the kernel asks the edge to do for a player in play: world changes, messages, and
-//! the client changes of `host:clients` (kick, setback, game mode, abilities)
-//! ([ADR-0089](../../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
+//! What the kernel asks the edge to do for a player in play, such as messages and the
+//! changes of `host:clients` ([ADR-0089](../../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::model::{Abilities, BlockPlace, GameMode, PlayerCommand, WorldInfo};
 use crate::protocol::Uuid;
@@ -230,6 +229,7 @@ impl Control {
                 particles::show(io, c).await
             }
             PlayerCommand::Board(c) => self.board.run(io, *c).await,
+            PlayerCommand::Map(update) => super::maps::send(io, *update).await,
             PlayerCommand::RecipeBook(update) => recipe_book::send(io, *update).await,
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)
