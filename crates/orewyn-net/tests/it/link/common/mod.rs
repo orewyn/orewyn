@@ -4,7 +4,7 @@
 
 use std::net::SocketAddr;
 
-use orewyn::net::link::{
+use orewyn_net::link::{
     Identity, InstanceName, Limits, Link, LinkError, Listener, Role, Version, Versions, certs,
     connect,
 };

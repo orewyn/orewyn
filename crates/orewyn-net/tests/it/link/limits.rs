@@ -7,7 +7,7 @@ use crate::link::common;
 use std::time::Duration;
 
 use common::{Cluster, listener, open, speaking};
-use orewyn::net::link::{Identity, Limits, Link, LinkError, Listener, Role, TrySendError};
+use orewyn_net::link::{Identity, Limits, Link, LinkError, Listener, Role, TrySendError};
 
 struct Pair {
     listener: Listener,

@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use orewyn::net::auth::exchange::{Common, ExchangeError, KeyPair, PeerInfo, SERVER_NAME, Side};
+use orewyn_net::auth::exchange::{Common, ExchangeError, KeyPair, PeerInfo, SERVER_NAME, Side};
 
 fn hex(s: &str) -> Vec<u8> {
     (0..s.len())
@@ -115,7 +115,7 @@ fn bad_and_weak_keys_are_refused() {
 fn offline_uuid_matches_vanilla() {
     // UUID.nameUUIDFromBytes("OfflinePlayer:Notch".getBytes(UTF_8))
     assert_eq!(
-        orewyn::net::auth::offline_uuid("Notch").to_string(),
+        orewyn_net::auth::offline_uuid("Notch").to_string(),
         "b50ad385-829d-3141-a216-7e7d7539ba7f"
     );
 }

@@ -7,18 +7,28 @@ use std::path::{Path, PathBuf};
 use anyhow::{Context, Result};
 
 use super::paths::used_paths;
-use super::rules::{DETERMINISTIC, MODULES, NONDETERMINISTIC, ONLY_IN};
+use super::rules::{DETERMINISTIC, MODULES, NONDETERMINISTIC, ONLY_IN, SPLIT};
 
 /// Errors for every file that names a module or call that its module may not.
 pub fn errors(root: &Path) -> Result<Vec<String>> {
-    let src = root.join("crates/orewyn/src");
+    let mut errors = source_errors(&root.join("crates/orewyn/src"), None)?;
+    for (src, module) in SPLIT {
+        errors.extend(source_errors(&root.join(src), Some(module))?);
+    }
+    Ok(errors)
+}
+
+/// The errors of the files under `src`, which are the module `inside` of
+/// `orewyn`, or all of it.
+fn source_errors(src: &Path, inside: Option<&str>) -> Result<Vec<String>> {
     let mut errors = Vec::new();
-    for file in rust_files(&src)? {
-        let relative = file.strip_prefix(&src)?;
+    for file in rust_files(src)? {
+        let relative = file.strip_prefix(src)?;
         if relative.starts_with("bin") || is_test(relative) {
             continue;
         }
-        let at = segments(relative);
+        let mut at: Vec<String> = inside.iter().map(|m| (*m).to_owned()).collect();
+        at.extend(segments(relative).into_iter().filter(|part| part != "lib"));
         let Some(module) = owner(&at) else {
             continue;
         };
@@ -41,7 +51,7 @@ fn module_errors(module: &str, at: &[String], text: &str) -> Vec<String> {
         .map_or(&[][..], |rule| rule.1);
     let mut errors: Vec<String> = used_paths(text, at)
         .iter()
-        .filter_map(|path| owner(path))
+        .filter_map(|path| used_module(path, at))
         .filter(|used| *used != module && !allowed.contains(used))
         .map(|used| format!("the module {module} must not use crate::{used}"))
         .collect();
@@ -79,6 +89,19 @@ fn clock_errors(text: &str) -> Vec<String> {
         }
     }
     errors
+}
+
+/// The module that `path` names in a file at `at`. A crate of [`SPLIT`] may also
+/// name its own modules from its root, as `crate::auth`.
+fn used_module(path: &[String], at: &[String]) -> Option<&'static str> {
+    owner(path).or_else(|| {
+        let (_, inside) = SPLIT
+            .iter()
+            .find(|(_, m)| at.first().is_some_and(|a| a == m))?;
+        let mut full = vec![(*inside).to_owned()];
+        full.extend_from_slice(path);
+        owner(&full)
+    })
 }
 
 /// The rule that a module path falls under: the longest one that starts it.
@@ -135,6 +158,17 @@ mod tests {
             module_errors("vanilla::light", &at, text),
             ["the module vanilla::light must not use crate::kernel"]
         );
+    }
+
+    #[test]
+    fn a_split_crate_keeps_the_rules_of_its_modules() {
+        let at = ["net".to_owned(), "frame".to_owned()];
+        for text in ["use crate::auth::offline_uuid;", "use crate::net::auth::x;"] {
+            assert_eq!(
+                module_errors("net", &at, text),
+                ["the module net must not use crate::net::auth"]
+            );
+        }
     }
 
     #[test]

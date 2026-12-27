@@ -9,7 +9,7 @@ use bytes::BytesMut;
 use flate2::Compression;
 use flate2::read::ZlibDecoder;
 use flate2::write::ZlibEncoder;
-use orewyn::net::{NetError, frame};
+use orewyn_net::{NetError, frame};
 
 fn decode(bytes: &[u8], threshold: Option<usize>) -> Result<Option<Vec<u8>>, NetError> {
     frame::decode(&mut BytesMut::from(bytes), threshold)
