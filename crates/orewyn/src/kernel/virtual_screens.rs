@@ -1,16 +1,18 @@
-//! The book and the sign editor that a plugin opens
+//! The books that open on a client, and the sign editor that a plugin opens
 //! ([ADR-0377](../../../docs/adr/ADR-0377-books-and-sign-editors-with-nothing-in-the-world.md)).
 //! The editor's sign is a fake block that only that player sees, so the world stays as it is.
 
 use orewyn_shared::world::spawning::SpawnView;
 
 use crate::model::{
-    BookView, ClientAction, Fake, FakeSign, Hand, PlayerCommand, SignAnswer, SignSide, Text,
+    BookView, ClientAction, Fake, FakeSign, GameMode, Hand, PlayerCommand, SignAnswer, SignSide,
+    Text,
 };
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::FakeChange;
+use crate::model::statistics::StatType;
 
 /// The layer of the fakes that hold an editor's sign; no plugin has this ID.
 const LAYER: &str = "orewyn:sign-editor";
@@ -42,6 +44,21 @@ impl State {
         let held = inventory.in_hand(Hand::Main, slot).cloned();
         let view = BookView { pages, slot, held };
         self.send_command(player, PlayerCommand::OpenBook(Box::new(view)));
+    }
+
+    /// Opens the written book in `hand`, which the client does not do by itself. Returns
+    /// whether there is one. A spectator uses nothing, as in vanilla.
+    pub(crate) fn read_held_book(&mut self, player: EntityId, hand: Hand, hotbar: u8) -> bool {
+        let spectates = self.game_mode(player) == GameMode::Spectator;
+        let held = self.inventory(player).in_hand(hand, hotbar);
+        let Some(book) = held.filter(|i| !spectates && i.kind.name == "minecraft:written_book")
+        else {
+            return false;
+        };
+        let item = book.kind.name.clone();
+        self.send_command(player, PlayerCommand::ReadBook(hand));
+        self.count(player, StatType::Used, &item, 1);
+        true
     }
 
     /// Puts a sign below the player that only its client has, and opens the editor on it.
