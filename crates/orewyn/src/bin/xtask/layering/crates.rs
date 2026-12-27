@@ -34,10 +34,7 @@ fn direction_errors(members: &[Member]) -> Vec<String> {
             errors.push(format!("{} has no row in layering/rules.rs", member.name));
             continue;
         };
-        // A crate names itself to turn its features on in its tests.
-        let used = members
-            .iter()
-            .filter(|m| m.name != member.name && member.deps.contains(&m.name));
+        let used = members.iter().filter(|m| member.deps.contains(&m.name));
         errors.extend(
             used.filter(|m| !allowed.contains(&m.name.as_str()))
                 .map(|m| format!("{} must not depend on {}", member.name, m.name)),
@@ -88,7 +85,6 @@ mod tests {
             direction_errors(&telemetry(&["orewyn"])),
             ["orewyn-telemetry must not depend on orewyn"]
         );
-        assert!(direction_errors(&telemetry(&["orewyn-telemetry"])).is_empty());
         assert_eq!(
             direction_errors(&[member("orewyn-new", &[])]),
             ["orewyn-new has no row in layering/rules.rs"]
