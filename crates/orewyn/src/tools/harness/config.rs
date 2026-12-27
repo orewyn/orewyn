@@ -12,7 +12,13 @@ pub const OPS_FILE: &str = "ops.json";
 
 /// The TOML of an instance with the plugins of `dir`.
 pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
-    let Staged { dir, save, ids, .. } = staged;
+    let Staged {
+        dir,
+        save,
+        database,
+        ids,
+        ..
+    } = staged;
     let data = data.display().to_string();
     let worlds = world_ids(&plan.worlds);
     let ops = dir.join(OPS_FILE).display().to_string();
@@ -62,6 +68,9 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
             );
         }
     }
+    // The default is a file in the folder that the test runs in, which every run would share.
+    let url = format!("sqlite:{}", database.join("orewyn.db").display());
+    let _ = writeln!(out, "[database]\nurl = {url:?}");
     out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\n");
     let _ = write!(
         out,
