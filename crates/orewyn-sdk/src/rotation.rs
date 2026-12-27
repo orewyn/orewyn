@@ -39,7 +39,10 @@ mod tests {
         assert_eq!(<[i32; 3]>::from(BlockPos::from([1, -2, 3])), [1, -2, 3]);
         assert_eq!(<[i32; 2]>::from(ChunkPos::from([4, -5])), [4, -5]);
         assert_eq!(Vec3::from([0.5, 1.0, -1.5]), Vec3::new(0.5, 1.0, -1.5));
-        assert_eq!(<[f64; 3]>::from(Vec3::new(0.5, 1.0, -1.5)), [0.5, 1.0, -1.5]);
+        assert_eq!(
+            <[f64; 3]>::from(Vec3::new(0.5, 1.0, -1.5)),
+            [0.5, 1.0, -1.5]
+        );
         assert_eq!(Rotation::from([90.0, -10.0]), Rotation::new(90.0, -10.0));
         assert_eq!(<[f32; 2]>::from(Rotation::new(90.0, -10.0)), [90.0, -10.0]);
     }
