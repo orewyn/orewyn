@@ -19,7 +19,7 @@ const REPORT: &str = r#"{
 
 const VERSION: i32 = 5141;
 
-pub(super) fn codec() -> ChunkCodec {
+pub(in crate::storage::anvil) fn codec() -> ChunkCodec {
     ChunkCodec {
         registries: Registries {
             blocks: BlockRegistry::from_report(REPORT).unwrap(),

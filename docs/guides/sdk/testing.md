@@ -92,7 +92,7 @@ Mobs also spawn by themselves, by vanilla's rules. A room that you hollow out of
 
 ## A trapping plugin
 
-A plugin that traps or runs out of time three times within a minute is paused by the host. The harness reports it with the host's reason and the replay, instead of a silent empty log.
+A trap or a timeout fails the scenario, also a single one that the host answers with a new copy. The failure names the plugin, the host's reason for its first trap (such as `the hard deadline passed`) and the replay. For a plugin that the host paused, after three traps within a minute, it also says so.
 
 ## Faster feedback
 

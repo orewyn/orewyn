@@ -121,6 +121,7 @@ impl WorldChunks {
     }
 
     fn set_shared(&mut self, pos: ChunkPos, chunk: Option<Arc<Chunk>>) {
+        let chunk = chunk.map(|c| self.with_heights(c));
         if let Some(e) = self.entries.get_mut(&pos) {
             e.loaded = true;
             e.failed = chunk.is_none();
