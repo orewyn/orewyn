@@ -13,9 +13,9 @@
 //! }
 //! ```
 //!
-//! That example is `ignore`d because a contract exists only in a plugin
-//! that has its WIT (the `contract` template shows it running). What the
-//! SDK adds to a generated call is [`call`]: the error becomes an [`Error`](crate::Error).
+//! That example is `ignore`d because a contract exists only in a plugin that has its WIT. The
+//! `contract` template shows it running. What the SDK adds to a generated call is [`call`]: the
+//! error becomes an [`Error`].
 //!
 //! ```
 //! use orewyn::prelude::*;

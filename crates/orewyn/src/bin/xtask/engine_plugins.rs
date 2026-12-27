@@ -22,7 +22,6 @@ const FIXTURES: &[(&str, &str)] = &[
 /// target folder of its own: the bindings are an input of the SDK, so in a shared one cargo
 /// would compile the SDK again for each fixture on every run.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
-    crate::cargo_orewyn::build(root)?;
     thread::scope(|scope| {
         let mut builds = Vec::new();
         for (dir, name) in FIXTURES {
@@ -39,7 +38,7 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
 
 fn fixture(root: &Path, out: &Path, dir: &str, name: &str) -> Result<()> {
     eprintln!("plugin: {name}");
-    let mut command = Command::new(root.join("target/debug/cargo-orewyn"));
+    let mut command = Command::new(crate::cargo_orewyn::path(root));
     let target = target_dir(root).join("with-wit").join(name);
     let status = deny_warnings(nested(root, &mut command))
         .env("CARGO_TARGET_DIR", &target)

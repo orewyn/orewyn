@@ -1,8 +1,7 @@
 //! What a plugin answers for the station blocks that it claims with the hooks `smelt`,
-//! `brew`, `enchant`, `smith` and `forge`: the instance keeps the screen, the slots, the
-//! hoppers, the fuel and the progress; the plugin says what is made, how long it takes and
-//! what it costs. A claimed smithing table (`#[orewyn::smith]`) answers with the result
-//! item.
+//! `brew`, `enchant`, `smith`, `forge`, `beacon` and `conduit`. The instance keeps the screen,
+//! the slots, the hoppers, the fuel, the progress, the pyramid and the frame. The plugin says
+//! what is made, how long it takes, what it costs, and what a beacon or conduit gives to whom.
 
 use alloc::string::String;
 
@@ -35,7 +34,7 @@ pub struct Smelted {
 /// What a claimed brewing stand makes (`#[orewyn::brew]`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Brewed {
-    /// What each of the three bottles becomes; `None` leaves it.
+    /// What each of the three bottles becomes. `None` leaves the bottle.
     pub bottles: [Option<Item>; 3],
     /// The ticks of the brew, at least 1.
     pub time: u16,
@@ -44,10 +43,10 @@ pub struct Brewed {
 /// One button of a claimed enchanting table (`#[orewyn::enchant_offers]`).
 ///
 /// The client lets a player press button `n` (1 to 3) only with `n` lapis lazuli and the
-/// level [`needs`](Self::needs), so a press that takes less still asks for that much.
+/// level [`needs`](Self::needs). Thus a press that takes less still asks for that much.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EnchantOffer {
-    /// The level that the player needs, at least 1; the button shows it.
+    /// The level that the player needs, at least 1. The button shows it.
     pub needs: u32,
     /// The levels that the press takes.
     pub levels: u32,
@@ -64,16 +63,16 @@ pub struct Forging {
     pub player: PlayerHandle,
     /// Whether the player pays no levels.
     pub creative: bool,
-    /// The first slot, with its count. A take uses it up.
+    /// The first slot, with its count. A take uses all of it.
     pub input: Item,
     /// The second slot.
     pub addition: Option<Item>,
-    /// What the player typed in the name field; empty if nothing.
+    /// What the player typed in the name field. It can be empty.
     pub name: String,
 }
 
-/// What a claimed anvil makes. The instance keeps the screen, takes the levels and wears the
-/// anvil.
+/// What a claimed anvil makes. The instance keeps the screen. It takes the levels and it wears
+/// the anvil.
 ///
 /// ```ignore
 /// #[orewyn::forge]
@@ -89,9 +88,69 @@ pub struct Forging {
 pub struct Forged {
     /// The result.
     pub becomes: Item,
-    /// The levels that taking it costs, at least 1. A client says "Too Expensive!" from 40
-    /// on, but lets the player take the result.
+    /// The levels that a take costs, at least 1. From 40 levels, a client shows "Too
+    /// Expensive!". The player can still take the result.
     pub levels: u32,
-    /// How many items of the addition a take uses up; 0 keeps them all.
+    /// How many items of the addition a take uses. With 0, all of them stay.
     pub used: u8,
+}
+
+/// An active beacon with a clear beam (`#[orewyn::beacon]`).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Beacon {
+    /// The layers of its pyramid, 1 to 4.
+    pub layers: u8,
+    /// The power that a player paid for first, such as `speed`.
+    pub primary: Option<String>,
+    /// The second one.
+    pub secondary: Option<String>,
+}
+
+/// A living player near a beacon or conduit who is not a spectator.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Nearby {
+    /// Who.
+    pub player: PlayerHandle,
+    /// Where the player's feet are.
+    pub feet: [f64; 3],
+    /// Whether the player is in water or rain.
+    pub wet: bool,
+}
+
+/// One effect for one player of those that a beacon or conduit was told of.
+///
+/// ```
+/// use orewyn::blocks::{Gift, Nearby};
+///
+/// /// Speed II for 11 seconds for everyone near.
+/// fn speed(near: &[Nearby]) -> Vec<Gift> {
+///     near.iter()
+///         .map(|n| Gift::new(n.player, "speed", 1, 220))
+///         .collect()
+/// }
+/// # let _ = speed;
+/// ```
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Gift {
+    /// Who gets it.
+    pub player: PlayerHandle,
+    /// The effect, such as `speed`, with or without `minecraft:`.
+    pub effect: String,
+    /// The level minus one.
+    pub amplifier: u8,
+    /// The ticks that it lasts, 1 to 12,000. An instant effect acts once.
+    pub duration: i32,
+}
+
+impl Gift {
+    /// A gift of `effect` for `player`.
+    #[must_use]
+    pub fn new(player: PlayerHandle, effect: &str, amplifier: u8, duration: i32) -> Self {
+        Self {
+            player,
+            effect: effect.into(),
+            amplifier,
+            duration,
+        }
+    }
 }

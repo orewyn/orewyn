@@ -22,8 +22,8 @@ impl Event for AdvancementLoad {
     }
 }
 
-/// `orewyn:advancement/reward`: a player completed an advancement whose rewards name a
-/// function, which may be another plugin's. React to it with
+/// `orewyn:advancement/reward`: a player completed an advancement whose rewards name a function.
+/// The function can be that of another plugin. React to the event with
 /// `#[orewyn::react("orewyn:advancement/reward")]` and check the name.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct AdvancementReward {

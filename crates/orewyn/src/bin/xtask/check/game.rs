@@ -16,6 +16,7 @@ pub(super) fn check(root: &Path) -> Result<()> {
         .current_dir(root)
         .args(["clippy", "--package", "orewyn", "--no-default-features"])
         .args(["--features", "instance", "--lib", "--bin", "orewyn"])
+        .args(["--target-dir", "target/game"])
         .args(["--message-format", "json-render-diagnostics"])
         .args(["--", "-D", "warnings"])
         .stderr(Stdio::inherit())

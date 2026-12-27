@@ -1,8 +1,8 @@
-//! The fixed facts of blocks, items and biomes (`host:registry/read`): tags, properties, right
-//! tools, changing one property of a state, and the names and climates of biomes. Needs the
-//! permission `host:registry/read`.
+//! The fixed facts of blocks, items and biomes (`host:registry/read`). These are tags,
+//! properties, right tools, changing one property of a state, and the names and climates of
+//! biomes. Needs the permission `host:registry/read`.
 //!
-//! No answer changes while the instance runs, so a plugin may keep one.
+//! No answer changes while the instance runs, so a plugin can keep one.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -37,7 +37,7 @@ pub struct BlockProperties {
     pub liquid: bool,
     /// Whether it drops nothing without the right tool.
     pub requires_tool: bool,
-    /// How long it takes to mine; -1 for a block that cannot be broken.
+    /// How long it takes to mine. It is -1 for a block that cannot be broken.
     pub hardness: f32,
     /// The light it gives, 0 to 15.
     pub light_emission: u8,
@@ -61,7 +61,7 @@ pub struct Food {
 pub struct ItemProperties {
     /// The most in one stack.
     pub max_stack: u8,
-    /// The durability; 0 for an item that takes no damage.
+    /// The durability. It is 0 for an item that takes no damage.
     pub max_damage: u32,
     /// What it gives when eaten, for food.
     pub food: Option<Food>,

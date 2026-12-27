@@ -14,7 +14,7 @@ pub struct Ran {
     pub tag: u32,
     /// What the command gave: 0 when it failed.
     pub result: i32,
-    /// The waiting command that the line was part of; `ctx.command_result` sets its result.
+    /// The waiting command that the line was part of. `ctx.command_result` sets its result.
     pub console: Option<u32>,
 }
 
@@ -43,8 +43,8 @@ impl Ran {
 impl Ctx {
     /// Runs `line` as `source` says, after this call and before anything else goes on.
     /// With a `tag` other than 0, `#[orewyn::command_ran]` gets its result. Needs
-    /// `host:commands/run`; the level is at most 2,
-    /// or more for a sender who has it and typed a command of this plugin in this tick.
+    /// `host:commands/run`. The level is at most 2. It can be more for a sender who has
+    /// that level and typed a command of this plugin in this tick.
     ///
     /// # Errors
     ///

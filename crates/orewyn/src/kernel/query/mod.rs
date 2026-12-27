@@ -8,7 +8,7 @@ use crate::plugin::Query;
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::plugin::{ColumnInput, QueryInput};
-use crate::kernel::store::{ComponentArray, EntityId, Store};
+use crate::kernel::store::{ComponentArray, ComponentView, EntityId, Store};
 
 pub(crate) use rows::Component;
 use rows::{Plan, pack};
@@ -33,17 +33,17 @@ struct Running {
 }
 
 impl Running {
-    fn pack(&mut self, store: &Store, handles: &SharedHandles) -> QueryInput {
-        let layout = store.layout_version();
+    fn pack(&mut self, view: &ComponentView, handles: &SharedHandles) -> QueryInput {
+        let layout = view.layout_version();
         if self.computed != Some(layout) {
-            self.rows = self.plan.matching(store);
+            self.rows = self.plan.matching(view);
             self.computed = Some(layout);
         }
         let (rows, sent) = (&self.rows, &mut self.sent);
         let layout_same = sent.layout == Some(layout);
         let handle_bytes = (!layout_same).then(|| {
             rows.iter()
-                .flat_map(|e| handles.ensure(*e).to_bytes())
+                .flat_map(|e| handles.of(*e).to_bytes())
                 .collect()
         });
         sent.versions.resize(self.plan.read.len(), 0);
@@ -53,7 +53,7 @@ impl Running {
             .iter()
             .zip(&mut sent.versions)
             .map(|((name, number), last)| {
-                let array = store.column(*number);
+                let array = view.column(*number);
                 let version = array.map_or(0, ComponentArray::version);
                 let same = layout_same && *last == version;
                 *last = version;
@@ -126,10 +126,10 @@ impl QueryState {
     }
 
     /// Packs every query. A column is `None` when it is the same as the last one sent.
-    pub fn pack(&mut self, store: &Store, handles: &SharedHandles) -> Vec<QueryInput> {
+    pub fn pack(&mut self, view: &ComponentView, handles: &SharedHandles) -> Vec<QueryInput> {
         self.queries
             .iter_mut()
-            .map(|q| q.pack(store, handles))
+            .map(|q| q.pack(view, handles))
             .collect()
     }
 }

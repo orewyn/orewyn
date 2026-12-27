@@ -31,7 +31,6 @@ instance = [
     "dep:http-body-util",
     "dep:hyper",
     "dep:hyper-util",
-    "dep:imbl",
     "dep:libm",
     "dep:opentelemetry-http",
     "dep:opentelemetry-otlp",
@@ -117,7 +116,7 @@ cfb8 = { workspace = true, optional = true }
 futures-util = { workspace = true, features = ["sink", "std"], optional = true }
 hkdf = { workspace = true, optional = true }
 hmac = { workspace = true, optional = true }
-imbl = { workspace = true, optional = true }
+imbl = { workspace = true }
 http-body-util = { workspace = true, optional = true }
 hyper = { workspace = true, features = ["http1", "server"], optional = true }
 hyper-util = { workspace = true, features = ["tokio"], optional = true }

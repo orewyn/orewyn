@@ -23,8 +23,9 @@ impl Scenario {
         self
     }
 
-    /// The console runs a command, typed without its `/`, at the start of a step: `summon` puts
-    /// a vanilla mob there, `fill` builds a wall, and a plugin's command makes its mob.
+    /// The console runs a command at the start of a step. Write the command without its `/`.
+    /// `summon` puts a vanilla mob there, `fill` builds a wall, and a command of a plugin makes its
+    /// mob.
     #[must_use]
     pub fn console(mut self, step: u64, line: &str) -> Self {
         self.plan

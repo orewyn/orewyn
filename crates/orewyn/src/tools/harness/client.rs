@@ -52,7 +52,7 @@ pub type Command = (u64, Action);
 pub struct Shared {
     /// Where observations go.
     pub log: Seen2,
-    /// The ticks of the steps; set before any player joins the world.
+    /// The ticks of the steps. They are set before any player joins the world.
     pub grid: Arc<OnceLock<Grid>>,
     /// How many players have logged in.
     pub logged_in: Arc<AtomicU64>,
@@ -105,8 +105,8 @@ async fn heard(
     Ok(gone)
 }
 
-/// A player: logs in, waits for `go`, joins, then reads what the instance shows and does what
-/// the script says, until the mark of the last tick of the run.
+/// A player. It logs in, waits for `go` and joins. Then it reads what the instance shows and does
+/// what the script says, until the mark of the last tick of the run.
 // complexity: 21, from before the limit (#1446)
 pub async fn player(
     name: String,

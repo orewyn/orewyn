@@ -57,8 +57,8 @@ impl WeatherLevels {
         f64::from(self.thunder * self.rain) > 0.9
     }
 
-    /// Fades the levels one tick towards the weather. [`tick`] does this; call it
-    /// for each further dimension that shares the weather of one.
+    /// Fades the levels one tick towards the weather. [`tick`] does this. Call it for each further
+    /// dimension that shares the weather of one.
     #[must_use]
     pub fn fade(&mut self, weather: &Weather) -> WeatherChange {
         let was_raining = self.is_raining();

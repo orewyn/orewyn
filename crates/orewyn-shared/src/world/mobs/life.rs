@@ -1,4 +1,4 @@
-//! The age and love of an animal, as in vanilla 26.4.1: a baby counts up to 0, and a parent counts
+//! The age and love of an animal, as in vanilla 26.4.1. A baby counts up to 0, and a parent counts
 //! down to 0 from its cooldown.
 
 /// The age of a new baby: it is grown 20 minutes later.
@@ -30,8 +30,8 @@ impl Life {
         self.age < 0
     }
 
-    /// Takes a piece of food: a grown animal falls in love, and a baby takes a tenth off the
-    /// whole seconds that it has left to grow. Returns whether it took it.
+    /// Takes a piece of food. A grown animal falls in love, and a baby takes a tenth off the whole
+    /// seconds that it has left to grow. Returns whether it took it.
     pub const fn feed(&mut self) -> bool {
         if self.age == 0 && self.love == 0 {
             self.love = LOVE;
@@ -43,7 +43,7 @@ impl Life {
         true
     }
 
-    /// Takes whole seconds off the time that a baby has left to grow; one that has no more
+    /// Takes whole seconds off the time that a baby has left to grow. A baby that has no more time
     /// left grows up in the next tick.
     pub const fn age_up(&mut self, seconds: i32) {
         if self.is_baby() {

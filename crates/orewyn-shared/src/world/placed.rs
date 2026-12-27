@@ -17,7 +17,7 @@ const NORMALS: [[i32; 3]; 6] = [
     [1, 0, 0],
 ];
 
-/// The step out of `face`; none for a number that is no face.
+/// The step out of `face`. There is none for a number that is no face.
 #[must_use]
 pub fn normal(face: u8) -> [i32; 3] {
     *NORMALS.get(usize::from(face)).unwrap_or(&[0; 3])
@@ -73,7 +73,7 @@ pub struct SavedPlaced {
     pub rotation: [f32; 2],
     /// What it is.
     pub body: PlacedBody,
-    /// The whole entity as network NBT, written back as it was; empty for one that the
+    /// The whole entity as network NBT, written back as it was. It is empty for one that the
     /// running world made.
     pub nbt: Vec<u8>,
     /// What plugins store on it, as `host:data` answers it.
@@ -100,7 +100,7 @@ pub enum PlacedBody {
     Crystal {
         /// Whether it stands on a plate of bedrock, as the ones of the End do.
         show_bottom: bool,
-        /// The block that its beam points at; `None` for no beam.
+        /// The block that its beam points at. `None` is for no beam.
         beam: Option<[i32; 3]>,
     },
 }
@@ -112,7 +112,7 @@ pub struct Stand {
     pub flags: u8,
     /// Whether it is invisible.
     pub invisible: bool,
-    /// The rotations of head, body, left and right arm, left and right leg; `None` for the
+    /// The rotations of head, body, left and right arm, left and right leg. `None` is for the
     /// default.
     pub pose: [Option<[f32; 3]>; 6],
     /// What it holds and wears, as the network NBT of each stack: main hand, off hand, feet,
@@ -140,7 +140,7 @@ pub struct Frame {
     pub block: [i32; 3],
     /// The side it faces, 0 (down) to 5 (east).
     pub facing: u8,
-    /// The stack in it as network NBT; empty for none.
+    /// The stack in it as network NBT. It is empty for none.
     pub item: Vec<u8>,
     /// The rotation of the item, 0 to 7.
     pub turn: u8,
@@ -149,7 +149,7 @@ pub struct Frame {
 }
 
 impl SavedPlaced {
-    /// The block that a hanging entity occupies; `None` for one that does not hang.
+    /// The block that a hanging entity occupies. `None` is for one that does not hang.
     #[must_use]
     pub const fn hangs(&self) -> Option<([i32; 3], u8)> {
         match &self.body {
@@ -182,11 +182,11 @@ pub struct PlacedEntity {
     pub position: [f64; 3],
     /// `[yaw, pitch]`.
     pub rotation: [f32; 2],
-    /// The eighths that the item of a frame is turned by; 0 for the rest.
+    /// The eighths that the item of a frame is turned by. The value is 0 for the rest.
     pub turn: u8,
-    /// What a stand wears or a frame holds, packed as [`crate::world::item_stacks`] says. The
-    /// slot of a stand is main hand, off hand, feet, legs, chest or head, 0 to 5; that of a
-    /// frame is 0. Empty slots are left out.
+    /// What a stand wears or a frame holds, packed as [`crate::world::item_stacks`] says. The slot
+    /// of a stand is main hand, off hand, feet, legs, chest or head, 0 to 5. The slot of a frame is
+    /// 0. Empty slots are left out.
     pub items: Vec<u8>,
 }
 

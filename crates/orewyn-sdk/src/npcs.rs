@@ -59,8 +59,8 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the handle is stale, the name does not have 1 to 16 characters, the skin is
-        /// not base64 or too long, the position is not finite or the plugin has 256 NPCs.
+        /// When the handle is stale, the name does not have 1 to 16 characters, or the skin is
+        /// not base64 or too long. Also when the position is not finite or the plugin has 256 NPCs.
         pub fn spawn_npc(
             &mut self,
             world: WorldHandle,

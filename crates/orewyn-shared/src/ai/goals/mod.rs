@@ -64,7 +64,7 @@ impl Flags {
     }
 }
 
-/// One thing a mob may do. `C` is what the goal sees and changes.
+/// One thing a mob can do. `C` is what the goal sees and changes.
 pub trait Goal<C: ?Sized> {
     /// What the goal takes hold of while it runs. Read once, when the goal is added.
     fn flags(&self) -> Flags {
@@ -76,7 +76,7 @@ pub trait Goal<C: ?Sized> {
     fn can_continue(&mut self, context: &mut C) -> bool {
         self.can_use(context)
     }
-    /// Whether a goal of a lower priority number may take a flag from this one.
+    /// Whether a goal of a lower priority number can take a flag from this one.
     fn is_interruptable(&self) -> bool {
         true
     }

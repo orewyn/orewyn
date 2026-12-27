@@ -43,6 +43,10 @@ pub enum BlockHook {
     Smith,
     /// An anvil needs to know what its inputs make and what it costs.
     Forge,
+    /// An active beacon needs to know what it gives to whom.
+    Beacon,
+    /// An active conduit needs to know what it gives to whom.
+    Conduit,
 }
 
 impl BlockHook {
@@ -66,6 +70,8 @@ impl BlockHook {
             Self::Enchant => "enchant",
             Self::Smith => "smith",
             Self::Forge => "forge",
+            Self::Beacon => "beacon",
+            Self::Conduit => "conduit",
         }
     }
 
@@ -74,7 +80,13 @@ impl BlockHook {
     pub(crate) const fn station(self) -> bool {
         matches!(
             self,
-            Self::Smelt | Self::Brew | Self::Enchant | Self::Smith | Self::Forge
+            Self::Smelt
+                | Self::Brew
+                | Self::Enchant
+                | Self::Smith
+                | Self::Forge
+                | Self::Beacon
+                | Self::Conduit
         )
     }
 
@@ -96,6 +108,8 @@ impl BlockHook {
             Self::Enchant => "offers",
             Self::Smith => "smith",
             Self::Forge => "forge",
+            Self::Beacon => "beacon",
+            Self::Conduit => "conduit",
         }
     }
 }

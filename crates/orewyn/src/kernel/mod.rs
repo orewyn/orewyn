@@ -185,7 +185,9 @@ pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
-pub use claims::{Answer, Brewed, ClaimedBlocks, Level, Offered, Question, Reforged, Smelted};
+pub use claims::{
+    Answer, Brewed, ClaimedBlocks, Gift, Level, Nearby, Offered, Question, Reforged, Smelted,
+};
 pub use commands::CommandEnv;
 pub(crate) use commands::{Asked, Success, game_commands};
 pub use config::KernelConfig;
@@ -209,7 +211,7 @@ pub(crate) use slot::deliver::deliver_mobs;
 pub(crate) use slot::port::{PluginAnswer, PluginCall};
 pub use stats::{Gauges, KernelStats, PluginTime};
 pub use step_times::StepTimes;
-pub use store::{ComponentArray, EntityId, Store, StoreError};
+pub use store::{ComponentArray, ComponentView, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use ticking::{TickChange, TickSettings};

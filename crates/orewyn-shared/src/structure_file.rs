@@ -99,7 +99,7 @@ impl Structure {
     /// Reads a gzip-compressed structure file.
     ///
     /// # Errors
-    /// [`Error`] names what is wrong; nothing is read in part.
+    /// [`Error`] names what is wrong. Nothing is read in part.
     pub fn read(bytes: &[u8]) -> Result<Self, Error> {
         Self::from_nbt(&gzip::inflate(bytes, MAX_BYTES)?)
     }

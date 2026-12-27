@@ -179,7 +179,7 @@ fn definition(out: &mut Vec<u8>, dialog: &Dialog) -> Result<(), Error> {
 }
 
 impl Ctx {
-    /// Shows a dialog; each plugin numbers its own dialogs. A player sees
+    /// Shows a dialog. Each plugin numbers its own dialogs. A player sees
     /// one at a time: the last call wins.
     ///
     /// # Errors

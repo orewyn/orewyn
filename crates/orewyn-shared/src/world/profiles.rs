@@ -10,7 +10,7 @@ pub struct Found {
     pub id: String,
     /// The name as the profile writes it.
     pub name: String,
-    /// The `textures` property as its value and signature; `None` for a player without one.
+    /// The `textures` property as its value and signature. `None` is for a player without one.
     pub skin: Option<(String, String)>,
 }
 
@@ -25,8 +25,8 @@ pub enum Answer {
     Unavailable,
 }
 
-/// The bytes of an answer: a tag (0 found, 1 unknown, 2 unavailable), then for a found player
-/// the UUID, name, skin value and signature, one a line. None of them holds a line break.
+/// The bytes of an answer. They are a tag (0 found, 1 unknown, 2 unavailable), then for a found
+/// player the UUID, name, skin value and signature, one a line. None of them holds a line break.
 #[must_use]
 pub fn encode(answer: &Answer) -> Vec<u8> {
     match answer {
@@ -41,7 +41,7 @@ pub fn encode(answer: &Answer) -> Vec<u8> {
     }
 }
 
-/// The answer that `bytes` hold; `None` when they are not one.
+/// The answer that `bytes` hold. `None` is when they are not one.
 #[must_use]
 pub fn decode(bytes: &[u8]) -> Option<Answer> {
     match bytes.split_first()? {

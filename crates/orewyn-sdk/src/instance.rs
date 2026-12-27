@@ -1,5 +1,5 @@
 //! Facts about the instance that runs the plugin (`host:instance/read`, which
-//! may run in decide) and its ticks (`host:instance/manage`). Each needs its
+//! you can call in decide) and its ticks (`host:instance/manage`). Each needs its
 //! permission and a world-aware plugin world.
 //!
 //! ```
@@ -29,7 +29,7 @@ mod calls {
     #[derive(Clone, Copy, Debug, PartialEq)]
     #[non_exhaustive]
     pub struct Ticking {
-        /// The ticks a second that the instance aims for; 20 unless a plugin
+        /// The ticks a second that the instance aims for. It is 20 unless a plugin
         /// set another.
         pub rate: f32,
         /// Whether the game is frozen.
@@ -58,13 +58,13 @@ mod calls {
             read::offline_mode().unwrap_or(false)
         }
 
-        /// The version of orewyn; empty when the host refuses the call.
+        /// The version of orewyn. It is empty when the host refuses the call.
         #[must_use]
         pub fn orewyn_version(&self) -> String {
             read::orewyn_version().unwrap_or_default()
         }
 
-        /// The release of the game, such as `26.4.1`; empty when the host
+        /// The release of the game, such as `26.4.1`. It is empty when the host
         /// refuses the call.
         #[must_use]
         pub fn minecraft_version(&self) -> String {
@@ -78,9 +78,9 @@ mod calls {
             Duration::from_micros(read::tick_time_micros().unwrap_or(0))
         }
 
-        /// The ticks a second that the instance keeps up: the rate it aims
-        /// for, 20 unless a plugin set another, or fewer when the average tick
-        /// takes too long for it.
+        /// The ticks a second that the instance keeps up. It is the rate it aims
+        /// for, 20 unless a plugin set another. It is lower when the average tick
+        /// takes too long for that rate.
         #[must_use]
         pub fn tick_rate(&self) -> f64 {
             let aim = self.ticking().map_or(20.0, |t| f64::from(t.rate));
@@ -126,7 +126,7 @@ mod calls {
             Ok(manage::set_frozen(frozen)?)
         }
 
-        /// Runs `ticks` ticks of a frozen game, as `/tick step`; 0 ends a
+        /// Runs `ticks` ticks of a frozen game, as `/tick step`. 0 ends a
         /// step. Does nothing when the game is not frozen.
         ///
         /// # Errors
@@ -137,7 +137,7 @@ mod calls {
         }
 
         /// Runs `ticks` ticks as fast as the machine can, as `/tick sprint`,
-        /// also of a frozen game; 0 ends a sprint.
+        /// also of a frozen game. 0 ends a sprint.
         ///
         /// # Errors
         ///
@@ -146,13 +146,13 @@ mod calls {
             Ok(manage::sprint(ticks)?)
         }
 
-        /// The most players at once; 0 when the host refuses the call.
+        /// The most players at once. It is 0 when the host refuses the call.
         #[must_use]
         pub fn max_players(&self) -> u32 {
             read::max_players().unwrap_or(0)
         }
 
-        /// The IDs of the plugins that run, sorted; empty when the host
+        /// The IDs of the plugins that run, sorted. The list is empty when the host
         /// refuses the call.
         #[must_use]
         pub fn running_plugins(&self) -> Vec<String> {
@@ -160,7 +160,7 @@ mod calls {
             ids.lines().map(String::from).collect()
         }
 
-        /// The ID and version of each plugin that runs, sorted by ID; empty
+        /// The ID and version of each plugin that runs, sorted by ID. The list is empty
         /// when the host refuses the call.
         #[must_use]
         pub fn running_plugin_versions(&self) -> Vec<(String, String)> {
@@ -172,7 +172,7 @@ mod calls {
                 .collect()
         }
 
-        /// The name of the instance (`cluster.name`); empty when the config
+        /// The name of the instance (`cluster.name`). It is empty when the config
         /// sets none and when the host refuses the call.
         #[must_use]
         pub fn instance_name(&self) -> String {

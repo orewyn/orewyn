@@ -1,7 +1,7 @@
 //! Reading the vanilla block report block by block.
 //!
-//! The report is 8 MB of JSON. As a tree of JSON values it takes ten times that, which the
-//! process then keeps, so the states go straight into the registry's own form.
+//! The report is 8 MB of JSON. As a tree of JSON values it takes ten times that, which the process
+//! then keeps. So the states go straight into the registry's own form.
 
 use alloc::collections::{BTreeMap, BTreeSet};
 use alloc::sync::Arc;

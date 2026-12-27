@@ -129,9 +129,8 @@ impl Op {
     }
 }
 
-/// One field of an event: its merge rule and the kinds that it accepts.
-/// The tables come from the sidecar files in `wit/`; a test in
-/// `orewyn::test` compares them.
+/// One field of an event: its merge rule and the kinds that it accepts. The tables come from the
+/// sidecar files in `wit/`. A test in `orewyn::test` compares them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct FieldDef {
     /// The field, such as `motd`.
@@ -216,7 +215,7 @@ impl<E: Cancellable> super::Decisions<E> {
         self.add_op(E::FIELDS, "cancel", Op::Cancel)
     }
 
-    /// Allows the event against a Cancel. Only the admin band may.
+    /// Allows the event against a Cancel. Only the admin band can do this.
     #[must_use]
     pub fn allow(self) -> Self {
         self.add_op(E::FIELDS, "cancel", Op::Allow)

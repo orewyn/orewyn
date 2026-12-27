@@ -21,8 +21,8 @@ pub struct OldChunk {
 /// The old chunks of the storage of a world. The defaults are those of a storage that holds
 /// none.
 pub trait OldChunks: Send + Sync {
-    /// Whether `world`, which is open, may hold chunks that
-    /// [`old_chunk`](Self::old_chunk) returns. A generator does not blend where it may not.
+    /// Whether `world`, which is open, can hold chunks that [`old_chunk`](Self::old_chunk) returns.
+    /// A generator does not blend where this returns `false`.
     fn may_hold_old_chunks(&self, _world: &str) -> bool {
         false
     }
@@ -37,8 +37,8 @@ pub trait OldChunks: Send + Sync {
         Ok(None)
     }
 
-    /// Tells storage the surface heights that blending computed for the old chunk at `pos`,
-    /// to save them with it: players who dig it later then do not change how new terrain
-    /// meets it. `f32::MAX` is a height that is not computed. The default does nothing.
+    /// Tells storage the surface heights that blending computed for the old chunk at `pos`, to save
+    /// them with it. Then players who dig it later do not change how new terrain meets it.
+    /// `f32::MAX` is a height that is not computed. The default does nothing.
     fn keep_blending_heights(&self, _world: &str, _pos: ChunkPos, _heights: &[f32]) {}
 }

@@ -1,9 +1,9 @@
 //! The block hooks of an instance, which only the `block-plugin` world has.
 
+use super::stations::StationInstance;
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
 use crate::plugin::Handlers;
-use crate::rt::instance::stations::StationInstance;
 
 /// The block hooks of a plugin. Not for plugin code.
 pub trait BlockInstance: StationInstance {

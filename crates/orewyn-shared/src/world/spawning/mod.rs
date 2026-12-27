@@ -1,5 +1,5 @@
-//! What the natural spawn cycle of a world needs and answers: the kernel owns the mobs and
-//! runs the cycle once a tick, and a provider decides what spawns and what despawns
+//! What the natural spawn cycle of a world needs and answers. The kernel owns the mobs and runs the
+//! cycle once a tick. A provider decides what spawns and what despawns
 //! ([ADR-0275](../../../../docs/adr/ADR-0275-the-spawn-cycle.md)).
 
 use alloc::sync::Arc;
@@ -30,8 +30,8 @@ pub const MAX_WEIGHT: u32 = 10_000;
 /// ([ADR-0418](../../../../../docs/adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SpawnRule {
-    /// The vanilla type that the mob looks like, without `minecraft:`: its body and the
-    /// blocks it may stand on are the type's.
+    /// The vanilla type that the mob looks like, without `minecraft:`. Its body and the blocks it
+    /// can stand on are the type's.
     pub looks: String,
     /// The caps it counts towards, and how it despawns.
     pub category: Category,
@@ -44,8 +44,8 @@ pub struct SpawnRule {
     /// The structures whose spawn list it is on: `namespace:name`. It has at least one
     /// biome or structure.
     pub structures: Vec<String>,
-    /// The blocks below its feet, `namespace:name` or `#namespace:tag`; empty for any that
-    /// the type may stand on.
+    /// The blocks below its feet, `namespace:name` or `#namespace:tag`. It is empty for any that
+    /// the type can stand on.
     pub blocks: Vec<String>,
     /// The least and most block height of its feet.
     pub height: (i32, i32),
@@ -99,9 +99,9 @@ pub struct Cycle<'a> {
     pub mobs: &'a [Counted<'a>],
     /// The rules of the plugins that see this world.
     pub rules: &'a [&'a SpawnRule],
-    /// The bodies that no new mob may overlap: every player and living entity.
+    /// The bodies that a new mob must not overlap: every player and living entity.
     pub bodies: &'a [Aabb],
-    /// The chunks that are simulated, where mobs may appear, in the order of x, then z.
+    /// The chunks that are simulated, where mobs can appear, in the order of x, then z.
     pub chunks: &'a [ChunkPos],
     /// The world spawn point, which mobs keep away from.
     pub spawn_point: Option<[f64; 3]>,
@@ -116,7 +116,7 @@ pub struct Cycle<'a> {
 pub struct Counted<'a> {
     /// Its entity type, without `minecraft:`.
     pub kind: &'a str,
-    /// The category of a plugin mob; `None` takes the one of its type.
+    /// The category of a plugin mob. `None` takes the one of its type.
     pub category: Option<Category>,
     /// The position of its feet.
     pub position: [f64; 3],
@@ -137,7 +137,7 @@ pub struct NewMob {
     pub height: f64,
     /// The index in [`Cycle::rules`] of the plugin rule that it spawned by.
     pub rule: Option<usize>,
-    /// How it looks; `None` for one of no group, whose looks are asked for when it is added.
+    /// How it looks. `None` is for one of no group, whose looks are asked for when it is added.
     pub looks: Option<Looks>,
 }
 
@@ -152,7 +152,7 @@ pub struct Watched {
     pub idle: u32,
     /// A number that is random for this mob and tick.
     pub roll: u64,
-    /// The category of a plugin mob; `None` takes the one of its type.
+    /// The category of a plugin mob. `None` takes the one of its type.
     pub category: Option<Category>,
 }
 
@@ -185,9 +185,9 @@ pub trait Spawning: Send + Sync {
         position: [f64; 3],
     ) -> u32;
 
-    /// Whether a spawner may put a mob of type `kind`, without `minecraft:`, with its feet at
-    /// `feet`: nothing is in the way there, and, unless the spawner brings `custom` rules of
-    /// its own, the rules of the type allow the place. `cycle` gives the seed, the tick, the
+    /// Whether a spawner can put a mob of type `kind`, without `minecraft:`, with its feet at
+    /// `feet`. Nothing must be in the way there. Unless the spawner brings `custom` rules of its
+    /// own, the rules of the type must also allow the place. `cycle` gives the seed, the tick, the
     /// players and the bodies.
     fn spawner_allows(
         &self,
@@ -201,7 +201,7 @@ pub trait Spawning: Send + Sync {
     /// The width and height of a type that the cycle knows, by its name without `minecraft:`.
     fn size(&self, kind: &str) -> Option<(f64, f64)>;
 
-    /// How a mob of type `kind` looks that is new at `pos`, decided as vanilla does; `roll` is a
+    /// How a mob of type `kind` looks that is new at `pos`, decided as vanilla does. `roll` is a
     /// random number. `group` is what the mobs before it in its group or herd have in common, which
     /// this one joins.
     fn looks(
@@ -221,7 +221,7 @@ pub trait Spawning: Send + Sync {
     /// Whether a mob of type `kind`, without `minecraft:`, despawns.
     fn fate(&self, kind: &str, mob: &Watched) -> Fate;
 
-    /// The animals that appear with the newly generated, lit chunk at `chunk`. `cycle` gives
-    /// the seed, the time and the border; its players, mobs and chunks are not read.
+    /// The animals that appear with the newly generated, lit chunk at `chunk`. `cycle` gives the
+    /// seed, the time and the border. Its players, mobs and chunks are not read.
     fn generation(&self, view: &dyn SpawnView, cycle: &Cycle<'_>, chunk: ChunkPos) -> Vec<NewMob>;
 }

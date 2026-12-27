@@ -6,6 +6,7 @@
 use crate::kernel::region::Position;
 use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance};
+use crate::plugin::BlockHook;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 /// Vanilla looks at the frame and gives the effect this often.
@@ -49,7 +50,10 @@ impl State {
                 self.source_sound(world, pos, "conduit.deactivate");
             }
             if size > 0 {
-                self.give_conduit_power(world, pos, size);
+                match self.station(world, pos, BlockHook::Conduit) {
+                    Some(owner) => self.claimed_conduit(world, pos, owner, size),
+                    None => self.give_conduit_power(world, pos, size),
+                }
             }
         }
         if size > 0 && self.tick.is_multiple_of(HUM) {

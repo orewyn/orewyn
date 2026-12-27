@@ -121,9 +121,9 @@ pub struct PlayerContainerClick {
     pub seq: u64,
     /// The window, 0 for the player's own inventory.
     pub window: i32,
-    /// The block `[x, y, z]` of the open container; `None` for the player's own inventory.
+    /// The block `[x, y, z]` of the open container. `None` for the player's own inventory.
     pub block: Option<[i32; 3]>,
-    /// The slot of the window; -999 is outside of it.
+    /// The slot of the window. -999 is outside of the window.
     pub slot: i16,
     /// The button, or what the mode makes of it.
     pub button: i8,

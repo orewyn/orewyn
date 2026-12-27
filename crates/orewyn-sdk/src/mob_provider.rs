@@ -1,5 +1,5 @@
 //! The mobs of a world, run by a plugin that provides `orewyn:mobs/api`. The bodies belong to
-//! the instance; the plugin keeps the minds, and this module keeps them for it. The plugin
+//! the instance. The plugin keeps the minds, and this module keeps them for it. The plugin
 //! needs the permission `host:mobs/ground`.
 //!
 //! ```rust,ignore

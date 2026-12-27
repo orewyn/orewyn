@@ -1,49 +1,14 @@
 //! Preview: this API can still change.
 //!
-//! The Rust SDK for orewyn plugins. A plugin is a WebAssembly component; this crate
-//! is the thin, typed layer between your code and the bindings of the host's WIT. It
-//! adds no behaviour that the host does not have: every call goes through the host.
+//! The Rust SDK for orewyn plugins. A plugin is a WebAssembly component. This crate is the thin,
+//! typed layer between your code and the bindings of the host's WIT. It adds no behaviour that the
+//! host does not have: every call goes through the host.
 //!
 //! Plugin code is `no_std`, with no clock, threads or sockets. Use the [`prelude`],
 //! which brings `String`, `Vec`, `format!` and `vec!` from `alloc`.
 //!
-//! | Module | What it wraps |
-//! |---|---|
-//! | [`baked`] | A world painted by the plugin, for a world generator |
-//! | [`plugin`] | The plugin type and its start |
-//! | [`events`] | Typed events and decision builders |
-//! | [`contracts`] | Typed calls to contracts |
-//! | [`components`] | Typed slices over query columns, write columns |
-//! | [`cmd`] | Commands: `#[orewyn::command]`, typed arguments, replies |
-//! | [`commands`] | The command buffer: log, raise |
-//! | [`telemetry`] | A logger, a meter and a tracer |
-//! | [`mobs`] | Mobs of your own: goals, brains, walking paths and moving |
-//! | [`schedule`] | Timers: run a handler later or on a repeat |
-//! | [`storage`] | Saving and exporting worlds |
-//! | [`structures`] | Finding structures |
-//! | [`paths`] | Finding paths for mobs |
-//! | [`rays`], [`sensors`] | What a line meets first, and what mobs see around them |
-//! | [`images`] | Rendering pictures of a world |
-//! | [`jobs`] | Long calculations beside the tick |
-//! | [`cluster`] | Calls of contracts that the whole cluster shares |
-//! | [`profiles`] | The profiles and skins of players, online or not |
-//! | [`placeholders`] | Named texts that plugins show each other's players |
-//! | [`advancements`], [`progress`] | Advancements, and a player's advancements, statistics and toasts |
-//! | [`loot`], [`recipe`] | Loot tables and recipes |
-//! | `vanilla_data` | The extracted vanilla data: tags, structures, loot tables |
-//! | `cache` | Values that the copies of a plugin share, so that each is computed once |
-//! | `old_chunks` | The chunks of an older version, for a generator that blends |
-//! | [`http`], [`instance`] | Serving HTTP through the instance, facts about it and its ticks |
-//! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
-//! | [`resource_packs`] | Resource packs offered in play |
-//! | [`items`] | Item stacks with names, lore, heads and model data |
-//! | [`inventory`] | What players carry and what containers hold |
-//! | [`menus`] | Menus with named items, and stations with no block |
-//! | [`hooks`] | Save and restore hooks |
-//! | [`random`] | The seeded generator |
-//! | [`text`] | Text components and the `text!` macro |
-//! | [`particles`] | Particles with options, in frames |
-//! | [`schematic`], [`structure_file`] | Sponge schematics and vanilla structure files |
+//! The list of modules below says what each one wraps. Most calls are methods of [`Ctx`]. The
+//! world that a plugin is built for decides which modules and calls exist.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -108,6 +73,7 @@ pub mod mobs;
 pub mod npcs;
 #[cfg(orewyn_worlds)]
 pub mod old_chunks;
+mod outcome;
 pub mod particles;
 pub mod paths;
 pub mod placeholders;
@@ -123,6 +89,7 @@ pub mod rays;
 pub mod recipe;
 pub mod registry;
 pub mod resource_packs;
+#[doc(hidden)]
 pub mod rt;
 pub mod saved_worlds;
 pub mod schedule;
@@ -176,6 +143,7 @@ pub use vec3::Vec3;
 /// What the macros expand to. Not for plugin code.
 #[doc(hidden)]
 pub mod __private {
+    pub use crate::outcome::Outcome;
     pub use alloc::boxed::Box;
     pub use alloc::format;
     pub use alloc::string::String;

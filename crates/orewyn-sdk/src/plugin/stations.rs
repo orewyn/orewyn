@@ -1,20 +1,31 @@
-//! The handlers of the claimed station blocks.
+//! What a plugin answers for the station blocks that it claims. `#[orewyn::handlers]` writes
+//! this trait next to [`Handlers`](super::Handlers).
 
 #[cfg(orewyn_blocks)]
-use crate::ctx::Ctx;
+use alloc::vec::Vec;
 
-/// What a plugin answers for the station blocks that it claims. Every method has a default
-/// that makes nothing; `#[orewyn::handlers]` writes the ones that the plugin has.
+#[cfg(orewyn_blocks)]
+use crate::BlockPos;
+#[cfg(orewyn_blocks)]
+use crate::blocks::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted};
+#[cfg(orewyn_blocks)]
+use crate::ctx::Ctx;
+#[cfg(orewyn_blocks)]
+use crate::handles::PlayerHandle;
+#[cfg(orewyn_blocks)]
+use crate::items::Item;
+
+/// The station hooks of a plugin. Every method has a default that answers nothing.
 pub trait StationHandlers {
     /// What a claimed furnace or campfire makes of one input (`#[orewyn::smelt]`).
     #[cfg(orewyn_blocks)]
     fn smelt(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _input: &crate::items::Item,
-    ) -> Option<crate::blocks::Smelted> {
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _input: &Item,
+    ) -> Option<Smelted> {
         None
     }
 
@@ -23,11 +34,11 @@ pub trait StationHandlers {
     fn brew(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _ingredient: &crate::items::Item,
-        _bottles: &[Option<crate::items::Item>; 3],
-    ) -> Option<crate::blocks::Brewed> {
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _ingredient: &Item,
+        _bottles: &[Option<Item>; 3],
+    ) -> Option<Brewed> {
         None
     }
 
@@ -36,25 +47,25 @@ pub trait StationHandlers {
     fn enchant_offers(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _player: crate::handles::PlayerHandle,
-        _item: &crate::items::Item,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _player: PlayerHandle,
+        _item: &Item,
         _seed: u32,
-    ) -> [Option<crate::blocks::EnchantOffer>; 3] {
+    ) -> [Option<EnchantOffer>; 3] {
         [None, None, None]
     }
 
-    /// What a claimed smithing table makes of its template, base and addition, one of each
-    /// (`#[orewyn::smith]`).
+    /// What a claimed smithing table makes (`#[orewyn::smith]`). `items` are the template,
+    /// the base and the addition, one of each.
     #[cfg(orewyn_blocks)]
     fn smith(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _items: &[Option<crate::items::Item>; 3],
-    ) -> Option<crate::items::Item> {
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _items: &[Option<Item>; 3],
+    ) -> Option<Item> {
         None
     }
 
@@ -63,10 +74,36 @@ pub trait StationHandlers {
     fn forge(
         &mut self,
         _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _forging: &crate::blocks::Forging,
-    ) -> Option<crate::blocks::Forged> {
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _forging: &Forging,
+    ) -> Option<Forged> {
         None
+    }
+
+    /// What a claimed beacon gives to whom (`#[orewyn::beacon]`).
+    #[cfg(orewyn_blocks)]
+    fn beacon(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _beacon: &Beacon,
+        _near: &[Nearby],
+    ) -> Vec<Gift> {
+        Vec::new()
+    }
+
+    /// What a claimed conduit with `frame` blocks gives to whom (`#[orewyn::conduit]`).
+    #[cfg(orewyn_blocks)]
+    fn conduit(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _frame: u8,
+        _near: &[Nearby],
+    ) -> Vec<Gift> {
+        Vec::new()
     }
 }

@@ -27,8 +27,8 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
         neighbour: u32,
     ) -> u32;
 
-    /// Called after the block at `pos` was set: the blocks to set at once, in order, such as lava
-    /// that turns to stone and water a sponge takes up.
+    /// Called after the block at `pos` was set. It returns the blocks to set at once, in order,
+    /// such as lava that turns to stone and water a sponge takes up.
     fn on_place(&self, _view: &dyn BlockView, _pos: Pos, _state: u32) -> Vec<(Pos, u32)> {
         Vec::new()
     }
@@ -94,8 +94,8 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
         Reaction::default()
     }
 
-    /// A player clicks a block, such as a door. Asked after containers and before
-    /// [`Self::use_item`]; not when the player sneaks with an item.
+    /// A player clicks a block, such as a door. It is asked after containers and before
+    /// [`Self::use_item`]. It is not asked when the player sneaks with an item.
     fn use_block(
         &self,
         _view: &dyn BlockView,
@@ -175,7 +175,7 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
         Reaction::default()
     }
 
-    /// What the state takes from an explosion's ray; `None` for air, which takes nothing.
+    /// What the state takes from an explosion's ray. `None` is for air, which takes nothing.
     fn blast_resistance(&self, _state: u32) -> Option<f32> {
         None
     }
@@ -190,7 +190,7 @@ pub trait BlockBehaviour: Builds + Grows + Stamps + Send + Sync {
         None
     }
 
-    /// The fire an explosion may leave at `pos`: only in air above something solid.
+    /// The fire an explosion can leave at `pos`: only in air above something solid.
     fn explosion_fire(&self, _view: &dyn BlockView, _pos: Pos) -> Option<u32> {
         None
     }

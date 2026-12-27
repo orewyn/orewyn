@@ -1,4 +1,4 @@
-//! What a handler of `orewyn:player/login` may decide.
+//! What a handler of `orewyn:player/login` can decide.
 
 use alloc::string::String;
 

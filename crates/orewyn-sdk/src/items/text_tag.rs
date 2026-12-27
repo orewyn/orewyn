@@ -90,7 +90,7 @@ fn parts(out: &mut Compound, extra: Extra) {
     }
 }
 
-/// One span is a compound of its own; more go in `extra` of an empty one.
+/// One span is a compound of its own. More spans go in `extra` of an empty one.
 pub(super) fn write(text: Text) -> Tag {
     let mut spans = text.0;
     if spans.len() == 1

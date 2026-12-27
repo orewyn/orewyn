@@ -2,13 +2,13 @@
 //! the service instance, so every game instance shares its state. Needs the contract in
 //! `permissions.cluster-services` and a world-aware plugin world.
 //!
-//! [`crate::Ctx::cluster_call`] returns a [`Ticket`]; the answer arrives in a later tick at
-//! `#[orewyn::cluster_done]`. Arguments and the result are [`Plain`] values: a handle means
+//! [`crate::Ctx::cluster_call`] returns a [`Ticket`]. The answer arrives in a later tick at
+//! `#[orewyn::cluster_done]`. Arguments and the result are [`Plain`] values. A handle means
 //! something on one instance only, so name a player by UUID.
 //!
 //! The host never repeats a call. [`ClusterError::Unavailable`] says that the provider did not
-//! run it; after [`ClusterError::Lost`] it may have, so only repeat a call that does no harm
-//! twice.
+//! run it. After [`ClusterError::Lost`], the provider can have run it, so only repeat a call
+//! that does no harm twice.
 //!
 //! The provider is a plugin like any other, with `roles = ["service"]`, that implements the
 //! contract with `#[orewyn::provides]` ([the guide](https://github.com/orewyn/orewyn/blob/main/docs/guides/sdk/contracts.md#cluster-scope)).

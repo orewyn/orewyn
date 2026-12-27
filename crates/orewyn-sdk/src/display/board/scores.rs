@@ -21,7 +21,7 @@ fn numbers(scores: &[(&str, i32)]) -> String {
 
 impl Ctx {
     /// Shows a number under the name tags of the named players, followed
-    /// by `title`. Each call replaces all numbers; the last call wins.
+    /// by `title`. Each call replaces all numbers. The last call wins.
     ///
     /// # Errors
     ///

@@ -11,6 +11,7 @@ mod arguments;
 mod collect;
 mod command;
 mod dispatch;
+mod stations;
 mod suggests;
 use dispatch::{Role, impls};
 
@@ -39,7 +40,7 @@ const PLAIN: [&str; 21] = [
 ];
 
 /// The plain methods that are hooks of the `block-plugin` world.
-const BLOCKS: [&str; 14] = [
+const BLOCKS: [&str; 16] = [
     "random_tick",
     "scheduled_tick",
     "neighbour_changed",
@@ -54,6 +55,8 @@ const BLOCKS: [&str; 14] = [
     "enchant_offers",
     "smith",
     "forge",
+    "beacon",
+    "conduit",
 ];
 
 /// The plain methods that are hooks of the `stateful-world-plugin` world.
@@ -98,7 +101,7 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     } else {
         commands
     };
-    let [handlers, stations, state] = impls(&marked, &commands);
+    let (handlers, stations, state) = impls(&marked, &commands);
     // Without the stateful world these methods are never called.
     let needs_hooks = marked
         .iter()
@@ -120,4 +123,26 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         impl ::orewyn::plugin::StationHandlers for #self_ty { #stations }
         impl ::orewyn::hooks::StateHooks for #self_ty { #state }
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{BLOCKS, PLAIN};
+
+    #[test]
+    fn the_rustdoc_lists_every_attribute() {
+        let docs = include_str!("lib.rs");
+        let events = [
+            "on(",
+            "react(",
+            "on_world(",
+            "interact",
+            "command(",
+            "suggests(",
+        ];
+        for name in PLAIN.iter().chain(&BLOCKS).chain(&events) {
+            let row = format!("/// | `#[orewyn::{name}");
+            assert!(docs.contains(&row), "no row for {name}");
+        }
+    }
 }

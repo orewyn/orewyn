@@ -25,8 +25,8 @@ pub const MAX_BODY_HEALTH: f32 = 1024.0;
 pub struct MobBody {
     /// Its health when nothing hurts it.
     pub health: f32,
-    /// The loot table that it drops at its death, such as `minecraft:entities/cow`;
-    /// empty for none.
+    /// The loot table that it drops at its death, such as `minecraft:entities/cow`. It is empty for
+    /// none.
     pub loot: String,
 }
 

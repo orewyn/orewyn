@@ -1,10 +1,13 @@
 //! The test plugin of claimed stations: cobblestone smelts into diamonds, a diamond brews
 //! water buckets into lava buckets, an enchanting table offers a stick a blaze rod or an
-//! enchanted sword, a smithing table makes a blaze rod of a stick and a diamond, and an anvil
-//! of a stick and a diamond or an emerald.
+//! enchanted sword, a smithing table makes a blaze rod of a stick and a diamond, an anvil of a
+//! stick and a diamond or an emerald, a beacon gives luck by its layers and a conduit slow
+//! falling.
 #![no_std]
 
-use orewyn::blocks::{Brewed, EnchantOffer, Forged, Forging, Level, Smelted};
+use orewyn::blocks::{
+    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted,
+};
 use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::prelude::*;
 use orewyn::recipe::Cooker;
@@ -135,5 +138,42 @@ impl Stations {
             becomes: sword(),
         };
         [Some(cheap), None, Some(dear)]
+    }
+
+    #[orewyn::beacon]
+    fn beacon(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        beacon: &Beacon,
+        near: &[Nearby],
+    ) -> Vec<Gift> {
+        // The paid power shows in the level of the gift.
+        let paid = u8::from(beacon.primary.as_deref() == Some("speed"));
+        let amplifier = beacon.layers + paid * 10;
+        near.iter()
+            .flat_map(|n| {
+                [
+                    // No such effect: this gift is dropped, and the next one is given.
+                    Gift::new(n.player, "nonsense", 0, 200),
+                    Gift::new(n.player, "minecraft:luck", amplifier, 200),
+                ]
+            })
+            .collect()
+    }
+
+    #[orewyn::conduit]
+    fn conduit(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        frame: u8,
+        near: &[Nearby],
+    ) -> Vec<Gift> {
+        near.iter()
+            .map(|n| Gift::new(n.player, "slow_falling", u8::from(n.wet), i32::from(frame) * 10))
+            .collect()
     }
 }

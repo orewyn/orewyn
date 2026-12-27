@@ -6,8 +6,9 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::thread;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 
 use crate::workspace::{self, Member};
 use crate::{hooks, standards, workspace_root};
@@ -67,33 +68,86 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     // These read the files and build nothing, so they fail first.
     crate::layering::run()?;
     standards::check(root, members, full)?;
-    if scope.lints_anything() {
-        // Naming single crates would give the shared one other features, and so
-        // compile again what an earlier run built. An unchanged crate costs nothing.
-        let args = "clippy --workspace --all-targets --all-features -- -D warnings";
-        cargo(root, "clippy", &args.split(' ').collect::<Vec<_>>())?;
-    }
-    if scope.touches(&["crates/orewyn/", "crates/orewyn-shared/", "Cargo."]) {
-        game::check(root)?;
-    }
-    if builds_fuzz_targets(scope) {
-        // They are outside the workspace, so clippy does not see them. The
-        // workspace's target folder keeps the dependencies from building twice.
-        let args = "check --bins --locked --manifest-path test/fuzz/Cargo.toml --target-dir target";
-        cargo(root, "fuzz targets", &args.split(' ').collect::<Vec<_>>())?;
-    }
     // These two take tens of seconds, so they run only after a change to their
-    // inputs, their output or their generator.
-    if scope.touches(&["schema/", "codegen", "generated", "version.rs"]) {
-        cargo(root, "codegen", &["xtask", "codegen", "--check"])?;
-    }
-    if scope.touches(&["wit/", "contracts", "witgen", "guest"]) {
-        cargo(root, "contracts", &["xtask", "contracts", "--check"])?;
-    }
+    // inputs, their output or their generator, and beside the lints.
+    let codegen = scope.touches(&["schema/", "codegen", "generated", "version.rs"]);
+    let contracts = scope.touches(&["wit/", "contracts", "witgen", "guest"]);
+    let verify = ["--check".to_owned()];
+    thread::scope(|threads| {
+        let generated = threads.spawn(|| {
+            if codegen {
+                eprintln!("check: codegen");
+                crate::codegen::run(&verify)?;
+            }
+            if contracts {
+                eprintln!("check: contracts");
+                crate::contracts::run(&verify)?;
+            }
+            anyhow::Ok(())
+        });
+        lints(root, scope)?;
+        generated
+            .join()
+            .map_err(|_| anyhow!("a check of generated code panicked"))?
+    })?;
     cargo(root, "reference docs", &["xtask", "docs", "--check"])?;
     crate::events::check()?;
     crate::guides::check()?;
     crate::skills::check_all()
+}
+
+/// What compiles: the workspace, the game build and the fuzz targets. Each waits
+/// mostly for the one core that reads the `orewyn` crate, so they run side by side,
+/// in target folders of their own.
+fn lints(root: &Path, scope: &Selection) -> Result<()> {
+    thread::scope(|threads| {
+        let game = threads.spawn(|| {
+            if scope.touches(&["crates/orewyn/", "crates/orewyn-shared/", "Cargo."]) {
+                game::check(root)?;
+            }
+            anyhow::Ok(())
+        });
+        let fuzz = threads.spawn(|| {
+            if builds_fuzz_targets(scope) {
+                // They are outside the workspace, so clippy does not see them.
+                let args = "check --bins --locked --manifest-path test/fuzz/Cargo.toml \
+                            --target-dir target/fuzz";
+                cargo(root, "fuzz targets", &args.split(' ').collect::<Vec<_>>())?;
+            }
+            anyhow::Ok(())
+        });
+        if scope.lints_anything() {
+            // Naming single crates would give the shared one other features, and so
+            // compile again what an earlier run built. An unchanged crate costs nothing.
+            let args = "clippy --workspace --all-targets --all-features -- -D warnings";
+            cargo(root, "clippy", &args.split(' ').collect::<Vec<_>>())?;
+        }
+        for other in [game, fuzz] {
+            other
+                .join()
+                .map_err(|_| anyhow!("a compile check panicked"))??;
+        }
+        anyhow::Ok(())
+    })?;
+    if scope.touches(&["crates/orewyn-sdk/", "crates/orewyn-macros/", "Cargo."]) {
+        sdk_rustdoc(root)?;
+    }
+    Ok(())
+}
+
+/// Builds the rustdoc of the SDK for the two worlds that show the most of it, so that no link
+/// is broken. In a smaller world a link to a call that the world does not have cannot resolve.
+fn sdk_rustdoc(root: &Path) -> Result<()> {
+    let deny = [("RUSTDOCFLAGS", "-D warnings")];
+    let args = "doc --no-deps --manifest-path crates/orewyn-sdk/Cargo.toml --features report,";
+    for world in ["block-plugin", "stateful-world-plugin"] {
+        let args = format!("{args}{world}");
+        let args: Vec<&str> = args.split(' ').collect();
+        cargo_with(root, "rustdoc of the SDK", &args, &deny)?;
+    }
+    let args = "doc --no-deps --package orewyn-macros";
+    let args: Vec<&str> = args.split(' ').collect();
+    cargo_with(root, "rustdoc of the macros", &args, &deny)
 }
 
 /// Whether a changed path can stop a fuzz target from building.

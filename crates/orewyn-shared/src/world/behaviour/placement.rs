@@ -25,7 +25,7 @@ pub struct Placement<'a> {
 /// What an item does when it is used on a block.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Placed {
-    /// The provider does not know the item; the next one is asked.
+    /// The provider does not know the item. The next one is asked.
     NotMine,
     /// The item places blocks, but not here.
     Refused,

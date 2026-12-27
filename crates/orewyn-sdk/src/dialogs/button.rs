@@ -17,7 +17,7 @@ pub(super) enum Action {
     Show(u32, Box<Dialog>),
 }
 
-/// A button. A click answers the dialog unless another action is set; the
+/// A button. A click answers the dialog unless another action is set. The
 /// client does the other actions itself, and no event tells of them.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DialogButton {
@@ -79,7 +79,7 @@ impl DialogButton {
         self.does(Action::Suggest(text.into()))
     }
 
-    /// Runs this command as the player, with the player's permissions; `$(key)`
+    /// Runs this command as the player, with the player's permissions. `$(key)`
     /// stands for the value of the input with that key. For a command that
     /// needs an operator level, the client shows it and asks first.
     #[must_use]

@@ -3,7 +3,7 @@
 
 use crate::world::prelude::*;
 
-/// The extent of a dimension as a chunk needs it: the lowest block and the height, both
+/// The extent of a dimension as a chunk needs it. It has the lowest block and the height, both
 /// multiples of 16, and whether the sky lights it.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct Dimension {
@@ -37,7 +37,7 @@ impl Dimension {
         sky_light: true,
     };
 
-    /// The extent of a vanilla dimension type; the overworld's for any other name.
+    /// The extent of a vanilla dimension type. It is the overworld's for any other name.
     #[must_use]
     pub fn vanilla(dimension_type: &str) -> Self {
         match dimension_type {

@@ -30,7 +30,7 @@ impl Ctx {
         Ok(write::set_player(uuid, key, &entry(&value.into(), false))?)
     }
 
-    /// As [`Ctx::set_player_data`], and other plugins may change the value.
+    /// As [`Ctx::set_player_data`], and other plugins can change the value.
     ///
     /// # Errors
     ///

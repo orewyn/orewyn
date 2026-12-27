@@ -43,7 +43,7 @@ pub struct Ticket(pub u64);
 pub struct Reply {
     /// The request that this answers.
     pub ticket: Ticket,
-    /// One [`Output`] for each statement; for a migration, one whose
+    /// One [`Output`] for each statement. For a migration, there is one, whose
     /// `affected` counts the migrations applied now.
     pub result: Result<Vec<Output>, Error>,
 }

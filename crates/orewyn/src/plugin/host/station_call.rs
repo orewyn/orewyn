@@ -8,7 +8,7 @@ use crate::plugin::host::cell::Cell;
 use crate::plugin::host::claim_call::{STATION, STATION_VERSION};
 use crate::plugin::host::host_level::WitWorld;
 
-const STATIONS: (&str, &str) = (STATION, STATION_VERSION);
+pub(super) const STATIONS: (&str, &str) = (STATION, STATION_VERSION);
 
 #[derive(ComponentType, Lift)]
 #[component(record)]
@@ -42,7 +42,7 @@ struct WitForged {
     used: u8,
 }
 
-type Answered<T> = (Result<T, String>,);
+pub(super) type Answered<T> = (Result<T, String>,);
 
 impl Cell {
     /// Asks the plugin what a station does.
@@ -123,6 +123,9 @@ impl Cell {
                 copy.with_level::<_, Answered<Option<WitForged>>>(level, STATIONS, name, params)
                     .map(|(r,)| r.map(|f| Answer::Forged(f.map(reforged))))
             }),
+            Question::Beacon { .. } | Question::Conduit { .. } => {
+                self.giving(level, seed, at, question)
+            }
         }
     }
 }

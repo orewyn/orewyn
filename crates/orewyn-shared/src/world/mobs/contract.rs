@@ -1,5 +1,5 @@
-//! What crosses `orewyn:mobs/api`, with its byte form: what the mobs of a provider are, what
-//! many mobs of a world sense in one tick, and what each of them does.
+//! What crosses `orewyn:mobs/api`, with its byte form. This is what the mobs of a provider are,
+//! what many mobs of a world sense in one tick, and what each of them does.
 
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -23,7 +23,7 @@ pub struct MobType {
     pub kind: String,
     /// The items that a mob of the type breeds and grows by.
     pub eats: Vec<String>,
-    /// Its `max_health`, then that of a tamed one; `None` for one that cannot be hurt.
+    /// Its `max_health`, then that of a tamed one. `None` is for one that cannot be hurt.
     pub health: Option<(f32, f32)>,
     /// The `attack_damage` of a mob that turns on whoever hurts it.
     pub bite: Option<f32>,
@@ -35,7 +35,7 @@ pub struct MobType {
     pub leashes: bool,
     /// Whether it explodes beside its target.
     pub swells: bool,
-    /// The blocks that it gathers nectar from; empty for one that lives in no hive.
+    /// The blocks that it gathers nectar from. It is empty for one that lives in no hive.
     pub forages: Vec<String>,
 }
 

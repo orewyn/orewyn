@@ -1,6 +1,6 @@
 //! A claimed smithing table and anvil. A click is worked out without the game, so the plugin
 //! is asked first, and the answer holds only for what it was asked about
-//! ([ADR-0667](../../../../../../docs/adr/ADR-0667-plugins-run-smithing-tables-and-anvils.md)).
+//! ([ADR-0671](../../../../../../docs/adr/ADR-0671-plugins-run-smithing-tables-and-anvils.md)).
 
 use super::super::anvil::Forge;
 use super::super::click::Smithed;

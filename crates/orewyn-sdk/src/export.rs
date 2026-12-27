@@ -1,5 +1,5 @@
 //! The macros that write the exports of a plugin component. They are
-//! public because the plugin macros expand to them; plugin code does not
+//! public because the plugin macros expand to them. Plugin code does not
 //! call them.
 
 mod blocks;
@@ -33,7 +33,7 @@ macro_rules! __require_hooks {
     () => {};
 }
 
-/// See the other definition: without the hooks in the world, the host never calls the method
+/// See the other definition. Without the hooks in the world, the host never calls the method
 /// and the state is lost without a word, so it is an error.
 #[cfg(not(orewyn_stateful))]
 #[doc(hidden)]
@@ -56,7 +56,7 @@ macro_rules! __export_hooks {
 
 /// Exports the plugins of a crate: the entry point, the hooks of the world
 /// and the component's exports. `#[orewyn::plugin]` calls it for a crate of one
-/// plugin; a crate of several calls it once, with every plugin type.
+/// plugin. A crate of several calls it once, with every plugin type.
 ///
 /// ```ignore
 /// orewyn::export!(Shop, Bank);
