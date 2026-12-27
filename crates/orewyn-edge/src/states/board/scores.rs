@@ -4,6 +4,7 @@ use std::collections::BTreeSet;
 
 use crate::model::Text;
 use crate::model::board::ScoreSlot;
+use crate::model::scoreboard::Slot;
 use crate::protocol::generated::play::clientbound::{ResetScore, SetScore};
 use crate::protocol::generated::types::{ObjectiveDisplay, ObjectiveRenderType};
 use crate::protocol::{VarInt, marker};
@@ -68,6 +69,11 @@ impl Board {
         if self.scores.remove(&slot).is_none() {
             return Ok(());
         }
-        remove_objective(io, place(slot).0).await
+        remove_objective(io, place(slot).0).await?;
+        let shared = match slot {
+            ScoreSlot::List => Slot::LIST,
+            ScoreSlot::BelowName => Slot::BELOW_NAME,
+        };
+        self.give_back(io, shared).await
     }
 }

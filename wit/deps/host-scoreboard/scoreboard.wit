@@ -1,0 +1,58 @@
+package host:scoreboard@0.1.0;
+
+/// Reads the scoreboard of the instance: its objectives, scores and display slots. Needs the
+/// permission `host:scoreboard/read`. A read sees the scoreboard as the last changes left it,
+/// and may be called in decide.
+///
+/// A packed list is one entry after another. A text in it is four bytes of its length and
+/// its bytes.
+///
+/// orewyn:contract host
+interface read {
+  /// The objectives, sorted by name, packed: the name, the title as plain text, and one byte
+  /// with 1 for hearts and 2 for a trigger.
+  objectives: func() -> result<list<u8>, string>;
+
+  /// The score of a holder for an objective: four bytes of the number and one byte that says
+  /// whether the trigger is enabled. Empty when there is no score. A holder is a player's
+  /// name or an entity's UUID.
+  score: func(holder: string, objective: string) -> result<list<u8>, string>;
+
+  /// The scores of an objective, sorted by holder, packed: the holder and four bytes of the
+  /// number.
+  scores: func(objective: string) -> result<list<u8>, string>;
+
+  /// The objective that a slot shows, or an empty string. A slot is `list`, `sidebar`,
+  /// `below_name` or `sidebar.team.` and a colour.
+  display: func(slot: string) -> result<string, string>;
+}
+
+/// Changes the scoreboard of the instance, which every player and every selector shares. Needs
+/// the permission `host:scoreboard/write`. A change applies after the plugin calls of this
+/// tick, in the order asked. One that cannot apply, such as for an objective that is not
+/// there, is logged and dropped. The instance holds at most 256 objectives and 65536 scores.
+///
+/// orewyn:contract host
+interface write {
+  /// Adds an objective, or changes it and keeps its scores. A name is one word of at most
+  /// 128 bytes that does not start `orewyn_`.
+  set-objective: func(name: string, title: list<u8>, hearts: bool, trigger: bool) -> result<_, string>;
+
+  /// Removes an objective with its scores.
+  remove-objective: func(name: string) -> result<_, string>;
+
+  /// Sets the score, or adds to it.
+  set-score: func(holder: string, objective: string, value: s32, add: bool) -> result<_, string>;
+
+  /// Removes the score of a holder for an objective, or for every objective when it is empty.
+  remove-score: func(holder: string, objective: string) -> result<_, string>;
+
+  /// Lets a holder use a trigger objective once, or takes that away.
+  set-trigger: func(holder: string, objective: string, enabled: bool) -> result<_, string>;
+
+  /// Uses an enabled trigger: sets the score or adds to it, and disables it.
+  take-trigger: func(holder: string, objective: string, value: s32, add: bool) -> result<_, string>;
+
+  /// Shows an objective in a slot, or nothing when it is empty.
+  set-display: func(slot: string, objective: string) -> result<_, string>;
+}

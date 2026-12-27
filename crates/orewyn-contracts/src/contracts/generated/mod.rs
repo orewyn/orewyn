@@ -52,6 +52,8 @@ pub mod host_resource_packs_write;
 pub mod host_saved_worlds_delete;
 pub mod host_saved_worlds_manage;
 pub mod host_schedule_timers;
+pub mod host_scoreboard_read;
+pub mod host_scoreboard_write;
 pub mod host_sensors_query;
 pub mod host_settings_read;
 pub mod host_settings_write;
@@ -121,6 +123,8 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_saved_worlds_delete::INFO,
     host_saved_worlds_manage::INFO,
     host_schedule_timers::INFO,
+    host_scoreboard_read::INFO,
+    host_scoreboard_write::INFO,
     host_sensors_query::INFO,
     host_settings_read::INFO,
     host_settings_write::INFO,
@@ -192,6 +196,8 @@ pub fn provide_dynamic(
             host_saved_worlds_delete::provide_dynamic(reg, plugin, provider)
         }
         "host:schedule/timers" => host_schedule_timers::provide_dynamic(reg, plugin, provider),
+        "host:scoreboard/read" => host_scoreboard_read::provide_dynamic(reg, plugin, provider),
+        "host:scoreboard/write" => host_scoreboard_write::provide_dynamic(reg, plugin, provider),
         "host:sensors/query" => host_sensors_query::provide_dynamic(reg, plugin, provider),
         "host:settings/read" => host_settings_read::provide_dynamic(reg, plugin, provider),
         "host:settings/write" => host_settings_write::provide_dynamic(reg, plugin, provider),
