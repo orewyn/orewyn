@@ -1,4 +1,4 @@
-//! Host handles. The host issues them and checks them on every call; a
+//! Host handles. The host issues them and checks them on every call. A
 //! plugin cannot make one up, and one goes stale when its player leaves or
 //! its world unloads.
 //!

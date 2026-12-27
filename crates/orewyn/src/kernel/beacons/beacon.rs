@@ -7,6 +7,7 @@ use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::Deed;
 use crate::model::item::BeaconData;
+use crate::plugin::BlockHook;
 
 /// Vanilla looks at the pyramid and gives the effects this often.
 const EVERY: u64 = 80;
@@ -43,7 +44,10 @@ impl State {
             self.show_viewers(world, pos, None);
         }
         if levels > 0 {
-            self.give_powers(world, pos, levels, beacon);
+            match self.station(world, pos, BlockHook::Beacon) {
+                Some(owner) => self.claimed_beacon(world, pos, owner, levels, beacon),
+                None => self.give_powers(world, pos, levels, beacon),
+            }
             self.source_sound(world, pos, "beacon.ambient");
         }
         if levels > 0 && before == 0 {

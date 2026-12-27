@@ -69,6 +69,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (LEVEL, "host:blocks/behaviour"),
     ("host:loot/tables", "host:loot/write"),
     ("host:recipes/edit", "host:recipes/write"),
+    ("host:recipes/read", "host:recipes/read"),
     ("host:advancements/tree", "host:advancements/write"),
     ("host:progress/read", "host:progress/read"),
     ("host:progress/write", "host:progress/write"),
@@ -118,6 +119,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:progress/read"
             | "host:settings/read"
             | "host:inventory/read"
+            | "host:recipes/read"
             | "host:blocks/read"
             | "host:entities/read"
             | "host:data/read"

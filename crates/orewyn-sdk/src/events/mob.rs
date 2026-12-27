@@ -30,11 +30,11 @@ pub struct EntityDamage {
     pub toughness: f32,
     /// Added to the armour fraction by the weapon.
     pub armor_effectiveness: f32,
-    /// Resistance level; 0 is none, 5 stops everything.
+    /// The resistance level. 0 is none and 5 stops all damage.
     pub resistance: u32,
     /// Enchantment protection points.
     pub protection: f32,
-    /// Absorption hit points that may be used.
+    /// The absorption hit points that the damage can use.
     pub absorption: f32,
 }
 

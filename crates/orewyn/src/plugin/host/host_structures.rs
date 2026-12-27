@@ -58,7 +58,9 @@ fn nearest(
         .ok()
         .filter(|_| *radius <= MAX_RADIUS)
         .ok_or_else(|| ContractError::Failed(format!("the radius is at most {MAX_RADIUS}")))?;
-    let searched = worlds.searchable(*world).map_err(ContractError::Failed)?;
+    // From the view of the call, as every read of the world.
+    let view = data.reading.of(worlds, &caller.plugin);
+    let searched = view.searchable(*world).map_err(ContractError::Failed)?;
     let reply = later::open(worlds, caller, Job::Search)?;
     let ticket = reply.ticket;
     let search = Search {

@@ -1,5 +1,5 @@
 //! The mobs of a world, run by a plugin that provides `orewyn:mobs/api`. The bodies belong to
-//! the instance; the plugin keeps the minds, and this module keeps them for it. The plugin
+//! the instance. The plugin keeps the minds, and this module keeps them for it. The plugin
 //! needs the permission `host:mobs/ground`.
 //!
 //! ```rust,ignore
@@ -8,6 +8,15 @@
 //!     fn types(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
 //!         let cow = MobType { kind: "cow".into(), leashes: true, ..MobType::default() };
 //!         Ok(orewyn::mob_provider::types(&[cow]))
+//!     }
+//!
+//!     fn spawns(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+//!         let cows = SpawnList {
+//!             place: SpawnPlace::Biome("minecraft:plains".into()),
+//!             category: Category::Creature,
+//!             mobs: vec![ListedMob { kind: "cow".into(), weight: 8, group: (4, 4) }],
+//!         };
+//!         Ok(orewyn::mob_provider::spawns(&[cows]))
 //!     }
 //!
 //!     fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
@@ -23,7 +32,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn_shared::world::db::encode;
-use orewyn_shared::world::mobs::{MobMind, MobType};
+use orewyn_shared::world::mobs::{MobMind, MobType, SpawnList};
 #[cfg(orewyn_worlds)]
 use orewyn_shared::world::{
     db::decode,
@@ -39,6 +48,12 @@ const FORGOTTEN_AFTER: u64 = 1_200;
 #[must_use]
 pub fn types(mobs: &[MobType]) -> Vec<u8> {
     encode(&mobs.to_vec())
+}
+
+/// The answer of `spawns`.
+#[must_use]
+pub fn spawns(lists: &[SpawnList]) -> Vec<u8> {
+    encode(&lists.to_vec())
 }
 
 #[cfg(orewyn_worlds)]

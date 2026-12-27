@@ -1,8 +1,8 @@
-//! The sections that [`Ctx::block`](crate::Ctx) has read in this call of the plugin, so that
+//! The sections that [`Ctx::block`](crate::Ctx) has read in this call of the plugin. Thus
 //! reading block after block of one section costs one host call
 //! (`host:blocks/read.section`).
 //!
-//! The copy is as good as a read: the host answers from the chunks as the phase began, and the
+//! The copy is as good as a read. The host answers from the chunks as the phase began, and the
 //! writes of a plugin apply after it.
 
 use alloc::vec::Vec;

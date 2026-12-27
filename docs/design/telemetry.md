@@ -17,7 +17,7 @@ Start from the question that somebody will ask.
 
 | Question | Signal | Example |
 |---|---|---|
-| What happened, and why? | Log | A plugin was turned off after three traps. |
+| What happened, and why? | Log | A plugin was paused after three traps. |
 | How much, how often, how fast, over time? | Metric | Tick duration; players online. |
 | Where did the time of this one operation go? | Trace | A login took four seconds, three of them in the session check. |
 
@@ -86,7 +86,7 @@ A new name under one of these needs only its registry entry. A new namespace is 
 
   | Level | Means | Example |
   |---|---|---|
-  | `error` | Something is lost or broken and an admin must act | A save failed; a plugin was turned off |
+  | `error` | Something is lost or broken and an admin must act | A save failed; a plugin was paused |
   | `warn` | orewyn went on, but not as asked | A tick was slow; a config key was ignored |
   | `info` | A change of state that an admin wants in the history | Started, joined, left, reloaded |
   | `debug` | What a developer needs for a fault report | A connection ended; a region opened |

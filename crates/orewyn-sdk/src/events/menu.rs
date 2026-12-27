@@ -6,8 +6,7 @@ use super::{Event, PlayerSwing, Raised};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
-/// `orewyn:player/menu-click`: a click on a slot of a menu. React to it; the
-/// click moved no item.
+/// `orewyn:player/menu-click`: a click on a slot of a menu. React to it. The click moved no item.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerMenuClick {
     /// The player.

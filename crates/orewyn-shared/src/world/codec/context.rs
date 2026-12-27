@@ -134,8 +134,8 @@ fn flat(r: &mut Reader<'_>) -> Result<Flat, WorldError> {
     })
 }
 
-/// The corners, lowest and highest, of the chunks that a placed structure covers, as bytes;
-/// no bytes when no structure starts.
+/// The corners, lowest and highest, of the chunks that a placed structure covers, as bytes. There
+/// are no bytes when no structure starts.
 #[must_use]
 pub fn encode_area(area: Option<(ChunkPos, ChunkPos)>) -> Vec<u8> {
     area.map_or_else(Vec::new, |(low, high)| {

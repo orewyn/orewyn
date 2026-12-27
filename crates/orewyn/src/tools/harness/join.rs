@@ -22,9 +22,9 @@ pub struct Players {
     pub grid: Grid,
 }
 
-/// Logs the players in one after another, holds the tick loop, lets them reach play one
-/// after another, and releases the loop: the next tick takes them all. A join ends only
-/// then, since a client gets nothing of the world before the kernel has taken its player.
+/// Logs the players in one after another, holds the tick loop and lets them reach play one after
+/// another. Then it releases the loop, and the next tick takes them all. A join ends only then,
+/// because a client gets nothing of the world before the kernel takes its player.
 ///
 /// # Errors
 ///

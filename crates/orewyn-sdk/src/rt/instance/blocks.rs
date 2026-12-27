@@ -1,11 +1,12 @@
 //! The block hooks of an instance, which only the `block-plugin` world has.
 
+use super::stations::StationInstance;
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
 use crate::plugin::Handlers;
 
 /// The block hooks of a plugin. Not for plugin code.
-pub trait BlockInstance {
+pub trait BlockInstance: StationInstance {
     /// See [`Handlers::random_tick`].
     #[cfg(orewyn_blocks)]
     fn random_tick(
@@ -84,36 +85,6 @@ pub trait BlockInstance {
         used: crate::blocks::BlockUse,
         item: &str,
     ) -> bool;
-    /// See [`Handlers::smelt`].
-    #[cfg(orewyn_blocks)]
-    fn smelt(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut crate::blocks::Level<'_>,
-        at: crate::BlockPos,
-        input: &crate::items::Item,
-    ) -> Option<crate::blocks::Smelted>;
-    /// See [`Handlers::brew`].
-    #[cfg(orewyn_blocks)]
-    fn brew(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut crate::blocks::Level<'_>,
-        at: crate::BlockPos,
-        ingredient: &crate::items::Item,
-        bottles: &[Option<crate::items::Item>; 3],
-    ) -> Option<crate::blocks::Brewed>;
-    /// See [`Handlers::enchant_offers`].
-    #[cfg(orewyn_blocks)]
-    fn enchant_offers(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut crate::blocks::Level<'_>,
-        at: crate::BlockPos,
-        player: crate::handles::PlayerHandle,
-        item: &crate::items::Item,
-        seed: u32,
-    ) -> [Option<crate::blocks::EnchantOffer>; 3];
 }
 
 impl<P: Handlers> BlockInstance for P {
@@ -203,38 +174,5 @@ impl<P: Handlers> BlockInstance for P {
         item: &str,
     ) -> bool {
         Handlers::use_block(self, ctx, level, at, used, item)
-    }
-    #[cfg(orewyn_blocks)]
-    fn smelt(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut crate::blocks::Level<'_>,
-        at: crate::BlockPos,
-        input: &crate::items::Item,
-    ) -> Option<crate::blocks::Smelted> {
-        Handlers::smelt(self, ctx, level, at, input)
-    }
-    #[cfg(orewyn_blocks)]
-    fn brew(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut crate::blocks::Level<'_>,
-        at: crate::BlockPos,
-        ingredient: &crate::items::Item,
-        bottles: &[Option<crate::items::Item>; 3],
-    ) -> Option<crate::blocks::Brewed> {
-        Handlers::brew(self, ctx, level, at, ingredient, bottles)
-    }
-    #[cfg(orewyn_blocks)]
-    fn enchant_offers(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut crate::blocks::Level<'_>,
-        at: crate::BlockPos,
-        player: crate::handles::PlayerHandle,
-        item: &crate::items::Item,
-        seed: u32,
-    ) -> [Option<crate::blocks::EnchantOffer>; 3] {
-        Handlers::enchant_offers(self, ctx, level, at, player, item, seed)
     }
 }

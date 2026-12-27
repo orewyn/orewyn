@@ -41,9 +41,9 @@ fn length(n: usize, out: &mut Vec<u8>) {
     out.extend(i32::try_from(n).unwrap_or(i32::MAX).to_be_bytes());
 }
 
-/// Appends a string as NBT holds it: a u16 length and Java's modified UTF-8. A string
-/// of more than 65535 encoded bytes is cut after the last character that fits whole, as
-/// a client cannot decode a part of one.
+/// Appends a string as NBT holds it: a u16 length and Java's modified UTF-8. A string of more than
+/// 65535 encoded bytes is cut after the last character that fits whole. This is because a client
+/// cannot decode a part of one.
 // ponytail: vanilla throws instead of cutting. Upgrade to a bounded NBT string type if
 // a caller ever needs to know.
 pub fn write_string(s: &str, out: &mut Vec<u8>) {

@@ -187,8 +187,8 @@ async fn a_removed_plugin_takes_its_entities_along() {
 }
 
 #[tokio::test]
-async fn an_entity_asked_in_the_call_that_disables_the_plugin_does_not_stay() {
-    let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-disable = 1\n");
+async fn a_plugin_that_a_trap_paused_keeps_its_entities_and_comes_back() {
+    let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-pause = 1\n");
     let instance = plugins::start(&package(), &limit).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (mut ann, _) = join(&instance, "Ann").await;
@@ -198,19 +198,17 @@ async fn an_entity_asked_in_the_call_that_disables_the_plugin_does_not_stay() {
         .unwrap();
     ann.command("stand boom").await.unwrap();
     let seen = watcher
-        .others_for(Duration::from_millis(600))
+        .others_for(Duration::from_millis(1500))
         .await
         .unwrap();
-    // The entity of before goes, so the plugin was turned off.
     assert!(
-        seen.iter().any(|o| matches!(o, Other::Removed(_))),
+        !seen.iter().any(|o| matches!(o, Other::Removed(_))),
         "{seen:?}"
     );
-    assert!(
-        !seen
-            .iter()
-            .any(|o| matches!(o, Other::Spawned { position, .. } if *position == (2.5, 64.0, 6.5))),
-        "{seen:?}"
-    );
+    assert_eq!(instance.kernel_stats().pauses()[0].0, "test:entities");
+    // The pause of 1 second is over, and the new copy answers.
+    assert!(instance.kernel_stats().paused_plugins().is_empty());
+    ann.command("stand keep").await.unwrap();
+    until(&mut ann, "kept").await;
     instance.shutdown().await;
 }

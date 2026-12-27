@@ -1,5 +1,5 @@
-//! The world border: a square that may shrink or grow over ticks, what is
-//! inside it, and the harm it does outside.
+//! The world border: a square that can shrink or grow over ticks, what is inside it, and the harm
+//! it does outside.
 
 mod bounds;
 mod settings;
@@ -9,7 +9,7 @@ pub use settings::{BorderSettings, SettingsError};
 
 /// The widest border, and the width of a new world's.
 pub const MAX_SIZE: f64 = 59_999_968.0;
-/// The farthest a centre may be from zero on each axis.
+/// The farthest a centre can be from zero on each axis.
 pub const MAX_CENTER: f64 = 29_999_984.0;
 /// `max-world-size` of the vanilla server: no bound goes beyond it.
 const ABSOLUTE_MAX: f64 = 29_999_984.0;
@@ -138,13 +138,13 @@ impl Border {
         }
     }
 
-    /// Ticks until a change ends; 0 if the size holds.
+    /// Ticks until a change ends. The value is 0 if the size holds.
     #[must_use]
     pub fn lerp_time(&self) -> i64 {
         self.lerp.map_or(0, |l| l.remaining)
     }
 
-    /// The width that a change ends at; the width now if the size holds.
+    /// The width that a change ends at. It is the width now if the size holds.
     #[must_use]
     pub fn lerp_target(&self) -> f64 {
         self.lerp.map_or(self.size, |l| l.to)

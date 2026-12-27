@@ -75,7 +75,7 @@ pub(super) fn plugins(meter: &Meter, stats: &Arc<KernelStats>) {
         .with_callback(move |to| {
             for (state, n) in [
                 ("running", counted.plugins().len()),
-                ("disabled", counted.disabled_plugins().len()),
+                ("paused", counted.paused_plugins().len()),
                 ("failing", counted.failing_plugins().len()),
             ] {
                 to.observe(signed(n), &[KeyValue::new("plugin.state", state)]);

@@ -8,8 +8,8 @@ use crate::world::prelude::{String, Vec};
 /// the search did not run.
 pub type Located = Result<Option<[i32; 3]>, String>;
 
-/// The bytes of a [`Located`] on its way from the host to a plugin: a tag (0 none, 1 found,
-/// 2 error), then three little-endian `i32` or the message.
+/// The bytes of a [`Located`] on its way from the host to a plugin. They are a tag (0 none, 1
+/// found, 2 error), then three little-endian `i32` or the message.
 #[must_use]
 pub fn encode_located(answer: &Located) -> Vec<u8> {
     match answer {
@@ -21,7 +21,7 @@ pub fn encode_located(answer: &Located) -> Vec<u8> {
     }
 }
 
-/// The answer that `bytes` hold; `None` when they are not one.
+/// The answer that `bytes` hold. `None` is when they are not one.
 #[must_use]
 pub fn decode_located(bytes: &[u8]) -> Option<Located> {
     let (tag, rest) = bytes.split_first()?;

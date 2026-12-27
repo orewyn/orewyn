@@ -72,9 +72,9 @@ pub struct WorldBorder {
     pub center: [f64; 2],
     /// The width now.
     pub size: f64,
-    /// The width that a change ends at; the width now if it holds.
+    /// The width that a change ends at. It is the width now if the width holds.
     pub target_size: f64,
-    /// Ticks until a change ends; 0 if the width holds.
+    /// Ticks until a change ends. It is 0 if the width holds.
     pub ticks_left: u64,
     /// What the border does past it, and when it warns.
     pub harm: BorderHarm,

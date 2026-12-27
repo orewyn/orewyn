@@ -2,12 +2,12 @@
 //! selection outlines, private doors, sign text and break cracks.
 //!
 //! Nothing of the world changes: other players, plugins and the physics see the real
-//! blocks. A player therefore walks on the real blocks, not on the fake ones: the
-//! client stops at a fake wall, but a fake floor or a fake hole disagrees with the
-//! instance, which may set the player back.
+//! blocks. A player therefore walks on the real blocks, not on the fake ones. The
+//! client stops at a fake wall. A fake floor or a fake hole disagrees with the
+//! instance, which can set the player back.
 //!
 //! The fake blocks stay, also in a chunk that is sent again and after a change of
-//! the real block, until [`Ctx::clear_fake_blocks`](crate::Ctx) or
+//! the real block. They stay until [`Ctx::clear_fake_blocks`](crate::Ctx) or
 //! [`Ctx::clear_all_fake_blocks`](crate::Ctx), until the plugin stops, or until the
 //! player leaves the world. At most 32768 positions show a fake block to one player.
 //!
@@ -142,7 +142,7 @@ mod calls {
             Ok(write::fake_blocks(player.to_wit(), &block_bytes(blocks))?)
         }
 
-        /// Shows `player` a sign with these sides. `state` is a sign; to write on a
+        /// Shows `player` a sign with these sides. `state` is a sign. To write on a
         /// real sign, give the state that it has.
         ///
         /// # Errors

@@ -47,7 +47,7 @@ impl State {
         let readers: Vec<String> = self
             .slots
             .iter()
-            .filter(|s| s.on && reads(s.id().as_str(), plugin))
+            .filter(|s| reads(s.id().as_str(), plugin))
             .map(|s| s.id().as_str().to_owned())
             .collect();
         for reader in readers {

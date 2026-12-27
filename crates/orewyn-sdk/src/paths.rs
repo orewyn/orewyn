@@ -1,10 +1,10 @@
 //! Finding paths for mobs (`host:paths/query`), with vanilla's node costs. Needs the
 //! permission `host:paths/find` and a world-aware plugin world.
 //!
-//! Ask for the paths of all mobs in one call: it returns a [`Ticket`], and the searches
+//! Ask for the paths of all mobs in one call. It returns a [`Ticket`], and the searches
 //! run beside your handlers, under a limit of work for each tick. The answers arrive in
 //! later ticks at `#[orewyn::pathed]`, one call possibly in several parts. A plugin has
-//! at most [`MAX_WAITING_PATHS`] queries waiting; a call that would pass it takes none
+//! at most [`MAX_WAITING_PATHS`] queries waiting. A call that would pass it takes none
 //! and fails with an error that [`is_busy`]: ask again later.
 //!
 //! ```
@@ -75,7 +75,7 @@ mod calls {
 
     impl Ctx {
         /// Asks for many paths in a world at once. A path leads to any one of the targets
-        /// of its query and may stop short of them ([`crate::paths::FoundPath::reached`]).
+        /// of its query and can stop short of them ([`crate::paths::FoundPath::reached`]).
         ///
         /// # Errors
         ///

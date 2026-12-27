@@ -1,11 +1,13 @@
-//! A player uses a spawn egg on a block or on water (issue #1436).
+//! A player uses a spawn egg on a block or on water (issue #1436), or on a mob (issue #2024).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::{BlockFace, DataComponent, InteractionHand};
+use orewyn::protocol::generated::types::{
+    BlockFace, DataComponent, EntityDataValue, InteractionHand,
+};
 use orewyn::protocol::{Nbt, TextComponent};
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -102,5 +104,79 @@ async fn an_egg_used_on_a_side_or_on_water_puts_its_mob_there() {
         (x, z) == (0.5, 2.5) && (y - 63.0).abs() < 0.1,
         "{x} {y} {z}"
     );
+    instance.shutdown().await;
+}
+
+/// Summons one mob of `kind` beside Ann and gives its ID.
+async fn summoned(instance: &Instance, ann: &mut TestClient, kind: &str) -> i32 {
+    instance.command(&format!("summon {kind} 2.5 63 0.5"));
+    let seen = got(ann).await;
+    appeared(&seen, kind)[0].0
+}
+
+/// Uses the one mob of `kind`, brought back beside Ann first, as it may have wandered off.
+async fn use_on(instance: &Instance, ann: &mut TestClient, kind: &str, entity: i32) -> Vec<Other> {
+    instance.command(&format!("tp @e[type={kind},limit=1] 2.5 63 0.5"));
+    ann.others_for(Duration::from_millis(200)).await.unwrap();
+    ann.use_entity(entity, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    got(ann).await
+}
+
+fn baby(seen: &[Other], id: i32) -> bool {
+    let young = (16, EntityDataValue::Boolean { value: true });
+    described(seen, id).contains(&young)
+}
+
+#[tokio::test]
+async fn an_egg_on_a_cow_makes_a_calf_where_it_stands_and_survival_takes_the_egg() {
+    let (instance, mut ann) = arena("survival").await;
+    let cow = summoned(&instance, &mut ann, "cow").await;
+    instance.command("give Ann cow_spawn_egg");
+    got(&mut ann).await;
+    let seen = use_on(&instance, &mut ann, "cow", cow).await;
+    let calves = appeared(&seen, "cow");
+    assert_eq!(calves.len(), 1, "{seen:#?}");
+    let (calf, (x, y, z)) = calves[0];
+    assert!(baby(&seen, calf), "{seen:#?}");
+    // The cow may have taken some steps since it was put there.
+    assert!(
+        (x - 2.5).hypot(z - 0.5) < 3.0 && (y - 63.0).abs() < 0.1,
+        "{x} {y} {z}"
+    );
+    // The calf is a cow too, so the mother is not fetched again.
+    ann.use_entity(cow, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    let seen = got(&mut ann).await;
+    assert!(
+        appeared(&seen, "cow").is_empty(),
+        "the egg is gone: {seen:#?}"
+    );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn an_egg_of_another_type_and_one_for_a_mob_without_babies_do_nothing() {
+    let (instance, mut ann) = arena("creative").await;
+    // Daylight would burn the zombie.
+    instance.command("time set midnight");
+    let zombie = summoned(&instance, &mut ann, "zombie").await;
+    let creeper = summoned(&instance, &mut ann, "creeper").await;
+    instance.command("give Ann creeper_spawn_egg");
+    got(&mut ann).await;
+    let seen = use_on(&instance, &mut ann, "creeper", creeper).await;
+    assert!(appeared(&seen, "creeper").is_empty(), "{seen:#?}");
+    let seen = use_on(&instance, &mut ann, "zombie", zombie).await;
+    assert!(appeared(&seen, "creeper").is_empty(), "{seen:#?}");
+    assert!(appeared(&seen, "zombie").is_empty(), "{seen:#?}");
+    instance.command("clear Ann");
+    instance.command("give Ann zombie_spawn_egg");
+    got(&mut ann).await;
+    let seen = use_on(&instance, &mut ann, "zombie", zombie).await;
+    let young = appeared(&seen, "zombie");
+    assert_eq!(young.len(), 1, "{seen:#?}");
+    assert!(baby(&seen, young[0].0), "{seen:#?}");
     instance.shutdown().await;
 }

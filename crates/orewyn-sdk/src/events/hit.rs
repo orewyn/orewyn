@@ -18,13 +18,13 @@ pub struct TargetEntity {
     pub plugin: String,
     /// That plugin's number for it, or 0.
     pub number: u32,
-    /// Its UUID, which names it for [`Ctx::entity_data`](crate::Ctx::entity_data); 0 for a
+    /// Its UUID, which names it for [`Ctx::entity_data`](crate::Ctx::entity_data). 0 for a
     /// minecart.
     pub uuid: u128,
     /// Where it is.
     pub position: [f64; 3],
-    /// The width of its hit box in blocks, the wider of the two sides of the ground;
-    /// 0 for one that has no hit box, such as a display.
+    /// The width of its hit box in blocks, the wider of the two sides of the ground. 0 for an
+    /// entity that has no hit box, such as a display.
     pub width: f64,
     /// The height of its hit box in blocks, from `position` up for one that stands.
     pub height: f64,

@@ -22,14 +22,11 @@ impl State {
     /// Puts the answer of a host service into the inbox of the plugin that asked,
     /// as a message from `sender`.
     pub(crate) fn host_reply(&mut self, sender: &str, reply: HostReply) {
-        let live = self
-            .slots
-            .iter()
-            .any(|s| s.on && s.id().as_str() == reply.plugin);
+        let live = self.slots.iter().any(|s| s.id().as_str() == reply.plugin);
         if !live {
             tracing::warn!(
                 plugin.id = %reply.plugin,
-                "a reply of {sender} was dropped: the plugin that asked is off"
+                "a reply of {sender} was dropped: the plugin that asked is gone"
             );
             return;
         }

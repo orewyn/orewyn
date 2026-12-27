@@ -1,8 +1,8 @@
 //! The bytes of chunk data, as the world generator contract carries them.
 //!
-//! The contract language has `list<u8>` and no records, so chunks, lists of chunks and the
-//! small tables travel as bytes in the formats of this module. All numbers are little-endian.
-//! Every reader checks its lengths: any input gives a value or an error, never a panic.
+//! The contract language has `list<u8>` and no records. So chunks, lists of chunks and the small
+//! tables travel as bytes in the formats of this module. All numbers are little-endian. Every
+//! reader checks its lengths: any input gives a value or an error, never a panic.
 
 mod chunk;
 mod context;

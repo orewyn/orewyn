@@ -134,6 +134,8 @@ A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and s
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
+In a world whose mobs are a plugin's, the lists of biomes and structures are those of its provider ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
+
 Structures with `spawn_overrides` replace the biome's list, and so the plugins' entries, for the categories they name: the nether fortress, the ocean monument, the swamp hut and the pillager outpost spawn their own mobs, and ancient cities and trial chambers none. An override holds within a piece or within the box around all pieces, as its data says; a fortress's monsters also spawn on any nether brick within that box. The kernel reads the structures of a chunk from the data it was generated or loaded with ([ADR-0409](../adr/ADR-0409-the-spawn-cycle-reads-structures-from-chunk-data.md)).
 
 ### Looks of new mobs
@@ -211,7 +213,7 @@ Not as in vanilla: trades that run a loot function (enchanted books and gear, dy
 
 ## Mobs of a world
 
-A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
+A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
 ## Vanilla mobs
 
@@ -253,9 +255,9 @@ Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning o
 
 ### Potions and effects
 
-A splash or lingering potion and a tipped or spectral arrow give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The undead (`#undead`) are healed by harming, hurt by healing and take no poison or regeneration, spiders take no poison, and withers and wither skeletons no wither. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
+A splash or lingering potion, a tipped or spectral arrow and the `effect` command give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The undead (`#undead`) are healed by harming, hurt by healing and take no poison or regeneration, spiders take no poison, and withers and wither skeletons no wither. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
 
-Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; `effect` does not reach mobs; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
+Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
 
 ### Leads
 

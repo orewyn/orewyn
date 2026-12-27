@@ -8,13 +8,15 @@ use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use common::building::{joined, registry_id, start, world};
 
 /// The entity event of a try that tamed.
 const HEARTS: i8 = 7;
+/// The entity event of a death.
+const DIES: i8 = 3;
 /// The flags of a tamed animal, and their bits.
 const FLAGS: u8 = 18;
 const SITS: i8 = 0x01;
@@ -82,10 +84,15 @@ async fn order(client: &mut TestClient, wolf: i32, sits: bool) {
 
 /// Ann, who has tamed the wolf beside her; it sits.
 pub(crate) async fn tamed(config: &str) -> (Instance, TestClient, i32) {
+    tamed_as(config, "").await
+}
+
+/// [`tamed`], with a wolf summoned with `data`.
+async fn tamed_as(config: &str, data: &str) -> (Instance, TestClient, i32) {
     let instance = start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("give Ann bone 64");
-    instance.command("summon wolf 1.5 63 0.5");
+    instance.command(&format!("summon wolf 1.5 63 0.5 {data}"));
     let mut seen = Vec::new();
     until(&mut ann, &mut seen, |s| wolf_in(s).is_some()).await;
     let wolf = wolf_in(&seen).unwrap();
@@ -177,5 +184,50 @@ async fn a_tamed_wolf_is_still_its_owners_and_sits_after_a_restart() {
     ann.others_for(Duration::from_millis(500)).await.unwrap();
     order(&mut ann, wolf, false).await;
     order(&mut ann, wolf, true).await;
+    instance.shutdown().await;
+}
+
+/// The system messages that the client is told in the next two seconds.
+async fn told(client: &mut TestClient) -> Vec<String> {
+    let got = client.fought_for(Duration::from_secs(2)).await.unwrap();
+    let message = |f| match f {
+        Fought::Translated(message) => Some(message),
+        _ => None,
+    };
+    got.into_iter().filter_map(message).collect()
+}
+
+/// Kills the wolf, and waits for Bob to see it die.
+async fn kill_wolf(instance: &Instance, bob: &mut TestClient, wolf: i32) {
+    instance.command("tp @e[type=wolf,limit=1] 5.5 63 5.5");
+    instance.command("setblock 5 63 5 lava");
+    let died = Other::Signalled(wolf, DIES);
+    until(bob, &mut Vec::new(), |s| s.contains(&died)).await;
+}
+
+/// Ann with the wolf that she tamed, summoned with `data`, and Bob, who joins after.
+async fn witnessed(data: &str) -> (Instance, TestClient, TestClient, i32) {
+    let (instance, ann, wolf) = tamed_as(&config(None), data).await;
+    let bob = joined(&instance, "Bob").await;
+    (instance, ann, bob, wolf)
+}
+
+#[tokio::test]
+async fn only_the_owner_is_told_that_a_tamed_wolf_died() {
+    let (instance, mut ann, mut bob, wolf) = witnessed("{CustomName:'Rex'}").await;
+    kill_wolf(&instance, &mut bob, wolf).await;
+    assert_eq!(told(&mut ann).await, ["death.attack.lava(Rex)"]);
+    let to_bob = told(&mut bob).await;
+    assert!(to_bob.is_empty(), "{to_bob:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn no_owner_is_told_while_death_messages_are_off() {
+    let (instance, mut ann, mut bob, wolf) = witnessed("").await;
+    instance.command("gamerule show_death_messages false");
+    kill_wolf(&instance, &mut bob, wolf).await;
+    let to_ann = told(&mut ann).await;
+    assert!(to_ann.is_empty(), "{to_ann:?}");
     instance.shutdown().await;
 }

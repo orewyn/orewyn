@@ -471,6 +471,12 @@ Version 0.1.0; implemented by the host.
 - `add(recipe: String, json: String) -> ()`
 - `remove(recipe: String) -> ()`
 
+## `host:recipes/read`
+
+Version 0.1.0; implemented by the host.
+
+- `cooking(kind: String, item: String) -> Option<cooked>`
+
 ## `host:registry/read`
 
 Version 0.1.0; implemented by the host.
@@ -632,6 +638,7 @@ Version 0.5.0; implemented by the host.
 Version 0.1.0; exclusive: one provider.
 
 - `types(target: Handle) -> Vec<u8>`
+- `spawns(target: Handle) -> Vec<u8>`
 - `think(target: Handle, mobs: Vec<u8>) -> Vec<u8>`
 
 ## `orewyn:world-gen/api`

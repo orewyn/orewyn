@@ -61,7 +61,7 @@ impl DialogInput {
         Self::new(key, label, Kind::Checkbox(false))
     }
 
-    /// One of 1 to 32 options, each an ID and what it shows; the first is chosen.
+    /// One of 1 to 32 options, each an ID and what it shows. The first is chosen.
     #[must_use]
     pub fn choice<'a>(
         key: &str,
@@ -85,7 +85,7 @@ impl DialogInput {
         Self::new(key, label, Kind::Slider([start, end, step, start]))
     }
 
-    /// Lets a text input take several lines: at most `max_lines` (0 for no
+    /// Lets a text input take several lines. It takes at most `max_lines` (0 for no
     /// limit, at most 64) in a box `height` pixels high (0 for the client's, at
     /// most 512).
     #[must_use]

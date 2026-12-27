@@ -43,7 +43,7 @@ impl Data {
         DataValue::from_tag(self.entry(key)?.get("v")?)
     }
 
-    /// Whether other plugins may change the value of a key.
+    /// Whether other plugins can change the value of a key.
     #[must_use]
     pub fn is_shared(&self, key: &str) -> bool {
         matches!(self.entry(key).and_then(|e| e.get("s")), Some(Tag::Byte(1)))
@@ -89,7 +89,7 @@ impl Ctx {
         Ok(write::set_world(world.to_wit(), key, &entry)?)
     }
 
-    /// As [`Ctx::set_world_data`], and other plugins may change the value.
+    /// As [`Ctx::set_world_data`], and other plugins can change the value.
     ///
     /// # Errors
     ///
@@ -147,7 +147,7 @@ impl Ctx {
         Ok(write::set_chunk(world.to_wit(), x, z, key, &entry)?)
     }
 
-    /// As [`Ctx::set_chunk_data`], and other plugins may change the value.
+    /// As [`Ctx::set_chunk_data`], and other plugins can change the value.
     ///
     /// # Errors
     ///
@@ -194,7 +194,7 @@ impl Ctx {
         Ok(write::set_block(world.to_wit(), x, y, z, key, &entry)?)
     }
 
-    /// As [`Ctx::set_block_data`], and other plugins may change the value.
+    /// As [`Ctx::set_block_data`], and other plugins can change the value.
     ///
     /// # Errors
     ///

@@ -70,14 +70,14 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
 }
 
 #[tokio::test]
-async fn a_plugin_is_disabled_after_the_trap_limit_and_the_others_continue() {
+async fn a_plugin_is_paused_after_the_trap_limit_and_the_others_continue() {
     common::logs::capture();
     let instance = plugins::start(&hang_and_max(), KEEP_ALIVE).await;
     let mut player = join(&instance).await;
     for _ in 0..4 {
         status(&instance).await;
     }
-    let off = instance.kernel_stats().disabled_plugins();
+    let off = instance.kernel_stats().pauses();
     assert_eq!(off.len(), 1, "{off:?}");
     assert_eq!(off[0].0, "test:hang");
     assert!(off[0].1.contains("traps"), "{off:?}");
@@ -85,7 +85,7 @@ async fn a_plugin_is_disabled_after_the_trap_limit_and_the_others_continue() {
         "ERROR",
         "orewyn::alert",
         "test:hang",
-        "plugin disabled"
+        "plugin paused"
     ]));
     let started = Instant::now();
     assert_eq!(status(&instance).await["players"]["max"], 42);
@@ -128,7 +128,7 @@ async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() 
         ),
         "{records:?}"
     );
-    assert!(instance.kernel_stats().disabled_plugins().is_empty());
+    assert!(instance.kernel_stats().pauses().is_empty());
     instance.shutdown().await;
 }
 

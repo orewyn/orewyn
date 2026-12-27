@@ -36,7 +36,7 @@ id = "test:flat"
 [[instance.plugins]]
 package = "orewyn-test-saves"
 id = "test:saves"
-config = 'settings = { chunks = "{size}" }'
+settings = 'chunks = "{size}"'
 
 [[group]]
 count = 1

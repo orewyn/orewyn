@@ -54,8 +54,8 @@ impl Aabb {
         self
     }
 
-    /// Where the way from `from` to `to` first enters the box, as vanilla's `AABB.clip`: the
-    /// part of the way that lies before it, if the box is hit before `limit`. A way that
+    /// Where the way from `from` to `to` first enters the box, as vanilla's `AABB.clip`. The result
+    /// is the part of the way that lies before it, if the box is hit before `limit`. A way that
     /// starts inside enters nothing.
     #[must_use]
     pub fn entered(&self, from: [f64; 3], to: [f64; 3], limit: f64) -> Option<f64> {
@@ -144,8 +144,8 @@ pub trait BlockReader {
 
 /// `orewyn:physics/api`. It moves any box, not only a player.
 pub trait Physics: Send + Sync {
-    /// The motion that `body` makes when it tries to move by `motion`: the
-    /// blocks stop it, and on the ground it steps up at most `step`.
+    /// The motion that `body` makes when it tries to move by `motion`. The blocks stop it, and on
+    /// the ground it steps up at most `step`.
     fn collide(
         &self,
         blocks: &dyn BlockReader,
@@ -173,12 +173,12 @@ pub trait Physics: Send + Sync {
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;
 
-    /// How high the water in the block at `pos` stands, up to 1, and whether it is a source;
-    /// `None` without water.
+    /// How high the water in the block at `pos` stands, up to 1, and whether it is a source. `None`
+    /// is without water.
     fn water_height(&self, blocks: &dyn BlockReader, pos: [i32; 3]) -> Option<(f64, bool)>;
 
     /// Where the way from `from` to `to` first meets a block shape, as vanilla's clip of the
-    /// collision shapes does: the blocks that the line crosses, in order.
+    /// collision shapes does. It checks the blocks that the line crosses, in order.
     fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]>;
 
     /// The first block on the way from `from` to `to` that `what` names, as vanilla's clip

@@ -165,7 +165,7 @@ pub trait Event: Sized {
 
 /// The decisions of one handler for one event of type `E`.
 ///
-/// Only the methods that `E`'s fields allow exist; see the [module](self).
+/// Only the methods that the fields of `E` allow exist. See the [module](self).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Decisions<E> {
     list: Vec<Decision>,

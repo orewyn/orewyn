@@ -1,5 +1,6 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
-//! the block below it is solid. The mind of a sheep traps while a player holds a stick.
+//! the block below it is solid. The mind of a sheep traps while a player holds a stick. Only
+//! husks spawn by themselves, at night in the plains.
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -10,9 +11,12 @@ use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
-use orewyn::chunks::mobs::{MobAction, MobMind, MobSenses, MobType, MobWorld};
+use orewyn::chunks::mobs::{
+    ListedMob, MobAction, MobMind, MobSenses, MobType, MobWorld, SpawnList, SpawnPlace,
+};
 use orewyn::chunks::physics::Drive;
-use orewyn::mob_provider::{Minds, types};
+use orewyn::chunks::spawning::Category;
+use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
@@ -90,6 +94,18 @@ impl Herd {
             ..MobType::default()
         };
         Ok(types(&[kind("cow"), kind("sheep")]))
+    }
+
+    fn spawns(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+        Ok(spawns(&[SpawnList {
+            place: SpawnPlace::Biome("minecraft:plains".to_string()),
+            category: Category::Monster,
+            mobs: Vec::from([ListedMob {
+                kind: "husk".to_string(),
+                weight: 1,
+                group: (4, 4),
+            }]),
+        }]))
     }
 
     fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {

@@ -11,11 +11,10 @@ pub fn is_lightning_tick(levels: &WeatherLevels, random: &mut TickRandom) -> boo
 
 /// Where a strike lands, given the facts about the picked column.
 ///
-/// `surface` is the first free block above the motion-blocking heightmap of the
-/// picked block. `rod` is the nearest lightning rod within 128 blocks that is
-/// the highest block of its column. `exposed` holds the positions of the living
-/// entities that see the sky, in the box from `surface` to the top of the
-/// world, grown by 3. `min_y` is the lowest block of the dimension.
+/// `surface` is the first free block above the motion-blocking heightmap of the picked block. `rod`
+/// is the nearest lightning rod within 128 blocks that is the highest block of its column.
+/// `exposed` holds the positions of the living entities that see the sky. They are in the box from
+/// `surface` to the top of the world, grown by 3. `min_y` is the lowest block of the dimension.
 ///
 /// The strike still needs rain at the returned block to happen.
 #[must_use]
@@ -43,8 +42,8 @@ pub fn lightning_target(
 
 /// Whether a strike brings a skeleton horse trap. Such a strike does no harm.
 ///
-/// `difficulty` is the effective (regional) difficulty at the target;
-/// `on_rod` says that the block below is a lightning rod.
+/// `difficulty` is the effective (regional) difficulty at the target. `on_rod` says that the block
+/// below is a lightning rod.
 pub fn skeleton_trap(
     spawn_mobs: bool,
     difficulty: f32,

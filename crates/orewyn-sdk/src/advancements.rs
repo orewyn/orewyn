@@ -2,8 +2,8 @@
 //! permission `host:advancements/write` and a world-aware plugin world.
 //!
 //! Add in a reaction to [`orewyn:advancement/load`](crate::events::AdvancementLoad). The host
-//! keeps the advancements of each plugin, so adding one again changes nothing, and drops them
-//! when the plugin is reloaded or removed; players keep their progress. They complete from the
+//! keeps the advancements of each plugin, so adding one again changes nothing. The host drops them
+//! when the plugin is reloaded or removed. Players keep their progress. They complete from the
 //! same deeds as vanilla's.
 //!
 //! The JSON is that of a vanilla data pack. Its rewards give experience, recipes and loot

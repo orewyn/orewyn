@@ -13,11 +13,8 @@ pub struct Staged {
     /// The port the instance listens on.
     pub port: u16,
     /// The RCON port and password, when the scenario types commands.
-    pub rcon: Option<(u16, &'static str)>,
+    pub rcon: Option<(u16, String)>,
 }
-
-/// The RCON password of a benchmark instance, which listens on loopback only.
-const RCON_PASSWORD: &str = "orewyn-bench";
 
 /// Writes the config and the plugin packages of `scenario` at `size` into `dir`.
 ///
@@ -65,11 +62,12 @@ pub fn stage(
         None
     } else {
         let port = free_port()?;
+        let password = rcon_password()?;
         let _ = write!(
             text,
-            "[rcon]\nenabled = true\nport = {port}\npassword = {RCON_PASSWORD:?}\n"
+            "[rcon]\nenabled = true\nport = {port}\npassword = {password:?}\n"
         );
-        Some((port, RCON_PASSWORD))
+        Some((port, password))
     };
     if scenario.instance.inspector {
         let path = dir.join("inspector.jsonl");
@@ -92,6 +90,13 @@ pub fn stage(
     let config = dir.join("orewyn.toml");
     std::fs::write(&config, text)?;
     Ok(Staged { config, port, rcon })
+}
+
+/// A password of this run alone: loopback is open to every local user.
+fn rcon_password() -> Result<String, BenchError> {
+    let random =
+        getrandom::u64().map_err(|e| BenchError::Instance(format!("no randomness: {e}")))?;
+    Ok(format!("{random:016x}"))
 }
 
 /// A port that was free a moment ago.
@@ -165,16 +170,35 @@ fn plugin(
     std::fs::write(dir.join(format!("{n}-{snake}.wasm")), bytes)?;
     let mut out = String::new();
     for (i, (id, perms)) in manifests.iter().enumerate() {
-        let extra = spec
-            .config
-            .replace("{size}", &size.to_string())
-            .replace("{i}", &i.to_string());
+        write_settings(dir, id, &spec.settings, size, i)?;
         let _ = writeln!(
             out,
-            "[plugins.{id:?}]\n{extra}\npermissions = {{ approved = [{perms}] }}"
+            "[plugins.{id:?}]\npermissions = {{ approved = [{perms}] }}"
         );
     }
     Ok(out)
+}
+
+/// Writes `settings` into the `config.toml` of the plugin's folder in `dir`.
+fn write_settings(
+    dir: &Path,
+    id: &str,
+    settings: &str,
+    size: u64,
+    i: usize,
+) -> Result<(), BenchError> {
+    if settings.is_empty() {
+        return Ok(());
+    }
+    let id: crate::plugin::PluginId = id
+        .parse()
+        .map_err(|e| BenchError::Instance(format!("plugin ID {id}: {e}")))?;
+    let folder = dir.join(id.folder());
+    std::fs::create_dir_all(&folder)?;
+    let text = settings
+        .replace("{size}", &size.to_string())
+        .replace("{i}", &i.to_string());
+    Ok(std::fs::write(folder.join("config.toml"), text)?)
 }
 
 fn request(m: &crate::plugin::Manifest) -> String {

@@ -37,7 +37,7 @@ orewyn still holds most of vanilla survival itself. Each part has an ID under `[
 | `vanilla:growth` | Plants and grass growing and spreading, leaf decay, farmland drying, ice and snow forming and melting, dripstone, coral dying, eggs hatching and bone meal. A plant still breaks when its support goes. |
 | `vanilla:fire` | Fire burning out and spreading, and lava setting blocks alight. A fire that is lit stays and hurts. |
 | `vanilla:copper` | Copper ageing. An axe and wax still work. |
-| `vanilla:crafting` | The vanilla recipes, so furnaces, brewing stands, stonecutters, smithing tables, grindstones, looms and campfires make nothing; anvils, enchanting tables, cartography tables and beacons do nothing. Screens still open and hold items, and recipes of plugins still work. A plugin that claims a furnace, brewing stand or enchanting table runs it ([stations](sdk/blocks.md#station-blocks)). |
+| `vanilla:crafting` | The vanilla recipes, so furnaces, brewing stands, stonecutters, smithing tables, grindstones, looms and campfires make nothing; anvils, enchanting tables, cartography tables and beacons do nothing. Screens still open and hold items, and recipes of plugins still work. A plugin that claims a furnace, brewing stand, enchanting table, beacon or campfire runs it ([stations](sdk/blocks.md#station-blocks)). |
 | `vanilla:hunger` | Exhaustion, starving, the healing from food and on peaceful, and the food and saturation of eating and of the saturation effect. A food that can be eaten is still used up with its effects, and plugins still hear [`orewyn:player/exertion`](sdk/events.md) and set the food. |
 | `vanilla:daylight` | The day cycle and weather that changes by itself. `/time`, `/weather`, plugins and the game rules still set the values. |
 | `vanilla:sleep` | Beds, which then do nothing and set no respawn point, and the night that sleepers skip. A plugin still [puts players to bed and sets respawn points](sdk/events.md#sleep-and-respawn-points). |
@@ -159,7 +159,7 @@ soft-deadline-ms = 5        # a call over this is logged
 hard-deadline-ms = 20       # a call over this traps (must be under 25)
 job-deadline-ms = 10000     # a job beside the tick over this is stopped (at most 60000)
 memory-mib = 64             # for each plugin copy
-traps-before-disable = 3    # then the plugin and its hard dependents are turned off, unless a world uses it
+traps-before-pause = 3      # so many traps within a minute pause the plugin, unless a world uses it
 ```
 
 These are the limits of every plugin. A plugin that needs more says so in its manifest, and gets it only when you allow it for that plugin ([ADR-0233](../adr/ADR-0233-plugins-ask-for-higher-call-limits.md)):
@@ -171,7 +171,20 @@ raise-limits = true    # off by default; approve-all-permissions does not turn i
 
 Without it the plugin runs with the limits above, and the log says what it asked for. Allow it only for plugins that you trust: a call usually holds the tick, so a call over 50 ms makes the tick late for every player. The key applies to that exact plugin ID, not its children. The log names each plugin that has raised limits.
 
-A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. When a plugin reaches the trap limit the instance logs an error with the target `orewyn::alert`.
+A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. A plugin that keeps trapping is paused.
+
+## A plugin that keeps trapping
+
+The third trap within a minute (`traps-before-pause`) pauses the plugin for 1 second. Each further trap doubles the pause, up to 30 seconds. After 10 minutes without a trap, or a reload of the plugin, the count starts again. Each pause logs an error with the target `orewyn::alert`, and the status shows the plugin as paused and for how long ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
+
+During a pause:
+
+- The plugin keeps what it made: entities, NPCs, timers, chunk tickets, placeholders and commands.
+- It is not called. The events that it reacts to and its messages wait for it, at most 1024 of each.
+- It decides nothing, as if it were off. **A protection plugin protects nothing until the pause ends.**
+- A call to one of its contracts answers that the contract is unavailable. Plugins that require it stay on.
+
+The instance never turns a plugin off by itself. To turn it off, use its toggle under `[plugins]`.
 
 ## Plugins that a world uses
 
@@ -181,12 +194,12 @@ A plugin is critical while a world uses it:
 - it claims blocks or stations (`[blocks]`);
 - a critical plugin requires it.
 
-The instance never turns a critical plugin off while it runs.
+The instance never pauses a critical plugin, and a plugin that becomes critical during a pause runs again at once.
 
 | What happens | What the instance does |
 |---|---|
 | The plugin traps | Starts a new copy. If the copy does not start, tries again after 1 second, then twice as long each time, up to 1 minute. |
-| It traps `traps-before-disable` times in 10 minutes | Logs an `orewyn::alert` error. The plugin stays on. |
+| It traps `traps-before-pause` times in 10 minutes | Logs an `orewyn::alert` error. The plugin stays on. |
 | A chunk step fails | Tries the chunk again at once, then with the same waits. Other chunks go on. The third failure in a row logs an alert with the plugin, the world and the chunk. |
 | A pregeneration reaches such a chunk | Goes on, and names at its end the chunks that it did not make. |
 | You turn it off or remove its package | Logs a warning. The change applies at the next start. |
@@ -268,6 +281,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:dialogs/write` | `host:dialogs/write` | `show` a dialog and `close` it. Every vanilla type: buttons of any number (`multi_action`), `notice`, `confirmation`, `dialog_list` and `server_links`; text and items in the body; inputs (text of one or several lines, checkbox, one of several options, slider); the settings external title, close with Escape, pause and after action. A button answers, which is the event `orewyn:player/dialog-answer` with the ID of the plugin and the value of each input, or does what the client does itself: open a web address (the client asks first), copy to the clipboard, suggest a command, run a command (as the player, with the player's permissions; the client shows a command that needs an operator level and asks before it runs), or show another dialog. The host takes an answer only to a dialog it showed, only values that fit, and once when the click closes the dialog. `open-book` opens a written book of 1 to 100 styled pages that the player does not get, and `open-sign-editor` opens a sign editor with four starting lines and no sign in the world; what the player leaves in it is the event `orewyn:player/sign-answer` |
 | `host:resource-packs/write` | `host:resource-packs/write` | `offer` a resource pack (an `https` URL, its SHA-1, a prompt, whether it is required) and `remove` it; a plugin numbers its packs from 0 to 15. The client's answer is the event `orewyn:player/resource-pack`, and a player who declines a required pack is disconnected. The packs go when the plugin stops or the player leaves the instance |
 | `host:menus/write` | `host:menus/write` | `open` a menu of 1 to 6 rows with a title and items (any component: name, lore, head, model data) or change the open one, `open-screen` the same on another vanilla screen (hopper, anvil and others), and `close` it. A click moves no item of the menu. `open-with-slots` marks slots that the player may fill and empty, `slot-items` reads what lies in them, and it goes back to the player when the menu closes ([ADR-0444](../adr/ADR-0444-open-menu-slots.md)). Clicks, the anvil's text field and closing are the events `orewyn:player/menu-click`, `orewyn:player/menu-text` and `orewyn:player/menu-closed`, with the ID of the plugin that opened the menu. `open-station` opens a working crafting table, stonecutter, cartography table, smithing table or ender chest with no block ([ADR-0443](../adr/ADR-0443-menu-screens-and-stations.md), [guide](sdk/events.md#menus-and-stations)) |
+| `host:recipes/read` | `host:recipes/read` | `cooking`: what the recipes of the instance make of one item in a furnace, blast furnace, smoker or campfire, those of plugins included; decide may call it |
 | `host:inventory/read` | `host:inventory/read` | `player` (slots 5 to 45: armour, main part, hotbar, off hand), `selected` (the held hotbar slot) and `container` (a chest, barrel, furnace or other container block in a loaded chunk, both halves of a double chest); decide may call them |
 | `host:inventory/write` | `host:inventory/write` | `set` slots, `give` (what does not fit drops at the player's feet), `take` a count of an item, `clear`, `select` a hotbar slot, `set-container` and `clear-container`, at the end of the tick, at most 4096 calls and 4 MiB of components for each plugin and tick. A `set` leaves a slot alone that a player changed under it, so writing back what was just read never duplicates; contents kept over ticks overwrite, and a move between two places is not atomic ([ADR-0339](../adr/ADR-0339-plugins-change-inventories.md)) |
 | `host:npcs/write` | `host:npcs/write` | `spawn` a player NPC in a world, or change the one with this number (name of 1 to 16 characters, place, signed skin, skin layers, sneaking), and `remove` it. `look` makes it any other kind of entity, with a size, a pose and the look of that kind ([NPCs of other kinds](sdk/data.md#npcs-of-other-kinds)). `hide`, `show`, `hide-from-all` and `show-to-all` decide who sees it ([ADR-0363](../adr/ADR-0363-plugins-hide-entities-from-viewers.md)); `outline`, `clear-outline`, `outline-for-all` and `clear-outline-for-all` give it a glowing outline ([outlines](sdk/data.md#outlines)). `equip` dresses it with packed items, `name-shown` hides or shows its name tag, `viewer-skin` shows each viewer their own skin on it, `animate` swings an arm or flashes it, and `turn` turns it for one viewer ([ADR-0376](../adr/ADR-0376-npcs-are-clicked-dressed-and-animated.md)). A hit or a use of it is the event `orewyn:player/attack` or `interact-entity` ([events](sdk/events.md#fights)). At most 256 for each plugin. It goes when its world unloads or its plugin is disabled. SDK: `ctx.spawn_npc` with `orewyn::npcs::Npc` ([guide](sdk/data.md#player-npcs)). |

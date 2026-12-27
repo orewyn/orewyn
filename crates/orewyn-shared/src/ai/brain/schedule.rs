@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 /// The ticks of a day.
 const DAY: i64 = 24_000;
 
-/// Keyframes over one day. Each one holds until the next; the last one holds over midnight.
+/// Keyframes over one day. Each one holds until the next. The last one holds over midnight.
 #[derive(Debug, Clone)]
 pub struct Schedule<A> {
     frames: Vec<(u32, A)>,
@@ -19,7 +19,7 @@ impl<A: Copy> Schedule<A> {
         Self { frames }
     }
 
-    /// The activity at a day time; `None` for a schedule with no keyframe.
+    /// The activity at a day time. `None` is for a schedule with no keyframe.
     #[must_use]
     pub fn at(&self, day_time: i64) -> Option<A> {
         let now = day_time.rem_euclid(DAY);

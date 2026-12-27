@@ -1,6 +1,5 @@
-//! The bytes of `host:database`: what a plugin asks of the database and what
-//! it gets back. The SDK encodes a [`Request`] in the guest, the host decodes
-//! it; a [`Reply`] travels the other way
+//! The bytes of `host:database`: what a plugin asks of the database and what it gets back. The SDK
+//! encodes a [`Request`] in the guest, and the host decodes it. A [`Reply`] travels the other way
 //! ([ADR-0171](../../../../docs/adr/ADR-0171-the-database-is-a-host-service.md)).
 
 mod codec;
@@ -35,8 +34,7 @@ pub struct Statement {
     pub sql: String,
     /// One value for each `?`, in order.
     pub params: Vec<Value>,
-    /// The number of rows the statement must change; any other number rolls
-    /// the whole batch back.
+    /// The number of rows the statement must change. Any other number rolls the whole batch back.
     pub expect: Option<u64>,
 }
 
@@ -58,7 +56,7 @@ pub struct Sql {
 /// in version order, and never edited afterwards.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Migration {
-    /// The position in the order; unique and greater than zero.
+    /// The position in the order. It is unique and greater than zero.
     pub version: u32,
     /// What it does, for the history table and error messages.
     pub name: String,
@@ -71,14 +69,14 @@ pub struct Migration {
 pub enum Request {
     /// Statements that run in one transaction: all of them or none.
     Batch(Vec<Statement>),
-    /// Every migration of the plugin; the host applies the ones that are new.
+    /// Every migration of the plugin. The host applies the ones that are new.
     Migrate(Vec<Migration>),
 }
 
 /// The result of one statement.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Output {
-    /// The column names; empty when the statement returned no rows.
+    /// The column names. The list is empty when the statement returned no rows.
     pub columns: Vec<String>,
     /// The rows, each with one value for each column.
     pub rows: Vec<Vec<Value>>,

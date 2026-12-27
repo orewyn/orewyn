@@ -1,7 +1,7 @@
 //! Named texts that plugins show each other's players, such as `acme:economy/balance`
-//! (`host:placeholders`). The plugin that owns a value sets it for a player when it changes;
-//! any plugin reads it, or fills it into a text. Reading needs `host:placeholders/read` and may
-//! run in decide; setting needs `host:placeholders/write`.
+//! (`host:placeholders`). The plugin that owns a value sets it for a player when it changes.
+//! Any plugin reads it, or fills it into a text. Reading needs `host:placeholders/read`, and
+//! you can call it in decide. Setting needs `host:placeholders/write`.
 //!
 //! A read never calls the other plugin, so one that is slow or traps cannot break your text. A
 //! value that nobody set shows the fallback.
@@ -65,7 +65,7 @@ fn parse(template: &str) -> Vec<Piece<'_>> {
 }
 
 #[cfg(any(orewyn_worlds, test))]
-/// Puts the values in place of the keys of a template; `values` has one entry for each key, in
+/// Puts the values in place of the keys of a template. `values` has one entry for each key, in
 /// the order of the keys.
 fn join(pieces: &[Piece<'_>], values: &[Option<String>]) -> String {
     let mut values = values.iter();
@@ -119,8 +119,8 @@ mod calls {
             write::clear(player.to_wit(), name).map_err(Error::new)
         }
 
-        /// The values of at most 64 keys for a player, in one call; `None` for a key that
-        /// nobody set.
+        /// The values of at most 64 keys for a player, in one call. A value is `None` for a key
+        /// that nobody set.
         ///
         /// # Errors
         ///

@@ -46,6 +46,7 @@ pub mod host_progress_read;
 pub mod host_progress_write;
 pub mod host_rays_query;
 pub mod host_recipes_edit;
+pub mod host_recipes_read;
 pub mod host_registry_read;
 pub mod host_resource_packs_write;
 pub mod host_saved_worlds_delete;
@@ -113,6 +114,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_progress_write::INFO,
     host_rays_query::INFO,
     host_recipes_edit::INFO,
+    host_recipes_read::INFO,
     host_registry_read::INFO,
     host_resource_packs_write::INFO,
     host_saved_worlds_delete::INFO,

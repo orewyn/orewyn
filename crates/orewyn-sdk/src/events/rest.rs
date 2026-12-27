@@ -30,8 +30,8 @@ pub struct PlayerSleep {
     pub bed: [i32; 3],
 }
 
-/// `orewyn:player/wake`: a player gets up. A cancel holds only for [`WakeReason::Asked`]; for
-/// every other reason the player is up already.
+/// `orewyn:player/wake`: a player gets up. A cancel holds only for [`WakeReason::Asked`]. For every
+/// other reason the player is up already.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerWake {
     /// The player.

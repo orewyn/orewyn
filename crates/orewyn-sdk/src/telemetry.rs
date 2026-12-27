@@ -1,9 +1,9 @@
 //! What a plugin tells about itself: a [`Logger`], a [`Meter`] and a [`Tracer`]. Needs the
 //! permission `host:telemetry/write`.
 //!
-//! All three may be used in any handler, also in one that decides and in a job. They never fail
-//! and do not say whether anybody listens: the admin of the instance turns metrics and traces
-//! on. What breaks a rule is left out, and the instance log says so once.
+//! You can use all three in any handler, also in one that decides and in a job. They never
+//! fail and do not say whether anybody listens. The admin of the instance turns metrics and
+//! traces on. What breaks a rule is left out, and the instance log says so once.
 //!
 //! Names are lower case words with `.` and `_`. The host puts the plugin's namespace before
 //! them, so `rounds` of `acme:arena` is `acme.arena.rounds`. An attribute that the instance uses
@@ -66,7 +66,7 @@ impl Ctx {
 pub struct Logger(());
 
 impl Logger {
-    /// Writes a line. The message is always the same text; what varies is an attribute.
+    /// Writes a line. The message is always the same text. What varies is an attribute.
     pub fn log(self, level: Level, message: &str, attributes: Attributes<'_>) {
         // It fails only for bytes that `encode` does not make.
         let _ = host::log(level as u8, message, &encode(&list(attributes)));
@@ -96,8 +96,8 @@ impl Logger {
 /// Makes metrics. `unit` is a UCUM unit: `s`, `By`, or what is counted, as in `{round}`.
 ///
 /// A plugin has at most 32 metrics, and at most 256 sets of attributes on them. Every set is a
-/// series that is kept for as long as the instance runs, so never put a player, a position or
-/// a message on a metric.
+/// series that is kept for as long as the instance runs. Thus never put a player, a position
+/// or a message on a metric.
 #[derive(Debug, Clone, Copy)]
 pub struct Meter(());
 
@@ -181,8 +181,8 @@ impl Tracer {
     /// Starts a span in the innermost open one. It ends when it is dropped, and with the call
     /// at the latest.
     ///
-    /// The host measures its time. A plugin's span lies in the span of its call, and a tick is
-    /// exported only when it was slow (`otlp.slow-tick-ms`); a span of a job is always
+    /// The host measures its time. A plugin's span lies in the span of its call. A tick is
+    /// exported only when it was slow (`otlp.slow-tick-ms`). A span of a job is always
     /// exported, if traces are on and the trace is sampled.
     #[must_use = "a span ends when it is dropped"]
     pub fn span(self, name: &str, attributes: Attributes<'_>) -> Span {

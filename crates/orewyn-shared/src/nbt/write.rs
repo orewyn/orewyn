@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 use super::Tag;
 
 /// Writes `root` as the root of a file: a compound with an empty name. `root` is a
-/// [`Tag::Compound`]; names and strings are cut at 65535 bytes, the most that NBT holds.
+/// [`Tag::Compound`]. Names and strings are cut at 65535 bytes, the most that NBT holds.
 pub fn write(root: &Tag, out: &mut Vec<u8>) {
     out.extend([kind(root), 0, 0]);
     write_payload(root, out);
@@ -33,7 +33,7 @@ fn length(n: usize, out: &mut Vec<u8>) {
     out.extend(i32::try_from(n).unwrap_or(i32::MAX).to_be_bytes());
 }
 
-/// A name or string; NBT cannot hold more than 65535 bytes, so the rest is cut.
+/// A name or string. NBT cannot hold more than 65535 bytes, so the rest is cut.
 fn string(s: &str, out: &mut Vec<u8>) {
     let n = u16::try_from(s.len()).unwrap_or(u16::MAX);
     out.extend(n.to_be_bytes());

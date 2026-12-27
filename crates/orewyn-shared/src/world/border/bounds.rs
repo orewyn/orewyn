@@ -51,7 +51,7 @@ impl Bounds {
         )
     }
 
-    /// The distance to the nearest edge; negative outside.
+    /// The distance to the nearest edge. It is negative outside.
     #[must_use]
     pub fn distance(&self, x: f64, z: f64) -> f64 {
         (x - self.min_x)

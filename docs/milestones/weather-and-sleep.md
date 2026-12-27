@@ -28,12 +28,12 @@ In scope:
 - Maps (also those that cartographers sell since villagers and raids), sign editing, books, banners, jukeboxes, fireworks, spyglass, the remaining items.
 - The blocks that the redstone milestones left: daylight detectors, lightning rods, lecterns and jukeboxes with their signals.
 - The events for the advancements that the advancements milestone listed as waiting.
-- The remaining vanilla commands, with scoreboard criteria from statistics. Functions and command blocks go to the operations milestone if the audit leaves them.
 - A vanilla feature audit: a table of every item, block, entity, command and game rule with its state. Every open line is built here or listed for the owner.
 
 Out of scope:
 
 - Anything the owner moves out after the audit.
+- The vanilla commands that were still missing on 2026-12-27, functions and command blocks: [plugins bring them](../design/core.md#the-line) ([#2067](https://github.com/orewyn/orewyn/issues/2067)). The SDK gets [the calls they need](../guides/sdk/vanilla-commands.md).
 
 ## Design and rules
 

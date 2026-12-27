@@ -40,8 +40,8 @@ impl Ride {
 
 #[cfg(orewyn_worlds)]
 impl crate::Ctx {
-    /// What a player sits on, as of the start of this tick; `None` on foot. May run in
-    /// decide.
+    /// What a player sits on, as of the start of this tick. It is `None` on foot. You can call
+    /// it in decide.
     ///
     /// # Errors
     ///

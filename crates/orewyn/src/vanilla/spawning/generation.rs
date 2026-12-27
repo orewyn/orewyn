@@ -44,10 +44,8 @@ pub(super) fn run(
     let Some(biome) = view.biome([corner[0], view.max_y(), corner[1]]) else {
         return Vec::new();
     };
+    let list = spawning.biome_list(biome, Category::Creature);
     let Some(biome) = spawning.data.biomes.get(biome as usize) else {
-        return Vec::new();
-    };
-    let Some(list) = biome.lists.get(Category::Creature.name()) else {
         return Vec::new();
     };
     let total: u32 = list.iter().map(|e| e.weight).sum();

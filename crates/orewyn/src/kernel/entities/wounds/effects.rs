@@ -7,6 +7,7 @@
 use crate::kernel::combat::{EffectAction, Living};
 use crate::kernel::effects::look;
 use crate::kernel::entities::Entity;
+use crate::kernel::entities::wounds::kinds::affects;
 use crate::kernel::entities::{Role, walker};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -20,42 +21,6 @@ const PARTICLES: u8 = 10;
 const AMBIENT: u8 = 11;
 const INVISIBLE: i8 = 0x20;
 const GLOWING: i8 = 0x40;
-
-/// The entity types in `#undead`, without `minecraft:`.
-const UNDEAD: [&str; 16] = [
-    "bogged",
-    "camel_husk",
-    "drowned",
-    "husk",
-    "parched",
-    "phantom",
-    "skeleton",
-    "skeleton_horse",
-    "stray",
-    "wither",
-    "wither_skeleton",
-    "zoglin",
-    "zombie",
-    "zombie_horse",
-    "zombie_nautilus",
-    "zombie_villager",
-];
-
-/// Whether healing hurts a mob of this type and harming heals it.
-pub(crate) fn undead(kind: &str) -> bool {
-    kind == "zombified_piglin" || UNDEAD.contains(&kind)
-}
-
-/// Whether a mob of this type takes this effect, as vanilla does.
-fn affects(kind: &str, effect: Effect) -> bool {
-    let spider = matches!(kind, "spider" | "cave_spider");
-    match effect {
-        Effect::Regeneration => !undead(kind),
-        Effect::Poison => !undead(kind) && !spider,
-        Effect::Wither => !matches!(kind, "wither" | "wither_skeleton"),
-        _ => true,
-    }
-}
 
 /// Sets `jump_strength` or `step_height` of a mob that walks.
 fn set_build(e: &mut Entity, name: &str, value: Option<f32>) {
@@ -118,28 +83,35 @@ impl State {
         }
     }
 
-    /// Gives a mob an effect, unless it is one that it does not take.
-    pub(crate) fn give_mob_effect(&mut self, id: EntityId, effect: EffectInstance) {
+    /// Gives a mob an effect, unless it is one that it does not take. Says whether that
+    /// changed anything.
+    pub(crate) fn give_mob_effect(&mut self, id: EntityId, effect: EffectInstance) -> bool {
         let kind = self.entities.all.get(&id).and_then(|e| e.kind.info());
         if !kind.is_some_and(|k| affects(k.name, effect.effect)) {
-            return;
+            return false;
         }
-        if let Some(mut mob) = self.mob_at(id) {
-            mob.living.add_effect(effect);
-            self.keep_mob(id, &mob.living);
-        }
+        let Some(mut mob) = self.mob_at(id) else {
+            return false;
+        };
+        let changed = mob.living.add_effect(effect);
+        self.keep_mob(id, &mob.living);
+        changed
     }
 
-    /// Takes one effect off a mob, or all of them with `None`.
-    pub(crate) fn take_mob_effects(&mut self, id: EntityId, only: Option<Effect>) {
+    /// Takes one effect off a mob, or all of them with `None`. Says whether it had any.
+    pub(crate) fn take_mob_effects(&mut self, id: EntityId, only: Option<Effect>) -> bool {
         let Some(mut mob) = self.mob_at(id) else {
-            return;
+            return false;
         };
-        let had: Vec<Effect> = mob.living.effects.iter().map(|e| e.effect).collect();
-        for effect in had.into_iter().filter(|&e| only.is_none_or(|o| o == e)) {
+        let mut had: Vec<Effect> = mob.living.effects.iter().map(|e| e.effect).collect();
+        had.retain(|&e| only.is_none_or(|o| o == e));
+        for &effect in &had {
             mob.living.remove_effect(effect);
         }
-        self.keep_mob(id, &mob.living);
+        if !had.is_empty() {
+            self.keep_mob(id, &mob.living);
+        }
+        !had.is_empty()
     }
 
     /// Sets an attribute of a mob that it heeds, or gives it its own again with `None`.
@@ -230,18 +202,5 @@ impl State {
         for (kind, amount) in harms {
             self.hurt_mob(&data, id, kind, amount);
         }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_undead_take_no_poison_or_regeneration() {
-        assert!(undead("zombie") && undead("zombified_piglin") && !undead("cow"));
-        assert!(!affects("skeleton", Effect::Poison));
-        assert!(!affects("zombie", Effect::Regeneration));
-        assert!(affects("zombie", Effect::Slowness) && affects("cow", Effect::Poison));
     }
 }

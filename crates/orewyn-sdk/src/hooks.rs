@@ -2,7 +2,7 @@
 //!
 //! Each hook is a method of a trait with a default that does nothing. A
 //! plugin marks the methods that it writes inside its `#[orewyn::handlers]`
-//! block with `#[orewyn::save]` and `#[orewyn::restore]`; the macro implements
+//! block with `#[orewyn::save]` and `#[orewyn::restore]`. The macro implements
 //! the trait.
 //!
 //! ```
@@ -38,7 +38,7 @@ pub trait StateHooks {
         Ok(Vec::new())
     }
 
-    /// Takes the state that `save` returned; the host does not call it for an
+    /// Takes the state that `save` returned. The host does not call it for an
     /// empty one. `from_version` is the version of the plugin that saved, so
     /// new code can read an old format.
     ///

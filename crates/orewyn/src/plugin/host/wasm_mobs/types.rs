@@ -1,6 +1,6 @@
 //! What the mobs of the plugin are, as the core asks.
 
-use orewyn_shared::world::mobs::{MobMind, Monster, NativeMobs, RemoteMobs};
+use orewyn_shared::world::mobs::{MobMind, Monster, NativeMobs, RemoteMobs, SpawnList};
 
 use super::WasmMobs;
 
@@ -11,6 +11,10 @@ impl NativeMobs for WasmMobs {
 
     fn remote(&self) -> Option<&dyn RemoteMobs> {
         Some(self)
+    }
+
+    fn spawns(&self) -> Option<&[SpawnList]> {
+        self.bound.get().map(|b| b.spawns.as_slice())
     }
 
     fn runs(&self, kind: &str) -> bool {

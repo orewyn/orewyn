@@ -78,8 +78,8 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
     })
 }
 
-/// A new folder with a random name that only this user can open, so another
-/// user of the machine cannot put a package into it or swap one.
+/// A new folder with a random name that only this user can open. So another user of the machine
+/// cannot put a package into it or swap one.
 fn private_folder() -> std::io::Result<TempDir> {
     let mut builder = tempfile::Builder::new();
     builder.prefix("orewyn-harness-");

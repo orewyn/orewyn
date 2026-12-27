@@ -24,7 +24,7 @@ struct Claimant {
 /// Whether the slot runs a plugin that claims blocks. A plugin that claims runs once for the
 /// instance.
 fn claims(slot: &PluginSlot) -> bool {
-    slot.on && !slot.manifest.blocks.is_empty()
+    !slot.manifest.blocks.is_empty()
 }
 
 impl Claimant {

@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 use super::Particle;
 use crate::vec3::Vec3;
 
-/// The most dots a frame holds; more are counted in [`Frame::dropped`].
+/// The most dots a frame holds. More dots are counted in [`Frame::dropped`].
 pub const MAX_DOTS: usize = 8192;
 
 /// The most different particles a frame holds.
@@ -18,7 +18,7 @@ pub struct Dot {
     pub style: u8,
     /// Where.
     pub at: Vec3,
-    /// The velocity the client gives it, in blocks per tick; zero keeps the
+    /// The velocity the client gives it, in blocks per tick. Zero keeps the
     /// particle's own motion.
     pub motion: Vec3,
 }
