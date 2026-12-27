@@ -53,6 +53,10 @@ merge   = "veto"
 kinds   = ["allow", "cancel"]
 timeout = "open"
 
+# Something entered an end gateway that has no exit. No field.
+[event."orewyn:world/gateway"]
+world = true
+
 # Items of one kind were made, destroyed or moved between owners
 # (docs/adr/ADR-0487-item-flow-is-a-count-of-the-owners.md). No field and no player.
 [event."orewyn:world/item-flow"]

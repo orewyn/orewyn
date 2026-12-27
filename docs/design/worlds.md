@@ -6,7 +6,7 @@ The chunk model is the crate `orewyn_shared::world` ([ADR-0084](../adr/ADR-0084-
 
 - A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 4096 biomes (one for each block, as vanilla 26.4.1 stores and sends them) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
 - A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR-0085](../adr/ADR-0085-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
-- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that orewyn writes back unchanged.
+- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that orewyn writes back unchanged. A chunk at `full` always has the four heightmaps that the client reads: the kernel makes the ones that a generator or storage did not give, from its blocks, so a void world answers heights too.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. Anvil saves them by vanilla's names ([ADR-0108](../adr/ADR-0108-vanilla-chunk-status-names-in-anvil.md)). A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
 ## Dimension types ([ADR-0106](../adr/ADR-0106-dimension-types-in-the-world-config.md))
@@ -205,7 +205,11 @@ A player that touches an end gateway with an `exit_portal` comes out there, in t
 
 A gateway that something entered rests for 40 ticks and shows its beam (block event 1), and it shows the beam again every 2400 ticks of its age. The block entity holds `Age`, which is written when the gateway shows its beam and at 200 ticks, the end of the beam of a new gateway.
 
-Not as vanilla: a gateway with no exit leads nowhere, because finding or making one is a plugin's ([#2115](https://github.com/orewyn/orewyn/issues/2115)). Only players and ender pearls go through, a player loses its speed on the way, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
+An entity goes through too, at rest, and then rests for 300 ticks outside a gateway.
+
+Finding or making the exit of a new gateway is a plugin's ([ADR-0702](../adr/ADR-0702-a-plugin-gives-a-gateway-its-exit.md)). What enters a gateway with no exit raises `orewyn:world/gateway` and waits for 60 seconds; an ender pearl is held in the gateway. When the block entity gets an `exit_portal`, what waits goes through.
+
+Not as vanilla: with no plugin a gateway with no exit leads nowhere. Entities that ride or carry a rider stay, a traveller loses its speed on the way, and after a chunk loads again, an entity goes through a gateway with no block entity only after a player or an ender pearl entered it.
 
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 

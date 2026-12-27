@@ -50,10 +50,10 @@ impl PluginSlot {
         matches!(self.send(PluginCall::Ticks), PluginAnswer::Ticks(true))
     }
 
-    pub(crate) fn take_traps(&mut self) -> u32 {
+    pub(crate) fn take_traps(&mut self) -> (u32, Option<String>) {
         match self.send(PluginCall::TakeTraps) {
-            PluginAnswer::Traps(n) => n,
-            _ => 0,
+            PluginAnswer::Traps(n, why) => (n, why),
+            _ => (0, None),
         }
     }
 

@@ -36,11 +36,15 @@ pub enum EffectAction {
     Feed(u32),
 }
 
-impl Effects {
+/// What the active effects make of an attribute.
+pub(crate) trait Modify {
     /// The attribute value after the active effects: additions first, then
     /// the multipliers of the total.
-    #[must_use]
-    pub fn modify(&self, attribute: Attribute, base: f64) -> f64 {
+    fn modify(&self, attribute: Attribute, base: f64) -> f64;
+}
+
+impl Modify for Effects {
+    fn modify(&self, attribute: Attribute, base: f64) -> f64 {
         let (mut added, mut factor) = (base, 1.0);
         for e in &self.0 {
             let level = f64::from(e.amplifier) + 1.0;

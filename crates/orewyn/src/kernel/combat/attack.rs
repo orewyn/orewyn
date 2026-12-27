@@ -1,7 +1,7 @@
 //! A melee attack: cooldown, critical, sweep and knockback.
 
 use super::data::CombatData;
-use super::effect_tick::Attribute;
+use super::effect_tick::{Attribute, Modify};
 use super::enchant::Enchantment;
 use super::items::WeaponStats;
 use super::living::{Living, narrow};

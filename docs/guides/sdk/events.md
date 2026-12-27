@@ -385,6 +385,27 @@ Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt,
 
 It is raised before a bolt comes down. A cancel leaves no bolt, and no skeleton trap or trident thunder of the same strike; the bolt that springs a trap (`Trap`) can be cancelled, but the skeletons still come. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
 
+### End gateways
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:world/gateway` | `GatewayEntry` | `gateway` (the block), `traveller` (`GatewayTraveller`: `Player`, `Entity`, `EnderPearl`) | no |
+
+It is raised when a player, an entity or an ender pearl is in an end gateway with no exit. React to it with `react = true` under `[plugin.events."orewyn:world/gateway"]`. Give the gateway its exit with `ctx.set_gateway_exit(world, gateway, exit, exact)`, in the same tick or a later one. It needs `host:blocks/read` and `host:blocks/write`:
+
+```rust
+use orewyn::events::Reaction;
+use orewyn::prelude::*;
+
+fn entered(ctx: &mut Ctx, r: &Reaction<GatewayEntry>) -> Result<(), Error> {
+    let world = ctx.world(r.world)?;
+    ctx.set_gateway_exit(world, r.event.gateway, [100, 70, 100], false)
+}
+# let _ = entered;
+```
+
+What entered waits for 60 seconds and then goes through; an ender pearl is held in the gateway. The event comes once for each wait, and not again after the gateway has its exit, which is saved with it. With `exact`, a traveller comes out at `exit`; without it, on the highest block near `exit`. Set the blocks of an island that you build before the exit.
+
 ### Portal travel
 
 | Event | SDK type | Fields | Cancel |

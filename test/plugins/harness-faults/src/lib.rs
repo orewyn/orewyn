@@ -10,6 +10,8 @@
 //! - `slow`: `save` and `restore` each take some tens of milliseconds, as the hooks of a
 //!   package with many plugins do together.
 //!
+//! The command `spin` never returns: one trap, too few for a pause.
+//!
 //! It declares `region`, which is wrong: a count in memory, no merge or split hooks.
 #![no_std]
 #![forbid(unsafe_code)]
@@ -76,6 +78,13 @@ impl Faults {
             for player in players {
                 let _ = ctx.tell(player, &text!("seen {}", self.seen).plain_text());
             }
+        }
+    }
+
+    #[orewyn::command("spin")]
+    fn spin(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        loop {
+            core::hint::black_box(&mut self.seen);
         }
     }
 

@@ -10,6 +10,8 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use common::building::{joined, registry_id, start, world};
 
+mod cubs;
+
 /// The entity event of the hearts, and the index of the baby flag.
 const HEARTS: i8 = 18;
 const BABY: u8 = 16;
