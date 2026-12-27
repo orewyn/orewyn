@@ -87,7 +87,7 @@ impl Causes {
     #[orewyn::timer]
     fn shatter(&mut self, ctx: &mut Ctx, _name: &str) -> Result<(), Error> {
         let world = ctx.world(WORLD)?;
-        ctx.level_event(world, [2, 63, 4], 2003, 0)
+        ctx.play_level_event(world, [2, 63, 4], 2003, 0)
     }
 
     #[orewyn::command("look")]

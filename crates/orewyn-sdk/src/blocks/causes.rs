@@ -104,12 +104,12 @@ impl Ctx {
     /// Plays a vanilla level event at a block, such as 2003 for an eye of ender that
     /// shatters. `data` is what the event takes, or 0. Those near see and hear it, and nothing
     /// happens where no chunk is loaded. In a block hook,
-    /// [`Level::effect`](crate::blocks::Level::effect) does the same.
+    /// `Level::effect` does the same.
     ///
     /// # Errors
     ///
     /// As [`Self::explode`].
-    pub fn level_event(
+    pub fn play_level_event(
         &mut self,
         world: WorldHandle,
         at: impl Into<BlockPos>,
