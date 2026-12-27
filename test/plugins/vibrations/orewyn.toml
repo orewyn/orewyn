@@ -1,0 +1,13 @@
+# Listens at a block, at a mob and far away, for the integration test of `host:vibrations`.
+[[plugin]]
+id = "test:vibrations"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:entities/write",
+    "host:players/message",
+    "host:vibrations/read",
+    "host:worlds/read",
+]

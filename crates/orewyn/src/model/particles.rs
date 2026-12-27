@@ -1,6 +1,10 @@
 //! A batch of particles with options, and its wire form
 //! ([ADR-0205](../../../docs/adr/ADR-0205-particle-batches.md)).
 
+mod target;
+
+pub use target::VibrationTarget;
+
 /// The most particles in one batch.
 pub const MAX_DOTS: usize = 2048;
 
@@ -46,6 +50,13 @@ pub enum ParticleData {
     Amount(f32),
     /// Ticks to wait.
     Delay(u32),
+    /// Flies to a listener of vibrations. Only the kernel makes it.
+    Vibration {
+        /// Where to.
+        to: VibrationTarget,
+        /// How long it flies.
+        ticks: u32,
+    },
     /// Flies to a place.
     Trail {
         /// Where to.

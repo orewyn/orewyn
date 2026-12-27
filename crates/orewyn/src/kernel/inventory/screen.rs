@@ -14,6 +14,8 @@ use super::plugin_menu;
 use super::vehicle::FIRST_WINDOW;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vibrations::centre;
+use orewyn_shared::world::vibrations::Vibration;
 
 impl State {
     /// Opens the screen of the block at `pos`, if it has one, after the plugins that watch
@@ -73,6 +75,10 @@ impl State {
             choice: None,
         });
         self.move_lid(&lid.0, &lid.1, self.viewers(&lid.0, &lid.1), true);
+        if matches!(kind, Kind::Rows(_) | Kind::Shulker | Kind::Ender) {
+            let at = centre(pos);
+            self.vibrate(&lid.0, Vibration::ContainerOpen, at, Some(player), &[]);
+        }
         self.show_window(player);
     }
 

@@ -46,10 +46,6 @@ impl Grids {
     }
 
     /// The grid of a world.
-    #[allow(
-        dead_code,
-        reason = "the queries of hits, sensors and hoppers come with their milestones"
-    )]
     pub(crate) fn of(&self, world: &str) -> Option<&SpatialGrid> {
         self.of.get(world)
     }

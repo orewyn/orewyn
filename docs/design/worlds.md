@@ -102,6 +102,10 @@ A piston plays its sound when it extends or retracts, and the clients move its a
 
 Not built: steps and hits, and the smoke of water that boils away.
 
+## Vibrations
+
+What happens near a listener of a plugin reaches it through `host:vibrations/listen`, one tick later for each block, unless sneaking or wool keeps it quiet. The kernel holds the listeners of each world and names no block that listens ([ADR-0694](../adr/ADR-0694-a-kernel-service-for-vibrations.md), [guide](../guides/sdk/data.md#hear-vibrations)).
+
 ## Ticks ([ADR-0188](../adr/ADR-0188-scheduled-and-random-ticks.md))
 
 Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks. A test can freeze both and run one tick at a time.
