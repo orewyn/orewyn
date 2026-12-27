@@ -9,12 +9,21 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use common::building::{joined, start};
 
-use crate::mobs_hurt::{config, next, spawned};
+use crate::mobs_hurt::{config, hunt, next, spawned};
 
-/// Whether `seen` moves the entity `id`.
+/// Whether `seen` takes the entity `id` away from where it appeared. The instance also tells of
+/// one that stays where it is.
 fn moved(seen: &[Other], id: i32) -> bool {
-    seen.iter()
-        .any(|o| matches!(o, Other::Moved { id: at, .. } if *at == id))
+    let start = seen.iter().find_map(|o| match o {
+        Other::Spawned {
+            id: at, position, ..
+        } if *at == id => Some(*position),
+        _ => None,
+    });
+    seen.iter().any(|o| {
+        matches!(o, Other::Moved { id: at, position, .. }
+            if *at == id && Some(*position) != start)
+    })
 }
 
 /// Summons a mob 4 blocks above the floor and returns its ID and what was seen with it.
@@ -76,15 +85,15 @@ async fn the_halves_of_a_slime_with_no_ai_have_it_too() {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("gamerule spawn_mobs false");
+    instance.command("gamemode creative Ann");
+    instance.command("give Ann netherite_sword");
     let (slime, _) = above(&instance, &mut ann, "slime", "{NoAI:1b,Size:1}").await;
-    instance.command("kill @e[type=slime]");
-    let mut seen = next(&mut ann, |s| {
-        spawned(s, "slime").iter().any(|&c| c != slime)
-    })
-    .await;
+    let mut seen = hunt("slime", &instance, &mut ann, slime).await;
     seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
-    for child in spawned(&seen, "slime") {
-        assert!(child == slime || !moved(&seen, child), "{seen:#?}");
+    let children = spawned(&seen, "slime");
+    assert!(!children.is_empty(), "{seen:#?}");
+    for child in children {
+        assert!(!moved(&seen, child), "{seen:#?}");
     }
     instance.shutdown().await;
 }
