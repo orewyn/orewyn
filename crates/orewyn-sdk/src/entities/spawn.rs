@@ -1,6 +1,6 @@
 //! What a plugin makes that the core runs: loose items, primed TNT, projectiles, falling
-//! blocks and minecarts. Each is vanilla's from then on and is saved with the world. They
-//! appear at the end of the tick, where a chunk is loaded.
+//! blocks and minecarts. Each is vanilla's from then on and is saved with the world, except a
+//! firework rocket. They appear at the end of the tick, where a chunk is loaded.
 
 use alloc::vec::Vec;
 
@@ -8,6 +8,7 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::items::{Item, pack};
+use crate::world::host::blocks::write as blocks;
 use crate::world::host::entities::write;
 use crate::{BlockPos, Vec3};
 
@@ -33,8 +34,8 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale, the item does not read, a value is out of range, the
-    /// permission is missing or the plugin asked for too much in this tick.
+    /// When the handle is stale, the item does not read or a value is out of range. Also when
+    /// the permission is missing or the plugin asked for too much in this tick.
     pub fn spawn_item(
         &mut self,
         world: WorldHandle,
@@ -51,8 +52,8 @@ impl Ctx {
         )?)
     }
 
-    /// Primes TNT in the block at `block`, which explodes after `fuse` ticks; vanilla's has
-    /// 80. `by` is who is to blame. Needs `host:entities/write`.
+    /// Primes TNT in the block at `block`, which explodes after `fuse` ticks. Vanilla's
+    /// has 80. `by` is who is to blame. Needs `host:blocks/write`.
     ///
     /// # Errors
     ///
@@ -67,12 +68,12 @@ impl Ctx {
     ) -> Result<(), Error> {
         let BlockPos { x, y, z } = block.into();
         let by = by.map(PlayerHandle::to_wit);
-        Ok(write::spawn_tnt(world.to_wit(), x, y, z, fuse, by)?)
+        Ok(blocks::spawn_tnt(world.to_wit(), x, y, z, fuse, by)?)
     }
 
-    /// Shoots what `item` is at a velocity in blocks per tick: an arrow, a snowball, an egg,
-    /// a thrown potion or bottle o' enchanting, a wind charge, a firework rocket or a fire
-    /// charge. It hits, hurts and is picked up as vanilla's. `by` is who shot it. Needs
+    /// Shoots what `item` is at a velocity in blocks per tick. It can be an arrow, a
+    /// snowball, an egg or a thrown potion. It can also be a bottle o' enchanting, a wind
+    /// charge, a firework rocket or a fire charge. It hits and hurts as vanilla's. `by` is who shot it. Needs
     /// `host:entities/write`.
     ///
     /// # Errors
@@ -96,7 +97,7 @@ impl Ctx {
     }
 
     /// Lets a block of the state `state` fall from `block`. The block that is there stays.
-    /// Needs `host:entities/write`.
+    /// Needs `host:blocks/write`.
     ///
     /// # Errors
     ///
@@ -108,7 +109,7 @@ impl Ctx {
         state: u32,
     ) -> Result<(), Error> {
         let BlockPos { x, y, z } = block.into();
-        Ok(write::spawn_falling_block(world.to_wit(), x, y, z, state)?)
+        Ok(blocks::spawn_falling_block(world.to_wit(), x, y, z, state)?)
     }
 
     /// Puts a minecart at rest at `position`. `kind` is `minecart`, `chest_minecart`,

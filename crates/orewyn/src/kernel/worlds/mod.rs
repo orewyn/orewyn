@@ -113,11 +113,8 @@ pub struct Worlds {
     senses: Arc<Mutex<sensors::SenseBooks>>,
     /// What rays can hit.
     targets: rays::Targets,
-    /// The placed entities, carts and boats that plugins read.
     placed: published::Published<Seen>,
-    /// The loose items that plugins read.
     loose: published::Published<SeenItem>,
-    /// The minecarts that plugins read.
     carts: published::Published<SeenCart>,
     /// What plugins run later.
     timers: Arc<Mutex<timers::TimerBooks>>,
@@ -215,9 +212,9 @@ mod owned;
 mod permissions;
 mod placed;
 mod placeholders;
-mod published;
 mod plugin_data;
 mod plugin_entities;
+mod published;
 mod world_data;
 pub(crate) use plugin_data::NamedValues;
 pub use plugin_data::{DataOwner, DataWrite, EntityTarget, EntityWrite, PlayerWrite};

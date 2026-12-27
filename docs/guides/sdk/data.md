@@ -623,7 +623,7 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## TNT, items, projectiles, falling blocks and minecarts
 
-A plugin makes the things that the core runs (permission `host:entities/write`). Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world and has no number of your plugin.
+A plugin makes the things that the core runs. Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world, except a firework rocket, and has no number of your plugin.
 
 ```rust
 use orewyn::prelude::*;

@@ -115,7 +115,10 @@ pub(crate) fn link(
         "host:worlds/read" | "host:worlds/manage" | "host:saved-worlds/manage" => {
             worlds::worlds(import)
         }
-        "host:blocks/write" => worlds::blocks(import),
+        "host:blocks/write" => match import.function {
+            "spawn-tnt" | "spawn-falling-block" => deeds::spawns(import),
+            _ => worlds::blocks(import),
+        },
         "host:loot/tables" => loot::link(import),
         "host:recipes/read" => recipes::link(import),
         "host:display/write" => display::link(import),
@@ -124,8 +127,7 @@ pub(crate) fn link(
             _ => entities::entities(import),
         },
         "host:entities/write" => match import.function {
-            "spawn-item" | "spawn-tnt" | "spawn-projectile" | "spawn-falling-block"
-            | "spawn-minecart" => deeds::spawns(import),
+            "spawn-item" | "spawn-projectile" | "spawn-minecart" => deeds::spawns(import),
             "take-item" | "move-item-into" | "push-cart" => deeds::moves(import),
             _ => entities::entities(import),
         },

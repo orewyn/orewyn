@@ -110,7 +110,8 @@ impl Editor<'_> {
         let registry = self.chunks.registry();
         let known = registry.is_some_and(|r| r.state(state).is_some());
         let loaded = self.chunks.state(pos).is_some();
-        if known && loaded && state != self.chunks.air() && self.chunks.providers.physics.is_some() {
+        if known && loaded && state != self.chunks.air() && self.chunks.providers.physics.is_some()
+        {
             let column = self.column_of(pos, state);
             self.add_faller(pos, state, column);
         }

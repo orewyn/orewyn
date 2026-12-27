@@ -123,7 +123,7 @@ interface write {
   set-frame: func(target: world-handle, uuid: string, item: list<u8>, turn: u8) -> result<_, string>;
 
   // The calls from here to `push-cart` make and move what the core runs: it is vanilla's
-  // from then on, saved with the world, and not this plugin's by number. They apply at the
+  // from then on, saved with the world except a firework rocket, and not this plugin's by number. They apply at the
   // end of the tick, after the writes of earlier calls, and do nothing where no chunk is
   // loaded or what they name is gone. They count with the changes of `host:blocks/write`
   // that a plugin causes, at most 256 in one tick. `by` is who is to blame: the owner of an
@@ -134,19 +134,11 @@ interface write {
   /// `delay` ticks.
   spawn-item: func(target: world-handle, item: list<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, delay: u32) -> result<_, string>;
 
-  /// Primed TNT in the block at `x y z`, which explodes after `fuse` ticks. Vanilla's TNT
-  /// has 80. Nothing where the rules of the world let no TNT explode.
-  spawn-tnt: func(target: world-handle, x: s32, y: s32, z: s32, fuse: u16, by: option<player-handle>) -> result<_, string>;
-
   /// Shoots what `item` is, from `x y z` at a velocity as `spawn-item` takes it: an arrow of
   /// any kind, a snowball, an egg, a splash or lingering potion, a bottle o' enchanting, a
   /// wind charge, a firework rocket or a fire charge. `item` is as in `spawn-item`; it fails
   /// for an item that shoots nothing. It makes no sound.
   spawn-projectile: func(target: world-handle, item: list<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, by: option<player-handle>) -> result<_, string>;
-
-  /// A falling block that looks as the block state `state`, from the block position `x y z`.
-  /// The block that is there stays.
-  spawn-falling-block: func(target: world-handle, x: s32, y: s32, z: s32, state: u32) -> result<_, string>;
 
   /// A minecart at rest at `x y z`. `kind` is `minecart`, `chest_minecart`,
   /// `hopper_minecart`, `furnace_minecart` or `tnt_minecart`.

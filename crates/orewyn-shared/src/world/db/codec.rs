@@ -64,7 +64,9 @@ numbers!(u8, u32, u64, u128, i32, i64, f32, f64);
 
 impl<T: Wire + Copy + Default, const N: usize> Wire for [T; N] {
     fn put(&self, out: &mut Vec<u8>) {
-        self.iter().for_each(|v| v.put(out));
+        for v in self {
+            v.put(out);
+        }
     }
     fn take(input: &mut &[u8]) -> Option<Self> {
         let mut all = [T::default(); N];

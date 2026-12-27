@@ -8,9 +8,9 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::step::{BLOCKED, Blocks, DRAG, GRAVITY, SIZE};
 use super::{Faller, chunk_at};
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::explosion::{Blast, TNT_RADIUS, ToBlocks};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;

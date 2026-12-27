@@ -58,8 +58,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 pub use act::{Act, Origin};
-pub use deeds::EntityDeed;
 pub(crate) use cubes::Cube;
+pub use deeds::EntityDeed;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;

@@ -39,6 +39,8 @@ Version 0.2.0; implemented by the host.
 - `explode(target: Handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> ()`
 - `strike-lightning(target: Handle, x: f64, y: f64, z: f64, harmless: bool) -> ()`
 - `break-naturally(target: Handle, x: i32, y: i32, z: i32) -> ()`
+- `spawn-tnt(target: Handle, x: i32, y: i32, z: i32, fuse: u16, by: Option<Handle>) -> ()`
+- `spawn-falling-block(target: Handle, x: i32, y: i32, z: i32, state: u32) -> ()`
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
 
@@ -234,9 +236,7 @@ Version 0.1.0; implemented by the host.
 - `dress-stand(target: Handle, uuid: String, items: Vec<u8>) -> ()`
 - `set-frame(target: Handle, uuid: String, item: Vec<u8>, turn: u8) -> ()`
 - `spawn-item(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, delay: u32) -> ()`
-- `spawn-tnt(target: Handle, x: i32, y: i32, z: i32, fuse: u16, by: Option<Handle>) -> ()`
 - `spawn-projectile(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, by: Option<Handle>) -> ()`
-- `spawn-falling-block(target: Handle, x: i32, y: i32, z: i32, state: u32) -> ()`
 - `spawn-minecart(target: Handle, kind: String, x: f64, y: f64, z: f64) -> ()`
 - `take-item(target: Handle, uuid: String, count: u8) -> ()`
 - `move-item-into(target: Handle, uuid: String, x: i32, y: i32, z: i32) -> ()`

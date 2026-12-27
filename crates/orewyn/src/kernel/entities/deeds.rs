@@ -5,11 +5,12 @@ use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::Pos;
 use uuid::Uuid;
 
+use crate::kernel::EntityId;
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::item_flow::{Cause, Holder};
 use crate::kernel::minecart::Cart;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::{Fleet, chunk_at};
-use crate::kernel::EntityId;
 use crate::model::item::ItemStack;
 
 /// One thing that a plugin makes or moves, as vanilla's own would be.
@@ -93,7 +94,9 @@ impl State {
                 stack,
                 delay,
             } if self.loaded_at(world, at) => {
-                self.spawn_item(world, at, velocity, *stack, delay);
+                self.making(Cause::Plugin, |state| {
+                    state.spawn_item(world, at, velocity, *stack, delay);
+                });
             }
             EntityDeed::Projectile {
                 at,
@@ -104,9 +107,7 @@ impl State {
                 self.plugin_shot(world, at, velocity, &item, by);
             }
             EntityDeed::Cart { at, kind } if self.loaded_at(world, at) => {
-                if let Some(chunks) = self.chunks.get_mut(world) {
-                    chunks.add_cart(at, kind);
-                }
+                self.plugin_cart(world, at, kind);
             }
             EntityDeed::Item { .. } | EntityDeed::Projectile { .. } | EntityDeed::Cart { .. } => {}
             EntityDeed::Tnt { pos, fuse, by } => self.plugin_tnt(world, pos, fuse, by),
@@ -120,6 +121,19 @@ impl State {
     fn loaded_at(&self, world: &str, at: [f64; 3]) -> bool {
         let chunks = self.chunks.get(world);
         chunks.is_some_and(|c| c.full(chunk_at(at)).is_some())
+    }
+
+    fn plugin_cart(&mut self, world: &str, at: [f64; 3], kind: CartKind) {
+        if let Some(chunks) = self.chunks.get_mut(world) {
+            let uuid = Fleet::<Cart>::uuid(world, chunks.add_cart(at, kind));
+            self.plugin_made(uuid);
+        }
+    }
+
+    /// Tells the item flow that a plugin is why the items of an entity change.
+    pub(crate) fn plugin_made(&mut self, uuid: Uuid) {
+        let flow = &mut self.inventories.flow;
+        flow.note(Holder::Entity(uuid), None, Cause::Plugin);
     }
 
     fn plugin_tnt(&mut self, world: &str, pos: Pos, fuse: u16, by: Option<EntityId>) {
@@ -137,11 +151,7 @@ impl State {
     }
 
     /// The loose stack with `uuid` in a world, and its entity.
-    pub(crate) fn loose_stack(
-        &mut self,
-        world: &str,
-        uuid: Uuid,
-    ) -> Option<(EntityId, ItemStack)> {
+    pub(crate) fn loose_stack(&mut self, world: &str, uuid: Uuid) -> Option<(EntityId, ItemStack)> {
         let (id, entity) = self.entities.named(uuid)?;
         let stack = entity.loose.as_ref()?.item()?;
         (entity.world() == world).then(|| (id, stack.clone()))
@@ -158,6 +168,7 @@ impl State {
 
     fn take_loose(&mut self, world: &str, uuid: Uuid, count: u8) {
         if let Some((id, stack)) = self.loose_stack(world, uuid) {
+            self.plugin_made(uuid);
             self.leave_loose(id, stack.count.saturating_sub(count));
         }
     }

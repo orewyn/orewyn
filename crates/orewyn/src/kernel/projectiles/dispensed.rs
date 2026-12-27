@@ -8,11 +8,11 @@ use super::enchanted::{ON_FIRE, SHARED};
 use super::gateway::Passage;
 use super::launch::{SCATTER, narrow, unit};
 use super::{Arrow, Enchanted, Shot, Thrown};
+use crate::kernel::EntityId;
 use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
-use crate::kernel::EntityId;
 use crate::model::{MetadataValue, SoundCategory};
 
 /// The metadata index of the item that a thrown thing shows.
@@ -157,7 +157,8 @@ impl State {
         owner: Option<EntityId>,
     ) {
         if let Some(what) = projectile_of(&item.kind.name) {
-            self.add_shot(world, what, item, (start, velocity), owner);
+            let uuid = self.add_shot(world, what, item, (start, velocity), owner);
+            self.plugin_made(uuid);
         }
     }
 
@@ -168,7 +169,7 @@ impl State {
         stack: &ItemStack,
         (start, velocity): ([f64; 3], [f64; 3]),
         owner: Option<EntityId>,
-    ) {
+    ) -> Uuid {
         let mut one = stack.clone();
         one.count = 1;
         // A rocket flies the way it is shot, as out of a crossbow.
@@ -224,5 +225,6 @@ impl State {
         }));
         self.entities.add(id, entity);
         self.raise_entity(SPAWNED, id);
+        uuid
     }
 }

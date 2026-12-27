@@ -4,16 +4,16 @@
 use orewyn_shared::world::{CartKind, CartRow, LooseItemRow, db};
 use uuid::Uuid;
 
-use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, Spot, Worlds};
 use crate::kernel::EntityId;
+use crate::kernel::is_projectile;
+use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, Spot, Worlds};
 use crate::model::item::ItemStack;
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_entities::{any, placed};
+use crate::plugin::host::host_items;
 use crate::plugin::host::host_npcs::pose;
 use crate::plugin::host::host_players::velocity;
-use crate::plugin::host::host_items;
-use crate::kernel::is_projectile;
 
 use super::{Call, Id, Import, handle};
 
@@ -124,21 +124,19 @@ pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
             let pos = [x, y, z];
             ask(call, w, EntityDeed::Tnt { pos, fuse, by })
         }),
-        "spawn-projectile" => {
-            import.answer(|call, (w, item, x, y, z, vx, vy, vz, by): Shot| {
-                let item = stack(call.by().0, &item)?;
-                if !is_projectile(&item.kind.name) {
-                    return Err(failed(format!("`{}` shoots nothing", item.kind.name)));
-                }
-                let deed = EntityDeed::Projectile {
-                    at: point([x, y, z])?,
-                    velocity: velocity([vx, vy, vz])?,
-                    item,
-                    by: blamed(call, by)?,
-                };
-                ask(call, w, deed)
-            })
-        }
+        "spawn-projectile" => import.answer(|call, (w, item, x, y, z, vx, vy, vz, by): Shot| {
+            let item = stack(call.by().0, &item)?;
+            if !is_projectile(&item.kind.name) {
+                return Err(failed(format!("`{}` shoots nothing", item.kind.name)));
+            }
+            let deed = EntityDeed::Projectile {
+                at: point([x, y, z])?,
+                velocity: velocity([vx, vy, vz])?,
+                item,
+                by: blamed(call, by)?,
+            };
+            ask(call, w, deed)
+        }),
         "spawn-falling-block" => {
             import.answer(|call, (w, x, y, z, state): (Id, i32, i32, i32, u32)| {
                 let pos = [x, y, z];
@@ -172,13 +170,11 @@ pub(super) fn moves(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, w, EntityDeed::MoveInto { uuid, into })
             })
         }
-        "push-cart" => {
-            import.answer(|call, (w, uuid, x, y, z): (Id, String, f64, f64, f64)| {
-                let uuid = named(&uuid)?;
-                let velocity = velocity([x, y, z])?;
-                ask(call, w, EntityDeed::Push { uuid, velocity })
-            })
-        }
+        "push-cart" => import.answer(|call, (w, uuid, x, y, z): (Id, String, f64, f64, f64)| {
+            let uuid = named(&uuid)?;
+            let velocity = velocity([x, y, z])?;
+            ask(call, w, EntityDeed::Push { uuid, velocity })
+        }),
         _ => return None,
     })
 }

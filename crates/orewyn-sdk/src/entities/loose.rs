@@ -43,7 +43,7 @@ fn rows<T: db::Wire>(bytes: &[u8]) -> Result<Vec<T>, Error> {
     db::decode(bytes).ok_or_else(|| Error::new("the instance sent a list that does not read"))
 }
 
-fn loose_item(row: LooseItemRow) -> Result<LooseItem, Error> {
+fn loose_item(row: &LooseItemRow) -> Result<LooseItem, Error> {
     let (_, item) = unpack(&row.item)?
         .pop()
         .ok_or_else(|| Error::new("a loose item has no stack"))?;
@@ -81,7 +81,7 @@ impl Ctx {
     ) -> Result<Vec<LooseItem>, Error> {
         let Vec3 { x, y, z } = center.into();
         let bytes = read::items(world.to_wit(), x, y, z, radius)?;
-        rows(&bytes)?.into_iter().map(loose_item).collect()
+        rows(&bytes)?.iter().map(loose_item).collect()
     }
 
     /// The minecarts within `radius` blocks of `center`, nearest first, as the last tick left
