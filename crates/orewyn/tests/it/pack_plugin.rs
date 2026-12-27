@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use crate::common::building::{joined, providers};
 use crate::common::folders::pack_meta;
 use crate::common::lists::Lists;
-use crate::common::plugins;
+use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{message, seen};
 
 fn put(world: &Path, file: &str, text: &str) {
@@ -44,8 +44,9 @@ fn packs(world: &Path) {
     put(world, "base/data/t/tags/function/both.json", tag);
 }
 
-/// An instance with the data packs that `fill` writes, and Ann in it as an operator.
-async fn started(name: &str, fill: fn(&Path)) -> (Instance, TestClient) {
+/// An instance with the data packs that `fill` writes, and Ann in it as an operator. The
+/// folders are removed when they are dropped, so the test holds them while it runs.
+async fn started(name: &str, fill: fn(&Path)) -> (Instance, TestClient, (Dir, Lists)) {
     let dir = plugins::package_of("orewyn_test_data_packs");
     let world = dir.path.join("world");
     std::fs::create_dir_all(&world).unwrap();
@@ -66,12 +67,12 @@ async fn started(name: &str, fill: fn(&Path)) -> (Instance, TestClient) {
     instance.command("op Ann");
     seen(&mut ann, 600).await;
 
-    (instance, ann)
+    (instance, ann, (dir, lists))
 }
 
 #[tokio::test]
 async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
-    let (instance, mut ann) = started("pack-plugin", packs).await;
+    let (instance, mut ann, _folders) = started("pack-plugin", packs).await;
 
     for (line, told) in [
         ("pack-run function t:value", "ran 7"),
@@ -129,7 +130,7 @@ fn used(world: &Path) {
 
 #[tokio::test]
 async fn a_plugin_uses_the_predicates_item_modifiers_and_dialogs_of_the_packs() {
-    let (instance, mut ann) = started("pack-plugin-uses", used).await;
+    let (instance, mut ann, _folders) = started("pack-plugin-uses", used).await;
 
     for (line, told) in [
         ("pack-test t:on_stone", "predicate true"),
