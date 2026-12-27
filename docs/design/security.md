@@ -290,7 +290,7 @@ A plugin with `host:http/send` sends HTTP requests ([ADR-0374](../adr/ADR-0374-p
 
 ### Station blocks of plugins
 
-Plugins answer what claimed furnaces, brewing stands and enchanting tables make ([ADR-0563](../adr/ADR-0563-plugins-run-station-blocks.md)), and claimed smithing tables and anvils ([ADR-0674](../adr/ADR-0674-plugins-run-smithing-tables-and-anvils.md)). The [six questions](#before-you-merge-a-change):
+Plugins answer what claimed furnaces, brewing stands and enchanting tables make ([ADR-0563](../adr/ADR-0563-plugins-run-station-blocks.md)), and claimed smithing tables and anvils ([ADR-0675](../adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md)). The [six questions](#before-you-merge-a-change):
 
 - **review**: an answer is read as other item lists of plugins are (at most 256 entries, the item and its components checked); a bad one is dropped with a warning. Experience is at most 1000 points for an item, and a time at least 1 tick.
 - **review**: only a plugin with `host:blocks/behaviour` can claim a station. It is asked under the deadline of a block hook, and at most once for each change of the items of a furnace or a stand, or of the screen of a table. It adds no listener, key or config.
