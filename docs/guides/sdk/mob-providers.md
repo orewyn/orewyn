@@ -28,7 +28,7 @@ request = ["host:mobs/ground"]
 
 ## The three functions
 
-- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, whether it can be leashed, and its [rules](#rules-of-the-body). A type that you leave out stands still and has no rules.
+- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, whether it can be leashed, its [rules](#rules-of-the-body), and the [items](#items-and-clicks) that it wants and answers. A type that you leave out stands still and has no rules.
 - `spawns(world)` is asked once at load too. Answer `orewyn::mob_provider::spawns` of the [spawn lists](#spawn-lists).
 - `think(world, mobs)` is one call for the mobs of a world in one tick. Hand it to `Minds::think`, which gives each mob its `MobMind` and encodes what each does.
 
@@ -62,12 +62,13 @@ let sheep = MobType {
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound | Set `lays` |
+| `gear` | What a new mob can [spawn with](#spawn-gear) | |
 
 - A baby takes its looks from a parent. Food makes it grow faster.
 - A sheep, a snow golem and a bogged show that they are shorn and give no more. Another type gives each time. A baby gives nothing.
 - A table is one of vanilla or of a data pack. It is rolled for the mob, so it can ask for the variant and the colour of a sheep.
 - In vanilla, a mooshroom becomes a `cow`, one bone or item in three tames, a chicken lays from `minecraft:gameplay/chicken_lay` and an armadillo from `minecraft:gameplay/armadillo_shed`.
-- A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0 or a name of over 256 bytes stops the instance at start.
+- A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0, a name of over 256 bytes, or more than 64 pieces of gear or names in `wants` or `clicks` stops the instance at start.
 
 ## Fight
 
@@ -119,6 +120,50 @@ let shot = MobAttack::Shoot(MobShot {
 | `hurt_by` | The ID of the player or mob that hit this mob in the last 5 seconds |
 | `target` | The feet of whom the mob goes for |
 | `sees_target` | Whether the mob sees them |
+
+## Items and clicks
+
+`wants` of a `MobType` lists the loose items that its mobs look for. `clicks` lists the items that a player can click them with. Names are `namespace:name`, and each list has at most 64.
+
+| `MobSenses` | Holds |
+|---|---|
+| `items` | Loose items that the type wants and that can be picked up now, nearest first: at most 8, within 16 blocks |
+| `held` | The item and count in the main hand |
+| `clicked` | The player and item of a click since the last tick |
+
+| `MobAction` | What happens |
+|---|---|
+| `take` | The whole stack of the item with this ID goes into the empty main hand. The item must be wanted and within 1 block of the mob's box, and `mob_griefing` must be on. The stack drops for certain when the mob dies, and the mob no longer despawns |
+| `throw` | The mob throws what its main hand holds toward this point, at 0.3 blocks a tick. Nobody can pick it up for 10 ticks. A `throw` happens before a `take` |
+| `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. Creative mode keeps the item. `None` does nothing |
+
+A click with a listed item goes to your mind and has no other use on the mob. Shears on a leashed mob, a name tag, a spawn egg and a lead still act first. Answer in the same tick that you see `clicked`: the click does not come again.
+
+```rust,ignore
+use orewyn::chunks::mobs::{ClickAnswer, MobAction};
+
+// A cow that gives milk for a bucket, and picks up the wheat that its type wants.
+let action = MobAction {
+    answer: senses.clicked.map(|_| ClickAnswer::Become("minecraft:milk_bucket".into())),
+    take: senses.items.first().filter(|_| senses.held.is_none()).map(|i| i.id),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+## Spawn gear
+
+`gear` of `MobRules` is what a new mob holds and wears. For each slot, the mob gets the first piece that the dice give. `one_in: 1` gives it to all.
+
+```rust,ignore
+use orewyn::chunks::mobs::{GearSlot, MobRules, SpawnGear};
+
+let rules = MobRules {
+    gear: vec![SpawnGear { slot: GearSlot::MainHand, item: "minecraft:bow".into(), one_in: 1 }],
+    ..MobRules::default()
+};
+```
+
+Mobs of the spawn cycle, new chunks, spawn eggs and spawners get it, and mobs of `/summon` without data. Mobs that a plugin owns do not. The gear drops with the usual chance of 8.5% and is saved.
 
 ## Looks
 

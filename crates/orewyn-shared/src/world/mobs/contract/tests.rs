@@ -4,6 +4,7 @@ use alloc::vec::Vec;
 use super::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 use crate::world::StatusEffect;
 use crate::world::db::{decode, encode};
+use crate::world::mobs::{ClickAnswer, GearSlot, MobClick, MobItem, MobRules, MobStack, SpawnGear};
 use crate::world::mobs::{
     Curl, DoorStrike, Fuse, Graze, Jet, MAX_SHOT_SPEED, MobAction, MobAttack, MobForage, MobHit,
     MobHive, MobLooks, MobNear, MobPeer, MobPlayer, MobProjectile, MobShot, MobSurroundings,
@@ -47,6 +48,20 @@ fn a_batch_round_trips() {
                 feet: [1.0; 3],
             }]),
             hurt_by: Some(6),
+            items: Vec::from([MobItem {
+                id: 3,
+                feet: [2.0; 3],
+                item: String::from("minecraft:emerald"),
+                count: 4,
+            }]),
+            held: Some(MobStack {
+                item: String::from("minecraft:stick"),
+                count: 1,
+            }),
+            clicked: Some(MobClick {
+                player: 8,
+                item: String::from("minecraft:carrot"),
+            }),
             target: Some([5.0; 3]),
             forage: Some(MobForage {
                 nectar: true,
@@ -107,6 +122,9 @@ fn an_answer_round_trips() {
                 .name("variant", "cold")
                 .flag("charged", true)
                 .number("level", 2),
+            take: Some(3),
+            throw: Some([4.0; 3]),
+            answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));
@@ -126,6 +144,16 @@ fn a_type_round_trips() {
             alerts: true,
         }),
         leashes: true,
+        wants: Vec::from([String::from("minecraft:emerald")]),
+        clicks: Vec::from([String::from("minecraft:carrot")]),
+        rules: MobRules {
+            gear: Vec::from([SpawnGear {
+                slot: GearSlot::Head,
+                item: String::from("minecraft:iron_helmet"),
+                one_in: 2,
+            }]),
+            ..MobRules::default()
+        },
         ..MobType::default()
     };
     assert_eq!(decode(&encode(&kind)), Some(kind));

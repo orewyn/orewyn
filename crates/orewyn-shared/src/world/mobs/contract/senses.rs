@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use super::parts::{maybe, point, put_id, put_maybe, put_point, take_id};
 use super::{MobForage, MobPeer, MobPlayer};
 use crate::world::db::Wire;
+use crate::world::mobs::{MobClick, MobItem, MobStack};
 use crate::world::mobs::{MobNear, MobSenses};
 
 /// The mobs of one world that act in a tick.
@@ -78,6 +79,12 @@ pub struct MobSense {
     pub near: Vec<MobNear>,
     /// Who hit it in the last seconds.
     pub hurt_by: Option<u128>,
+    /// The loose items near it that its type wants.
+    pub items: Vec<MobItem>,
+    /// What it holds in its main hand.
+    pub held: Option<MobStack>,
+    /// A player who clicked it since its last tick.
+    pub clicked: Option<MobClick>,
 }
 
 impl MobBatch {
@@ -114,6 +121,9 @@ impl MobBatch {
             breaks_doors: mob.breaks_doors,
             near: &mob.near,
             hurt_by: mob.hurt_by,
+            items: &mob.items,
+            held: mob.held.as_ref(),
+            clicked: mob.clicked.as_ref(),
         }
     }
 }
@@ -153,6 +163,9 @@ impl Wire for MobSense {
         if let Some(id) = self.hurt_by {
             put_id(id, out);
         }
+        self.items.put(out);
+        self.held.put(out);
+        self.clicked.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -196,6 +209,9 @@ impl Wire for MobSense {
             0 => None,
             _ => Some(take_id(input)?),
         };
+        mob.items = Wire::take(input)?;
+        mob.held = Wire::take(input)?;
+        mob.clicked = Wire::take(input)?;
         Some(mob)
     }
 }

@@ -49,7 +49,7 @@ impl State {
     }
 
     /// The items that lie where the mob can take them, in the order of their IDs.
-    fn items_in_reach(&mut self, id: EntityId) -> Vec<EntityId> {
+    pub(super) fn items_in_reach(&mut self, id: EntityId) -> Vec<EntityId> {
         let Some(world) = self.entities.all.get(&id).map(|e| e.world().clone()) else {
             return Vec::new();
         };
@@ -115,7 +115,12 @@ impl State {
     }
 
     /// Lets go of what the new piece replaces, with its chance to drop.
-    fn drop_replaced(&mut self, id: EntityId, slot: EquipmentSlot, old: Option<ItemStack>) {
+    pub(super) fn drop_replaced(
+        &mut self,
+        id: EntityId,
+        slot: EquipmentSlot,
+        old: Option<ItemStack>,
+    ) {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };

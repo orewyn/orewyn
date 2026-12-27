@@ -33,6 +33,12 @@ impl State {
             body.drive = Some(action.drive);
         }
         self.choose_target(id, action.target);
+        if let Some(at) = action.throw {
+            self.mob_throw(id, at);
+        }
+        if let Some(item) = action.take {
+            self.mob_take(id, item);
+        }
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
         }

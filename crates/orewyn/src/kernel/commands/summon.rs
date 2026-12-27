@@ -55,6 +55,9 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
                 st.set_zombie(id, data.baby, data.breaks_doors);
             }
             st.wear(id, kind, data.nbt);
+        } else {
+            // As vanilla, one summoned with data gets none of the gear of a new mob.
+            st.outfit(id);
         }
     }
     st.success(by, &format!("Summoned new {}", title(kind)));

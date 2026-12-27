@@ -3,6 +3,9 @@
 //! ([ADR-0730](../../../../../docs/adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md)).
 
 use alloc::string::String;
+use alloc::vec::Vec;
+
+use super::{MAX_TYPE_ITEMS, SpawnGear};
 
 /// The longest name of a loot table, sound, item or type in a rule.
 const LONGEST: usize = 256;
@@ -22,6 +25,9 @@ pub struct MobRules {
     pub grazing: Option<Grazing>,
     /// What it drops when its mind says that it lays.
     pub laying: Option<Laying>,
+    /// What a new one holds and wears, such as a skeleton's bow. It drops and is saved as
+    /// the gear of every mob.
+    pub gear: Vec<SpawnGear>,
 }
 
 /// How two mobs of a type have a baby.
@@ -103,5 +109,7 @@ impl MobRules {
                 .laying
                 .as_ref()
                 .is_none_or(|l| fits(&l.table) && fits(&l.sound))
+            && self.gear.len() <= MAX_TYPE_ITEMS
+            && self.gear.iter().all(|g| fits(&g.item) && g.one_in > 0)
     }
 }

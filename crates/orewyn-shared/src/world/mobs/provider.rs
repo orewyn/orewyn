@@ -52,6 +52,14 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn rules(&self, _kind: &str) -> Option<MobRules> {
         None
     }
+    /// The loose items that the mind of a mob of the type is told of and can take.
+    fn wants(&self, _kind: &str) -> &[String] {
+        &[]
+    }
+    /// Whether a click with the item on a mob of the type goes to its mind.
+    fn answers_click(&self, _kind: &str, _item: &str) -> bool {
+        false
+    }
     /// Whether a player can lead a mob of the type on a leash.
     fn leashes(&self, kind: &str) -> bool;
     /// Whether a mob of the type explodes beside its target, and so wants to know whether
