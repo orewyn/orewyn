@@ -81,6 +81,20 @@ impl Riding {
         true
     }
 
+    /// Gives the seat of `rider`, if it has one, to `successor`.
+    pub(crate) fn succeed(&mut self, rider: EntityId, successor: EntityId) {
+        let Some(vehicle) = self.seats.remove(&rider) else {
+            return;
+        };
+        self.seats.insert(successor, vehicle);
+        for seat in self.riders.get_mut(&vehicle).into_iter().flatten() {
+            if *seat == rider {
+                *seat = successor;
+            }
+        }
+        self.changed.insert(vehicle);
+    }
+
     /// Moves `rider` to the first seat of its vehicle, which steers.
     pub(crate) fn lead(&mut self, rider: EntityId) {
         let riders = self.seats.get(&rider).and_then(|v| self.riders.get_mut(v));
