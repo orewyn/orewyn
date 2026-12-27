@@ -140,7 +140,7 @@ impl VanillaFiles {
 }
 
 /// The part of `bytes` that starts at `offset`.
-fn part(bytes: &[u8], offset: u64) -> Vec<u8> {
+pub(super) fn part(bytes: &[u8], offset: u64) -> Vec<u8> {
     let start = usize::try_from(offset).unwrap_or(usize::MAX);
     let rest = bytes.get(start..).unwrap_or_default();
     let length = usize::try_from(PART).unwrap_or(usize::MAX);

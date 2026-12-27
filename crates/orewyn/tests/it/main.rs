@@ -157,6 +157,7 @@ mod nether_world;
 mod operations;
 mod pack_content;
 mod pack_loot;
+mod pack_plugin;
 mod parts;
 mod pick_block;
 mod placed_entities;

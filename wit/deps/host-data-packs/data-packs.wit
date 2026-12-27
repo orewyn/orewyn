@@ -1,0 +1,23 @@
+package host:data-packs@0.1.0;
+
+/// The files of the data packs of the default world, of every kind, also those that the
+/// instance does not read itself. Needs the permission `host:data-packs/read`.
+///
+/// A path starts with `data/`, such as `data/acme/function/start.mcfunction`. Only the
+/// packs that the instance reads count, and a file that a `filter` of a higher pack hides
+/// is not there. It works in a generator copy and in a job.
+///
+/// orewyn:contract host
+interface files {
+  /// The names in `folder`, one on each line and sorted. A folder ends with `/`. The
+  /// empty string is the top. A folder that no pack has is empty.
+  %list: func(folder: string) -> result<string, string>;
+
+  /// How many packs give the file `path`; 0 if none does.
+  count: func(path: string) -> result<u32, string>;
+
+  /// The bytes of the file `path` of one pack from `offset`, at most 1 MiB of them. It is
+  /// empty at and after the end. `copy` counts the packs that give it from the lowest, so
+  /// `count - 1` is the one that wins. A file is at most 16 MiB.
+  read: func(path: string, copy: u32, offset: u64) -> result<list<u8>, string>;
+}

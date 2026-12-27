@@ -51,6 +51,8 @@ pub mod components;
 pub mod contracts;
 mod ctx;
 pub mod data;
+#[cfg(orewyn_worlds)]
+pub mod data_packs;
 pub mod db;
 pub mod dialogs;
 pub mod display;
