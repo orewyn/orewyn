@@ -44,6 +44,8 @@ pub enum Part {
     Hives,
     /// Vanilla commands that change a game, functions and command blocks.
     Commands,
+    /// The trade of villagers.
+    Trading,
 }
 
 impl Part {
@@ -68,6 +70,7 @@ impl Part {
             Self::Fishing => "vanilla:fishing",
             Self::Hives => "vanilla:hives",
             Self::Commands => "vanilla:commands",
+            Self::Trading => "vanilla:trading",
         }
     }
 
@@ -75,7 +78,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 17] = [
+    const ALL: [Self; 18] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
@@ -93,6 +96,7 @@ impl Part {
         Self::Fishing,
         Self::Hives,
         Self::Commands,
+        Self::Trading,
     ];
 }
 

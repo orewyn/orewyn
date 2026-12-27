@@ -11,6 +11,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{Merchant, Offer};
 use crate::model::{Deed, DeedItem, GameMode, Hand, SoundCategory};
+use crate::plugin::Part;
 
 /// Keeps the draws of a villager apart from other draws.
 const SALT: u64 = 0x7472_6164;
@@ -47,8 +48,11 @@ impl State {
         let Some(e) = self.entities.all.get(&target) else {
             return false;
         };
-        // A plugin's mob trades as its plugin says, through `host:menus`.
-        let villager = e.owner.is_none() && e.kind.info().is_some_and(|k| k.name == "villager");
+        // A plugin's mob trades as its plugin says, through `host:menus`. With the part off,
+        // every villager does.
+        let villager = self.cfg.parts.on(Part::Trading)
+            && e.owner.is_none()
+            && e.kind.info().is_some_and(|k| k.name == "villager");
         if !villager || e.wounds.is_dying() || self.mode_of(player) == GameMode::Spectator {
             return false;
         }

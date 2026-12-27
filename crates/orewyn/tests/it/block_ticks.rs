@@ -166,6 +166,41 @@ async fn random_ticks_reach_blocks_at_the_configured_speed() {
     instance.shutdown().await;
 }
 
+/// Lets `n` ticks of frozen blocks run and reads what the client is sent of them.
+async fn steps(instance: &Instance, client: &mut TestClient, n: u32) {
+    let stats = instance.kernel_stats();
+    for _ in 0..n {
+        stats.pace().step_block_ticks();
+    }
+    while stats.pace().has_block_steps() {
+        seen(client, 50).await;
+    }
+    seen(client, 500).await;
+}
+
+/// The chunk of the sponge loads in a tick that stands, which the chunks count all the same.
+#[tokio::test]
+async fn a_tick_of_a_chunk_that_loads_while_frozen_keeps_its_delay() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = world("creative", 0.5, Some(&dir.path().join("world")));
+    let instance = start(&config).await;
+    instance.kernel_stats().pace().freeze_block_ticks();
+    let mut ann = joined(&instance, "Ann").await;
+    place(&mut ann, "sponge", [3, 62, 0], 1).await;
+    becomes(&mut ann, [3, 63, 0], state("sponge"), 2).await;
+    drop(ann);
+    instance.shutdown().await;
+
+    let instance = start(&config).await;
+    instance.kernel_stats().pace().freeze_block_ticks();
+    let mut ann = joined(&instance, "Ann").await;
+    steps(&instance, &mut ann, DELAY - 1).await;
+    assert_blocks(&ann, &[([3, 63, 0], state("sponge"))]);
+    steps(&instance, &mut ann, 1).await;
+    becomes(&mut ann, [3, 63, 0], state("gold_block"), 10).await;
+    instance.shutdown().await;
+}
+
 #[tokio::test]
 async fn frozen_block_ticks_run_one_at_a_time() {
     let instance = start(&world("creative", 0.5, None)).await;
@@ -178,13 +213,7 @@ async fn frozen_block_ticks_run_one_at_a_time() {
     seen(&mut ann, u64::from(DELAY) * 50 + 500).await;
     assert_blocks(&ann, &[([3, 63, 0], state("sponge"))]);
 
-    for _ in 1..DELAY {
-        stats.pace().step_block_ticks();
-    }
-    while stats.pace().has_block_steps() {
-        seen(&mut ann, 50).await;
-    }
-    seen(&mut ann, 500).await;
+    steps(&instance, &mut ann, DELAY - 1).await;
     assert_blocks(&ann, &[([3, 63, 0], state("sponge"))]);
 
     stats.pace().step_block_ticks();

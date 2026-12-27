@@ -15,4 +15,12 @@ react = true
 react = true
 
 [plugin.permissions]
-request = ["host:entities/write", "host:menus/write", "host:players/message", "host:worlds/read"]
+request = [
+    "host:entities/write",
+    "host:menus/write",
+    "host:nbt/read",
+    "host:nbt/write",
+    "host:players/message",
+    "host:registry/read",
+    "host:worlds/read",
+]

@@ -58,6 +58,11 @@ interface write {
   /// to 5, or 0 for no level bar, and `xp` fills the bar.
   open-trades: func(player: player-handle, menu: u32, mob: u32, title: list<u8>, items: list<u8>, offers: list<u8>, level: u8, xp: u32) -> result<_, string>;
 
+  /// The same as `open-trades` on the entity with this UUID in the player's world,
+  /// whoever spawned it, such as a villager of the world. The plugin keeps the
+  /// offers, such as in the data of the entity (`host:nbt`).
+  open-trades-on: func(player: player-handle, menu: u32, uuid: string, title: list<u8>, items: list<u8>, offers: list<u8>, level: u8, xp: u32) -> result<_, string>;
+
   /// Closes the menu with this number, if the player has it open.
   close: func(player: player-handle, menu: u32) -> result<_, string>;
 }

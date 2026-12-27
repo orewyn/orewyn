@@ -161,6 +161,8 @@ impl State {
             ticks: 0,
             min_ticks,
         });
+        // As vanilla, which discards a bee that goes in.
+        self.forget_scores(id);
         self.unload_with_riders(id);
         self.set_occupants(world, pos, &inside);
         self.hive_sound(world, pos, "enter");

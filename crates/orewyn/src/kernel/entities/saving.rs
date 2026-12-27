@@ -150,6 +150,7 @@ impl State {
             .collect();
         for id in gone {
             self.forget_leash(id);
+            self.forget_scores(id);
             self.unload_entity(id);
         }
     }
