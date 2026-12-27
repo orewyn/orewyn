@@ -6,7 +6,6 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-pub mod config;
 #[cfg(all(feature = "instance", feature = "java"))]
 pub mod edge;
 #[cfg(feature = "instance")]
@@ -15,16 +14,17 @@ pub(crate) mod flat;
 pub mod instance;
 #[cfg(feature = "instance")]
 pub mod kernel;
-#[cfg(feature = "net")]
-pub mod net;
 pub mod plugin;
-#[cfg(feature = "java")]
-pub mod protocol;
 pub mod storage;
 pub mod tools;
 pub mod vanilla;
 
+pub use orewyn_config as config;
 pub use orewyn_model::{extraction, model, secret, version, wire};
+#[cfg(feature = "net")]
+pub use orewyn_net as net;
+#[cfg(feature = "java")]
+pub use orewyn_protocol as protocol;
 pub use orewyn_telemetry as telemetry;
 
 use orewyn_model::toml_error;

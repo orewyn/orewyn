@@ -93,6 +93,8 @@ pub struct Plan {
     pub(crate) arena: bool,
     /// `(world, generator, seed)` of the worlds that differ from the rest.
     pub(crate) generated: Vec<(String, String, i64)>,
+    /// `(world, dimension type)` of the worlds that are no overworld.
+    pub(crate) dimensions: Vec<(String, String)>,
     pub(crate) players: Vec<String>,
     pub(crate) personas: BTreeMap<String, Persona>,
     pub(crate) player_storage: PlayerStorage,
@@ -123,6 +125,7 @@ impl Plan {
             mobs: None,
             arena: false,
             generated: Vec::new(),
+            dimensions: Vec::new(),
             players: Vec::new(),
             player_storage: PlayerStorage::None,
             personas: BTreeMap::new(),

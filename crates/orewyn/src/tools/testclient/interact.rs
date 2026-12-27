@@ -215,6 +215,6 @@ fn face_id(face: BlockFace) -> u8 {
         BlockFace::South => 3,
         BlockFace::West => 4,
         BlockFace::East => 5,
-        _ => 0,
+        BlockFace::Down => 0,
     }
 }

@@ -43,7 +43,7 @@ pub(crate) async fn joined(instance: &Instance, name: &str) -> (TestClient, u8) 
         GameType::Survival => 0,
         GameType::Creative => CREATIVE,
         GameType::Adventure => ADVENTURE,
-        _ => 3,
+        GameType::Spectator => 3,
     };
     for event in seen(&mut client, 800).await {
         if let Seen::GameMode(now) = event {
