@@ -172,6 +172,20 @@ fn value(bytes: &[u8]) -> Result<Nbt, String> {
     held.remove("v").ok_or_else(|| "no value".to_owned())
 }
 
+/// The namespace and path of the command storage that `id` names; the namespace is
+/// `minecraft` without one. `None` for no ID. The namespace becomes a folder name, so it
+/// is never dots alone.
+#[must_use]
+pub fn storage_id(id: &str) -> Option<(&str, &str)> {
+    let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
+    let word = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-.".contains(c);
+    let fine = !namespace.chars().all(|c| c == '.')
+        && namespace.chars().all(word)
+        && !path.is_empty()
+        && path.chars().all(|c| word(c) || c == '/');
+    fine.then_some((namespace, path))
+}
+
 /// Where command storage is kept: for each namespace, the network NBT of each ID's path.
 pub trait CommandStore: core::fmt::Debug + Send + Sync {
     /// The storages of a namespace; empty when there are none.

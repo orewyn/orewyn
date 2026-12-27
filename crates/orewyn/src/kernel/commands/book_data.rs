@@ -1,17 +1,25 @@
 //! What a written book is filled in from: the entities and blocks of the running world.
 
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+
 use super::Source;
+use crate::kernel::nbt_data::Storages;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::ArgKind;
 use crate::model::item::ContainerFormat;
-use crate::model::{DataSource, Reader, Shown};
+use crate::model::{DataSource, Reader, Shown, storage_id};
+use crate::wire::{NbtCompound, encode_to_vec};
 
 pub(super) struct BookReader<'a> {
     pub state: &'a State,
     /// Who the book is filled in for.
     pub by: &'a Source,
     pub format: &'a dyn ContainerFormat,
+    /// The command storage namespaces that the book has read, so that a saved one is read
+    /// from disk once for the whole book.
+    pub storages: BTreeMap<String, Cow<'a, Storages>>,
 }
 
 impl Reader for BookReader<'_> {
@@ -32,6 +40,7 @@ impl Reader for BookReader<'_> {
                 valid.ok_or("Expected a block position")?;
                 Ok(self.block(at).into_iter().collect())
             }
+            DataSource::Storage(id) => Ok(vec![self.storage(id)?]),
         }
     }
 }
@@ -48,6 +57,17 @@ impl BookReader<'_> {
         }
         let health = state.entities.all.get(&id).and_then(|e| state.health_of(e));
         self.format.entity_data(&state.record(id)?, health)
+    }
+
+    /// The compound of a command storage, empty where nothing was stored, as in vanilla.
+    fn storage(&mut self, id: &str) -> Result<Vec<u8>, String> {
+        let (namespace, path) = storage_id(id).ok_or("Invalid storage ID")?;
+        if !self.storages.contains_key(namespace) {
+            let read = self.state.command_storages(namespace)?;
+            self.storages.insert(namespace.to_owned(), read);
+        }
+        let held = self.storages.get(namespace).and_then(|all| all.get(path));
+        Ok(held.map_or_else(|| encode_to_vec(&NbtCompound::new()), Clone::clone))
     }
 
     /// The block entity at these coordinates, if it is loaded.
