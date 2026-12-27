@@ -11,6 +11,7 @@ use crate::plugin::host::clock::Clock;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::shared_cache::SharedCache;
 use crate::plugin::host::telemetry::PluginTelemetry;
+use crate::plugin::host::traps::Traps;
 
 /// What every copy of one plugin ID shares.
 pub struct Shared {
@@ -32,6 +33,8 @@ pub struct Shared {
     pub(crate) cache: Arc<SharedCache>,
     /// Most bytes that one save may return.
     pub state_max: usize,
+    /// The traps of the plugin. A job counts its traps here too, and a reload keeps them.
+    pub(crate) traps: Arc<Traps>,
     /// Whether the code has a tick system, as `init` says.
     pub(crate) ticks: AtomicBool,
 }
@@ -53,6 +56,7 @@ impl Shared {
             clock: Arc::clone(&self.clock),
             cache: Arc::clone(&self.cache),
             state_max: self.state_max,
+            traps: Arc::clone(&self.traps),
             ticks: AtomicBool::new(self.ticks.load(Ordering::Relaxed)),
         })
     }

@@ -223,7 +223,7 @@ The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-pr
 | Senses | | Who hit the mob, and up to 8 living mobs of other types near it |
 | Hit | Damage, effects, and when | Difficulty, armour, knockback, the death message |
 | Shot | Arrow, snowball or small fireball, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
-| Looks | Variant, colour, pose and state that change ([ADR-0716](../adr/ADR-0716-the-provider-of-mobs-sets-how-they-look.md)) | Checks them against the type, shows them to every client and saves them |
+| Looks | Variant, colour, pose and state that change ([ADR-0720](../adr/ADR-0720-the-provider-of-mobs-sets-how-they-look.md)) | Checks them against the type, shows them to every client and saves them |
 
 ## Vanilla mobs
 

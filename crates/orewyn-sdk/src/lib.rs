@@ -95,6 +95,7 @@ mod rotation;
 pub mod rt;
 pub mod saved_worlds;
 pub mod schedule;
+pub mod scoreboard;
 pub mod sensors;
 pub mod settings;
 pub mod storage;

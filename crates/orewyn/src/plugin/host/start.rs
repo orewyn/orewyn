@@ -82,6 +82,7 @@ pub(crate) fn code(
     env: &Env<'_>,
     component: &Component,
     manifest: &Manifest,
+    traps: Arc<Traps>,
 ) -> Result<Arc<Shared>, String> {
     let linker = linker::build(
         env.engine.engine(),
@@ -107,6 +108,7 @@ pub(crate) fn code(
         clock: env.engine.clock(),
         cache: Arc::new(SharedCache::new(env.limits.shared_cache_mib)),
         state_max: env.state_max,
+        traps,
         ticks: AtomicBool::default(),
     }))
 }
@@ -155,11 +157,12 @@ pub(crate) fn wasm(
     manifest: &Manifest,
 ) -> Result<Wasm, String> {
     check_claims(env.engine, component, manifest)?;
-    let shared = code(env, component, manifest)?;
     let traps = Arc::new(Traps::default());
+    let shared = code(env, component, manifest, Arc::clone(&traps))?;
     let cell = Arc::new(Mutex::new(Cell::new(shared, Arc::clone(&traps), env.born)?));
     let provider = Provider {
         cell: Arc::clone(&cell),
+        traps: Arc::clone(&traps),
     };
     provide_all(manifest, env.registry, &provider)?;
     let slot = PluginSlot::new(manifest.clone(), Box::new(WasmPlugin { cell, traps }));

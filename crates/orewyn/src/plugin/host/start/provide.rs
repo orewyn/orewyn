@@ -8,6 +8,7 @@ use crate::plugin::contracts::generated::{CONTRACTS, provide_dynamic};
 
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::provider::WasmProvider;
+use crate::plugin::host::traps::Traps;
 
 /// Registers each contract that the plugin provides.
 pub(super) fn provide_all(
@@ -54,6 +55,8 @@ pub(super) fn provide_all(
 #[derive(Clone)]
 pub(crate) struct Provider {
     pub(crate) cell: Arc<Mutex<Cell>>,
+    /// Outside the lock, for the code that a reload brings.
+    pub(crate) traps: Arc<Traps>,
 }
 
 impl Provider {

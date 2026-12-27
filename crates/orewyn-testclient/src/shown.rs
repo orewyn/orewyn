@@ -77,6 +77,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
         }
         Clientbound::BossEvent(b) => boss(&b.operation)?,
         Clientbound::SetObjective(_)
+        | Clientbound::SetDisplayObjective(_)
         | Clientbound::SetScore(_)
         | Clientbound::ResetScore(_)
         | Clientbound::SetPlayerTeam(_) => return board::shown(packet),

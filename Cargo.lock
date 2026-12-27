@@ -2202,9 +2202,11 @@ dependencies = [
  "opentelemetry-proto",
  "opentelemetry_sdk",
  "orewyn",
+ "orewyn-anvil",
  "orewyn-behaviour",
  "orewyn-config",
  "orewyn-contracts",
+ "orewyn-datapack",
  "orewyn-edge",
  "orewyn-model",
  "orewyn-net",
@@ -2263,6 +2265,26 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-anvil"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "orewyn-behaviour",
+ "orewyn-datapack",
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+ "proptest",
+ "rustix",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
 name = "orewyn-behaviour"
 version = "0.0.1"
 dependencies = [
@@ -2310,6 +2332,17 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "wasmparser",
+]
+
+[[package]]
+name = "orewyn-datapack"
+version = "0.0.1"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "zip",
 ]
 
 [[package]]

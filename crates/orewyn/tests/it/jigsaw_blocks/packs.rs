@@ -16,6 +16,7 @@ use orewyn::tools::testclient::protocol::{Position, VarInt};
 
 use super::set_at;
 use crate::common::building::{item, joined, place, registry_id, start, state_of, world};
+use crate::common::folders::pack_meta;
 use crate::common::lists::Lists;
 use crate::common::worlds::seen;
 use crate::structure_blocks::{press, screen};
@@ -34,6 +35,8 @@ async fn house(name: &str, framed: bool) -> (Instance, TestClient, Lists) {
     let pid = std::process::id();
     let folder = std::env::temp_dir().join(format!("orewyn-{name}-{pid}"));
     let _ = std::fs::remove_dir_all(&folder);
+    // Packs are found at the start; their files are read at each press.
+    pack_meta(&folder, "acme");
     let lists = Lists::new(name);
     let extra = lists.toml() + &world("creative", 0.5, Some(&folder));
     let instance = start(&extra, "stone").await;

@@ -25,7 +25,7 @@ fn nbt(fill: usize, tag: i32) -> Vec<u8> {
 fn open(path: &std::path::Path, create: bool) -> Box<dyn RegionContainer> {
     if path
         .extension()
-        .is_some_and(|e| e == RegionFormat::Linear.extension())
+        .is_some_and(|e| e == LinearRegion::FORMAT.extension)
     {
         Box::new(LinearRegion::open(path, create).unwrap())
     } else if create {
@@ -55,14 +55,14 @@ fn writer() {
 
 #[test]
 fn a_killed_writer_leaves_every_chunk_readable() {
-    for format in [RegionFormat::Anvil, RegionFormat::Linear] {
+    for format in [RegionFile::FORMAT, LinearRegion::FORMAT] {
         kill_writers(format);
     }
 }
 
 fn kill_writers(format: RegionFormat) {
     let dir = tempfile::tempdir().unwrap();
-    let path = dir.path().join(format!("r.0.0.{}", format.extension()));
+    let path = dir.path().join(format!("r.0.0.{}", format.extension));
     for delay in [20, 50, 90, 140] {
         let mut child = Command::new(std::env::current_exe().unwrap())
             .args([this_test("writer").as_str(), "--exact", "--nocapture"])
