@@ -76,6 +76,7 @@ impl State {
             state: self,
             by,
             format: &*format,
+            storages: std::collections::BTreeMap::new(),
         };
         let components = format.resolve_book(&book.components, &mut reader)?;
         let mut resolved = book.clone();

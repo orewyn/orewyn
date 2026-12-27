@@ -59,19 +59,10 @@ fn sized(bytes: &[u8]) -> Result<&[u8], ContractError> {
     Ok(bytes)
 }
 
-/// The storage that `id` names; the namespace is `minecraft` without one. It becomes a
-/// folder name, so it is never dots alone.
+/// The storage that `id` names.
 fn storage_id(id: &str) -> Result<NbtTarget, ContractError> {
-    let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
-    let word = |c: char| c.is_ascii_lowercase() || c.is_ascii_digit() || "_-.".contains(c);
-    let fine = id.len() <= LONGEST_ID
-        && !namespace.chars().all(|c| c == '.')
-        && namespace.chars().all(word)
-        && !path.is_empty()
-        && path.chars().all(|c| word(c) || c == '/');
-    if !fine {
-        return Err(failed(format!("`{id}` is no storage ID")));
-    }
+    let named = crate::model::storage_id(id).filter(|_| id.len() <= LONGEST_ID);
+    let (namespace, path) = named.ok_or_else(|| failed(format!("`{id}` is no storage ID")))?;
     Ok(NbtTarget::Storage {
         namespace: namespace.to_owned(),
         path: path.to_owned(),

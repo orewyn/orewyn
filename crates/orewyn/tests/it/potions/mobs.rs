@@ -165,6 +165,9 @@ async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
     let slowness = potion_of("slowness");
     lane(&instance);
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    // The draw is timed here but counted in ticks there, so a release that arrives late is a
+    // full draw, whose critical hit can kill a cow. A dead cow shows no effect.
+    instance.command("effect give @e[type=cow] resistance infinite 3 true");
     // The cow wanders and can get out of the way of an arrow, so she shoots until one hits.
     let mut seen = Vec::new();
     for _ in 0..5 {
@@ -174,8 +177,6 @@ async fn a_tipped_arrow_gives_its_effect_to_a_cow() {
         let arrow = slowness.clone();
         hold_with(&instance, &mut ann, HOTBAR + 1, "tipped_arrow", arrow).await;
         line_up(&instance);
-        // Short of a full draw: a critical hit of one can kill the cow, which then shows
-        // nothing.
         shoot(&mut ann, (-90.0, 12.0), 600).await;
         seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
     }

@@ -16,6 +16,8 @@ pub enum DataSource<'a> {
     Entity(&'a str),
     /// The block entity at these coordinates.
     Block(&'a str),
+    /// The command storage with this ID.
+    Storage(&'a str),
 }
 
 impl Filler<'_> {
@@ -33,26 +35,18 @@ impl Filler<'_> {
         let text = |key| c.get(key).and_then(Nbt::as_str);
         let source = text("entity")
             .map(DataSource::Entity)
-            .or_else(|| text("block").map(DataSource::Block));
-        if source.is_none() && text("storage").is_none() {
-            return Err("An `nbt` part needs a source".to_owned());
-        }
+            .or_else(|| text("block").map(DataSource::Block))
+            .or_else(|| text("storage").map(DataSource::Storage));
+        let source = source.ok_or("An `nbt` part needs a source")?;
         self.lookups += 1;
         if self.lookups > MAX_LOOKUPS {
             return Ok(literal(""));
         }
-        let data = match source {
-            Some(source) => {
-                let data = self.reader.data(source)?;
-                let data = data
-                    .iter()
-                    .map(|d| NbtCompound::decode_stored(&mut d.as_slice()));
-                data.collect::<Result<_, _>>().map_err(|e| e.to_string())?
-            }
-            // ponytail: the instance has no command storage, and vanilla reads one that was
-            // never written as empty. Upgrade path: read the storage of a `/data` command.
-            None => vec![NbtCompound::new()],
-        };
+        let data = self.reader.data(source)?;
+        let data = data
+            .iter()
+            .map(|d| NbtCompound::decode_stored(&mut d.as_slice()));
+        let data: Vec<NbtCompound> = data.collect::<Result<_, _>>().map_err(|e| e.to_string())?;
         let separator = match c.get("separator") {
             Some(separator) => compound_of(&self.part(separator, depth + 1)?)?,
             None => literal(", "),
