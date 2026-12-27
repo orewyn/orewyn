@@ -21,7 +21,8 @@ async fn setup(name: &str, op: bool) -> (Instance, Player, Lists) {
     if !op {
         lists.write("ops.json", "[]");
     }
-    let config = format!("{}{}", lists.toml(), world("survival", 0.5, None));
+    let world = world("survival", 0.5, None);
+    let config = format!("{}{world}mobs = \"vanilla:mobs\"\n", lists.toml());
     let instance = start(&config, "stone").await;
     let ann = Player::new(joined(&instance, "Ann").await);
     (instance, ann, lists)
@@ -151,6 +152,45 @@ async fn a_lectern_fills_in_the_book_for_whoever_puts_it_there() {
     bob.until(|b| b.open.is_some()).await;
     let shown = format!("{:?}", bob.screen().components);
     assert!(shown.contains("Ann"), "{shown}");
+    instance.shutdown().await;
+}
+
+const NBT_PAGES: &str = r#"
+    {nbt:"Health",entity:"@s"},
+    {nbt:"SelectedItem.id",entity:"@s",plain:true},
+    {nbt:"Health",entity:"@e[type=cow]",plain:true,extra:["!"]},
+    {nbt:"Items[].count",block:"2 63 2",plain:true,separator:"+"},
+    {nbt:"CustomName",block:"2 63 2",interpret:true},
+    {nbt:"missing",storage:"a:b",extra:["?"]},
+    {nbt:"{}",block:"2 90 2",extra:["?"]}
+"#;
+
+#[tokio::test]
+async fn the_first_read_fills_in_nbt_parts() {
+    let (instance, mut ann, _lists) = setup("book-nbt", true).await;
+    give(&instance, &mut ann, NBT_PAGES).await;
+    instance.command("summon cow 3 63 3 {NoAI:1b}");
+    let items =
+        r#"[{Slot:0b,id:"minecraft:stone",count:2},{Slot:1b,id:"minecraft:stone",count:3}]"#;
+    instance.command(&format!(
+        r#"setblock 2 63 2 chest{{CustomName:{{text:"Loot",color:"red"}},Items:{items}}}"#
+    ));
+    ann.wait(600).await;
+
+    let pages = read(&mut ann).await;
+    assert_eq!(
+        pages,
+        [
+            "[gold]20.0[red]f",
+            "\"minecraft:written_book\"",
+            "10.0f!",
+            "2+3",
+            "[red]Loot",
+            "?",
+            "?",
+        ]
+    );
+    ann.until(|a| content(a).contains("resolved: true")).await;
     instance.shutdown().await;
 }
 

@@ -90,14 +90,17 @@ Read: `text`, `translate` with `with`, `keybind`, `extra`, `color`, `bold`, `ita
 
 ## Written books
 
-A written book from a data pack, a loot table or a vanilla world can hold `selector` and `score` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
+A written book from a data pack, a loot table or a vanilla world can hold `selector`, `score` and `nbt` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
 
 - `@s` is the reader. A lectern fills in the book when a player puts it there: `@s` is that player, and distances count from the lectern.
 - A selector in a used book needs level 2, as in a command. Without it the page stays as written, and the book is marked as `resolved`, as in vanilla. A lectern fills in selectors for every player.
 - A score shows nothing, as the instance has no scoreboard objectives.
 - A lectern also fills in a book that it gets from block data, a structure, an item or a plugin. It has no `@s` then.
 - A lectern of a saved world keeps its book as it is, as in vanilla.
-- `nbt` components are not filled in yet. A book that has one is not marked as `resolved`.
+- An `nbt` component shows the values that its path leads to in the data of the entities of `entity`, or of the block entity at `block`, as in vanilla: coloured SNBT, without colours with `plain`, or read as a text component with `interpret`. It needs level 2 only for a selector.
+  - A player's data is what its player file holds, and `UUID` and `SelectedItem`.
+  - The keys of a compound are in the order that the instance holds them, which can differ from vanilla's.
+  - `storage` reads as empty, as the instance has no command storage.
 - A page whose filled text is over 32,767 characters of JSON leaves the whole book as written.
 
 ## Sounds
@@ -121,11 +124,11 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 | `@a` | Every player |
 | `@e` | Every entity |
 
-As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag` and `team`. Once a place or a distance is asked for, only the world of the command is searched.
+As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
 
 Where orewyn differs:
 
-- `scores`, `advancements`, `nbt` and `predicate` are refused.
+- `advancements`, `nbt` and `predicate` are refused.
 - No entity has a team yet, so `team=` matches everything and a named team nothing.
 - Falling blocks and the NPCs of plugins are not found.
 - An entity that is no player is named after its type, such as `Item`.
@@ -152,7 +155,7 @@ As in vanilla, once `as`, `at` or another step with targets has run, failures ar
 
 ## Functions
 
-A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in the folder of the default world; a pack is a folder or a zip file. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
+A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in a [data pack](worlds.md#data-packs) of the default world. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
 
 A file is written as in vanilla: one command a line without `/`, `#` starts a comment, a line that ends in `\` goes on with the next. A function runs as who called it, at least at operator level 2, and what its commands answer is told to nobody; `say` and `tellraw` still speak. A tick function and a load function run as the server at the world spawn.
 

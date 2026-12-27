@@ -4,6 +4,8 @@
 sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewyn-sdk/src/**", "crates/orewyn-macros/src/**", "crates/orewyn-contracts/src/permissions.rs", "crates/orewyn-contracts/src/band.rs", "skills/orewyn-game-logic/examples/**"]
 
 [fingerprint]
+"crates/orewyn-contracts/src/band.rs" = "b87be84c76356144"
+"crates/orewyn-contracts/src/permissions.rs" = "0ad44d369623f2d0"
 "crates/orewyn-macros/src/contract.rs" = "5bbe75a6341d87ba"
 "crates/orewyn-macros/src/handlers.rs" = "65862431a3e11280"
 "crates/orewyn-macros/src/handlers/arguments.rs" = "992e3530c25a9cba"
@@ -148,7 +150,7 @@ sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewy
 "crates/orewyn-sdk/src/items/text_tag.rs" = "da97544d20c22346"
 "crates/orewyn-sdk/src/items/wire.rs" = "03ae831b576c7729"
 "crates/orewyn-sdk/src/jobs.rs" = "d48f2f34da0020b2"
-"crates/orewyn-sdk/src/lib.rs" = "fb4a61bf8c361ba4"
+"crates/orewyn-sdk/src/lib.rs" = "0a45dcd9d3be37d2"
 "crates/orewyn-sdk/src/loot.rs" = "0daf648f015d1935"
 "crates/orewyn-sdk/src/manifest.rs" = "5c04087e1f5003b8"
 "crates/orewyn-sdk/src/menus.rs" = "b191646eda0ba7d2"
@@ -197,6 +199,8 @@ sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewy
 "crates/orewyn-sdk/src/rt/station.rs" = "e1467ed0464239f5"
 "crates/orewyn-sdk/src/saved_worlds.rs" = "de2724117d588c0b"
 "crates/orewyn-sdk/src/schedule.rs" = "60fd4ba5e3d7f6b1"
+"crates/orewyn-sdk/src/scoreboard.rs" = "6bb3926ecef24c3f"
+"crates/orewyn-sdk/src/scoreboard/calls.rs" = "a3a53a2bc2b3c55a"
 "crates/orewyn-sdk/src/sensors.rs" = "703ca6f2c237865b"
 "crates/orewyn-sdk/src/settings.rs" = "11946d614958ad5c"
 "crates/orewyn-sdk/src/storage.rs" = "3315f2d9bdf055fe"
@@ -224,9 +228,7 @@ sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewy
 "crates/orewyn-sdk/src/world_settings/calls.rs" = "a09bea77d0fd8d83"
 "crates/orewyn-sdk/src/world_settings/calls/border.rs" = "598b55617a8a0cde"
 "crates/orewyn-sdk/src/worlds.rs" = "da5e34c6ef51a0fa"
-"crates/orewyn-contracts/src/band.rs" = "b87be84c76356144"
-"crates/orewyn-contracts/src/permissions.rs" = "0ad44d369623f2d0"
-"docs/guides/sdk/data.md" = "1007677769731828"
+"docs/guides/sdk/data.md" = "63481fbdafaa7dd8"
 "docs/guides/sdk/events.md" = "fb0bca72f5510f40"
 "skills/orewyn-game-logic/examples/visits/Cargo.toml" = "deaca24e36a76e46"
 "skills/orewyn-game-logic/examples/visits/README.md" = "88f9f8fcf5c671fa"

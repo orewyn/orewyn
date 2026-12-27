@@ -50,7 +50,7 @@ impl State {
     }
 
     /// The health of a mob that no hit reached: its type's, by the world's native mobs.
-    fn health_of(&self, e: &Entity) -> Option<f32> {
+    pub(in crate::kernel) fn health_of(&self, e: &Entity) -> Option<f32> {
         if let Some(health) = e.wounds.health {
             return Some(health);
         }

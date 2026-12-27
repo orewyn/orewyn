@@ -53,6 +53,8 @@ pub enum Filter {
     Yaw(Range),
     /// `tag=`: an empty one holds for an entity without tags.
     Tag(String),
+    /// `scores=`: a score of each objective in its range.
+    Scores(Vec<(String, Range)>),
     /// `team=`: orewyn gives no entity one yet, so this holds only for none.
     Untagged(String),
 }

@@ -51,6 +51,7 @@ pub mod map;
 mod marks;
 mod menu;
 mod movement;
+pub(crate) mod nbt_path;
 mod npc;
 pub mod particles;
 mod player_data;
@@ -72,6 +73,7 @@ mod registries;
 mod reply;
 mod ride;
 pub mod rules;
+pub mod scoreboard;
 mod screen;
 mod screens;
 pub mod selector;
@@ -200,8 +202,8 @@ pub use testing::{
     TestProgress, TestWeather,
 };
 pub use text::{
-    Click, Content, Extra, Filled, Find, Hover, KnownItem, MAX_PAGE, MessageClick, PluginClick,
-    Shown, Span, Style, Text, fill,
+    Click, Content, DataSource, Extra, Filled, Hover, KnownItem, MAX_PAGE, MessageClick,
+    PluginClick, Reader, Shown, Span, Style, Text, fill,
 };
 pub use title::TitlePart;
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};

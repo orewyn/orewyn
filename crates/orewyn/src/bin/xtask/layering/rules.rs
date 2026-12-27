@@ -1,39 +1,7 @@
 //! The tables of the layering rules, kept apart from the code that checks them.
 
-/// A crate that came out of `orewyn`, and the other crates of the workspace it
-/// may depend on. The compiler holds the rest: a crate can name only those
-/// ([ADR-0693](../../../docs/adr/ADR-0693-a-crate-for-each-concern.md)).
-pub(super) const CRATES: &[ModuleRule] = &[
-    ("orewyn-behaviour", &["orewyn-model", "orewyn-shared"]),
-    ("orewyn-config", &["orewyn-model", "orewyn-shared"]),
-    // Its tests name the crate itself, to turn on the contracts.
-    (
-        "orewyn-contracts",
-        &["orewyn-contracts", "orewyn-model", "orewyn-shared"],
-    ),
-    ("orewyn-model", &["orewyn-shared", "orewyn-telemetry"]),
-    // Its tests name the crate itself, to turn on the link.
-    (
-        "orewyn-net",
-        &["orewyn-model", "orewyn-net", "orewyn-telemetry"],
-    ),
-    // Its tests name the crate itself, to turn on the `Arbitrary` packets.
-    ("orewyn-protocol", &["orewyn-model", "orewyn-protocol"]),
-    ("orewyn-storage", &["orewyn-model", "orewyn-shared"]),
-    (
-        "orewyn-polar",
-        &["orewyn-model", "orewyn-shared", "orewyn-storage"],
-    ),
-    ("orewyn-telemetry", &[]),
-    (
-        "orewyn-testclient",
-        &["orewyn-net", "orewyn-protocol", "orewyn-shared"],
-    ),
-];
-
-/// A crate whose modules have rules of their own in [`MODULES`]: its source
-/// folder, and the module that `orewyn` re-exports it as.
-pub(super) const SPLIT: [(&str, &str); 1] = [("crates/orewyn-net/src", "net")];
+mod crates;
+pub(super) use crates::{CRATES, SPLIT};
 
 /// A module of `orewyn` and the other modules it may use. A module that became a
 /// crate keeps its row: `orewyn` re-exports it under the same path.
@@ -48,7 +16,7 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
 /// ([ADR-0005](../../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 41] = [
+pub(super) const MODULES: [ModuleRule; 42] = [
     ("config", &["secret", "toml_error"]),
     (
         "edge",
@@ -153,23 +121,11 @@ pub(super) const MODULES: [ModuleRule; 41] = [
             "version",
         ],
     ),
-    (
-        "storage::anvil",
-        &[
-            "storage",
-            "model",
-            "wire",
-            // Linear writes its files whole and compresses them with zstd, as the
-            // formats at the root of `storage` do.
-            "storage::file",
-            "storage::json",
-            "storage::zstd",
-            "vanilla::progress",
-            "vanilla::rules",
-            "vanilla::worldgen",
-            "version",
-        ],
-    ),
+    // Anvil is a crate; this module adds Linear to what it re-exports.
+    ("storage::anvil", &["storage::linear"]),
+    // Linear writes its files whole and compresses them with zstd, as the formats at
+    // the root of `storage` do.
+    ("storage::linear", &["storage::file", "storage::zstd"]),
     // Text that `Debug` never shows.
     ("secret", &[]),
     ("storage::file", &[]),

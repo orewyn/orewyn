@@ -18,11 +18,13 @@ use std::process::{Command, Stdio};
 use std::time::Duration;
 
 use orewyn::protocol::{Nbt, NbtCompound, NbtList};
-use orewyn::storage::anvil::{AnvilStorage, Compression, RegionFormat, Regions, WorldFolder};
+use orewyn::storage::anvil::{
+    AnvilStorage, Compression, LinearRegion, RegionFile, RegionFormat, Regions, WorldFolder,
+};
 use orewyn::storage::convert;
 use orewyn_shared::world::{Chunk, DimensionType, Preset};
 
-use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};
+use crate::storage::anvil_helpers::{VERSION, codec, overworld, stone_chunk};
 
 const WORLD: &str = "orewyn:world";
 /// Regions of the source, and chunks in each: more than one batch of a save, so a kill can
@@ -156,9 +158,9 @@ fn converter() {
 /// The formats of the source and the target.
 const fn directions(to_linear: bool) -> (RegionFormat, RegionFormat) {
     if to_linear {
-        (RegionFormat::Anvil, RegionFormat::Linear)
+        (RegionFile::FORMAT, LinearRegion::FORMAT)
     } else {
-        (RegionFormat::Linear, RegionFormat::Anvil)
+        (LinearRegion::FORMAT, RegionFile::FORMAT)
     }
 }
 

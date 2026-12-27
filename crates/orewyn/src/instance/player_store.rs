@@ -8,7 +8,7 @@ use crate::config::Config;
 use crate::kernel::PlayerSettings;
 use crate::model::item::{ItemData, MapStore};
 use crate::model::statistics::Statistics;
-use crate::model::{GameMode, PlayerStore, SavedPlayer};
+use crate::model::{PlayerStore, SavedPlayer};
 use crate::plugin::{Part, Parts};
 use crate::storage::anvil::{AnvilMaps, PlayerData, WorldFolder};
 use orewyn_shared::world::physics::Physics;
@@ -20,16 +20,9 @@ struct AnvilPlayers {
     items: Arc<ItemData>,
 }
 
-const MODES: [GameMode; 4] = [
-    GameMode::Survival,
-    GameMode::Creative,
-    GameMode::Adventure,
-    GameMode::Spectator,
-];
-
 /// The player that a file's `data` holds; `None` for a game type that there is none of.
 pub(super) fn saved_player(d: PlayerData, statistics: Statistics) -> Option<SavedPlayer> {
-    let mode = *MODES.get(usize::try_from(d.game_type).ok()?)?;
+    let mode = *PlayerData::MODES.get(usize::try_from(d.game_type).ok()?)?;
     Some(SavedPlayer {
         dimension: d.dimension,
         position: d.position,
@@ -50,30 +43,6 @@ pub(super) fn saved_player(d: PlayerData, statistics: Statistics) -> Option<Save
         food: d.food,
         exposure: d.exposure,
     })
-}
-
-/// What a file holds of a player.
-pub(super) fn player_data(p: &SavedPlayer) -> PlayerData {
-    let game_type = MODES.iter().position(|m| *m == p.mode).unwrap_or(0);
-    PlayerData {
-        dimension: p.dimension.clone(),
-        position: p.position,
-        rotation: p.rotation,
-        game_type: i32::try_from(game_type).unwrap_or(0),
-        flying: p.flying,
-        items: p.items.clone(),
-        health: p.health,
-        experience: p.experience,
-        recipes: p.recipes.clone(),
-        waypoint: p.waypoint.clone(),
-        respawn: p.respawn.as_deref().cloned(),
-        tags: p.tags.clone(),
-        last_death: p.last_death.as_deref().cloned(),
-        effects: p.effects.clone(),
-        absorption: p.absorption,
-        food: p.food,
-        exposure: p.exposure,
-    }
 }
 
 impl PlayerStore for AnvilPlayers {
@@ -98,7 +67,7 @@ impl PlayerStore for AnvilPlayers {
     }
 
     fn save(&self, uuid: Uuid, p: &SavedPlayer) -> Result<(), String> {
-        let data = player_data(p);
+        let data = PlayerData::of(p);
         self.folder
             .write_player(uuid, &data, self.data_version)
             .and_then(|()| {
@@ -161,6 +130,7 @@ pub(crate) fn settings(
     physics: BTreeMap<String, Arc<dyn Physics>>,
     ids: &BTreeMap<String, i32>,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
+    packs: &Arc<orewyn_datapack::Packs>,
 ) -> anyhow::Result<PlayerSettings> {
     let crafting = Parts::of(&config.plugins.toggles)?.on(Part::Crafting);
     let items = crate::instance::item_data::load(&config.data_dir, ids, crafting)?;
@@ -175,7 +145,7 @@ pub(crate) fn settings(
         },
         maps: maps(config)?,
         map_rules: Arc::new(crate::instance::vanilla::map_rules(&config.data_dir)?),
-        tests: crate::instance::game_tests::of(config)?,
+        tests: crate::instance::game_tests::of(config, packs)?,
         items,
         ..crate::instance::settings::player_settings(config)
     })

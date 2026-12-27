@@ -46,7 +46,9 @@ async fn claim(ann: &mut TestClient, mob: &str, answer: &str) {
 async fn a_bed_is_held_by_one_mob_until_it_lets_go() {
     let save = tempfile::tempdir().unwrap();
     let dir = plugins::package_of("orewyn_test_claims");
-    let config = plugins::config(&dir, &world("creative", 0.5, Some(save.path())));
+    let ops = dir.path.join("ops.json");
+    let worlds = world("creative", 0.5, Some(save.path()));
+    let config = plugins::config(&dir, &format!("ops-file = {ops:?}\n{worlds}"));
     let bed = format!("setblock {BED} red_bed[part=head] strict");
 
     let instance = start(&config).await;

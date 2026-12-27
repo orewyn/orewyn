@@ -7,6 +7,7 @@ use std::path::Path;
 use crate::common;
 
 use common::building::{joined, start, state, world};
+use common::folders::pack_meta;
 use common::lists::Lists;
 use common::logs;
 use common::rcon::Rcon;
@@ -39,6 +40,7 @@ const FUNCTIONS: [(&str, &str); 17] = [
 
 /// A data pack `datapacks/tests` in `folder`.
 fn pack(folder: &Path) {
+    pack_meta(folder, "tests");
     let root = folder.join("datapacks/tests/data");
     let write = |path: String, text: &str| {
         let path = root.join(path);
