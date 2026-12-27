@@ -6,7 +6,7 @@
 //!
 //! fn follow(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 //!     if let Some(stand) = ctx.entity(world, 1)? {
-//!         let [x, y, z] = stand.position;
+//!         let Vec3 { x, y, z } = stand.position;
 //!         ctx.teleport_entity(world, 1, [x + 1.0, y, z], stand.rotation)?;
 //!     }
 //!     Ok(())

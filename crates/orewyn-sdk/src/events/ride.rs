@@ -7,6 +7,7 @@ use super::{Event, Raised};
 use crate::clients::Ride;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
+use crate::{Rotation, Vec3};
 
 /// Why a player got off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -62,10 +63,10 @@ pub struct PlayerVehicleMove {
     /// The vehicle, where the instance had it when the move arrived. Several moves that one
     /// tick takes see the same place.
     pub vehicle: Ride,
-    /// `[x, y, z]`, where the client says the vehicle is now.
-    pub to: [f64; 3],
-    /// `[yaw, pitch]` of the vehicle.
-    pub rotation: [f32; 2],
+    /// Where the client says the vehicle is now.
+    pub to: Vec3,
+    /// Where the vehicle looks.
+    pub rotation: Rotation,
     /// The client says that the vehicle stands on a block.
     pub on_ground: bool,
 }
@@ -100,7 +101,7 @@ fn ride(r: pe::Ride) -> Ride {
     Ride {
         kind: r.kind,
         uuid: r.uuid,
-        position: [r.position.x, r.position.y, r.position.z],
+        position: [r.position.x, r.position.y, r.position.z].into(),
         steering: r.steering,
     }
 }
@@ -134,8 +135,8 @@ pub(super) fn moved(player: PlayerHandle, seq: u64, m: pe::VehicleMove) -> Raise
         player,
         seq,
         vehicle: ride(m.vehicle),
-        to: [m.to.x, m.to.y, m.to.z],
-        rotation: [m.rotation.yaw, m.rotation.pitch],
+        to: [m.to.x, m.to.y, m.to.z].into(),
+        rotation: [m.rotation.yaw, m.rotation.pitch].into(),
         on_ground: m.on_ground,
     })
 }

@@ -130,9 +130,11 @@ fn bad_files_are_refused_with_a_reason() {
     older[3..7].copy_from_slice(&3955_i32.to_be_bytes());
     format.decode(&older, &overworld()).unwrap();
     assert!(with_version(VERSION + 1).contains("newer"));
-    let mut bytes = good.clone();
-    bytes[2] = 10;
-    assert!(refused(&bytes).contains("versions 12 and 13"));
+    for version in [8, 14] {
+        let mut bytes = good.clone();
+        bytes[2] = version;
+        assert!(refused(&bytes).contains("versions 9 to 13"));
+    }
     assert!(refused(b"not a world").contains("not a Slime file"));
     for n in 0..good.len() {
         refused(&good[..n]);
@@ -156,23 +158,39 @@ proptest::proptest! {
     #[test]
     fn any_file_is_a_slime_world_or_an_error(
         bytes in proptest::collection::vec(proptest::prelude::any::<u8>(), 0..256),
-        version in 12..14_u8,
+        version in 9..14_u8,
         flags in proptest::prelude::any::<u8>(),
     ) {
         let slime = slime();
         let _ = slime.decode(&bytes, &overworld());
         // The same bytes as chunk data, behind a header and the compression.
         let mut file = vec![0xb1, 0x0b, version];
-        file.extend(VERSION.to_be_bytes());
+        if version == 9 {
+            // Release byte, corner, width, depth and the mask of one chunk.
+            file.extend([8, 0, 0, 0, 0, 0, 1, 0, 1, 1]);
+        } else {
+            file.extend(VERSION.to_be_bytes());
+        }
         if version == 13 {
             file.push(flags);
         }
-        for part in [bytes.as_slice(), &[]] {
+        let pack = |file: &mut Vec<u8>, part: &[u8]| {
             let packed = crate::storage::zstd::compress(part).unwrap();
             for size in [packed.len(), part.len()] {
                 file.extend(u32::try_from(size).unwrap().to_be_bytes());
             }
             file.extend(packed);
+        };
+        pack(&mut file, &bytes);
+        match version {
+            9 => {
+                pack(&mut file, &[]);
+                file.push(0);
+                pack(&mut file, &[]);
+                pack(&mut file, &[]);
+            }
+            10 => (0..3).for_each(|_| pack(&mut file, &[])),
+            _ => pack(&mut file, &[]),
         }
         let _ = slime.decode(&file, &overworld());
     }

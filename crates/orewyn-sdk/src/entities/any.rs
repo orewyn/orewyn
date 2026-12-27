@@ -9,9 +9,10 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::items::{Item, pack};
 use crate::world::host::entities::any;
+use crate::{Rotation, Vec3};
 
 impl Ctx {
-    /// Puts the entity with `uuid` at a position and `[yaw, pitch]` of a world, at the end of
+    /// Puts the entity with `uuid` at a position and rotation of a world, at the end of
     /// the tick. The UUID can be the [`Entity::uuid`](crate::cmd::Entity::uuid)
     /// that a selector names. This and the other `*_any` methods need `host:entities/any`, and do
     /// nothing when no entity has the UUID by then.
@@ -36,18 +37,21 @@ impl Ctx {
         &mut self,
         uuid: &str,
         world: WorldHandle,
-        [x, y, z]: [f64; 3],
-        [yaw, pitch]: [f32; 2],
+        at: impl Into<Vec3>,
+        rotation: impl Into<Rotation>,
     ) -> Result<(), Error> {
+        let Vec3 { x, y, z } = at.into();
+        let Rotation { yaw, pitch } = rotation.into();
         Ok(any::teleport(uuid, world.to_wit(), x, y, z, yaw, pitch)?)
     }
 
-    /// Turns it to `[yaw, pitch]` where it is.
+    /// Turns it to `rotation` where it is.
     ///
     /// # Errors
     ///
     /// When `uuid` is no UUID or an angle is not finite.
-    pub fn turn_any(&mut self, uuid: &str, [yaw, pitch]: [f32; 2]) -> Result<(), Error> {
+    pub fn turn_any(&mut self, uuid: &str, rotation: impl Into<Rotation>) -> Result<(), Error> {
+        let Rotation { yaw, pitch } = rotation.into();
         Ok(any::turn(uuid, yaw, pitch)?)
     }
 
@@ -90,8 +94,9 @@ impl Ctx {
         uuid: &str,
         kind: &str,
         amount: f32,
-        [x, y, z]: [f64; 3],
+        at: impl Into<Vec3>,
     ) -> Result<(), Error> {
+        let Vec3 { x, y, z } = at.into();
         Ok(any::damage_at(uuid, kind, amount, x, y, z)?)
     }
 
@@ -115,12 +120,13 @@ impl Ctx {
         Ok(any::damage_by(uuid, kind, amount, by, cause)?)
     }
 
-    /// Gives it a velocity of `[x, y, z]` blocks per tick, each from -3.9 to 3.9.
+    /// Gives it a velocity in blocks per tick, each part from -3.9 to 3.9.
     ///
     /// # Errors
     ///
     /// When `uuid` is no UUID or a value is out of range.
-    pub fn push_any(&mut self, uuid: &str, [x, y, z]: [f64; 3]) -> Result<(), Error> {
+    pub fn push_any(&mut self, uuid: &str, at: impl Into<Vec3>) -> Result<(), Error> {
+        let Vec3 { x, y, z } = at.into();
         Ok(any::push(uuid, x, y, z)?)
     }
 

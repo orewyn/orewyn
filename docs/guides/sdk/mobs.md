@@ -88,8 +88,8 @@ use orewyn::prelude::*;
 fn fly(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error> {
     if let Some(bee) = ctx.entity(world, 1)? {
         let (yaw, drive) = walk
-            .fly(bee.position, 0.7, 0.6)
-            .unwrap_or((bee.rotation[0], Drive::HOVER));
+            .fly(bee.position.into(), 0.7, 0.6)
+            .unwrap_or((bee.rotation.yaw, Drive::HOVER));
         ctx.drive_mobs(world, &[MobDrive { number: 1, yaw, drive }])?;
     }
     Ok(())
@@ -104,8 +104,8 @@ use orewyn::prelude::*;
 fn step(ctx: &mut Ctx, world: WorldHandle, walk: &mut Walk) -> Result<(), Error> {
     if let Some(state) = ctx.entity(world, 1)? {
         let (yaw, drive) = walk
-            .steer(state.position, 0.4, 0.25)
-            .unwrap_or((state.rotation[0], Drive::default()));
+            .steer(state.position.into(), 0.4, 0.25)
+            .unwrap_or((state.rotation.yaw, Drive::default()));
         ctx.drive_mobs(world, &[MobDrive { number: 1, yaw, drive }])?;
     }
     Ok(())

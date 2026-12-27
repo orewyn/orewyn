@@ -5,6 +5,7 @@
 use super::decisions::{Cancellable, FieldDef};
 use super::player::MOVE_FIELDS;
 use super::{Event, Raised};
+use crate::BlockPos;
 use crate::blocks::BlockState;
 use crate::world::orewyn::player::events as pe;
 
@@ -14,9 +15,9 @@ macro_rules! block_events {
         #[derive(Debug, Clone, PartialEq, Eq)]
         pub struct $event {
             /// The block that causes the change.
-            pub from: [i32; 3],
+            pub from: BlockPos,
             /// The first block that changes.
-            pub to: [i32; 3],
+            pub to: BlockPos,
             /// The state that `to` gets.
             pub state: BlockState,
         }
@@ -72,16 +73,56 @@ pub(super) fn block(event: &str, c: &pe::BlockChange) -> Option<Raised> {
     let to = [c.to.x, c.to.y, c.to.z];
     let state = BlockState(c.state);
     Some(match event {
-        BlockFlow::NAME => Raised::BlockFlow(BlockFlow { from, to, state }),
-        BlockSpread::NAME => Raised::BlockSpread(BlockSpread { from, to, state }),
-        BlockGrow::NAME => Raised::BlockGrow(BlockGrow { from, to, state }),
-        BlockExplode::NAME => Raised::BlockExplode(BlockExplode { from, to, state }),
-        BlockBurn::NAME => Raised::BlockBurn(BlockBurn { from, to, state }),
-        BlockIgnite::NAME => Raised::BlockIgnite(BlockIgnite { from, to, state }),
-        BlockFade::NAME => Raised::BlockFade(BlockFade { from, to, state }),
-        BlockForm::NAME => Raised::BlockForm(BlockForm { from, to, state }),
-        BlockDecay::NAME => Raised::BlockDecay(BlockDecay { from, to, state }),
-        BlockPiston::NAME => Raised::BlockPiston(BlockPiston { from, to, state }),
+        BlockFlow::NAME => Raised::BlockFlow(BlockFlow {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockSpread::NAME => Raised::BlockSpread(BlockSpread {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockGrow::NAME => Raised::BlockGrow(BlockGrow {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockExplode::NAME => Raised::BlockExplode(BlockExplode {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockBurn::NAME => Raised::BlockBurn(BlockBurn {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockIgnite::NAME => Raised::BlockIgnite(BlockIgnite {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockFade::NAME => Raised::BlockFade(BlockFade {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockForm::NAME => Raised::BlockForm(BlockForm {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockDecay::NAME => Raised::BlockDecay(BlockDecay {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
+        BlockPiston::NAME => Raised::BlockPiston(BlockPiston {
+            from: from.into(),
+            to: to.into(),
+            state,
+        }),
         _ => return None,
     })
 }

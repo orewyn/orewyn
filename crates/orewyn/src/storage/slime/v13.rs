@@ -16,7 +16,12 @@ pub(super) fn read(
 ) -> Result<WorldImage, String> {
     let data_version = slime.check_version(input.i32()?)?;
     let flags = input.u8()?;
-    let layout = Layout { flags, light };
+    let layout = Layout {
+        flags,
+        light,
+        packed: false,
+        repeats: false,
+    };
     read_body(slime, codec, input, data_version, &layout)
 }
 

@@ -20,6 +20,7 @@ mod attack;
 mod blow;
 mod commanded;
 mod enchanted;
+mod held_use;
 mod hurt;
 
 mod land;
@@ -59,6 +60,10 @@ pub(crate) struct Fighter {
     /// Fire, air, cold and the fall so far.
     exposure: Exposure,
     pub(crate) hunger: Hunger,
+    /// The goat horn or spyglass in use.
+    held_use: Option<held_use::HeldUse>,
+    /// The tick until which each item with a cooldown cannot be used.
+    cooldowns: BTreeMap<&'static str, u64>,
 }
 
 impl Fighter {
@@ -85,6 +90,8 @@ impl Default for Fighter {
             speed_sq: 0.0,
             exposure: Exposure::default(),
             hunger: Hunger::default(),
+            held_use: None,
+            cooldowns: BTreeMap::new(),
         }
     }
 }

@@ -46,10 +46,29 @@ impl State {
 
     /// What can be posted as soon as it is raised.
     pub(super) fn raised_events(&mut self) -> Vec<New> {
+        let mut events = self.before_held();
+        events.extend(self.held_events(false));
+        events
+    }
+
+    /// Rewards, progress, what happened in the worlds and who joined.
+    fn before_held(&mut self) -> Vec<New> {
         let mut events = self.reward_events();
         events.extend(self.progress_events());
         events.extend(self.world_events());
-        events.extend(self.held_events(false));
+        for j in std::mem::take(&mut self.pending_joins) {
+            let entity = self.players.get(&j.profile.uuid).copied();
+            let world = entity
+                .and_then(|e| self.members.get(&e))
+                .cloned()
+                .unwrap_or_default();
+            events.push(New {
+                event: JOIN.to_owned(),
+                world,
+                body: Body::Join(j),
+                reply: None,
+            });
+        }
         events
     }
 
@@ -79,22 +98,7 @@ impl State {
                 reply: None,
             }));
         }
-        first.extend(self.reward_events());
-        first.extend(self.progress_events());
-        first.extend(self.world_events());
-        for j in std::mem::take(&mut self.pending_joins) {
-            let entity = self.players.get(&j.profile.uuid).copied();
-            let world = entity
-                .and_then(|e| self.members.get(&e))
-                .cloned()
-                .unwrap_or_default();
-            first.push(New {
-                event: JOIN.to_owned(),
-                world,
-                body: Body::Join(j),
-                reply: None,
-            });
-        }
+        first.extend(self.before_held());
         first.extend(self.held_events(true));
         let online = u32::try_from(self.taken_places()).unwrap_or(u32::MAX);
         for l in self.events.drain_login(self.cfg.status_batch) {

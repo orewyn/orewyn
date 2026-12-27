@@ -89,7 +89,7 @@ Plugin authors read the rustdoc of `orewyn-sdk`, `orewyn-macros`, `orewyn-shared
 
 One idea has one form in the public API of `orewyn-sdk`, so that a plugin author who knows one call can guess the next ([ADR-0671](../adr/ADR-0671-the-api-of-the-sdk-has-one-form-for-each-idea.md)). The name in brackets is the rule that the check prints.
 
-- **`cargo xtask check`** (`position`): a block is a `BlockPos`, a chunk column a `ChunkPos`, a point, offset or velocity a `Vec3`, and a direction a `Rotation`. No array or tuple of numbers stands for one. A call takes `impl Into<BlockPos>` and so on, so that `[x, y, z]` works as an argument.
+- **`cargo xtask check`** (`position`): a block is a `BlockPos`, a chunk column a `ChunkPos`, a point, offset or velocity a `Vec3`, and a direction a `Rotation`. No array or tuple of numbers stands for one. A call takes `impl Into<BlockPos>` and so on, so that `[x, y, z]` works as an argument. A call that needs x and z only takes the same types and does not count `y`.
 - **`cargo xtask check`** (`uuid`): a UUID is a `Uuid`, not a string or a number.
 - **`cargo xtask check`** (`ticket`): a call whose answer comes later returns the one `Ticket`, and the answer is an `Answer<T>` with the `ticket` and a `result: Result<T, Error>`.
 - **`cargo xtask check`** (`text`): a call that shows a text to someone takes `impl Into<Text>`. There is no second call for plain strings.

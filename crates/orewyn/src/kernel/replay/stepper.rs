@@ -49,7 +49,7 @@ impl Stepper {
         self.state.follow_sends(record);
         self.state.tick_times.recorded = Some(record.tick_micros);
         let taken = record.inputs.iter().filter_map(|input| match input {
-            Input::Taken { point, acts } => Some((*point, acts.clone())),
+            Input::Taken { point, inputs } => Some((*point, inputs.clone())),
             _ => None,
         });
         self.state.intake.script = Some(taken.collect());

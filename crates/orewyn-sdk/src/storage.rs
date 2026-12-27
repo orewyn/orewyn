@@ -44,6 +44,7 @@ mod calls {
     use alloc::vec::Vec;
 
     use super::ExportFormat;
+    use crate::BlockPos;
     use crate::blocks::BlockState;
     use crate::blocks::calls::block_bytes;
     use crate::ctx::Ctx;
@@ -70,7 +71,7 @@ mod calls {
         pub fn set_stored_blocks(
             &mut self,
             world: WorldHandle,
-            blocks: &[([i32; 3], BlockState)],
+            blocks: &[(impl Into<BlockPos> + Copy, BlockState)],
             updates: bool,
         ) -> Result<(), Error> {
             Ok(storage::set_stored_blocks(
@@ -92,12 +93,12 @@ mod calls {
             world: WorldHandle,
             format: ExportFormat,
             path: &str,
-            region: Option<([i32; 3], [i32; 3])>,
+            region: Option<(BlockPos, BlockPos)>,
         ) -> Result<(), Error> {
             let bytes: Vec<u8> = region
                 .into_iter()
                 .flat_map(|(a, b)| [a, b])
-                .flatten()
+                .flat_map(<[i32; 3]>::from)
                 .flat_map(i32::to_le_bytes)
                 .collect();
             Ok(storage::export_world(

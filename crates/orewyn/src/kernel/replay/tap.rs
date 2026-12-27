@@ -66,6 +66,22 @@ impl State {
         }
     }
 
+    /// How many inputs this tick has noted.
+    pub(crate) fn noted(&self) -> usize {
+        self.tap.as_ref().map_or(0, |t| t.inputs.len())
+    }
+
+    /// Puts the inputs noted after the first `from` into one that names the point they
+    /// were taken at.
+    pub(crate) fn taken_at(&mut self, from: usize, point: u32) {
+        if let Some(t) = &mut self.tap
+            && t.inputs.len() > from
+        {
+            let inputs = t.inputs.split_off(from);
+            t.inputs.push(Input::Taken { point, inputs });
+        }
+    }
+
     /// Notes an output of this tick. The text is built only when recording.
     pub(crate) fn tee(&mut self, line: impl FnOnce() -> String) {
         if let Some(t) = &mut self.tap {

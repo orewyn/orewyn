@@ -43,7 +43,7 @@ fn command(
         seq,
         line: event.line,
         call: event.call.map(command_call),
-        sign: event.sign.map(|b| [b.x, b.y, b.z]),
+        sign: event.sign.map(|b| [b.x, b.y, b.z]).map(Into::into),
     })
 }
 
@@ -150,7 +150,7 @@ fn entity(e: pe::CommandEntity) -> Entity {
     Entity {
         uuid: e.uuid,
         kind: e.kind,
-        position: [x, y, z],
+        position: [x, y, z].into(),
         player: e.player.map(PlayerHandle::from_wit),
     }
 }
@@ -163,8 +163,8 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         pe::CommandValue::Players(p) => {
             Arg::Players(p.into_iter().map(PlayerHandle::from_wit).collect())
         }
-        pe::CommandValue::Position((x, y, z)) => Arg::Position([x, y, z]),
-        pe::CommandValue::Rotation((yaw, pitch)) => Arg::Rotation([yaw, pitch]),
+        pe::CommandValue::Position((x, y, z)) => Arg::Position([x, y, z].into()),
+        pe::CommandValue::Rotation((yaw, pitch)) => Arg::Rotation([yaw, pitch].into()),
         pe::CommandValue::Pair((x, z)) => Arg::Pair([x, z]),
         pe::CommandValue::Range((min, max)) => Arg::Range(Range { min, max }),
         pe::CommandValue::Decimal(d) => Arg::Decimal(d),
@@ -184,8 +184,8 @@ fn command_call(call: pe::CommandCall) -> CommandCall {
         sender: source.sender.map(entity),
         executor: source.executor.map(entity),
         world: source.world,
-        position: [x, y, z],
-        rotation: [source.rotation.0, source.rotation.1],
+        position: [x, y, z].into(),
+        rotation: [source.rotation.0, source.rotation.1].into(),
         level: source.level,
         heard: match source.heard {
             pe::CommandHeard::All => CommandHeard::All,
