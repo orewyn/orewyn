@@ -54,6 +54,7 @@ mod host_level;
 mod host_links;
 mod host_loot;
 mod host_menus;
+mod host_nbt;
 mod host_npcs;
 mod host_old_chunks;
 mod host_packs;

@@ -1,0 +1,32 @@
+package host:nbt@0.1.0;
+
+/// Reads the data of an entity, a player or a command storage, as `/data get` does. Needs
+/// the permission `host:nbt/read`. A target is the UUID of an entity or an online player,
+/// or with `storage` the ID of a command storage, such as `acme:arena`. A path is a
+/// vanilla NBT path such as `Inventory[0].id`; empty names the whole compound.
+///
+/// orewyn:contract host
+interface read {
+  /// Asks for what the path selects. The answer arrives as a message from `host:nbt`
+  /// with the returned number, after the changes that were asked before it: a byte 0, the
+  /// number of matches and each as a little-endian `u32` length and the network NBT of
+  /// `{v: match}`, or a byte 1 and why it failed.
+  get: func(storage: bool, target: string, path: string) -> result<u64, string>;
+}
+
+/// Changes such data, as `/data merge`, `modify` and `remove` do. Needs the permission
+/// `host:nbt/write`. Each change applies after the plugin calls of this tick, in the order
+/// asked. One that cannot apply is logged and dropped. A value is the network NBT of
+/// `{v: value}`.
+///
+/// orewyn:contract host
+interface write {
+  /// Deep-merges a compound into every compound that the path selects.
+  merge: func(storage: bool, target: string, path: string, value: list<u8>) -> result<_, string>;
+
+  /// Puts the value in every place that the path selects.
+  set: func(storage: bool, target: string, path: string, value: list<u8>) -> result<_, string>;
+
+  /// Takes away what the path selects.
+  remove: func(storage: bool, target: string, path: string) -> result<_, string>;
+}
