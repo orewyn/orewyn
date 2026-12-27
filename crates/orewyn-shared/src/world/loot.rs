@@ -86,7 +86,16 @@ pub struct FishingLoot<'a> {
     pub biome: Option<&'a str>,
 }
 
-/// A mob that a player killed, for what it drops.
+/// What dealt the last blow to a mob.
+#[derive(Debug, Clone, Copy)]
+pub enum Slayer<'a> {
+    /// A player, with what they hold.
+    Player(Option<&'a LootStack>),
+    /// A mob of this type, such as `minecraft:skeleton`.
+    Mob(&'a str),
+}
+
+/// A mob that died, for what it drops.
 #[derive(Debug, Clone, Copy)]
 pub struct EntityLoot<'a> {
     /// The world where it died.
@@ -103,10 +112,10 @@ pub struct EntityLoot<'a> {
     pub size: Option<i32>,
     /// Whether it burns, which cooks its meat.
     pub on_fire: bool,
-    /// The type of the mob that killed it, such as `minecraft:skeleton`. `None` is for a player.
-    pub killer: Option<&'a str>,
-    /// What the player who killed it holds.
-    pub tool: Option<&'a LootStack>,
+    /// What dealt the last blow. `None` for the surroundings, such as fire or a fall.
+    pub killer: Option<Slayer<'a>>,
+    /// Whether a player hurt it shortly before it died, whatever dealt the last blow.
+    pub by_player: bool,
     /// The table to roll instead of the one of `entity`. An empty name rolls none.
     pub table: Option<&'a str>,
 }
@@ -165,7 +174,7 @@ pub trait LootBook:
     /// When the vanilla data cannot be read.
     fn block_drops(&self, loot: BlockLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
-    /// What a mob that a player killed drops. A type without a table drops nothing.
+    /// What a mob that died drops. A type without a table drops nothing.
     ///
     /// # Errors
     /// When the vanilla data cannot be read.
