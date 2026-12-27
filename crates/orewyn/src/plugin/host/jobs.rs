@@ -128,10 +128,15 @@ fn run(job: &Work) -> Result<Vec<u8>, String> {
         ..TickInput::default()
     };
     let out = copy.tick(input).map_err(|e| e.to_string())?;
-    let raised = out.commands.into_iter().find_map(|c| match c {
-        Command::Raise { event, payload } if event == JOB_DONE_EVENT => Some(payload),
-        _ => None,
-    });
+    // A job changes nothing, so of its commands only the log lines and the result count.
+    let mut raised = None;
+    for command in out.commands {
+        match command {
+            Command::Log { level, message } => logs::line(&plugin, level, &message),
+            Command::Raise { event, payload } if event == JOB_DONE_EVENT => raised = Some(payload),
+            Command::Raise { .. } => {}
+        }
+    }
     let result = raised
         .and_then(|bytes| decode_rendered(&bytes))
         .ok_or_else(|| "the plugin has no job handler".to_owned())??;
