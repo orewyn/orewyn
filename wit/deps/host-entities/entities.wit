@@ -209,6 +209,16 @@ interface any {
   /// type such as `minecraft:magic`, as any hurt. An unknown type hurts nothing.
   damage: func(uuid: string, kind: string, amount: f32) -> result<_, string>;
 
+  /// Hurts it as `damage`, from a point: a hit that knocks back pushes away from
+  /// `x`, `y`, `z`, as `damage ... at` does.
+  damage-at: func(uuid: string, kind: string, amount: f32, x: f64, y: f64, z: f64) -> result<_, string>;
+
+  /// Hurts it as `damage`, by the entity `by`, which the knockback pushes away
+  /// from, caused by the entity `cause`, which the death message names, as
+  /// `damage ... by ... from` does. They differ for a shot thing and its shooter,
+  /// and are otherwise the same UUID. Nothing happens when nobody has one of them.
+  damage-by: func(uuid: string, kind: string, amount: f32, by: string, cause: string) -> result<_, string>;
+
   /// Gives the entity a velocity in blocks per tick, each from -3.9 to 3.9.
   push: func(uuid: string, x: f64, y: f64, z: f64) -> result<_, string>;
 

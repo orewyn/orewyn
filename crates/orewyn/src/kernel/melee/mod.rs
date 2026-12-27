@@ -18,6 +18,7 @@ use crate::kernel::tick::State;
 mod ask;
 mod attack;
 mod blow;
+mod commanded;
 mod enchanted;
 mod hurt;
 

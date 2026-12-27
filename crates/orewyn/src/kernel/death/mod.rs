@@ -12,9 +12,9 @@ use orewyn_shared::world::game_rules::{
     ENDER_PEARLS_VANISH_ON_DEATH, IMMEDIATE_RESPAWN, KEEP_INVENTORY, SHOW_DEATH_MESSAGES,
 };
 
-use crate::model::{CombatCommand, Experience, GameMode, PlayerCommand};
+use crate::model::{CombatCommand, DeathMessage, Experience, GameMode, PlayerCommand};
 
-use crate::kernel::combat::{DamageKind, death_experience, death_message};
+use crate::kernel::combat::{CombatData, DamageKind, DamageType, death_experience, death_message};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -133,8 +133,7 @@ impl State {
         let Some(kind) = data.damage_type(kind) else {
             return;
         };
-        let killer = killer.map(|k| self.entity_name(k));
-        let message = death_message(kind, self.player_name(player), killer);
+        let message = self.message_of(&data, kind, player, killer);
         tracing::info!(
             "{} died: {} {:?}",
             message.args[0],
@@ -154,6 +153,26 @@ impl State {
             immediate: rules.bool(IMMEDIATE_RESPAWN),
         };
         self.send_command(player, PlayerCommand::Combat(died));
+    }
+
+    fn message_of(
+        &self,
+        data: &CombatData,
+        kind: &DamageType,
+        player: EntityId,
+        killer: Option<EntityId>,
+    ) -> DeathMessage {
+        let there =
+            |k: &EntityId| self.members.contains_key(k) || self.entities.all.get(k).is_some();
+        // A killer that was removed since the hit has no name to fill the message of the
+        // type with.
+        let generic = data.kind("generic").and_then(|k| data.damage_type(k));
+        let kind = match (killer.is_some_and(|k| !there(&k)), generic) {
+            (true, Some(generic)) => generic,
+            _ => kind,
+        };
+        let killer = killer.filter(there).map(|k| self.entity_name(k));
+        death_message(kind, self.player_name(player), killer)
     }
 
     /// Throws what a dead player carried and drops its experience, unless the world keeps
