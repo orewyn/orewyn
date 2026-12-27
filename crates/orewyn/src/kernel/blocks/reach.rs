@@ -14,7 +14,7 @@ pub(super) const EYES: f64 = 1.62;
 impl State {
     /// Whether the player is close enough to the block and its game mode lets it build.
     /// Returns whether it builds in creative mode.
-    pub(super) fn may_build(&mut self, player: EntityId, [x, y, z]: Pos) -> Result<bool, String> {
+    pub(crate) fn may_build(&mut self, player: EntityId, [x, y, z]: Pos) -> Result<bool, String> {
         let creative = match self.game_mode(player) {
             GameMode::Creative => true,
             GameMode::Survival => false,
@@ -43,6 +43,28 @@ impl State {
         } else {
             Err("outside the world border".to_owned())
         }
+    }
+
+    /// The eyes of the player and the end of what a hand reaches along the look:
+    /// vanilla's `block_interaction_range` without modifiers.
+    pub(crate) fn sight(
+        &mut self,
+        player: EntityId,
+        [yaw, pitch]: [f32; 2],
+    ) -> Option<([f64; 3], [f64; 3])> {
+        let reach = match self.game_mode(player) {
+            GameMode::Creative => 5.0,
+            _ => 4.5,
+        };
+        let at = self.activity.positions.get(&player)?;
+        let eyes = [at.x, at.y + EYES, at.z];
+        let (yaw, pitch) = (f64::from(yaw).to_radians(), f64::from(pitch).to_radians());
+        let along = [
+            -yaw.sin() * pitch.cos(),
+            -pitch.sin(),
+            yaw.cos() * pitch.cos(),
+        ];
+        Some((eyes, std::array::from_fn(|a| eyes[a] + along[a] * reach)))
     }
 
     pub(crate) fn reaches(&mut self, player: EntityId, pos: Pos) -> bool {

@@ -13,7 +13,8 @@ on:
     branches: [main]
   workflow_dispatch:
 
-# Each job asks for what it needs, which is never more than reading the code.
+# Each job asks for what it needs. None but `prune`, which runs no code of the
+# repository, gets more than reading the code.
 permissions: {}
 
 concurrency:
@@ -118,13 +119,15 @@ jobs:
           actionlint
           zizmor --offline --persona pedantic .github
       - run: rustup toolchain install
+      # When Cargo.lock changes, main starts from nothing: cargo never deletes what
+      # it built for the old one.
       - uses: actions/cache/restore@v6.1.0
         id: built
         with:
           key: lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
           restore-keys: |
             lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-            lint-
+            ${{ github.event_name == 'pull_request' && 'lint-' || '' }}
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
       # Advisories are not checked here: a new one would fail a change that has
@@ -220,7 +223,7 @@ jobs:
           key: tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
           restore-keys: |
             tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-            tests-
+            ${{ github.event_name == 'pull_request' && 'tests-' || '' }}
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
       - if: github.event_name == 'pull_request'
@@ -238,6 +241,28 @@ jobs:
         with:
           key: ${{ steps.built.outputs.cache-primary-key }}
           path: ${{ env.BUILT_PATHS }}
+
+  # GitHub allows 10 GB of caches and deletes by last use, so older builds would
+  # push out what is still needed. A pull request starts from the newest build,
+  # and main keeps no other.
+  prune:
+    name: Delete older builds
+    needs: [lint, changed]
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.lint.result != 'skipped' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write # Deletes caches.
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for kind in lint tests; do
+            gh cache list --ref refs/heads/main --key "$kind-" --limit 100 \
+              --sort created_at --order desc --json id --jq '.[1:][].id' |
+              xargs --no-run-if-empty -n 1 gh cache delete
+          done
 
   # Builds every test once. The shards run what this job made. It starts after
   # the fast jobs, so that the full suite of one pull request does not take the
