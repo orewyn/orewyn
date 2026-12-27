@@ -256,7 +256,7 @@ Planned build order: the chunk model, generation contract, storage and lighting,
 
 `orewyn::storage` holds the formats that keep a world in one file ([ADR-0142](../adr/ADR-0142-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.
 
-`slime:storage` is Slime ([ADR-0144](../adr/ADR-0144-the-slime-format.md)): versions 12 and 13 are read and 13 is written, and data of an older Minecraft, back to 1.18, is upgraded as it is read ([ADR-0310](../adr/ADR-0310-slime-maps-of-older-minecraft.md)). Chunks go through `orewyn::storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. Both directions are tested against the tool's own library ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)).
+`slime:storage` is Slime ([ADR-0144](../adr/ADR-0144-the-slime-format.md)): versions 9 to 13 are read and 13 is written, and data of an older Minecraft, back to 1.18, is upgraded as it is read ([ADR-0678](../adr/ADR-0678-slime-versions-9-to-11.md)). Chunks go through `orewyn::storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. Both directions are tested against the tool's own library ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)).
 
 ### Polar ([ADR-0143](../adr/ADR-0143-the-polar-storage.md))
 
