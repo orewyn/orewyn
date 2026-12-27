@@ -1,0 +1,29 @@
+[package]
+name = "orewyn-telemetry"
+description = "The names of the metrics, spans and log attributes of an instance, and the instruments that record them."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# Hands the trace of a login to the next instance. Without it, nothing is traced.
+propagation = [
+    "dep:hyper",
+    "dep:opentelemetry-http",
+    "dep:opentelemetry_sdk",
+    "dep:tracing-opentelemetry",
+]
+
+[dependencies]
+hyper = { workspace = true, optional = true }
+opentelemetry = { workspace = true, features = ["metrics", "trace"] }
+opentelemetry-http = { workspace = true, optional = true }
+opentelemetry_sdk = { workspace = true, features = ["trace"], optional = true }
+tracing = { workspace = true }
+tracing-opentelemetry = { workspace = true, optional = true }
+
+[lints]
+workspace = true
