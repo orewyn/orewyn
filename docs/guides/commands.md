@@ -97,10 +97,10 @@ A written book from a data pack, a loot table or a vanilla world can hold `selec
 - A score shows nothing, as the instance has no scoreboard objectives.
 - A lectern also fills in a book that it gets from block data, a structure, an item or a plugin. It has no `@s` then.
 - A lectern of a saved world keeps its book as it is, as in vanilla.
-- An `nbt` component shows the values that its path leads to in the data of the entities of `entity`, or of the block entity at `block`, as in vanilla: coloured SNBT, without colours with `plain`, or read as a text component with `interpret`. It needs level 2 only for a selector.
+- An `nbt` component shows the values that its path leads to in the data of the entities of `entity`, of the block entity at `block`, or of the command storage `storage`, as in vanilla: coloured SNBT, without colours with `plain`, or read as a text component with `interpret`. It needs level 2 only for a selector.
   - A player's data is what its player file holds, and `UUID` and `SelectedItem`.
   - The keys of a compound are in the order that the instance holds them, which can differ from vanilla's.
-  - `storage` reads as empty, as the instance has no command storage.
+  - A command storage is what [`host:nbt`](sdk/data.md#nbt-of-entities-players-and-storage) put there. A storage that nothing was put in is empty.
 - A page whose filled text is over 32,767 characters of JSON leaves the whole book as written.
 
 ## Sounds

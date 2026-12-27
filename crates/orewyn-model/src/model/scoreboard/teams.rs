@@ -10,6 +10,8 @@ use crate::model::board::TeamRules;
 pub const MAX_TEAMS: usize = 256;
 /// The most names that are in a team, over all teams.
 pub const MAX_TEAM_MEMBERS: usize = 65_536;
+/// The most members that one update of a join snapshot holds.
+const JOINED_AT_ONCE: usize = 1_024;
 /// The most bytes of a team's name.
 const MAX_TEAM_NAME: usize = 128;
 
@@ -149,9 +151,9 @@ impl Teams {
         for (name, team) in &self.teams {
             updates.push(TeamUpdate::Set(name.clone(), Box::new(team.clone())));
             let members: Vec<String> = self.members(name).cloned().collect();
-            if !members.is_empty() {
-                updates.push(TeamUpdate::Join(name.clone(), members));
-            }
+            // In parts: a client refuses a packet of every member of a large team.
+            let parts = members.chunks(JOINED_AT_ONCE);
+            updates.extend(parts.map(|p| TeamUpdate::Join(name.clone(), p.to_vec())));
         }
         updates
     }

@@ -184,7 +184,9 @@ impl WorldChunks {
             }
         }
         if !same_point {
-            chunk.claims.remove(&at);
+            if chunk.claims.remove(&at).is_some() {
+                self.kept.lost.push([x, y, z]);
+            }
             entry.points.take();
         }
         update_heights(chunk, [x, y, z], &kinds, &found);

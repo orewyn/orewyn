@@ -49,6 +49,7 @@ mod look;
 mod management;
 pub mod map;
 mod marks;
+pub mod memories;
 mod menu;
 mod movement;
 mod nbt_data;
@@ -60,7 +61,10 @@ pub mod window;
 
 pub use appearance::{AppearanceFormat, Bucketed};
 pub use cluster_said::{ClusterSaid, Whisper};
-pub use nbt_data::{Applied, CommandStore, DataAction, NbtPath, compound, overlay, without};
+pub use nbt_data::{
+    Applied, CommandStore, DataAction, NbtPath, compound, empty_compound, overlay, storage_id,
+    without,
+};
 pub use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;

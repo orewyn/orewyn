@@ -193,7 +193,14 @@ impl State {
         }
     }
 
+    /// Removes an entity for good: the points that it holds are free again.
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
+        self.free_points(id);
+        self.unload_entity(id);
+    }
+
+    /// Removes an entity that storage keeps, or whose world goes.
+    pub(crate) fn unload_entity(&mut self, id: EntityId) {
         let world = self.entities.all.get(&id).map(|e| e.world().clone());
         let world = world.unwrap_or_default();
         self.throw_riders(id);
@@ -214,7 +221,7 @@ impl State {
         for id in gone {
             // The world goes, so nothing is left to drop a lead into.
             self.forget_leash(id);
-            self.remove_entity(id);
+            self.unload_entity(id);
         }
         self.entities.all.forget(world);
     }
