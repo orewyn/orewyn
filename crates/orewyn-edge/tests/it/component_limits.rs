@@ -91,6 +91,62 @@ fn a_value_that_vanilla_reads_is_kept() {
     assert!(lost.is_empty(), "{}", lost.join("\n"));
 }
 
+/// The answers of vanilla's text codec, as the name of an item.
+#[test]
+fn a_name_is_kept_where_vanillas_text_codec_reads_it() {
+    let codec = codec();
+    let mut wrong = Vec::new();
+    let cases = include_str!("../components/text.txt").lines();
+    for line in cases.filter(|l| !l.starts_with('#')) {
+        let (answer, text) = line.split_once(' ').unwrap();
+        let components = NbtCompound::new().with("minecraft:custom_name", parsed(text));
+        let kept = !codec.patch(&components).changes.added.is_empty();
+        if kept != (answer == "ok") {
+            wrong.push(line);
+        }
+    }
+    assert!(wrong.is_empty(), "{}", wrong.join("\n"));
+}
+
+#[test]
+fn every_place_of_a_text_is_checked() {
+    let codec = codec();
+    let kept = |name: &str, value: &str| {
+        let components = NbtCompound::new().with(name, parsed(value));
+        !codec.patch(&components).changes.added.is_empty()
+    };
+    let places = [
+        ("minecraft:item_name", "TEXT"),
+        ("minecraft:lore", r#"["a",TEXT]"#),
+        (
+            "minecraft:written_book_content",
+            r#"{title:"t",author:"a",pages:[TEXT]}"#,
+        ),
+        (
+            "minecraft:written_book_content",
+            r#"{title:"t",author:"a",pages:[{raw:"a",filtered:TEXT}]}"#,
+        ),
+        (
+            "minecraft:block_entity_data",
+            r#"{id:"minecraft:sign",front_text:{messages:[TEXT,"","",""],color:"black",has_glowing_text:0b}}"#,
+        ),
+        (
+            "minecraft:block_entity_data",
+            r#"{id:"minecraft:chest",CustomName:TEXT}"#,
+        ),
+        (
+            "minecraft:entity_data",
+            r#"{id:"minecraft:armor_stand",CustomName:TEXT}"#,
+        ),
+    ];
+    for (name, place) in places {
+        let good = place.replace("TEXT", r#"{text:"b"}"#);
+        let bad = place.replace("TEXT", "{nonsense:1}");
+        assert!(kept(name, &good), "{name} {good}");
+        assert!(!kept(name, &bad), "{name} {bad}");
+    }
+}
+
 fn parsed(text: &str) -> Nbt {
     let compound = snbt::parse(&format!("{{v:{text}}}")).unwrap();
     compound.get("v").unwrap().clone()
