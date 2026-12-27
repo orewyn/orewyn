@@ -13,6 +13,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use super::{appears, click, empty_hand, hold, refused, riders, seen_at, until_seen};
 use crate::common::building::registry_id;
+use crate::common::logs;
 use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{entity_kind, join, others_until};
 
@@ -39,6 +40,7 @@ fn config(world: Option<&Path>) -> String {
 
 async fn start(dir: &Dir, world: Option<&Path>) -> (Instance, TestClient) {
     let instance = plugins::start(dir, &config(world)).await;
+    logs::capture();
     let (ann, _) = join(&instance, "Ann").await;
     (instance, ann)
 }
@@ -155,7 +157,8 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     let (instance, mut ann) = start(&dir, Some(&world)).await;
     let back = |got: &[Other]| donkeys(got).any(|d| tamed(got, d) && has(got, d, [0.1, 0.5, 15.0]));
     let got = others_until(&mut ann, back).await;
-    assert!(back(&got), "{got:?}");
+    instance.command("data get entity @e[type=donkey,limit=1] Pos");
+    assert!(back(&got), "{got:?}\n{:#?}", logs::lines());
     // Only the owner of a tamed animal is told how it died.
     instance.command("kill @e[type=donkey]");
     let told = ann.fought_for(Duration::from_secs(2)).await.unwrap();
