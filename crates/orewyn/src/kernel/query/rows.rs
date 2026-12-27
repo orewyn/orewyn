@@ -3,7 +3,7 @@
 
 use crate::plugin::Query;
 
-use crate::kernel::store::{ComponentArray, EntityId, Store};
+use crate::kernel::store::{ComponentArray, ComponentView, EntityId, Store};
 
 /// A walk over a sorted array that answers "does this ID have a row?" for
 /// IDs in ascending order, in one pass over the array.
@@ -33,16 +33,20 @@ pub fn matching_rows(store: &Store, q: &Query) -> Vec<EntityId> {
     };
     let mut required = ids(&q.read);
     required.extend(ids(&q.with));
-    intersect(store, &required, &ids(&q.without))
+    intersect(store.entities(), &required, &ids(&q.without))
 }
 
 /// The entities that are in every `required` list and in no `excluded` one.
-fn intersect(store: &Store, required: &[&[EntityId]], excluded: &[&[EntityId]]) -> Vec<EntityId> {
+fn intersect(
+    all: &[EntityId],
+    required: &[&[EntityId]],
+    excluded: &[&[EntityId]],
+) -> Vec<EntityId> {
     let driver = required
         .iter()
         .min_by_key(|ids| ids.len())
         .copied()
-        .unwrap_or_else(|| store.entities());
+        .unwrap_or(all);
     let mut need: Vec<Cursor> = required.iter().map(|ids| Cursor { ids, at: 0 }).collect();
     let mut deny: Vec<Cursor> = excluded.iter().map(|ids| Cursor { ids, at: 0 }).collect();
     driver
@@ -52,8 +56,8 @@ fn intersect(store: &Store, required: &[&[EntityId]], excluded: &[&[EntityId]]) 
         .collect()
 }
 
-fn ids_of(store: &Store, number: usize) -> &[EntityId] {
-    store.column(number).map_or(&[], ComponentArray::ids)
+fn ids_of(view: &ComponentView, number: usize) -> &[EntityId] {
+    view.column(number).map_or(&[], ComponentArray::ids)
 }
 
 /// The bytes of one component for the given rows, one row after another.
@@ -106,15 +110,15 @@ impl Plan {
         }
     }
 
-    pub(super) fn matching(&self, store: &Store) -> Vec<EntityId> {
+    pub(super) fn matching(&self, view: &ComponentView) -> Vec<EntityId> {
         let required: Vec<_> = self
             .read
             .iter()
             .map(|c| c.1)
             .chain(self.with.iter().copied())
-            .map(|n| ids_of(store, n))
+            .map(|n| ids_of(view, n))
             .collect();
-        let excluded: Vec<_> = self.without.iter().map(|&n| ids_of(store, n)).collect();
-        intersect(store, &required, &excluded)
+        let excluded: Vec<_> = self.without.iter().map(|&n| ids_of(view, n)).collect();
+        intersect(view.entities(), &required, &excluded)
     }
 }

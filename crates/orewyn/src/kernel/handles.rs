@@ -77,6 +77,21 @@ impl SharedHandles {
         h
     }
 
+    /// The handle of an entity, or one that is not live when it has none. It issues nothing,
+    /// so that a reader of an old view cannot give a handle to an entity that is gone.
+    #[must_use]
+    pub(crate) fn of(&self, entity: EntityId) -> Handle {
+        let none = Handle {
+            slot: u32::MAX,
+            generation: 0,
+        };
+        let Ok(t) = self.0.read() else { return none };
+        t.by_entity.get(&entity).map_or(none, |&slot| Handle {
+            slot,
+            generation: t.slots.get(slot as usize).map_or(0, |s| s.0),
+        })
+    }
+
     /// Ends the handle of an entity: old copies of it become stale.
     pub fn release(&self, entity: EntityId) {
         let Ok(mut t) = self.0.write() else { return };

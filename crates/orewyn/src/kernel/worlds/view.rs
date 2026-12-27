@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 use arc_swap::ArcSwapOption;
 
 use super::{Worlds, plugin_data, rays};
+use crate::kernel::store::ComponentView;
 
 mod memory;
 mod reading;
@@ -108,7 +109,9 @@ impl Worlds {
         entity_views,
         player_data,
         values,
-        placeholders
+        placeholders,
+        components,
+        progressed
     );
 
     /// The number of this view; a later view has a higher one.
@@ -119,6 +122,7 @@ impl Worlds {
     /// Publishes the worlds as they stand, when anything changed since the last view. The
     /// kernel thread calls it; a view that nobody holds any more is freed.
     pub(crate) fn publish_view(&self) {
+        self.publish_progress();
         let last = self.books.latest.load();
         let number = match last.as_deref() {
             Some(view) if self.same(view) => return,
@@ -126,6 +130,21 @@ impl Worlds {
             None => 1,
         };
         self.books.latest.store(Some(Arc::new(self.freeze(number))));
+    }
+
+    /// Takes the component store into the live worlds, for the next view.
+    pub(crate) fn publish_components(&self, now: ComponentView) {
+        if self.component_view().same(&now) {
+            return;
+        }
+        if let Ok(mut held) = self.components.write() {
+            *held = now;
+        }
+    }
+
+    /// The components and entities that these worlds hold.
+    pub(crate) fn component_view(&self) -> Arc<ComponentView> {
+        self.components.share()
     }
 
     /// The newest view.

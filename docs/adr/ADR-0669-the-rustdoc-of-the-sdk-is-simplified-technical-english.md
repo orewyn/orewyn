@@ -1,4 +1,4 @@
-# ADR-0668. The rustdoc of the SDK is in Simplified Technical English
+# ADR-0669. The rustdoc of the SDK is in Simplified Technical English
 
 ## Context
 

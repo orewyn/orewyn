@@ -1,5 +1,5 @@
-//! What plugins can ask of worlds: the shared directory of worlds and
-//! players and the queue of changes that the kernel applies once a tick
+//! What plugins can ask of worlds: the shared directory of worlds and players, and the
+//! queue of changes that the kernel applies once a tick
 //! ([ADR-0031](../../../docs/adr/ADR-0031-worlds-as-store-partitions.md)).
 //!
 //! Plugins ask while the kernel takes in what they asked before. A thread that holds several
@@ -124,6 +124,8 @@ pub struct Worlds {
     values: Table<world_data::WorldValues>,
     /// The named texts that plugins set for players.
     placeholders: Table<placeholders::Placeholders>,
+    components: Table<crate::kernel::store::ComponentView>,
+    progressed: Table<imbl::OrdMap<EntityId, advancements::Progressed>>,
     /// The stored values that are taken and that the tables do not show yet.
     flight: flight::Layer,
     /// The number of this view; 0 for the worlds that the kernel changes.
