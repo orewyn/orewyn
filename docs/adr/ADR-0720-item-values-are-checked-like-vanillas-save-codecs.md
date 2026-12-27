@@ -1,4 +1,4 @@
-# ADR-0719. Item values are checked like vanilla's save codecs
+# ADR-0720. Item values are checked like vanilla's save codecs
 
 ## Context
 

@@ -1,5 +1,5 @@
 //! What vanilla's save codecs ask of a component beyond its shape in packets
-//! ([ADR-0719](../../../../../docs/adr/ADR-0719-item-values-are-checked-like-vanillas-save-codecs.md)).
+//! ([ADR-0720](../../../../../docs/adr/ADR-0720-item-values-are-checked-like-vanillas-save-codecs.md)).
 //! A client disconnects, or the vanilla server refuses the stack, on a value that breaks one.
 
 mod behaviours;
