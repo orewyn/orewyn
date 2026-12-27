@@ -179,7 +179,7 @@ pub(crate) fn maps(inner: Arc<dyn Maps>) -> Arc<dyn Maps> {
 
 /// The advancements and statistics of a replay.
 pub(crate) fn progress(
-    config: &crate::config::Config,
+    config: &Config,
     players: &mut crate::kernel::PlayerSettings,
     registries: &crate::model::RegistrySync,
 ) {
