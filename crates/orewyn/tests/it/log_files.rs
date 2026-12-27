@@ -11,12 +11,11 @@ use crate::common::manifests::world;
 use crate::common::plugins::{config_text, stage};
 use crate::common::worlds::TWO_WORLDS;
 
-/// Runs the binary with `toml`, types `typed` and then `stop` at its console,
-/// and returns what it printed.
-pub(crate) async fn run(dir: &Path, toml: &str, typed: &str) -> String {
+/// Starts the binary with `toml`, with its console and what it prints piped.
+pub(crate) fn spawn(dir: &Path, toml: &str) -> tokio::process::Child {
     let config = dir.join("orewyn.toml");
     std::fs::write(&config, toml).unwrap();
-    let mut child = tokio::process::Command::new(env!("CARGO_BIN_EXE_orewyn"))
+    tokio::process::Command::new(env!("CARGO_BIN_EXE_orewyn"))
         .arg("--config")
         .arg(&config)
         .current_dir(dir)
@@ -26,7 +25,13 @@ pub(crate) async fn run(dir: &Path, toml: &str, typed: &str) -> String {
         .stdout(Stdio::piped())
         .kill_on_drop(true)
         .spawn()
-        .unwrap();
+        .unwrap()
+}
+
+/// Runs the binary with `toml`, types `typed` and then `stop` at its console,
+/// and returns what it printed.
+pub(crate) async fn run(dir: &Path, toml: &str, typed: &str) -> String {
+    let mut child = spawn(dir, toml);
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
     let mut console = child.stdin.take().unwrap();
     console.write_all(typed.as_bytes()).await.unwrap();
