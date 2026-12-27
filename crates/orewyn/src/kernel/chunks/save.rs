@@ -132,17 +132,6 @@ impl WorldChunks {
         }
     }
 
-    /// The chunks that leave in this tick.
-    pub(super) fn leaving_now(&mut self) -> Vec<ChunkPos> {
-        // ponytail: with no storage a chunk is never dropped, so nothing that changed is lost.
-        // Upgrade path: drop chunks that the generator can make again.
-        if self.providers.storage.is_none() && self.template.is_none() {
-            self.leaving.clear();
-            return Vec::new();
-        }
-        self.due()
-    }
-
     /// Saves what is due to be saved, and drops the chunks `gone` once storage has them.
     pub(crate) fn unload_and_save(
         &mut self,
@@ -194,29 +183,6 @@ impl WorldChunks {
         self.template.is_some() || self.settings.read_only
     }
 
-    /// Takes the chunks that nobody has wanted for the unload delay, in position order. A chunk
-    /// that got a viewer meanwhile is no longer leaving.
-    fn due(&mut self) -> Vec<ChunkPos> {
-        let mut gone = Vec::new();
-        while let Some((due, pos)) = self.leaving.pop_first() {
-            if due > self.tick {
-                self.leaving.insert((due, pos));
-                break;
-            }
-            let left = self.entries.get(&pos).is_some_and(|e| {
-                // In a copy or a read-only world a change exists only here.
-                let kept = self.never_saves() && e.written;
-                !kept && e.wants.status().is_none() && e.leaves_at <= due
-            });
-            if left {
-                gone.push(pos);
-            }
-        }
-        gone.sort_unstable();
-        gone.dedup();
-        gone
-    }
-
     /// The saves that failed since the last call.
     pub(crate) fn take_save_failures(&mut self) -> u64 {
         std::mem::take(&mut self.save_failures)
@@ -242,6 +208,10 @@ impl WorldChunks {
     /// Saves every changed chunk, at shutdown. Returns how long it took.
     pub fn flush(&mut self, pool: &Pool) -> Duration {
         let started = crate::kernel::replay::clock::now();
+        // What waits to be lit again would keep its old light.
+        while !self.relight.is_empty() {
+            self.relight(pool);
+        }
         let all: Vec<ChunkPos> = self.entries.keys().copied().collect();
         self.touch_waiting(&all);
         self.save(pool, None);

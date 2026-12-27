@@ -2,7 +2,7 @@
 //! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
 //! husks spawn by themselves, at night in the plains. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
-//! player's hand says: see [`Hunter`]. Cats, creepers, foxes and pigs change their looks:
+//! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`]. A goat carries items and answers clicks, and spawns with a helmet: see
 //! [`Porter`].
 
@@ -177,6 +177,7 @@ impl Herd {
             "horse",
             "strider",
             "happy_ghast",
+            "bat",
         ];
         Ok(types(&kinds.map(kind)))
     }

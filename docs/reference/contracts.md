@@ -726,6 +726,12 @@ Version 0.2.0; exclusive: one provider.
 - `place(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32, around: Vec<u8>) -> Vec<u8>`
 - `animals(target: Handle, about: Vec<u8>) -> bool`
 
+## `orewyn:world-gen/tiles`
+
+Version 0.2.0; exclusive: one provider.
+
+- `generate-tile(target: Handle, about: Vec<u8>, region: Vec<u8>, status: u8, centres: Vec<u8>) -> Vec<u8>`
+
 ## `test:engine-collision/api`
 
 Version 1.0.0; shared: many providers.

@@ -230,6 +230,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |
 | `pumpkin` | `flag` | `snow_golem` |
 | `standing` | `flag` | `polar_bear`, reared up on its hind legs |
+| `resting` | `flag` | `bat`, hanging from a ceiling |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
 
 `baby` and `size` are refused, because they change the body. When a type does not have a key, or a key does not take its value, the instance logs it and changes none of the looks of that answer. The rest of the answer applies.

@@ -19,6 +19,8 @@ use crate::model::tickets::{Ticket, TicketKind};
 pub(crate) struct Kept {
     /// The ticks left of each ticket; 0 for a kind with no timeout.
     all: BTreeMap<(ChunkPos, TicketKind), u64>,
+    /// How many requests for chunks there were, which orders the steps that write neighbours.
+    pub(super) requests: u64,
     /// Whether the save was asked for its tickets.
     pub(crate) read: bool,
     /// Whether the save lacks a change.
