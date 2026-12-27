@@ -40,8 +40,12 @@ fn written(data: &ItemData, stack: &ItemStack) -> Value {
 fn every_case_matches_vanilla() {
     let data_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla");
     let ids = crate::instance::vanilla::items(&data_dir).unwrap();
-    let data = super::load(&data_dir, &ids, true).unwrap();
-    let book = crate::instance::vanilla::loot(&data_dir);
+    let data = super::load_vanilla(&data_dir, &ids).unwrap();
+    let book = {
+        let version = data_dir.join(crate::version::VERSION_NAME);
+        let content = orewyn_datapack::Content::vanilla(&version).unwrap();
+        crate::instance::vanilla::loot(&data_dir, &std::sync::Arc::new(content))
+    };
     let book: &dyn AnvilBook = book.as_ref();
     let recordings = include_str!("../../../tests/vanilla/anvil/recordings/anvil.json");
     let recordings: Value = serde_json::from_str(recordings).unwrap();

@@ -19,6 +19,7 @@ fn load(
     config: &Config,
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
+    tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<Option<Arc<VanillaSpawning>>> {
     let named = |w: &crate::config::WorldDef| w.physics.as_deref() == Some(PHYSICS);
     let (true, Some(physics)) = (
@@ -28,7 +29,8 @@ fn load(
         return Ok(None);
     };
     let dir = config.data_dir.join(crate::version::VERSION_NAME);
-    let spawning = VanillaSpawning::load(&dir, Arc::clone(blocks), biomes, Arc::clone(physics))
+    let (blocks, physics) = (Arc::clone(blocks), Arc::clone(physics));
+    let spawning = VanillaSpawning::load(&dir, tags, blocks, biomes, physics)
         .context("run `cargo xtask extract-data`")?;
     let natural = Parts::of(&config.plugins.toggles)?.on(Part::Mobs);
     let spawning = if natural {
@@ -47,8 +49,9 @@ pub(crate) fn add<'a>(
     config: &Config,
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
+    tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<()> {
-    let Some(spawning) = load(p, config, blocks, biomes)? else {
+    let Some(spawning) = load(p, config, blocks, biomes, tags)? else {
         return Ok(());
     };
     let moves_by_vanilla = |id: &str| {

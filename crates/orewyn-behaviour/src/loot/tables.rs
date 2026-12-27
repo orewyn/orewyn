@@ -3,6 +3,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use orewyn_datapack::Content;
 use serde_json::Value;
 
 use crate::vanilla::loot::condition::Predicates;
@@ -30,7 +31,19 @@ impl LootTables {
     /// When a file is missing or wrong, or uses something the engine does not
     /// implement: nothing is skipped.
     pub fn load(vanilla_dir: &Path) -> Result<Self, LootError> {
-        let data = LootData::load(vanilla_dir)?;
+        let content = Content::vanilla(vanilla_dir).map_err(|source| LootError::Read {
+            path: vanilla_dir.to_owned(),
+            source,
+        })?;
+        Self::load_with(vanilla_dir, &content)
+    }
+
+    /// Like [`load`](Self::load), with the tags and recipes of `content`.
+    ///
+    /// # Errors
+    /// As [`load`](Self::load).
+    pub fn load_with(vanilla_dir: &Path, content: &Content) -> Result<Self, LootError> {
+        let data = LootData::load(vanilla_dir, content)?;
         let minecraft = vanilla_dir.join("data/minecraft");
         let predicates = read_folder(&minecraft.join("predicate"))?;
         let files = read_folder(&minecraft.join("loot_table"))?;

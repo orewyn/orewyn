@@ -20,7 +20,9 @@ fn shared() -> Option<Arc<Shared>> {
         eprintln!("data/vanilla/26.4.1 is missing: run `cargo xtask extract-data`");
         return None;
     }
-    Some(Arc::new(Shared::load(&dir).unwrap()))
+    Some(Arc::new(
+        Shared::load(&dir, &orewyn_datapack::Content::vanilla(&dir).unwrap().tags).unwrap(),
+    ))
 }
 
 /// A region of one chunk of air.

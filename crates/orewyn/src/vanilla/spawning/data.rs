@@ -108,6 +108,7 @@ pub(super) fn wrong(path: &Path, reason: impl Into<String>) -> SpawnDataError {
 impl Data {
     pub(super) fn load(
         dir: &Path,
+        tags: &orewyn_datapack::Tags,
         blocks: &BlockRegistry,
         biomes: &BiomeRegistry,
     ) -> Result<Self, SpawnDataError> {
@@ -137,7 +138,7 @@ impl Data {
         let block_tags = BLOCK_TAGS
             .into_iter()
             .chain(MORE_BLOCK_TAGS)
-            .map(|t| Ok((t, tag(&minecraft.join("tags/block"), t, &names)?)))
+            .map(|t| Ok((t, tag(tags, "block", t, &names)?)))
             .collect::<Result<_, SpawnDataError>>()?;
         let biome_names: Vec<String> = (0..biomes.len())
             .filter_map(|i| u32::try_from(i).ok())
@@ -146,16 +147,16 @@ impl Data {
         let biome_tags = BIOME_TAGS
             .into_iter()
             .map(|t| {
-                let members = tag(&minecraft.join("tags/worldgen/biome"), t, &biome_names)?;
+                let members = tag(tags, "worldgen/biome", t, &biome_names)?;
                 Ok((t, members.iter().filter_map(|n| biomes.id(n)).collect()))
             })
             .collect::<Result<_, SpawnDataError>>()?;
         let all_biome_tags: BTreeMap<String, BTreeSet<u32>> =
-            every_tag(&minecraft.join("tags/worldgen/biome"), &biome_names)?
+            every_tag(tags, "worldgen/biome", &biome_names)?
                 .into_iter()
                 .map(|(t, members)| (t, members.iter().filter_map(|n| biomes.id(n)).collect()))
                 .collect();
-        let all_block_tags = every_tag(&minecraft.join("tags/block"), &names)?;
+        let all_block_tags = every_tag(tags, "block", &names)?;
         let variants = Variants::load(&minecraft, biomes, &all_biome_tags)?;
         let biomes = biome_names
             .iter()
