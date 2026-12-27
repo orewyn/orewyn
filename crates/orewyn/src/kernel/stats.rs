@@ -48,7 +48,7 @@ pub struct KernelStats {
     mobs: AtomicU64,
     plugin_time: Mutex<BTreeMap<String, PluginTime>>,
     plugins: Mutex<Vec<String>>,
-    disabled: Mutex<Vec<(String, String)>>,
+    pub(crate) paused: Mutex<crate::kernel::trap_pause::Pauses>,
     failing: Mutex<Vec<(String, String)>>,
     critical: Mutex<Vec<(String, String)>>,
     inspector: Mutex<Option<Arc<Inspector>>>,
@@ -166,12 +166,6 @@ impl KernelStats {
         self.players.load(Ordering::Relaxed)
     }
 
-    pub(crate) fn disabled(&self, plugin: String, why: String) {
-        if let Ok(mut d) = self.disabled.lock() {
-            d.push((plugin, why));
-        }
-    }
-
     pub(crate) fn set_inspector(&self, i: Arc<Inspector>) {
         if let Ok(mut slot) = self.inspector.lock() {
             *slot = Some(i);
@@ -237,14 +231,5 @@ impl KernelStats {
     #[must_use]
     pub fn critical_plugins(&self) -> Vec<(String, String)> {
         self.critical.lock().map(|c| c.clone()).unwrap_or_default()
-    }
-
-    /// The plugins turned off while running, with the reason.
-    #[must_use]
-    pub fn disabled_plugins(&self) -> Vec<(String, String)> {
-        self.disabled
-            .try_lock()
-            .map(|d| d.clone())
-            .unwrap_or_default()
     }
 }

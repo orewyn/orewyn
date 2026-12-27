@@ -134,7 +134,7 @@ A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and s
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
-In a world whose mobs are a plugin's, the lists of biomes and structures are those of its provider ([ADR-0663](../adr/ADR-0663-the-provider-of-mobs-lists-what-spawns.md)).
+In a world whose mobs are a plugin's, the lists of biomes and structures are those of its provider ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
 
 Structures with `spawn_overrides` replace the biome's list, and so the plugins' entries, for the categories they name: the nether fortress, the ocean monument, the swamp hut and the pillager outpost spawn their own mobs, and ancient cities and trial chambers none. An override holds within a piece or within the box around all pieces, as its data says; a fortress's monsters also spawn on any nether brick within that box. The kernel reads the structures of a chunk from the data it was generated or loaded with ([ADR-0409](../adr/ADR-0409-the-spawn-cycle-reads-structures-from-chunk-data.md)).
 
@@ -213,7 +213,7 @@ Not as in vanilla: trades that run a loot function (enchanted books and gear, dy
 
 ## Mobs of a world
 
-A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0663](../adr/ADR-0663-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
+A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
 ## Vanilla mobs
 

@@ -130,7 +130,7 @@ impl State {
     fn console_place(&self, name: &str) -> Option<String> {
         self.slots
             .iter()
-            .any(|s| s.on && s.manifest.commands.contains_key(name))
+            .any(|s| s.manifest.commands.contains_key(name))
             .then(|| self.worlds.default_world().to_owned())
     }
 

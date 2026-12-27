@@ -107,6 +107,10 @@ impl Effect {
 
 /// Level event: a block breaks; the data is its state.
 pub const BREAK: i32 = 2001;
+/// Level event: a jukebox starts a song; the data is its number.
+pub const JUKEBOX_PLAY: i32 = 1010;
+/// Level event: a jukebox falls silent.
+pub const JUKEBOX_STOP: i32 = 1011;
 /// Level event: bone meal is used; the data is the number of particles.
 pub const BONE_MEAL: i32 = 1505;
 /// Level event: lava turns to stone or washes a block away.

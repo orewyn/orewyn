@@ -28,14 +28,14 @@ pub async fn all_runs(plan: &Plan, staged: &Staged) -> Result<RunResult, String>
     Ok(without)
 }
 
-/// A plugin that the host turned off fails the test with the host's reason.
+/// A plugin that the host paused fails the test with the host's reason.
 fn trapped(run: &RunResult, staged: &Staged, test: &str) -> Result<(), String> {
-    let Some((plugin, why)) = run.disabled.first() else {
+    let Some((plugin, why)) = run.paused.first() else {
         return Ok(());
     };
     let replay = compare::save(test, "trap", run, staged);
     Err(format!(
-        "the plugin {plugin} was turned off during the run: {why}\nreplay: {}",
+        "the plugin {plugin} was paused during the run: {why}\nreplay: {}",
         replay.display()
     ))
 }

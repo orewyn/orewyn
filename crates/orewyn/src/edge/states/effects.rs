@@ -30,6 +30,7 @@ pub(crate) async fn effect(io: &mut Io<marker::Play>, heard: WorldEffect) -> Res
         at,
         effect,
         global,
+        ..
     } = heard;
     let pos = Position::new(x, y, z).map_err(|e| EdgeError::Setup(e.to_string()))?;
     match effect {

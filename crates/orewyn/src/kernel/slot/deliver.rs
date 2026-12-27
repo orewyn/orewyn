@@ -36,6 +36,10 @@ pub(super) fn deliver(instance: &mut dyn PluginInstance, call: PluginCall) -> Pl
             instance.disabled();
             PluginAnswer::Done
         }
+        PluginCall::Pause(paused) => {
+            instance.pause(paused);
+            PluginAnswer::Done
+        }
         PluginCall::Save => PluginAnswer::Saved(instance.save_state()),
         PluginCall::PeriodicSave => {
             instance.periodic_save();

@@ -24,7 +24,7 @@ impl SpecTables {
 
 impl State {
     pub(super) fn manifests(&self) -> impl Iterator<Item = &Manifest> {
-        self.slots.iter().filter(|s| s.on).map(|s| &s.manifest)
+        self.slots.iter().map(|s| &s.manifest)
     }
 
     /// The level that each named permission needs: what the config says, or

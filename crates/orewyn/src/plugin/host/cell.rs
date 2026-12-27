@@ -216,6 +216,9 @@ impl Cell {
         f: &str,
         args: &[Value],
     ) -> Result<Value, ContractError> {
+        if self.traps.paused() {
+            return Err(ContractError::Unavailable(c.to_owned()));
+        }
         let Some(copy) = self.called() else {
             return Err(ContractError::Trapped("no live copy".to_owned()));
         };

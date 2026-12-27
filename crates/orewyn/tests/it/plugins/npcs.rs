@@ -127,15 +127,3 @@ async fn a_removed_plugin_takes_its_npcs_along() {
     assert!(seen.contains(&removed), "{seen:?}");
     instance.shutdown().await;
 }
-
-#[tokio::test]
-async fn an_npc_asked_in_the_call_that_disables_the_plugin_does_not_stay() {
-    let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-disable = 1\n");
-    let instance = plugins::start(&only("test:npc"), &limit).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    ann.others_for(Duration::from_millis(400)).await.unwrap();
-    ann.command("npc boom").await.unwrap();
-    let seen = ann.others_for(Duration::from_millis(600)).await.unwrap();
-    assert!(profiles(&seen).iter().all(|p| p.0 != "Boomer"), "{seen:?}");
-    instance.shutdown().await;
-}
