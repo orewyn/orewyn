@@ -1,4 +1,4 @@
-# ADR-0703. A written book is filled in on its NBT, and keeps what it cannot fill
+# ADR-0704. A written book is filled in on its NBT, and keeps what it cannot fill
 
 ## Context
 
