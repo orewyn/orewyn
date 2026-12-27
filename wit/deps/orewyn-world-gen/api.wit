@@ -36,6 +36,21 @@ interface api {
   dimension-types: func(target: world-handle, about: list<u8>) -> result<string, string>;
 }
 
+/// Several chunks of a writing step in one call. A generator plugin may provide it beside `api`:
+/// it then reads the chunks that the steps of neighbouring chunks share once, not once for each.
+/// Without it, the kernel calls `generate` for one chunk after the other, with the same result.
+///
+/// orewyn:contract engine exclusive
+interface tiles {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Takes the chunks of `centres` to `status`, in their order: each reads what those before it
+  /// wrote. `region` is `encode_chunks` of them and of the chunks around them, at the status that
+  /// the plan names, and `centres` is `encode_positions`. Returns `encode_chunks` of the centres
+  /// and of each other chunk that changed, which keeps its status.
+  generate-tile: func(target: world-handle, about: list<u8>, region: list<u8>, status: u8, centres: list<u8>) -> result<list<u8>, string>;
+}
+
 /// What a generator knows beyond its chunks: structures and biomes to find, structures to
 /// place and animals of new chunks. A generator plugin may provide it beside `api`.
 ///

@@ -12,11 +12,16 @@ use crate::world::dimension::DimensionType;
 use crate::world::pos::ChunkPos;
 use crate::world::prelude::*;
 use crate::world::preset::Preset;
-use crate::world::status::{Status, StatusPlan};
+use crate::world::status::{Status, StatusPlan, Step};
 use alloc::sync::Arc;
 
 mod old;
+mod search;
+mod tile;
+
 pub use old::{OldChunk, OldChunks};
+pub use search::{Found, Sought};
+pub use tile::one_by_one;
 
 /// A neighbour chunk, with its offset from the chunk that is made.
 #[derive(Debug, Clone, Copy)]
@@ -42,24 +47,6 @@ pub struct WorldCtx {
     pub dimension: String,
     /// The vanilla preset of an overworld.
     pub preset: Preset,
-}
-
-/// What a search looks for: an ID (`namespace:name`), or a tag written with `#`.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Sought<'a> {
-    /// A structure.
-    Structure(&'a str),
-    /// A biome.
-    Biome(&'a str),
-}
-
-/// What a search found.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Found {
-    /// The ID of the structure or biome, which a tag does not say.
-    pub id: String,
-    /// Where it is.
-    pub at: [i32; 3],
 }
 
 /// `orewyn:world-gen/api`. A generator is pure: its output depends only on the seed, the chunk
@@ -112,6 +99,23 @@ pub trait WorldGenerator: Send + Sync {
     ) -> Result<Vec<Chunk>, String> {
         let made = self.generate(world, chunk, status, neighbours)?;
         Ok(vec![made])
+    }
+
+    /// Takes each of `centres` through `step`, which writes its neighbours, in this order.
+    /// `region` holds them and the chunks around them. Returns the centres and each other
+    /// chunk that changed.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the step of a chunk fails: then none has taken it.
+    fn generate_tile(
+        &self,
+        world: &WorldCtx,
+        region: &[&Chunk],
+        centres: &[ChunkPos],
+        step: Step,
+    ) -> Result<Vec<Chunk>, String> {
+        one_by_one(self, world, region, centres, step)
     }
 
     /// The spawn point, if the generator finds one.

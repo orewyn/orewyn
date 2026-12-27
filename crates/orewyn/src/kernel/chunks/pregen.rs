@@ -15,9 +15,12 @@ impl WorldChunks {
         self.providers.storage.is_some() && !self.never_saves()
     }
 
-    /// Wants a chunk at `full`, behind every chunk that a player is near.
-    pub(crate) fn request(&mut self, chunk: ChunkPos) {
-        self.pin_at(chunk, Some(u64::MAX));
+    /// Wants these chunks at `full` as one request, behind every chunk that a player is near.
+    pub(crate) fn request(&mut self, chunks: &[ChunkPos]) {
+        for chunk in chunks {
+            self.pin_at(*chunk, Some(u64::MAX));
+        }
+        self.place_around(chunks);
     }
 
     /// Takes a request back.
