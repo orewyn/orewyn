@@ -16,7 +16,7 @@ use crate::common::plugins;
 fn config(dir: &plugins::Dir, world: &Path) -> orewyn::config::Config {
     let path = world.display().to_string();
     // The test makes an operator, and the default file would land in the checkout.
-    let ops = world.with_file_name("ops.json");
+    let ops = world.with_file_name("ops.json").display().to_string();
     let extra = format!(
         "ops-file = {ops:?}\ngamemode = \"creative\"\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
          storage = \"vanilla:anvil\"\npath = {path:?}\nspawn = [0.5, 63.0, 0.5]\n"
