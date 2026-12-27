@@ -338,6 +338,8 @@ The host call below `ctx.block` is `host:blocks/read.section`. It gives each sec
 
 ## Read chunks that are not loaded
 
+`ctx.set_biomes(world, &[([x, y, z], biome)])` (permission `host:blocks/write`) sets the biome of single blocks at the end of the tick, so a box is each of its blocks. Clients see it and the chunk is saved. Biomes and blocks share the limit of 32768 a tick, and chunks that are not loaded are treated as for blocks ([ADR-0672](../../adr/ADR-0672-plugins-set-the-biomes-of-blocks.md)).
+
 `ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR-0231](../../adr/ADR-0231-plugins-fetch-unloaded-chunks.md)).
 
 `ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air, or in a chunk that is not loaded in a world with storage, is left out ([ADR-0216](../../adr/ADR-0216-large-builds-by-plugins.md)). For builds larger than a tick takes, see [large builds](#large-builds-and-structure-files).

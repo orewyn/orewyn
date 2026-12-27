@@ -23,7 +23,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `attribute` | `ctx.attribute`, `set_attribute`, `reset_attribute`; other entities `set_attribute_any` | Modifiers: [#1732](https://github.com/orewyn/orewyn/issues/1732); reading an attribute of another entity: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
-| `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks` | Biomes: [#1744](https://github.com/orewyn/orewyn/issues/1744) |
+| `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; biomes with `ctx.biomes` and `set_biomes` | |
 | `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities | Entities, players, storage: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `datapack`, `reload` | none | [#1730](https://github.com/orewyn/orewyn/issues/1730) |
@@ -35,7 +35,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `store`: [#1724](https://github.com/orewyn/orewyn/issues/1724), [#1727](https://github.com/orewyn/orewyn/issues/1727); functions and predicates: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `experience`, `xp` | `ctx.vitals`, `give_experience`, `set_level`, `set_progress` | |
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
-| `fillbiome` | none | [#1744](https://github.com/orewyn/orewyn/issues/1744) |
+| `fillbiome` | `ctx.biome_id`, `set_biomes` with each block of the box; `replace` with `ctx.biomes` | |
 | `forceload` | `ctx.keep_chunk`, `release_chunk` | Saved, listed, past 256: [#1745](https://github.com/orewyn/orewyn/issues/1745) |
 | `function`, `return`, `schedule` | `ctx.run_command("function …")` and `ctx.after` while the built-in `function` is there | Providing them: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `gamemode` | `ctx.set_game_mode` | |
