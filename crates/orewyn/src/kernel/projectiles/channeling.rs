@@ -15,7 +15,7 @@ const INSIDE: f64 = 1.0e-5;
 
 impl State {
     /// The trident hurt `target`.
-    pub(super) fn channel_entity(&mut self, world: &str, target: EntityId, by: Option<EntityId>) {
+    pub(crate) fn channel_entity(&mut self, world: &str, target: EntityId, by: Option<EntityId>) {
         let player = self.members.contains_key(&target);
         let at = if player {
             self.activity.positions.get(&target).map(Position::block)
