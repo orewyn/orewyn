@@ -8,6 +8,7 @@ use std::collections::BTreeSet;
 use orewyn_shared::world::game_rules::{MOB_EXPLOSION_DROP_DECAY, MOB_GRIEFING};
 use orewyn_shared::world::mobs::Fuse;
 
+use super::around::NEAR;
 use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -21,7 +22,8 @@ const RADIUS: f32 = 3.0;
 const CHARGED: f32 = 2.0;
 
 impl State {
-    /// Those of `ids` that explode and see whom they go for.
+    /// Those of `ids` that see whom they go for, and want to know it: a mob that explodes,
+    /// and each mob of a plugin.
     pub(super) fn seen_by_swellers(&self, ids: &[EntityId]) -> BTreeSet<EntityId> {
         let sees = |&id: &EntityId| {
             let Some(e) = self.entities.all.get(&id) else {
@@ -35,7 +37,9 @@ impl State {
                 .zip(e.kind.info())
                 .is_some_and(|(m, k)| m.swells(k.name));
             let range = self.monster_of(id).map(|m| m.follow_range);
-            swells
+            let chooses = self.chooses_targets(e.world());
+            let range = range.or_else(|| chooses.then_some(NEAR));
+            (swells || chooses)
                 && e.anger
                     .zip(range)
                     .is_some_and(|(anger, range)| self.mob_sees(id, anger.at, range))

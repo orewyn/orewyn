@@ -34,9 +34,15 @@ impl Pipeline {
         }
     }
 
-    /// The highest status that generation reaches, `empty` with no generator.
+    /// The status that the chunks around a chunk reach before it is finished and lit, `empty`
+    /// with no generator.
     pub fn generated(&self) -> Status {
-        self.plan.as_ref().map_or(Status::Empty, StatusPlan::last)
+        self.plan.as_ref().map_or(Status::Empty, StatusPlan::shared)
+    }
+
+    /// Whether a step of the plan writes its neighbours.
+    pub fn writes(&self) -> bool {
+        self.plan.iter().any(|p| p.steps().iter().any(|s| s.writes))
     }
 
     /// The status that a request for `wanted` really ends at: the status of the first step that
@@ -61,7 +67,9 @@ impl Pipeline {
             .filter(|s| s.status <= status && s.radius > 0)
             .map(|s| (s.radius, s.needs))
             .collect();
-        if self.lighting && status > self.generated() && self.generated() > Status::Empty {
+        // A chunk is not served while a chunk around it can still write into it.
+        let around = self.lighting || self.writes();
+        if around && status > self.generated() && self.generated() > Status::Empty {
             out.push((1, self.generated()));
         }
         out

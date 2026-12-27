@@ -114,6 +114,14 @@ interface manage {
   /// rule `advance_time`.
   set-time: func(target: world-handle, day-time: u64) -> result<_, string>;
 
+  /// Sets the ticks of day time that the clock of a world counts for each tick, from 0.00001
+  /// to 1000, as `/time rate` does. Worlds of one save share a clock.
+  set-clock-rate: func(target: world-handle, rate: f32) -> result<_, string>;
+
+  /// Pauses or resumes the clock of a world, as `/time pause` and `/time resume` do. A
+  /// paused clock stands still until it is resumed, whatever `advance_time` says.
+  set-clock-paused: func(target: world-handle, paused: bool) -> result<_, string>;
+
   /// Sets `clear`, `rain` or `thunder` for `ticks` ticks; 0 draws a length as vanilla does.
   set-weather: func(target: world-handle, weather: string, ticks: u32) -> result<_, string>;
 

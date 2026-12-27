@@ -21,6 +21,8 @@ interface api {
 
   /// Takes `chunk`, which is at the status before, to `status`, and returns the chunk.
   /// `neighbours` holds the chunks around it that the step needs, at the status that the plan names.
+  /// A step that the plan marks as writing its neighbours returns `encode_chunks` instead: the
+  /// chunk and each neighbour that it changed.
   generate: func(target: world-handle, about: list<u8>, chunk: list<u8>, status: u8, neighbours: list<u8>) -> result<list<u8>, string>;
 
   /// The spawn point that the generator finds: 12 bytes (x, y, z as `i32`), or no bytes when

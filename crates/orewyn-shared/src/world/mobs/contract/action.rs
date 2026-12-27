@@ -13,7 +13,7 @@ use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction};
 use crate::world::physics::Drive;
 
 /// What one mob of a batch does.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MobAnswer {
     /// The number of the mob in the batch.
     pub number: u64,
@@ -107,7 +107,8 @@ impl Wire for MobAnswer {
         if let Some(to) = a.teleport {
             put_point(to, out);
         }
-        u8::from(a.bites).put(out);
+        a.target.put(out);
+        a.attack.put(out);
         put_maybe(a.enter, out);
         u8::from(a.gathered).put(out);
         put_one_of(a.graze, &GRAZES, out);
@@ -133,7 +134,8 @@ impl Wire for MobAnswer {
         let lays = u8::take(input)? != 0;
         let hop = Wire::take(input)?;
         let teleport = maybe(input)?;
-        let bites = u8::take(input)? != 0;
+        let target = Wire::take(input)?;
+        let attack = Wire::take(input)?;
         let enter = maybe(input)?;
         let gathered = u8::take(input)? != 0;
         let graze = one_of(&GRAZES, input)?;
@@ -152,7 +154,8 @@ impl Wire for MobAnswer {
             lays,
             hop,
             teleport,
-            bites,
+            target,
+            attack,
             enter,
             gathered,
             graze,

@@ -67,6 +67,9 @@ impl Status {
     }
 }
 
+/// The bit of an encoded radius that marks a step that writes its neighbours.
+const WRITES: u8 = 0x80;
+
 /// One step of generation. To reach `status`, the step needs the chunks within `radius` (a square:
 /// 1 means 3 by 3) to be at `needs` or higher. The chunk itself must be at the status before.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -77,6 +80,9 @@ pub struct Step {
     pub radius: u8,
     /// The status that those neighbours must have.
     pub needs: Status,
+    /// Whether the step can change those neighbours. The generator then returns the chunk
+    /// and each neighbour that it changed.
+    pub writes: bool,
 }
 
 /// What a generator produces, step by step, in order. The kernel reads the neighbours from it,
@@ -92,8 +98,9 @@ impl StatusPlan {
     ///
     /// # Errors
     ///
-    /// Fails if there are no steps, the statuses do not rise, or a step needs neighbours at a
-    /// status above the one before it.
+    /// Fails if there are no steps or the statuses do not rise. Fails if a step needs neighbours
+    /// at a status above the one before it, or if a radius is more than 127. Fails if a step
+    /// that writes its neighbours reaches `full` or needs none of them.
     pub fn new(steps: Vec<Step>) -> Result<Self, WorldError> {
         let bad = |m: String| Err(WorldError::Invalid(m));
         if steps.is_empty() {
@@ -115,6 +122,15 @@ impl StatusPlan {
                     s.needs.name()
                 ));
             }
+            if s.radius >= WRITES {
+                return bad(format!("step `{}` has too wide a radius", s.status.name()));
+            }
+            if s.writes && (s.status == Status::Full || s.radius == 0 || s.needs == Status::Empty) {
+                return bad(format!(
+                    "step `{}` cannot write neighbours",
+                    s.status.name()
+                ));
+            }
             before = s.status;
         }
         Ok(Self { steps })
@@ -128,6 +144,7 @@ impl StatusPlan {
                 status,
                 radius: 0,
                 needs: Status::Empty,
+                writes: false,
             }],
         }
     }
@@ -144,12 +161,29 @@ impl StatusPlan {
         self.steps.last().map_or(Status::Empty, |s| s.status)
     }
 
-    /// The bytes of the plan: a count, then status, radius and needed status of each step.
+    /// The highest status below `full`: what the chunks around a chunk must reach before it
+    /// is finished and lit. `empty` for a plan with the finishing step alone.
+    #[must_use]
+    pub fn shared(&self) -> Status {
+        let below = self.steps.iter().rfind(|s| s.status < Status::Full);
+        below.map_or(Status::Empty, |s| s.status)
+    }
+
+    /// The step to `full`, which finishes a chunk that is about to be served.
+    #[must_use]
+    pub fn finishing(&self) -> Option<Step> {
+        let last = self.steps.last().copied();
+        last.filter(|s| s.status == Status::Full)
+    }
+
+    /// The bytes of the plan: a count, then status, radius and needed status of each step. The
+    /// top bit of the radius says that the step writes its neighbours.
     #[must_use]
     pub fn encode(&self) -> Vec<u8> {
         let mut out = vec![u8::try_from(self.steps.len()).unwrap_or(u8::MAX)];
         for s in &self.steps {
-            out.extend([s.status as u8, s.radius, s.needs as u8]);
+            let writes = if s.writes { WRITES } else { 0 };
+            out.extend([s.status as u8, s.radius | writes, s.needs as u8]);
         }
         out
     }
@@ -171,8 +205,9 @@ impl StatusPlan {
         for c in rest.as_chunks::<3>().0 {
             steps.push(Step {
                 status: status(c[0])?,
-                radius: c[1],
+                radius: c[1] & !WRITES,
                 needs: status(c[2])?,
+                writes: c[1] & WRITES != 0,
             });
         }
         Self::new(steps)

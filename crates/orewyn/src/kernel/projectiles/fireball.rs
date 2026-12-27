@@ -2,6 +2,7 @@
 //! alight, or it lights what it hit.
 
 use orewyn_shared::world::behaviour::{Dispensed, Pos, Side};
+use orewyn_shared::world::game_rules::MOB_GRIEFING;
 
 use super::{Hit, Shot, Struck};
 use crate::kernel::melee::Projectile;
@@ -43,7 +44,11 @@ impl State {
             let blow = Projectile {
                 attacker: shot.owner,
                 velocity: shot.flight.velocity,
-                kind: "unattributed_fireball",
+                kind: if shot.owner.is_some() {
+                    "fireball"
+                } else {
+                    "unattributed_fireball"
+                },
                 amount: DAMAGE,
                 knocks_back: true,
                 shove: None,
@@ -65,10 +70,17 @@ impl State {
         }
         if let Hit::Block(struck) = hit
             && let Some(face) = face(struck, shot.flight.velocity)
+            && self.may_light(&world, shot.owner)
         {
             self.fireball_lights(&world, struck.block, face);
         }
         self.remove_entity(id);
+    }
+
+    /// A mob's fireball sets nothing alight while `mob_griefing` is off.
+    fn may_light(&mut self, world: &str, owner: Option<EntityId>) -> bool {
+        owner.is_none_or(|o| self.members.contains_key(&o))
+            || self.rules_of(world).bool(MOB_GRIEFING)
     }
 
     /// Lights what it hit and the air at the face it met. The block providers take a

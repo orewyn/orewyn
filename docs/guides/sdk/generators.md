@@ -20,7 +20,7 @@ Put the package of the plugin in the plugin directory. A world that names a gene
 
 Every function gets `about`: `orewyn::chunks::codec::decode_world` gives the world's ID, seed, dimension type, `structures` setting and preset ([ADR-0584](../../adr/ADR-0584-plugin-generators-get-their-world-and-time.md)). A generator is pure: its answer depends on its arguments only.
 
-- `statuses(world, about)` gives the plan: the steps the generator takes and the neighbours each one reads, as the bytes of `StatusPlan`.
+- `statuses(world, about)` gives the plan: the steps the generator takes and the neighbours each one reads or writes, as the bytes of `StatusPlan`.
 - `generate(world, about, chunk, status, neighbours)` takes `chunk`, which is at the status before, to `status`, and gives it back. It runs beside the ticks.
 - `spawn(world, about)` gives the spawn point as 12 bytes, or none (`encode_spawn(None)`) when the config or storage decides.
 - `dimension_types(world, about)` gives the dimension types that the generator fills, one ID on each line. Give an error for a preset that the generator does not have.
@@ -39,6 +39,15 @@ impl Flat {
         Ok(StatusPlan::single(Status::Features).encode())
     }
 ```
+
+## Change the chunks around a chunk
+
+A tree or an ore that crosses a chunk border is written into the neighbour, as vanilla does. A `Step` with `writes: true` may change the chunks it reads: its `generate` returns `encode_chunks` of the chunk and each neighbour that it changed, not `encode_chunk`. A neighbour keeps its status. Such a step needs a radius of at least 1 and stays below `full`.
+
+- Each chunk takes the step once. A chunk before another in x then z order, whose writes overlap, takes it first, so the same request gives the same chunks.
+- A chunk is served only when the chunks around it have taken the step. What a step writes into a chunk at `full` is dropped.
+- An unfinished chunk keeps what was written into it, also over unload and restart. Keep what a later step needs in the chunk itself, in `opaque`.
+- A plan may end with a step to `full`. It runs for a chunk that is about to be served, before it is lit, reads its neighbours at the status of the step before, and is where marked blocks take their shape.
 
 ## Share values between the copies
 
