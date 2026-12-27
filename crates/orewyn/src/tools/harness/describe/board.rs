@@ -1,6 +1,6 @@
 //! What the sidebar, the teams and the numbers beside names show.
 
-use crate::tools::testclient::Seen;
+use crate::tools::testclient::{Seen, SeenScoreboard};
 
 pub(super) fn describe(seen: Seen) -> (&'static str, String) {
     match seen {
@@ -17,6 +17,7 @@ pub(super) fn describe(seen: Seen) -> (&'static str, String) {
         Seen::ListScoresRemoved => ("list-scores-removed", String::new()),
         Seen::Score(place, name, score) => ("score", format!("{place} {name} {score}")),
         Seen::ScoreRemoved(place, name) => ("score-removed", format!("{place} {name}")),
+        Seen::Scoreboard(seen) => scoreboard(seen),
         Seen::Team {
             prefix,
             suffix,
@@ -39,5 +40,19 @@ pub(super) fn describe(seen: Seen) -> (&'static str, String) {
         Seen::TeamLeft(_, names) => ("team-left", names.join(",")),
         Seen::TeamRemoved(_) => ("team-removed", String::new()),
         other => ("sidebar", format!("{other:?}")),
+    }
+}
+
+fn scoreboard(seen: SeenScoreboard) -> (&'static str, String) {
+    match seen {
+        SeenScoreboard::Objective(name, title) => ("objective", format!("{name} {title}")),
+        SeenScoreboard::ObjectiveRemoved(name) => ("objective-removed", name),
+        SeenScoreboard::Display(slot, name) => ("display", format!("{slot} {name}")),
+        SeenScoreboard::Score(objective, holder, score) => {
+            ("objective-score", format!("{objective} {holder} {score}"))
+        }
+        SeenScoreboard::ScoreRemoved(objective, holder) => {
+            ("objective-score-removed", format!("{objective} {holder}"))
+        }
     }
 }

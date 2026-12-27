@@ -35,6 +35,9 @@ impl Board {
         };
         let old = self.sidebar.replace(lines.len());
         objective(io, OBJECTIVE, SLOT, display, old.is_some()).await?;
+        if old.is_none() {
+            self.hide_team_sidebars(io).await?;
+        }
         // The sidebar sorts by score, highest first.
         for ((i, (line, text)), score) in lines.iter().enumerate().zip((1..=lines.len()).rev()) {
             let number_format = match text {
@@ -70,6 +73,7 @@ impl Board {
         if self.sidebar.take().is_none() {
             return Ok(());
         }
-        remove_objective(io, OBJECTIVE).await
+        remove_objective(io, OBJECTIVE).await?;
+        self.give_back_sidebars(io).await
     }
 }

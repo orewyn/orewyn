@@ -261,6 +261,13 @@ In online mode `op`, `ban` and `whitelist add` ask Mojang's profile service for 
 
 ### Placeholders
 
+A plugin with `host:scoreboard/write` changes the scoreboard that every player sees and that selectors read ([ADR-0719](../adr/ADR-0719-the-instance-keeps-the-scoreboard.md)). The [six questions](#before-you-merge-a-change):
+
+- **test** (`model/scoreboard/tests.rs`, `model/selector/parse.rs`): a name is bounded and checked, objective names that start `orewyn_` are refused, and a selector takes only whole ranges.
+- **review**: at most 256 objectives, 65536 scores, 128 bytes of an objective name and 256 of a holder. The queue of a tick bounds the changes.
+- **review**: a plugin needs `host:scoreboard/write` to change it and `host:scoreboard/read` to read it. Any plugin with the write permission can change every objective.
+- **review**: nothing is saved, and a failed change changes nothing and is logged under the plugin's log limit.
+
 A plugin with `host:placeholders/write` sets named texts that other plugins show ([ADR-0378](../adr/ADR-0378-placeholders.md)). The [six questions](#before-you-merge-a-change):
 
 - **test**: a name is 1 to 64 of a fixed set of characters and a value one line of at most 256 bytes. A read takes at most 64 keys, and a plugin holds at most 64 names for a player. A player's values go when the player leaves.

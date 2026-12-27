@@ -105,10 +105,9 @@ pub enum Dropped {
 /// What an inventory packet shows.
 pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
     Some(match packet {
-        Clientbound::OpenScreen(s) if s.container_id.0 >= FIRST_CONTAINER => Seen::ScreenOpened {
-            window: s.container_id.0,
-            menu: s.menu.0,
-        },
+        Clientbound::OpenScreen(s) if s.container_id.0 >= FIRST_CONTAINER => {
+            Seen::ScreenOpened(s.container_id.0, s.menu.0)
+        }
         Clientbound::ContainerSetContent(c)
             if c.container_id.0 == 0 || c.container_id.0 >= FIRST_CONTAINER =>
         {
