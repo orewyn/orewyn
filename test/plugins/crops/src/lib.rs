@@ -3,7 +3,7 @@
 //! of their own above the block that they were called for.
 #![no_std]
 
-use orewyn::blocks::Level;
+use orewyn::blocks::{BlockUse, Level};
 use orewyn::prelude::*;
 
 /// The stages of wheat.
@@ -96,14 +96,13 @@ impl Crops {
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
-        _player: PlayerHandle,
-        face: u8,
+        used: BlockUse,
         item: &str,
     ) -> bool {
         let done = match item {
             "minecraft:honeycomb" => level
                 .effect(at, 3003, 0)
-                .and_then(|()| level.event(at, 1, face)),
+                .and_then(|()| level.event(at, 1, used.face)),
             "minecraft:stick" => level.destroy(at),
             _ => return false,
         };

@@ -77,10 +77,10 @@ fn claimed(
         Ask::Use {
             at,
             player,
-            face,
+            hand,
             item,
         } => plugin
-            .block_use(level, seed, at, player, face, &item)
+            .block_use(level, seed, at, player, hand, &item)
             .map(Done::Use),
         Ask::Station { at, question } => plugin
             .station(level, seed, at, &question)

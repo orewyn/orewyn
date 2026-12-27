@@ -37,6 +37,23 @@ impl TestClient {
         height: f32,
         sequence: i32,
     ) -> Result<(), ClientError> {
+        self.use_hand_on(InteractionHand::MainHand, block, face, height, sequence)
+            .await
+    }
+
+    /// As [`Self::use_item_on`], with either hand.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::use_item_on`].
+    pub async fn use_hand_on(
+        &mut self,
+        hand: InteractionHand,
+        block: [i32; 3],
+        face: BlockFace,
+        height: f32,
+        sequence: i32,
+    ) -> Result<(), ClientError> {
         let hit = BlockHit {
             pos: position(block)?,
             face,
@@ -47,7 +64,7 @@ impl TestClient {
             world_border: false,
         };
         self.send_packet(&UseItemOn {
-            hand: InteractionHand::MainHand,
+            hand,
             hit,
             sequence: VarInt(sequence),
         })

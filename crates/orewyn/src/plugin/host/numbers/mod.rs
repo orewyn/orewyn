@@ -4,6 +4,7 @@
 
 mod display;
 mod entities;
+mod entities_any;
 mod instance;
 mod loot;
 mod players;
@@ -116,7 +117,7 @@ pub(crate) fn link(
         "host:loot/tables" => loot::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" | "host:entities/write" => entities::entities(import),
-        "host:entities/any" => entities::any(import),
+        "host:entities/any" => entities_any::any(import),
         "host:npcs/write" => entities::npcs(import),
         "host:instance/manage" => instance::link(import),
         _ => None,

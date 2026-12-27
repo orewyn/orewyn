@@ -20,7 +20,7 @@ use std::sync::OnceLock;
 
 use orewyn::kernel::combat::{CombatData, Living, Source, Traits};
 
-fn data() -> &'static CombatData {
+pub(super) fn data() -> &'static CombatData {
     static DATA: OnceLock<CombatData> = OnceLock::new();
     DATA.get_or_init(|| CombatData::load(&vanilla_data()).expect("combat data"))
 }

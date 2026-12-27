@@ -1,7 +1,7 @@
 //! The providers that the server links in.
 
 use crate::model::world_storage::WorldStorage;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::config::{Config, FLAT_GENERATOR};
@@ -84,7 +84,8 @@ fn storages(
             || (id == ANVIL && config.worlds.max_saved > 0);
         if wants && !p.storages.contains_key(id) {
             let keep = config.worlds.keep_upgrade_backup;
-            let storage = storage(id, &config.data_dir, blocks, biomes, keep)?;
+            let links = &config.worlds.allowed_links;
+            let storage = storage(id, &config.data_dir, blocks, biomes, keep, links)?;
             p.storages.insert(id.to_owned(), storage);
         }
     }
@@ -98,6 +99,7 @@ pub(crate) fn storage(
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
     keep_upgrade_backup: bool,
+    allowed_links: &[PathBuf],
 ) -> anyhow::Result<Arc<dyn WorldStorage>> {
     anyhow::ensure!(
         STORAGES.contains(&id),
@@ -125,7 +127,8 @@ pub(crate) fn storage(
         }
         _ => {
             let format = folder_format(id).unwrap_or_default();
-            let anvil = anvil_storage(data_dir, blocks, biomes, keep_upgrade_backup)?;
+            let anvil =
+                anvil_storage(data_dir, blocks, biomes, keep_upgrade_backup, allowed_links)?;
             Arc::new(anvil.with_region_format(format))
         }
     })
@@ -151,6 +154,7 @@ pub(crate) fn anvil_storage(
     blocks: &BlockRegistry,
     biomes: &BiomeRegistry,
     keep_upgrade_backup: bool,
+    allowed_links: &[PathBuf],
 ) -> anyhow::Result<crate::storage::anvil::AnvilStorage> {
     let version = data_version(data_dir)?;
     let codec = crate::storage::anvil::ChunkCodec {
@@ -165,7 +169,9 @@ pub(crate) fn anvil_storage(
         Arc::new(crate::storage::upgrade::VanillaUpgrade::new(version)),
         keep_upgrade_backup,
     );
-    Ok(crate::storage::anvil::AnvilStorage::new(codec).with_upgrade(upgrade))
+    Ok(crate::storage::anvil::AnvilStorage::new(codec)
+        .with_upgrade(upgrade)
+        .with_allowed_links(allowed_links.to_vec()))
 }
 
 /// `vanilla:physics`: what worlds name in `physics`, and what stops falling blocks.

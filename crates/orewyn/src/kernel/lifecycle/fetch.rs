@@ -1,14 +1,17 @@
-//! The end of a `fetch`: the chunks reach the reads, and the answer reaches the copy.
+//! The end of a `fetch` and of a `find-points`: the chunks reach the reads, and the answers
+//! reach the copy.
 
 use crate::model::HostReply;
 use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::ChunkPos;
 
 use crate::kernel::tick::State;
-use crate::kernel::worlds::Fetch;
+use crate::kernel::worlds::{Fetch, FindPoints};
 
 /// The sender of the answer.
 const SENDER: &str = "host:blocks";
+/// The sender of the answer of a search.
+const POINTS: &str = "host:blocks/points";
 
 impl State {
     pub(crate) fn fetch_chunks(&mut self, fetch: Fetch) {
@@ -46,6 +49,44 @@ impl State {
             HostReply {
                 plugin: fetch.plugin,
                 ticket: fetch.ticket,
+                bytes,
+            },
+        );
+    }
+
+    /// Searches the points of interest of one world, loaded and stored, and answers.
+    ///
+    /// `ponytail:` stored points are read on the tick thread, as `fetch` and the search of a
+    /// portal do. Upgrade path: the blocking pool, and an answer when it is done.
+    pub(crate) fn find_points(&mut self, search: FindPoints) {
+        let found = self
+            .chunks
+            .get(&search.world)
+            .and_then(|c| c.survey(search.center, search.radius, search.wanted))
+            .ok_or_else(|| format!("no blocks in `{}`", search.world))
+            .and_then(crate::kernel::chunks::Survey::finish);
+        let bytes = match found {
+            Ok(points) => {
+                let positions = points.iter().flat_map(|p| p.pos);
+                let mut bytes = vec![0];
+                bytes.extend(positions.flat_map(i32::to_le_bytes));
+                bytes
+            }
+            Err(why) => {
+                tracing::warn!(
+                    plugin.id = %search.plugin,
+                    minecraft.world.id = %search.world,
+                    exception.message = %why,
+                    "a search for points of interest failed"
+                );
+                [&[1], why.as_bytes()].concat()
+            }
+        };
+        self.host_reply(
+            POINTS,
+            HostReply {
+                plugin: search.plugin,
+                ticket: search.ticket,
                 bytes,
             },
         );

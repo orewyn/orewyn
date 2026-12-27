@@ -125,7 +125,10 @@ impl State {
                     LifeCall::Death {
                         keep_inventory,
                         player,
-                        killer: killer.map(|k| self.handles.ensure(k)),
+                        // The event names players only.
+                        killer: killer
+                            .filter(|k| self.members.contains_key(k))
+                            .map(|k| self.handles.ensure(k)),
                         kind: text,
                     }
                 } else {

@@ -109,11 +109,17 @@ pub(super) fn set_attribute(name: &str, value: f64) -> Result<BodyChange, Contra
 }
 
 pub(super) fn damage(kind: &str, amount: f32) -> Result<BodyChange, ContractError> {
+    let (kind, amount) = hurt(kind, amount)?;
+    Ok(BodyChange::Damage(kind, amount))
+}
+
+/// The name of a damage type without its namespace, and an amount in range.
+pub(super) fn hurt(kind: &str, amount: f32) -> Result<(String, f32), ContractError> {
     if !(amount > 0.0 && amount <= 1024.0) {
         return Err(failed("an amount is above 0 and at most 1024"));
     }
     let kind = kind.strip_prefix("minecraft:").unwrap_or(kind);
-    Ok(BodyChange::Damage(kind.to_owned(), amount))
+    Ok((kind.to_owned(), amount))
 }
 
 pub(super) fn set_velocity(velocity: [f64; 3]) -> Result<BodyChange, ContractError> {

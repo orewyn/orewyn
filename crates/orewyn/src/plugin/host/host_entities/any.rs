@@ -64,8 +64,12 @@ pub(crate) fn ask(
     to: Option<Handle>,
     act: Act,
 ) -> Result<(), ContractError> {
-    let uuid = Uuid::parse_str(uuid).map_err(|_| failed(format!("`{uuid}` is not a UUID")))?;
+    let uuid = self::uuid(uuid)?;
     worlds.act_on(by, uuid, to, act).map_err(failed)
+}
+
+pub(crate) fn uuid(text: &str) -> Result<Uuid, ContractError> {
+    Uuid::parse_str(text).map_err(|_| failed(format!("`{text}` is not a UUID")))
 }
 
 fn equip(worlds: &Worlds, items: &[u8]) -> Result<Act, ContractError> {

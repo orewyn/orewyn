@@ -169,11 +169,11 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         seed: u64,
         at: u64,
         player: crate::plugin::contracts::Handle,
-        face: u8,
+        hand: (u8, bool),
         item: &str,
     ) -> Result<bool, PluginFault> {
         match self.cell.lock() {
-            Ok(mut c) => c.block_use(level, seed, at, player, face, item),
+            Ok(mut c) => c.block_use(level, seed, at, player, hand, item),
             Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
         }
     }

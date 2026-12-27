@@ -1,5 +1,7 @@
 //! What a stored world keeps when the config names no world.
 
+use std::path::Path;
+
 use orewyn_shared::world::Preset;
 
 use crate::config::{Config, FALLOW_GENERATOR, WorldDef};
@@ -57,4 +59,19 @@ pub(super) fn check_stored(
         w.path,
         w.id
     );
+}
+
+/// The instance saves clocks, weather and more into the folder of a world with any storage.
+/// The built-in storages check the links of what they write; this is for one of a plugin.
+pub(super) fn check_links(config: &Config, w: &WorldDef) -> anyhow::Result<()> {
+    let plugin_storage = w
+        .storage
+        .as_deref()
+        .is_some_and(|id| !crate::instance::first_party::stores_files(id));
+    let folder = Path::new(&w.path);
+    if plugin_storage && !w.read_only && folder.is_dir() {
+        crate::storage::anvil::check_links(folder, &config.worlds.allowed_links)
+            .map_err(|e| anyhow::anyhow!("world `{}` did not open: {e}", w.id))?;
+    }
+    Ok(())
 }

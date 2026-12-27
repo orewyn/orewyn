@@ -65,7 +65,7 @@ pub(crate) enum Ask {
     Use {
         at: u64,
         player: Handle,
-        face: u8,
+        hand: (u8, bool),
         item: String,
     },
     Station {

@@ -3,6 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
+mod eggs;
 mod spawners;
 mod spread;
 pub(crate) mod structures;

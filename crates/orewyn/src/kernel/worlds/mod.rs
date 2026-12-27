@@ -196,7 +196,7 @@ pub(super) mod table;
 mod timers;
 mod view;
 pub use copies::{Catalog, check_template_path};
-pub use op::{FakeChange, FakeRequest, Fetch, Op};
+pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op};
 pub(crate) use placed::Seen;
 pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};

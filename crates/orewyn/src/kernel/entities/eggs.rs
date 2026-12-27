@@ -3,7 +3,7 @@
 use orewyn_shared::world::spawning::NewMob;
 
 use crate::kernel::combat::Difficulty;
-use crate::kernel::entities::Kept;
+use crate::kernel::entities::{Kept, living_size};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -31,6 +31,10 @@ impl State {
         yaw: f32,
         data: Option<&ItemEntity>,
     ) -> bool {
+        // The data of an egg can name any type, such as a player.
+        if living_size(kind).is_none() {
+            return false;
+        }
         let Some(id) = self.egg_mob(world, kind, position, yaw) else {
             return false;
         };

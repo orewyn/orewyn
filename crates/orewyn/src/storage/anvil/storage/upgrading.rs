@@ -25,7 +25,7 @@ impl AnvilStorage {
         };
         let folder = WorldFolder::new(settings);
         std::fs::create_dir_all(folder.root()).map_err(|e| AnvilError::io(folder.root(), e))?;
-        let session = shared_lock(&mut super::lock(&self.locks), &folder)?;
+        let session = shared_lock(&mut super::lock(&self.locks), &folder, &self.allowed_links)?;
         self.current_level(&folder)?;
         let jobs = RegionJob::all(folder.root(), upgrade, self.codec.data_version)?;
         Ok((jobs, session))

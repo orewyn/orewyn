@@ -32,7 +32,7 @@ pub trait ClaimedBlocks {
         seed: u64,
         at: u64,
         player: Handle,
-        face: u8,
+        hand: (u8, bool),
         item: &str,
     ) -> Result<bool, PluginFault>;
 
