@@ -25,6 +25,9 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
     );
     for w in &worlds {
         let _ = writeln!(out, "[worlds.{w:?}]\nspawn = [0.5, 64.0, 0.5]");
+        if let Some((_, dimension)) = plan.dimensions.iter().find(|(id, _)| id == w) {
+            let _ = writeln!(out, "type = {dimension:?}");
+        }
         // Players are saved with the default world, the first.
         if plan.player_storage == PlayerStorage::DefaultWorld && *w == worlds[0] {
             let path = save.display().to_string();

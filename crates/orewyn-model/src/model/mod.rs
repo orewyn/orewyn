@@ -200,7 +200,8 @@ pub use testing::{
     TestProgress, TestWeather,
 };
 pub use text::{
-    Click, Content, Extra, Hover, KnownItem, MessageClick, PluginClick, Span, Style, Text,
+    Click, Content, Extra, Filled, Find, Hover, KnownItem, MAX_PAGE, MessageClick, PluginClick,
+    Shown, Span, Style, Text, fill,
 };
 pub use title::TitlePart;
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
