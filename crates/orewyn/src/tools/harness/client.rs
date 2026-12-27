@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use crate::model::marked_tick;
+use crate::model::{SCRIPT_BARRIER, marked_tick};
 use crate::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::BlockRegistry;
 use tokio::sync::{mpsc, oneshot};
@@ -46,6 +46,41 @@ fn observe(
 /// An action and the step that scripts it: a player that gets to it late still files what
 /// it observes under that step.
 pub type Command = (u64, Action);
+
+/// Reads of nothing after which a player acts without the mark that it waits for: a full queue
+/// drops marks, and a loop that holds sends no other.
+const QUIET: u32 = 100;
+
+/// The action that a player is to do, once it has seen what was before its step.
+#[derive(Default)]
+struct Scripted {
+    next: Option<Command>,
+    quiet: u32,
+}
+
+impl Scripted {
+    /// Notes whether a read gave something.
+    const fn heard(&mut self, something: bool) {
+        self.quiet = if something { 0 } else { self.quiet + 1 };
+    }
+
+    /// The action to do now: the player has the mark of the last tick before its step, so what
+    /// it acts on, such as a menu, has arrived.
+    fn due(
+        &mut self,
+        commands: &mut mpsc::UnboundedReceiver<Command>,
+        grid: Option<&Grid>,
+        over: u64,
+    ) -> Option<Command> {
+        if self.next.is_none() {
+            self.next = commands.try_recv().ok();
+            self.quiet = 0;
+        }
+        let step = self.next.as_ref()?.0;
+        let seen = grid.is_some_and(|g| over >= g.before(step));
+        self.next.take_if(|_| seen || self.quiet >= QUIET)
+    }
+}
 
 /// What every simulated player of a run shares.
 #[derive(Clone)]
@@ -130,15 +165,21 @@ pub async fn player(
     // The last tick that is over: what arrives now is of the tick after it.
     let mut over = 0;
     let watches = shared.persona.watches_entities;
+    let mut script = Scripted::default();
     loop {
-        while let Ok((step, action)) = commands.try_recv() {
+        if let Some((step, action)) = script.due(&mut commands, shared.grid.get(), over) {
             act(&mut client, step, action, &mut pending).await?;
+            client
+                .pong(SCRIPT_BARRIER)
+                .await
+                .map_err(|e| e.to_string())?;
         }
         observe(&client, &shared.blocks, &shared.log, &name, &mut pending);
         let next = client
             .next_seen(Duration::from_millis(30))
             .await
             .map_err(|e| e.to_string())?;
+        script.heard(next.is_some());
         let Some(grid) = shared.grid.get() else {
             // Joining is not part of the scenario, but a player who is kicked in it is gone
             // for the rest of the run.

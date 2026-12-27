@@ -3,6 +3,10 @@
 /// The ping IDs below this are the tick marks of a test harness.
 const MARKS_END: i32 = i32::MIN / 2;
 
+/// The pong ID by which a test harness's client says that what it did before is queued: the
+/// mark of tick 0, which no tick sends.
+pub const SCRIPT_BARRIER: i32 = i32::MIN;
+
 /// The ping ID that marks the end of tick `tick` for a test harness. It is far below the IDs
 /// that a plugin is likely to choose, so the harness can tell the two apart.
 #[must_use]
