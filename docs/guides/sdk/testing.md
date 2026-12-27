@@ -56,7 +56,7 @@ visits()
 
 ## Test a mob in the arena
 
-`.arena()` makes every world (but a `generated_world`) an endless flat floor of stone with `vanilla:physics`, on which players and mobs stand at `y = 64`; players join at `0.5, 64, 0.5`. It takes the place of `generator`. `.console(step, line)` runs a command at the console, typed without its `/`: `fill` and `setblock` build walls and pools, `summon` puts a vanilla mob there, and your plugin's own command makes its mob. `.watch_entities("alice")` makes a player note, at the end of every step, where each entity that is no player stands.
+`.arena()` makes every world (but a `generated_world`) an endless flat floor of stone with `vanilla:physics` and `vanilla:lighting`, on which players and mobs stand at `y = 64`; players join at `0.5, 64, 0.5`. It takes the place of `generator`. `.console(step, line)` runs a command at the console, typed without its `/`: `fill` and `setblock` build walls and pools, `summon` puts a vanilla mob there, and your plugin's own command makes its mob. `.watch_entities("alice")` makes a player note, at the end of every step, where each entity that is no player stands.
 
 ```rust,ignore
 // templates/mob/tests/scenario.rs
@@ -84,13 +84,15 @@ Scenario::new()
 
 A plugin mob that draws its randomness from the tick or its own number, as the worm does, walks the same way in every run. A vanilla mob does not: its choices differ from run to run, so assert where it gets to, and do not compare its way with `reload_at`.
 
+Mobs also spawn by themselves, by vanilla's rules. A room that you hollow out of the stone is dark, so monsters and bats appear in it, and glow squid in dark water at `y = 30` or lower. They appear more than 24 blocks from every player and, on a floor, only on the exact height that the cycle draws, so give a room some space and hundreds of steps. One `fill` changes at most 32768 blocks (the game rule `max_block_modifications`); a larger one changes nothing.
+
 ## Reload
 
-`.reload_at(step)` reloads your plugin before the first tick of that step and fails the test if players saw anything different from a run with no reload. It also fails when the reload is rolled back (a `restore` that returns an error, traps or takes too long), with the reason.
+`.reload_at(step)` reloads your plugin before the first tick of that step and fails the test if players saw anything different from a run with no reload. It also fails when the reload is rolled back (a `restore` that returns an error or traps), with the reason. A test applies no [reload budget](reload.md): a reload that is slow, for example of a package with many plugins, does not fail it ([ADR-0700](../../adr/ADR-0700-a-test-applies-no-reload-budget.md)). An instance does apply its budget, so a package that passes here can still be rolled back there.
 
 ## A trapping plugin
 
-A plugin that traps or runs out of time three times within a minute is paused by the host. The harness reports it with the host's reason and the replay, instead of a silent empty log.
+A trap or a timeout fails the scenario, also a single one that the host answers with a new copy. The failure names the plugin, the host's reason for its first trap (such as `the hard deadline passed`) and the replay. For a plugin that the host paused, after three traps within a minute, it also says so.
 
 ## Faster feedback
 

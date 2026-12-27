@@ -16,32 +16,12 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+pub use row::WorldRow;
 use table::Table;
-
-use crate::plugin::contracts::Handle;
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::EntityId;
 use crate::model::InstanceFacts;
-
-/// One world in the directory.
-#[derive(Debug, Clone)]
-pub struct WorldRow {
-    /// Where a player appears.
-    pub spawn: (f64, f64, f64),
-    /// Whether the config made it (it lives as long as the instance).
-    pub persistent: bool,
-    /// Players in it.
-    pub players: u32,
-    /// Its handle.
-    pub handle: Handle,
-    /// Whether it is a copy of a template.
-    pub copy: bool,
-    /// Whether it is a saved world.
-    pub saved: bool,
-    /// The seed of its providers, which seeds the loot rolls of plugins.
-    pub seed: i64,
-}
 
 #[derive(Debug, Clone, Default)]
 struct Directory {
@@ -69,6 +49,7 @@ pub struct Worlds {
     instance: Table<InstanceFacts>,
     /// The chunks that plugins read, published by the kernel.
     chunks: Table<blocks::Snapshot>,
+    inhabited: Table<BTreeMap<String, crate::kernel::chunks::Times>>,
     /// The version of each section of `chunks`.
     versions: Table<blocks::sections::Versions>,
     /// The chunks that `fetch` brought, for the reads of one tick.
@@ -111,6 +92,7 @@ pub struct Worlds {
     paths: Arc<Mutex<paths::PathBooks>>,
     /// The mobs that plugins ask about.
     senses: Arc<Mutex<sensors::SenseBooks>>,
+    ears: Arc<Mutex<vibrations::EarBooks>>,
     /// What rays can hit.
     targets: rays::Targets,
     placed: published::Published<Seen>,
@@ -186,9 +168,11 @@ mod old_chunks;
 mod op;
 mod paths;
 mod rays;
+mod row;
 mod sensors;
 pub(super) mod table;
 mod timers;
+pub(crate) mod vibrations;
 mod view;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op};
@@ -202,6 +186,7 @@ mod queue;
 mod share;
 use queue::Queue;
 mod ground;
+mod inhabited;
 mod inventory;
 mod jobs;
 mod limits;

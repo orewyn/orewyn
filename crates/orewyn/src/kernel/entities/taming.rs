@@ -39,6 +39,18 @@ impl Entity {
     }
 }
 
+impl Entity {
+    /// Gives a baby the owner of its parent. It is born standing.
+    pub(super) fn born_tamed(&mut self, parent: Option<Tame>) {
+        if let Some(tame) = parent {
+            self.tamed(Tame {
+                sitting: false,
+                ..tame
+            });
+        }
+    }
+}
+
 impl State {
     /// Returns whether a player's use of an animal tamed it, tried to, or told it to sit
     /// or stand.

@@ -6,14 +6,14 @@
 //! takes, and what it writes reaches the kernel.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
 
 use arc_swap::ArcSwapOption;
 
-use super::{Worlds, plugin_data, rays};
+use super::Worlds;
 use crate::kernel::store::ComponentView;
 
+mod frozen;
 mod memory;
 mod reading;
 pub(crate) use reading::Reading;
@@ -67,6 +67,7 @@ macro_rules! tables {
                 storage: Arc::clone(&self.storage),
                 paths: Arc::clone(&self.paths),
                 senses: Arc::clone(&self.senses),
+                ears: Arc::clone(&self.ears),
                 timers: Arc::clone(&self.timers),
                 tickets: Arc::clone(&self.tickets),
                 critical: Arc::clone(&self.critical),
@@ -93,6 +94,7 @@ impl Worlds {
         carts,
         dir,
         chunks,
+        inhabited,
         versions,
         fetched,
         registry,
@@ -215,33 +217,6 @@ impl Worlds {
             names.into_iter().map(move |name| (plugin.clone(), name))
         };
         taken.into_iter().flat_map(each).collect()
-    }
-}
-
-impl plugin_data::NamedEntities {
-    fn freeze(&self) -> Self {
-        Self {
-            wanted: AtomicBool::new(self.wanted.load(Ordering::Relaxed)),
-            values: self.values.freeze(),
-            tags: self.tags.freeze(),
-        }
-    }
-
-    fn same(&self, view: &Self) -> bool {
-        self.values.same(&view.values) && self.tags.same(&view.tags)
-    }
-}
-
-impl rays::Targets {
-    fn freeze(&self) -> Self {
-        Self {
-            wanted: AtomicBool::new(self.wanted.load(Ordering::Relaxed)),
-            of: self.of.freeze(),
-        }
-    }
-
-    fn same(&self, view: &Self) -> bool {
-        self.of.same(&view.of)
     }
 }
 

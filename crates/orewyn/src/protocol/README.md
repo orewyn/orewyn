@@ -5,7 +5,7 @@
 
 # orewyn::protocol
 
-Purpose: the Java Edition wire format. Identifiers, positions, bit sets, text components and the packet codecs generated from `schema/java/`, on the primitives and NBT of [`orewyn::wire`](../wire/README.md). Only builds with the `java` feature have it.
+Purpose: the Java Edition wire format. Identifiers, positions, bit sets, text components and the packet codecs generated from `schema/java/`, on the primitives and NBT of [`orewyn::wire`](../../../orewyn-model/src/wire/README.md). Only builds with the `java` feature have it.
 
 Public API:
 

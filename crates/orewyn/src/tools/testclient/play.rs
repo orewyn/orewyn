@@ -140,9 +140,8 @@ impl TestClient {
         let mut seen = 0;
         let deadline = tokio::time::Instant::now() + time;
         loop {
-            let packet = match tokio::time::timeout_at(deadline, self.recv_play()).await {
-                Err(_) => return Ok(KeptAlive::Open(seen)),
-                Ok(p) => p?,
+            let Some(packet) = self.recv_play_by(deadline).await? else {
+                return Ok(KeptAlive::Open(seen));
             };
             match packet {
                 Clientbound::KeepAlive(k) => {
@@ -167,6 +166,31 @@ impl TestClient {
         let p = self
             .recv_packet("a play packet", Clientbound::decode)
             .await?;
+        self.take(p).await
+    }
+
+    /// The next play packet, or `None` if none arrives by `deadline`. Wait with
+    /// this, never with a timeout around [`TestClient::recv_play`]: that one also
+    /// writes answers, and a dropped write ends the connection.
+    pub(crate) async fn recv_play_by(
+        &mut self,
+        deadline: tokio::time::Instant,
+    ) -> Result<Option<Clientbound>, ClientError> {
+        // Not bound to a local first: the future of the read would be held twice,
+        // which makes every wait of a test a large future.
+        let Ok(p) = tokio::time::timeout_at(
+            deadline,
+            self.recv_packet("a play packet", Clientbound::decode),
+        )
+        .await
+        else {
+            return Ok(None);
+        };
+        self.take(p?).await.map(Some)
+    }
+
+    /// Does what a vanilla client does on its own with a packet that arrived.
+    async fn take(&mut self, p: Clientbound) -> Result<Clientbound, ClientError> {
         self.entities.follow(&p);
         self.observe(&p).await?;
         Ok(p)

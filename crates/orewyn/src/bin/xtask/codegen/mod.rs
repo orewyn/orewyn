@@ -28,7 +28,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let check = args.iter().any(|a| a == "--check");
     let root = workspace_root();
     let (files, version) = generate(&root)?;
-    let version_path = root.join("crates/orewyn/src/version.rs");
+    let version_path = root.join("crates/orewyn-model/src/version.rs");
     let out_dir = root.join("crates/orewyn/src/protocol/generated");
     if check {
         let mut stale = Vec::new();
@@ -40,7 +40,7 @@ pub fn run(args: &[String]) -> Result<()> {
         let existing: BTreeSet<String> = list_rs(&out_dir)?;
         stale.extend(existing.into_iter().filter(|f| !files.contains_key(f)));
         if fs::read_to_string(&version_path).ok().as_deref() != Some(version.as_str()) {
-            stale.push("../../version.rs".to_owned());
+            stale.push("../../../../orewyn-model/src/version.rs".to_owned());
         }
         ensure!(
             stale.is_empty(),

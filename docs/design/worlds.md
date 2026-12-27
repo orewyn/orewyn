@@ -6,7 +6,7 @@ The chunk model is the crate `orewyn_shared::world` ([ADR-0084](../adr/ADR-0084-
 
 - A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 4096 biomes (one for each block, as vanilla 26.4.1 stores and sends them) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
 - A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR-0085](../adr/ADR-0085-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
-- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that orewyn writes back unchanged.
+- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that orewyn writes back unchanged. A chunk at `full` always has the four heightmaps that the client reads: the kernel makes the ones that a generator or storage did not give, from its blocks, so a void world answers heights too.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. Anvil saves them by vanilla's names ([ADR-0108](../adr/ADR-0108-vanilla-chunk-status-names-in-anvil.md)). A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
 ## Dimension types ([ADR-0106](../adr/ADR-0106-dimension-types-in-the-world-config.md))
@@ -102,6 +102,10 @@ A piston plays its sound when it extends or retracts, and the clients move its a
 
 Not built: steps and hits, and the smoke of water that boils away.
 
+## Vibrations
+
+What happens near a listener of a plugin reaches it through `host:vibrations/listen`, one tick later for each block, unless sneaking or wool keeps it quiet. The kernel holds the listeners of each world and names no block that listens ([ADR-0694](../adr/ADR-0694-a-kernel-service-for-vibrations.md), [guide](../guides/sdk/data.md#hear-vibrations)).
+
 ## Ticks ([ADR-0188](../adr/ADR-0188-scheduled-and-random-ticks.md))
 
 Each tick, in the chunks within the simulation distance of a player, the kernel runs the scheduled block ticks that are due, then random ticks. A test can freeze both and run one tick at a time.
@@ -110,6 +114,7 @@ Each tick, in the chunks within the simulation distance of a player, the kernel 
 - Fluid ticks run after block ticks, from their own queue. A tick or a use of an item can set blocks, ask for more ticks, let blocks fall and offer changes that plugins cancel ([ADR-0209](../adr/ADR-0209-block-events-and-fluid-ticks.md)).
 - Random ticks pick `random_tick_speed` positions ([game rules](world-rules.md#game-rules)) in each chunk section that has a block that ticks randomly, from a seed of the world, the chunk and the tick.
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks`, water and lava flow, mix and waterlog, buckets fill and empty, sponges soak up water and bubble columns form, as in vanilla ([ADR-0210](../adr/ADR-0210-vanilla-water-and-lava.md)).
+- A bucket, a glass bottle and an item that goes on water act on the block that the player looks at. `vanilla:blocks` finds it with vanilla's outline shapes, not the collision shapes, so the look passes beside and above a torch, a crop or short grass, and a bucket that meets one pours into its block. A plant's outline is taken in the middle of its block, without vanilla's random offset.
 - A block behaviour provider says which of its blocks want ticks and what a tick does. In `vanilla:blocks` the blocks that fall and fire do too.
 - `vanilla:blocks` grows and decays ([ADR-0213](../adr/ADR-0213-growth-and-decay.md)): crops, stems, saplings and propagules (with the tree features of world generation), sugar cane, cactus, bamboo, kelp and vines, berries, cocoa and nether wart, farmland moisture, grass, mycelium, nylium and mushrooms, leaf decay, ice and snow melting, copper ageing, amethyst, and the cracking of eggs. Not yet: hatching, the loot of decayed leaves, and rain on farmland.
 - `vanilla:blocks` has fire and soul fire: flames age, spread, burn blocks away and die by vanilla's rules, lava sets fire by random ticks, flint and steel and fire charges light fire, campfires and candles, and an empty hand puts a candle out. A burnt block is an `orewyn:block/burn` change and a new flame an `orewyn:block/ignite` change. Fire that burns TNT primes it. There is no difficulty or rain yet, and `fire_spread_radius_around_player` only stops fire at 0 ([ADR-0225](../adr/ADR-0225-fire-follows-vanilla-rules.md)).
@@ -200,7 +205,11 @@ A player that touches an end gateway with an `exit_portal` comes out there, in t
 
 A gateway that something entered rests for 40 ticks and shows its beam (block event 1), and it shows the beam again every 2400 ticks of its age. The block entity holds `Age`, which is written when the gateway shows its beam and at 200 ticks, the end of the beam of a new gateway.
 
-Not as vanilla: a gateway with no exit leads nowhere, because finding or making one is a plugin's ([#2115](https://github.com/orewyn/orewyn/issues/2115)). Only players and ender pearls go through, a player loses its speed on the way, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
+An entity goes through too, at rest, and then rests for 300 ticks outside a gateway.
+
+Finding or making the exit of a new gateway is a plugin's ([ADR-0702](../adr/ADR-0702-a-plugin-gives-a-gateway-its-exit.md)). What enters a gateway with no exit raises `orewyn:world/gateway` and waits for 60 seconds; an ender pearl is held in the gateway. When the block entity gets an `exit_portal`, what waits goes through.
+
+Not as vanilla: with no plugin a gateway with no exit leads nowhere. Entities that ride or carry a rider stay, a traveller loses its speed on the way, and after a chunk loads again, an entity goes through a gateway with no block entity only after a player or an ender pearl entered it.
 
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 

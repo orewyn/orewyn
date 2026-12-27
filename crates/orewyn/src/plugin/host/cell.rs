@@ -68,7 +68,7 @@ impl Cell {
     /// then restore the last good save
     /// ([ADR-0062](../../docs/adr/ADR-0062-periodic-saves-for-trap-recovery.md)).
     pub(crate) fn renew(&mut self, why: &str) {
-        self.traps.add();
+        self.traps.add(why);
         let id = &self.shared.manifest.id;
         if let Some(why) = logs::quote(id, Quote::Fault, why) {
             tracing::warn!(
@@ -155,7 +155,7 @@ impl Cell {
                 Some(copy)
             }
             Err(e) => {
-                self.traps.add();
+                self.traps.add(&e);
                 if let Some(why) = logs::quote(id, Quote::Fault, e) {
                     tracing::warn!(
                         plugin.id = %id,

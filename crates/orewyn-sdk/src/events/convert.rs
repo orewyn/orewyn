@@ -149,6 +149,7 @@ pub(crate) fn raised(event: &str, body: t::Body) -> Raised {
         }),
         t::Body::Portal(t) => super::portal::portal(t),
         t::Body::Lightning(s) => super::lightning::lightning(&s),
+        t::Body::Gateway(g) => super::gateway::gateway(g),
         t::Body::Death(r) => super::life::death(r),
         t::Body::Respawn(r) => super::life::respawn(r),
         t::Body::Sleep(r) => super::rest::sleep(r),

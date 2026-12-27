@@ -12,17 +12,25 @@ pub struct Traps {
     signal: OnceLock<TrapSignal>,
     /// Outside the cell's lock, so the kernel never waits for a call to set it.
     paused: AtomicBool,
+    /// Why the plugin trapped first. The test harness reports it.
+    first: OnceLock<String>,
 }
 
 impl Traps {
     /// Counts a trap and tells the kernel.
-    pub(crate) fn add(&self) {
-        self.count.fetch_add(1, Ordering::Relaxed);
+    pub(crate) fn add(&self, why: &str) {
+        self.first.get_or_init(|| why.to_owned());
+        // Release, with the Acquire in `take`: who sees the count sees the reason too.
+        self.count.fetch_add(1, Ordering::Release);
         self.tell();
     }
 
+    pub(crate) fn first(&self) -> Option<&str> {
+        self.first.get().map(String::as_str)
+    }
+
     pub(crate) fn take(&self) -> u32 {
-        self.count.swap(0, Ordering::Relaxed)
+        self.count.swap(0, Ordering::Acquire)
     }
 
     pub(crate) fn report_to(&self, signal: &TrapSignal) {

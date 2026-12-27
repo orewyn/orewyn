@@ -23,7 +23,7 @@ Scenario::new()
 
 `Scenario`, `View`, `ObservationLog`, `Action` and `Face` are the prelude of `orewyn::test`. `.sibling("crate")` loads another crate of the workspace; `.plugin(path)` loads a package; `.package_under_test(path)` tests a package that `cargo orewyn test` did not build; `.worlds([...])` sets the worlds; `.without("vanilla:fishing")` turns a part of vanilla survival off, for a plugin that takes its place; `.at(step, "alice", Action::MoveTo(x, y, z))` moves a player; `.status_at(step)` looks at the server list; `.generator("vendor:id")` gives every world that generator so players get chunks, `.physics()` gives every world `vanilla:physics`, which `collide` and block rays need, `.mobs("vendor:id")` gives every world the mobs of that provider of `orewyn:mobs/api`, `.generated_world("far", "fallow:world-gen", seed)` gives one world of `.worlds` its own generator and world seed (name it after the first world, and no player loads its chunks), and `.observe_block(step, "alice", x, y, z)` records the block that the player's client holds (`view.blocks("alice")`, as `x,y,z name[properties]`, or `unloaded`).
 
-To test a mob, `.arena()` makes a flat stone floor with physics (stand at `y = 64`), `.console(step, "fill 4 64 -3 4 65 3 minecraft:stone")` builds on it, `.console(step, "summon pig 8 64 0")` or your own command makes the mob, and `.watch_entities("alice")` records where entities stand at the end of each step. Assert with `view.reached("alice", "pig", [0.5, 64.0, 0.5], 3.0)` (the first step it got that near, within `.steps(n)`) and `view.entities("alice")`, a list of `Sighting` (`step`, `kind`, `at`). A vanilla mob makes other choices in each run, so do not compare its way across a reload.
+To test a mob, `.arena()` makes a flat stone floor with physics and light (stand at `y = 64`; a hollow underground is dark and mobs spawn in it; one `fill` changes at most 32768 blocks), `.console(step, "fill 4 64 -3 4 65 3 minecraft:stone")` builds on it, `.console(step, "summon pig 8 64 0")` or your own command makes the mob, and `.watch_entities("alice")` records where entities stand at the end of each step. Assert with `view.reached("alice", "pig", [0.5, 64.0, 0.5], 3.0)` (the first step it got that near, within `.steps(n)`) and `view.entities("alice")`, a list of `Sighting` (`step`, `kind`, `at`). A vanilla mob makes other choices in each run, so do not compare its way across a reload.
 
 To test values stored on a player (`ctx.set_player_data`), add `.keep_players()`: it saves the default world in a temporary folder. Without it the calls answer `players are not kept`. Each run starts with players who were never there, and values stay across `.reload_at`.
 
@@ -34,7 +34,7 @@ To test values stored on a player (`ctx.set_player_data`), add `.keep_players()`
 - `Action` moves (`MoveTo`), turns (`Look(yaw, pitch)`), swings (`Swing`), digs a block (`StartDig(x, y, z)`, then `FinishDig` after its break time) and uses a face of a block (`Use(x, y, z, Face::Up)`) or the item in the main hand (`UseItem(yaw, pitch)`, such as a cast). It cannot change the held slot or send a custom payload yet. An acknowledged dig or use shows as a `block-ack` observation.
 - A step is three server ticks, and an observation belongs to the step of the tick that sent it. A block that `.observe_block` asks for belongs to the step it names, even if the player gets to it late. What a player sees while joining (step 0) is not recorded, so assert on the server list, or on something after step 0. A kick is recorded in every step: `view.log().of_kind("disconnected")` has the player as `subject` and the reason as `value`, and that player does nothing more.
 - A call may take 250 ms in a test and 20 ms by default in an instance (both more when `[plugin.limits]` asks for more: a test always allows it, an instance only with `raise-limits`), so a slow plugin can pass here and trap there: watch for `overran` and keep calls short.
-- A plugin that the host pauses during a run, for three traps within a minute, fails the test with the reason.
+- A plugin that traps during a run, even once, fails the test with the host's reason.
 - An action that the scenario sends travels in real time: on a heavily loaded machine it can take effect a tick or two late. Do not assert the exact step of an answer to an action.
 - All players join in one tick; a plugin that acts every N ticks has the same phase in every run only if N divides 20.
 - A plugin cannot call its own contracts: add a caller crate and load it with `.sibling`.
@@ -45,7 +45,7 @@ A failed reload test writes two recordings to `target/replays/`. Play one with `
 
 ## Failures to read
 
-`the reload changed what players see` means state was lost; `the reload at step N was rolled back` means `restore` failed, and the reason follows (see `orewyn-reload`).
+`the reload changed what players see` means state was lost; `the reload at step N was rolled back` means `save` or `restore` failed, and the reason follows (see `orewyn-reload`). A test applies no reload time budget, so a slow reload passes here and can still be rolled back on an instance (`plugin-reload.budget-ms`).
 
 ## Find a slow plugin
 

@@ -18,6 +18,8 @@ Must not depend on: `orewyn::edge`, `orewyn`. It is the one crate outside `orewy
 
 Neutral methods for scripted behaviours, so `orewyn-bench` never names a packet: `join_offline`, `pump_play` (reads play packets, answers keep-alives and chunk batches), `send_named` (`SEND_NAMES`), `status_and_ping`, and the codec check (`verify_codecs`, `check_frame`): every received frame decodes and encodes again to the same bytes.
 
+A wait with a time limit (`next_seen`, `others_for`, `wait_for_chunks` and the like) puts only the read under the limit. The answers that the client writes on its own always go out whole, so a test can send again after a wait that ran out. Do not put a timeout of your own around a call that writes: a write that is dropped ends the connection.
+
 `TestClient::move_to(x, y, z)` sends a position packet.
 
 The client decodes `level_chunk_with_light` into the chunk model and answers each chunk batch. `chunk_positions`, `view_center`, `block_at`, `biome_at`, `light_at` and `wait_for_chunks` read what it holds. Light is read as a client reads it: above the highest sky light layer of a packet is open sky, fully lit. A batch is answered once, at the rate of `set_chunk_rate` (9 chunks per tick by default); `pump_play` counts the moves by the server in `teleports`.

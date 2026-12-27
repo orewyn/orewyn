@@ -7,7 +7,7 @@ use crate::model::{EquipmentSlot, GameMode};
 use crate::kernel::combat::{
     self, AttackState, Cause, CombatData, Source, Swing, in_sweep_range, sweep_damage,
 };
-use crate::kernel::combat::{Attribute, Living};
+use crate::kernel::combat::{Attribute, Living, Modify};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -30,8 +30,7 @@ impl State {
 
     /// Whether a swing of `attacker` may hit `target`.
     fn may_attack(&mut self, attacker: EntityId, target: EntityId) -> bool {
-        let mode = self.mode_of(attacker);
-        self.may_hurt(attacker, target) && self.in_reach(attacker, target, mode)
+        self.may_hurt(attacker, target) && self.in_reach(attacker, target)
     }
 
     /// The attack packet of a player. `since` is its cooldown at the packet, when the

@@ -2,7 +2,7 @@
 //! running world change.
 
 use super::daylight::{eyeblossoms_open, sun_angle};
-use super::heights::{counts, update_heights};
+use super::heights::{MAPS, counts, update_heights};
 use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
@@ -11,14 +11,6 @@ use orewyn_shared::world::poi::poi_of_state;
 use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
 
 use super::world::WorldChunks;
-
-/// The heightmaps that the client reads, and what counts in each.
-const MAPS: [HeightmapKind; 4] = [
-    HeightmapKind::WorldSurface,
-    HeightmapKind::OceanFloor,
-    HeightmapKind::MotionBlocking,
-    HeightmapKind::MotionBlockingNoLeaves,
-];
 
 /// Whether the block entity stays when one block turns into the other, as vanilla does: a copper
 /// chest or golem statue that weathers, or is waxed or scraped, keeps what it holds.
@@ -179,6 +171,9 @@ impl WorldChunks {
         }
         let at = BlockPos { x, y, z };
         let names = (registry.block_name(old), registry.block_name(state));
+        if !same_block && names.1 == Some("minecraft:end_gateway") {
+            self.live.placed_gateways.push([x, y, z]);
+        }
         if !same_block && !keeps_block_entity(names) {
             chunk.data.remove(&Some(at));
             if let Some(gone) = chunk.block_entities.remove(&at) {

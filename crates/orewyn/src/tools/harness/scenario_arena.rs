@@ -5,7 +5,8 @@ use crate::tools::harness::scenario_api::Scenario;
 
 impl Scenario {
     /// Every world, but a [`Scenario::generated_world`], is an arena: an endless flat floor of stone with `vanilla:physics`, on which
-    /// players and mobs stand at `y = 64`. Build walls and pools on it with
+    /// players and mobs stand at `y = 64`. The worlds are lit, so closed rooms are dark and mobs
+    /// spawn by themselves as in vanilla. Build walls and pools on it with
     /// [`Scenario::console`] and `setblock` or `fill`. It takes the place of
     /// [`Scenario::generator`].
     #[must_use]

@@ -18,9 +18,8 @@ impl TestClient {
         let mut pending: Option<Pending> = None;
         let (mut subtitle, mut times) = (String::new(), (10, 70, 20));
         loop {
-            let packet = match tokio::time::timeout_at(deadline, self.recv_play()).await {
-                Err(_) => return Ok(None),
-                Ok(p) => p?,
+            let Some(packet) = self.recv_play_by(deadline).await? else {
+                return Ok(None);
             };
             match packet {
                 Clientbound::KeepAlive(k) => self.send_packet(&KeepAlive { id: k.id }).await?,

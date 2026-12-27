@@ -39,7 +39,8 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
             let _ = writeln!(out, "generator = {g:?}");
         }
         if plan.physics {
-            out.push_str("physics = \"vanilla:physics\"\n");
+            // Without light the sky is full everywhere, and nothing that spawns in the dark does.
+            out.push_str("physics = \"vanilla:physics\"\nlighting = \"vanilla:lighting\"\n");
         }
         let native = plan.physics.then_some("vanilla:mobs");
         if let Some(mobs) = plan.mobs.as_deref().or(native) {
@@ -58,7 +59,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
             );
         }
     }
-    out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\nbudget-ms = 49\n");
+    out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\n");
     let _ = write!(
         out,
         "[plugins]\ndir = {:?}\ncache-dir = \"\"\napprove-all-permissions = true\n",

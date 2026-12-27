@@ -2,13 +2,16 @@
 //! options ([ADR-0205](../../../../docs/adr/ADR-0205-particle-batches.md)).
 
 use crate::model::PlayerCommand;
-use crate::model::particles::{ParticleBatch, ParticleData, ParticleDot, ParticleStyle};
+use crate::model::particles::{
+    ParticleBatch, ParticleData, ParticleDot, ParticleStyle, VibrationTarget,
+};
 use crate::protocol::generated::play::clientbound::LevelParticles;
-use crate::protocol::generated::types::{Particle, ParticleRandomization, Vec3d};
-use crate::protocol::{VarInt, marker};
+use crate::protocol::generated::types::{Particle, ParticleRandomization, PositionSource, Vec3d};
+use crate::protocol::{Position, VarInt, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::entity::object_id;
 
 /// Shows the particles of a command.
 pub(crate) async fn show(
@@ -156,6 +159,13 @@ fn particle(style: &ParticleStyle) -> Option<Particle> {
         ParticleData::Delay(ticks) => (name == "shriek").then(|| Particle::Shriek {
             delay: varint(ticks),
         }),
+        ParticleData::Vibration { to, ticks } => {
+            let destination = destination(to).filter(|_| name == "vibration")?;
+            Some(Particle::Vibration {
+                destination,
+                arrival_in_ticks: varint(ticks),
+            })
+        }
         ParticleData::Trail {
             target: [x, y, z],
             color: c,
@@ -166,6 +176,19 @@ fn particle(style: &ParticleStyle) -> Option<Particle> {
             duration: varint(ticks),
         }),
     }
+}
+
+/// `None` for a block that no packet can name.
+fn destination(to: VibrationTarget) -> Option<PositionSource> {
+    Some(match to {
+        VibrationTarget::Block([x, y, z]) => PositionSource::Block {
+            pos: Position::new(x, y, z).ok()?,
+        },
+        VibrationTarget::Entity { id, y_offset } => PositionSource::Entity {
+            entity_id: VarInt(object_id(id)),
+            y_offset,
+        },
+    })
 }
 
 fn tint(name: &str, color: i32) -> Option<Particle> {

@@ -171,9 +171,8 @@ impl TestClient {
         let deadline = tokio::time::Instant::now() + time;
         let mut out = Vec::new();
         loop {
-            let packet = match tokio::time::timeout_at(deadline, self.recv_play()).await {
-                Err(_) => return Ok(out),
-                Ok(p) => p?,
+            let Some(packet) = self.recv_play_by(deadline).await? else {
+                return Ok(out);
             };
             if let Clientbound::KeepAlive(k) = packet {
                 self.send_packet(&KeepAlive { id: k.id }).await?;

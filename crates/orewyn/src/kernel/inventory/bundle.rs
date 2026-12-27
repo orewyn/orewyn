@@ -72,10 +72,10 @@ impl State {
         true
     }
 
-    /// Whether a player empties the bundle that it still holds.
-    pub(crate) fn empties(&self, player: EntityId) -> bool {
-        let inventory = self.inventories.players.get(&player);
-        inventory.is_some_and(|i| i.emptying.is_some())
+    /// The hand of the bundle that a player empties.
+    pub(crate) fn emptying_hand(&self, player: EntityId) -> Option<Hand> {
+        let inventory = self.inventories.players.get(&player)?;
+        inventory.emptying.map(|e| e.hand)
     }
 
     /// One tick of the use of a bundle.

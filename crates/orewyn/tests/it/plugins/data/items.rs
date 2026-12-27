@@ -1,9 +1,14 @@
 //! Values through what happens to their owner: an item that is dropped, picked up, split and
 //! stacked, a block that a piston moves, and a read of the wrong kind (ADR-0424).
 
-use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
+use orewyn::tools::testclient::protocol::generated::play::Clientbound;
+use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
+use orewyn::tools::testclient::protocol::generated::types::{
+    ContainerInput, DataComponent, ItemStack, PlayerActionKind, UntrustedItemStack,
+};
+use orewyn::tools::testclient::protocol::{Nbt, NbtCompound};
 
-use super::{ALL, Player, say, start};
+use super::{ALL, Player, say, start, start_in};
 use crate::common::building::{assert_blocks, dig, state_of};
 use crate::common::worlds::seen;
 
@@ -57,6 +62,81 @@ async fn an_item_keeps_every_value_when_dropped_picked_up_split_and_stacked() {
     left_click(&mut ann, FIRST + 1).await;
     left_click(&mut ann, FIRST).await;
     assert_eq!(say(&mut ann, "holds").await, held(&[4]));
+    instance.shutdown().await;
+}
+
+/// A compound with its entries, and theirs, in reverse order: a vanilla client keeps them in no
+/// order, so it sends them back in another one.
+fn reversed(nbt: &Nbt) -> Nbt {
+    let Nbt::Compound(compound) = nbt else {
+        return nbt.clone();
+    };
+    Nbt::Compound(reversed_compound(compound))
+}
+
+fn reversed_compound(compound: &NbtCompound) -> NbtCompound {
+    let mut entries: Vec<_> = compound.iter().collect();
+    entries.reverse();
+    entries
+        .into_iter()
+        .fold(NbtCompound::new(), |c, (k, v)| c.with(k, reversed(v)))
+}
+
+/// The item, count and components of the next stack that the client is told is in `FIRST`.
+async fn told(ann: &mut Player) -> (i32, i32, Vec<DataComponent>) {
+    loop {
+        let packet = ann.client.recv_packet("the stack", Clientbound::decode);
+        let stack = match packet.await.unwrap() {
+            Clientbound::ContainerSetSlot(s) if s.slot == FIRST => s.item,
+            Clientbound::ContainerSetContent(c) if c.container_id.0 == 0 => {
+                let slot = usize::from(FIRST.unsigned_abs());
+                c.items.get(slot).unwrap().clone()
+            }
+            _ => continue,
+        };
+        if let ItemStack::Stack {
+            item,
+            count,
+            components,
+        } = stack
+        {
+            return (item.0, count.0, components.changes.added);
+        }
+    }
+}
+
+#[tokio::test]
+async fn an_item_that_a_creative_player_moves_keeps_every_value() {
+    let save = tempfile::tempdir().unwrap();
+    let (instance, mut ann, _dir) = start_in(&save.path().join("world"), "Ann", "creative").await;
+    ann.client.say("full").await.unwrap();
+    let (item, count, mut components) = told(&mut ann).await;
+    for component in &mut components {
+        if let DataComponent::CustomData { value } = component {
+            *value = reversed_compound(value);
+        }
+    }
+
+    // What a creative client does to move a stack: it writes its own copy and clears the source.
+    ann.client
+        .set_creative_stack(FIRST + 1, item, count, components)
+        .await
+        .unwrap();
+    ann.client
+        .send_packet(&SetCreativeModeSlot {
+            slot: FIRST,
+            item: UntrustedItemStack::Empty,
+        })
+        .await
+        .unwrap();
+    ann.wait(300).await;
+    assert_eq!(say(&mut ann, "holds").await, format!("{count}x[{ALL}]"));
+    // What the plugin gives next is the same item, so the two stack.
+    say(&mut ann, "full").await;
+    assert_eq!(
+        say(&mut ann, "holds").await,
+        format!("{}x[{ALL}]", 2 * count)
+    );
     instance.shutdown().await;
 }
 

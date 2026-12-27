@@ -13,7 +13,8 @@ use super::act_events::act_to_wit;
 use super::build_events::build_to_wit;
 use super::changes::change_to_wit;
 use super::client::{
-    block_to_wit, client_to_wit, console_to_wit, hit_to_wit, lightning_to_wit, portal_to_wit,
+    block_to_wit, client_to_wit, console_to_wit, gateway_to_wit, hit_to_wit, lightning_to_wit,
+    portal_to_wit,
 };
 use super::effect_events::effect_to_wit;
 use super::entity_act_events::entity_act_to_wit;
@@ -91,6 +92,7 @@ fn body_to_wit(b: Body) -> wit::Body {
         Body::Block(b) => wit::Body::Block(block_to_wit(&b)),
         Body::Portal(p) => wit::Body::Portal(portal_to_wit(&p)),
         Body::Lightning(c) => wit::Body::Lightning(lightning_to_wit(&c)),
+        Body::Gateway(c) => wit::Body::Gateway(gateway_to_wit(c)),
         Body::Rest(call) => rest_to_wit(&call),
         Body::Life(call) => life_to_wit(&call),
         Body::Change(call) => change_to_wit(&call),

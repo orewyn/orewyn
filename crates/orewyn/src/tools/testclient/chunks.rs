@@ -3,6 +3,7 @@
 
 pub(crate) mod block_entities;
 mod decode;
+mod heights;
 
 use std::collections::BTreeMap;
 use std::time::Duration;
@@ -233,12 +234,11 @@ impl TestClient {
     pub async fn wait_for_chunks(&mut self, n: usize, time: Duration) -> Result<bool, ClientError> {
         let deadline = tokio::time::Instant::now() + time;
         while self.view.chunks.len() < n {
-            match tokio::time::timeout_at(deadline, self.next_seen(Duration::from_secs(1))).await {
-                Err(_) => return Ok(false),
-                Ok(r) => {
-                    r?;
-                }
+            let left = deadline.saturating_duration_since(tokio::time::Instant::now());
+            if left.is_zero() {
+                return Ok(false);
             }
+            self.next_seen(left.min(Duration::from_secs(1))).await?;
         }
         Ok(true)
     }

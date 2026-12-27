@@ -1,5 +1,7 @@
 //! What a player does to a boat: getting in, opening its chest and breaking it.
 
+use orewyn_shared::world::physics::Aabb;
+
 use super::{Boats, HEIGHT, WIDTH};
 use crate::kernel::events::wire::Change;
 use crate::kernel::inventory::Holding;
@@ -21,6 +23,13 @@ impl State {
         let same = self.members.get(&player).is_some_and(|w| w == world);
         let boat = self.chunks.get(world).and_then(|c| c.boats.get(number));
         same && boat.is_some_and(|b| self.reaches_box(player, b.position, WIDTH, HEIGHT))
+    }
+
+    fn attacks_boat(&self, player: EntityId, world: &str, number: u64) -> bool {
+        let boat = self.chunks.get(world).and_then(|c| c.boats.get(number));
+        boat.is_some_and(|b| {
+            self.attack_reaches(player, Aabb::of_entity(b.position, WIDTH, HEIGHT))
+        })
     }
 
     /// A player uses a boat: they get in, or open its chest when they sneak or no seat is
@@ -95,7 +104,7 @@ impl State {
         // As vanilla, nobody hits what they sit in.
         if mode == GameMode::Spectator
             || self.entities.riding.vehicle_of(player) == Some(EntityId(target))
-            || !self.boat_in_reach(player, &world, number)
+            || !self.attacks_boat(player, &world, number)
         {
             return true;
         }

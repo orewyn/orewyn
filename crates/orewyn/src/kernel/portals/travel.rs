@@ -2,17 +2,11 @@
 //! stood there, then the portal back is found or built and the player moved.
 
 use crate::model::{PlayerCommand, WorldEffect};
-use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::behaviour::{Effect, TRAVEL};
-use orewyn_shared::world::border::Bounds;
-use orewyn_shared::world::poi::poi_type;
+use orewyn_shared::world::behaviour::{BlockView, Effect, Pos, TRAVEL};
 use orewyn_shared::world::{ChunkPos, Dimension};
 
-use super::arrive::{Entry, scaled};
-use super::{Kind, forcer};
+use super::{Kind, arrive::Entry, arrive::closest, arrive::scaled, forcer};
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::chunks::NETHER_PORTAL;
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::tickets::TicketKind;
@@ -26,7 +20,7 @@ const RADIUS: i32 = 2;
 const END_SPAWN: Pos = [100, 50, 0];
 
 #[derive(Debug, Clone, Copy)]
-enum Journey {
+pub(super) enum Journey {
     Nether(Entry),
     End,
     /// Through an end gateway to its exit, in the same world.
@@ -38,8 +32,8 @@ enum Journey {
 
 #[derive(Debug)]
 pub(super) struct Travel {
-    to: String,
-    journey: Journey,
+    pub(super) to: String,
+    pub(super) journey: Journey,
     /// Where the portal back should be.
     ideal: Pos,
     /// The position whose chunks are awaited.
@@ -48,24 +42,23 @@ pub(super) struct Travel {
 }
 
 impl Travel {
+    /// The way through an end gateway, which stays in its world.
+    pub(super) fn through_gateway(world: String, exit: Pos, exact: bool, since: u64) -> Self {
+        Self {
+            to: world,
+            journey: Journey::Gateway { exit, exact },
+            ideal: exit,
+            focus: exit,
+            since,
+        }
+    }
+
     pub(super) fn awaited(&self) -> (&str, ChunkPos) {
         (&self.to, ChunkPos::of_block(self.focus[0], self.focus[2]))
     }
 }
 
 impl State {
-    /// Starts the way through an end gateway of `world` to `exit`.
-    pub(super) fn cross(&mut self, player: EntityId, world: String, exit: Pos, exact: bool) {
-        let travel = Travel {
-            to: world,
-            journey: Journey::Gateway { exit, exact },
-            ideal: exit,
-            focus: exit,
-            since: self.tick,
-        };
-        self.portals.travels.insert(player, travel);
-    }
-
     /// Starts the way through a portal of `kind` at `block` to the world `to`.
     pub(super) fn depart(&mut self, player: EntityId, kind: Kind, block: Pos, to: &str) {
         // It may have died while a plugin decided.
@@ -142,11 +135,18 @@ impl State {
             let Some(mut travel) = self.portals.travels.remove(&player) else {
                 continue;
             };
+            if !self.present(player) {
+                continue;
+            }
             let loaded = self.chunks.get(&travel.to).is_some_and(|c| {
                 c.all_full(ChunkPos::of_block(travel.focus[0], travel.focus[2]), RADIUS)
             });
             let place = loaded.then(|| self.destination(&mut travel)).flatten();
             match place {
+                Some((position, _)) if self.entities.all.contains_key(&player) => {
+                    self.keep_at(&travel.to, TicketKind::Portal, position);
+                    self.land_entity(player, position);
+                }
                 Some((position, turn)) => {
                     let look = self
                         .activity
@@ -225,25 +225,4 @@ impl State {
             }
         }
     }
-}
-
-/// The nearest portal block, and of equally near ones the lowest.
-fn closest(chunks: &WorldChunks, to: Pos, radius: i32, bounds: Bounds) -> Option<Pos> {
-    let found = chunks.survey(to, radius, poi_type(NETHER_PORTAL).into_iter().collect())?;
-    let found = found.finish().unwrap_or_else(|why| {
-        tracing::error!(exception.message = %why, "stored portals were not read");
-        Vec::new()
-    });
-    let inside = found
-        .into_iter()
-        .map(|p| p.pos)
-        .filter(|[x, _, z]| bounds.contains(f64::from(*x), f64::from(*z), 0.0));
-    inside.min_by_key(|p| {
-        let distance: i64 = p
-            .iter()
-            .zip(to)
-            .map(|(a, b)| i64::from(a.abs_diff(b)).pow(2))
-            .sum();
-        (distance, p[1], p[0], p[2])
-    })
 }

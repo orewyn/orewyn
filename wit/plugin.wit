@@ -3,7 +3,7 @@ package orewyn:plugin@0.4.0;
 /// The types that cross the plugin entry point, once for each tick.
 interface types {
   use orewyn:status/ping@0.4.0.{ping-request, span, sample-entry};
-  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, sleep-request, wake-request, respawn-point-request, death-request, block-drop, respawn-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request, effect-request, player-act, leash-request, unleash-request, shear-request, fish-request, shoot-request, projectile-impact, stand-edit, hanging-break, hanging-place};
+  use orewyn:player/events@0.1.0.{login-request, join-request, client-event, block-change, portal-travel, block-position, sleep-request, wake-request, respawn-point-request, death-request, block-drop, respawn-request, damage-request, console-command, item-request, item-damage-request, change-request, lightning-strike, break-request, place-request, use-request, effect-request, player-act, leash-request, unleash-request, shear-request, fish-request, shoot-request, projectile-impact, stand-edit, hanging-break, hanging-place};
   use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// One component of the rows of a query. `data` holds one row after
@@ -51,6 +51,22 @@ interface types {
 
   /// The entity of an entity event. `plugin` is the ID of the plugin that
   /// spawned it, or empty; `number` is that plugin's number for it.
+  /// What entered a gateway.
+  variant gateway-traveller {
+    player(player-handle),
+    /// An entity that is no player and no ender pearl.
+    entity(entity-info),
+    /// The thrower of the pearl, when that player is here.
+    ender-pearl(option<player-handle>),
+  }
+
+  /// Something in an end gateway that has no exit: the body of `orewyn:world/gateway`.
+  record gateway-entry {
+    /// The gateway block.
+    gateway: block-position,
+    traveller: gateway-traveller,
+  }
+
   record entity-info {
     kind: string,
     plugin: string,
@@ -180,6 +196,7 @@ interface types {
     block(block-change),
     portal(portal-travel),
     lightning(lightning-strike),
+    gateway(gateway-entry),
     sleep(sleep-request),
     wake(wake-request),
     respawn-point(respawn-point-request),
@@ -380,6 +397,7 @@ world world-plugin {
   import host:structures/query@0.1.0;
   import host:paths/query@0.1.0;
   import host:sensors/query@0.1.0;
+  import host:vibrations/listen@0.1.0;
   import host:mobs/ground@0.1.0;
   import host:rays/query@0.1.0;
   import host:images/render@0.1.0;

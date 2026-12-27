@@ -35,6 +35,7 @@ read = ["host:player/profile"]
 2. Spawn with `ctx.spawn_entity`, and keep your number for each mob. To let players hurt, lead and ride it, spawn with `ctx.spawn_mob(world, number, kind, position, rotation, health, loot)` instead (`loot` names a loot table, or `None`): the core then runs its body (damage, effects, death and loot, leads, one rider, dispensed armour, saving), and `orewyn:world/entity-damage`, `entity-death`, `orewyn:player/leash-entity`, `interact-entity` and `mount` let you hear and change it.
 3. Every tick, read all mobs of a world with one `ctx.entities` and send all drives in one `ctx.drive_mobs`. A plugin has at most `plugin-limits.entities` mobs (1024 unless the admin raises it).
 4. Every few ticks, ask `ctx.sense` and `ctx.find_paths` once for all mobs, spread over ticks by number.
+   A mob that hears, such as a warden, has a `Listener::mob` set with `ctx.set_listeners` and reacts at `#[orewyn::heard]` (`host:vibrations/read`).
 5. Follow a path with `orewyn::mobs::Walk`: `steer(position, width, speed)` gives the yaw and the `Drive`, `None` at the end.
 6. Choose with `orewyn::mobs::goals::GoalSelector` or `orewyn::mobs::brain::Brain`; seed `orewyn::mobs::TickRandom` for each mob.
 

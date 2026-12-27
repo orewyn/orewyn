@@ -117,12 +117,14 @@ impl Pause {
     }
 }
 
-/// What the status says about pauses.
+/// What the status says about pauses, and what the test harness asks about traps.
 #[derive(Debug, Default)]
 pub(crate) struct Pauses {
     now: Vec<(String, String)>,
     /// The first pause of each plugin that had one.
     ever: BTreeMap<String, String>,
+    /// The first trap of each plugin that had one.
+    trapped: BTreeMap<String, String>,
 }
 
 impl KernelStats {
@@ -136,6 +138,18 @@ impl KernelStats {
     pub(crate) fn note_pause(&self, plugin: String, why: String) {
         let mut paused = self.paused.lock().unwrap_or_else(PoisonError::into_inner);
         paused.ever.entry(plugin).or_insert(why);
+    }
+
+    pub(crate) fn note_trap(&self, plugin: String, why: String) {
+        let mut paused = self.paused.lock().unwrap_or_else(PoisonError::into_inner);
+        paused.trapped.entry(plugin).or_insert(why);
+    }
+
+    /// Every plugin that trapped since the start, with the reason of its first trap.
+    #[must_use]
+    pub fn traps(&self) -> Vec<(String, String)> {
+        let paused = self.paused.lock().unwrap_or_else(PoisonError::into_inner);
+        paused.trapped.clone().into_iter().collect()
     }
 
     /// The plugins that are paused now, with the reason and how long the pause lasts.

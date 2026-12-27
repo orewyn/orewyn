@@ -27,6 +27,38 @@ impl State {
         true
     }
 
+    /// Puts the mob `new` where `old` rides, and what rides `old` on `new`: as vanilla does
+    /// for a mob that turns into another.
+    pub(crate) fn hand_over_rides(&mut self, old: EntityId, new: EntityId) {
+        self.entities.riding.succeed(old, new);
+        let Some(e) = self.entities.all.get_mut(&old) else {
+            return;
+        };
+        let vehicle = e.vehicle.take();
+        let riders = std::mem::take(&mut e.riders);
+        let dormant = e.kept.as_mut().map(|k| std::mem::take(&mut k.passengers));
+        for rider in &riders {
+            if let Some(r) = self.entities.all.get_mut(rider) {
+                r.vehicle = Some(new);
+            }
+        }
+        // A boat or cart is no entity, and has its seats in `riding` alone.
+        if let Some(v) = vehicle.and_then(|v| self.entities.all.get_mut(&v)) {
+            for seat in v.riders.iter_mut().filter(|r| **r == old) {
+                *seat = new;
+            }
+        }
+        if let Some(e) = self.entities.all.get_mut(&new) {
+            e.vehicle = vehicle;
+            e.riders = riders;
+            if let Some(passengers) = dormant.filter(|p| !p.is_empty()) {
+                e.kept.get_or_insert_default().passengers = passengers;
+            }
+        }
+        self.entities.rides_changed.extend(vehicle);
+        self.entities.rides_changed.push(new);
+    }
+
     /// Takes a mob out of its seat, and puts it at `spot` if one is given.
     pub(super) fn unseat_mob(&mut self, mob: EntityId, spot: Option<[f64; 3]>) {
         let Some(vehicle) = self.entities.riding.dismount(mob) else {

@@ -52,6 +52,8 @@ With `host:instance/manage` a plugin does what `/tick` does:
 | `ctx.step_ticks(n)` | Runs `n` ticks of a frozen game; 0 ends the step |
 | `ctx.sprint_ticks(n)` | Runs `n` ticks as fast as the machine can; 0 ends the sprint |
 
+Freezing ends a step and a sprint. Unfreezing with `ctx.set_frozen(false)` leaves them running.
+
 `ctx.ticking()` (`host:instance/read`) gives the rate, `frozen`, and the ticks left of a step and a sprint. `ticking.stands()` is true while the game stands still: a plugin that moves things itself waits then, because its systems and timers still run.
 
 ```rust
@@ -171,6 +173,36 @@ fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
+## Hear vibrations
+
+`ctx.set_listeners(world, &listeners)` puts ears in a world, as vanilla's sculk sensor, shrieker, warden and allay have them (permission `host:vibrations/read`, [ADR-0694](../../adr/ADR-0694-a-kernel-service-for-vibrations.md)). `Listener::block(id, position)` hears from a block's centre, 8 blocks far; `Listener::mob(id, number)` hears from the head of an entity that the plugin spawned, 16 blocks far. Set `range` to 1 to 32. A plugin has at most 4,096 listeners; a number in use replaces that listener, and `ctx.remove_listeners(&ids)` takes them away. What they hear arrives at `#[orewyn::heard]`, one tick later for each block of distance, while clients see the particle fly. Each `Heard` has the listener, the `Vibration` with vanilla's `frequency()`, where it was made, how far that is and who caused it.
+
+```rust
+use orewyn::prelude::*;
+use orewyn::vibrations::{Heard, Listener, Vibration};
+
+fn listen(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.set_listeners(world, &[Listener::block(1, BlockPos::new(0, 64, 0))])
+}
+
+fn heard(heard: &[Heard]) -> usize {
+    let placed = |h: &&Heard| h.vibration == Vibration::BlockPlace;
+    heard.iter().filter(placed).count()
+}
+```
+
+| Vibration | Frequency | Made by |
+|---|---|---|
+| `Step` | 1 | A player or a mob that physics moves, walking on the ground |
+| `HitGround` | 2 | The same, landing |
+| `ProjectileLand` | 2 | A projectile that hits something |
+| `ProjectileShoot` | 3 | A projectile that a player throws or shoots |
+| `ContainerOpen` | 10 | A player who opens a chest, barrel, shulker box or ender chest |
+| `BlockDestroy` | 12 | A block that a player breaks |
+| `BlockPlace` | 13 | A block that a player places |
+
+Whoever sneaks makes no `Step`, `HitGround` or `ProjectileShoot`, and a spectator makes nothing. A block of the tag `dampens_vibrations` (wool and carpets) under the walker, placed, broken or hit keeps it quiet, and one of `occludes_vibration_signals` (wool) between stops it. While a vibration travels to a listener, it hears no other. Listeners stay through a trap and a reload that replaces the code, go with their world, and are set again after a restart.
+
 ## Find paths
 
 `ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR-0272](../../adr/ADR-0272-plugins-ask-for-paths.md)).
@@ -248,7 +280,7 @@ To show the picture on a web page, keep the bytes and serve them with `host:http
 
 A call of a plugin holds the tick and traps after some milliseconds. `ctx.start_job(&input)` (permission `host:jobs/run`) hands a long calculation to the job pool instead and returns a ticket. The `#[orewyn::job]` method gets the input and returns the result, and the result arrives in a later tick at `#[orewyn::job_done]`.
 
-The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log and the [telemetry](telemetry.md) traps. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
+The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log and the [telemetry](telemetry.md) traps. The instance log gets the lines that the job writes with `ctx.info`, `ctx.warn` and the other log methods. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
 
 A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR-0355](../../adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 
@@ -533,7 +565,7 @@ fn claim(ctx: &mut Ctx, world: WorldHandle, used: &PlayerInteractEntity) -> Resu
 # let _ = claim;
 ```
 
-Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves in their inventory loses them, because orewyn does not send `custom_data` to the client, which sends the item back without it.
+Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves or copies keeps them. As in vanilla, such a player decides what their client sends back, so they can also change the values of an item or make an item with any values: do not trust an item value from a player who can use creative mode.
 
 Vanilla opens a world that holds values and keeps its own data. It keeps the values of items, which are its `custom_data`, and of a world. It drops those of a chunk, its blocks, a player and an entity when it saves that owner again, and an entity of a plugin is then an entity of no plugin. See [ADR-0424](../../adr/ADR-0424-data-that-plugins-store.md).
 
