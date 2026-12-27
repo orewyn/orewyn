@@ -1,5 +1,5 @@
 //! The host contracts `host:scoreboard/read` and `write`
-//! ([ADR-0714](../../../docs/adr/ADR-0714-the-instance-keeps-the-scoreboard.md)).
+//! ([ADR-0715](../../../docs/adr/ADR-0715-the-instance-keeps-the-scoreboard.md)).
 
 use crate::kernel::{Sender, Worlds};
 use crate::model::scoreboard::{self, Objective, ScoreChange, Scoreboard, Slot};
