@@ -13,7 +13,7 @@ impl LightningStop {
     fn strike(&mut self, _: &mut Ctx, ev: &LightningStrike) -> Decisions<LightningStrike> {
         match ev.cause {
             LightningCause::Channeling => Decisions::new().cancel(),
-            LightningCause::Command if ev.position[0] < 3 => Decisions::new().cancel(),
+            LightningCause::Command if ev.position.x < 3 => Decisions::new().cancel(),
             _ => Decisions::new(),
         }
     }

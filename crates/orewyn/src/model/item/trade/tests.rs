@@ -21,6 +21,7 @@ fn stack(name: &str, count: u8) -> ItemStack {
         song: None,
         dye: None,
         trim_material: None,
+        instrument: None,
         food: None,
         remainder: None,
     };

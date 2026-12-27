@@ -1,4 +1,4 @@
-# ADR-0683. The core keeps and shows maps, and drawing them is a plugin's
+# ADR-0686. The core keeps and shows maps, and drawing them is a plugin's
 
 ## Context
 

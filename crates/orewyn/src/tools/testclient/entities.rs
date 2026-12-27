@@ -103,6 +103,13 @@ impl TestClient {
         self.view.simulation
     }
 
+    /// The ticks of the last cooldown that the instance set for an item group, such as
+    /// `minecraft:goat_horn`.
+    #[must_use]
+    pub fn cooldown(&self, group: &str) -> Option<i32> {
+        self.view.cooldowns.get(group).copied()
+    }
+
     /// The entities that the client shows now, from every play packet it has read.
     pub fn entities(&self) -> impl Iterator<Item = &ShownEntity> {
         self.entities.0.values()

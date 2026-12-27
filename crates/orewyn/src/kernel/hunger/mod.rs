@@ -24,7 +24,7 @@ pub(crate) struct Hunger {
     pub(crate) food: FoodData,
     pub(crate) eating: Option<Eating>,
     /// The client let go before its use was applied.
-    released: bool,
+    pub(crate) released: bool,
     /// Ticks that the player has lived, which paces the peaceful recovery.
     age: u64,
     /// What the plugins have not been told it spent.

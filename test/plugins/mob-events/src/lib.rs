@@ -13,7 +13,10 @@ impl MobEvents {
     #[orewyn::on("orewyn:world/entity-damage")]
     fn damage(&mut self, ctx: &mut Ctx, e: &EntityDamage) -> Decisions<EntityDamage> {
         let by = e.attacker.is_some();
-        ctx.info(format!("hit {} {} {} {by}", e.entity.kind, e.kind, e.damage));
+        ctx.info(format!(
+            "hit {} {} {} {by}",
+            e.entity.kind, e.kind, e.damage
+        ));
         match e.entity.kind.as_str() {
             "pig" => Decisions::new().cancel(),
             "cow" => Decisions::new().set_damage(1.0),

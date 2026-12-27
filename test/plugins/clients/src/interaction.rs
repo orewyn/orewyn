@@ -21,7 +21,7 @@ impl Hands {
 }
 
 /// Cancels a change of a block west of x = 0.
-fn west<E: Cancellable>([x, ..]: [i32; 3]) -> Decisions<E> {
+fn west<E: Cancellable>(BlockPos { x, .. }: BlockPos) -> Decisions<E> {
     if x < 0 {
         Decisions::new().cancel()
     } else {
@@ -34,7 +34,7 @@ impl Hands {
     #[orewyn::on("orewyn:player/use-item")]
     fn using(&mut self, _: &mut Ctx, ev: &PlayerUseItem) -> Decisions<PlayerUseItem> {
         match ev.rotation {
-            [_, pitch] if pitch < -80.0 => Decisions::new().cancel(),
+            Rotation { pitch, .. } if pitch < -80.0 => Decisions::new().cancel(),
             _ => Decisions::new(),
         }
     }
@@ -87,7 +87,7 @@ impl Hands {
     #[orewyn::on("orewyn:player/dig")]
     fn dig(&mut self, _: &mut Ctx, ev: &PlayerDig) -> Decisions<PlayerDig> {
         match ev.block {
-            [x, ..] if x > 50 => Decisions::new().cancel(),
+            BlockPos { x, .. } if x > 50 => Decisions::new().cancel(),
             _ => Decisions::new(),
         }
     }
@@ -95,7 +95,7 @@ impl Hands {
     #[orewyn::on("orewyn:player/use-on-block")]
     fn place(&mut self, _: &mut Ctx, ev: &PlayerUseOnBlock) -> Decisions<PlayerUseOnBlock> {
         match ev.block {
-            [x, ..] if x > 50 => Decisions::new().cancel(),
+            BlockPos { x, .. } if x > 50 => Decisions::new().cancel(),
             _ => Decisions::new(),
         }
     }
@@ -108,7 +108,7 @@ impl Hands {
         ev: &PlayerContainerClick,
     ) -> Decisions<PlayerContainerClick> {
         match ev.block {
-            Some([x, ..]) if x < 0 => Decisions::new().cancel(),
+            Some(BlockPos { x, .. }) if x < 0 => Decisions::new().cancel(),
             _ => Decisions::new(),
         }
     }
@@ -117,7 +117,7 @@ impl Hands {
     #[orewyn::on("orewyn:player/container-open")]
     fn open(&mut self, _: &mut Ctx, ev: &PlayerContainerOpen) -> Decisions<PlayerContainerOpen> {
         match ev.block {
-            [x, ..] if x < -10 => Decisions::new().cancel(),
+            BlockPos { x, .. } if x < -10 => Decisions::new().cancel(),
             _ => Decisions::new(),
         }
     }
@@ -144,21 +144,22 @@ impl Hands {
 
     #[orewyn::react("orewyn:player/container-close")]
     fn closed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerContainerClose>) {
-        let text = format!("closed {:?}", r.event.block);
+        let text = format!("closed {:?}", <[i32; 3]>::from(r.event.block));
         self.say(ctx, r.event.player, r.event.seq, &text);
     }
 
     #[orewyn::react("orewyn:player/container-click")]
     fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerContainerClick>) {
         let e = &r.event;
-        let text = format!("click {} {:?} {:?}", e.slot, e.mode, e.block);
+        let block = e.block.map(<[i32; 3]>::from);
+        let text = format!("click {} {:?} {block:?}", e.slot, e.mode);
         self.say(ctx, e.player, e.seq, &text);
     }
 
     #[orewyn::react("orewyn:player/dig")]
     fn dug(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerDig>) {
         let e = &r.event;
-        let [x, y, z] = e.block;
+        let BlockPos { x, y, z } = e.block;
         let text = format!("dig {:?} {x} {y} {z} {:?}", e.stage, e.face);
         self.say(ctx, e.player, e.seq, &text);
     }
@@ -166,7 +167,12 @@ impl Hands {
     #[orewyn::react("orewyn:player/use-on-block")]
     fn placed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUseOnBlock>) {
         let e = &r.event;
-        let ([x, y, z], [cx, cy, cz]) = (e.block, e.cursor);
+        let (BlockPos { x, y, z }, cursor) = (e.block, e.cursor);
+        let Vec3 {
+            x: cx,
+            y: cy,
+            z: cz,
+        } = cursor;
         let text = format!(
             "use on {x} {y} {z} {:?} {:?} at {cx} {cy} {cz}",
             e.face, e.hand
@@ -184,7 +190,7 @@ impl Hands {
     #[orewyn::react("orewyn:player/use-item")]
     fn used(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerUseItem>) {
         let e = &r.event;
-        let [yaw, pitch] = e.rotation;
+        let Rotation { yaw, pitch } = e.rotation;
         let text = format!("use {:?} looking {yaw} {pitch}", e.hand);
         self.say(ctx, e.player, e.seq, &text);
     }

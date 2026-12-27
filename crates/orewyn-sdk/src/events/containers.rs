@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use super::decisions::{Cancellable, FieldDef};
 use super::player::MOVE_FIELDS;
 use super::{Event, Raised};
+use crate::BlockPos;
 use crate::handles::PlayerHandle;
 
 /// `orewyn:player/container-open`: a block's screen is about to open. Cancel it and it stays
@@ -16,8 +17,8 @@ pub struct PlayerContainerOpen {
     pub player: PlayerHandle,
     /// Orders this against other client events.
     pub seq: u64,
-    /// The block `[x, y, z]`.
-    pub block: [i32; 3],
+    /// The block.
+    pub block: BlockPos,
 }
 
 /// `orewyn:player/container-craft`: a click is about to take what a crafting grid, a
@@ -30,8 +31,8 @@ pub struct PlayerContainerCraft {
     pub seq: u64,
     /// The window, 0 for the player's own inventory.
     pub window: i32,
-    /// The block `[x, y, z]` of the open container. `None` for the player's own inventory.
-    pub block: Option<[i32; 3]>,
+    /// The block of the open container. `None` for the player's own inventory.
+    pub block: Option<BlockPos>,
     /// The item that is made, such as `minecraft:chest`.
     pub item: String,
     /// How many one craft makes.
@@ -50,8 +51,8 @@ pub struct PlayerContainerDrag {
     pub seq: u64,
     /// The window, 0 for the player's own inventory.
     pub window: i32,
-    /// The block `[x, y, z]` of the open container. `None` for the player's own inventory.
-    pub block: Option<[i32; 3]>,
+    /// The block of the open container. `None` for the player's own inventory.
+    pub block: Option<BlockPos>,
     /// The slots of the window that were dragged over, in order.
     pub slots: Vec<i16>,
 }
@@ -66,8 +67,8 @@ pub struct PlayerContainerClose {
     pub seq: u64,
     /// The window.
     pub window: i32,
-    /// The block `[x, y, z]`.
-    pub block: [i32; 3],
+    /// The block.
+    pub block: BlockPos,
 }
 
 macro_rules! events {

@@ -27,7 +27,7 @@ const REFUSALS: u8 = 100;
 #[derive(Debug)]
 pub(crate) struct Job {
     world: WorldHandle,
-    blocks: Vec<([i32; 3], BlockState)>,
+    blocks: Vec<(BlockPos, BlockState)>,
     /// How many of `blocks` are written.
     done: usize,
     entities: VecDeque<BlockEntity>,
@@ -41,7 +41,7 @@ pub(crate) struct Job {
 fn entity_bytes<'a>(entities: impl Iterator<Item = &'a BlockEntity>) -> Vec<u8> {
     let mut out = Vec::new();
     for e in entities {
-        out.extend(e.at.iter().flat_map(|v| v.to_le_bytes()));
+        out.extend(<[i32; 3]>::from(e.at).iter().flat_map(|v| v.to_le_bytes()));
         out.extend(u32::try_from(e.nbt.len()).unwrap_or(u32::MAX).to_le_bytes());
         out.extend(&e.nbt);
     }
@@ -121,10 +121,11 @@ impl Ctx {
     pub fn build(
         &mut self,
         world: WorldHandle,
-        blocks: Vec<([i32; 3], BlockState)>,
+        blocks: Vec<(impl Into<BlockPos> + Copy, BlockState)>,
         block_entities: Vec<BlockEntity>,
         updates: bool,
     ) -> Result<(), Error> {
+        let blocks = blocks.into_iter().map(|(at, s)| (at.into(), s)).collect();
         self.queue(Job {
             world,
             blocks,
@@ -162,7 +163,7 @@ impl Ctx {
         state: BlockState,
         updates: bool,
     ) -> Result<(), Error> {
-        let blocks = positions.iter().map(|p| ([p.x, p.y, p.z], state)).collect();
+        let blocks = positions.iter().map(|&p| (p, state)).collect();
         self.build(world, blocks, Vec::new(), updates)
     }
 

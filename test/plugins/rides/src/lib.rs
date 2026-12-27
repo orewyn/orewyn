@@ -39,7 +39,7 @@ impl Rides {
 
     #[orewyn::on("orewyn:player/vehicle-move")]
     fn check(&mut self, _: &mut Ctx, ev: &PlayerVehicleMove) -> Decisions<PlayerVehicleMove> {
-        if ev.to[0] > 6.0 {
+        if ev.to.x > 6.0 {
             Decisions::new().cancel()
         } else {
             Decisions::new()
@@ -53,9 +53,9 @@ impl Rides {
         let text = format!(
             "{} from {:.1} to {:.1} yaw {:.0} ground {} timed {arrived}",
             read(ctx, e.player),
-            e.vehicle.position[0],
-            e.to[0],
-            e.rotation[0],
+            e.vehicle.position.x,
+            e.to.x,
+            e.rotation.yaw,
             e.on_ground,
         );
         let _ = ctx.tell(e.player, &text);

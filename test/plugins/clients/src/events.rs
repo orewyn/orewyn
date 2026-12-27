@@ -18,13 +18,13 @@ impl Moves {
         if ev.position.is_none() {
             self.found = Some(self::found(ctx, ev.player));
         }
-        if let Some([_, y, _]) = ev.position
+        if let Some(Vec3 { y, .. }) = ev.position
             && self.lowest.is_none_or(|low| y < low)
         {
             self.lowest = Some(y);
         }
         match ev.position {
-            Some([x, ..]) if x > 50.0 => Decisions::new().cancel(),
+            Some(Vec3 { x, .. }) if x > 50.0 => Decisions::new().cancel(),
             _ => Decisions::new(),
         }
     }
@@ -34,7 +34,7 @@ impl Moves {
         if let Some(found) = self.found.take() {
             let _ = ctx.tell(r.event.player, &found);
         }
-        if let Some([x, y, z]) = r.event.position {
+        if let Some(Vec3 { x, y, z }) = r.event.position {
             let text = format!("moved {x} {y} {z} ground {}", r.event.on_ground);
             if self.lowest.is_some_and(|low| low < 63.0) && y >= 63.0 {
                 // A move that validation refused: only decide saw it.
@@ -56,7 +56,7 @@ fn found(ctx: &mut Ctx, player: PlayerHandle) -> String {
     let sneaking = stance.sneaking;
     let using = if stance.using_item { " using" } else { "" };
     match got.as_deref() {
-        Ok([[x, y, z]]) => format!("gets {x:.1} {y:.1} {z:.1} sneaking {sneaking}{using}"),
+        Ok([Vec3 { x, y, z }]) => format!("gets {x:.1} {y:.1} {z:.1} sneaking {sneaking}{using}"),
         Ok(other) => format!("gets {} answers", other.len()),
         Err(why) => format!("{why}{using}"),
     }

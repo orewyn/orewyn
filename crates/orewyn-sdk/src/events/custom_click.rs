@@ -3,6 +3,7 @@
 use alloc::string::String;
 
 use super::{Event, Raised};
+use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -12,7 +13,7 @@ pub(super) fn raised(player: PlayerHandle, seq: u64, a: pe::CustomClick) -> Rais
         seq,
         id: a.id,
         payload: a.payload,
-        sign: a.sign.map(|b| [b.x, b.y, b.z]),
+        sign: a.sign.map(|b| [b.x, b.y, b.z]).map(Into::into),
     })
 }
 
@@ -30,7 +31,7 @@ pub struct PlayerCustomClick {
     /// What it carries, as SNBT.
     pub payload: Option<String>,
     /// The sign that the player clicked. `None` for a click in the client.
-    pub sign: Option<[i32; 3]>,
+    pub sign: Option<BlockPos>,
 }
 
 impl Event for PlayerCustomClick {
