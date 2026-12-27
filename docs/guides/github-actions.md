@@ -10,7 +10,7 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
 | Tests of the change | `cargo xtask check --changed --tests`. On main it only builds the tests and the test plugins, for pull requests to start from |
-| Result | Passes when Lint and Tests of the change passed. The ruleset of main requires it, and no other job ([ADR-0721](../adr/ADR-0721-a-merge-waits-for-the-result-check.md)) |
+| Result | Passes when Lint and Tests of the change passed. The ruleset of main requires it, and no other job ([ADR-0725](../adr/ADR-0725-a-merge-waits-for-the-result-check.md)) |
 | Build the tests | Builds the test plugins and every test once. In a pull request it starts after the fast jobs passed |
 | Full suite | Runs what was built, in shards. When the recordings are there, a missing one fails |
 | Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check |
