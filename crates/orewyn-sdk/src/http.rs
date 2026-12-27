@@ -26,20 +26,23 @@
 //! tick at `#[orewyn::http_reply]`.
 //!
 //! ```
-//! use orewyn::http::{Outgoing, Reply};
+//! use orewyn::http::{Outgoing, Response};
 //! use orewyn::prelude::*;
 //!
 //! fn vote(ctx: &mut Ctx) {
 //!     let _ = ctx.send_http(&Outgoing::post("https://example.com/vote", "text/plain", "Ann"));
 //! }
-//! fn answered(ctx: &mut Ctx, reply: &Reply) {
+//! fn answered(ctx: &mut Ctx, reply: &Answer<Response>) {
 //!     match &reply.result {
 //!         Ok(response) => ctx.info(&format!("{}", response.status)),
-//!         Err(why) => ctx.info(why),
+//!         Err(why) => ctx.info(why.message()),
 //!     }
 //! }
 //! # let _ = (vote, answered);
 //! ```
+
+use crate::answer::Answer;
+use crate::error::Error;
 
 pub use orewyn_shared::world::fetch::{MAX_ANSWER_BODY, MAX_SENT_BODY, Outgoing};
 pub use orewyn_shared::world::http::{MAX_REQUEST_BODY, MAX_RESPONSE_BODY, Request, Response};
@@ -47,25 +50,10 @@ pub use orewyn_shared::world::http::{MAX_REQUEST_BODY, MAX_RESPONSE_BODY, Reques
 /// The name of the sender of an answer to a sent request among the host messages.
 pub(crate) const REPLY_SENDER: &str = "host:http/send";
 
-/// The number of a sent request, to match it with its answer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Ticket(pub u64);
-
-/// The answer of a request that this copy sent.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Reply {
-    /// The ticket that the send returned.
-    pub ticket: Ticket,
-    /// The response of the server, or why there is none.
-    pub result: Result<Response, alloc::string::String>,
-}
-
-pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Reply {
-    Reply {
-        ticket: Ticket(ticket),
-        result: orewyn_shared::world::fetch::decode(bytes)
-            .unwrap_or_else(|| Err("the answer of the request is not valid".into())),
-    }
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Response> {
+    let result = orewyn_shared::world::fetch::decode(bytes)
+        .unwrap_or_else(|| Err("the answer of the request is not valid".into()));
+    Answer::new(ticket, result.map_err(Error::from))
 }
 
 /// The name of the sender of an HTTP request among the host messages.
@@ -95,7 +83,8 @@ pub(crate) fn incoming(number: u64, bytes: &[u8]) -> Option<Incoming> {
 mod calls {
     use orewyn_shared::world::db::encode;
 
-    use super::{Outgoing, RequestId, Response, Ticket};
+    use super::{Outgoing, RequestId, Response};
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::world::host::http::{send, serve};

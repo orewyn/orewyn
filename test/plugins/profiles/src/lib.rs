@@ -3,7 +3,7 @@
 #![no_std]
 
 use orewyn::prelude::*;
-use orewyn::profiles::{Profile, ProfileError, Profiled, Ticket};
+use orewyn::profiles::Profile;
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -45,7 +45,7 @@ impl Profiles {
     }
 
     #[orewyn::profiled]
-    fn profiled(&mut self, ctx: &mut Ctx, reply: &Profiled) {
+    fn profiled(&mut self, ctx: &mut Ctx, reply: &Answer<Option<Profile>>) {
         let Some(at) = self.open.iter().position(|(t, _)| *t == reply.ticket) else {
             return;
         };
@@ -59,10 +59,10 @@ impl Profiles {
 fn answer(
     ctx: &mut Ctx,
     player: PlayerHandle,
-    result: &Result<Profile, ProfileError>,
+    result: &Result<Option<Profile>, Error>,
 ) -> Result<(), Error> {
     let said = match result {
-        Ok(found) => {
+        Ok(Some(found)) => {
             if let Some(skin) = &found.skin {
                 let world = ctx.world("orewyn:world")?;
                 let mut npc = Npc::new(&found.name, Vec3::new(1.5, 64.0, 1.5));
@@ -71,9 +71,8 @@ fn answer(
             }
             format!("found {} {}", found.name, found.id)
         }
-        Err(ProfileError::Unknown) => "unknown".into(),
-        Err(ProfileError::Unavailable) => "unavailable".into(),
-        Err(ProfileError::Invalid(e)) => e.message().into(),
+        Ok(None) => "unknown".into(),
+        Err(e) => e.message().into(),
     };
     ctx.tell(player, &said)?;
     Ok(())

@@ -75,11 +75,11 @@ let player = Plain::Str(uuid);
 ctx.cluster_call("acme:bank/api", "balance", &[player])?;
 
 #[orewyn::cluster_done]
-fn balance(&mut self, ctx: &mut Ctx, answer: &orewyn::cluster::Answer) { .. }
+fn balance(&mut self, ctx: &mut Ctx, answer: &Answer<Plain>) { .. }
 ```
 
 - A call returns a ticket; the answer arrives in a later tick. Keep what each ticket asked.
 - Arguments and the result are [`Plain`](../../../crates/orewyn-sdk/src/cluster.rs) values: numbers, `bool`, `string` and `list<u8>`. A function that takes or returns a handle is refused, so name a player by UUID.
-- `ClusterError::Unavailable`: the call did not run. `ClusterError::Lost`: the link ended first, so it may have run. The host repeats nothing.
+- A failed call has an `Error`, and `Error::cluster` gives the reason as a `ClusterError`. `Unavailable`: the call did not run. `Lost`: the link ended first, so it may have run. The host repeats nothing.
 - A call and an answer are at most 256 KiB, a plugin has at most 16 calls open, and the calls of the whole cluster run one at a time.
 - Keep lasting state in the [database](data.md): memory is lost when the service process ends.
