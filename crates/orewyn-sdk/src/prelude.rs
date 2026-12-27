@@ -33,6 +33,7 @@ pub use crate::events::{
     BlockDrop, BlockExplode, BlockFace, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
     BlockPiston, BlockSpread, BlockUpdate, Cancellable, ClickMode, Decisions, DialogValue,
     DigStage, DismountReason, EntityDamage, EntityDeath, EventEntity, ExperienceCause, FishState,
+    GatewayEntry, GatewayTraveller,
     GameModeCause, Hand, HitTarget, Impact, InteractAction, Kind, LightningCause, LightningStrike,
     LootLoad, Modifier, PackState, PlayerAttack, PlayerBreakBlock, PlayerBreakHanging, PlayerChat,
     PlayerCommand, PlayerCommandSuggest, PlayerConnection, PlayerConsumeItem, PlayerContainerClick,

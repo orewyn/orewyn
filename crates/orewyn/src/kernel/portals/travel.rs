@@ -26,7 +26,7 @@ const RADIUS: i32 = 2;
 const END_SPAWN: Pos = [100, 50, 0];
 
 #[derive(Debug, Clone, Copy)]
-enum Journey {
+pub(super) enum Journey {
     Nether(Entry),
     End,
     /// Through an end gateway to its exit, in the same world.
@@ -38,8 +38,8 @@ enum Journey {
 
 #[derive(Debug)]
 pub(super) struct Travel {
-    to: String,
-    journey: Journey,
+    pub(super) to: String,
+    pub(super) journey: Journey,
     /// Where the portal back should be.
     ideal: Pos,
     /// The position whose chunks are awaited.
@@ -48,24 +48,23 @@ pub(super) struct Travel {
 }
 
 impl Travel {
+    /// The way through an end gateway, which stays in its world.
+    pub(super) fn through_gateway(world: String, exit: Pos, exact: bool, since: u64) -> Self {
+        Self {
+            to: world,
+            journey: Journey::Gateway { exit, exact },
+            ideal: exit,
+            focus: exit,
+            since,
+        }
+    }
+
     pub(super) fn awaited(&self) -> (&str, ChunkPos) {
         (&self.to, ChunkPos::of_block(self.focus[0], self.focus[2]))
     }
 }
 
 impl State {
-    /// Starts the way through an end gateway of `world` to `exit`.
-    pub(super) fn cross(&mut self, player: EntityId, world: String, exit: Pos, exact: bool) {
-        let travel = Travel {
-            to: world,
-            journey: Journey::Gateway { exit, exact },
-            ideal: exit,
-            focus: exit,
-            since: self.tick,
-        };
-        self.portals.travels.insert(player, travel);
-    }
-
     /// Starts the way through a portal of `kind` at `block` to the world `to`.
     pub(super) fn depart(&mut self, player: EntityId, kind: Kind, block: Pos, to: &str) {
         // It may have died while a plugin decided.
@@ -147,6 +146,10 @@ impl State {
             });
             let place = loaded.then(|| self.destination(&mut travel)).flatten();
             match place {
+                Some((position, _)) if self.entities.all.contains_key(&player) => {
+                    self.keep_at(&travel.to, TicketKind::Portal, position);
+                    self.land_entity(player, position);
+                }
                 Some((position, turn)) => {
                     let look = self
                         .activity

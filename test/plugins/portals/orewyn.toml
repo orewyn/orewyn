@@ -1,5 +1,5 @@
 # The test plugin of portal travel: it hears of portals that lead nowhere, searches for
-# portals, and claims the crafting table to say which hand used it.
+# portals, claims the crafting table to say which hand used it, and gives gateways their exit.
 [[plugin]]
 id = "test:portals"
 version = "0.0.1"
@@ -9,6 +9,7 @@ roles = ["game"]
 request = [
     "host:blocks/behaviour",
     "host:blocks/read",
+    "host:blocks/write",
     "host:display/write",
     "host:log/write",
     "host:players/message",
@@ -20,4 +21,7 @@ request = [
 "minecraft:crafting_table" = ["use"]
 
 [plugin.events."orewyn:player/portal"]
+react = true
+
+[plugin.events."orewyn:world/gateway"]
 react = true

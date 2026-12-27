@@ -41,6 +41,7 @@ mod dialog;
 mod drops;
 mod entity_acts;
 mod flow;
+mod gateway;
 mod hit;
 mod interact;
 mod interaction;
@@ -115,6 +116,7 @@ pub use entity_acts::{
 };
 pub use exertion::PlayerExertion;
 pub use flow::{ItemCause, ItemFlow, ItemOwner};
+pub use gateway::{GatewayEntry, GatewayTraveller};
 pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
 pub use interact::{InteractAction, PlayerInteract};
 pub use interaction::{

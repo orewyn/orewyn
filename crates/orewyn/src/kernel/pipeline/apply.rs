@@ -50,7 +50,11 @@ impl State {
             Body::EntityAct(call) => self.apply_entity_act(&core.world, call, res),
             Body::Custom(payload) if def.id == DONE => self.apply_completed(payload),
             Body::Custom(payload) => self.apply_hook(def, core, payload, res),
-            Body::Ping(_) | Body::Join(_) | Body::World(_) | Body::Console(_) => {
+            Body::Ping(_)
+            | Body::Join(_)
+            | Body::World(_)
+            | Body::Console(_)
+            | Body::Gateway(_) => {
                 Applied::Ok(Vec::new())
             }
         }

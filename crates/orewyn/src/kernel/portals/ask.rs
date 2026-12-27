@@ -78,9 +78,10 @@ impl State {
         dimension == Some(Dimension::NETHER) && !rules.bool(ALLOW_ENTERING_NETHER_USING_PORTALS)
     }
 
-    /// The events of the travels that the last tick held back.
+    /// The events of the travels and gateways that the last tick held back.
     pub(crate) fn portal_events(&mut self) -> Vec<New> {
-        std::mem::take(&mut self.portals.asked)
+        let mut events = self.gateway_events();
+        let portals = std::mem::take(&mut self.portals.asked)
             .into_iter()
             .map(|a| New {
                 event: PORTAL.to_owned(),
@@ -92,8 +93,9 @@ impl State {
                 }),
                 world: a.world,
                 reply: None,
-            })
-            .collect()
+            });
+        events.extend(portals);
+        events
     }
 
     /// Starts a travel that nothing cancelled, to the world that the plugins settled on.

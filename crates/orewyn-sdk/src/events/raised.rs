@@ -221,6 +221,8 @@ pub enum Raised {
     BlockDecay(BlockDecay),
     /// `orewyn:block/piston`.
     BlockPiston(BlockPiston),
+    /// `orewyn:world/gateway`.
+    GatewayEntry(super::gateway::GatewayEntry),
     /// `orewyn:world/lightning-strike`.
     LightningStrike(super::lightning::LightningStrike),
     /// `orewyn:loot/load`.

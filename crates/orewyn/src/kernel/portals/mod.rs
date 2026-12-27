@@ -24,7 +24,7 @@ mod gateway;
 pub(crate) mod light;
 mod travel;
 
-pub(crate) use gateway::{Gate, exit_position};
+pub(crate) use gateway::{Gate, Opened, Traveller, exit_position};
 
 /// The ticks outside a portal before a player that travelled can travel again.
 const COOLDOWN: u32 = 10;
@@ -65,6 +65,12 @@ pub(crate) struct Portals {
     travels: BTreeMap<EntityId, travel::Travel>,
     /// The travels that wait for plugins to decide.
     asked: Vec<ask::Asked>,
+    /// The gateways without an exit that travellers wait at.
+    unlinked: BTreeMap<(String, Pos), gateway::Waiting>,
+    /// The gateways that plugins have still to hear of, and who entered each first.
+    entries: Vec<((String, Pos), Traveller)>,
+    /// The entities that came through a gateway, with the ticks that they still rest.
+    rested: BTreeMap<EntityId, u32>,
 }
 
 impl Portals {
@@ -77,6 +83,25 @@ impl Portals {
     /// came through it, it travels again only after it left.
     pub(crate) fn rest(&mut self, player: EntityId) {
         self.visits.entry(player).or_default().cooldown = COOLDOWN;
+    }
+
+    /// Keeps an entity that goes through a gateway from going back at once.
+    fn rest_entity(&mut self, entity: EntityId) {
+        self.rested.insert(entity, gateway::ENTITY_REST);
+    }
+
+    /// One tick of the rest of the entities; `inside` are those that are in a gateway, which
+    /// start over.
+    fn tick_rested(&mut self, inside: &[(EntityId, String, Pos)]) {
+        for left in self.rested.values_mut() {
+            *left = left.saturating_sub(1);
+        }
+        for (entity, ..) in inside {
+            if let Some(left) = self.rested.get_mut(entity) {
+                *left = gateway::ENTITY_REST;
+            }
+        }
+        self.rested.retain(|_, left| *left > 0);
     }
 
     fn resting(&self, player: EntityId) -> bool {

@@ -200,7 +200,11 @@ A player that touches an end gateway with an `exit_portal` comes out there, in t
 
 A gateway that something entered rests for 40 ticks and shows its beam (block event 1), and it shows the beam again every 2400 ticks of its age. The block entity holds `Age`, which is written when the gateway shows its beam and at 200 ticks, the end of the beam of a new gateway.
 
-Not as vanilla: a gateway with no exit leads nowhere, because finding or making one is a plugin's ([#2115](https://github.com/orewyn/orewyn/issues/2115)). Only players and ender pearls go through, a player loses its speed on the way, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
+An entity goes through too, at rest, and then rests for 300 ticks outside a gateway.
+
+Finding or making the exit of a new gateway is a plugin's ([ADR-0689](../adr/ADR-0689-a-plugin-gives-a-gateway-its-exit.md)). What enters a gateway with no exit raises `orewyn:world/gateway` and waits for 60 seconds; an ender pearl is held in the gateway. When the block entity gets an `exit_portal`, what waits goes through.
+
+Not as vanilla: with no plugin a gateway with no exit leads nowhere. Entities that ride or carry a rider stay, a traveller loses its speed on the way, an entity goes through a gateway that a command placed with no block entity only after something else woke it, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
 
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 
