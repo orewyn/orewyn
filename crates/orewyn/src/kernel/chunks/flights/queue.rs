@@ -1,44 +1,77 @@
 //! Which of the handed out steps a chunk thread takes. A generator plugin keeps one copy for
-//! each thread, each with its own memory, and a copy makes a chunk far faster after it made the
-//! chunks around it. So a thread prefers the steps of its own tiles.
+//! each thread, and copies that make chunks beside each other need the same parts of the world:
+//! one computes them and the others stand waiting. So a thread takes a step away from where the
+//! others work, and close to its own last one, whose parts it still holds
+//! ([ADR-0680](../../../../../../docs/adr/ADR-0680-chunk-threads-work-apart.md)).
 
-use std::collections::VecDeque;
 use std::sync::{Mutex, PoisonError};
 
 use orewyn_shared::world::ChunkPos;
 
 use super::Job;
 
-/// A tile is `1 << TILE` chunks wide.
-const TILE: u32 = 4;
+/// How many chunks apart two threads work, at least, while the queue allows it. A chunk and its
+/// decorations read a few chunks around it.
+const APART: u32 = 8;
 
-/// The handed out steps that no thread has taken, in the order in which they were handed out.
+/// The handed out steps that no thread has taken.
 #[derive(Default)]
-pub(super) struct Queue(Mutex<VecDeque<Job>>);
+pub(super) struct Queue(Mutex<State>);
+
+#[derive(Default)]
+struct State {
+    /// In the order in which they were handed out.
+    waiting: Vec<Job>,
+    /// Where each thread took its last step.
+    last: Vec<Option<ChunkPos>>,
+}
 
 impl Queue {
     pub(super) fn push(&self, job: Job) {
-        let mut queue = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        queue.push_back(job);
+        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        state.waiting.push(job);
     }
 
     /// The next step for thread `thread` of `threads`.
     pub(super) fn take(&self, thread: usize, threads: usize) -> Option<Job> {
-        let mut queue = self.0.lock().unwrap_or_else(PoisonError::into_inner);
-        let at = choose(queue.iter().map(|job| job.pos), thread, threads);
-        queue.remove(at)
+        let mut state = self.0.lock().unwrap_or_else(PoisonError::into_inner);
+        let State { waiting, last } = &mut *state;
+        last.resize(threads.max(thread + 1), None);
+        let at = choose(waiting.iter().map(|job| job.pos), last, thread)?;
+        let job = waiting.remove(at);
+        if let Some(own) = last.get_mut(thread) {
+            *own = Some(job.pos);
+        }
+        Some(job)
     }
 }
 
-/// The first of `waiting` that lies in a tile of `thread`, or else the first of all, so that no
-/// thread stands idle.
-fn choose(mut waiting: impl Iterator<Item = ChunkPos>, thread: usize, threads: usize) -> usize {
-    let threads = i64::try_from(threads.max(1)).unwrap_or(1);
-    let own = |pos: ChunkPos| {
-        let tile = i64::from(pos.x >> TILE) + 3 * i64::from(pos.z >> TILE);
-        usize::try_from(tile.rem_euclid(threads)) == Ok(thread)
+/// The distance in chunks: the side of the smallest square around one that holds the other.
+fn distance(a: ChunkPos, b: ChunkPos) -> u32 {
+    a.x.abs_diff(b.x).max(a.z.abs_diff(b.z))
+}
+
+/// Which of `waiting` thread `thread` takes, where `last` holds where each thread works. First
+/// the one that is least close to another thread, then the one closest to its own last, then the
+/// oldest. So no thread stands idle while there is a step.
+fn choose(
+    waiting: impl Iterator<Item = ChunkPos>,
+    last: &[Option<ChunkPos>],
+    thread: usize,
+) -> Option<usize> {
+    let own = last.get(thread).copied().flatten();
+    let crowding = |pos: ChunkPos| {
+        let others = last.iter().enumerate().filter(|(t, _)| *t != thread);
+        others
+            .filter_map(|(_, other)| *other)
+            .map(|other| APART.saturating_sub(distance(other, pos)))
+            .max()
+            .unwrap_or(0)
     };
-    waiting.position(own).unwrap_or(0)
+    waiting
+        .enumerate()
+        .min_by_key(|(_, pos)| (crowding(*pos), own.map_or(0, |own| distance(own, *pos))))
+        .map(|(at, _)| at)
 }
 
 #[cfg(test)]
@@ -49,36 +82,50 @@ mod tests {
         ChunkPos { x, z }
     }
 
-    #[test]
-    fn a_thread_takes_the_first_step_of_its_own_tiles() {
-        let waiting = [at(0, 0), at(16, 0), at(17, 3), at(-1, 0)];
-        assert_eq!(choose(waiting.into_iter(), 0, 4), 0);
-        assert_eq!(choose(waiting.into_iter(), 1, 4), 1);
-        assert_eq!(choose(waiting.into_iter(), 3, 4), 3);
+    fn chosen(waiting: &[ChunkPos], last: &[Option<ChunkPos>], thread: usize) -> Option<ChunkPos> {
+        let index = choose(waiting.iter().copied(), last, thread)?;
+        waiting.get(index).copied()
     }
 
     #[test]
-    fn a_thread_with_no_step_of_its_own_takes_the_oldest() {
-        let waiting = [at(0, 0), at(1, 1)];
-        assert_eq!(choose(waiting.into_iter(), 2, 4), 0);
+    fn a_thread_takes_a_step_away_from_the_others_and_close_to_its_own() {
+        let waiting = [at(1, 0), at(30, 0), at(12, 0)];
+        let last = [Some(at(0, 0)), Some(at(13, 1))];
+        assert_eq!(chosen(&waiting, &last, 0), Some(at(1, 0)));
+        assert_eq!(chosen(&waiting, &last, 1), Some(at(12, 0)));
     }
 
-    /// The kind of slowdown that the queue is there to stop: chunks that lie together going to
-    /// many copies, each of which then makes what is around them again. However the steps were
-    /// handed out, a busy world sends each tile to one thread.
     #[test]
-    fn threads_that_all_have_work_never_share_a_tile() {
-        let threads = 4;
-        let mut waiting: Vec<ChunkPos> = (0..128)
+    fn a_thread_that_has_not_worked_takes_the_oldest_step_away_from_the_others() {
+        let waiting = [at(1, 0), at(30, 0), at(20, 0)];
+        let last = [Some(at(0, 0)), None];
+        assert_eq!(chosen(&waiting, &last, 1), Some(at(30, 0)));
+    }
+
+    #[test]
+    fn a_thread_takes_the_least_crowded_step_when_all_are_close_to_others() {
+        let waiting = [at(1, 0), at(5, 0)];
+        let last = [Some(at(0, 0)), None];
+        assert_eq!(chosen(&waiting, &last, 1), Some(at(5, 0)));
+        assert_eq!(chosen(&[], &last, 1), None);
+    }
+
+    /// The slowdown that the queue is there to stop: threads that make chunks beside each other
+    /// wait for each other. Threads that all have work over a wide area stay apart.
+    #[test]
+    fn threads_that_all_have_work_stay_apart() {
+        let mut waiting: Vec<ChunkPos> = (0..32)
             .flat_map(|x| (0..16).map(move |z| at(x, z)))
             .collect();
-        // Nearest first, as the kernel hands them out.
-        waiting.sort_by_key(|p| ((p.x - 64).pow(2) + (p.z - 8).pow(2), *p));
-        let mut owners = std::collections::BTreeMap::new();
-        for thread in (0..threads).cycle().take(waiting.len() / 2) {
-            let pos = waiting.remove(choose(waiting.iter().copied(), thread, threads));
-            let tile = (pos.x >> TILE, pos.z >> TILE);
-            assert_eq!(*owners.entry(tile).or_insert(thread), thread, "{pos:?}");
+        let mut last = [None; 4];
+        for thread in (0..last.len()).cycle().take(64) {
+            let index = choose(waiting.iter().copied(), &last, thread).unwrap();
+            let pos = waiting.remove(index);
+            last[thread] = Some(pos);
+            for (other, held) in last.iter().enumerate() {
+                let close = held.is_some_and(|p| distance(p, pos) < APART);
+                assert!(other == thread || !close, "{thread} {other} {pos:?}");
+            }
         }
     }
 }

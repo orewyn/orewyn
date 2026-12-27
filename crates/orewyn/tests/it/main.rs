@@ -7,7 +7,6 @@
     clippy::print_stderr,
     reason = "a test fails by panicking and prints for its reader, also in a shared helper"
 )]
-
 mod action_share;
 mod admin_commands;
 mod advancements;

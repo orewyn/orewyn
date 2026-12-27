@@ -51,7 +51,7 @@ pub use food::Food;
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
-pub use kind::{Equip, ItemKind, Song};
+pub use kind::{Equip, ItemKind, PaintingKind, Song};
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use parts::{LoadedProjectile, PlacedBlock, PotionContents};
@@ -201,17 +201,6 @@ impl ItemTable {
     pub fn is_empty(&self) -> bool {
         self.by_id.is_empty()
     }
-}
-
-/// A painting variant.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PaintingKind {
-    /// Its name, such as `minecraft:kebab`.
-    pub name: Arc<str>,
-    /// In blocks.
-    pub width: u8,
-    /// In blocks.
-    pub height: u8,
 }
 
 /// Everything the instance knows about items.
