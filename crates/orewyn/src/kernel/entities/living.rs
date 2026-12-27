@@ -7,7 +7,7 @@
 //! `ponytail:` in no replay, as loose entities are.
 
 use crate::kernel::chunks::WorldChunks;
-use crate::kernel::entities::Role;
+use crate::kernel::entities::{Entity, Role};
 use std::sync::Arc;
 
 use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics};
@@ -137,12 +137,18 @@ impl State {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
-        let from = e.position[1];
+        let [from_x, from, from_z] = e.position;
+        let walked = e.on_ground && body.on_ground;
         (e.position, e.velocity) = (body.pos, body.velocity);
         e.on_ground = body.on_ground;
         let drop = from - e.position[1];
         if let Some(own) = &mut e.living {
             **own = body;
+        }
+        let heard = |e: &&Entity| walked && !self.vibrations.quiet(e.world());
+        if let Some(e) = self.entities.all.get(&id).filter(heard) {
+            let (world, to) = (e.world().clone(), e.position);
+            self.strode(&world, id, [from_x, from, from_z], to);
         }
         self.mob_fell(id, drop);
     }

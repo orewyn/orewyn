@@ -107,6 +107,7 @@ impl State {
         self.drop_packs(id.as_str());
         self.drop_fakes(id.as_str());
         self.drop_entities_of(id.as_str());
+        self.drop_listeners_of(id.as_str());
         self.diagnostics.trap_totals.remove(id);
         self.diagnostics.recent_traps.remove(id);
         tracing::info!(plugin.id = %id, "plugin removed by a reload");

@@ -9,6 +9,7 @@ A mob of a plugin is an entity that the plugin spawned and runs. It looks like a
 | Spawn and remove | `ctx.spawn_entity` or, with [a body](#a-body), `ctx.spawn_mob`; `ctx.remove_entity` ([entities](data.md#entities-of-a-plugin)) | `host:entities/write` |
 | Where it is | `ctx.entities`, all mobs of a world in one call | `host:entities/read` |
 | What it sees | `ctx.sense` ([sensing](data.md#sense-what-is-near)) | `host:sensors/read` |
+| What it hears | `ctx.set_listeners` ([vibrations](data.md#hear-vibrations)) | `host:vibrations/read` |
 | How it gets there | `ctx.find_paths` ([paths](data.md#find-paths)), then `orewyn::mobs::Walk` | `host:paths/find` |
 | Movement | `ctx.drive_mobs` | `host:entities/write` |
 | What it chooses | `orewyn::mobs::goals` or `orewyn::mobs::brain` | none: they run in the plugin |
