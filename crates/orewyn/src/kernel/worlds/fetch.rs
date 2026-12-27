@@ -4,12 +4,19 @@
 use std::sync::Arc;
 
 use crate::plugin::contracts::Handle;
+use orewyn_shared::world::poi::poi_types;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
-use super::{Fetch, Op, Sender, Worlds, lock_err};
+use super::{Fetch, FindPoints, Op, Sender, Worlds, lock_err};
 
 /// The most chunks that one plugin fetches in one tick.
 const MAX_FETCH: usize = 64;
+
+/// The most searches of one plugin in one tick.
+const MAX_SEARCHES: usize = 4;
+
+/// The farthest that a search reaches, in blocks: as far as vanilla looks for a portal.
+const MAX_RADIUS: u32 = 128;
 
 /// The largest answer of `block-entities`.
 const MAX_ENTITY_BYTES: usize = 4 << 20;
@@ -51,6 +58,51 @@ impl Worlds {
             ticket,
         };
         Self::push_locked(&mut q, by, Op::Fetch(fetch));
+        Ok(ticket)
+    }
+
+    /// Asks for the points of interest of `kind` near `center`, and returns the number of
+    /// the request.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world, a kind that is no point of interest, a radius over 128, or
+    /// more searches than a plugin may make in one tick.
+    pub fn find_points(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        center: [i32; 3],
+        radius: u32,
+        kind: &str,
+    ) -> Result<u64, String> {
+        let world = self.known(world)?;
+        let wanted = poi_types(kind).ok_or_else(|| format!("no point of interest `{kind}`"))?;
+        let radius = i32::try_from(radius.min(MAX_RADIUS + 1))
+            .ok()
+            .filter(|r| r.unsigned_abs() <= MAX_RADIUS)
+            .ok_or_else(|| format!("a search reaches at most {MAX_RADIUS} blocks"))?;
+        let ticket = self.reply_ticket(by)?;
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        let waiting = q
+            .ops
+            .iter()
+            .filter(|(_, op)| matches!(op, Op::FindPoints(s) if s.plugin == by.plugin))
+            .count();
+        if waiting >= MAX_SEARCHES {
+            return Err(format!(
+                "a plugin searches at most {MAX_SEARCHES} times in one tick"
+            ));
+        }
+        let search = FindPoints {
+            world,
+            center,
+            radius,
+            wanted,
+            plugin: by.plugin.to_owned(),
+            ticket,
+        };
+        Self::push_locked(&mut q, by, Op::FindPoints(search));
         Ok(ticket)
     }
 

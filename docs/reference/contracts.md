@@ -26,6 +26,7 @@ Version 0.2.0; implemented by the host.
 - `rain(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
 - `fetch(target: Handle, columns: Vec<u8>) -> u64`
+- `find-points(target: Handle, x: i32, y: i32, z: i32, radius: u32, kind: String) -> u64`
 
 ## `host:blocks/write`
 
@@ -193,6 +194,8 @@ Version 0.1.0; implemented by the host.
 - `remove(uuid: String) -> ()`
 - `kill(uuid: String) -> ()`
 - `damage(uuid: String, kind: String, amount: f32) -> ()`
+- `damage-at(uuid: String, kind: String, amount: f32, x: f64, y: f64, z: f64) -> ()`
+- `damage-by(uuid: String, kind: String, amount: f32, by: String, cause: String) -> ()`
 - `push(uuid: String, x: f64, y: f64, z: f64) -> ()`
 - `add-effect(uuid: String, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
 - `remove-effect(uuid: String, effect: String) -> ()`

@@ -366,7 +366,7 @@ It is raised before a bolt comes down. A cancel leaves no bolt, and no skeleton 
 |---|---|---|---|
 | `orewyn:player/portal` | `PlayerPortal` | `player`, `portal` (`PortalKind`), `block`, `to` | yes |
 
-It is raised when a player is about to travel through a Nether or end portal that leads to a linked world. `to` is the ID of that world. Cancel to keep the player where it is, or name another world:
+It is raised when a player is about to travel through a Nether or end portal. `to` is the ID of the linked world, and empty when no world is linked. Cancel to keep the player where it is, or name another world:
 
 ```rust
 use orewyn::prelude::*;
@@ -380,7 +380,16 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
 # let _ = check;
 ```
 
-The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves. While a plugin watches the event, a travel starts one tick later than in vanilla.
+The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/portal"]`: `decide = { cancel = ["cancel"], to = ["set"] }`. A Nether portal scales the position into the target and finds or builds a portal there. An end portal leads to the platform of an End, and to the spawn point of any other world. A target that does not exist refuses the travel. When `to` stays empty, the portal leads nowhere. A cancelled player is asked again after it steps out of the portal and back in. The event belongs to the world that the player leaves. While a plugin watches the event, a travel starts one tick later than in vanilla.
+
+A plugin can also run the whole travel: watch this event, find the partner portal, and move the player.
+
+- `ctx.find_points(world, center, radius, "minecraft:nether_portal")` finds portal blocks in a world, loaded or not. The answer arrives in the next tick at `#[orewyn::points_found]` with the same ticket. It needs `host:blocks/read`. A radius is at most 128, and a plugin searches at most 4 times in one tick. Nothing is generated.
+- `ctx.dimension(world)` says which kind of world a world is (`host:worlds/read`).
+- `ctx.move_player_to(player, world, position)` moves the player (`host:worlds/manage`). A player that a plugin moves into a portal does not travel again until it leaves the portal.
+- How long a player stands in a portal is set per world by the game rules `playersNetherPortalDefaultDelay` and `playersNetherPortalCreativeDelay`.
+
+To build a portal, keep the chunks loaded and set its blocks (`host:blocks/write`).
 
 ### Items
 

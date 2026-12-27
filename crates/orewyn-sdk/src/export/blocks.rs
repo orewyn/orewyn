@@ -84,9 +84,10 @@ macro_rules! __export_blocks {
                 at: u64,
                 player: $crate::world::host::types::handles::PlayerHandle,
                 face: u8,
+                off_hand: bool,
                 item: $crate::__private::String,
             ) -> Result<bool, $crate::__private::String> {
-                $crate::rt::blocks::use_block(target, seed, at, player, face, &item)
+                $crate::rt::blocks::use_block(target, seed, at, player, face, off_hand, &item)
             }
         }
         impl $crate::world::exports::orewyn::block::station::Guest for $ty {

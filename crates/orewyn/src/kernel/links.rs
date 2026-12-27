@@ -77,6 +77,11 @@ impl State {
         });
     }
 
+    /// The links that plugins set for a player; `None`: the config's.
+    pub(crate) fn links_of(&self, player: EntityId) -> Option<Links> {
+        self.offered.links.of(player).cloned()
+    }
+
     /// Shows a player who joins the links that are set for everyone.
     pub(crate) fn join_links(&mut self, player: EntityId) {
         if let Some(links) = self.offered.links.of(player).cloned() {

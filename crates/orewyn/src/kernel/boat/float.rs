@@ -43,9 +43,9 @@ impl Boat {
 }
 
 /// The blocks around one boat.
-pub(super) struct Sea<'a> {
-    pub(super) chunks: &'a WorldChunks,
-    pub(super) physics: &'a dyn Physics,
+pub(crate) struct Sea<'a> {
+    pub(crate) chunks: &'a WorldChunks,
+    pub(crate) physics: &'a dyn Physics,
 }
 
 impl BlockReader for Sea<'_> {

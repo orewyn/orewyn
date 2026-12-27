@@ -8,6 +8,7 @@ use uuid::Uuid;
 
 use super::super::Store;
 use super::behaviour::Behaviour;
+use crate::kernel::spawners::egg_of;
 use crate::model::item::{ItemStack, PlacedBlock};
 
 /// Keeps the random source of what appears apart from the others.
@@ -134,40 +135,16 @@ fn stand<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> 
 
 /// The mob of a spawn egg appears in front, on what is there unless the dispenser faces up.
 fn spawn<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> bool {
-    let kind = stack.kind.name.strip_prefix("minecraft:");
-    let Some(kind) = kind.and_then(|n| n.strip_suffix("_spawn_egg")) else {
+    let Some((kind, data)) = egg_of(stack) else {
         return false;
     };
-    let data = stack.entity_data();
-    // The data of an egg may name another type than the item does.
-    let kind = data
-        .as_ref()
-        .and_then(|d| d.kind.as_deref())
-        .unwrap_or(kind);
     let at = facing.from(pos);
     let mut feet = floor(at);
     if facing != Side::Up {
-        feet[1] += ground(store, at);
+        feet[1] += store.chunks().map_or(0.0, |c| c.standing_height(at));
     }
     let turn = (random(store, pos).next_u64() % 360) as u16;
-    store.spawn_mob(kind, feet, f32::from(turn), data.as_ref())
-}
-
-/// How far over the floor of the block at `at` a mob comes to stand, as vanilla moves it
-/// down: onto what is in the block, else onto what is below, and at most one block down.
-fn ground<S: Store>(store: &mut S, at: Pos) -> f64 {
-    let Some(chunks) = store.chunks() else {
-        return 0.0;
-    };
-    let Some(physics) = chunks.providers.physics.clone() else {
-        return 0.0;
-    };
-    let top = |pos: Pos| {
-        let boxes = chunks.state(pos).map(|s| physics.boxes(s));
-        let tops = boxes.into_iter().flatten().map(|b| b.max[1]);
-        tops.reduce(f64::max)
-    };
-    top(at).unwrap_or_else(|| top(Side::Down.from(at)).map_or(-1.0, |t| (t - 1.0).max(-1.0)))
+    store.spawn_mob(&kind, feet, f32::from(turn), data.as_ref())
 }
 
 fn cart<S: Store>(store: &mut S, pos: Pos, facing: Side, stack: &ItemStack) -> bool {

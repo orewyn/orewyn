@@ -86,6 +86,8 @@ pub struct Plan {
     pub(crate) generator: Option<String>,
     /// Whether the worlds have `vanilla:physics`.
     pub(crate) physics: bool,
+    /// The plugin that runs the mobs of every world, instead of `vanilla:mobs`.
+    pub(crate) mobs: Option<String>,
     /// Whether the worlds are the flat floor of [`Scenario::arena`](super::Scenario::arena).
     pub(crate) arena: bool,
     /// `(world, generator, seed)` of the worlds that differ from the rest.
@@ -113,6 +115,7 @@ impl Plan {
             worlds: Vec::new(),
             generator: None,
             physics: false,
+            mobs: None,
             arena: false,
             generated: Vec::new(),
             players: Vec::new(),
