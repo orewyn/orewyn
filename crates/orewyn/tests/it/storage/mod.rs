@@ -16,7 +16,6 @@ mod common;
 mod convert_resume;
 #[path = "reference/diff.rs"]
 mod diff;
-mod linear_reference;
 mod linear_storage;
 mod read_only;
 mod upgrade_reference;

@@ -1,6 +1,6 @@
 //! Mobs of a plugin that fight (`test:herd`): a client sees a skeleton go for whom the plugin
 //! chose and leave them, hit with the plugin's damage and effect, hit a cow, hit back, and
-//! shoot an arrow whose kill is its own.
+//! shoot an arrow whose kill is its own. A sitting pet that is hurt stands up.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -12,6 +12,7 @@ use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
+use crate::mobs_taming;
 use common::plugins;
 use common::worlds::join;
 
@@ -131,5 +132,20 @@ async fn its_arrows_kill_and_the_death_names_it() {
     let seen = fight(&mut ann, |s| s.iter().any(|f| matches!(f, Fought::Died(_)))).await;
     let died = Fought::Died("death.attack.arrow(Ann,Skeleton)".to_owned());
     assert!(seen.contains(&died), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_sitting_pet_that_is_hurt_stands_up() {
+    let (instance, mut ann, _) = hunted().await;
+    let wolf = mobs_taming::tame(&instance, &mut ann, "").await;
+    let mut bob = join(&instance, "Bob").await.0;
+    instance.command("tp Bob @e[type=wolf,limit=1]");
+    let seen = next(&mut bob, |s| !spawned(s, "wolf").is_empty()).await;
+    bob.attack(spawned(&seen, "wolf")[0]).await.unwrap();
+
+    // Its flags say that it is tamed, and no longer that it sits.
+    let stands = Some(mobs_taming::TAMED);
+    next(&mut ann, |s| mobs_taming::flags(s, wolf) == stands).await;
     instance.shutdown().await;
 }

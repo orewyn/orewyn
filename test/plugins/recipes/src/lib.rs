@@ -1,5 +1,5 @@
-//! `test:recipes` adds one recipe of each kind and removes the vanilla oak planks in
-//! `orewyn:recipe/load`.
+//! `test:recipes` adds one recipe of each kind, removes the vanilla oak planks and replaces
+//! the vanilla birch planks in `orewyn:recipe/load`.
 #![no_std]
 extern crate alloc;
 
@@ -10,6 +10,12 @@ use orewyn::prelude::*;
 
 fn edit(ctx: &mut Ctx) -> Result<(), Error> {
     ctx.remove_recipe("minecraft:oak_planks")?;
+    // Replaces a vanilla recipe by its ID.
+    ctx.add_recipe(
+        "minecraft:birch_planks",
+        r#"{"type":"minecraft:crafting_shapeless","ingredients":["minecraft:birch_log"],
+            "result":{"id":"minecraft:stick","count":7}}"#,
+    )?;
     // Dirt makes a named diamond on the grid, cuts into an emerald and smelts into gold.
     ctx.add_recipe(
         "test:craft",

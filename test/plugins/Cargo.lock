@@ -658,6 +658,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-vanilla-recipes"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-vibrations"
 version = "0.0.2"
 dependencies = [

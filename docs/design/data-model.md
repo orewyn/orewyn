@@ -86,7 +86,7 @@ A dropped item and an experience orb are entities with what they hold, their age
 
 Recipes that read the components of a stack, such as dyeing, repairing and fireworks, sit behind one trait of the model and are implemented where item NBT is read ([ADR-0217](../adr/ADR-0217-recipes-that-read-components.md)).
 
-Plugins add recipes and remove vanilla ones; the instance then reads the recipes again with every plugin's edits and swaps them in ([ADR-0344](../adr/ADR-0344-plugins-edit-recipes.md)). The smithing table does `smithing_transform`: the base becomes the result and keeps its damage and components. `smithing_trim` sets the base's `trim` component to the recipe's pattern and the material that the addition's `provides_trim_material` component names; a base that has that trim already gives no result. Plugins can remove trim recipes and cannot add them.
+Plugins add recipes and remove vanilla ones; the instance then reads the recipes again with every plugin's edits and swaps them in ([ADR-0344](../adr/ADR-0344-plugins-edit-recipes.md)). While `vanilla:crafting` is off, a plugin turns on vanilla's crafting or stonecutting recipes of the data ([ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)). The smithing table does `smithing_transform`: the base becomes the result and keeps its damage and components. `smithing_trim` sets the base's `trim` component to the recipe's pattern and the material that the addition's `provides_trim_material` component names; a base that has that trim already gives no result. Plugins can remove trim recipes and cannot add them.
 
 ## The recipe book
 
