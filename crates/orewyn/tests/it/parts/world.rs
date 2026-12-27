@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::BlockFace;
+use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use super::off;
@@ -12,7 +12,7 @@ use crate::fishing::{pool_on, use_rod};
 use common::beds::{bed, said, stand};
 use common::building::{joined, start, world};
 use common::lists::Lists;
-use common::worlds::seen;
+use common::worlds::{entity_kind, others_until, seen};
 
 async fn started(mode: &str, part: &str) -> Instance {
     let config = format!("{}{}", world(mode, 0.5, None), off(&[part]));
@@ -113,5 +113,28 @@ async fn without_commands_only_those_that_run_the_instance_are_left() {
     let got = seen(&mut ann, 800).await;
     let listed = |s: &Seen| matches!(s, Seen::Message(m) if m.contains("Ann"));
     assert!(got.iter().any(listed), "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn without_trading_a_villager_opens_no_screen() {
+    let instance = started("survival", "vanilla:trading").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command(
+        "summon villager 1.5 63 1.5 {NoAI:1b,VillagerData:{profession:\"minecraft:farmer\",level:1,type:\"minecraft:plains\"}}",
+    );
+    let wanted = entity_kind("villager");
+    let of = |o: &Other| match o {
+        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
+        _ => None,
+    };
+    let got = others_until(&mut ann, |got| got.iter().any(|o| of(o).is_some())).await;
+    let villager = got.iter().find_map(of).unwrap();
+    ann.use_entity(villager, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    let got = seen(&mut ann, 1_500).await;
+    let opened = got.iter().any(|s| matches!(s, Seen::Screen(_)));
+    assert!(!opened, "{got:?}");
     instance.shutdown().await;
 }
