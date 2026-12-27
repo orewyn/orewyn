@@ -5,6 +5,7 @@ use alloc::string::String;
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
 use super::{Decisions, Event, Raised, Value};
+use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -26,7 +27,7 @@ pub struct PlayerPortal {
     /// The portal that they are in.
     pub portal: PortalKind,
     /// The portal block that they stand in.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// The ID of the linked world, where they go unless a plugin sets another. Empty when
     /// no world is linked.
     pub to: String,
@@ -80,7 +81,7 @@ pub(super) fn portal(t: pe::PortalTravel) -> Raised {
             pe::PortalKind::Nether => PortalKind::Nether,
             pe::PortalKind::End => PortalKind::End,
         },
-        block: [t.block.x, t.block.y, t.block.z],
+        block: [t.block.x, t.block.y, t.block.z].into(),
         to: t.to,
     })
 }

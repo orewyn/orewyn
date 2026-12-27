@@ -34,16 +34,16 @@
 //! | `<x:bool>` | `bool` | `true` or `false` |
 //! | `<x:player>` | [`PlayerHandle`] | a name, `@s` or `@p` |
 //! | `<x:players>` | `&[PlayerHandle]`, `Vec<PlayerHandle>` | a name, `@s`, `@p` or `@a` |
-//! | `<x:position>` | `[f64; 3]` | three numbers, `~` for where the player is |
+//! | `<x:position>` | [`Vec3`] | three numbers, `~` for where the player is |
 //! | `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` | a number |
 //! | `<x:duration>` | [`Duration`] | `90` (ticks), `4.5s` or `2d` |
 //! | `<x:item>`, `<x:block>` | `&str`, `String` | an item ID with any components, or a block state such as `oak_stairs[facing=east]` |
 //! | `<x:world>` | `&str`, `String` | a world ID |
 //! | `<x:entity>`, `<x:entities>` | [`Entity`], `&[Entity]`, `Vec<Entity>` | a name, a UUID or a selector |
 //! | `<x:offline_player>` | [`Profile`] | the name of a player, online or not |
-//! | `<x:block_pos>` | `[i32; 3]` | three whole numbers or `~` |
+//! | `<x:block_pos>` | [`BlockPos`] | three whole numbers or `~` |
 //! | `<x:column_pos>`, `<x:vec2>` | `[i32; 2]`, `[f64; 2]` | `x z` |
-//! | `<x:rotation>`, `<x:angle>` | `[f32; 2]`, `f64` | yaw and pitch, or a yaw, `~` for the source's |
+//! | `<x:rotation>`, `<x:angle>` | [`Rotation`], `f64` | yaw and pitch, or a yaw, `~` for the source's |
 //! | `<x:int_range>`, `<x:float_range>` | [`Range`] | `5`, `1..5`, `..5` or `3..` |
 //! | `<x:message>` (last) | `&str`, `String` | the rest of the line, with selectors as names |
 //! | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` | `&str`, `String` | a namespaced ID. The client completes a registry |
@@ -83,6 +83,7 @@ use crate::events::{CommandSource, PlayerCommand};
 use crate::handles::PlayerHandle;
 #[cfg(orewyn_worlds)]
 use crate::text::Text;
+use crate::{BlockPos, Rotation, Vec3};
 
 /// Who ran a command and what they typed: the second parameter after `ctx` of
 /// a `#[orewyn::command]` method.
@@ -101,7 +102,7 @@ pub struct Command<'a> {
     console: Option<u32>,
     /// The sign whose click ran it. [`Command::reply`] then says nothing, as vanilla
     /// runs a sign's command in silence.
-    pub sign: Option<[i32; 3]>,
+    pub sign: Option<BlockPos>,
     /// Who runs it, as whom and where. It is `None` for a command that has no call.
     source: Option<&'a CommandSource>,
 }
@@ -144,14 +145,14 @@ impl<'a> Command<'a> {
 
     /// The point that `~` counts from, at the feet.
     #[must_use]
-    pub fn position(&self) -> [f64; 3] {
-        self.source.map_or([0.0; 3], |s| s.position)
+    pub fn position(&self) -> Vec3 {
+        self.source.map(|s| s.position).unwrap_or_default()
     }
 
-    /// `[yaw, pitch]` of the source.
+    /// Where the source looks.
     #[must_use]
-    pub fn rotation(&self) -> [f32; 2] {
-        self.source.map_or([0.0; 2], |s| s.rotation)
+    pub fn rotation(&self) -> Rotation {
+        self.source.map(|s| s.rotation).unwrap_or_default()
     }
 
     /// The operator level of the source, 0 to 4.

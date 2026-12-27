@@ -45,7 +45,7 @@ fn motd(pings: u32) -> Decisions<StatusPing> {
 | `orewyn:world/chunk-unloaded` | A ready chunk left memory |
 | `orewyn:world/chunk-generated` | The generator finished a new chunk, before its `chunk-loaded` |
 
-None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk` as `[x, z]`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those.
+None has a player. `event.world` names the world, and a chunk event has the chunk in `event.chunk`, a `ChunkPos`. Keep such a handler cheap: a player who joins loads hundreds of chunks. A `reset` or a world unload raises no `chunk-unloaded`; handle `reset` and `unloaded` for those.
 
 ```rust
 # use orewyn::prelude::*;
@@ -54,7 +54,7 @@ None has a player. `event.world` names the world, and a chunk event has the chun
 # impl Chunks {
 #[orewyn::on_world("orewyn:world/chunk-generated")]
 fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
-    if let Some([x, z]) = event.chunk {
+    if let Some(ChunkPos { x, z }) = event.chunk {
         ctx.info(format!("new chunk {x} {z} in {}", event.world));
     }
 }
@@ -203,6 +203,17 @@ ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
 
+A plugin that runs a thrown eye of ender tells the advancements of it with `raise_used_ender_eye` and the place that the eye flies towards. A `minecraft:used_ender_eye` criterion then matches as in vanilla: its `distance`, a number or `min` and `max`, is measured on the ground from the player to that place.
+
+```rust
+# use orewyn::prelude::*;
+# fn thrown(ctx: &mut Ctx, player: PlayerHandle, stronghold: BlockPos) -> Result<(), Error> {
+ctx.raise_used_ender_eye(player, stronghold)?;
+# Ok(())
+# }
+# let _ = thrown;
+```
+
 | Event | Raised |
 |---|---|
 | `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |
@@ -256,7 +267,7 @@ fn warn(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.player_time(player, 18_000, false)?;
     ctx.player_weather(player, Weather::Thunder)?;
     // 40 blocks wide around 0, 0; the screen edge turns red within 10 blocks.
-    ctx.player_border(player, (0.0, 0.0), 40.0, 10)?;
+    ctx.player_border(player, [0.0, 0.0, 0.0], 40.0, 10)?;
     ctx.reset_player_time(player)?;
     ctx.reset_player_weather(player)?;
     ctx.reset_player_border(player)
@@ -302,7 +313,7 @@ use orewyn::prelude::*;
 
 fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
     match ev.position {
-        Some([_, y, _]) if y > 320.0 => Decisions::new().cancel(),
+        Some(Vec3 { y, .. }) if y > 320.0 => Decisions::new().cancel(),
         _ => Decisions::new(),
     }
 }
@@ -890,7 +901,7 @@ impl Warps {
         ctx: &mut Ctx,
         _cmd: &Command,
         who: &[PlayerHandle],
-        to: [f64; 3],
+        to: Vec3,
     ) -> Result<Text, Error> {
         for player in who {
             ctx.teleport(*player, to, [0.0, 0.0])?;
@@ -918,7 +929,7 @@ The instance does the rest for each command:
 | `<x:bool>` | `bool` |
 | `<x:player>` (a name, or a [selector](../commands.md#selectors) for one player) | `PlayerHandle` |
 | `<x:players>` (also selectors for several players, such as `@a[distance=..5]`) | `&[PlayerHandle]` or `Vec<PlayerHandle>` |
-| `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `[f64; 3]` |
+| `<x:position>` (three numbers, `~` is where the sender is; as in vanilla, a whole x or z without `~` is the middle of that block, so `10 71 5` is `10.5 71 5.5`) | `Vec3` |
 | `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` |
 | `<x:duration>` (as in vanilla: `90` ticks, `4.5s`, `2d`) | `orewyn::cmd::Duration` |
 | `<x:item>` (an item ID, with any components, such as `stick[max_stack_size=1]`) | `&str` or `String`, the ID with its namespace |
@@ -926,9 +937,9 @@ The instance does the rest for each command:
 | `<x:world>` (a world ID) | `&str` or `String` |
 | `<x:entity>`, `<x:entities>` (a name, a UUID or a selector) | `orewyn::cmd::Entity`; `&[Entity]` or `Vec<Entity>` |
 | `<x:offline_player>` (a player's name, online or not) | `orewyn::cmd::Profile` |
-| `<x:block_pos>` | `[i32; 3]` |
+| `<x:block_pos>` | `BlockPos` |
 | `<x:column_pos>`, `<x:vec2>` (`x z`) | `[i32; 2]`, `[f64; 2]` |
-| `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `[f32; 2]`, `f64` |
+| `<x:rotation>` (yaw and pitch, `~` is the source's), `<x:angle>` (a yaw) | `Rotation`, `f64` |
 | `<x:int_range>`, `<x:float_range>` (`5`, `1..5`, `..5`, `3..`) | `orewyn::cmd::Range` |
 | `<x:message>` (last; selectors become names for operators) | `&str` or `String` |
 | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` (the client completes the registry) | `&str` or `String`, with its namespace |
@@ -963,7 +974,7 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 ```rust,ignore
 // skills/orewyn-commands/examples/warps/src/lib.rs
     #[orewyn::command("back [spot:position]")]
-    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<Vec3>) -> Text {
         text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
     }
 ```

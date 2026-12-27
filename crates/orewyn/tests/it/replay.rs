@@ -96,26 +96,15 @@ async fn a_recording_replays_with_every_digest_equal_twice() {
     let extra = replay_table(&path);
     let file = record(&dir, &extra, Vec::new()).await;
     assert!(file.ticks.len() > 5);
-    assert!(
-        file.ticks
-            .iter()
-            .any(|t| t.inputs.iter().any(|i| matches!(i, Input::Status(_))))
-    );
-    assert!(
-        file.ticks
-            .iter()
-            .any(|t| t.inputs.iter().any(|i| matches!(i, Input::Joined { .. })))
-    );
-    assert!(
-        file.ticks
-            .iter()
-            .any(|t| t.inputs.iter().any(|i| matches!(i, Input::Left { .. })))
-    );
-    assert!(
-        file.ticks
-            .iter()
-            .any(|t| t.inputs.iter().any(|i| matches!(i, Input::Login(_))))
-    );
+    let inputs: Vec<&Input> = file
+        .ticks
+        .iter()
+        .flat_map(|t| t.inputs.iter().flat_map(Input::flat))
+        .collect();
+    assert!(inputs.iter().any(|i| matches!(i, Input::Status(_))));
+    assert!(inputs.iter().any(|i| matches!(i, Input::Joined { .. })));
+    assert!(inputs.iter().any(|i| matches!(i, Input::Left { .. })));
+    assert!(inputs.iter().any(|i| matches!(i, Input::Login(_))));
     let config = plugins::config(&dir, &extra);
     for _ in 0..2 {
         let outcome = run(&config, &file, Vec::new(), false).unwrap();

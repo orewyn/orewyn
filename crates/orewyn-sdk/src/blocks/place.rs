@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use orewyn_shared::structure_file::Structure;
 
 use super::{BlockEntity, BlockState};
+use crate::BlockPos;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -25,10 +26,17 @@ impl Ctx {
         &mut self,
         world: WorldHandle,
         structure: &Structure,
-        at: [i32; 3],
+        at: impl Into<BlockPos>,
     ) -> Result<(), Error> {
+        let at: BlockPos = at.into();
         let states = self.block_states(&structure.palette)?;
-        let shift = |p: [i32; 3]| [0, 1, 2].map(|i| at[i].saturating_add(p[i]));
+        let shift = |[x, y, z]: [i32; 3]| {
+            BlockPos::new(
+                at.x.saturating_add(x),
+                at.y.saturating_add(y),
+                at.z.saturating_add(z),
+            )
+        };
         let blocks = structure
             .blocks
             .iter()

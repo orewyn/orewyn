@@ -115,7 +115,7 @@ impl Chunks {
 
     fn chunk(&mut self, ctx: &mut Ctx, what: &str, event: &WorldEvent) {
         let [x, z] = kept(ctx);
-        if event.chunk == Some([x, z]) {
+        if event.chunk == Some(ChunkPos { x, z }) {
             self.say(ctx, format!("{what} {} {x} {z}", event.world));
         }
     }

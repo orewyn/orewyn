@@ -114,6 +114,8 @@ pub enum ClientOp {
         /// False to revoke.
         grant: bool,
     },
+    /// Tell the player's advancements of an eye of ender that flies towards this column.
+    EnderEye([i32; 2]),
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
 }

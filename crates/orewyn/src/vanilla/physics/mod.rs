@@ -215,6 +215,10 @@ impl Physics for VanillaPhysics {
         self.traits_of(Some(state)).fluid.is_some_and(|f| !f.lava)
     }
 
+    fn climbable(&self, state: u32) -> bool {
+        self.traits_of(Some(state)).climbable
+    }
+
     fn clip(&self, blocks: &dyn BlockReader, from: [f64; 3], to: [f64; 3]) -> Option<[f64; 3]> {
         self.first_hit(blocks, from, to)
     }

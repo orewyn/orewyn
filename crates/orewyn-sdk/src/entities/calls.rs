@@ -7,6 +7,7 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::world::host::entities::{read, write};
+use crate::{Rotation, Vec3};
 
 /// One of the plugin's entities, as the last tick left it.
 #[derive(Debug, Clone, PartialEq)]
@@ -14,15 +15,14 @@ pub struct EntityState {
     /// Its type, without `minecraft:`.
     pub kind: String,
     /// Where it is.
-    pub position: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub position: Vec3,
+    /// Where it looks.
+    pub rotation: Rotation,
 }
 
 impl Ctx {
     /// Spawns an entity in a world. Each plugin numbers its own entities in each
-    /// world. `kind` is a vanilla entity type other than `player`. `rotation` is
-    /// `[yaw, pitch]`. It appears at the end of the tick. Needs `host:entities/write`.
+    /// world. `kind` is a vanilla entity type other than `player`. It appears at the end of the tick. Needs `host:entities/write`.
     ///
     /// ```
     /// use orewyn::prelude::*;
@@ -44,11 +44,13 @@ impl Ctx {
         world: WorldHandle,
         number: u32,
         kind: &str,
-        position: [f64; 3],
-        rotation: [f32; 2],
+        position: impl Into<Vec3>,
+        rotation: impl Into<Rotation>,
     ) -> Result<(), Error> {
-        let [x, y, z] = position;
-        let [yaw, pitch] = rotation;
+        let position: Vec3 = position.into();
+        let rotation: Rotation = rotation.into();
+        let Vec3 { x, y, z } = position;
+        let Rotation { yaw, pitch } = rotation;
         Ok(write::spawn(
             world.to_wit(),
             number,
@@ -70,11 +72,13 @@ impl Ctx {
         &mut self,
         world: WorldHandle,
         number: u32,
-        position: [f64; 3],
-        rotation: [f32; 2],
+        position: impl Into<Vec3>,
+        rotation: impl Into<Rotation>,
     ) -> Result<(), Error> {
-        let [x, y, z] = position;
-        let [yaw, pitch] = rotation;
+        let position: Vec3 = position.into();
+        let rotation: Rotation = rotation.into();
+        let Vec3 { x, y, z } = position;
+        let Rotation { yaw, pitch } = rotation;
         Ok(write::teleport(
             world.to_wit(),
             number,
@@ -156,8 +160,8 @@ impl Ctx {
         let row = read::entity(world.to_wit(), number)?;
         Ok(row.map(|e| EntityState {
             kind: e.kind,
-            position: [e.x, e.y, e.z],
-            rotation: [e.yaw, e.pitch],
+            position: [e.x, e.y, e.z].into(),
+            rotation: [e.yaw, e.pitch].into(),
         }))
     }
 

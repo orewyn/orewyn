@@ -46,7 +46,7 @@ impl EdgeLink {
     pub fn console_complete(&self, line: String) -> oneshot::Receiver<Suggestions> {
         let (answer, found) = oneshot::channel();
         // A full queue drops the question: the typist asks again.
-        let _ = self.presence.try_send(EdgeEvent::Complete { line, answer });
+        self.presence_event(EdgeEvent::Complete { line, answer });
         found
     }
 }

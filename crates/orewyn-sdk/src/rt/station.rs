@@ -188,7 +188,7 @@ pub fn forge(
 fn near(players: &[t::Nearby]) -> Vec<Nearby> {
     let near = |p: &t::Nearby| Nearby {
         player: PlayerHandle::from_wit(p.player),
-        feet: [p.x, p.y, p.z],
+        feet: [p.x, p.y, p.z].into(),
         wet: p.wet,
     };
     players.iter().map(near).collect()
