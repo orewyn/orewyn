@@ -9,6 +9,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
+use crate::mobs_hurt::{next, spawned};
 use common::clients::only;
 use common::worlds::join;
 
@@ -21,6 +22,17 @@ pub(crate) const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-time
     [worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 4\n\
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"survival\"\n\
     [worlds.\"orewyn:arena\"]\nspawn = [0.5, 64.0, 0.5]\n";
+
+/// Summons a cow whose middle is at x = 5.5, 4.6 from the eyes of who joined at x = 0.5, and
+/// returns its ID. Stone two high around it holds it there: `NoAI` does not hold a mob yet,
+/// and a few steps would take it out of reach.
+async fn penned_cow(instance: &Instance, client: &mut TestClient) -> i32 {
+    instance.command("fill 4 63 -1 6 64 1 stone");
+    instance.command("fill 5 63 0 5 64 0 air");
+    instance.command("summon cow 5.5 63 0.5 {NoAI:1b}");
+    let got = next(client, |s| !spawned(s, "cow").is_empty()).await;
+    spawned(&got, "cow")[0]
+}
 
 pub struct Duel {
     pub instance: Instance,

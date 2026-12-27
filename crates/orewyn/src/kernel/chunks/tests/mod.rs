@@ -1,11 +1,13 @@
 mod beside;
 mod beside_light;
+mod finishing;
 mod kept;
 mod mock;
 mod points;
 mod read_only;
 mod retry;
 mod tickets;
+mod tiles;
 mod writes;
 
 use std::sync::Arc;

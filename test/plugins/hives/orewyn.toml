@@ -4,4 +4,5 @@ id = "test:hives"
 version = "0.5.0"
 
 [plugin.permissions]
-request = ["host:entities/write", "host:worlds/read"]
+# A build without LTO, as the test job makes, also imports the display.
+request = ["host:display/write", "host:entities/write", "host:worlds/read"]

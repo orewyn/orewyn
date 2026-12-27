@@ -9,6 +9,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::{Seen, TestClient};
 
+use super::penned_cow;
 use super::range::longer_reach;
 use crate::common::building::{HOTBAR, item, joined, start};
 use crate::mobs_hurt::{config, next, spawned};
@@ -22,9 +23,7 @@ async fn seen(client: &mut TestClient) -> Vec<Seen> {
 async fn beside_cow() -> (Instance, TestClient, i32) {
     let instance = start(&config(None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon cow 5.5 63 0.5 {NoAI:1b}");
-    let got = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
-    let cow = spawned(&got, "cow")[0];
+    let cow = penned_cow(&instance, &mut ann).await;
     (instance, ann, cow)
 }
 
