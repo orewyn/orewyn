@@ -59,8 +59,8 @@ builtins! {
         "clear <targets:players>"
     ];
     "give" [] 2 items::give, "Gives items to players", [
-        "<targets:players> <item:word>",
-        "<targets:players> <item:word> <count:int(1..6400)>"
+        "<targets:players> <item:item>",
+        "<targets:players> <item:item> <count:int(1..6400)>"
     ];
     "effect" [] 2 effect::effect, "Gives and takes status effects", [
         "give <targets:entities> <effect:word>",

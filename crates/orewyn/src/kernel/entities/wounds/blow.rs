@@ -239,10 +239,10 @@ impl State {
             self.squirt(blow.target, velocity);
         }
         if dies && self.watched(MOB_DEATH) {
-            let death = (blow.target, blow.attacker, blow.source.kind);
+            let death = (blow.target, blow.attacker, blow.source);
             self.melee.dying.push(death);
         } else if dies {
-            self.kill_mob(blow.target, blow.attacker, blow.source.kind);
+            self.kill_mob(blow.target, blow.attacker, blow.source);
         } else if let Some(attacker) = blow.attacker {
             self.provoke(blow.target, attacker);
         }

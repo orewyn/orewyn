@@ -40,6 +40,7 @@ impl State {
             decay: false,
             owner,
             mob: None,
+            entity: None,
             respawn_point: false,
             spares_rails: false,
             to_blocks: ToBlocks::default(),

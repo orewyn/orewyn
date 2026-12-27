@@ -45,6 +45,12 @@ impl Instance {
         self.console.joins_queued()
     }
 
+    /// How many logins the edge has queued for the kernel.
+    #[cfg(feature = "harness")]
+    pub(crate) fn logins_queued(&self) -> u64 {
+        self.console.logins_queued()
+    }
+
     /// The bound address: the game port, or the link port of a game instance.
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {

@@ -131,6 +131,7 @@ pub use earned::{
 pub use effect::WorldEffect;
 pub use entity::{
     EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry, pack_degrees,
+    stored_without_gravity,
 };
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};

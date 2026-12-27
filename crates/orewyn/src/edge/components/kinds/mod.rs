@@ -9,4 +9,5 @@ mod looks;
 mod media;
 mod predicates;
 mod profile;
+pub(super) mod saved;
 mod weapons;

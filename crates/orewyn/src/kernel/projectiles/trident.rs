@@ -142,6 +142,7 @@ impl State {
         if player || self.mob_at(target).is_some() {
             let hit = Projectile {
                 attacker: shot.owner,
+                direct: Some(shot.kind.entity()),
                 // The flight has turned back already.
                 velocity: shot.flight.velocity.map(|v| -v),
                 kind: "trident",
