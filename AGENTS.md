@@ -10,7 +10,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 | Path | What it is |
 |---|---|
-| `crates/orewyn/src/protocol` | Java types, text, generated packet codecs (cargo feature `java`, [ADR-0385](docs/adr/ADR-0385-game-build.md)) |
+| `crates/orewyn-protocol` | Java types, text, generated packet codecs; `orewyn::protocol` (cargo feature `java`, [ADR-0385](docs/adr/ADR-0385-game-build.md)) |
 | `crates/orewyn-net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
 | `crates/orewyn-net/src/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
 | `crates/orewyn/src/edge` | Java connection state machine |
@@ -95,7 +95,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - An ADR on main is immutable: never edit, rename or delete one, write a new ADR that links it ([rules](docs/adr/README.md), [ADR-0605](docs/adr/ADR-0605-adrs-are-immutable.md)). `cargo xtask check` refuses it.
 - An `#[allow]` needs `reason = "..."`. A new lint goes into `[workspace.lints]` of the root `Cargo.toml` and into the coding standards in the same commit; a crate never states its own lint table ([ADR-0097](docs/adr/ADR-0097-coding-standards-and-their-guardrails.md)).
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
-- Never edit `crates/orewyn/src/protocol/generated/`, `crates/orewyn-model/src/version.rs` or `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
+- Never edit `crates/orewyn-protocol/src/generated/`, `crates/orewyn-model/src/version.rs` or `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
 - Only `orewyn::protocol` and `orewyn::edge` know Java packet types ([ADR-0005](docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 - A dependency is stated in `[workspace.dependencies]`; a crate takes it with `workspace = true`.
 - A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.
