@@ -72,10 +72,19 @@ impl State {
         } else {
             let chunks = self.chunks.get(&world).ok_or("this world has no blocks")?;
             let face = crate::kernel::blocks::side(used.face);
+            // ponytail: a trial spawner takes no mob yet, and gets none beside it either.
+            // Upgrade path: with the waves of trial spawners (#1312).
+            if chunks.block_name_at(used.block) == Some("minecraft:trial_spawner") {
+                return Err("a trial spawner takes no egg yet".to_owned());
+            }
             // Into the clicked block itself where nothing in it collides, such as grass.
-            let cell = match chunks.collision_top(used.block) {
-                None => used.block,
-                Some(_) => face.from(used.block),
+            // Without physics nothing is known to collide, so always beside it.
+            let open =
+                chunks.providers.physics.is_some() && chunks.collision_top(used.block).is_none();
+            let cell = if open {
+                used.block
+            } else {
+                face.from(used.block)
             };
             let height = if face == Side::Up && cell != used.block {
                 chunks.standing_height(cell)
@@ -143,7 +152,7 @@ impl State {
             physics: &*physics,
         };
         let hit = physics.trace(&sea, eyes, end, &what)?;
-        let name = chunks.registry()?.block_name(hit.state)?;
+        let name = chunks.block_name_at(hit.pos)?;
         // A waterlogged block is no fluid block, as in vanilla.
         matches!(name, "minecraft:water" | "minecraft:lava").then_some(hit.pos)
     }
