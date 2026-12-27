@@ -43,7 +43,7 @@ cargo orewyn build
 cargo orewyn test
 ```
 
-`cargo orewyn new` also installs these skills into the crate (`--no-skills` leaves them out). `cargo orewyn skills` updates them ([skills guide](../../docs/guides/sdk/skills.md)).
+`cargo orewyn new` takes the templates and these skills from the checkout that `cargo-orewyn` was installed from, so keep that checkout. It installs the skills into the crate (`--no-skills` leaves them out). `cargo orewyn skills` updates them ([skills guide](../../docs/guides/sdk/skills.md)).
 
 ## 4. The first keys of `orewyn.toml`
 
