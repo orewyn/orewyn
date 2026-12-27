@@ -154,8 +154,10 @@ impl State {
                 let holder = self.score_holder(seen.id);
                 holder.is_some_and(|h| self.worlds.has_scores(&h, ranges))
             }
-            // No entity has a team, so `team=` holds, and a named one does not.
-            Filter::Untagged(team) => team.is_empty(),
+            Filter::Team(team) => {
+                let holder = self.score_holder(seen.id);
+                holder.is_some_and(|h| self.worlds.in_team(&h, team))
+            }
         })
     }
 

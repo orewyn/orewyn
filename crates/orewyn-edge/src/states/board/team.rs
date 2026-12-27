@@ -84,6 +84,7 @@ impl Board {
         };
         let old = self.teams.insert(team.to_owned(), new).map(|t| t.members);
         let touched: Vec<_> = old.iter().flatten().chain(&members).cloned().collect();
+        let mut released = Vec::new();
         let changes = match old {
             None => vec![TeamChange::Add {
                 parameters,
@@ -102,6 +103,7 @@ impl Board {
                     .cloned()
                     .collect();
                 let mut changes = vec![TeamChange::Change { parameters }];
+                released.clone_from(&left);
                 if !left.is_empty() {
                     changes.push(TeamChange::Leave {
                         players: players(&left)?,
@@ -121,6 +123,9 @@ impl Board {
                 change,
             })
             .await?;
+        }
+        for member in &released {
+            self.rejoin(io, member).await?;
         }
         for member in &touched {
             self.reglow(io, member).await?;
@@ -143,6 +148,9 @@ impl Board {
         })
         .await?;
         for member in &gone.members {
+            if !self.owns(member) {
+                self.rejoin(io, member).await?;
+            }
             self.reglow(io, member).await?;
         }
         Ok(())

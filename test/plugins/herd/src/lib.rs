@@ -3,7 +3,8 @@
 //! husks spawn by themselves, at night in the plains. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
-//! see [`Dresser`].
+//! see [`Dresser`]. A goat carries items and answers clicks, and spawns with a helmet: see
+//! [`Porter`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -12,14 +13,15 @@ extern crate alloc;
 
 mod dresser;
 mod hunter;
+mod porter;
 
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount, Shearing,
-    SpawnList, SpawnPlace, Taming,
+    GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount,
+    Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -29,6 +31,7 @@ use orewyn::world::host::types::handles::WorldHandle;
 
 use dresser::Dresser;
 use hunter::Hunter;
+use porter::Porter;
 
 #[derive(Debug)]
 struct Walker {
@@ -66,7 +69,8 @@ impl MobMind for Walker {
     }
 }
 
-/// A wolf that one bone always tames, and a sheep that gives a pumpkin to shears.
+/// A wolf that one bone always tames, a sheep that gives a pumpkin to shears, and a goat
+/// that every time spawns with a helmet.
 fn rules(kind: &str) -> MobRules {
     MobRules {
         taming: (kind == "wolf").then(|| Taming {
@@ -77,8 +81,24 @@ fn rules(kind: &str) -> MobRules {
             table: "minecraft:shearing/snow_golem".to_string(),
             becomes: None,
         }),
+        gear: (kind == "goat")
+            .then(|| SpawnGear {
+                slot: GearSlot::Head,
+                item: "minecraft:iron_helmet".to_string(),
+                one_in: 1,
+            })
+            .into_iter()
+            .collect(),
         ..MobRules::default()
     }
+}
+
+/// The names that a goat has in a list of its type.
+fn of_goats(kind: &str, names: &[&str]) -> Vec<String> {
+    if kind != "goat" {
+        return Vec::new();
+    }
+    names.iter().map(|name| (*name).to_string()).collect()
 }
 
 /// A horse for two, a strider that a fungus steers, and a happy ghast that flies.
@@ -136,6 +156,11 @@ impl Herd {
             health: Some((10.0, 10.0)),
             leashes: true,
             rules: rules(name),
+            wants: of_goats(name, &["minecraft:emerald"]),
+            clicks: of_goats(
+                name,
+                &["minecraft:carrot", "minecraft:glass_bottle", "minecraft:stick"],
+            ),
             mount: mount(name),
             ..MobType::default()
         };
@@ -148,6 +173,7 @@ impl Herd {
             "fox",
             "cat",
             "pig",
+            "goat",
             "horse",
             "strider",
             "happy_ghast",
@@ -175,6 +201,7 @@ impl Herd {
             }
             Some(match kind {
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
+                "goat" => Box::new(Porter::default()),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some(),

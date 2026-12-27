@@ -62,6 +62,18 @@ impl Worlds {
         self.scoreboard().map(|s| s.snapshot()).unwrap_or_default()
     }
 
+    /// Whether a holder is in the team, or in none when `team` is empty.
+    pub(in crate::kernel) fn in_team(&self, holder: &str, team: &str) -> bool {
+        self.scoreboard()
+            .is_ok_and(|s| s.teams().of(holder).unwrap_or_default() == team)
+    }
+
+    /// Whether the team of two players keeps one from hurting the other.
+    pub(in crate::kernel) fn team_spares(&self, attacker: &str, target: &str) -> bool {
+        self.scoreboard()
+            .is_ok_and(|s| s.teams().spares(attacker, target))
+    }
+
     /// Whether a holder has a score in every range.
     pub(in crate::kernel) fn has_scores(&self, holder: &str, ranges: &[(String, Range)]) -> bool {
         self.scoreboard().is_ok_and(|s| s.matches(holder, ranges))

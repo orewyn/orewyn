@@ -3,7 +3,7 @@
 use crate::model::EdgeLink;
 use crate::plugin::host::db::{Database, Limits as DatabaseLimits, PluginDb};
 use crate::plugin::host::{ClusterCalls, HostServices, JobPool, Locator, Renderer};
-use crate::plugin::host::{PluginFetch, PluginProfiles, PluginTelemetry, VanillaFiles};
+use crate::plugin::host::{PackFiles, PluginFetch, PluginProfiles, PluginTelemetry, VanillaFiles};
 use std::sync::Arc;
 
 use crate::config::Config;
@@ -114,6 +114,7 @@ pub(crate) fn services(
     link: &EdgeLink,
     names: Arc<crate::instance::directory::Names>,
     cluster: ClusterCalls,
+    packs: Arc<orewyn_datapack::Packs>,
 ) -> anyhow::Result<Arc<HostServices>> {
     Ok(Arc::new(HostServices {
         offline_mode: config.offline_mode(),
@@ -122,6 +123,7 @@ pub(crate) fn services(
         database: database(config, link.clone())?,
         structures: Locator::new(link.clone())?,
         vanilla: VanillaFiles::new(&config.data_dir),
+        data_packs: PackFiles::new(packs),
         images: Renderer::new(link.clone())?,
         jobs: JobPool::new(link)?,
         cluster,

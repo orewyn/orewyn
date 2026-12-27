@@ -22,7 +22,15 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["objectives", "score", "scores", "display"],
+    functions: &[
+        "objectives",
+        "score",
+        "scores",
+        "display",
+        "teams",
+        "team-of",
+        "team-members",
+    ],
 };
 
 /// The contract `host:scoreboard/read`.
@@ -51,6 +59,24 @@ pub trait ScoreboardRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn display(&self, slot: String) -> Result<String, ContractError>;
+    /// `teams`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn teams(&self) -> Result<Vec<u8>, ContractError>;
+    /// `team-of`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn team_of(&self, holder: String) -> Result<String, ContractError>;
+    /// `team-members`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn team_members(&self, team: String) -> Result<Vec<u8>, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -71,6 +97,15 @@ impl ScoreboardRead for Guard {
     }
     fn display(&self, slot: String) -> Result<String, ContractError> {
         self.inner.display(slot)
+    }
+    fn teams(&self) -> Result<Vec<u8>, ContractError> {
+        self.inner.teams()
+    }
+    fn team_of(&self, holder: String) -> Result<String, ContractError> {
+        self.inner.team_of(holder)
+    }
+    fn team_members(&self, team: String) -> Result<Vec<u8>, ContractError> {
+        self.inner.team_members(team)
     }
 }
 
@@ -104,6 +139,23 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.display(slot).map(Value::from)
             }
+            "teams" => {
+                let mut a = Args::new("teams", args);
+                a.done()?;
+                self.0.teams().map(Value::from)
+            }
+            "team-of" => {
+                let mut a = Args::new("team-of", args);
+                let holder = a.string()?;
+                a.done()?;
+                self.0.team_of(holder).map(Value::from)
+            }
+            "team-members" => {
+                let mut a = Args::new("team-members", args);
+                let team = a.string()?;
+                a.done()?;
+                self.0.team_members(team).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -127,6 +179,15 @@ impl ScoreboardRead for Proxy {
     }
     fn display(&self, slot: String) -> Result<String, ContractError> {
         from_value(self.0.call("display", vec![Value::from(slot)])?)
+    }
+    fn teams(&self) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("teams", vec![])?)
+    }
+    fn team_of(&self, holder: String) -> Result<String, ContractError> {
+        from_value(self.0.call("team-of", vec![Value::from(holder)])?)
+    }
+    fn team_members(&self, team: String) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("team-members", vec![Value::from(team)])?)
     }
 }
 

@@ -46,7 +46,7 @@ fn start(
         shared: Arc::clone(&data.shared),
         input: input.clone(),
         reply,
-        files: Arc::clone(&services.vanilla),
+        files: crate::plugin::host::linker::Files::of(services),
     };
     services.jobs.submit(work).map_err(|e| {
         worlds.end_job(&caller.plugin, Job::Compute);

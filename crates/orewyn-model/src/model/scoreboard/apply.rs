@@ -44,6 +44,10 @@ impl Scoreboard {
                 add,
             } => self.take_trigger(holder, objective, value, add),
             ScoreChange::Display(slot, objective) => self.display(slot, objective),
+            ScoreChange::Team(change) => {
+                let updates = self.teams.apply(change)?.into_iter();
+                Ok(updates.map(Update::Team).collect())
+            }
         }
     }
 

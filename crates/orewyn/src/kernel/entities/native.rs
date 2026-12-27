@@ -26,6 +26,7 @@ use crate::kernel::tick::State;
 
 mod act;
 mod around;
+mod carried;
 mod choose;
 mod fuse;
 mod looks;
@@ -94,11 +95,13 @@ impl State {
     /// workers, from the worlds as they stand. Then each does what it chose, world by world
     /// in the order of their IDs.
     pub(crate) fn tick_native_mobs(&mut self) {
+        // A click waits for one tick of the mind, and no longer.
+        let clicks = std::mem::take(&mut self.entities.clicks);
         let (remote, herds): (Vec<Herd>, Vec<Herd>) = self
             .minded()
             .into_iter()
             .map(|(world, ids)| Herd {
-                around: self.around_mobs(&world, &ids),
+                around: self.around_mobs(&world, &ids, &clicks),
                 physics: self
                     .chunks
                     .get(&world)
@@ -114,6 +117,9 @@ impl State {
         let mut chosen = self.think(&herds);
         chosen.extend(self.think_remote(&remote));
         for (id, action) in chosen {
+            if let (Some(click), Some(answer)) = (clicks.get(&id), &action.answer) {
+                self.answer_click(click, answer);
+            }
             self.act(id, action);
         }
     }

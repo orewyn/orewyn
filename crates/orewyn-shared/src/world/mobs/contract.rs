@@ -4,10 +4,12 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MobForage, MobPeer, MobPlayer, MobRules, Monster, Mount};
+use super::{MAX_TYPE_ITEMS, MobForage, MobPeer, MobPlayer, MobRules, Monster, Mount};
 
 mod action;
 mod attack;
+mod batch;
+mod items;
 mod mount;
 mod parts;
 mod rules;
@@ -38,10 +40,25 @@ pub struct MobType {
     pub swells: bool,
     /// The blocks that it gathers nectar from. It is empty for one that lives in no hive.
     pub forages: Vec<String>,
-    /// How it breeds, is tamed and sheared, grazes and lays.
+    /// How it breeds, is tamed and sheared, grazes and lays, and what gear it spawns with.
     pub rules: MobRules,
+    /// The loose items that its mind is told of and can take, as `namespace:name`.
+    pub wants: Vec<String>,
+    /// The items that a player can click it with and get an answer of its mind.
+    pub clicks: Vec<String>,
     /// How players ride it. `None` is for one that nobody rides.
     pub mount: Option<Mount>,
+}
+
+impl MobType {
+    /// Whether every number and name is one that the core takes.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        let names = |list: &[String]| {
+            list.len() <= MAX_TYPE_ITEMS && list.iter().all(|n| !n.is_empty() && n.len() <= 256)
+        };
+        self.rules.is_valid() && names(&self.wants) && names(&self.clicks)
+    }
 }
 
 #[cfg(test)]
