@@ -8,6 +8,7 @@ use std::collections::{BTreeMap, BTreeSet, btree_map};
 
 use orewyn_shared::world::mobs::Life;
 
+use crate::kernel::crowding::crowds;
 use crate::kernel::store::EntityId;
 
 /// What a step of the tick asks entities for.
@@ -35,9 +36,11 @@ pub(crate) enum Role {
     Leashed,
     /// Carries riders.
     Ridden,
+    /// Pushes others and is pushed.
+    Crowding,
 }
 
-const ROLES: [Role; 11] = [
+const ROLES: [Role; 12] = [
     Role::Living,
     Role::Loose,
     Role::Shot,
@@ -49,6 +52,7 @@ const ROLES: [Role; 11] = [
     Role::PicksUp,
     Role::Leashed,
     Role::Ridden,
+    Role::Crowding,
 ];
 
 impl Role {
@@ -65,6 +69,7 @@ impl Role {
             Self::PicksUp => e.gear.as_ref().is_some_and(|g| g.picks_up),
             Self::Leashed => e.leash.is_some(),
             Self::Ridden => !e.riders.is_empty(),
+            Self::Crowding => e.has_body() && e.kind.info().is_some_and(|k| crowds(k.name)),
         }
     }
 }

@@ -33,11 +33,7 @@ impl EdgeLink {
     /// queue is full and the caller has to try again.
     #[must_use]
     pub fn folder(&self, change: FolderChange) -> bool {
-        let sent = self
-            .presence
-            .try_send(EdgeEvent::Folder(Box::new(change)))
-            .is_ok();
-        self.bell.notify_one();
-        sent
+        self.queue_event(EdgeEvent::Folder(Box::new(change)))
+            .is_ok()
     }
 }

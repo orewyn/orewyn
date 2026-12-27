@@ -38,6 +38,11 @@ interface write {
   /// Adds to a statistic, which may be negative.
   add-statistic: func(player: player-handle, kind: string, key: string, amount: s32) -> result<_, string>;
 
+  /// Tells the player's advancements that they used an eye of ender, which flies towards
+  /// the column at `x` and `z`, as of the stronghold that it looks for. The `distance` of a
+  /// `minecraft:used_ender_eye` criterion is measured on the ground from the player to it.
+  used-ender-eye: func(player: player-handle, x: s32, z: s32) -> result<_, string>;
+
   /// Shows a toast, as of a completed advancement. `icon` is an item ID, `title` the text
   /// of its second line, and `frame` `task`, `goal` or `challenge`, which picks the first
   /// line and the sound.

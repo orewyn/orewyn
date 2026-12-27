@@ -38,6 +38,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `reduced_debug_info` | Whether the client's debug screen hides coordinates and the like, told when the rule or the player's world changes |
 | `ender_pearls_vanish_on_death` | Whether the pearls that a player has in the air go when it dies |
 | `keep_inventory`, `show_death_messages`, `immediate_respawn` | What [happens at death](../adr/ADR-0270-death-and-respawn.md) |
+| `max_entity_cramming` | How many others may overlap a player or mob before it is [crammed](#pushing-and-cramming); 0 turns cramming off |
 | `pvp`, `natural_health_regeneration` | Whether players can hurt each other (with `pvp` off no player hurts another in any way, and arrows and tridents fly past them), and whether a fed player heals |
 | `advance_weather`, `max_snow_accumulation_height` | Whether the [weather](#weather) changes by itself, and how deep snow gets |
 | `spawn_mobs`, `spawn_monsters` | Whether mobs, and monsters among them, spawn |
@@ -45,6 +46,14 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `mob_griefing`, `show_advancement_messages` | Whether a burning projectile removes the powder snow that it hits and a [grazing](ai.md#grazing) sheep takes the grass, and whether advancements are announced |
 
 Every other rule is kept and saved and changes nothing yet: its behaviour is not built, and comes with the rule's effect. A replay starts from the default rules.
+
+## Pushing and cramming
+
+Once a tick, each mob that a player keeps active and each player pushes what its box overlaps, by vanilla's numbers ([ADR-0680](../adr/ADR-0680-mobs-and-players-crowd-in-one-step.md)). Only mobs are moved: a client pushes its own player. A body that at least `max_entity_cramming` others overlap, riders not counted, takes 6 damage as `cramming`, one tick in four. With the default of 24, that takes 25 in one place.
+
+A spectator, the dead, armour stands and bats take no part. A mob or player on a ladder or vine, or a spider on a wall, pushes others and is neither pushed nor counted. What is ridden does not move, and does not part from its riders.
+
+Where orewyn differs: minecarts neither push nor crowd, boats push but do not crowd, a team's collision rule holds only in clients, and only mobs that have health in orewyn are hurt.
 
 ## Weather
 

@@ -126,7 +126,7 @@ async fn the_game_hears_of_the_address_in_the_header() {
     let joined: Vec<_> = recorded
         .ticks
         .iter()
-        .flat_map(|t| &t.inputs)
+        .flat_map(|t| t.inputs.iter().flat_map(Input::flat))
         .filter_map(|i| match i {
             Input::Joined { connection, .. } => Some(connection.remote_ip.to_string()),
             _ => None,
