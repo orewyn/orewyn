@@ -1,4 +1,4 @@
-# ADR-0658. What the kernel has taken stays readable until a view shows it
+# ADR-0659. What the kernel has taken stays readable until a view shows it
 
 ## Context
 
