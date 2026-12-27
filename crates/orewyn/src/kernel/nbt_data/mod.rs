@@ -13,7 +13,7 @@ use crate::kernel::tick::State;
 use crate::model::{DataAction, HostReply, NbtPath};
 use crate::plugin::logs::{self, Quote};
 
-pub(crate) use storage::CommandStorages;
+pub(crate) use storage::{CommandStorages, Storages};
 
 use crate::kernel::worlds::{Op, Sender, Worlds};
 

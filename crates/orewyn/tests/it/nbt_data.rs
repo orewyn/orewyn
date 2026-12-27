@@ -11,6 +11,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use tokio::time::Instant;
 
 use crate::common::building::{joined, providers};
+use crate::common::inventory::Player;
 use crate::common::plugins;
 
 fn config(dir: &plugins::Dir, world: &Path) -> orewyn::config::Config {
@@ -125,5 +126,55 @@ async fn a_plugin_reads_merges_and_removes_the_data_of_an_entity_a_player_and_a_
     let mut ann = joined(&instance, "Ann").await;
     read(&mut ann, "nbt-box-get round", "round: [Int(3)]").await;
     read(&mut ann, "nbt-get Ann mine.b", "mine.b: [Int(2)]").await;
+    instance.shutdown().await;
+}
+
+/// Puts a written book on the lectern at `x`, which fills it in, and returns what `ann`
+/// sees on opening it.
+async fn lectern_book(instance: &Instance, ann: &mut Player, x: i32) -> String {
+    let page = |storage| format!(r#"{{nbt:"a",storage:"{storage}",plain:true,extra:["?"]}}"#);
+    let pages = [page("test:box"), page("test:none")].join(",");
+    let content = format!(r#"{{title:"a",author:"b",pages:[{pages}]}}"#);
+    let components = format!(r#"{{"minecraft:written_book_content":{content}}}"#);
+    let book = format!(r#"{{id:"minecraft:written_book",count:1,components:{components}}}"#);
+    instance.command(&format!(
+        "setblock {x} 63 2 lectern[has_book=true]{{Book:{book}}}"
+    ));
+    ann.wait(600).await;
+    ann.use_on([x, 63, 2]).await;
+    ann.until(|a| a.open.is_some()).await;
+    let shown = format!("{:?}", ann.screen().components);
+    ann.close().await;
+    shown
+}
+
+#[tokio::test]
+async fn a_written_book_shows_what_a_command_storage_holds() {
+    let dir = plugins::package_of("orewyn_test_nbt_data");
+    let world = dir.path.join("world");
+    let instance = start(&dir, &world).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    instance.command("op Ann");
+    ann.client
+        .command("nbt-box-merge {a:'stored-value'}")
+        .await
+        .unwrap();
+    read(
+        &mut ann.client,
+        "nbt-box-get a",
+        r#"a: [String("stored-value")]"#,
+    )
+    .await;
+    let shown = lectern_book(&instance, &mut ann, 1).await;
+    assert!(shown.contains("stored-value"), "{shown}");
+    assert!(!shown.contains("storage"), "{shown}");
+    drop(ann);
+    instance.shutdown().await;
+
+    // A book also reads a storage that is only on disk so far.
+    let instance = start(&dir, &world).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    let shown = lectern_book(&instance, &mut ann, -1).await;
+    assert!(shown.contains("stored-value"), "{shown}");
     instance.shutdown().await;
 }
