@@ -43,6 +43,9 @@ impl State {
         if used.hand == Hand::Main && self.use_held(player, hotbar, None, (yaw, pitch))? {
             return Ok(());
         }
+        if self.start_emptying(player, used.hand) {
+            return Ok(());
+        }
         self.equip_held(player, used.hand, hotbar);
         self.start_eating(player, used.hand);
         Ok(())

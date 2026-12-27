@@ -1,8 +1,10 @@
 package orewyn:block@0.1.0;
 
 /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
-/// `smelt`, `brew`, `enchant`, `beacon` and `conduit`
+/// `smelt`, `brew`, `enchant`, `smith`,
+/// `forge`, `beacon` and `conduit`
 /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
+/// [ADR-0675](../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md),
 /// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
 /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
 /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
@@ -65,6 +67,29 @@ interface station {
   /// screen and at the press, so the same arguments must give the same offers. `none` for a
   /// button that offers nothing.
   offers: func(target: world-handle, seed: u64, at: u64, player: player-handle, item: list<u8>, enchanting: u32) -> result<list<option<offer>>, string>;
+
+  /// Asked for what the smithing table at `at` makes of the entries of the slots that hold
+  /// one (0 the template, 1 the base, 2 the addition), one of each item. `none` if they make
+  /// nothing; else one entry, the result. A take uses up one of each. Asked again at each
+  /// click and each change of the screen, so the same items must give the same answer.
+  smith: func(target: world-handle, seed: u64, at: u64, items: list<u8>) -> result<option<list<u8>>, string>;
+
+  /// What an anvil makes.
+  record forged {
+    /// One entry: the result.
+    becomes: list<u8>,
+    /// The levels that taking it costs, at least 1.
+    levels: u32,
+    /// How many items of the addition a take uses up; 0 keeps them all.
+    used: u8,
+  }
+
+  /// Asked for what the anvil at `at` makes of `input` (one entry, with its count) and the
+  /// second slot (one entry, or empty), with the name that `player` typed, which may be
+  /// empty. `creative` says whether the player pays no levels. A take uses up the whole
+  /// input. Asked again at each click and each change of the screen, so the same arguments
+  /// must give the same answer.
+  forge: func(target: world-handle, seed: u64, at: u64, player: player-handle, creative: bool, input: list<u8>, addition: list<u8>, name: string) -> result<option<forged>, string>;
 
   /// A living player near a beacon or conduit who is not a spectator.
   record nearby {

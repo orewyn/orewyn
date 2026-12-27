@@ -1,6 +1,8 @@
 //! Station blocks that a plugin runs: what it answers, read into what the stations use
 //! ([ADR-0563](../../../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)).
 
+mod work;
+
 use crate::plugin::logs::{self, Quote};
 use std::sync::Arc;
 

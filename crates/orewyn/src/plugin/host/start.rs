@@ -71,6 +71,8 @@ pub(crate) struct Env<'a> {
     pub(crate) raised: &'a BTreeSet<String>,
     pub(crate) registry: &'a Arc<Registry>,
     pub(crate) worlds: &'a Arc<Worlds>,
+    /// For plugins that a reload adds: the view that `start` reads, which has their folders.
+    pub(crate) born: Option<&'a Arc<Worlds>>,
     pub(crate) state_max: usize,
     pub(crate) services: &'a Arc<crate::plugin::host::HostServices>,
 }
@@ -155,7 +157,7 @@ pub(crate) fn wasm(
     check_claims(env.engine, component, manifest)?;
     let shared = code(env, component, manifest)?;
     let traps = Arc::new(Traps::default());
-    let cell = Arc::new(Mutex::new(Cell::new(shared, Arc::clone(&traps))?));
+    let cell = Arc::new(Mutex::new(Cell::new(shared, Arc::clone(&traps), env.born)?));
     let provider = Provider {
         cell: Arc::clone(&cell),
     };

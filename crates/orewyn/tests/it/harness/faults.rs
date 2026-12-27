@@ -56,7 +56,7 @@ fn a_reload_outside_the_run_fails() {
 fn a_looping_plugin_reports_its_trap() {
     let message = failure(scenario(&["looper"]));
     assert!(
-        message.contains("test:harness-faults was turned off during the run"),
+        message.contains("test:harness-faults was paused during the run"),
         "{message}"
     );
     assert!(message.contains("3 traps"), "{message}");

@@ -41,9 +41,9 @@ async fn a_value_of_one_plugin_shows_in_the_sidebar_of_another() {
     run(&mut ann, "hang").await;
     ask(&mut ann, "show", &message("Coins: 12 Rank: none")).await;
 
-    // At the third trap the provider is disabled, and its values go with it.
+    // At the third trap the provider is paused, and what it set still shows.
     run(&mut ann, "boom").await;
     run(&mut ann, "boom").await;
-    ask(&mut ann, "show", &message("Coins: 0 Rank: none")).await;
+    ask(&mut ann, "show", &message("Coins: 12 Rank: none")).await;
     instance.shutdown().await;
 }

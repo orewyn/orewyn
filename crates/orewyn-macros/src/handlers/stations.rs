@@ -15,6 +15,12 @@ pub(super) fn station(role: &str, name: &syn::Ident) -> TokenStream {
         "enchant_offers" => {
             quote! { fn enchant_offers(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, player: ::orewyn::handles::PlayerHandle, item: &::orewyn::items::Item, seed: u32) -> [::core::option::Option<::orewyn::blocks::EnchantOffer>; 3] { self.#name(ctx, level, at, player, item, seed) } }
         }
+        "smith" => {
+            quote! { fn smith(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, items: &[::core::option::Option<::orewyn::items::Item>; 3]) -> ::core::option::Option<::orewyn::items::Item> { self.#name(ctx, level, at, items) } }
+        }
+        "forge" => {
+            quote! { fn forge(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, forging: &::orewyn::blocks::Forging) -> ::core::option::Option<::orewyn::blocks::Forged> { self.#name(ctx, level, at, forging) } }
+        }
         "beacon" => {
             quote! { fn beacon(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, beacon: &::orewyn::blocks::Beacon, near: &[::orewyn::blocks::Nearby]) -> ::orewyn::__private::Vec<::orewyn::blocks::Gift> { self.#name(ctx, level, at, beacon, near) } }
         }

@@ -5,6 +5,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 mod cooking;
+mod work;
 
 use std::path::Path;
 
@@ -41,7 +42,11 @@ fn stations_and(others: &[(&str, &[String])]) -> Dir {
          \"minecraft:campfire\" = [\"smelt\"]\n\
          \"minecraft:soul_campfire\" = [\"smelt\"]\n\
          \"minecraft:brewing_stand\" = [\"brew\"]\n\
-         \"minecraft:enchanting_table\" = [\"enchant\"]\n";
+         \"minecraft:enchanting_table\" = [\"enchant\"]\n\
+         \"minecraft:smithing_table\" = [\"smith\"]\n\
+         \"minecraft:anvil\" = [\"forge\"]\n\
+         \"minecraft:chipped_anvil\" = [\"forge\"]\n\
+         \"minecraft:damaged_anvil\" = [\"forge\"]\n";
     let manifests = [manifest.to_owned()];
     let mut packages: Vec<(&str, &[String])> = vec![("orewyn_test_stations", &manifests)];
     packages.extend_from_slice(others);
