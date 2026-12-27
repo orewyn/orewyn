@@ -50,5 +50,7 @@ fn vanilla(kind: &str, tamed_by: Option<&str>) -> MobRules {
             table: format!("minecraft:gameplay/{table}"),
             sound: sound.to_owned(),
         }),
+        // The vanilla mobs arm themselves.
+        gear: Vec::new(),
     }
 }

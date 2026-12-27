@@ -149,6 +149,9 @@ impl Mind {
             curl,
             fuse: None,
             looks: MobLooks::default(),
+            take: None,
+            throw_item: None,
+            answer: None,
             throws: false,
         }
     }

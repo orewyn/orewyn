@@ -54,6 +54,7 @@ pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
         "host:cache/use",
         "host:vanilla-data/read",
         "host:old-chunks/read",
+        "host:data-packs/read",
         "host:templates/write",
         "host:saved-worlds/manage",
         "host:saved-worlds/delete",

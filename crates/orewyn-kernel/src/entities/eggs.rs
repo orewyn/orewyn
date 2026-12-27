@@ -72,7 +72,10 @@ impl State {
             return;
         };
         entity.describe(looks);
-        entity.gear = gear;
+        // What the NBT says nothing of, the new mob keeps.
+        if gear.is_some() {
+            entity.gear = gear;
+        }
         entity.kept = Some(Box::new(Kept {
             nbt,
             passengers: Vec::new(),
@@ -106,6 +109,9 @@ impl State {
             looks: None,
         };
         let id = self.add_natural(world, seed, &mob, None);
+        if let Some(id) = id {
+            self.outfit(id);
+        }
         if size.is_none()
             && let Some(entity) = id.and_then(|id| self.entities.all.get_mut(&id))
         {

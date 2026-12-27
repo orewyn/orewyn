@@ -6,7 +6,7 @@ use std::time::Duration;
 
 use crate::common;
 
-use common::building::{HOTBAR, assert_blocks, item, joined, start, state_of, world};
+use common::building::{HOTBAR, assert_blocks, item, joined, start_still, state_of};
 use common::inventory::{Player, some};
 use common::worlds::seen;
 use orewyn::instance::Instance;
@@ -21,7 +21,7 @@ const WAX_OFF: i32 = 3004;
 const SCRAPE: i32 = 3005;
 
 async fn creative() -> (Instance, TestClient) {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let instance = start_still("creative").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)
 }
@@ -236,7 +236,7 @@ async fn a_hoe_takes_the_roots_out_of_rooted_dirt() {
 
 #[tokio::test]
 async fn a_tool_wears_in_survival() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let instance = start_still("survival").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann iron_hoe");
     set(&instance, &mut ann.client, "dirt").await;

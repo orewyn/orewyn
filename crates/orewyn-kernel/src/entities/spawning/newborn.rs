@@ -56,7 +56,9 @@ impl State {
         let new = spawning.generation(view, &cycle, pos);
         let seed = view.seed().cast_unsigned();
         for mob in new {
-            self.add_natural(world, seed, &mob, None);
+            if let Some(id) = self.add_natural(world, seed, &mob, None) {
+                self.outfit(id);
+            }
         }
     }
 

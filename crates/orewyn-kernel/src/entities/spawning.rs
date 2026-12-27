@@ -110,7 +110,9 @@ impl State {
             .collect();
         let seed = view.seed().cast_unsigned();
         for (mob, by) in new {
-            self.add_natural(world, seed, &mob, by);
+            if let Some(id) = self.add_natural(world, seed, &mob, by) {
+                self.outfit(id);
+            }
         }
     }
 

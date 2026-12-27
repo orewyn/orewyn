@@ -21,8 +21,8 @@ pub(super) const MAX_DEPTH: u32 = 32;
 #[derive(Debug, Clone)]
 pub(crate) enum Then {
     /// The sender of `function`; a tail of `return run` also answers 0 where nothing is
-    /// returned.
-    Report { to: Source, zero: bool },
+    /// returned. `asked`: the value also counts for the line that a plugin waits on.
+    Report { to: Source, zero: bool, asked: bool },
     /// `execute if function`.
     Condition,
 }
@@ -88,6 +88,10 @@ pub(crate) struct FunctionState {
     pub(super) loaded: bool,
     /// What the last command of `return run` answered: its value, or 0 for a failure.
     pub(crate) outcome: Option<i32>,
+    /// Whether the calls made now are those of a line whose result a plugin asked for.
+    pub(super) asking: bool,
+    /// What those calls returned so far, added up.
+    pub(super) sum: Option<i32>,
     /// How deep `execute if function` and `return run` are nested right now.
     pub(super) depth: u32,
     /// The commands of the level of the runner, built once.
@@ -154,6 +158,13 @@ impl State {
 
     /// Runs lines until the stack is `base` frames high again.
     pub(super) fn drive(&mut self, base: usize) {
+        // What the lines call is not what the plugin's line called.
+        let asking = std::mem::take(&mut self.functions.asking);
+        self.run_lines(base);
+        self.functions.asking = asking;
+    }
+
+    fn run_lines(&mut self, base: usize) {
         loop {
             let Some(runner) = self.functions.runner.as_mut() else {
                 return;
@@ -200,7 +211,11 @@ impl State {
 
     pub(super) fn answer_call(&mut self, then: &Then, name: &str, value: i32) {
         match then {
-            Then::Report { to, .. } => {
+            Then::Report { to, asked, .. } => {
+                if *asked {
+                    let sum = self.functions.sum.unwrap_or(0);
+                    self.functions.sum = Some(sum.saturating_add(value));
+                }
                 let said = format!("Function {name} returned {value}");
                 self.success(&to.clone(), &said);
             }

@@ -1,6 +1,7 @@
 //! `function` and `return`, with vanilla's messages
 //! ([ADR-0515](../../../../../docs/adr/ADR-0515-functions-run-from-a-stack.md)).
 
+mod apart;
 mod library;
 mod returns;
 mod run;

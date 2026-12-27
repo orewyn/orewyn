@@ -1,0 +1,13 @@
+# Reads the files of data packs and runs their functions, for the integration test of
+# `host:data-packs`.
+[[plugin]]
+id = "test:data-packs"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:commands/run",
+    "host:data-packs/read",
+    "host:display/write",
+    "host:players/message",
+]

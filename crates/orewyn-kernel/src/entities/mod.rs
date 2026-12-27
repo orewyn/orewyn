@@ -13,6 +13,7 @@ mod apply;
 mod body;
 mod breeding;
 mod bucket;
+mod clicked;
 mod clicks;
 mod cubes;
 mod curling;
@@ -98,6 +99,8 @@ pub(crate) struct Entities {
     /// The minds of the vanilla mobs that act.
     pub minds: Mutex<BTreeMap<EntityId, Box<dyn MobMind>>>,
     by_uuid: BTreeMap<Uuid, EntityId>,
+    /// The clicks that the minds of a plugin have not answered yet.
+    pub(crate) clicks: BTreeMap<EntityId, clicked::Clicked>,
     /// The tick of the last shot of each mob that shot.
     pub(crate) shots: BTreeMap<EntityId, u64>,
     /// Those that plugins spawned, by their names for them.
