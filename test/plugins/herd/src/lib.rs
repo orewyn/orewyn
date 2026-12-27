@@ -13,6 +13,7 @@ use alloc::vec::Vec;
 use orewyn::chunks::mobs::{MobAction, MobMind, MobSenses, MobType, MobWorld};
 use orewyn::chunks::physics::Drive;
 use orewyn::mob_provider::{Minds, types};
+use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
 #[derive(Debug)]
@@ -77,7 +78,11 @@ impl Herd {}
 
 #[orewyn::provides("orewyn:mobs/api@0.1")]
 impl Herd {
-    fn types(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+    fn types(&mut self, ctx: &mut Ctx, _world: WorldHandle) -> Result<Vec<u8>, String> {
+        // A provider may have switches of its own, so it must see what runs at load.
+        if !ctx.running_plugins().iter().any(|id| id == "test:herd") {
+            return Err("test:herd does not see itself run".to_string());
+        }
         let kind = |name: &str| MobType {
             kind: name.to_string(),
             health: Some((10.0, 10.0)),

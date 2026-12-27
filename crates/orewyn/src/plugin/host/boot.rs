@@ -53,6 +53,7 @@ fn connected(
         &prepared.registry,
         &parts.handles,
     )?;
+    parts.publish_running();
     for (mobs, world) in &pipeline.mobs {
         mobs.bind(&prepared.registry, &parts.handles, world)?;
     }
