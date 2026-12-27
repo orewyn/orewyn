@@ -1,0 +1,27 @@
+[package]
+name = "orewyn-storage"
+description = "What every world format uses: atomic files, zstd, JSON, whole-world files, the region container trait and the upgrade of old data."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-model = { path = "../orewyn-model" }
+orewyn-shared = { path = "../orewyn-shared" }
+flate2 = { workspace = true }
+lz4_flex = { workspace = true, features = ["safe-encode", "safe-decode"] }
+rustix = { workspace = true, features = ["fs"] }
+serde_json = { workspace = true, features = ["preserve_order", "std"] }
+thiserror = { workspace = true, features = ["default"] }
+xxhash-rust = { workspace = true, features = ["xxh32"] }
+zstd = { workspace = true }
+
+[dev-dependencies]
+proptest = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

@@ -6,11 +6,11 @@ use std::io::{self, Read as _, Write as _};
 use std::path::{Path, PathBuf};
 
 /// The most bytes of a gzip NBT file that is read: `level.dat`, player data, `data/*.dat`.
-pub(crate) const MAX_DAT: u64 = 64 << 20;
+pub const MAX_DAT: u64 = 64 << 20;
 /// The most bytes of a JSON file of a world or a backup that is read.
-pub(crate) const MAX_JSON: u64 = 16 << 20;
+pub const MAX_JSON: u64 = 16 << 20;
 /// The most bytes of a whole-world file, which is read and written whole.
-pub(crate) const MAX_WORLD: u64 = 1 << 30;
+pub const MAX_WORLD: u64 = 1 << 30;
 
 /// The content of the file at `path`, of at most `max` bytes: a world from somewhere else can
 /// hold a file of any size. A larger file is refused before it is read.
@@ -34,7 +34,7 @@ pub fn read_within(path: &Path, max: u64) -> io::Result<Vec<u8>> {
 /// # Errors
 ///
 /// As [`read_within`], or the file is not UTF-8.
-pub(crate) fn read_text_within(path: &Path, max: u64) -> io::Result<String> {
+pub fn read_text_within(path: &Path, max: u64) -> io::Result<String> {
     String::from_utf8(read_within(path, max)?)
         .map_err(|e| io::Error::new(io::ErrorKind::InvalidData, e))
 }
@@ -44,7 +44,7 @@ pub(crate) fn read_text_within(path: &Path, max: u64) -> io::Result<String> {
 /// # Errors
 ///
 /// `len` is over `max`.
-pub(crate) fn check_size(len: u64, max: u64) -> io::Result<()> {
+pub fn check_size(len: u64, max: u64) -> io::Result<()> {
     if len > max {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
@@ -85,8 +85,8 @@ pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
 /// Options to write a file that, if the open creates it, only the instance user can read.
 // ponytail: on Windows the file takes the folder's access list; set an owner-only list there
 // when Windows hosting needs it.
-#[cfg(feature = "instance")]
-pub(crate) fn private_options() -> OpenOptions {
+#[must_use]
+pub fn private_options() -> OpenOptions {
     let mut options = OpenOptions::new();
     options.write(true);
     #[cfg(unix)]
@@ -101,7 +101,7 @@ pub(crate) fn private_options() -> OpenOptions {
 /// # Errors
 ///
 /// What is there cannot be removed, or the file cannot be created.
-pub(crate) fn create_fresh(path: &Path) -> io::Result<File> {
+pub fn create_fresh(path: &Path) -> io::Result<File> {
     match std::fs::remove_file(path) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => return Err(e),
         _ => {}
@@ -115,7 +115,7 @@ pub(crate) fn create_fresh(path: &Path) -> io::Result<File> {
 /// # Errors
 ///
 /// `path` is a link, or the open fails.
-pub(crate) fn open_no_link(options: &OpenOptions, path: &Path) -> io::Result<File> {
+pub fn open_no_link(options: &OpenOptions, path: &Path) -> io::Result<File> {
     // ponytail: the check and the open are two steps, enough for a link that a world brought
     // along. `O_NOFOLLOW` would also stop one that is planted while the instance runs.
     if std::fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
@@ -128,7 +128,8 @@ pub(crate) fn open_no_link(options: &OpenOptions, path: &Path) -> io::Result<Fil
 
 /// The bytes that the instance's user can still write on the disk of `path`, or of its
 /// closest parent that exists. `None` if the system cannot say.
-pub(crate) fn usable(path: &Path) -> Option<u64> {
+#[must_use]
+pub fn usable(path: &Path) -> Option<u64> {
     let found = path.ancestors().find_map(|p| {
         let p = if p.as_os_str().is_empty() {
             Path::new(".")
