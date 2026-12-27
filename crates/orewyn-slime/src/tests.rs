@@ -1,10 +1,10 @@
-use crate::storage::anvil::{ENTITIES_KEY, POI_KEY, Registries};
-use crate::storage::upgrade::VanillaUpgrade;
-use crate::wire::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
+use orewyn_anvil::{ENTITIES_KEY, POI_KEY, Registries};
+use orewyn_model::wire::{Decode as _, Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{
     BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, ChunkPos, Dimension, SectionLight, Status,
 };
+use orewyn_storage::upgrade::VanillaUpgrade;
 
 use super::*;
 
@@ -153,9 +153,9 @@ fn an_unfinished_chunk_keeps_its_status() {
 
 #[test]
 fn entities_and_poi_go_through_the_anvil_files() {
-    use crate::model::world_storage::WorldStorage as _;
+    use orewyn_model::model::world_storage::WorldStorage as _;
     let dir = tempfile::tempdir().unwrap();
-    let anvil = crate::storage::anvil::AnvilStorage::new(slime().codec);
+    let anvil = orewyn_anvil::AnvilStorage::new(slime().codec);
     let path = dir.path().join("world").display().to_string();
     let chunk = full_chunk(1);
     anvil.open("a:b", &path, &overworld()).unwrap();

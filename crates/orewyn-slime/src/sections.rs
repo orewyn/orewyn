@@ -1,6 +1,6 @@
 //! The sections of a chunk: two compounds and the light, which each version lays out.
 
-use crate::wire::{Nbt, NbtCompound};
+use orewyn_model::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::LIGHT_BYTES;
 
 use super::chunk::{Layout, Light, list};

@@ -79,25 +79,25 @@ fn loads_what_the_tool_was_given(bytes: &[u8]) {
 
 #[test]
 fn a_version_9_map_of_1_18_loads() {
-    loads_what_the_tool_was_given(include_bytes!("../releases/v9.slime"));
+    loads_what_the_tool_was_given(include_bytes!("../../tests/fixtures/v9.slime"));
 }
 
 #[test]
 fn a_version_10_map_loads() {
-    loads_what_the_tool_was_given(include_bytes!("../releases/v10.slime"));
+    loads_what_the_tool_was_given(include_bytes!("../../tests/fixtures/v10.slime"));
 }
 
 #[test]
 fn a_version_11_map_loads() {
-    loads_what_the_tool_was_given(include_bytes!("../releases/v11.slime"));
+    loads_what_the_tool_was_given(include_bytes!("../../tests/fixtures/v11.slime"));
 }
 
 #[test]
 fn a_cut_old_map_is_refused() {
     let format = old_slime();
     for bytes in [
-        include_bytes!("../releases/v9.slime").as_slice(),
-        include_bytes!("../releases/v11.slime").as_slice(),
+        include_bytes!("../../tests/fixtures/v9.slime").as_slice(),
+        include_bytes!("../../tests/fixtures/v11.slime").as_slice(),
     ] {
         for end in (3..bytes.len()).step_by(97) {
             assert!(format.decode(&bytes[..end], &overworld()).is_err(), "{end}");
@@ -108,7 +108,7 @@ fn a_cut_old_map_is_refused() {
 /// Each packed part is within its limit, but together they are not.
 #[test]
 fn the_packed_parts_of_a_map_share_one_limit() {
-    let mut input = cursor::Cursor::new(&include_bytes!("../releases/v11.slime")[7..]);
+    let mut input = cursor::Cursor::new(&include_bytes!("../../tests/fixtures/v11.slime")[7..]);
     let mut chunks = input.zstd("chunks").unwrap();
     // The first chunk's block entities claim more than all parts may have.
     let marker = [0x28, 0xb5, 0x2f, 0xfd];
@@ -118,7 +118,7 @@ fn the_packed_parts_of_a_map_share_one_limit() {
     let mut file = vec![0xb1, 0x0b, 11];
     file.extend(VERSION.to_be_bytes());
     for data in [chunks.as_slice(), &[]] {
-        let packed = crate::storage::zstd::compress(data).unwrap();
+        let packed = orewyn_storage::zstd::compress(data).unwrap();
         for size in [packed.len(), data.len()] {
             file.extend(u32::try_from(size).unwrap().to_be_bytes());
         }
