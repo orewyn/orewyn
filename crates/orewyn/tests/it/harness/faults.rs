@@ -60,4 +60,16 @@ fn a_looping_plugin_reports_its_trap() {
         "{message}"
     );
     assert!(message.contains("3 traps"), "{message}");
+    assert!(message.contains("the hard deadline passed"), "{message}");
+}
+
+#[test]
+fn a_single_trap_fails_the_run_with_the_hosts_reason() {
+    let spin = Action::Command("spin".into());
+    let message = failure(scenario(&["alice"]).at(3, "alice", spin));
+    assert!(
+        message.contains("test:harness-faults trapped during the run"),
+        "{message}"
+    );
+    assert!(message.contains("the hard deadline passed"), "{message}");
 }

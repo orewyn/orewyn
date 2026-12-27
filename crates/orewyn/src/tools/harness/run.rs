@@ -29,6 +29,8 @@ pub struct RunResult {
     /// Plugins that the host paused during the run for trapping (a bug, a deadline), with
     /// the reason.
     pub paused: Vec<(String, String)>,
+    /// Plugins that trapped during the run, with the reason of the first trap.
+    pub trapped: Vec<(String, String)>,
 }
 
 /// How long a plugin call can take in a test. An instance allows less than half a tick of
@@ -92,7 +94,8 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
         wait::until("a player to see the end of the run", || abort.is_finished()).await?;
         task.await.map_err(|e| e.to_string())??;
     }
-    let paused = instance.kernel_stats().pauses();
+    let stats = instance.kernel_stats();
+    let (paused, trapped) = (stats.pauses(), stats.traps());
     instance.shutdown().await;
     let observed = shared.log.lock().map(|l| l.clone()).unwrap_or_default();
     Ok(RunResult {
@@ -100,6 +103,7 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
         replay: sink.bytes(),
         config: text,
         paused,
+        trapped,
     })
 }
 

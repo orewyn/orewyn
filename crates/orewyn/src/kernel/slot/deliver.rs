@@ -25,7 +25,11 @@ pub(super) fn deliver(instance: &mut dyn PluginInstance, call: PluginCall) -> Pl
             PluginAnswer::Done
         }
         PluginCall::Ticks => PluginAnswer::Ticks(instance.ticks()),
-        PluginCall::TakeTraps => PluginAnswer::Traps(instance.take_traps()),
+        PluginCall::TakeTraps => {
+            let n = instance.take_traps();
+            let why = (n > 0).then(|| instance.first_trap()).flatten();
+            PluginAnswer::Traps(n, why)
+        }
         PluginCall::ReportTraps(signal) => {
             instance.report_traps(&signal);
             PluginAnswer::Done
