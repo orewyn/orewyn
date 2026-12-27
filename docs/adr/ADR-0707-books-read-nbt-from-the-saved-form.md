@@ -1,4 +1,4 @@
-# ADR-0705. An `nbt` part of a book reads the form that a save writes
+# ADR-0707. An `nbt` part of a book reads the form that a save writes
 
 ## Context
 
