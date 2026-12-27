@@ -4,9 +4,9 @@ use super::Instance;
 use crate::ctx::Ctx;
 use crate::world::orewyn::plugin::types as t;
 
-// complexity: 21, from before the limit (#1446)
 pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
-    if m.sender == crate::db::SENDER {
+    if senses(inst, ctx, m) {
+    } else if m.sender == crate::db::SENDER {
         inst.database(ctx, &crate::db::reply(m.seq, &m.payload));
     } else if m.sender == crate::schedule::SENDER {
         if let Ok(name) = core::str::from_utf8(&m.payload) {
@@ -16,10 +16,6 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
         commands(inst, ctx, m);
     } else if m.sender == crate::structures::SENDER {
         inst.located(ctx, &crate::structures::reply(m.seq, &m.payload));
-    } else if m.sender == crate::paths::SENDER {
-        inst.pathed(ctx, &crate::paths::reply(m.seq, &m.payload));
-    } else if m.sender == crate::sensors::SENDER {
-        inst.sensed(ctx, &crate::sensors::reply(m.seq, &m.payload));
     } else if m.sender == crate::settings::SENDER {
         inst.settings_changed(ctx, &crate::settings::changed(&m.payload));
     } else if m.sender == crate::profiles::SENDER {
@@ -44,6 +40,22 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     } else if m.sender.starts_with(crate::blocks::SENDER) {
         blocks(inst, ctx, m);
     }
+}
+
+/// Paths found, what mobs see and what listeners heard. False is for another message.
+fn senses(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) -> bool {
+    if m.sender == crate::paths::SENDER {
+        inst.pathed(ctx, &crate::paths::reply(m.seq, &m.payload));
+    } else if m.sender == crate::sensors::SENDER {
+        inst.sensed(ctx, &crate::sensors::reply(m.seq, &m.payload));
+    } else if m.sender == crate::vibrations::SENDER {
+        if let Some(heard) = crate::vibrations::heard(&m.payload) {
+            inst.heard(ctx, &heard);
+        }
+    } else {
+        return false;
+    }
+    true
 }
 
 /// The answers of `host:commands/run`: a line that ran, or words resolved.

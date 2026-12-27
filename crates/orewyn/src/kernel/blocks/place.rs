@@ -1,10 +1,12 @@
 //! Placing blocks with the held item.
 
+use crate::kernel::vibrations::centre;
 use crate::model::BlockDeed;
 use crate::model::item::ItemStack;
 use crate::model::statistics::StatType;
 use crate::model::{Face, Hand, UseOnBlock};
 use orewyn_shared::world::behaviour::{Held, Placed, Placement, Pos, Side};
+use orewyn_shared::world::vibrations::Vibration;
 
 use super::asked::{PLACE_BLOCK, Placing, USE_BUCKET};
 use crate::kernel::store::EntityId;
@@ -133,6 +135,8 @@ impl State {
             self.open_placed_sign(player, pos);
             self.block_deed(player, BlockDeed::Placed, pos, Some(held));
             if let Some(world) = self.members.get(&player).cloned() {
+                let at = centre(pos);
+                self.vibrate(&world, Vibration::BlockPlace, at, Some(player), &[pos]);
                 self.build_with_head(&world, pos, state, Some(player));
             }
         }

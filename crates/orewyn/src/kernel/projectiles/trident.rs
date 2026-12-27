@@ -5,7 +5,7 @@ use super::launch::Launch;
 use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::entity_acts::Intent;
 use crate::kernel::item_events::DAMAGE as DAMAGE_ITEM;
-use crate::kernel::melee::Projectile;
+use crate::kernel::melee::{OnHit, Projectile};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
@@ -138,7 +138,7 @@ impl State {
         self.hit_crystal(world, target, shot.owner);
         // A vehicle, and a mob that has no health, count as hurt.
         let player = self.members.contains_key(&target);
-        let mut hurt = true;
+        let channels = shot.arrow.as_ref().is_some_and(|a| a.enchanted.channeling);
         if player || self.mob_at(target).is_some() {
             let hit = Projectile {
                 attacker: shot.owner,
@@ -149,9 +149,12 @@ impl State {
                 knocks_back: false,
                 shove: None,
             };
-            hurt = self.projectile_hit(target, &hit);
-        }
-        if hurt && shot.arrow.as_ref().is_some_and(|a| a.enchanted.channeling) {
+            let on_hit = OnHit {
+                channels,
+                ..OnHit::default()
+            };
+            self.projectile_hit_then(target, &hit, on_hit);
+        } else if channels {
             self.channel_entity(world, target, shot.owner);
         }
         if let Some(arrow) = &mut shot.arrow {

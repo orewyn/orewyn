@@ -598,6 +598,13 @@ Version 0.1.0; implemented by the host.
 - `size(path: String) -> u64`
 - `read(path: String, offset: u64) -> Vec<u8>`
 
+## `host:vibrations/listen`
+
+Version 0.1.0; implemented by the host.
+
+- `set(target: Handle, listeners: Vec<u8>) -> ()`
+- `remove(ids: Vec<u8>) -> ()`
+
 ## `host:views/read`
 
 Version 0.1.0; implemented by the host.
@@ -645,6 +652,7 @@ Version 0.5.0; implemented by the host.
 - `clock(target: Handle) -> clock-row`
 - `weather(target: Handle) -> String`
 - `difficulty(target: Handle) -> String`
+- `local-difficulty(target: Handle, x: i32, z: i32) -> f32`
 - `rule(target: Handle, name: String) -> String`
 - `border(target: Handle) -> border-row`
 - `player-count(target: Handle) -> u32`

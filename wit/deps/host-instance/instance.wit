@@ -53,7 +53,8 @@ interface manage {
   set-tick-rate: func(rate: f32) -> result<_, string>;
 
   /// Freezes or unfreezes the game: entities, blocks, time and weather stand
-  /// still, while players and plugins act. Ends a step and a sprint.
+  /// still, while players and plugins act. Freezing ends a step and a sprint.
+  /// Unfreezing leaves them running.
   set-frozen: func(frozen: bool) -> result<_, string>;
 
   /// Runs `ticks` ticks of a frozen game; 0 ends a step. Does nothing when the

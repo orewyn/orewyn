@@ -2,6 +2,7 @@
 
 use crate::kernel::combat::Source;
 use crate::kernel::store::EntityId;
+use crate::model::EffectInstance;
 
 /// What a projectile does to the player that it hits.
 #[derive(Debug, Clone, Copy)]
@@ -33,6 +34,20 @@ pub(crate) struct Swung {
     pub wear: u32,
 }
 
+/// What a hit does besides its damage. It waits with the blow, so that a blow that is
+/// cancelled, or does not count, does none of it.
+#[derive(Debug, Clone, Default)]
+pub(crate) struct OnHit {
+    /// Given by the attacker to the target.
+    pub effects: Vec<EffectInstance>,
+    /// Where an instant effect comes from, which its knockback is away from.
+    pub from: [f64; 3],
+    /// How long the target burns.
+    pub ignite: f32,
+    /// Calls lightning on the target, as far as the weather allows.
+    pub channels: bool,
+}
+
 /// One hit that may happen.
 #[derive(Debug, Clone)]
 pub(crate) struct Blow {
@@ -54,6 +69,7 @@ pub(crate) struct Blow {
     pub sweep: Vec<Blow>,
     /// Asked for by a plugin or a command, so that no enchantment of the attacker answers it.
     pub commanded: bool,
+    pub on_hit: OnHit,
 }
 
 impl Blow {
@@ -71,6 +87,7 @@ impl Blow {
             weapon: None,
             sweep: Vec::new(),
             commanded: false,
+            on_hit: OnHit::default(),
         }
     }
 }

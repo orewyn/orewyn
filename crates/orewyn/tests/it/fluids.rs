@@ -174,3 +174,30 @@ async fn a_player_lets_a_cod_out_of_a_bucket() {
     assert_blocks(&ann, &[([0, 65, 0], state("water"))]);
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_water_bucket_pours_into_the_torch_that_its_ray_passes_over() {
+    logs::capture();
+    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
+    let text = format!(
+        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
+        world("creative", 0.5, None)
+    );
+    let config = Config::from_toml(&text).expect("test config");
+    let instance = start(&config, with([3, 63, 0], "stone", None)).await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 2 63 0 torch");
+    becomes(&mut ann, [2, 63, 0], state("torch")).await;
+    ann.set_creative_slot(HOTBAR, item("water_bucket"))
+        .await
+        .unwrap();
+    // Over the torch, at the face of the stone behind it.
+    ann.look(-90.0, 16.0).await.unwrap();
+    ann.use_item(InteractionHand::MainHand, (-90.0, 16.0), 1)
+        .await
+        .unwrap();
+    // A source in the torch's own block, and none above it to flow down.
+    becomes(&mut ann, [2, 63, 0], state("water")).await;
+    assert_blocks(&ann, &[([2, 64, 0], state("air"))]);
+    instance.shutdown().await;
+}
