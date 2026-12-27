@@ -1,6 +1,6 @@
 //! What a plugin answers for the station blocks that it claims with the hooks `smelt`,
-//! `brew`, `enchant`, `beacon` and `conduit`: the instance keeps the screen, the slots, the
-//! hoppers, the fuel, the progress, the pyramid and the frame; the plugin says what is made,
+//! `brew`, `enchant`, `beacon` and `conduit`. The instance keeps the screen, the slots, the
+//! hoppers, the fuel, the progress, the pyramid and the frame. The plugin says what is made,
 //! how long it takes, what it costs, and what a beacon or conduit gives to whom.
 
 use alloc::string::String;
@@ -34,7 +34,7 @@ pub struct Smelted {
 /// What a claimed brewing stand makes (`#[orewyn::brew]`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Brewed {
-    /// What each of the three bottles becomes; `None` leaves it.
+    /// What each of the three bottles becomes. `None` leaves the bottle.
     pub bottles: [Option<Item>; 3],
     /// The ticks of the brew, at least 1.
     pub time: u16,
@@ -43,10 +43,10 @@ pub struct Brewed {
 /// One button of a claimed enchanting table (`#[orewyn::enchant_offers]`).
 ///
 /// The client lets a player press button `n` (1 to 3) only with `n` lapis lazuli and the
-/// level [`needs`](Self::needs), so a press that takes less still asks for that much.
+/// level [`needs`](Self::needs). Thus a press that takes less still asks for that much.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EnchantOffer {
-    /// The level that the player needs, at least 1; the button shows it.
+    /// The level that the player needs, at least 1. The button shows it.
     pub needs: u32,
     /// The levels that the press takes.
     pub levels: u32,

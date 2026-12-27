@@ -22,7 +22,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When the handle is stale, the permission is missing or there are more numbers
-    /// than the plugin may have entities.
+    /// than the plugin can have entities.
     pub fn entity_states(
         &mut self,
         world: WorldHandle,

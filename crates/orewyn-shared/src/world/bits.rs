@@ -102,7 +102,7 @@ impl BitStorage {
         u32::try_from((word >> shift) & self.mask()).unwrap_or(0)
     }
 
-    /// Stores `value` (cut to `bits` bits) at `index`; outside the storage it does nothing.
+    /// Stores `value` (cut to `bits` bits) at `index`. Outside the storage it does nothing.
     pub fn set(&mut self, index: usize, value: u32) {
         if index >= self.size {
             return;
@@ -149,7 +149,7 @@ pub fn unpack(bits: u8, words: &[u64], out: &mut [u32]) {
     }
 }
 
-/// Packs `values` as [`BitStorage`] does, `bits` bits each; values are cut to `bits` bits.
+/// Packs `values` as [`BitStorage`] does, `bits` bits each. Values are cut to `bits` bits.
 #[must_use]
 pub fn pack(bits: u8, values: &[u32]) -> Vec<u64> {
     let bits = bits.clamp(1, 32);

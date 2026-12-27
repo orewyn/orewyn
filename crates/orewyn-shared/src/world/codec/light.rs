@@ -5,8 +5,8 @@ use crate::world::error::WorldError;
 use crate::world::light::{ChunkLight, LIGHT_BYTES, SectionLight};
 use crate::world::prelude::*;
 
-/// The light of a chunk as bytes: for each layer (sky, block) a count, then for each entry a tag
-/// (0 unlit, 1 uniform with a level byte, 2 data with 2048 bytes).
+/// The light of a chunk as bytes. Each layer (sky, block) is a count, then entries.
+/// Each entry is a tag (0 unlit, 1 uniform with a level byte, 2 data with 2048 bytes).
 #[must_use]
 pub fn encode_light(l: &ChunkLight) -> Vec<u8> {
     let mut out = Vec::new();

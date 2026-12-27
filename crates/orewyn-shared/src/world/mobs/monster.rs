@@ -8,7 +8,7 @@ pub const DOOR_BREAKS_IN: u32 = 240;
 pub struct DoorStrike {
     /// The half of the door that it hits.
     pub at: [i32; 3],
-    /// The ticks that it has hit it for; 0 when it gives up.
+    /// The ticks that it has hit it for. The value is 0 when it gives up.
     pub ticks: u32,
 }
 

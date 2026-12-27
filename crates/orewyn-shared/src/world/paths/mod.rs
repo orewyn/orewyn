@@ -5,8 +5,8 @@ use alloc::vec::Vec;
 
 mod wire;
 
-/// The most paths of one plugin that wait for an answer; a call that would pass it
-/// is refused with an error that starts with [`BUSY`].
+/// The most paths of one plugin that wait for an answer. A call that would pass it is refused with
+/// an error that starts with [`BUSY`].
 pub const MAX_WAITING_PATHS: usize = 1024;
 
 /// How the error of a refusal for too many waiting paths starts.
@@ -40,7 +40,7 @@ const MODES: [PathMode; 4] = [
     reason = "vanilla's independent navigation flags"
 )]
 pub struct PathQuery {
-    /// The caller's number for this query; the answer carries it.
+    /// The caller's number for this query. The answer carries it.
     pub id: u32,
     /// How the mob moves.
     pub mode: PathMode,
@@ -50,15 +50,15 @@ pub struct PathQuery {
     pub width: f32,
     /// The height of its box, at most 4.
     pub height: f32,
-    /// The blocks it wants to reach, 1 to 8; any one will do.
+    /// The blocks it wants to reach, 1 to 8. Any one will do.
     pub targets: Vec<[i32; 3]>,
     /// A path reaches a target within this Manhattan distance.
     pub reach: u32,
     /// The `step_height` attribute.
     pub step_height: f32,
-    /// How far it may drop: the maximum fall distance, at most 32.
+    /// How far it can drop: the maximum fall distance, at most 32.
     pub max_fall: u32,
-    /// How long a path may be: the `follow_range` attribute, at most 64.
+    /// The maximum length of a path: the `follow_range` attribute, at most 64.
     pub follow_range: f32,
     /// It stands on a block.
     pub on_ground: bool,
@@ -72,10 +72,10 @@ pub struct PathQuery {
     pub can_open_doors: bool,
     /// It walks over fences.
     pub can_walk_over_fences: bool,
-    /// It may leave the water, as a dolphin.
+    /// It can leave the water, as a dolphin does.
     pub can_breach: bool,
-    /// Costs that differ from the mode's defaults, by vanilla's path type, such as
-    /// `water` or `damage_fire`; a negative cost blocks.
+    /// Costs that differ from the mode's defaults, by vanilla's path type, such as `water` or
+    /// `damage_fire`. A negative cost blocks.
     pub costs: Vec<(String, f32)>,
     /// Seed of the random start cells of a small flying mob.
     pub seed: u64,
@@ -118,7 +118,7 @@ impl PathQuery {
     }
 }
 
-/// A found path. It may stop short of the target.
+/// A found path. It can stop short of the target.
 #[derive(Debug, Clone, PartialEq)]
 pub struct FoundPath {
     /// The blocks that the mob's lowest corner passes, from the start.

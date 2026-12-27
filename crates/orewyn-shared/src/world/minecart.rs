@@ -25,7 +25,7 @@ pub enum CartKind {
     },
     /// Explodes when its fuse runs out, when it lands hard or when it runs into something.
     Tnt {
-        /// The ticks until it explodes; -1 while nothing has lit it.
+        /// The ticks until it explodes. The value is -1 while nothing has lit it.
         fuse: i16,
         /// The radius of the explosion of a cart at rest.
         power: f32,
@@ -111,7 +111,7 @@ pub struct SavedCart {
     pub rotation: [f32; 2],
     /// Whether it rides backwards, which turns its yaw around.
     pub flipped: bool,
-    /// Every other field of the entity as network NBT, written back as it was; empty for a
+    /// Every other field of the entity as network NBT, written back as it was. It is empty for a
     /// cart that the running world made.
     pub nbt: Vec<u8>,
 }

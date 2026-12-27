@@ -1,6 +1,6 @@
 //! A player's client: kick, setback teleport, game mode and abilities,
 //! what the client said about itself and its latency (`host:clients`).
-//! Reads need `host:clients/read` and may run in decide; changes need
+//! Reads need `host:clients/read`, and you can call them in decide. Changes need
 //! `host:clients/manage` and apply after this tick's calls.
 //!
 //! ```
@@ -75,13 +75,13 @@ pub struct Abilities {
     pub invulnerable: bool,
     /// Flies now.
     pub flying: bool,
-    /// May start flying.
+    /// Is allowed to start flying.
     pub may_fly: bool,
     /// Breaks blocks at once.
     pub instabuild: bool,
-    /// The flying speed; vanilla 0.05.
+    /// The flying speed. The vanilla value is 0.05.
     pub fly_speed: f32,
-    /// The walking speed; vanilla 0.1.
+    /// The walking speed. The vanilla value is 0.1.
     pub walk_speed: f32,
 }
 
@@ -96,7 +96,7 @@ mod calls {
     use crate::world::host::clients::{manage, read};
 
     impl Ctx {
-        /// Ends a player's connection; the client shows `reason`.
+        /// Ends a player's connection. The client shows `reason`.
         ///
         /// # Errors
         ///
@@ -132,12 +132,12 @@ mod calls {
         }
 
         /// Sends a custom payload, a plugin message, to a player's client.
-        /// `channel` is `namespace:path`; `data` is at most 32767 bytes.
+        /// `channel` is `namespace:path`. `data` is at most 32767 bytes.
         ///
         /// # Errors
         ///
         /// When the handle is stale, the channel is no identifier or the
-        /// data is too long; the error says which.
+        /// data is too long. The error says which.
         pub fn send_payload(
             &mut self,
             player: PlayerHandle,

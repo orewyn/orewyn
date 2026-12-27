@@ -18,7 +18,7 @@ use crate::world::host::blocks::write;
 const BLOCKS_A_TICK: usize = 16_384;
 /// The bytes of block entities of one tick, half of what the host takes.
 const BYTES_A_TICK: usize = 2 << 20;
-/// How many ticks in a row may refuse a build before it is dropped.
+/// The number of ticks in a row that refuse a build before the build is dropped.
 const REFUSALS: u8 = 100;
 
 /// A build that still has something to write.
@@ -108,16 +108,16 @@ impl Job {
 }
 
 impl Ctx {
-    /// Sets blocks and then block entities, however many there are: the first 16384 blocks at
-    /// the end of this tick, the rest in the ticks after it, in the order given. Builds queue
-    /// behind each other. A reload forgets what still waits. Needs `host:blocks/write`.
+    /// Sets blocks and then block entities, however many there are, in the order given. It sets
+    /// the first 16384 blocks at the end of this tick and the rest in the ticks after it. Builds
+    /// queue behind each other. A reload forgets what still waits. Needs `host:blocks/write`.
     ///
     /// # Errors
     ///
-    /// When nothing else waits and the host refuses the first part: a stale world handle, a
-    /// state that does not exist, a block entity without `id`, the limit of this tick used up
-    /// or a missing permission. Nothing is queued then. A part that is refused later is tried
-    /// again, and after 100 ticks the build is dropped with a warning.
+    /// When nothing else waits and the host refuses the first part. The cause can be a stale
+    /// world handle, a state that does not exist or a block entity without `id`. It can also be
+    /// a used-up limit for this tick or a missing permission. Nothing is queued then. A part that
+    /// is refused later is tried again, and after 100 ticks the build is dropped with a warning.
     pub fn build(
         &mut self,
         world: WorldHandle,
@@ -149,9 +149,8 @@ impl Ctx {
         Ok(())
     }
 
-    /// Sets one state at every position of a list, such as the blocks of a
-    /// shape, over as many ticks as it takes, as
-    /// [`Ctx::build`] does.
+    /// Sets one state at every position of a list, such as the blocks of a shape. It takes as
+    /// many ticks as it needs, as [`Ctx::build`] does.
     ///
     /// # Errors
     ///

@@ -14,7 +14,7 @@ pub struct FishingLine {
     pub position: [f64; 3],
     /// Its velocity in blocks per tick.
     pub velocity: [f64; 3],
-    /// The share of its block that water fills around it; 0 out of water.
+    /// The share of its block that water fills around it. It is 0 out of water.
     pub water_depth: f64,
     /// Whether it lies on the ground.
     pub on_ground: bool,
@@ -44,7 +44,7 @@ impl Ctx {
         }))
     }
 
-    /// Puts a bite on the player's line: the bobber dips, and a reel flings `catch` to the
+    /// Puts a bite on the player's line. The bobber dips, and a reel flings `catch` to the
     /// player with `experience` points and costs the rod `wear` durability. It lasts until
     /// [`Ctx::end_bite`]. Needs `host:players/change`.
     ///

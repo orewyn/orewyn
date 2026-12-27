@@ -1,5 +1,5 @@
 //! What players carry and what containers hold (`host:inventory`). Reads answer as of the
-//! start of this tick; changes apply after this tick's calls, in the order asked.
+//! start of this tick. Changes apply after this tick's calls, in the order asked.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -19,7 +19,7 @@ use crate::items::Item;
 /// What a container block holds.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Container {
-    /// Its number of slots; 54 for a double chest.
+    /// Its number of slots. It is 54 for a double chest.
     pub size: u8,
     /// The slots that hold something, 0 first.
     pub slots: Vec<(u8, Item)>,
@@ -151,7 +151,7 @@ mod calls {
             Ok(write::select(player.to_wit(), slot)?)
         }
 
-        /// Sets slots of the container at a block, 0 first; `None` empties a slot.
+        /// Sets slots of the container at a block, 0 first. `None` empties a slot.
         ///
         /// # Errors
         ///

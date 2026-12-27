@@ -215,7 +215,7 @@ impl State {
                 // not fill in: raise it again, now that the name is known.
                 if ran.is_ok() && is_plugin_command(&waiting.line) {
                     let again = ClientAction::Command(waiting.line);
-                    self.queue_watched(p, again, &mut std::collections::BTreeMap::new());
+                    self.queue_watched(p, again);
                 }
                 self.actions.arrival = None;
             }

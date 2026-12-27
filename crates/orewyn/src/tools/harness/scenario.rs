@@ -10,9 +10,10 @@ use crate::tools::testclient::protocol::generated::types::BlockFace as Face;
 pub enum Action {
     /// The player stands at a position (a movement packet).
     MoveTo(f64, f64, f64),
-    /// The player reads the block at a position from the chunks the instance sent, and the log
-    /// gets a `block` observation, `x,y,z name[properties]`, or `unloaded` when the player
-    /// never received that chunk. Use [`Scenario::observe_block`](crate::tools::harness::Scenario::observe_block).
+    /// The player reads the block at a position from the chunks that the instance sent. The log
+    /// gets a `block` observation, `x,y,z name[properties]`, or `unloaded` when the player never
+    /// received that chunk. Use
+    /// [`Scenario::observe_block`](crate::tools::harness::Scenario::observe_block).
     ObserveBlock(i32, i32, i32),
     /// The player left-clicks a slot of the menu it has open.
     ClickMenu(i16),
@@ -20,8 +21,8 @@ pub enum Action {
     TypeInMenu(String),
     /// The player closes the menu it has open.
     CloseMenu,
-    /// The player presses a button (0 first) of the dialog it was shown, with these
-    /// values typed in the inputs of those keys; the other inputs keep theirs.
+    /// The player presses a button (0 first) of the dialog that the instance showed. The player
+    /// types these values in the inputs of those keys. The other inputs keep their values.
     ClickDialog(usize, Vec<(String, String)>),
     /// The player clicks the plugin click of the last message or book page that had one.
     ClickMessage,

@@ -1,6 +1,6 @@
 //! The typed form of the world generation contract, for native generators.
 //!
-//! The WIT contract carries bytes (see [`crate::world::codec`]); a native generator implements the
+//! The WIT contract carries bytes (see [`crate::world::codec`]). A native generator implements the
 //! trait and the kernel calls it without encoding. A WebAssembly generator goes through the
 //! contract and the codec.
 //!
@@ -63,9 +63,9 @@ pub struct Found {
 }
 
 /// `orewyn:world-gen/api`. A generator is pure: its output depends only on the seed, the chunk
-/// position, the status and the neighbours, so it is the same on any worker.
+/// position, the status and the neighbours. So it is the same on any worker.
 pub trait WorldGenerator: Send + Sync {
-    /// The ID of the plugin that generates; `None` for a built-in generator.
+    /// The ID of the plugin that generates. `None` is for a built-in generator.
     fn plugin(&self) -> Option<&str> {
         None
     }
@@ -101,8 +101,8 @@ pub trait WorldGenerator: Send + Sync {
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)>;
 
     /// The position of the nearest start of `structure` (`namespace:name`) from `from`, searching
-    /// `radius` placement cells in each direction, or `None` when there is none in reach or the
-    /// world has structures off. It reads nothing of the world: it answers for chunks that were
+    /// `radius` placement cells in each direction. Returns `None` when there is none in reach or
+    /// the world has structures off. It reads nothing of the world: it answers for chunks that were
     /// never generated.
     ///
     /// # Errors
@@ -135,9 +135,9 @@ pub trait WorldGenerator: Send + Sync {
         Err("the generator of this world cannot be searched".into())
     }
 
-    /// The blocks of a start of `structure` (`namespace:name`) in the chunk of `at`, placed
-    /// into the running world, whatever its biome is, as `/place structure` does; `None`
-    /// where the structure does not start there.
+    /// The blocks of a start of `structure` (`namespace:name`) in the chunk of `at`, placed into
+    /// the running world, whatever its biome is, as `/place structure` does. `None` is where the
+    /// structure does not start there.
     ///
     /// # Errors
     ///
@@ -159,8 +159,8 @@ pub trait WorldGenerator: Send + Sync {
         false
     }
 
-    /// The corners of the chunks that [`Self::place_structure`] of `structure` at `at` reads
-    /// and writes; `None` where no structure starts there. A [`Self::slow`] generator only.
+    /// The corners of the chunks that [`Self::place_structure`] of `structure` at `at` reads and
+    /// writes. `None` is where no structure starts there. A [`Self::slow`] generator only.
     ///
     /// # Errors
     ///

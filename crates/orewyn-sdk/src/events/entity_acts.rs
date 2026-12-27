@@ -1,7 +1,8 @@
 //! What a player does with entities and projectiles: `orewyn:player/leash-entity`,
 //! `unleash-entity`, `shear-entity`, `fish`, `shoot`, `edit-stand`, `break-hanging`,
-//! `place-hanging` and `orewyn:world/projectile-hit`
-//! ([ADR-0581](../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
+//! `orewyn:world/projectile-hit`: a projectile is about to hit. A cancel takes away the effects of
+//! the hit. The projectile then flies through an entity. On a block, an arrow or a trident sticks
+//! and does nothing to the block. Every other projectile is gone.
 
 mod convert;
 mod decisions;
@@ -24,7 +25,7 @@ pub struct PlayerLeashEntity {
     pub player: PlayerHandle,
     /// What the lead is on.
     pub target: TargetEntity,
-    /// The fence that the leash goes to; `None` when the player takes it.
+    /// The fence that the leash goes to. `None` when the player takes the leash.
     pub fence: Option<[i32; 3]>,
 }
 
@@ -57,7 +58,7 @@ pub struct PlayerFish {
     pub player: PlayerHandle,
     /// What happens with the line.
     pub state: FishState,
-    /// What a reel brings up; empty otherwise.
+    /// What a reel brings up. Empty in every other state.
     pub catch: Vec<BlockDrop>,
     /// The experience points of the catch.
     pub experience: u32,
@@ -75,7 +76,7 @@ pub struct PlayerShoot {
     pub item: String,
     /// The entity type that leaves, without `minecraft:`, such as `arrow`.
     pub projectile: String,
-    /// Its speed in thousandths of a block per tick; a full bow shoots at 3000.
+    /// Its speed in thousandths of a block per tick. A full bow shoots at 3000.
     pub speed: u32,
 }
 
@@ -93,9 +94,9 @@ pub enum Impact {
     },
 }
 
-/// `orewyn:world/projectile-hit`: a projectile is about to hit. A cancel takes the effects of
-/// the hit: it flies through an entity; on a block, an arrow or a trident sticks and does
-/// nothing to it, and anything else is gone.
+/// `orewyn:world/projectile-hit`: a projectile is about to hit. A cancel takes away the effects of
+/// the hit. The projectile then flies through an entity. On a block, an arrow or a trident sticks
+/// and does nothing to the block. Every other projectile is gone.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ProjectileHit {
     /// What flies.
@@ -106,8 +107,8 @@ pub struct ProjectileHit {
     pub impact: Impact,
 }
 
-/// `orewyn:player/edit-stand`: a player is about to put an item on an armour stand or an item
-/// frame, to take one, or to turn the item of a frame.
+/// `orewyn:player/edit-stand`: a player is about to change an armour stand or an item frame. The
+/// player puts an item on it, takes one, or turns the item of a frame.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerEditStand {
     /// The player.

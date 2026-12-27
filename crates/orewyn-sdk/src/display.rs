@@ -1,7 +1,7 @@
-//! Showing a player things that are not chat (`host:display/write`):
+//! Showing a player things that are not chat (`host:display/write`). These are
 //! styled system messages, the action bar, titles, boss bars, particles,
-//! the tab list ([`TabEntry`]), blocks that are not there, and in [`board`] the sidebar and teams. Each call applies
-//! after this tick's calls.
+//! the tab list ([`TabEntry`]) and blocks that are not there. [`board`] has the sidebar and
+//! teams. Each call applies after this tick's calls.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -97,7 +97,7 @@ mod calls {
         }
 
         /// Gives a command its result, with the number of
-        /// [`crate::events::PlayerCommand::console`]; 0 means that it failed. A command
+        /// [`crate::events::PlayerCommand::console`]. 0 means that it failed. A command
         /// method does this through [`crate::cmd::Command::set_result`].
         ///
         /// # Errors
@@ -149,8 +149,8 @@ mod calls {
             )?)
         }
 
-        /// Shows a boss bar, or changes the one with this number; each plugin
-        /// numbers its own bars. `progress` is from 0 to 1; `notches` is 0, 6,
+        /// Shows a boss bar, or changes the one with this number. Each plugin
+        /// numbers its own bars. `progress` is from 0 to 1. `notches` is 0, 6,
         /// 10, 12 or 20.
         ///
         /// # Errors
@@ -191,8 +191,8 @@ mod calls {
             Ok(write::remove_boss_bar(player.to_wit(), bar)?)
         }
 
-        /// Shows `count` particles to this player, at most 1000: a vanilla
-        /// particle that takes no options, such as `flame` or `heart`, spread
+        /// Shows `count` particles to this player, at most 1000. The particle is a vanilla
+        /// one that takes no options, such as `flame` or `heart`. The particles spread
         /// around `at` by `spread` blocks on each axis.
         ///
         /// # Errors

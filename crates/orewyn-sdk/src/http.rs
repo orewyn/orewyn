@@ -1,10 +1,10 @@
 //! Serving and sending HTTP. To serve, the instance listens and hands your plugin the requests for
-//! `/<namespace>/<name>/...`; the plugin opens no socket. Needs the permission
+//! `/<namespace>/<name>/...`. The plugin opens no socket. Needs the permission
 //! `host:http/serve`, a world-aware plugin world and
 //! `http.enabled` in the instance config.
 //!
 //! A request arrives at `#[orewyn::http]` in a tick. Answer it with
-//! `ctx.respond`, then or in a later tick; after 30 seconds the client gets an
+//! `ctx.respond`, then or in a later tick. After 30 seconds the client gets an
 //! error. `Authorization` and `Origin` are yours to check.
 //!
 //! ```

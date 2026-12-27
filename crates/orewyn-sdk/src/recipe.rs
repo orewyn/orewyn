@@ -1,6 +1,6 @@
-//! Recipes (`host:recipes`): add crafting, cooking, stonecutting and smithing recipes,
-//! and remove vanilla ones, with the permission `host:recipes/write`; ask what the recipes of
-//! the instance make, with `host:recipes/read`. Both need a world-aware plugin world.
+//! Recipes (`host:recipes`). With `host:recipes/write`, add crafting, cooking, stonecutting
+//! and smithing recipes, and remove vanilla ones. With `host:recipes/read`, ask what the
+//! recipes of the instance make. Both need a world-aware plugin world.
 //!
 //! Edit in a reaction to [`orewyn:recipe/load`](crate::events::RecipeLoad). The host keeps the
 //! edits of each plugin, so doing one again changes nothing, and drops them when the plugin is
@@ -60,7 +60,7 @@ mod calls {
         }
 
         /// What the recipes of the instance make of one `item`, such as `minecraft:potato`,
-        /// in `cooker`; `None` if no recipe takes it. Recipes that plugins added are in,
+        /// in `cooker`. It is `None` if no recipe takes it. Recipes that plugins added are in,
         /// from the tick after they were added.
         ///
         /// A plugin that claims a station with `#[orewyn::smelt]` can answer with this for

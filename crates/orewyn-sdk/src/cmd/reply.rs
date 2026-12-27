@@ -1,11 +1,11 @@
-//! What a command method may return.
+//! What a command method can return.
 
 use alloc::string::{String, ToString};
 use core::fmt::Display;
 
 use crate::text::Text;
 
-/// What a command method may return: the message for the sender, if any. An
+/// What a command method can return: the message for the sender, if any. An
 /// `Err` is shown in red.
 pub trait IntoReply {
     /// The message.

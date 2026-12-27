@@ -35,7 +35,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Dependencies | `cargo xtask check`, step "coding standards" | An external dependency is stated once, in `[workspace.dependencies]`, and every workspace crate takes it with `workspace = true`; path dependencies between members may be written directly |
 | Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` and `skills/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR-0207](../adr/ADR-0207-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)) |
-| ADR numbers | `cargo xtask check`, step "coding standards" | A record is `ADR-NNNN-title.md` and no two share a number ([ADR-0347](../adr/ADR-0347-adrs-are-numbered-in-each-repository.md)). A record on main is never edited, renamed or deleted ([ADR-0605](../adr/ADR-0605-adrs-are-immutable.md)) |
+| ADR numbers | `cargo xtask check`, step "coding standards" | A record is `ADR-0671-title.md` and no two share a number ([ADR-0347](../adr/ADR-0347-adrs-are-numbered-in-each-repository.md)). A record on main is never edited, renamed or deleted ([ADR-0605](../adr/ADR-0605-adrs-are-immutable.md)) |
 | Link versions | `cargo xtask check`, step "coding standards" | `OLDEST`, the oldest link version that the build speaks, is at most the `VERSION` of the last release tag that is not a pre-release. A clone that lacks the tags of `origin` fails; when `origin` cannot be reached, the full check fails and any other warns ([ADR-0498](../adr/ADR-0498-the-link-speaks-back-to-the-last-release.md)) |
 | Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([ADR-0312](../adr/ADR-0312-four-crates.md)) |
 | Game build | `cargo xtask check`, step "game build" | `orewyn` without the `java` feature lints and compiles no file of `protocol`, `edge` or `instance::java` ([ADR-0385](../adr/ADR-0385-game-build.md)) |
@@ -48,6 +48,8 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR-0198](../adr/ADR-0198-the-full-check-requires-every-recording.md)) |
 | Telemetry names | `cargo xtask check`, step "coding standards" | Every field of a `tracing` macro is in the attribute registry `orewyn::telemetry` ([telemetry.md](telemetry.md)) |
+| Rustdoc of the SDK | `cargo xtask check`, steps "coding standards" and "rustdoc of the SDK" | The language rules of [Rustdoc of the SDK](#rustdoc-of-the-sdk), and no broken link ([ADR-0670](../adr/ADR-0670-the-rustdoc-of-the-sdk-is-simplified-technical-english.md)) |
+| API of the SDK | `cargo xtask check`, step "coding standards" | The names, types and parameters of [API of the SDK](#api-of-the-sdk) ([ADR-0671](../adr/ADR-0671-the-api-of-the-sdk-has-one-form-for-each-idea.md)) |
 | Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR-0114](../adr/ADR-0114-hooks-install-themselves.md), [ADR-0227](../adr/ADR-0227-no-tests-before-a-push.md)) |
 | Workflows | `gh actions-lock --verify`, `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Locked actions, read-only tokens, no untrusted text in a script |
@@ -72,6 +74,33 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: accept the most general borrowed type (`&str`, `&[T]`, `impl AsRef<Path>`), return owned types. Take ownership only when the function keeps the value.
 - **lint** (`trivial_casts`, `trivial_numeric_casts`, pedantic's `cast_*`): no `as` cast that can lose data or does nothing. Use `From`, `TryFrom` or a typed binding.
 - **lint** (`pub_without_shorthand`, `unused_qualifications`, `redundant_imports`, `unused_lifetimes`, `redundant_lifetimes`): no noise in paths, imports and lifetimes.
+
+## Rustdoc of the SDK
+
+Plugin authors read the rustdoc of `orewyn-sdk`, `orewyn-macros`, `orewyn-shared` and the test harness. It is in Simplified Technical English ([ASD-STE100](https://www.asd-ste100.org)), with the rules that the pages of [orewyn/docs](https://github.com/orewyn/docs/blob/main/docs/standards.md#language) follow ([ADR-0670](../adr/ADR-0670-the-rustdoc-of-the-sdk-is-simplified-technical-english.md)).
+
+- **lint** (`missing_docs`, pedantic's `missing_errors_doc`): every public item has rustdoc, and a function that can fail says when it fails.
+- **`cargo xtask check`**: at most 25 words in a sentence and 6 sentences in a paragraph. No semicolon, dash, contraction, "should", "may" or filler. This holds for each doc comment of these crates, also of a private item.
+- **`cargo xtask check`**: each link in the rustdoc of the SDK and its macros leads to an item.
+- **test**: the rustdoc of `#[orewyn::handlers]` lists every attribute that the macro reads.
+- **review**: the first sentence says what the item is or does. Use the active voice, the present tense and one word for one thing. "Must" is a duty and "can" is a possibility. Say what an empty value, `0` or `None` means. No check compares the words with the dictionary of the standard.
+
+## API of the SDK
+
+One idea has one form in the public API of `orewyn-sdk`, so that a plugin author who knows one call can guess the next ([ADR-0671](../adr/ADR-0671-the-api-of-the-sdk-has-one-form-for-each-idea.md)). The name in brackets is the rule that the check prints.
+
+- **`cargo xtask check`** (`position`): a block is a `BlockPos`, a chunk column a `ChunkPos`, a point, offset or velocity a `Vec3`, and a direction a `Rotation`. No array or tuple of numbers stands for one. A call takes `impl Into<BlockPos>` and so on, so that `[x, y, z]` works as an argument.
+- **`cargo xtask check`** (`uuid`): a UUID is a `Uuid`, not a string or a number.
+- **`cargo xtask check`** (`ticket`): a call whose answer comes later returns the one `Ticket`, and the answer is an `Answer<T>` with the `ticket` and a `result: Result<T, Error>`.
+- **`cargo xtask check`** (`text`): a call that shows a text to someone takes `impl Into<Text>`. There is no second call for plain strings.
+- **`cargo xtask check`** (`verb`): a call of `Ctx` that changes or starts something begins with a verb from the list in `crates/orewyn/src/bin/xtask/standards/sdk/words.rs`. `set_` replaces a value, `add_` adds one, `clear_` takes back what `set_` gave, `remove_` deletes one thing, and `show_` and `hide_` go together. Add a verb only when none in the list says the same.
+- **`cargo xtask check`** (`read`): a read is a noun, such as `Ctx::seed`, or begins with `has_`, `is_`, `parse_` or `with_`. It takes `&self`.
+- **`cargo xtask check`** (`everyone`): a call for every player has the name of the call for one player and `_for_all`.
+- **`cargo xtask check`** (`viewer`): the parameters go from who sees it, to what it is about, to the values. `viewer` is first.
+- **`cargo xtask check`** (`closed`): a public enum has `#[non_exhaustive]`. One that can never get another variant says why on a line above its attributes: `// closed: <reason>`.
+- **review**: a call that can fail returns the `Error` of the SDK, never a `String`. Two types with the same variants or fields are one type.
+
+The items that broke a rule before it existed are in `crates/orewyn-sdk/conventions.toml`, each group with the issue that corrects it. The list only gets shorter: the check refuses a new breach, and also an item in the list that is correct now.
 
 ## Simplicity
 

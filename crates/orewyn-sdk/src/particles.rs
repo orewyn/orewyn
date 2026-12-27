@@ -85,7 +85,7 @@ pub enum Data {
 pub struct Particle {
     /// The vanilla name, such as `flame`.
     pub name: Cow<'static, str>,
-    /// The options; they must be the ones the name takes.
+    /// The options. They must be the ones the name takes.
     pub data: Data,
     /// Show it beyond 32 blocks and when the client's particle setting is low.
     pub force: bool,

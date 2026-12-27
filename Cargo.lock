@@ -2214,6 +2214,7 @@ dependencies = [
  "prometheus",
  "proptest",
  "prost",
+ "quote",
  "rayon",
  "rcgen",
  "reqwest",

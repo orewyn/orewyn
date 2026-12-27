@@ -23,7 +23,7 @@ pub enum NpcPose {
     Croaking,
     /// A frog catching with its tongue.
     UsingTongue,
-    /// Sitting, as a camel does; see also [`NpcForm::sitting`](super::NpcForm::sitting).
+    /// Sitting, as a camel does. See also [`NpcForm::sitting`](super::NpcForm::sitting).
     Sitting,
     /// A roaring warden or ravager.
     Roaring,

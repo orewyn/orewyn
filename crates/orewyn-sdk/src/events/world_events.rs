@@ -69,13 +69,13 @@ pub enum WorldSetting {
     Spawn,
 }
 
-/// The entity of an entity event: any that is no player, NPC or falling block,
-/// such as a dropped item or one that a plugin spawned.
+/// The entity of an entity event, such as a dropped item or an entity that a plugin spawned. It is
+/// never a player, an NPC or a falling block.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EventEntity {
     /// Its type, without `minecraft:`.
     pub kind: String,
-    /// The ID of the plugin that spawned it; empty for one of the host.
+    /// The ID of the plugin that spawned it. Empty for an entity of the host.
     pub plugin: String,
     /// That plugin's number for it.
     pub number: u32,
@@ -85,8 +85,9 @@ pub struct EventEntity {
     pub position: [f64; 3],
 }
 
-/// Something happened in a world: a player entered or left, a copy was reset,
-/// an entity appeared or went, or the world or a chunk of it loaded or went. The host raises these for every world.
+/// Something happened in a world. A player entered or left, a copy was reset, or an entity appeared
+/// or went. The world or a chunk of it loaded or went. The host raises these events for every
+/// world.
 #[derive(Debug, Clone, PartialEq)]
 pub struct WorldEvent {
     /// Entered or left.
@@ -95,10 +96,11 @@ pub struct WorldEvent {
     pub player: PlayerHandle,
     /// The world that the player entered or left.
     pub world: String,
-    /// The world the player came from (entered) or goes to (left); empty at
-    /// join and at disconnect.
+    /// The world that the player came from (entered) or goes to (left). Empty at join and at
+    /// disconnect.
     pub other_world: String,
-    /// The entity of an entity event.
+    /// The entity of an entity event, such as a dropped item or an entity that a plugin spawned. It
+    /// is never a player, an NPC or a falling block.
     pub entity: Option<EventEntity>,
     /// The chunk of a chunk event, as `[x, z]` in chunk coordinates.
     pub chunk: Option<[i32; 2]>,

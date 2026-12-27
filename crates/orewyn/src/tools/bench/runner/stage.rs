@@ -13,11 +13,8 @@ pub struct Staged {
     /// The port the instance listens on.
     pub port: u16,
     /// The RCON port and password, when the scenario types commands.
-    pub rcon: Option<(u16, &'static str)>,
+    pub rcon: Option<(u16, String)>,
 }
-
-/// The RCON password of a benchmark instance, which listens on loopback only.
-const RCON_PASSWORD: &str = "orewyn-bench";
 
 /// Writes the config and the plugin packages of `scenario` at `size` into `dir`.
 ///
@@ -65,11 +62,12 @@ pub fn stage(
         None
     } else {
         let port = free_port()?;
+        let password = rcon_password()?;
         let _ = write!(
             text,
-            "[rcon]\nenabled = true\nport = {port}\npassword = {RCON_PASSWORD:?}\n"
+            "[rcon]\nenabled = true\nport = {port}\npassword = {password:?}\n"
         );
-        Some((port, RCON_PASSWORD))
+        Some((port, password))
     };
     if scenario.instance.inspector {
         let path = dir.join("inspector.jsonl");
@@ -92,6 +90,13 @@ pub fn stage(
     let config = dir.join("orewyn.toml");
     std::fs::write(&config, text)?;
     Ok(Staged { config, port, rcon })
+}
+
+/// A password of this run alone: loopback is open to every local user.
+fn rcon_password() -> Result<String, BenchError> {
+    let random =
+        getrandom::u64().map_err(|e| BenchError::Instance(format!("no randomness: {e}")))?;
+    Ok(format!("{random:016x}"))
 }
 
 /// A port that was free a moment ago.

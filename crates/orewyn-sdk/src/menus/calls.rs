@@ -12,14 +12,14 @@ use crate::world::host::menus::write;
 
 impl Ctx {
     /// Opens a menu, or changes the one with this number that the player
-    /// has open; each plugin numbers its own menus. A player sees one menu
+    /// has open. Each plugin numbers its own menus. A player sees one menu
     /// at a time: the last call wins.
     ///
     /// # Errors
     ///
-    /// When the handle is stale, a chest menu does not have 1 to 6 rows, a
-    /// slot is outside it, a count is not 1 to 99, an item does not exist
-    /// or lies in an open slot, or an anvil has an open slot.
+    /// When the handle is stale, a chest menu does not have 1 to 6 rows, or a
+    /// slot is outside it. Also when a count is not 1 to 99, or an item does not exist
+    /// or lies in an open slot. Also when an anvil has an open slot.
     pub fn open_menu(
         &mut self,
         player: PlayerHandle,

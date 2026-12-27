@@ -1,5 +1,5 @@
-//! The rules of the values that plugins store: whose key it is, who may change it and how much
-//! an owner holds ([ADR-0424](../../../../docs/adr/ADR-0424-data-that-plugins-store.md)).
+//! The rules of the values that plugins store: whose key it is, who can change it and how much an
+//! owner holds ([ADR-0424](../../../../docs/adr/ADR-0424-data-that-plugins-store.md)).
 
 use crate::world::prelude::{Box, String, ToOwned, Vec};
 use crate::world::tag::{Compound, Tag, binary};
@@ -22,7 +22,7 @@ fn decode(bytes: &[u8]) -> Result<Compound, String> {
     binary::read(bytes).map_err(|e| format!("{e}"))
 }
 
-/// An entry as it is stored: the value in `v`, and `s` when others may change it.
+/// An entry as it is stored: the value in `v`, and `s` when others can change it.
 fn entry(value: Tag, shared: bool) -> Tag {
     let mut out = Compound::from([("v".into(), value)]);
     if shared {
@@ -85,7 +85,7 @@ pub fn checked(
     }
 }
 
-/// The values of an owner with one key set or removed; empty when none are left.
+/// The values of an owner with one key set or removed. The result is empty when none are left.
 ///
 /// # Errors
 ///

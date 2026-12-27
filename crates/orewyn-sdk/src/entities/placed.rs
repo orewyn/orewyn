@@ -82,9 +82,9 @@ fn hex(uuid: u128) -> String {
 }
 
 impl Ctx {
-    /// The armour stands, item frames, paintings, end crystals, minecarts and boats within
-    /// `radius` blocks of `center`, in loaded chunks, nearest first, as the last tick left
-    /// them. Needs `host:entities/read`.
+    /// The placed entities within `radius` blocks of `center`, nearest first. These are armour
+    /// stands, item frames, paintings, end crystals, minecarts and boats in loaded chunks, as
+    /// the last tick left them. Needs `host:entities/read`.
     ///
     /// ```
     /// use orewyn::prelude::*;
@@ -129,7 +129,7 @@ impl Ctx {
     }
 
     /// Sets what an armour stand holds and wears at the end of the tick, also in slots that
-    /// players are shut out of; `None` empties a slot, and slots that are not named keep what
+    /// players are shut out of. `None` empties a slot, and slots that are not named keep what
     /// they have. Needs `host:entities/write`.
     ///
     /// ```
@@ -164,8 +164,8 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale, the item does not read or is a stack of more than one, `turn`
-    /// is above 7 or the permission is missing.
+    /// When the handle is stale or the item does not read or is a stack of more than one.
+    /// Also when `turn` is above 7 or the permission is missing.
     pub fn set_frame(
         &mut self,
         world: WorldHandle,

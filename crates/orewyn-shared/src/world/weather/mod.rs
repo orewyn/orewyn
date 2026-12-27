@@ -1,7 +1,6 @@
-//! The weather of a world: the timers that are saved ([`Weather`]), the rain
-//! and thunder levels that follow them ([`WeatherLevels`]), and where and how
-//! often lightning strikes. What rain, snow and lightning do to blocks is the
-//! block behaviour's.
+//! The weather of a world. It has the saved timers ([`Weather`]) and the rain and thunder levels
+//! that follow them ([`WeatherLevels`]). It also has where and how often lightning strikes. The
+//! block behaviour owns what rain, snow and lightning do to blocks.
 
 mod cycle;
 mod difficulty;

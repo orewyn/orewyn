@@ -37,7 +37,7 @@ pub(crate) fn block_bytes(blocks: &[([i32; 3], BlockState)]) -> Vec<u8> {
 
 impl Ctx {
     /// The block state with this name, such as `minecraft:oak_log[axis=y]`. Without
-    /// properties it is the default state of the block; with properties, give all of them.
+    /// properties it is the default state of the block. With properties, give all of them.
     ///
     /// # Errors
     ///
@@ -58,9 +58,9 @@ impl Ctx {
     /// The block at a position, or `None` if its chunk is neither loaded
     /// nor fetched.
     ///
-    /// The first read in a section of 16 by 16 by 16 blocks copies the section, so that the
-    /// next reads there cost no host call. The copies last for this call of the plugin. As
-    /// with every read, a block that this call sets is not seen yet.
+    /// The first read in a section of 16 by 16 by 16 blocks copies the section. Then the next
+    /// reads there cost no host call. The copies last for this call of the plugin. As with every
+    /// read, a block that this call sets is not seen yet.
     ///
     /// # Errors
     ///
@@ -69,7 +69,7 @@ impl Ctx {
         self.sections.block(world, at)
     }
 
-    /// The blocks at positions, in order; `None` where the chunk is neither
+    /// The blocks at positions, in order. A position is `None` where the chunk is neither
     /// loaded nor fetched.
     ///
     /// # Errors
@@ -88,12 +88,13 @@ impl Ctx {
 
     /// How far boxes get before the blocks stop them, one motion for each move, in order. It is
     /// the physics that the instance checks players with: y first, then the shorter horizontal
-    /// axis, with a step up. A chunk that is not loaded stops nothing. May run in decide.
+    /// axis, with a step up. A chunk that is not loaded stops nothing. You can call it in decide.
     ///
     /// # Errors
     ///
-    /// When the world has no `physics`, a number is not finite, the boxes of the call sweep
-    /// more than 65536 blocks together, the world handle is stale or the permission is missing.
+    /// When the world has no `physics`, a number is not finite or the world handle is stale.
+    /// Also when the boxes of the call sweep more than 65536 blocks together or the permission is
+    /// missing.
     pub fn collide(
         &mut self,
         world: WorldHandle,
@@ -125,8 +126,8 @@ impl Ctx {
         Ok(read::has_collision(world.to_wit(), state.0)?)
     }
 
-    /// Whether rain falls on the block at each position, in order: it rains in the world, the
-    /// block sees the sky and the biome there gets rain, not snow.
+    /// Whether rain falls on the block at each position, in order. Rain falls when it rains in
+    /// the world, the block sees the sky and the biome there gets rain, not snow.
     ///
     /// # Errors
     ///
@@ -139,7 +140,7 @@ impl Ctx {
     /// Sets blocks at the end of the tick (`host:blocks/write`). With `updates` the neighbours
     /// react. A plugin writes at most 32768 blocks in one tick.
     ///
-    /// A temporary world loads the chunks that are written, also far from every player; where
+    /// A temporary world loads the chunks that are written, also far from every player. Where
     /// its generator has still to finish a chunk, the write waits for it. In a world with
     /// storage, a block in a chunk that is not loaded is left out.
     ///
@@ -156,7 +157,7 @@ impl Ctx {
         Ok(write::set(world.to_wit(), &block_bytes(blocks), updates)?)
     }
 
-    /// The biomes at positions, in order; `None` where the chunk is neither
+    /// The biomes at positions, in order. A position is `None` where the chunk is neither
     /// loaded nor fetched.
     ///
     /// # Errors

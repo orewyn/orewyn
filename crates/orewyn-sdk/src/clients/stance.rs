@@ -21,7 +21,7 @@ pub struct Stance {
 
 #[cfg(orewyn_worlds)]
 impl crate::Ctx {
-    /// What a player's body does, as of the start of this tick. May run in decide.
+    /// What a player's body does, as of the start of this tick. You can call it in decide.
     ///
     /// # Errors
     ///

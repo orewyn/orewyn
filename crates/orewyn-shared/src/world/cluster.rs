@@ -40,7 +40,7 @@ pub enum ClusterError {
     /// The provider did not run it.
     #[error("the service instance is unavailable: {0}")]
     Unavailable(String),
-    /// The link ended before the answer. The provider may have run the call.
+    /// The link ended before the answer. It is possible that the provider ran the call.
     #[error("the answer was lost: {0}")]
     Lost(String),
     /// The service instance does not take the call: no plugin there provides the contract or
@@ -126,7 +126,7 @@ pub fn encode_args(args: &[Plain]) -> Vec<u8> {
     out
 }
 
-/// The arguments that `bytes` hold; `None` when they are not some.
+/// The arguments that `bytes` hold. `None` is when they are not some.
 #[must_use]
 pub fn decode_args(mut bytes: &[u8]) -> Option<Vec<Plain>> {
     let mut args = Vec::new();
@@ -156,7 +156,7 @@ pub fn encode_answer(answer: &ClusterAnswer) -> Vec<u8> {
     out
 }
 
-/// The answer that `bytes` hold; `None` when they are not one.
+/// The answer that `bytes` hold. `None` is when they are not one.
 #[must_use]
 pub fn decode_answer(bytes: &[u8]) -> Option<ClusterAnswer> {
     let (tag, mut rest) = bytes.split_first()?;

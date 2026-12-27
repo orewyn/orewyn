@@ -23,8 +23,8 @@ pub enum PackState {
     InvalidUrl,
     /// The client could not load the pack.
     FailedReload,
-    /// The client dropped the pack, as after `ctx.remove_resource_pack`. Offering
-    /// a number again may report this for the pack that it replaces.
+    /// The client dropped the pack, as after `ctx.remove_resource_pack`. When a plugin offers a
+    /// number again, the client can report this for the pack that the new one replaces.
     Discarded,
 }
 

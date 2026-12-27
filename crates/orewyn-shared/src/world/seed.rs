@@ -1,6 +1,6 @@
 //! The world seed from config text, as vanilla reads it.
 
-/// The seed of a text: an integer as it is, other text as Java's `String.hashCode`, and `None`
+/// The seed of a text: an integer as it is, other text as Java's `String.hashCode`. It is `None`
 /// for an empty text, which means a random seed.
 #[must_use]
 pub fn seed_from_text(text: &str) -> Option<i64> {

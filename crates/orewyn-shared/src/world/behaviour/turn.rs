@@ -109,14 +109,14 @@ pub trait Stamps {
         vec![true; count]
     }
 
-    /// The pieces that a jigsaw block generates, as vanilla's `JigsawPlacement`; `None`
-    /// where the provider grows none.
+    /// The pieces that a jigsaw block generates, as vanilla's `JigsawPlacement`. `None` is where
+    /// the provider grows none.
     fn jigsaw(&self, _view: &dyn BlockView, _start: &JigsawStart<'_>) -> Option<Built> {
         None
     }
 
     /// The blocks that the configured feature `name` (`namespace:path`) places at `at`, as
-    /// `/place feature` does; `None` where it places nothing.
+    /// `/place feature` does. `None` is where it places nothing.
     ///
     /// # Errors
     ///

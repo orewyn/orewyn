@@ -1,4 +1,4 @@
-//! Where the structures of a world are, as far as the spawn cycle cares: the boxes of the
+//! Where the structures of a world are, as far as the spawn cycle cares. It has the boxes of the
 //! pieces of each start, and which starts reach which chunk.
 
 use alloc::sync::Arc;

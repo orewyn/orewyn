@@ -163,10 +163,10 @@ fn strings(lines: impl IntoIterator<Item = impl Into<String>>) -> Value {
 
 impl Decisions<PlayerEditSign> {
     decide_fn!(
-        /// Puts these lines on the sign; more than four are refused, fewer are padded.
+        /// Puts these lines on the sign. The host refuses more than four lines and fills up fewer.
         set_lines, SIGN_FIELDS, "lines", value Set(Vec<String>) => strings);
     decide_fn!(
-        /// Puts these lines on the sign at override rank.
+        /// Puts these lines on the sign. The host refuses more than four lines and fills up fewer.
         override_lines, SIGN_FIELDS, "lines", value Override(Vec<String>) => strings);
 }
 

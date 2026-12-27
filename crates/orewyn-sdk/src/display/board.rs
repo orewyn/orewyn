@@ -1,5 +1,5 @@
-//! The sidebar, teams and numbers beside names: lines at the side of the
-//! screen, the prefix, suffix, colour and rules of player names, and numbers
+//! The sidebar, teams and numbers beside names. These are lines at the side of the
+//! screen. They are also the prefix, suffix, colour and rules of player names, and numbers
 //! under names and in the tab list.
 //!
 //! ```
@@ -96,14 +96,14 @@ impl Team {
         self
     }
 
-    /// Who sees the members' name tags; everyone unless set.
+    /// Who sees the members' name tags. It is everyone unless set.
     #[must_use]
     pub fn name_tags(mut self, seen_by: Who) -> Self {
         self.name_tags = seen_by;
         self
     }
 
-    /// Whom the members push and are pushed by; everyone unless set.
+    /// Whom the members push and are pushed by. It is everyone unless set.
     #[must_use]
     pub fn collides_with(mut self, who: Who) -> Self {
         self.collision = who;

@@ -29,7 +29,7 @@ impl PalettedContainer {
         entries
     }
 
-    /// The values in the order of the first entry that holds each, and for each entry the
+    /// The values in the order of the first entry that holds each. For each entry it also gives the
     /// position of its value in that list: the form that vanilla writes to disk.
     #[must_use]
     pub fn first_seen(&self) -> (Vec<u32>, [u32; 4096]) {
