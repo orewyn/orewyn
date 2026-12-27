@@ -2,11 +2,11 @@
 
 use std::sync::Arc;
 
-use orewyn::kernel::PlayerSettings;
-use orewyn::model::{CombatCommand, Difficulty, GameMode, PlayerCommand, WeatherShown};
+use orewyn_kernel::PlayerSettings;
+use orewyn_model::model::{CombatCommand, Difficulty, GameMode, PlayerCommand, WeatherShown};
 
 use super::{assert_replays_in, change_until_told, kernel_with, sends_the_origin, sent_again};
-use crate::kernel::combat::data;
+use crate::kernel::combat_data::combat_data as data;
 use crate::kernel::common::join_rx;
 
 /// Runs `line` while the queue of the player `slow` is full: what `told` matches comes once

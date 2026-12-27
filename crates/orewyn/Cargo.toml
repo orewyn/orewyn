@@ -22,6 +22,7 @@ java = ["net", "dep:orewyn-edge", "dep:orewyn-protocol"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
+    "dep:orewyn-kernel",
     "dep:arc-swap",
     "dep:async-trait",
     "dep:aws-lc-rs",
@@ -30,14 +31,12 @@ instance = [
     "dep:http-body-util",
     "dep:hyper",
     "dep:hyper-util",
-    "dep:libm",
     "dep:opentelemetry-http",
     "dep:opentelemetry-otlp",
     "dep:opentelemetry-prometheus",
     "dep:opentelemetry_sdk",
     "dep:png",
     "dep:prometheus",
-    "dep:rayon",
     "dep:rcgen",
     "dep:reqwest",
     "dep:rustls",
@@ -77,6 +76,7 @@ orewyn-behaviour = { path = "../orewyn-behaviour" }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-contracts = { path = "../orewyn-contracts" }
 orewyn-edge = { path = "../orewyn-edge", optional = true }
+orewyn-kernel = { path = "../orewyn-kernel", optional = true }
 orewyn-linear = { path = "../orewyn-linear" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
@@ -122,16 +122,13 @@ async-trait = { workspace = true, optional = true }
 aws-lc-rs = { workspace = true, optional = true }
 base64 = { workspace = true, optional = true }
 futures-util = { workspace = true, features = ["sink", "std"], optional = true }
-imbl = { workspace = true }
 http-body-util = { workspace = true, optional = true }
 hyper = { workspace = true, features = ["http1", "server"], optional = true }
 hyper-util = { workspace = true, features = ["tokio"], optional = true }
-libm = { workspace = true, optional = true }
 png = { workspace = true, optional = true }
 # The line of a function, for the complexity check of xtask.
 proc-macro2 = { workspace = true, features = ["span-locations"], optional = true }
 quote = { workspace = true, optional = true }
-rayon = { workspace = true, optional = true }
 rcgen = { workspace = true, features = ["crypto", "pem", "aws_lc_rs"], optional = true }
 reqwest = { workspace = true, features = ["rustls", "json", "query"], optional = true }
 rlimit = { workspace = true, optional = true }
