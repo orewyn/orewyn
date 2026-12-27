@@ -4,7 +4,7 @@ use crate::model::command::{end_at, snbt_tag};
 use crate::model::statistics::full_id;
 use crate::wire::{Encode, Nbt, NbtCompound};
 
-use super::{ComponentRefusal, ComponentRules, ItemData, ItemStack};
+use super::{ComponentRefusal, ComponentRules, ItemData, ItemStack, keeps_components};
 
 impl ItemData {
     /// One of the item that `text` writes.
@@ -32,7 +32,12 @@ impl ItemData {
         item.encode(&mut bytes);
         let format = self.format.as_ref();
         let stack = format.and_then(|f| f.read_stack(&self.table, &bytes));
-        stack.ok_or_else(|| "This instance keeps no item components".to_owned())
+        let stack = stack.ok_or_else(|| "This instance keeps no item components".to_owned())?;
+        if keeps_components(&stack.components) {
+            Ok(stack)
+        } else {
+            Err("The item components are too large or nest too deep".to_owned())
+        }
     }
 }
 
