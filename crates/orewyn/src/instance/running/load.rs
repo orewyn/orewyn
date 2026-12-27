@@ -82,6 +82,12 @@ pub(super) fn load(
     commands.directory = names.for_commands();
     commands.seeds = chunked.seeds;
     commands.dialogs = commands::dialogs(&registries);
+    #[cfg(feature = "java")]
+    {
+        let every = registries.builtin.iter().chain(&registries.registries);
+        let codec = crate::edge::ComponentCodec::new(every);
+        commands.components = Some(Arc::new(codec));
+    }
     let biomes = world_providers::biome_registry(&registries);
     commands.biomes = (0..u32::try_from(biomes.len()).unwrap_or(0))
         .filter_map(|id| biomes.name(id).map(str::to_owned))

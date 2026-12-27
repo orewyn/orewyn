@@ -91,6 +91,7 @@ mod game_test_entities;
 mod game_tests;
 mod gate;
 mod gestures;
+mod give_components;
 mod golems;
 mod growth;
 mod hand_work;
