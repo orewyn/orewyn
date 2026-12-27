@@ -28,7 +28,7 @@ In scope:
 - A plugin profiler: time, calls, memory and traps for each plugin, on demand.
 - Backups of worlds, with the entities, components and plugin data saved in them, at one tick boundary, of the plugin database, and of the cluster service storage, on a schedule, with restore.
 - Crash reports with version, config without secrets, plugin list and the last ticks' replay when recording is on.
-- Command blocks, which pistons and minecarts deferred to here, and functions, if the audit of weather and sleep did not build them. Functions come from a world's data pack folder; other data pack content stays out.
+- Functions from a world's data pack folder; other data pack content stays out. `function` is built. Scheduling functions, reloading packs and running command blocks are left to [plugins](../design/core.md#the-line) ([#2067](https://github.com/orewyn/orewyn/issues/2067)). What the SDK lacks to run command blocks is an issue ([#1363](https://github.com/orewyn/orewyn/issues/1363)).
 - The Query protocol, off by default ([ADR-0254](../adr/ADR-0254-the-query-listener.md)), and the resource pack config keys of vanilla that are still missing.
 
 Out of scope:
