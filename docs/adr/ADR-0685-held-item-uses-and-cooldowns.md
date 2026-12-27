@@ -1,4 +1,4 @@
-# ADR-0684. The core runs goat horns and spyglasses as held item uses with cooldowns
+# ADR-0685. The core runs goat horns and spyglasses as held item uses with cooldowns
 
 ## Context
 

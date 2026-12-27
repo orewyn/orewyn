@@ -1,5 +1,5 @@
 //! Items that are held in use for a while: the goat horn and the spyglass
-//! ([ADR-0684](../../../../../docs/adr/ADR-0684-held-item-uses-and-cooldowns.md)).
+//! ([ADR-0685](../../../../../docs/adr/ADR-0685-held-item-uses-and-cooldowns.md)).
 
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
