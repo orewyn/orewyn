@@ -69,6 +69,7 @@ impl State {
                     decay: rules.bool(MOB_EXPLOSION_DROP_DECAY),
                     owner: None,
                     mob: Some(id),
+                    entity: None,
                     respawn_point: false,
                     spares_rails: false,
                     to_blocks: ToBlocks {

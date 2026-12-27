@@ -149,6 +149,7 @@ impl Editor<'_> {
                 decay,
                 owner,
                 mob: None,
+                entity: Some("tnt"),
                 respawn_point: false,
                 spares_rails: false,
                 to_blocks: ToBlocks::default(),
