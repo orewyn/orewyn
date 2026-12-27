@@ -33,17 +33,23 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     lock_like_workspace(root, &work.join("ff"))?;
     // Each has other bindings, an input of the SDK. In one target folder cargo would
     // compile the SDK for both again on every run.
-    let one = |crate_dir: &str, from: &str, to: &str| -> Result<()> {
+    let one = |crate_dir: &str, name: &str, to: &str| -> Result<()> {
         let target = shared.join("with-wit").join(crate_dir);
         orewyn(&work.join("ff").join(crate_dir), &target, &["build"])?;
         // The code only: the tests embed the manifests themselves, so they can change them.
-        std::fs::copy(target.join("wasm32-wasip2/debug").join(from), out.join(to))
-            .with_context(|| format!("copying {from}"))?;
+        // `cargo orewyn` compiles a plugin with bindings of its own in this folder.
+        let built = target
+            .join("orewyn/build")
+            .join(name)
+            .join("wasm32-wasip2/debug")
+            .join(format!("{}.wasm", name.replace('-', "_")));
+        std::fs::copy(&built, out.join(to))
+            .with_context(|| format!("copying {}", built.display()))?;
         Ok(())
     };
     thread::scope(|scope| {
-        let engine = scope.spawn(|| one("engine", "ff.wasm", "provider_engine.wasm"));
-        one("caller", "ff_caller.wasm", "provider_caller.wasm")?;
+        let engine = scope.spawn(|| one("engine", "ff", "provider_engine.wasm"));
+        one("caller", "ff-caller", "provider_caller.wasm")?;
         engine
             .join()
             .map_err(|_| anyhow!("the build of the provider panicked"))?
