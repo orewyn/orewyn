@@ -16,6 +16,7 @@ const FIXTURES: &[(&str, &str)] = &[
     ("test/plugins/herd", "orewyn-test-herd"),
     ("test/plugins/islands", "orewyn-test-islands"),
     ("test/plugins/landmarks", "orewyn-test-landmarks"),
+    ("test/plugins/spill", "orewyn-test-spill"),
 ];
 
 /// Builds the test fixtures side by side and writes their packages to `out`. Each has a

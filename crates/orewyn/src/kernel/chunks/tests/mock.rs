@@ -22,6 +22,7 @@ fn step(status: Status, radius: u8, needs: Status) -> Step {
         status,
         radius,
         needs,
+        writes: false,
     }
 }
 
