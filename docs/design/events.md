@@ -24,7 +24,7 @@ A plugin hears what a player does with entities and projectiles and can cancel e
 
 ## Between ticks
 
-An action of a client raises its events when it arrives: between two ticks, or between two steps of a running tick. So do joins, leaves, client changes and console lines, in order with the actions. What a step raises is posted when the step ends. The changes that plugins ask for in those events apply then too. Such an event carries the number of the tick that last began. Logins, status requests, exertion events and plugin console commands wait for the next tick ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md), [ADR-0678](../adr/ADR-0678-player-events-apply-when-they-arrive.md)).
+An action of a client raises its events when it arrives: between two ticks, or between two steps of a running tick. So do joins, leaves, client changes and console lines, in order with the actions. What a step raises is posted when the step ends. The changes that plugins ask for in those events apply then too. Such an event carries the number of the tick that last began. Logins, status requests, exertion events and plugin console commands wait for the next tick ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md), [ADR-0682](../adr/ADR-0682-player-events-apply-when-they-arrive.md)).
 
 ## Event pipeline
 

@@ -1,4 +1,4 @@
-# ADR-0678. Player events apply when they arrive
+# ADR-0682. Player events apply when they arrive
 
 ## Context
 
