@@ -137,6 +137,7 @@ mod mobs_hurt;
 mod mobs_leash;
 mod mobs_provider;
 mod mobs_provider_fight;
+mod mobs_provider_items;
 mod mobs_provider_looks;
 mod mobs_provider_mounts;
 mod mobs_provider_rules;
@@ -222,6 +223,7 @@ mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
 mod swarm;
+mod teams;
 mod templates;
 mod templates_far;
 mod test_command;

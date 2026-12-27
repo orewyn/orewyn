@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use super::parts::{maybe, point, put_id, put_maybe, put_point, take_id};
 use super::{MobForage, MobPeer, MobPlayer};
 use crate::world::db::Wire;
+use crate::world::mobs::{MobClick, MobItem, MobStack};
 use crate::world::mobs::{MobNear, MobSenses};
 
 /// The mobs of one world that act in a tick.
@@ -78,6 +79,12 @@ pub struct MobSense {
     pub near: Vec<MobNear>,
     /// Who hit it in the last seconds.
     pub hurt_by: Option<u128>,
+    /// The loose items near it that its type wants.
+    pub items: Vec<MobItem>,
+    /// What it holds in its main hand.
+    pub held: Option<MobStack>,
+    /// A player who clicked it since its last tick.
+    pub clicked: Option<MobClick>,
     /// The players who ride it, the one who steers first.
     pub riders: Vec<u128>,
 }
@@ -116,6 +123,9 @@ impl MobBatch {
             breaks_doors: mob.breaks_doors,
             near: &mob.near,
             hurt_by: mob.hurt_by,
+            items: &mob.items,
+            held: mob.held.as_ref(),
+            clicked: mob.clicked.as_ref(),
             riders: &mob.riders,
         }
     }
@@ -156,6 +166,9 @@ impl Wire for MobSense {
         if let Some(id) = self.hurt_by {
             put_id(id, out);
         }
+        self.items.put(out);
+        self.held.put(out);
+        self.clicked.put(out);
         u8::try_from(self.riders.len()).unwrap_or(0).put(out);
         for &rider in self.riders.iter().take(usize::from(u8::MAX)) {
             put_id(rider, out);
@@ -203,39 +216,12 @@ impl Wire for MobSense {
             0 => None,
             _ => Some(take_id(input)?),
         };
+        mob.items = Wire::take(input)?;
+        mob.held = Wire::take(input)?;
+        mob.clicked = Wire::take(input)?;
         for _ in 0..u8::take(input)? {
             mob.riders.push(take_id(input)?);
         }
         Some(mob)
-    }
-}
-
-impl Wire for MobBatch {
-    fn put(&self, out: &mut Vec<u8>) {
-        self.players.put(out);
-        self.peers.put(out);
-        for points in [&self.undead, &self.feared] {
-            u32::try_from(points.len()).unwrap_or(u32::MAX).put(out);
-            for &p in points {
-                put_point(p, out);
-            }
-        }
-        self.mobs.put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        let players = Wire::take(input)?;
-        let peers = Wire::take(input)?;
-        let [undead, feared] = [(); 2].map(|()| {
-            let n = u32::take(input)?;
-            (0..n).map(|_| point(input)).collect::<Option<Vec<_>>>()
-        });
-        Some(Self {
-            players,
-            peers,
-            undead: undead?,
-            feared: feared?,
-            mobs: Wire::take(input)?,
-        })
     }
 }

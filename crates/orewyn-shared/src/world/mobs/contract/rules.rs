@@ -96,6 +96,7 @@ impl Wire for MobRules {
         self.shearing.put(out);
         self.grazing.put(out);
         self.laying.put(out);
+        self.gear.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -105,6 +106,7 @@ impl Wire for MobRules {
             shearing: Wire::take(input)?,
             grazing: Wire::take(input)?,
             laying: Wire::take(input)?,
+            gear: Wire::take(input)?,
         })
     }
 }

@@ -1,5 +1,5 @@
-//! The scoreboard of the instance: objectives, scores, triggers and display slots that
-//! every player, every selector and every plugin share (`host:scoreboard`). Reading needs
+//! The scoreboard of the instance: objectives, scores, triggers, display slots and teams
+//! that every player, every selector and every plugin share (`host:scoreboard`). Reading needs
 //! `host:scoreboard/read`, and you can call it in decide. Changing needs
 //! `host:scoreboard/write`.
 //!
@@ -19,12 +19,28 @@
 //! }
 //! # let _ = kills;
 //! ```
+//!
+//! A team:
+//!
+//! ```
+//! use orewyn::prelude::*;
+//! use orewyn::scoreboard::Team;
+//!
+//! fn red(ctx: &mut Ctx, player: &str) -> Result<(), Error> {
+//!     ctx.set_instance_team("red", &Team::new().color("red").no_friendly_fire())?;
+//!     ctx.add_team_member("red", player)
+//! }
+//! # let _ = red;
+//! ```
 
 use alloc::borrow::Cow;
 use alloc::format;
 use alloc::string::String;
 
 use crate::text::Text;
+
+mod team;
+pub use team::{Team, TeamInfo, Who};
 
 /// How an objective looks and who changes its scores.
 #[derive(Debug, Clone)]
@@ -114,3 +130,5 @@ impl DisplaySlot {
 
 #[cfg(orewyn_worlds)]
 mod calls;
+#[cfg(orewyn_worlds)]
+mod team_calls;

@@ -4,6 +4,7 @@
 
 mod apply;
 mod slot;
+mod teams;
 #[cfg(test)]
 mod tests;
 
@@ -13,6 +14,7 @@ use crate::model::Text;
 use crate::model::selector::Range;
 
 pub use slot::Slot;
+pub use teams::{MAX_TEAM_MEMBERS, MAX_TEAMS, Team, TeamChange, TeamUpdate, Teams, team_name};
 
 /// The most objectives that the scoreboard holds.
 pub const MAX_OBJECTIVES: usize = 256;
@@ -87,6 +89,8 @@ pub enum ScoreChange {
     },
     /// Shows an objective in a slot, or nothing for `None`.
     Display(Slot, Option<String>),
+    /// Changes the teams.
+    Team(TeamChange),
 }
 
 /// What a client must be told after a change.
@@ -114,6 +118,8 @@ pub enum ScoreboardUpdate {
         /// The number, or `None` once the score is gone.
         value: Option<i32>,
     },
+    /// A change of the teams.
+    Team(TeamUpdate),
 }
 
 /// The scoreboard. Clients hold only the objectives that a slot shows, as vanilla's do.
@@ -125,9 +131,16 @@ pub struct Scoreboard {
     slots: BTreeMap<Slot, String>,
     /// The number of all scores.
     held: usize,
+    teams: Teams,
 }
 
 impl Scoreboard {
+    /// The teams.
+    #[must_use]
+    pub fn teams(&self) -> &Teams {
+        &self.teams
+    }
+
     /// The objectives, by name.
     pub fn objectives(&self) -> impl Iterator<Item = (&String, &Objective)> {
         self.objectives.iter()
@@ -166,7 +179,8 @@ impl Scoreboard {
     /// What a client that just joined must be told.
     #[must_use]
     pub fn snapshot(&self) -> Vec<ScoreboardUpdate> {
-        let mut updates = Vec::new();
+        let teams = self.teams.snapshot().into_iter();
+        let mut updates: Vec<_> = teams.map(ScoreboardUpdate::Team).collect();
         let mut sent = std::collections::BTreeSet::new();
         for name in self.slots.values() {
             if sent.insert(name) {
