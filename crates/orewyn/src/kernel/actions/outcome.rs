@@ -76,11 +76,15 @@ impl State {
         applied
     }
 
-    fn drive_boat(&mut self, player: EntityId, to: crate::model::Steering) -> Result<(), String> {
+    fn drive_vehicle(
+        &mut self,
+        player: EntityId,
+        to: crate::model::Steering,
+    ) -> Result<(), String> {
         if self.actions.ride_held.contains_key(&player) {
             return Err("the vehicle is being put back".to_owned());
         }
-        self.steer_boat(player, to);
+        self.steer_vehicle(player, to);
         Ok(())
     }
 
@@ -122,7 +126,7 @@ impl State {
             return Ok(());
         }
         if let ClientAction::VehicleMove(m) = &e.action {
-            return self.drive_boat(player, m.to);
+            return self.drive_vehicle(player, m.to);
         }
         if e.action == ClientAction::SwapHands {
             let slot = self.take_queued_slot(e.seq);

@@ -99,6 +99,23 @@ fn snapshot(ctx: &EdgeContext, state: &AttributeState) -> Result<AttributeSnapsh
     })
 }
 
+/// Tells the client attributes of an entity that is not its own player.
+pub(super) async fn send_attributes(
+    io: &mut Io<marker::Play>,
+    ctx: &EdgeContext,
+    entity: i32,
+    states: &[AttributeState],
+) -> Result<(), EdgeError> {
+    let attributes = states.iter().map(|s| snapshot(ctx, s));
+    let attributes = attributes.collect::<Result<_, _>>()?;
+    let update = UpdateAttributes {
+        entity: VarInt(entity),
+        attributes: PrefixedVec::new(attributes)
+            .map_err(|_| EdgeError::Setup("attributes".into()))?,
+    };
+    io.send(&update).await
+}
+
 /// Tells the client how big a living entity that is not its own player is.
 pub(super) async fn send_scale(
     io: &mut Io<marker::Play>,
@@ -111,13 +128,7 @@ pub(super) async fn send_scale(
         base: scale.into(),
         modifiers: Vec::new(),
     };
-    let attributes = PrefixedVec::new(vec![snapshot(ctx, &state)?])
-        .map_err(|_| EdgeError::Setup("attributes".into()))?;
-    let update = UpdateAttributes {
-        entity: VarInt(entity),
-        attributes,
-    };
-    io.send(&update).await
+    send_attributes(io, ctx, entity, &[state]).await
 }
 
 impl Control {
