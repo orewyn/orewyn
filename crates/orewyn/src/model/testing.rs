@@ -152,7 +152,7 @@ pub enum TestWeather {
 }
 
 /// One thing that the environment of a test sets while the test runs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum TestCondition {
     /// A game rule with a value that fits it.
     Rule(GameRule, RuleValue),
@@ -162,6 +162,15 @@ pub enum TestCondition {
     Weather(TestWeather),
     /// The difficulty.
     Difficulty(Difficulty),
+    /// Data pack functions that run when the run starts and when it ends.
+    Functions {
+        /// The one that runs at the start.
+        setup: Option<String>,
+        /// The one that runs at the end.
+        teardown: Option<String>,
+    },
+    /// Vanilla's `day` timeline, on top of the timelines of the dimension.
+    DayTimeline,
 }
 
 /// A test instance: what `data/<namespace>/test_instance/<path>.json` says.
