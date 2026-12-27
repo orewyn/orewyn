@@ -3,6 +3,7 @@
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub use content::{Content, Document};
@@ -11,6 +12,7 @@ pub use source::{Found, read_file};
 pub use tags::Tags;
 
 mod content;
+mod index;
 mod loot;
 mod meta;
 mod pack;
@@ -40,9 +42,10 @@ pub struct Lists {
 /// The packs that are read, the lowest first. A later one wins over an earlier one.
 #[derive(Debug)]
 pub struct Packs {
-    packs: Vec<Pack>,
+    ordered: Vec<Pack>,
     /// The bytes that [`Packs::each`] may still read.
     left: AtomicU64,
+    index: OnceLock<index::Index>,
 }
 
 impl Default for Packs {
@@ -98,8 +101,9 @@ fn kind(file: &str) -> Option<String> {
 impl Packs {
     fn of(packs: Vec<Pack>) -> Self {
         Self {
-            packs,
+            ordered: packs,
             left: AtomicU64::new(MAX_TOTAL),
+            index: OnceLock::new(),
         }
     }
 
@@ -116,7 +120,7 @@ impl Packs {
     /// `None` if no pack has it, or a filter hides it.
     #[must_use]
     pub fn find(&self, path: &str, max: u64) -> Option<Found> {
-        for pack in self.packs.iter().rev() {
+        for pack in self.ordered.iter().rev() {
             if let Some(found) = pack.read(path, max) {
                 return Some(found);
             }
@@ -131,15 +135,15 @@ impl Packs {
     /// the vanilla data too.
     #[must_use]
     pub fn hides(&self, path: &str) -> bool {
-        self.packs.iter().any(|p| p.hides(path))
+        self.ordered.iter().any(|p| p.hides(path))
     }
 
     /// Reads each file that is `wanted` and that no filter hides, of every pack, the lowest
     /// pack first. A file is at most `max` bytes, and all files of all calls together are at
     /// most [`MAX_TOTAL`].
     pub fn each(&self, wanted: impl Fn(&str) -> bool, max: u64, mut take: impl FnMut(&str, Found)) {
-        for (at, pack) in self.packs.iter().enumerate() {
-            let above = self.packs.get(at + 1..).unwrap_or_default();
+        for (at, pack) in self.ordered.iter().enumerate() {
+            let above = self.ordered.get(at + 1..).unwrap_or_default();
             let read = |file: &str| wanted(file) && !above.iter().any(|p| p.hides(file));
             let limit = || max.min(self.left.load(Ordering::Relaxed));
             pack.read_each(read, limit(), |file, found| {
@@ -160,7 +164,7 @@ impl Packs {
     /// Warns once for each pack that holds a kind of file that is not in `read`. A kind of
     /// `read` that ends in `/` stands for every kind under it.
     pub fn warn_unread(&self, read: &[&str]) {
-        for pack in &self.packs {
+        for pack in &self.ordered {
             let files = pack.files();
             let kinds: BTreeSet<String> = files
                 .keys()

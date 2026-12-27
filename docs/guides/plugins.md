@@ -84,6 +84,7 @@ Permissions:
 | `host:registry/read` | Reading tags and properties of blocks and items, and names and climates of biomes. |
 | `host:cache/use` | Sharing values between the copies of the plugin ([generators](sdk/generators.md#share-values-between-the-copies)). |
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
+| `host:data-packs/read` | Reading the files of the data packs of the default world ([Data packs](sdk/data.md#data-packs)). |
 | `host:log/write` | Writing lines to the instance log. A component that imports the log needs it. The message of a line is cut at 4 KiB, and a plugin writes at most 1,000 lines of each level in 10 seconds. |
 | `host:players/read` | Reading `host:player/profile` and `host:player/connection` in a query. |
 | `host:components/write:<component>` | Writing a component that the plugin does not define. |
@@ -304,6 +305,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed), `biome-id`, `biome-name` and `biome-climate`; decide may call them |
 | `host:cache/shared` | `host:cache/use` | `get`, `claim`, `wait` and `put` of the values that the copies of a plugin share; works in a generator and a job; decide may call them ([generators](sdk/generators.md#share-values-between-the-copies)) |
 | `host:vanilla-data/files` | `host:vanilla-data/read` | `list`, `size` and `read` (at most 1 MiB from an offset) of the files of `data/vanilla/<version>`; works in a generator and a job; decide may call them ([Vanilla data](sdk/data.md#vanilla-data)) |
+| `host:data-packs/files` | `host:data-packs/read` | `list`, `count` and `read` (at most 1 MiB from an offset) of the files of the data packs; works in a generator and a job; decide may call them ([Data packs](sdk/data.md#data-packs)) |
 | `host:old-chunks/read` | `host:old-chunks/read` | `old`: the stored chunk of an older version at a position, or no bytes; for a generator ([generators](sdk/generators.md#blend-with-old-chunks)) |
 | `host:placeholders/read` | `host:placeholders/read` | `get`: the named texts that plugins set for a player, at most 64 keys, as the last tick left them; decide may call it ([guide](sdk/data.md#show-other-plugins-values)) |
 | `host:placeholders/write` | `host:placeholders/write` | `set` and `clear`: the plugin's own values for a player, at the end of the tick; one line of at most 256 bytes, 64 names for each plugin and player ([ADR-0378](../adr/ADR-0378-placeholders.md)) |

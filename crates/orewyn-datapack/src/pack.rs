@@ -87,6 +87,23 @@ impl Pack {
             .find_map(|p| reader.read(&format!("{p}{file}"), max))
     }
 
+    /// The file that the source stores as `stored`, a name that [`Pack::files`] gave.
+    pub(crate) fn read_stored(&self, stored: &str, max: u64) -> Option<Found> {
+        self.source.open()?.read(stored, max)
+    }
+
+    /// Whether `stored` is a link, or in one, that points out of the folder of the pack.
+    pub(crate) fn leaves_by_link(&self, stored: &str) -> bool {
+        let Source::Folder(root) = &self.source else {
+            return false;
+        };
+        let real = |path: &Path| path.canonicalize().ok();
+        match (real(root), real(&root.join(stored))) {
+            (Some(root), Some(file)) => !file.starts_with(root),
+            _ => false,
+        }
+    }
+
     /// The files under `data/`, each with its name in the source, at most [`MAX_FILES`].
     pub(crate) fn files(&self) -> BTreeMap<String, String> {
         let mut files = BTreeMap::new();

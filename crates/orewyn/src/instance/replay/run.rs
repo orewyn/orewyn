@@ -7,6 +7,7 @@ use crate::model::Fed;
 use crate::plugin::host::{BootError, Headless, Host, NativePlugin, PipelineSettings};
 use crate::{config::Config, instance::player_store};
 use std::fmt;
+use std::sync::Arc;
 
 use super::record::config_digests;
 
@@ -128,9 +129,8 @@ fn start(
     );
     crate::instance::hardcore::mark(config, &mut worlds, crate::instance::hardcore::Save::Keep)
         .map_err(ReplayRunError::Data)?;
-    let items = std::sync::Arc::new(
-        crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
-    );
+    let items =
+        Arc::new(crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?);
     let physics = chunked.physics;
     let mut players = player_store::settings(config, physics, &items, None, &packs, &content)
         .map_err(ReplayRunError::Data)?;
@@ -146,7 +146,7 @@ fn start(
         &worlds,
         natives,
         PipelineSettings {
-            services: crate::plugin::host::HostServices::unanswered(config),
+            services: crate::plugin::host::HostServices::unanswered(config, Arc::clone(&packs)),
             // A replay writes no list and no time.
             commands: crate::kernel::CommandEnv {
                 replaying: true,
@@ -163,12 +163,7 @@ fn start(
                 backups: None,
                 seeds: chunked.seeds,
                 directory: crate::instance::directory::replayed(config),
-                ..crate::instance::commands::env(
-                    config,
-                    std::sync::Arc::new(access),
-                    &packs,
-                    &content.tags,
-                )
+                ..crate::instance::commands::env(config, Arc::new(access), &packs, &content.tags)
             },
             events: &config.events,
             regions: config.regions,
