@@ -1,6 +1,9 @@
 //! What stands in for a save and for the players of a replay: stores that read what is there
 //! and write nothing, and the end that each player's commands go to.
 
+use crate::config::Config;
+use crate::kernel::replay::Header;
+use crate::model::access::Access;
 use crate::model::world_storage::{WorldMeta, WorldStorage};
 use std::collections::BTreeSet;
 use std::path::Path;
@@ -8,7 +11,7 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use crate::model::item::{ItemStack, MapChange, Maps, NewMap};
 use crate::model::statistics::Statistics;
-use crate::model::{Fed, PlayerStore, SavedPlayer};
+use crate::model::{Fed, PlayerStore, SavedPlayer, Setting};
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
@@ -176,7 +179,7 @@ pub(crate) fn maps(inner: Arc<dyn Maps>) -> Arc<dyn Maps> {
 
 /// The advancements and statistics of a replay.
 pub(crate) fn progress(
-    config: &crate::config::Config,
+    config: &Config,
     players: &mut crate::kernel::PlayerSettings,
     registries: &crate::model::RegistrySync,
 ) {
@@ -192,4 +195,18 @@ pub(super) fn read_commands(kept: &mut [Fed]) {
             while queue.try_recv().is_ok() {}
         }
     }
+}
+
+/// The lists of the config, which write nothing, with the settings that the recording
+/// started with.
+///
+/// # Errors
+///
+/// A list cannot be read.
+pub(crate) fn access(config: &Config, header: &Header) -> anyhow::Result<Access> {
+    let access = crate::instance::commands::access(config)?.detached();
+    if let Some(mode) = header.default_game_mode {
+        access.live().set(Setting::GameMode(mode));
+    }
+    Ok(access)
 }

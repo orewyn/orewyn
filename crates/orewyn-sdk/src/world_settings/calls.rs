@@ -105,9 +105,13 @@ impl Ctx {
         Ok(manage::set_difficulty(world.to_wit(), difficulty.name())?)
     }
 
-    /// Sets the game mode of new players of the instance, as `/defaultgamemode` does:
-    /// with `force-gamemode` the players who are online take it too. It lasts until the
-    /// instance stops. Needs `host:worlds/manage`.
+    /// Sets the game mode of new players of the instance, as `/defaultgamemode` does.
+    /// With `force-gamemode` the players who are online take it too. Needs
+    /// `host:worlds/manage`.
+    ///
+    /// A default world that is stored in a folder keeps the mode over a restart. It then
+    /// replaces the config's `gamemode`. Without such a world, or with a `read-only` one,
+    /// the mode lasts until the instance stops.
     ///
     /// # Errors
     ///

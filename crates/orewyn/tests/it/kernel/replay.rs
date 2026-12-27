@@ -29,6 +29,7 @@ enum Op {
 
 fn header(full: bool) -> Header {
     Header {
+        default_game_mode: None,
         seeds: BTreeMap::new(),
         orewyn: "0".to_owned(),
         protocol: 1,

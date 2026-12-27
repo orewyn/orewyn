@@ -8,12 +8,12 @@ use crate::model::RegistrySync;
 
 use crate::config::{Cluster, Config, Mode, WorldDef};
 use crate::kernel::CommandEnv;
-use crate::model::Spawns;
 use crate::model::access::{Access, AccessFiles};
 use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
 use crate::model::values::SavedValues;
+use crate::model::{GameMode, Setting, Spawns};
 use crate::plugin::{Part, Parts};
 use crate::storage::anvil::{
     AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather, END_CLOCK,
@@ -178,6 +178,26 @@ pub(crate) fn dialogs(sync: &RegistrySync) -> Arc<[String]> {
     found
         .map(|(_, entries)| entries.as_slice().into())
         .unwrap_or_default()
+}
+
+/// Replaces the config's `gamemode` with the one the default world keeps, and returns it.
+///
+/// # Errors
+///
+/// The file exists and cannot be read.
+pub(crate) fn restore_default_game_mode(
+    env: &CommandEnv,
+    default_world: &str,
+) -> anyhow::Result<Option<GameMode>> {
+    let Some(slot) = env.rules.get(default_world) else {
+        return Ok(None);
+    };
+    let saved = slot.saved.default_game_mode();
+    let mode = saved.context("reading the saved default game mode")?;
+    if let Some(mode) = mode {
+        env.access.live().set(Setting::GameMode(mode));
+    }
+    Ok(mode)
 }
 
 /// The command settings of an instance.
