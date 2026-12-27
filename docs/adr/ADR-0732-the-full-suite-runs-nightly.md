@@ -1,4 +1,4 @@
-# ADR-0731. A change runs its own tests, and the full suite runs nightly
+# ADR-0732. A change runs its own tests, and the full suite runs nightly
 
 ## Context
 
