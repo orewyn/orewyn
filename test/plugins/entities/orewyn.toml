@@ -5,7 +5,7 @@ version = "0.0.1"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:display/write", "host:entities/any", "host:entities/read", "host:entities/write", "host:players/message", "host:players/read", "host:players/state", "host:worlds/read", "host:blocks/read", "host:blocks/write"]
+request = ["host:display/write", "host:entities/any", "host:entities/read", "host:entities/write", "host:players/message", "host:players/read", "host:players/state", "host:worlds/read", "host:blocks/read", "host:blocks/write", "host:inventory/read"]
 
 [plugin.events."orewyn:world/player-entered"]
 [plugin.events."orewyn:world/entity-spawned"]

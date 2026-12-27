@@ -64,7 +64,7 @@ fn vehicle(uuid: Uuid, kind: &'static str, position: [f64; 3], rotation: [f32; 2
 impl State {
     /// Publishes what plugins read of placed entities, carts and boats in the next tick.
     pub(crate) fn publish_placed(&mut self) {
-        if !self.worlds.wants_placed() {
+        if !self.worlds.wants::<Seen>() {
             return;
         }
         // ponytail: copies every placed entity, cart and boat of the loaded chunks each tick while a
@@ -87,7 +87,7 @@ impl State {
             }));
             worlds.insert(world.clone(), all);
         }
-        self.worlds.publish_placed_views(worlds);
+        self.worlds.publish(worlds);
     }
 
     /// Applies what a plugin asked, if the stand or frame is still there.

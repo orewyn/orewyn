@@ -17,6 +17,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "explode",
         "strike-lightning",
         "break-naturally",
+        "spawn-tnt",
+        "spawn-falling-block",
         "bone-meal",
         "grow-tree",
     ],
