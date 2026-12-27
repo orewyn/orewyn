@@ -15,7 +15,8 @@ interface run {
   /// then the most. `heard` is
   /// 0 for everything, 1 for no failures and 2 for nothing. A `tag` other than 0 asks for
   /// the answer: one message from `host:commands/run` with the tag, the result, whether it
-  /// ran and `console`. A line is at most 32 KiB; a command that runs commands does so at
+  /// ran and `console`. Where the line calls functions, the result is the sum of what they
+  /// return. A line is at most 32 KiB; a command that runs commands does so at
   /// most 32 deep and 65536 a tick, and beyond that a line is not run.
   run: func(line: string, sender: string, executor: string, %world: string, place: list<u8>, level: u8, heard: u8, console: u32, tag: u32) -> result<_, string>;
 
