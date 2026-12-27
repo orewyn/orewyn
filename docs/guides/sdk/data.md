@@ -380,7 +380,7 @@ A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` f
 
 A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
 
-`ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is not saved: set it up again at start.
+`ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is saved in `data/minecraft/scoreboard.dat` of the default world, as vanilla's is. A restart keeps it, so add a score only when the event happens, not at each start. A read-only default world keeps no change, and one without a folder keeps nothing.
 
 ### Teams
 

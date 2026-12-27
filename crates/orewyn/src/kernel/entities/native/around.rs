@@ -203,6 +203,7 @@ impl State {
                     id: e.uuid.as_u128(),
                     kind: e.kind.info()?.name.to_owned(),
                     feet: e.position,
+                    in_love: e.life.love > 0,
                 })
             })
             .collect();
