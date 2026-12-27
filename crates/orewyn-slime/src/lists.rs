@@ -3,8 +3,8 @@
 
 use std::collections::BTreeMap;
 
-use crate::storage::anvil::ENTITIES_KEY;
-use crate::wire::{Nbt, NbtCompound};
+use orewyn_anvil::ENTITIES_KEY;
+use orewyn_model::wire::{Nbt, NbtCompound};
 
 use super::chunk::list;
 use super::cursor::{Cursor, parse};

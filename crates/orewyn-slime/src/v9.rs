@@ -2,8 +2,8 @@
 //! named by a bit mask, then the block entities and the entities of the whole world, the
 //! extra compound and the maps. It holds no `DataVersion`, only a byte for the release.
 
-use crate::storage::anvil::ChunkCodec;
-use crate::wire::{Nbt, NbtCompound};
+use orewyn_anvil::ChunkCodec;
+use orewyn_model::wire::{Nbt, NbtCompound};
 
 use super::chunk::{chunk_nbt, decode, list};
 use super::cursor::Cursor;
@@ -11,7 +11,7 @@ use super::lists::Lists;
 use super::sections::{Section, add_sections, read_palettes};
 use super::v12::array as light;
 use super::{MAX_CHUNKS, Slime};
-use crate::storage::whole::WorldImage;
+use orewyn_storage::WorldImage;
 
 /// The `DataVersion` of the chunks of a release byte. 8 stands for 1.18 and also for the 1.19
 /// releases but 1.19.1: the chunks are taken as 1.18.2, as the tool itself upgrades them.

@@ -5,13 +5,13 @@
 
 # orewyn::storage
 
-Purpose: the world formats on disk. Anvil is the crate [`orewyn-anvil`](../../../orewyn-anvil/README.md), re-exported as `anvil`; Linear is the crate [`orewyn-linear`](../../../orewyn-linear/README.md), re-exported in `anvil`; Polar, Slime and the converter are at the root ([ADR-0142](../../../../docs/adr/ADR-0142-the-storage-crate-and-the-converter.md)). What the formats share, with the upgrade of old world data, is the crate [`orewyn-storage`](../../../orewyn-storage/README.md), re-exported here.
+Purpose: the world formats on disk. Anvil is the crate [`orewyn-anvil`](../../../orewyn-anvil/README.md), re-exported as `anvil`; Linear is the crate [`orewyn-linear`](../../../orewyn-linear/README.md), re-exported in `anvil`; Polar is the crate [`orewyn-polar`](../../../orewyn-polar/README.md) and Slime the crate [`orewyn-slime`](../../../orewyn-slime/README.md), both re-exported at the root, where the converter is ([ADR-0142](../../../../docs/adr/ADR-0142-the-storage-crate-and-the-converter.md)). What the formats share, with the upgrade of old world data, is the crate [`orewyn-storage`](../../../orewyn-storage/README.md), re-exported here.
 
 Public API: `Polar` (`polar:storage`, [ADR-0143](../../../../docs/adr/ADR-0143-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR-0144](../../../../docs/adr/ADR-0144-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (a [`WorldStorage`](../../../orewyn-model/src/model/world_storage.rs) for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
 
 Depends on `orewyn_shared::world`, `orewyn::model` (item stacks and saved items), `orewyn::wire` (NBT), `orewyn::version` and `orewyn::vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. `cargo xtask check` enforces the direction between the modules.
 
-Tests: unit tests of the Slime reader and writer and the converter, with a Slime file of versions 9 to 11 from the older tools in [`slime/releases/`](slime/releases/README.md); the Polar reader and writer are tested in [`orewyn-polar`](../../../orewyn-polar/README.md); `crates/orewyn/tests/it/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`. Slime sizes and times of 1024 chunks: `cargo test --release -p orewyn measure -- --ignored --nocapture`.
+Tests: unit tests of the converter; the Polar and Slime readers and writers are tested in [`orewyn-polar`](../../../orewyn-polar/README.md) and [`orewyn-slime`](../../../orewyn-slime/README.md); `crates/orewyn/tests/it/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`.
 
 ## `linear`
 

@@ -73,7 +73,7 @@ async fn joins(map: &[u8]) {
 #[tokio::test]
 async fn a_client_joins_a_version_9_map() {
     joins(include_bytes!(
-        "../../../src/storage/slime/releases/v9.slime"
+        "../../../../orewyn-slime/tests/fixtures/v9.slime"
     ))
     .await;
 }
@@ -81,7 +81,7 @@ async fn a_client_joins_a_version_9_map() {
 #[tokio::test]
 async fn a_client_joins_a_version_10_map() {
     joins(include_bytes!(
-        "../../../src/storage/slime/releases/v10.slime"
+        "../../../../orewyn-slime/tests/fixtures/v10.slime"
     ))
     .await;
 }
@@ -89,7 +89,7 @@ async fn a_client_joins_a_version_10_map() {
 #[tokio::test]
 async fn a_client_joins_a_version_11_map() {
     joins(include_bytes!(
-        "../../../src/storage/slime/releases/v11.slime"
+        "../../../../orewyn-slime/tests/fixtures/v11.slime"
     ))
     .await;
 }

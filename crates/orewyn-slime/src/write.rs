@@ -1,12 +1,12 @@
 //! The writer of version 13.
 
-use crate::storage::anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
-use crate::wire::{Nbt, NbtCompound};
+use orewyn_anvil::{ChunkCodec, ENTITIES_KEY, POI_KEY};
+use orewyn_model::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::{Chunk, LIGHT_BYTES};
 
 use super::chunk::{CHUNK_EXTRA, CUSTOM, PARTS, check_user};
 use super::{MAGIC, MAX_CHUNKS, MAX_PART, NEWEST, flag};
-use crate::storage::whole::WorldImage;
+use orewyn_storage::WorldImage;
 
 /// Block states, biomes, sky light and block light.
 type Section = (NbtCompound, NbtCompound, Option<Vec<i8>>, Option<Vec<i8>>);
@@ -220,7 +220,7 @@ fn put_zstd(out: &mut Vec<u8>, data: &[u8]) -> Result<(), String> {
             data.len()
         ));
     }
-    let packed = crate::storage::zstd::compress(data).map_err(|e| e.to_string())?;
+    let packed = orewyn_storage::zstd::compress(data).map_err(|e| e.to_string())?;
     put_size(out, packed.len())?;
     put_size(out, data.len())?;
     out.extend_from_slice(&packed);
