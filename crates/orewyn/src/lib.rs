@@ -18,13 +18,13 @@ pub mod kernel;
 #[cfg(feature = "net")]
 pub mod net;
 pub mod plugin;
-#[cfg(feature = "java")]
-pub mod protocol;
 pub mod storage;
 pub mod tools;
 pub mod vanilla;
 
 pub use orewyn_model::{extraction, model, secret, version, wire};
+#[cfg(feature = "java")]
+pub use orewyn_protocol as protocol;
 pub use orewyn_telemetry as telemetry;
 
 use orewyn_model::toml_error;

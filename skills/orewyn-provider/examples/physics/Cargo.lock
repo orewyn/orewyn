@@ -1930,6 +1930,7 @@ dependencies = [
  "opentelemetry-prometheus",
  "opentelemetry_sdk",
  "orewyn-model",
+ "orewyn-protocol",
  "orewyn-shared",
  "orewyn-telemetry",
  "png",
@@ -1995,6 +1996,16 @@ dependencies = [
  "tokio",
  "toml",
  "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-protocol"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "serde_json",
+ "thiserror",
  "uuid",
 ]
 

@@ -36,7 +36,8 @@ fn direction_errors(members: &[Member]) -> Vec<String> {
         };
         let used = members.iter().filter(|m| member.deps.contains(&m.name));
         errors.extend(
-            used.filter(|m| !allowed.contains(&m.name.as_str()))
+            // A crate names itself to turn a feature on for its tests.
+            used.filter(|m| m.name != member.name && !allowed.contains(&m.name.as_str()))
                 .map(|m| format!("{} must not depend on {}", member.name, m.name)),
         );
     }
@@ -80,7 +81,7 @@ mod tests {
     #[test]
     fn a_crate_depends_only_on_what_its_row_allows() {
         let telemetry = |deps| [member("orewyn", &[]), member("orewyn-telemetry", deps)];
-        assert!(direction_errors(&telemetry(&["tracing"])).is_empty());
+        assert!(direction_errors(&telemetry(&["tracing", "orewyn-telemetry"])).is_empty());
         assert_eq!(
             direction_errors(&telemetry(&["orewyn"])),
             ["orewyn-telemetry must not depend on orewyn"]
