@@ -99,6 +99,7 @@ mod rules;
 mod runner;
 mod save_health;
 mod saved_ops;
+mod scoreboard;
 mod saving;
 mod sensors;
 pub mod sim;

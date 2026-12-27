@@ -55,6 +55,7 @@ macro_rules! tables {
             Worlds {
                 $($table: self.$table.freeze(),)+
                 named: self.named.freeze(),
+                scoreboard: Arc::clone(&self.scoreboard),
                 targets: self.targets.freeze(),
                 placed: self.placed.freeze(),
                 handles: self.handles.clone(),

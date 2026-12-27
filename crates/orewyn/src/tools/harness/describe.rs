@@ -186,6 +186,11 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::ListScoresRemoved
         | Seen::Score(..)
         | Seen::ScoreRemoved(..)
+        | Seen::Objective(..)
+        | Seen::ObjectiveRemoved(_)
+        | Seen::Display(..)
+        | Seen::ObjectiveScore(..)
+        | Seen::ObjectiveScoreRemoved(..)
         | Seen::Team { .. }
         | Seen::TeamJoined(..)
         | Seen::TeamLeft(..)

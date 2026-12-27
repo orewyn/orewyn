@@ -17,6 +17,16 @@ pub(super) fn describe(seen: Seen) -> (&'static str, String) {
         Seen::ListScoresRemoved => ("list-scores-removed", String::new()),
         Seen::Score(place, name, score) => ("score", format!("{place} {name} {score}")),
         Seen::ScoreRemoved(place, name) => ("score-removed", format!("{place} {name}")),
+        Seen::Objective(name, title) => ("objective", format!("{name} {title}")),
+        Seen::ObjectiveRemoved(name) => ("objective-removed", name),
+        Seen::Display(slot, name) => ("display", format!("{slot} {name}")),
+        Seen::ObjectiveScore(objective, holder, score) => {
+            ("objective-score", format!("{objective} {holder} {score}"))
+        }
+        Seen::ObjectiveScoreRemoved(objective, holder) => (
+            "objective-score-removed",
+            format!("{objective} {holder}"),
+        ),
         Seen::Team {
             prefix,
             suffix,

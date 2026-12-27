@@ -527,6 +527,27 @@ Version 0.1.0; implemented by the host.
 - `after-applied(name: String) -> ()`
 - `cancel(name: String) -> bool`
 
+## `host:scoreboard/read`
+
+Version 0.1.0; implemented by the host.
+
+- `objectives() -> Vec<u8>`
+- `score(holder: String, objective: String) -> Vec<u8>`
+- `scores(objective: String) -> Vec<u8>`
+- `display(slot: String) -> String`
+
+## `host:scoreboard/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set-objective(name: String, title: Vec<u8>, hearts: bool, trigger: bool) -> ()`
+- `remove-objective(name: String) -> ()`
+- `set-score(holder: String, objective: String, value: i32, add: bool) -> ()`
+- `remove-score(holder: String, objective: String) -> ()`
+- `set-trigger(holder: String, objective: String, enabled: bool) -> ()`
+- `take-trigger(holder: String, objective: String, value: i32, add: bool) -> ()`
+- `set-display(slot: String, objective: String) -> ()`
+
 ## `host:sensors/query`
 
 Version 0.1.0; implemented by the host.

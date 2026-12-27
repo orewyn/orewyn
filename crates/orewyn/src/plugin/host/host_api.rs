@@ -4,8 +4,8 @@ use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{self, ContractError, Handle, Value};
 use crate::plugin::host::ctx::{Caller, Ctx};
 use crate::plugin::host::{
-    host_commands, host_data, host_placeholders, host_plugin_data, host_queued, host_storage,
-    host_world_read, host_world_settings, host_worlds,
+    host_commands, host_data, host_placeholders, host_plugin_data, host_queued, host_scoreboard,
+    host_storage, host_world_read, host_world_settings, host_worlds,
 };
 
 pub(crate) use crate::plugin::host_contracts::{
@@ -181,6 +181,8 @@ fn stored(
         "host:placeholders/read" | "host:placeholders/write" => {
             host_placeholders::call(worlds, by, function, args)
         }
+        "host:scoreboard/read" => host_scoreboard::read(worlds, function, args),
+        "host:scoreboard/write" => host_scoreboard::write(worlds, by, function, args),
         _ => Err(bad(function)),
     }
 }

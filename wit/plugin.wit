@@ -395,6 +395,8 @@ world world-plugin {
   import host:data/write@0.1.0;
   import host:placeholders/read@0.1.0;
   import host:placeholders/write@0.1.0;
+  import host:scoreboard/read@0.1.0;
+  import host:scoreboard/write@0.1.0;
 }
 
 /// A plugin that keeps memory state across a hot reload and after a trap.

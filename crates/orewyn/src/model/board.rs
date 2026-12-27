@@ -43,6 +43,8 @@ pub enum BoardCommand {
     },
     /// Takes the numbers of one place away.
     ClearScores(ScoreSlot),
+    /// A change of the scoreboard of the instance, which every client shows.
+    Shared(crate::model::scoreboard::ScoreboardUpdate),
 }
 
 /// Where a client shows numbers beside player names.

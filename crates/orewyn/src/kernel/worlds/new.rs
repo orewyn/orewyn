@@ -41,6 +41,7 @@ impl Worlds {
             progressed: Table::default(),
             player_data: Table::default(),
             named: plugin_data::NamedEntities::default(),
+            scoreboard: Arc::default(),
             searchable: Table::default(),
             biomes: Arc::default(),
             physics: Table::default(),

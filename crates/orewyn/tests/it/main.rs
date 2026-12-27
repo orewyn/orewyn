@@ -187,6 +187,7 @@ mod rcon_lockout;
 mod rcon_places;
 mod read_only;
 mod recipe_book;
+mod scoreboard;
 use common::recordings;
 use vehicles::minecarts;
 mod redstone;

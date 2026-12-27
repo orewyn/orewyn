@@ -58,6 +58,7 @@ mod host_npcs;
 mod host_old_chunks;
 mod host_packs;
 mod host_placeholders;
+mod host_scoreboard;
 mod host_players;
 mod host_plugin_data;
 mod host_profiles;

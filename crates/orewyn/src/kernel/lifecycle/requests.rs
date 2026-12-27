@@ -71,6 +71,7 @@ impl State {
                 }
                 Op::Wake(plugin) => self.wake(plugin),
                 Op::Ticks(change) => self.change_ticks(change),
+                Op::Scoreboard(change) => self.change_scoreboard(*change),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::FindPoints(search) => self.find_points(search),
                 Op::Message { entity, text } => {

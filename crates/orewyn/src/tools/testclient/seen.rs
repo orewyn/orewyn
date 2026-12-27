@@ -107,6 +107,16 @@ pub enum Seen {
     Score(&'static str, String, i32),
     /// A name lost its number in a place.
     ScoreRemoved(&'static str, String),
+    /// An objective of the scoreboard of the instance, with its title.
+    Objective(String, String),
+    /// An objective of the scoreboard of the instance is gone.
+    ObjectiveRemoved(String),
+    /// The objective that a slot shows, empty for none.
+    Display(i32, String),
+    /// A score of the scoreboard of the instance: objective, holder and number.
+    ObjectiveScore(String, String, i32),
+    /// A score of the scoreboard of the instance is gone: objective and holder.
+    ObjectiveScoreRemoved(String, String),
     /// A team was added or changed: its prefix and suffix as markup, and its colour, such as `Red`.
     Team {
         /// The team's name on the client.

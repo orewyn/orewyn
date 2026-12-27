@@ -99,6 +99,8 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:data/write", "host:data/write"),
     ("host:placeholders/read", "host:placeholders/read"),
     ("host:placeholders/write", "host:placeholders/write"),
+    ("host:scoreboard/read", "host:scoreboard/read"),
+    ("host:scoreboard/write", "host:scoreboard/write"),
 ];
 
 /// Whether a host contract function only reads. Decide may call these.
@@ -130,6 +132,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:entities/read"
             | "host:data/read"
             | "host:placeholders/read"
+            | "host:scoreboard/read"
             | "host:rays/query"
             | "host:mobs/ground"
             | REGISTRY

@@ -1,6 +1,7 @@
 //! The sidebar.
 
 use crate::model::Text;
+use crate::model::scoreboard::Slot;
 use crate::protocol::generated::play::clientbound::{ResetScore, SetScore};
 use crate::protocol::generated::types::{NumberFormat, ObjectiveDisplay, ObjectiveRenderType};
 use crate::protocol::{BoundedString, VarInt, marker};
@@ -70,6 +71,7 @@ impl Board {
         if self.sidebar.take().is_none() {
             return Ok(());
         }
-        remove_objective(io, OBJECTIVE).await
+        remove_objective(io, OBJECTIVE).await?;
+        self.give_back(io, Slot::SIDEBAR).await
     }
 }

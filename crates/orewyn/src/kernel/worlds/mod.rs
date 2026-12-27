@@ -123,6 +123,8 @@ pub struct Worlds {
     entity_views: Table<EntityViews>,
     /// What plugins read of entities that they name by UUID.
     named: plugin_data::NamedEntities,
+    /// The scoreboard of the instance, which only the kernel changes.
+    scoreboard: Arc<std::sync::RwLock<crate::model::scoreboard::Scoreboard>>,
     /// Where the values that plugins store on players are read from.
     player_data: Table<plugin_data::Players>,
     /// The values that plugins store on each world.
@@ -185,6 +187,7 @@ mod old_chunks;
 mod op;
 mod paths;
 mod rays;
+mod scoreboard;
 mod sensors;
 pub(super) mod table;
 mod timers;
