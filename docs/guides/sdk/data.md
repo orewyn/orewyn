@@ -52,6 +52,8 @@ With `host:instance/manage` a plugin does what `/tick` does:
 | `ctx.step_ticks(n)` | Runs `n` ticks of a frozen game; 0 ends the step |
 | `ctx.sprint_ticks(n)` | Runs `n` ticks as fast as the machine can; 0 ends the sprint |
 
+Freezing ends a step and a sprint. Unfreezing with `ctx.set_frozen(false)` leaves them running.
+
 `ctx.ticking()` (`host:instance/read`) gives the rate, `frozen`, and the ticks left of a step and a sprint. `ticking.stands()` is true while the game stands still: a plugin that moves things itself waits then, because its systems and timers still run.
 
 ```rust
