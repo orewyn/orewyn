@@ -133,7 +133,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, stations: &mut Out, 
     let res = quote!(::core::result::Result);
     let bytes = quote!(::orewyn::__private::Vec<u8>);
     match role {
-        "tick" => handlers.push(quote! { fn tick(&mut self, ctx: &mut ::orewyn::Ctx) { self.#name(ctx); } }),
+        "tick" => handlers.push(quote! { const TICKS: bool = true; fn tick(&mut self, ctx: &mut ::orewyn::Ctx) { self.#name(ctx); } }),
         "random_tick" => handlers.push(quote! { fn random_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { self.#name(ctx, level, at); } }),
         "scheduled_tick" => handlers.push(quote! { fn scheduled_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { self.#name(ctx, level, at); } }),
         "neighbour_changed" => handlers.push(quote! { fn neighbour_changed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { self.#name(ctx, level, at); } }),

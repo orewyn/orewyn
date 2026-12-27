@@ -11,7 +11,6 @@ request = ["host:display/write", "host:entities/read", "host:entities/write", "h
 [plugin.components."test:horde-mark"]
 size = 4
 
-# A system (`#[orewyn::tick]`) runs only for a plugin that declares a query.
 [plugin.queries.players]
 read = ["host:player/profile"]
 

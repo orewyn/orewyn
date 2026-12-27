@@ -1,15 +1,11 @@
 //! Jukeboxes that play, as vanilla does: while a song runs, the jukebox gives a signal, which holds
 //! the hoppers beside it.
 
-use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
+use orewyn_shared::world::behaviour::{BlockView, Effect, JUKEBOX_PLAY, JUKEBOX_STOP, Pos};
 
 use super::Store;
 use crate::kernel::inventory::container::Kind;
 use crate::model::item::{ContainerData, Song};
-
-/// Level events: a song starts, the data is its number; and a jukebox falls silent.
-const PLAY: i32 = 1010;
-const STOP: i32 = 1011;
 
 /// How often the block entity is told how long the song has played, so that it goes on after
 /// the chunk is loaded again.
@@ -53,10 +49,10 @@ pub(super) fn written<S: Store + ?Sized>(store: &mut S, pos: Pos, data: &Contain
     }
     match song {
         Some(song) => {
-            level(store, pos, PLAY, song.id);
+            level(store, pos, JUKEBOX_PLAY, song.id);
             store.signal_changed(pos);
         }
-        None if was_playing => level(store, pos, STOP, 0),
+        None if was_playing => level(store, pos, JUKEBOX_STOP, 0),
         None => {}
     }
 }
@@ -80,7 +76,7 @@ pub(super) fn advance<S: Store + ?Sized>(store: &mut S, pos: Pos) {
         if there {
             keep(store, pos, None);
         }
-        level(store, pos, STOP, 0);
+        level(store, pos, JUKEBOX_STOP, 0);
         store.signal_changed(pos);
     } else if ticks % SAVE_EVERY == 0 {
         keep(store, pos, Some(ticks));

@@ -90,7 +90,7 @@ impl State {
         }));
     }
 
-    /// Calls each plugin that has queries, a message or a due timer, once.
+    /// Calls each plugin that has queries, a tick system, a message or a due timer, once.
     pub(crate) fn run_systems(&mut self) {
         self.deliver_timers();
         let mut due: BTreeSet<usize> = self.routes.systems().iter().copied().collect();

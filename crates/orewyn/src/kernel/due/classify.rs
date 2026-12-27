@@ -39,6 +39,8 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         C::HeldSlot(_) => Held::HotbarSlot,
         C::Window(_) => Held::Window,
         C::Combat(combat) => return if_full_combat(combat),
+        // An open lid or a song would stay as it is on the client.
+        C::Effect(effect) if effect.lasts => return IfFull::Keep,
         // The chunk stream and the fake blocks send these again themselves.
         C::ViewCenter { .. }
         | C::Forget(_)
@@ -114,4 +116,40 @@ const fn if_full_combat(command: &CombatCommand) -> IfFull {
         | C::Announce(_) => return IfFull::Drop,
         C::Effects(_) | C::Consumed | C::Died { .. } => return IfFull::Keep,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use orewyn_shared::world::behaviour::{BREAK, Effect, JUKEBOX_PLAY, JUKEBOX_STOP};
+
+    use super::*;
+    use crate::kernel::blocks::effects::Cue;
+    use crate::model::WorldEffect;
+
+    /// Whether a full queue keeps what a player hears or sees of `cue`.
+    fn kept(cue: Cue) -> bool {
+        let heard = WorldEffect {
+            pos: cue.pos,
+            at: cue.at,
+            effect: cue.effect,
+            global: false,
+            lasts: cue.lasts,
+        };
+        matches!(if_full(&PlayerCommand::Effect(heard)), IfFull::Keep)
+    }
+
+    #[test]
+    fn only_the_effects_that_stay_on_the_client_are_kept() {
+        let level = |event| Cue::new([0; 3], Effect::Level { event, data: 0 });
+        assert!(kept(level(JUKEBOX_PLAY)));
+        assert!(kept(level(JUKEBOX_STOP)));
+        assert!(!kept(level(BREAK)));
+        let block = Effect::Block {
+            action: 1,
+            param: 0,
+            block: 0,
+        };
+        assert!(!kept(Cue::new([0; 3], block)), "a bell rings once");
+        assert!(kept(Cue::new([0; 3], block).lasting()), "a lid stays");
+    }
 }

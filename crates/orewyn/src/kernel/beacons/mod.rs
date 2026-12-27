@@ -4,7 +4,7 @@
 //! A world keeps the places of its sources (`LiveState::sources`), taken up when a block is
 //! set or a chunk is loaded, so a tick costs what exists of them and not the world. A plugin
 //! that claims one says what it gives to whom
-//! ([ADR-0662](../../../../../docs/adr/ADR-0662-plugins-give-the-effects-of-beacons-and-conduits.md)).
+//! ([ADR-0663](../../../../../docs/adr/ADR-0663-plugins-give-the-effects-of-beacons-and-conduits.md)).
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Pos};

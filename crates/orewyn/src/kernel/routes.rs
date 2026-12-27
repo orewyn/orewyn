@@ -25,7 +25,7 @@ struct Listeners {
 pub(crate) struct Routes {
     /// By event number.
     events: Vec<Listeners>,
-    /// The plugins with queries, which every tick calls.
+    /// The plugins with queries or a tick system, which every tick calls.
     systems: Vec<usize>,
     /// The plugins that claim blocks.
     claimants: Vec<usize>,
@@ -46,7 +46,7 @@ impl Routes {
         for (i, slot) in slots.iter_mut().enumerate() {
             slot.state.compile(&slot.manifest.queries, store);
             routes.listen(catalog, i, slot);
-            if !slot.manifest.queries.is_empty() {
+            if !slot.manifest.queries.is_empty() || slot.ticks() {
                 routes.systems.push(i);
             }
             if !slot.manifest.blocks.is_empty() {

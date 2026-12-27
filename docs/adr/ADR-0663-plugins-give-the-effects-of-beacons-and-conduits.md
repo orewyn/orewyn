@@ -1,4 +1,4 @@
-# ADR-0662. Plugins give the effects of beacons and conduits
+# ADR-0663. Plugins give the effects of beacons and conduits
 
 ## Context
 

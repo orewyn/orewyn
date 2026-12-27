@@ -14,4 +14,7 @@ pub struct WorldEffect {
     pub effect: Effect,
     /// A level event that is heard everywhere.
     pub global: bool,
+    /// The client goes on showing it until it is told otherwise, as an open lid or a song:
+    /// it is kept for a client that is behind, and not dropped.
+    pub lasts: bool,
 }

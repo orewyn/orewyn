@@ -20,7 +20,8 @@ mod view;
 
 pub use building::Builds;
 pub use effects::{
-    BONE_MEAL, BREAK, END_PORTAL, EYE, Effect, FIZZ, Lid, Signals, Sound, TRAVEL, Vary,
+    BONE_MEAL, BREAK, END_PORTAL, EYE, Effect, FIZZ, JUKEBOX_PLAY, JUKEBOX_STOP, Lid, Signals,
+    Sound, TRAVEL, Vary,
 };
 pub use fall::{Fall, Landing};
 pub use growing::{Growing, Grows};

@@ -9,24 +9,24 @@ struct Idle {
     calls: u32,
 }
 
-#[orewyn::handlers]
-impl Idle {
-    #[orewyn::on_world("orewyn:world/player-entered")]
-    fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
+// Written by hand, without `#[orewyn::tick]`: a tick system would have the host call the
+// plugin every tick. `Handlers::tick` still runs at the end of each call that does happen.
+impl orewyn::plugin::Handlers for Idle {
+    fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         self.player = Some(event.player);
         let _ = ctx.after("ring", 20);
     }
 
     /// Runs at the end of each call.
-    #[orewyn::tick]
-    fn called(&mut self, _ctx: &mut Ctx) {
+    fn tick(&mut self, _ctx: &mut Ctx) {
         self.calls += 1;
     }
 
-    #[orewyn::timer]
-    fn ring(&mut self, ctx: &mut Ctx, _name: &str) {
+    fn timer(&mut self, ctx: &mut Ctx, _name: &str) {
         if let Some(p) = self.player {
             let _ = ctx.tell(p, &format!("calls before {}", self.calls));
         }
     }
 }
+
+impl orewyn::hooks::StateHooks for Idle {}

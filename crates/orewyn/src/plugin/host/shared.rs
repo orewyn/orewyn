@@ -1,6 +1,7 @@
 //! The code and the limits of a plugin, which all its copies share.
 
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 
 use wasmtime::Engine;
 use wasmtime::component::{Component, Linker};
@@ -31,6 +32,8 @@ pub struct Shared {
     pub(crate) cache: Arc<SharedCache>,
     /// Most bytes that one save may return.
     pub state_max: usize,
+    /// Whether the code has a tick system, as `init` says.
+    pub(crate) ticks: AtomicBool,
 }
 
 impl Shared {
@@ -50,6 +53,7 @@ impl Shared {
             clock: Arc::clone(&self.clock),
             cache: Arc::clone(&self.cache),
             state_max: self.state_max,
+            ticks: AtomicBool::new(self.ticks.load(Ordering::Relaxed)),
         })
     }
 }
