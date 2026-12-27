@@ -6,9 +6,11 @@ version = "0.0.1"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:blocks/behaviour", "host:log/write"]
+request = ["host:blocks/behaviour", "host:log/write", "host:recipes/read"]
 
 [plugin.blocks]
 "minecraft:furnace" = ["smelt"]
+"minecraft:campfire" = ["smelt"]
+"minecraft:soul_campfire" = ["smelt"]
 "minecraft:brewing_stand" = ["brew"]
 "minecraft:enchanting_table" = ["enchant"]

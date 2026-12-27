@@ -471,6 +471,12 @@ Version 0.1.0; implemented by the host.
 - `add(recipe: String, json: String) -> ()`
 - `remove(recipe: String) -> ()`
 
+## `host:recipes/read`
+
+Version 0.1.0; implemented by the host.
+
+- `cooking(kind: String, item: String) -> Option<cooked>`
+
 ## `host:registry/read`
 
 Version 0.1.0; implemented by the host.

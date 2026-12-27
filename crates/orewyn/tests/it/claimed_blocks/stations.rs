@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
+mod cooking;
+
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -17,13 +19,33 @@ use crate::containers::enchanting::set_experience;
 const FLOOR: [i32; 3] = [2, 62, 0];
 const BLOCK: [i32; 3] = [2, 63, 0];
 
+/// A hotbar with `items` after the block, the block placed on the floor.
+async fn place(instance: &Instance, ann: &mut Player, block: &str, items: &[&str]) {
+    for item in std::iter::once(&block).chain(items) {
+        instance.command(&format!("give Ann {item}"));
+        ann.wait(300).await;
+    }
+    ann.use_on(FLOOR).await;
+    ann.wait(300).await;
+}
+
 fn stations() -> Dir {
+    stations_and(&[])
+}
+
+/// The staged stations plugin, with these other packages.
+fn stations_and(others: &[(&str, &[String])]) -> Dir {
     let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\", \"host:recipes/read\"]\n\
          [blocks]\n\"minecraft:furnace\" = [\"smelt\"]\n\
+         \"minecraft:campfire\" = [\"smelt\"]\n\
+         \"minecraft:soul_campfire\" = [\"smelt\"]\n\
          \"minecraft:brewing_stand\" = [\"brew\"]\n\
          \"minecraft:enchanting_table\" = [\"enchant\"]\n";
-    stage(&[("orewyn_test_stations", &[manifest.to_owned()])])
+    let manifests = [manifest.to_owned()];
+    let mut packages: Vec<(&str, &[String])> = vec![("orewyn_test_stations", &manifests)];
+    packages.extend_from_slice(others);
+    stage(&packages)
 }
 
 async fn start_in(dir: &Dir, save: &Path) -> Instance {
@@ -36,12 +58,7 @@ async fn start_in(dir: &Dir, save: &Path) -> Instance {
 /// Ann places `block` on the floor, takes `items` in the first slots of the hotbar and opens
 /// the block with the empty hand.
 async fn open(instance: &Instance, ann: &mut Player, block: &str, items: &[&str]) {
-    for item in std::iter::once(&block).chain(items) {
-        instance.command(&format!("give Ann {item}"));
-        ann.wait(300).await;
-    }
-    ann.use_on(FLOOR).await;
-    ann.wait(300).await;
+    place(instance, ann, block, items).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(BLOCK).await;
 }
