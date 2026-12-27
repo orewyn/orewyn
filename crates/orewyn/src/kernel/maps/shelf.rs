@@ -11,6 +11,8 @@ struct Shelved {
     /// The maps read so far. `ponytail:` a map stays in memory until the instance stops.
     /// Upgrade path: drop those that no player carries and no loaded frame holds.
     maps: BTreeMap<i32, Arc<MapData>>,
+    /// Those that the save does not have or cannot read, which are not looked for again.
+    missing: BTreeSet<i32>,
     /// Those that the save does not have as they are.
     changed: BTreeSet<i32>,
     /// The pixels painted since the tick last told the holders.
@@ -77,9 +79,15 @@ impl MapShelf {
         if let Some(map) = shelved.maps.get(&id) {
             return Some(Arc::clone(map));
         }
+        if shelved.missing.contains(&id) {
+            return None;
+        }
         let read = self.store.read(id);
         let read = read.map_err(|e| tracing::error!(exception.message = %e, "a map was not read"));
-        let map = Arc::new(read.ok()??);
+        let Some(map) = read.ok().flatten().map(Arc::new) else {
+            shelved.missing.insert(id);
+            return None;
+        };
         shelved.maps.insert(id, Arc::clone(&map));
         Some(map)
     }
@@ -129,7 +137,9 @@ impl MapShelf {
     /// Writes a new map and keeps it.
     fn add(&self, id: i32, map: MapData) -> Result<(), String> {
         self.store.write(id, &map)?;
-        self.shelved().maps.insert(id, Arc::new(map));
+        let mut shelved = self.shelved();
+        shelved.missing.remove(&id);
+        shelved.maps.insert(id, Arc::new(map));
         Ok(())
     }
 

@@ -29,8 +29,14 @@ impl State {
         let time = self.tick;
         let mut found = Vec::new();
         let mut add = |kind: &str, spot: markers::Spot| {
+            let off = [markers::OFF, markers::LIMITS].contains(&kind);
             if let Some(&kind) = types.get(kind) {
-                found.push(markers::marker(map, kind, spot, time));
+                let mut marker = markers::marker(map, kind, spot, time);
+                // As in vanilla, a player off the map is not turned.
+                if off {
+                    marker.rotation = 0;
+                }
+                found.push(marker);
             }
         };
         let carriers = self

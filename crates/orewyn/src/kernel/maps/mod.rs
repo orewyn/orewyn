@@ -20,6 +20,9 @@ pub(crate) use shelf::MapShelf;
 
 /// Markers are sent every fifth time that there is something new to send, as in vanilla.
 const MARKER_PACE: u32 = 5;
+/// How many maps a client is sent pixels of in one tick. The rest follow in the next
+/// ticks, so that a wall of maps does not fill the queue of a client.
+const PATCHES: usize = 16;
 
 /// What one player's client has of one map.
 #[derive(Debug)]
@@ -131,9 +134,16 @@ impl State {
 
     fn send_maps(&mut self, atlas: &MapShelf) {
         let mut updates = Vec::new();
+        let mut patched: BTreeMap<EntityId, usize> = BTreeMap::new();
         for (&(id, player), holder) in &mut self.charts.holders {
+            if holder.dirty.is_none() && !holder.markers_dirty {
+                continue;
+            }
             let Some(map) = atlas.get(id) else { continue };
-            let patch = holder.dirty.take().map(|area| patch(&map, area));
+            let sent = patched.entry(player).or_default();
+            let due = holder.dirty.take_if(|_| *sent < PATCHES);
+            *sent += usize::from(due.is_some());
+            let patch = due.map(|area| patch(&map, area));
             let mut markers = None;
             if holder.markers_dirty {
                 if holder.paced.is_multiple_of(MARKER_PACE) {

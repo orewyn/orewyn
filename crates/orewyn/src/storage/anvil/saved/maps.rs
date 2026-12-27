@@ -91,7 +91,8 @@ impl AnvilMaps {
             let values = vec![("map", Nbt::Int(id))];
             write_data(&last, self.data_version, values)?;
         }
-        write_data(&data, self.data_version, file::encode(map))
+        let old = read_data(&data)?;
+        write_data(&data, self.data_version, file::encode(map, old.as_ref()))
     }
 }
 
@@ -116,7 +117,10 @@ impl MapStore for AnvilMaps {
     }
 
     fn map_id(&self, stack: &ItemStack) -> Option<i32> {
-        if stack.components.is_empty() {
+        // Every tick asks this of every stack a player carries: decode only those that
+        // name the component.
+        let names = stack.components.windows(ID.len());
+        if !names.into_iter().any(|w| w == ID.as_bytes()) {
             return None;
         }
         number(components(stack).get(ID))

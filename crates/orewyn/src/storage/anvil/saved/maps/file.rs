@@ -80,7 +80,23 @@ pub(super) fn decode(path: &Path, data: &NbtCompound) -> Result<MapData, AnvilEr
     })
 }
 
-pub(super) fn encode(map: &MapData) -> Vec<(&'static str, Nbt)> {
+/// The list `key` of the file as `read` gives it: the entries of `old` that `read` does
+/// not understand stay, such as those of an older data version.
+fn keeping<T>(
+    old: Option<&NbtCompound>,
+    key: &str,
+    read: impl Fn(&Nbt) -> Option<T>,
+    known: impl Iterator<Item = Nbt>,
+) -> Nbt {
+    let unread = match old.and_then(|o| o.get(key)) {
+        Some(Nbt::List(old)) => old.items(),
+        _ => &[],
+    };
+    let unread = unread.iter().filter(|v| read(v).is_none()).cloned();
+    list(known.chain(unread).collect())
+}
+
+pub(super) fn encode(map: &MapData, old: Option<&NbtCompound>) -> Vec<(&'static str, Nbt)> {
     let frames = map.frames.iter().map(|f| {
         let compound = NbtCompound::new()
             .with("entity_id", Nbt::Int(f.entity))
@@ -100,8 +116,8 @@ pub(super) fn encode(map: &MapData) -> Vec<(&'static str, Nbt)> {
         ("colors", Nbt::ByteArray(colors)),
         (
             "banners",
-            list(map.banners.iter().map(saved_banner).collect()),
+            keeping(old, "banners", banner, map.banners.iter().map(saved_banner)),
         ),
-        ("frames", list(frames.collect())),
+        ("frames", keeping(old, "frames", frame, frames)),
     ]
 }
