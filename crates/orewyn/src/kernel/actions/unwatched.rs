@@ -16,8 +16,6 @@ impl State {
         last: &mut BTreeMap<EntityId, Movement>,
     ) {
         if matches!(action, ClientAction::Dig(_)) || uses_item(&action) {
-            // The reach check needs the position of the moves before the action.
-            self.catch_up(last, player);
             if let ClientAction::UseItem(u) = action {
                 self.raise_shield(player, u.hand);
             }
@@ -26,7 +24,6 @@ impl State {
             action,
             ClientAction::ContainerClick(_) | ClientAction::PlaceRecipe(_)
         ) {
-            self.catch_up(last, player);
             self.screen_action(player, &action);
         } else if let ClientAction::VehicleMove(m) = action {
             self.steer_boat(player, m.to);
@@ -45,7 +42,6 @@ impl State {
             let m = last.get(&player).map_or(m, |p| merged(*p, m));
             last.insert(player, m);
         } else if let ClientAction::Attack { target } = action {
-            self.catch_up(last, player);
             self.melee_attack(player, target, None);
         } else if action == ClientAction::Swing {
             self.swing(player, Hand::Main);

@@ -15,6 +15,7 @@ mod locks;
 mod naming;
 mod releases;
 mod rustdoc;
+mod sdk;
 mod skips;
 mod sources;
 mod telemetry;
@@ -37,8 +38,9 @@ pub(crate) use locks::sync as sync_locks;
 pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
-         complexity, copied code, unused code, test layout, ADR numbers, lock files, recording skips, telemetry names, the rustdoc of the SDK, the name, standalone, the oldest \
-         link version)"
+         complexity, copied code, unused code, test layout, ADR numbers, lock files, recording \
+         skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
+         the oldest link version)"
     );
     let mut problems = Vec::new();
     let sources = sources::read(root)?;
@@ -67,6 +69,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     file_length::check(root, &root.join("test/fuzz"), &mut problems)?;
     complexity::check(&sources, &mut problems)?;
     rustdoc::check(&sources, &mut problems);
+    sdk::check(root, &sources, &mut problems)?;
     lints::own_tables(root, members, &mut problems)?;
     adr::check(root, &mut problems)?;
     locks::check(root, &mut problems)?;

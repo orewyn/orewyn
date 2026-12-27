@@ -6,10 +6,15 @@ use alloc::vec::Vec;
 use orewyn_shared::world::tag::{Compound, Tag, binary};
 
 use super::{Arg, Entity};
+use crate::answer::Answer;
+use crate::error::Error;
 use crate::handles::PlayerHandle;
 
 /// Who the host says sent the answer.
 pub(crate) const SENDER: &str = "host:commands/resolve";
+
+/// The bit that tells the tickets of [`Ctx::resolve`](crate::Ctx) from the numbers of the host.
+const TICKET: u64 = 1 << 63;
 
 /// Words to resolve, of the kind that a command argument of this name has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -33,11 +38,10 @@ pub enum Words<'a> {
 /// The answer of [`Ctx::resolve`](crate::Ctx), for `#[orewyn::resolved]`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Resolved {
-    /// The number that the plugin gave.
-    pub tag: u32,
-    /// One value for each of the words, in order: [`Arg::Entities`], [`Arg::Players`],
-    /// [`Arg::Position`] or [`Arg::Rotation`]. An error says why the first word that failed did.
-    pub result: Result<Vec<Arg>, String>,
+    /// The ticket that the call returned, and one value for each of the words, in order:
+    /// [`Arg::Entities`], [`Arg::Players`], [`Arg::Position`] or [`Arg::Rotation`]. An error
+    /// says why the first word that failed did.
+    pub answer: Answer<Vec<Arg>>,
     /// The waiting command that the words were part of.
     pub console: Option<u32>,
 }
@@ -110,11 +114,10 @@ impl Resolved {
         };
         let result = match c.get("values") {
             Some(Tag::List(all)) => Ok(all.iter().map(value).collect::<Option<_>>()?),
-            _ => Err(string(&c, "error")?),
+            _ => Err(Error::from(string(&c, "error")?)),
         };
         Some(Self {
-            tag: number("tag")?,
-            result,
+            answer: Answer::new(TICKET | u64::from(number("tag")?), result),
             console: number("console").filter(|c| *c != 0),
         })
     }
@@ -123,18 +126,23 @@ impl Resolved {
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::string::String;
+    use core::sync::atomic::{AtomicU32, Ordering};
 
-    use super::{Resolved, Words};
+    use super::{Resolved, TICKET, Words};
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::events::CommandSource;
+
+    /// The number of the next call of this copy.
+    static NEXT: AtomicU32 = AtomicU32::new(1);
 
     impl Ctx {
         /// Resolves words as a command of `source` would, after this call and before
         /// anything else goes on. `#[orewyn::resolved]` gets the values. A selector needs
         /// a level of 2, and the level is at most that. Needs `host:commands/run`. Over 128
         /// words, or words that match over 65,536 entities and players together, the
-        /// [`Resolved::result`] is an error.
+        /// answer is an error.
         ///
         /// # Errors
         ///
@@ -143,9 +151,8 @@ mod calls {
             &mut self,
             source: &CommandSource,
             words: &[Words<'_>],
-            tag: u32,
-        ) -> Result<(), Error> {
-            self.resolve_for(source, words, 0, tag)
+        ) -> Result<Ticket, Error> {
+            self.resolve_for(source, words, 0)
         }
 
         #[allow(
@@ -157,8 +164,7 @@ mod calls {
             source: &CommandSource,
             words: &[Words<'_>],
             console: u32,
-            tag: u32,
-        ) -> Result<(), Error> {
+        ) -> Result<Ticket, Error> {
             let mut lines = String::new();
             for word in words {
                 let (kind, text) = match word {
@@ -178,7 +184,8 @@ mod calls {
                 }
             }
             let [sender, executor] = super::super::run::uuids(source);
-            Ok(crate::world::host::commands::run::resolve(
+            let tag = NEXT.fetch_add(1, Ordering::Relaxed);
+            crate::world::host::commands::run::resolve(
                 &lines,
                 &sender,
                 &executor,
@@ -187,7 +194,8 @@ mod calls {
                 source.level,
                 console,
                 tag,
-            )?)
+            )?;
+            Ok(Ticket(TICKET | u64::from(tag)))
         }
     }
 
@@ -221,9 +229,8 @@ mod calls {
             ctx: &mut Ctx,
             source: &CommandSource,
             words: &[Words<'_>],
-            tag: u32,
-        ) -> Result<(), Error> {
-            ctx.resolve_for(source, words, self.console.unwrap_or(0), tag)
+        ) -> Result<Ticket, Error> {
+            ctx.resolve_for(source, words, self.console.unwrap_or(0))
         }
     }
 }

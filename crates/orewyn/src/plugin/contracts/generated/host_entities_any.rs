@@ -24,5 +24,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "set-attribute",
         "reset-attribute",
         "equip",
+        "add-tag",
+        "remove-tag",
+        "tags",
     ],
 };

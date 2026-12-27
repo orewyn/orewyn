@@ -1,16 +1,18 @@
 //! The profiles of players, online or not (`host:profiles/lookup`): UUID, name and signed
 //! skin. Needs the permission `host:profiles/read`.
 //!
-//! A lookup does not wait. It returns a [`Ticket`], and the answer arrives in a later tick at
-//! `#[orewyn::profiled]`. The instance keeps answers for ten minutes. The skin of a player
-//! who is online needs no lookup: it is in [`crate::clients::ClientInfo::skin`].
+//! A lookup does not wait. It returns a [`Ticket`](crate::Ticket), and the answer arrives in a
+//! later tick at `#[orewyn::profiled]`. The result is `None` when no player has the name or the
+//! UUID. The result is an error when the profile service did not answer: try again later. The
+//! instance keeps answers for ten minutes. The skin of a player who is online needs no lookup:
+//! it is in [`crate::clients::ClientInfo::skin`].
 //!
 //! ```
 //! use orewyn::prelude::*;
-//! use orewyn::profiles::Profiled;
+//! use orewyn::profiles::Profile;
 //!
-//! fn greet(ctx: &mut Ctx, reply: &Profiled) {
-//!     if let Ok(player) = &reply.result {
+//! fn greet(ctx: &mut Ctx, reply: &Answer<Option<Profile>>) {
+//!     if let Ok(Some(player)) = &reply.result {
 //!         ctx.info(&player.name);
 //!     }
 //! }
@@ -19,17 +21,14 @@
 
 use alloc::string::String;
 
-use orewyn_shared::world::profiles::{Answer, decode};
+use orewyn_shared::world::profiles::{Answer as Lookup, decode};
 
+use crate::answer::Answer;
 use crate::error::Error;
 use crate::npcs::Skin;
 
 /// The name of the sender of an answer among the host messages.
 pub(crate) const SENDER: &str = "host:profiles";
-
-/// The number of a lookup, to match it with its answer.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Ticket(pub u64);
 
 /// A player's profile.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -43,48 +42,23 @@ pub struct Profile {
     pub skin: Option<Skin>,
 }
 
-/// Why a lookup gave no profile.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum ProfileError {
-    /// No player has the name or the UUID.
-    Unknown,
-    /// The profile service did not answer. Try again later.
-    Unavailable,
-    /// The answer of the host is not one that this SDK reads.
-    Invalid(Error),
-}
-
-/// The answer of a lookup of this copy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Profiled {
-    /// The ticket that the lookup returned.
-    pub ticket: Ticket,
-    /// The profile, or why there is none.
-    pub result: Result<Profile, ProfileError>,
-}
-
-pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Profiled {
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Option<Profile>> {
     let result = match decode(bytes) {
-        Some(Answer::Found(f)) => Ok(Profile {
+        Some(Lookup::Found(f)) => Ok(Some(Profile {
             id: f.id,
             name: f.name,
             skin: f.skin.map(|(value, signature)| Skin { value, signature }),
-        }),
-        Some(Answer::Unknown) => Err(ProfileError::Unknown),
-        Some(Answer::Unavailable) => Err(ProfileError::Unavailable),
-        None => Err(ProfileError::Invalid(Error::new(
-            "the answer of the profile lookup is not valid",
-        ))),
+        })),
+        Some(Lookup::Unknown) => Ok(None),
+        Some(Lookup::Unavailable) => Err(Error::new("the profile service did not answer")),
+        None => Err(Error::new("the answer of the profile lookup is not valid")),
     };
-    Profiled {
-        ticket: Ticket(ticket),
-        result,
-    }
+    Answer::new(ticket, result)
 }
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use super::Ticket;
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::world::host::profiles::lookup;

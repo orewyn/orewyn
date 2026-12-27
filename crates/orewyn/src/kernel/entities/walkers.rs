@@ -5,7 +5,7 @@
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
 //! where they are: those that fly but the bee, those that swim but the fish and
 //! the squids, those that walk on lava,
-//! the parrot with its slow fall, slimes with their sizes, the shulker
+//! the parrot with its slow fall, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
 /// The walkers that fly when their drive says so. These and the fish heed, and the others
@@ -42,6 +42,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("illusioner", 0.6),
     ("iron_golem", 1.0),
     ("llama", 1.0),
+    ("magma_cube", 0.6),
     ("mooshroom", 0.6),
     ("mule", 1.0),
     ("ocelot", 0.6),
@@ -60,6 +61,7 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("silverfish", 0.6),
     ("skeleton", 0.6),
     ("skeleton_horse", 1.0),
+    ("slime", 0.6),
     ("sniffer", 0.6),
     ("snow_golem", 0.6),
     ("spider", 0.6),
