@@ -99,7 +99,7 @@ The functions need no `ctx`, so a world generator and a job call them too, and d
 
 ## Data packs
 
-With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the files of the data packs of the default world, of every kind: functions, predicates, item modifiers, dialogs and what the instance does not read itself ([ADR-0732](../../adr/ADR-0732-plugins-read-pack-files-and-get-function-values.md)). A path starts with `data/`. Only the packs that the instance reads count ([worlds](../worlds.md)), and a `filter` of a pack hides the files of those below it.
+With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the files of the data packs of the default world, of every kind: functions, predicates, item modifiers, dialogs and what the instance does not read itself ([ADR-0733](../../adr/ADR-0733-plugins-read-pack-files-and-get-function-values.md)). A path starts with `data/`. Only the packs that the instance reads count ([worlds](../worlds.md)), and a `filter` of a pack hides the files of those below it.
 
 | Call | Answer |
 |---|---|

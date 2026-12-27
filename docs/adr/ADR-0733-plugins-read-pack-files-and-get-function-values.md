@@ -1,4 +1,4 @@
-# ADR-0732. Plugins read the files of data packs by path and get what functions return
+# ADR-0733. Plugins read the files of data packs by path and get what functions return
 
 ## Context
 
