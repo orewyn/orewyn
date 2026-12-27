@@ -274,6 +274,8 @@ The swing of a player runs through the stages of [`kernel::combat`](../../crates
 
 A mob with `NoGravity` keeps its height, as in vanilla: gravity does not pull it, in the air or in a fluid. The flag is the one that the clients are told of, so a mob from a world file, a bucket or a summon has it alike. Dropped items, experience orbs, falling blocks, primed TNT, boats, minecarts, arrows, tridents and thrown things keep their height too. A fishing bobber falls all the same, as in vanilla. As in vanilla, water still lifts an item or a boat without gravity, and flowing water above a boat still sinks it.
 
+A mob with `NoAI` neither thinks nor moves by itself, as in vanilla: it does not walk, fall or give way to a push, a leash or a boat, also after a restart. It can still be hit and used, its surroundings still hurt it, and a lit creeper still explodes. The halves of a split slime or magma cube have the flag too. The clients are not told of it.
+
 The surroundings hurt them as they hurt players, by the same code ([ADR-0493](../adr/ADR-0493-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
 Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR-0516](../adr/ADR-0516-plugins-hear-the-damage-of-mobs.md)).

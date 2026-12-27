@@ -11,6 +11,7 @@ use crate::kernel::combat::Surroundings;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::MetadataValue;
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 /// The metadata index of the size.
 pub(crate) const SIZE: u8 = 18;
@@ -114,7 +115,7 @@ impl State {
             return;
         };
         let (world, [x, y, z]) = (e.world().clone(), e.position);
-        let stays = e.natural.is_none();
+        let (stays, no_ai) = (e.natural.is_none(), e.no_ai);
         let spread = f64::from(cube.size) * 0.52 / 4.0;
         let mut random = TickRandom::new(&[SALT, self.tick, id.0]);
         for n in 0..2 + random.next_below(3) {
@@ -125,6 +126,11 @@ impl State {
             let Some(child) = self.egg_mob(&world, kind, at, yaw) else {
                 return;
             };
+            // As vanilla, the halves of one with `NoAI` have it too.
+            if no_ai {
+                let nbt = NbtCompound::new().with("NoAI", Nbt::Byte(1));
+                self.wear(child, kind, encode_to_vec(&nbt));
+            }
             if let Some(child) = self.entities.all.get_mut(&child) {
                 let half = i32::from(cube.size / 2);
                 child.describe(vec![(SIZE, MetadataValue::Int(half))]);

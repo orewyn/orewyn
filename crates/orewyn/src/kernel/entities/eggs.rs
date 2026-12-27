@@ -8,6 +8,7 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemEntity;
+use crate::model::stored_flag;
 
 impl State {
     /// The mob of a spawn egg. One that the spawn cycle knows despawns like any other; the
@@ -58,8 +59,8 @@ impl State {
     /// Gives a new mob the looks, name and gear of `nbt`, entity NBT that is also kept for when it
     /// is saved.
     ///
-    /// `ponytail:` what the NBT says of anything else, such as `NoAI` or health, is kept and
-    /// not run. Upgrade path: with what the kernel runs of saved mobs.
+    /// `ponytail:` of the rest, only `NoAI` is run; what the NBT says of anything else, such as
+    /// health, is kept and not run. Upgrade path: with what the kernel runs of saved mobs.
     pub(crate) fn wear(&mut self, id: EntityId, kind: &str, nbt: Vec<u8>) {
         let format = self.player_settings.items.format.as_ref();
         let looks = format.map(|f| f.appearance(kind, &nbt)).unwrap_or_default();
@@ -72,6 +73,7 @@ impl State {
             return;
         };
         entity.describe(looks);
+        entity.no_ai = stored_flag(&nbt, "NoAI");
         // What the NBT says nothing of, the new mob keeps.
         if gear.is_some() {
             entity.gear = gear;

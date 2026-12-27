@@ -7,14 +7,13 @@ use orewyn_shared::world::mobs::{
     MobSenses, MobStack,
 };
 
-use super::IGNITED;
 use super::carried::nearest;
 use crate::kernel::combat::Difficulty;
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::clicked::Clicked;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{EquipmentSlot, MetadataValue};
+use crate::model::EquipmentSlot;
 
 /// How far a mob of a plugin is told of mobs of other types, unless its type has a longer
 /// `follow_range`.
@@ -71,7 +70,7 @@ impl Around {
             threat: self.threats.get(&id).copied(),
             target: self.targets.get(&id).copied(),
             sees_target: self.seen.contains(&id),
-            ignited: e.metadata.contains(&(IGNITED, MetadataValue::Bool(true))),
+            ignited: e.ignited(),
             feared: &self.feared,
             forage: self.forage.get(&id).copied(),
             breaks_doors: self.hard && e.breaks_doors,
