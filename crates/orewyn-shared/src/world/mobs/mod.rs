@@ -4,6 +4,7 @@ use crate::world::prelude::*;
 
 use crate::world::physics::Drive;
 
+mod combat;
 mod contract;
 mod fuse;
 mod life;
@@ -13,6 +14,10 @@ mod provider;
 mod tame;
 mod wire;
 
+pub use combat::{
+    MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MOBS_NEAR, MobAttack, MobHit,
+    MobNear, MobProjectile, MobShot, MobTarget,
+};
 pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 pub use fuse::Fuse;
 pub use life::Life;

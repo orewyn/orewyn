@@ -1,0 +1,135 @@
+//! Mobs of a plugin that fight (`test:herd`): a client sees a skeleton go for whom the plugin
+//! chose and leave them, hit with the plugin's damage and effect, hit a cow, hit back, and
+//! shoot an arrow whose kill is its own.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use std::time::{Duration, Instant};
+
+use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::EntityDataValue;
+use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
+
+use crate::common;
+use crate::mobs_hurt::{next, spawned};
+use common::plugins;
+use common::worlds::join;
+
+/// The metadata of `Mob`: its flags, of which 4 is the raised arms.
+const MOB_FLAGS: u8 = 15;
+
+const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
+    game-mode = \"survival\"\ngenerator = \"test:flat\"\nphysics = \"vanilla:physics\"\n\
+    mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\n";
+
+/// Ann in survival with a skeleton beside her.
+async fn hunted() -> (Instance, TestClient, i32) {
+    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let instance = plugins::start(&dir, WORLD).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    instance.command("summon skeleton 1.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "skeleton").is_empty()).await;
+    let skeleton = spawned(&seen, "skeleton")[0];
+    (instance, ann, skeleton)
+}
+
+/// Everything that a fight shows until `done` holds for it.
+async fn fight(client: &mut TestClient, done: impl Fn(&[Fought]) -> bool) -> Vec<Fought> {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut seen = Vec::new();
+    while !done(&seen) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(client.fought_for(Duration::from_millis(100)).await.unwrap());
+    }
+    seen
+}
+
+fn hurt_by(seen: &[Fought], who: i32) -> Option<i32> {
+    seen.iter().find_map(|f| match f {
+        Fought::Damaged {
+            id,
+            cause: Some(cause),
+            ..
+        } if *cause == who => Some(*id),
+        _ => None,
+    })
+}
+
+/// Whether the arms of `mob` were last told to be raised or not.
+fn arms(seen: &[Other], mob: i32) -> Option<bool> {
+    seen.iter().rev().find_map(|o| match o {
+        Other::Described { id, values } if *id == mob => {
+            values.iter().find_map(|value| match value {
+                (MOB_FLAGS, EntityDataValue::Byte { value }) => Some(value & 4 != 0),
+                _ => None,
+            })
+        }
+        _ => None,
+    })
+}
+
+#[tokio::test]
+async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_them() {
+    let (instance, mut ann, skeleton) = hunted().await;
+    instance.command("give Ann carrot");
+
+    // 3 damage, which the difficulty of these worlds, easy, makes 2.5. Then the poison.
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut seen = Vec::new();
+    let poisoned = |e: &Effected| {
+        matches!(
+            e,
+            Effected::Started {
+                amplifier: 0,
+                duration: 100,
+                ..
+            }
+        )
+    };
+    while !(seen.contains(&Effected::Health(17.5)) && seen.iter().any(poisoned)) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(ann.effected_for(Duration::from_millis(100)).await.unwrap());
+    }
+
+    instance.command("clear Ann");
+    instance.command("give Ann wheat");
+    next(&mut ann, |s| arms(s, skeleton) == Some(false)).await;
+    // Longer than the time between two hits.
+    let later = ann.fought_for(Duration::from_secs(3)).await.unwrap();
+    assert_eq!(hurt_by(&later, skeleton), None, "{later:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn it_is_told_of_a_cow_near_it_and_hits_it() {
+    let (instance, mut ann, skeleton) = hunted().await;
+    instance.command("summon cow 2.5 63 0.5");
+    let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
+    let cow = spawned(&seen, "cow")[0];
+    instance.command("give Ann potato");
+
+    let seen = fight(&mut ann, |s| hurt_by(s, skeleton).is_some()).await;
+    assert_eq!(hurt_by(&seen, skeleton), Some(cow), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn it_hits_back_at_whoever_hurt_it() {
+    let (instance, mut ann, skeleton) = hunted().await;
+    ann.attack(skeleton).await.unwrap();
+
+    fight(&mut ann, |s| s.contains(&Fought::Health(17.5))).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn its_arrows_kill_and_the_death_names_it() {
+    let (instance, mut ann, _) = hunted().await;
+    instance.command("tp Ann 6.5 63 0.5");
+    instance.command("give Ann bamboo");
+
+    let seen = fight(&mut ann, |s| s.iter().any(|f| matches!(f, Fought::Died(_)))).await;
+    let died = Fought::Died("death.attack.arrow(Ann,Skeleton)".to_owned());
+    assert!(seen.contains(&died), "{seen:#?}");
+    instance.shutdown().await;
+}

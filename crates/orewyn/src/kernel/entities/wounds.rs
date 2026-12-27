@@ -46,6 +46,8 @@ pub(crate) struct Wounds {
     credit: u8,
     /// The player who hurt it last.
     by: Option<EntityId>,
+    /// The player or mob that hit it last.
+    foe: Option<EntityId>,
     /// The ticks for which a glow squid stays dark.
     dark: u8,
     /// The ticks since it died.
@@ -74,6 +76,11 @@ impl Wounds {
 
     pub(crate) const fn was_attacked(&self) -> bool {
         self.attacked > 0
+    }
+
+    /// The player or mob that hit it, for as long as it counts as just hit.
+    pub(crate) fn attacker(&self) -> Option<EntityId> {
+        self.foe.filter(|_| self.attacked > 0)
     }
 }
 

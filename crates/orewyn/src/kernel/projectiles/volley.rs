@@ -1,0 +1,89 @@
+//! A shot from the eyes of a mob at a point, as its mind asks for it.
+
+use orewyn_shared::world::mobs::{MobProjectile, MobShot};
+
+use super::enchanted::{ON_FIRE, SHARED};
+use super::launch::{SCATTER, unit};
+use super::spawn::NewShot;
+use super::{Arrow, Enchanted, Thrown};
+use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::{MetadataValue, SoundCategory};
+
+/// The fewest ticks between two shots of one mob, which bounds what a mind puts in the air.
+const BETWEEN_SHOTS: u64 = 5;
+/// How far below the eyes a shot starts.
+const BELOW_EYES: f64 = 0.1;
+/// Keeps the random source of these shots apart from that of throws.
+const SALT: u64 = 0x0076_6f6c;
+
+impl State {
+    /// Shoots from the mob `id` what `shot` says. A shot with a number that no shot can
+    /// have is dropped.
+    pub(crate) fn mob_shoot(&mut self, id: EntityId, shot: MobShot) {
+        let soon = |&at: &u64| self.tick < at + BETWEEN_SHOTS;
+        if !shot.is_valid() || self.entities.shots.get(&id).is_some_and(soon) {
+            return;
+        }
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
+        let Some((.., eyes)) = e.kind.info().and_then(|k| living_size(k.name)) else {
+            return;
+        };
+        let (world, feet) = (e.world().clone(), e.position);
+        let eyes = f64::from(eyes * e.scale()) - BELOW_EYES;
+        let start = [feet[0], feet[1] + eyes, feet[2]];
+        let way = [0, 1, 2].map(|i| shot.at[i] - start[i]);
+        let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
+        let kind = match shot.projectile {
+            MobProjectile::Arrow => Thrown::Arrow,
+            MobProjectile::Snowball => Thrown::Snowball,
+            MobProjectile::SmallFireball => Thrown::SmallFireball,
+        };
+        let Some(entity) = EntityKind::by_name(kind.entity()) else {
+            return;
+        };
+        if !(length.is_finite() && length > 0.0) {
+            return;
+        }
+        self.entities.shots.insert(id, self.tick);
+        let (made, mut random) = self.next_shot(SALT);
+        let scatter = SCATTER * f64::from(shot.spread);
+        let velocity = way.map(|v| {
+            (v / length + scatter * (unit(&mut random) - unit(&mut random))) * f64::from(shot.speed)
+        });
+        let arrow = (kind == Thrown::Arrow).then(|| Arrow {
+            item: None,
+            tipped: None,
+            critical: false,
+            stuck_for: 0,
+            shakes: 0,
+            spent: false,
+            crossbow: false,
+            enchanted: Enchanted::default(),
+        });
+        let metadata = match kind {
+            Thrown::SmallFireball => vec![(SHARED, MetadataValue::Byte(ON_FIRE))],
+            _ => Vec::new(),
+        };
+        let new = NewShot {
+            kind,
+            entity,
+            start,
+            velocity,
+            metadata,
+            owner: Some(id),
+            thrower: None,
+            left_owner: false,
+            arrow,
+            rocket: None,
+            potion: None,
+        };
+        self.add_shot(&world, (SALT, made), new);
+        let sound = kind.throw_sound();
+        self.sound_near(&world, feet, sound, SoundCategory::Hostile, (1.0, 1.0));
+    }
+}

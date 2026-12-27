@@ -29,6 +29,10 @@ impl State {
     }
 
     fn look_for_prey(&mut self, id: EntityId) {
+        let chooses = |e: &crate::kernel::entities::Entity| self.chooses_targets(e.world());
+        if self.entities.all.get(&id).is_some_and(chooses) {
+            return;
+        }
         let Some(monster) = self.monster_of(id) else {
             return;
         };
