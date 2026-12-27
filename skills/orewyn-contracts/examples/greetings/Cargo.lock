@@ -2160,6 +2160,7 @@ name = "orewyn-storage"
 version = "0.0.1"
 dependencies = [
  "flate2",
+ "libdeflater",
  "lz4_flex",
  "orewyn-model",
  "orewyn-shared",
