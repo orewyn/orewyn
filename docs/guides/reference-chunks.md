@@ -1,6 +1,6 @@
 # Reference chunks
 
-Reference chunks are chunks that the vanilla server wrote for a seed. The parity check compares orewyn's world generation with them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md)).
+Reference chunks are chunks that the vanilla server wrote for a seed. The storage and client tests of orewyn read them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md)).
 
 ## Record them
 
@@ -22,7 +22,7 @@ cargo xtask reference-chunks --accept-eula
 | `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after orewyn rewrote them. It also records, for three seeds, the chunks of an area with the animals that vanilla placed while it generated them, into `reference-animals/<seed>/` |
 | `--quick` | A small chunk set: enough for the sample of `cargo xtask check`, and to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
-| `--set light` | Make the `light` sets of one dimension from its `features` sets (see [the light parity check](#the-light-parity-check)) |
+| `--set light` | Make the `light` sets of one dimension from its `features` sets (see [the client tests](#the-client-tests)) |
 | `--verify <world>` | Do not record: open a copy of a world folder in the vanilla server, force every stored chunk of one dimension (`--dimension`, the overworld by default) to load and fail if the log has a warning or error |
 | `--version <id>` | The release (default: the one `schema/java/version.toml` targets) |
 
@@ -33,8 +33,8 @@ For each set and seed, `data/vanilla/<version>/reference/<set>/<seed>/` holds a 
 - `targets`: the chunks to compare, all at status `full`.
 - `spawn_chunk`: the chunk of the world spawn.
 - `order_dependent`: target chunks whose generated data (blocks, heightmaps, block entities, ticks) differs between the two load orders.
-- `order_dependent_blocks`: target chunks whose blocks alone differ between the two load orders. No check skips these; the terrain and light checks skip `order_dependent`.
-- `seconds_forward` and `seconds_reverse`: how long vanilla took for each run. These are the baseline for the benchmark of `vanilla:overworld`.
+- `order_dependent_blocks`: target chunks whose blocks alone differ between the two load orders. No check skips these.
+- `seconds_forward` and `seconds_reverse`: how long vanilla took for each run.
 
 The recorder freezes ticks before it loads chunks.
 
@@ -70,7 +70,7 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## The client tests
 
-`crates/orewyn/tests/it/reference_worlds.rs` uses the `light` sets too. In each dimension a test client joins an instance that serves a copy of the recorded world without its light, and must see the recorded blocks, biomes and light exactly. In a world that the instance generates from the recorded seed, it must see the recorded biomes and join at vanilla's world spawn. Without a recording a test says so and passes; with `OREWYN_PARITY_REQUIRE=1` it fails.
+`crates/orewyn/tests/it/reference_worlds.rs` uses the `light` sets too. In each dimension a test client joins an instance that serves a copy of the recorded world without its light, and must see the recorded blocks, biomes and light exactly, and in the overworld it must join at vanilla's world spawn. It takes one seed of each dimension. Without a recording a test says so and passes; with `OREWYN_PARITY_REQUIRE=1` it fails.
 
 ## Reference upgrades
 
@@ -96,7 +96,7 @@ For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` 
 
 Compare only the chunks within the manifest's bounds: the others in `expected/` were not loaded again.
 
-`cargo test -p orewyn --test it anvil_blending_parity --release` generates the chunks around `blend_input/` and compares every block and biome with `blended/`, and the terrain of half-made old chunks and the surface heights that old chunks are saved with ([blending](../design/worlds.md#blending-with-old-chunks-adr-i0422)). It takes 12 chunks of each recording, those next to the old ones among them; `OREWYN_PARITY_ALL=1` takes all. A recording without `blending_data`, as of a version close to the current one, has nothing to blend with and is not compared. A recording from before blending has no `blended/`, and one from before half-made chunks were compared has none in `blend_input/`: record it again.
+No test in orewyn compares `blend_input/` with `blended/`: the core does not generate vanilla terrain ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)).
 
 The entity test (`upgrade_reference_entities`) compares the entity files of `input/`, upgraded, with those of `forced/`, entity by UUID. Vanilla's raw upgrade leaves some keys behind after it moved their value, such as `ArmorItems` next to `equipment`; the server drops them when it saves. The test lists them and ignores only their absence in orewyn's output. It skips the few entity chunks that `--forceUpgrade` leaves unchanged.
 

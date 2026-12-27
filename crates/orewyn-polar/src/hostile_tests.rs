@@ -14,7 +14,7 @@ proptest! {
         let _ = polar.decode(&bytes, &overworld());
         // The body of an uncompressed version 8 file, past the header.
         let mut file = b"Polr\x00\x08\x95\x28\x00".to_vec();
-        crate::protocol::write_len(&mut file, bytes.len());
+        crate::wire::write_len(&mut file, bytes.len());
         file.extend_from_slice(&bytes);
         let _ = polar.decode(&file, &overworld());
     }
