@@ -15,6 +15,7 @@ use crate::kernel::tick::State;
 #[derive(Debug, Default)]
 pub struct Pace {
     marks: AtomicBool,
+    unstarted: AtomicBool,
     hold_every: AtomicU64,
     reload_before: AtomicU64,
     held: AtomicBool,
@@ -29,14 +30,22 @@ impl Pace {
         self.marks.store(true, Ordering::SeqCst);
     }
 
+    /// The loop runs no tick until [`Pace::hold_at_multiple`] or [`Pace::release`]. Set before
+    /// the loop starts, so that no tick runs by the wall clock.
+    pub(crate) fn hold_start(&self) {
+        self.unstarted.store(true, Ordering::SeqCst);
+    }
+
     /// Stops the loop after the next tick whose number is a multiple of `every`.
     pub fn hold_at_multiple(&self, every: u64) {
         self.hold_every.store(every, Ordering::SeqCst);
+        self.unstarted.store(false, Ordering::SeqCst);
     }
 
     /// Ends the hold of [`Pace::hold_at_multiple`].
     pub fn release(&self) {
         self.hold_every.store(0, Ordering::SeqCst);
+        self.unstarted.store(false, Ordering::SeqCst);
         self.held.store(false, Ordering::SeqCst);
     }
 
@@ -97,7 +106,8 @@ impl State {
         let stats = std::sync::Arc::clone(&self.stats);
         let pace = stats.pace();
         let every = pace.hold_every.load(Ordering::SeqCst);
-        let mut held = every != 0 && self.tick.is_multiple_of(every);
+        let mut held = pace.unstarted.load(Ordering::SeqCst)
+            || (every != 0 && self.tick != 0 && self.tick.is_multiple_of(every));
         if !held && pace.reload_before.load(Ordering::SeqCst) == self.tick + 1 {
             held = !self.apply_waiting_reload();
             if !held {
