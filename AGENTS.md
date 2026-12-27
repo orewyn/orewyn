@@ -11,11 +11,11 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Path | What it is |
 |---|---|
 | `crates/orewyn/src/protocol` | Java types, text, generated packet codecs (cargo feature `java`, [ADR-0385](docs/adr/ADR-0385-game-build.md)) |
-| `crates/orewyn/src/net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
-| `crates/orewyn/src/net/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
+| `crates/orewyn-net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
+| `crates/orewyn-net/src/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
 | `crates/orewyn/src/edge` | Java connection state machine |
 | `crates/orewyn/src/storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar, the converter, and the upgrade of old world data (module `upgrade`) |
-| `crates/orewyn/src/config` | Config file and defaults |
+| `crates/orewyn-config` | The config file: its keys, its defaults and the import of a vanilla server |
 | `crates/orewyn` | The instance and the tools, and what has not moved to a crate of its own yet; integration tests in `tests/` |
 | `crates/orewyn/src/instance` | Start, run and stop one instance; the console and the operators |
 | `crates/orewyn/src/bin` | The binaries `orewyn`, `orewyn-bench`, `cargo-orewyn` and `xtask` |
