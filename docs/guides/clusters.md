@@ -1,6 +1,6 @@
 # Clusters
 
-This guide is for admins. The proxy mode is not finished ([proxy milestone](../milestones/proxy.md)): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, the instances share player data when they have a [service instance](#the-service-instance), and the players of a game instance that is [lost](#when-a-game-instance-is-lost) or [restarts](#restart-a-game-instance) move to another one. [Velocity](velocity.md) in front of standalone instances is the other way to spread players.
+This guide is for admins. The proxy mode is not finished ([proxy milestone](../milestones/proxy.md)): players join through a proxy, [plugins can route them](#plugins) and an operator or a plugin can [move them](#move-players) between game instances, the instances share player data when they have a [service instance](#the-service-instance), and the players of a game instance that is [lost](#when-a-game-instance-is-lost) or [restarts](#restart-a-game-instance) move to another one.
 
 ## Make the certificates
 

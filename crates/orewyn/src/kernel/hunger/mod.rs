@@ -54,6 +54,11 @@ impl Hunger {
 }
 
 impl State {
+    /// Whether the client let go of its item before its use was applied.
+    pub(crate) fn food_let_go(&mut self, player: EntityId) -> bool {
+        self.fighter(player).hunger.released
+    }
+
     /// Whether the player's game mode costs it food and lets it heal.
     fn gets_hungry(&self, player: EntityId) -> bool {
         let mode = self.worlds.client_of(player).map(|c| c.mode);
@@ -113,7 +118,10 @@ impl State {
     pub(crate) fn tick_hunger(&mut self) {
         let players: Vec<EntityId> = self.players.values().copied().collect();
         for player in players {
-            if !self.deaths.is_dead(player) {
+            if self.deaths.is_dead(player) {
+                self.inventory(player).emptying = None;
+            } else {
+                self.tick_emptying(player);
                 self.fighter(player).hunger.released = false;
                 self.tick_eating(player);
                 self.digest(player);

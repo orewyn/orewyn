@@ -206,13 +206,8 @@ pub enum PlayerCommand {
     Others(Vec<crate::model::tracking::Tracked>),
     /// Plays a sound that a plugin asked for.
     Sound(crate::model::SoundFrom, crate::model::NamedSound),
-    /// Shows that the items of a group cannot be used for some ticks.
-    Cooldown {
-        /// The group, which is the item's name unless a component says otherwise.
-        group: String,
-        /// For how long.
-        ticks: u32,
-    },
+    /// The items of this group, an item's name, cannot be used for so many ticks.
+    Cooldown(String, u32),
     /// Stops sounds: those of a name, of a category, both or all.
     StopSound {
         /// The sound, or every one.
@@ -247,4 +242,6 @@ pub enum PlayerCommand {
     Vanished(bool),
     /// Opens a book that a plugin wrote.
     OpenBook(Box<crate::model::BookView>),
+    /// Opens the written book that the player holds in this hand.
+    ReadBook(crate::model::Hand),
 }

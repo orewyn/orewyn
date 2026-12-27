@@ -8,6 +8,7 @@
 mod behave;
 mod blocks;
 mod book;
+mod bundle;
 mod capture;
 mod chunks;
 mod client;

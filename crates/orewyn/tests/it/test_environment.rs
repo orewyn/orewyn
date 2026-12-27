@@ -34,8 +34,21 @@ async fn settings(client: &mut TestClient) -> Vec<Vec<Seen>> {
     out
 }
 
-/// The test `acme:slow`, which only its 40 ticks end, in the environment `acme:harsh`.
+/// The test `acme:slow`, which only its ticks end, in the environment `acme:harsh`.
 fn slow(folder: &Path) {
+    slow_in(
+        folder,
+        r#"{"type":"minecraft:all_of","definitions":[
+        {"type":"minecraft:game_rules","rules":
+            {"minecraft:fire_damage":false,"minecraft:random_tick_speed":0}},
+        {"type":"minecraft:difficulty","difficulty":"hard"},
+        {"type":"minecraft:clock_time","clock":"minecraft:overworld","time":18000},
+        {"type":"minecraft:weather","weather":"thunder"}]}"#,
+    );
+}
+
+/// The test `acme:slow` in `environment`, written as `acme:harsh`.
+fn slow_in(folder: &Path, environment: &str) {
     let mut structure = wired("log", "");
     structure.size = [3, 2, 3];
     structure.blocks.push(orewyn::model::StructureBlock {
@@ -48,12 +61,6 @@ fn slow(folder: &Path) {
         "structure":"acme:slow","max_ticks":200}"#;
     std::fs::write(data.join("test_instance/slow.json"), json).unwrap();
     std::fs::create_dir_all(data.join("test_environment")).unwrap();
-    let environment = r#"{"type":"minecraft:all_of","definitions":[
-        {"type":"minecraft:game_rules","rules":
-            {"minecraft:fire_damage":false,"minecraft:random_tick_speed":0}},
-        {"type":"minecraft:difficulty","difficulty":"hard"},
-        {"type":"minecraft:clock_time","clock":"minecraft:overworld","time":18000},
-        {"type":"minecraft:weather","weather":"thunder"}]}"#;
     std::fs::write(data.join("test_environment/harsh.json"), environment).unwrap();
 }
 
@@ -103,5 +110,76 @@ async fn a_test_that_ends_puts_the_environment_back() {
     let failed = "[red]acme:slow failed! Didn't succeed or fail within 20 ticks";
     assert_eq!(got, [message("Running 1 test(s)..."), message(failed)]);
     assert_eq!(settings(&mut ann).await, before);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_function_environment_runs_its_setup_and_teardown() {
+    let folder = tempfile::tempdir().unwrap();
+    slow_in(
+        folder.path(),
+        r#"{"type":"minecraft:function","setup":"acme:setup","teardown":"acme:teardown"}"#,
+    );
+    let functions = folder.path().join("datapacks/tests/data/acme/function");
+    std::fs::create_dir_all(&functions).unwrap();
+    for (name, speed) in [("setup", 7), ("teardown", 9)] {
+        // `test stop` is refused in here, or the setup would end its own run.
+        let line = format!("gamerule random_tick_speed {speed}\ntest stop");
+        std::fs::write(functions.join(format!("{name}.mcfunction")), line).unwrap();
+    }
+    let lists = Lists::new("test-environment-function");
+    let extra = lists.toml() + &world("creative", 0.5, Some(folder.path()));
+    let instance = start(&extra, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    seen(&mut ann, 600).await;
+    let speed = |n: u8| {
+        [message(&format!(
+            "Gamerule minecraft:random_tick_speed is currently set to: {n}"
+        ))]
+    };
+
+    says(&mut ann, "test run acme:slow").await;
+    assert_eq!(says(&mut ann, "gamerule random_tick_speed").await, speed(7));
+    says(&mut ann, "test stop").await;
+    assert_eq!(says(&mut ann, "gamerule random_tick_speed").await, speed(9));
+    instance.shutdown().await;
+}
+
+/// Asks until the answer is `want`: a daylight detector looks every 20 ticks.
+async fn until_says(client: &mut TestClient, line: &str, want: &str) {
+    let mut got = Vec::new();
+    for _ in 0..10 {
+        got = says(client, line).await;
+        if got == [message(want)] {
+            return;
+        }
+    }
+    panic!("`{line}` never answered {want}: {got:?}");
+}
+
+#[tokio::test]
+async fn a_timeline_environment_adds_the_day_timeline() {
+    let folder = tempfile::tempdir().unwrap();
+    slow_in(
+        folder.path(),
+        r#"{"type":"minecraft:timeline_attributes","timelines":["minecraft:day"]}"#,
+    );
+    let lists = Lists::new("test-environment-timeline");
+    let extra = lists.toml() + &world("creative", 0.5, Some(folder.path()));
+    let instance = start(&extra, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    seen(&mut ann, 600).await;
+    says(&mut ann, "gamerule advance_time false").await;
+    says(&mut ann, "time set midnight").await;
+    says(&mut ann, "setblock ~5 ~ ~ daylight_detector[inverted=true]").await;
+    // At midnight the sky light is 4, so an inverted detector gives 11; the day timeline
+    // twice over leaves 2.
+    let power = |n: u8| format!("execute if block ~5 ~ ~ daylight_detector[power={n}]");
+    until_says(&mut ann, &power(11), "Test passed").await;
+
+    says(&mut ann, "test run acme:slow").await;
+    until_says(&mut ann, &power(13), "Test passed").await;
+    says(&mut ann, "test stop").await;
+    until_says(&mut ann, &power(11), "Test passed").await;
     instance.shutdown().await;
 }

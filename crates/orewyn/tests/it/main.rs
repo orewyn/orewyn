@@ -125,6 +125,7 @@ mod login;
 mod login_places;
 mod lookup;
 mod loot_chests;
+mod looting;
 mod management;
 mod management_access;
 mod management_lists;

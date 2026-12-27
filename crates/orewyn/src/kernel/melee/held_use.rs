@@ -1,5 +1,5 @@
 //! Items that are held in use for a while: the goat horn and the spyglass
-//! ([ADR-0675](../../../../../docs/adr/ADR-0675-held-item-uses-and-cooldowns.md)).
+//! ([ADR-0680](../../../../../docs/adr/ADR-0680-held-item-uses-and-cooldowns.md)).
 
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
@@ -78,10 +78,7 @@ impl State {
         self.sound_of_player(player, sound, SoundCategory::Record, range);
         let until = self.tick + u64::from(instrument.ticks);
         self.fighter(player).cooldowns.insert(item, until);
-        let command = PlayerCommand::Cooldown {
-            group: item.to_owned(),
-            ticks: instrument.ticks,
-        };
+        let command = PlayerCommand::Cooldown(item.to_owned(), instrument.ticks);
         self.send_command(player, command);
         Some(u64::from(instrument.ticks))
     }

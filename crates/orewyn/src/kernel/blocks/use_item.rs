@@ -37,13 +37,15 @@ impl State {
         if self.throw(player, used.hand, hotbar, used.rotation)
             || self.place_boat(player, used.hand, hotbar, used.rotation)
             || self.egg_on_fluid(player, used.hand, hotbar, used.rotation)
+            || self.read_held_book(player, used.hand, hotbar)
         {
             return Ok(());
         }
         if used.hand == Hand::Main && self.use_held(player, hotbar, None, (yaw, pitch))? {
             return Ok(());
         }
-        if self.start_held_use(player, used.hand, hotbar) {
+        if self.start_held_use(player, used.hand, hotbar) || self.start_emptying(player, used.hand)
+        {
             return Ok(());
         }
         self.equip_held(player, used.hand, hotbar);

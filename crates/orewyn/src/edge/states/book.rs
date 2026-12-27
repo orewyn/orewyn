@@ -1,10 +1,10 @@
-//! A plugin's written book. The client only opens a book that it holds, so the held slot
+//! Opening written books: the one that a player holds, and a plugin's. The client only opens a book that it holds, so the held slot
 //! shows one while the book opens and then holds its own item again
 //! ([ADR-0377](../../../../../docs/adr/ADR-0377-books-and-sign-editors-with-nothing-in-the-world.md)).
 
 use std::time::Instant;
 
-use crate::model::BookView;
+use crate::model::{BookView, Hand};
 use crate::protocol::generated::play::clientbound::{OpenBook, SetPlayerInventory};
 use crate::protocol::generated::types::{InteractionHand, ItemStack as Wire};
 use crate::protocol::{Nbt, NbtCompound, NbtList, VarInt, marker};
@@ -35,6 +35,15 @@ fn book(ctx: &EdgeContext, pages: &[Nbt]) -> Result<Wire, EdgeError> {
         item: VarInt(item),
         components: ctx.components.patch(&stored),
     })
+}
+
+/// Opens the written book that the client holds in `hand`.
+pub(crate) async fn read(io: &mut Io<marker::Play>, hand: Hand) -> Result<(), EdgeError> {
+    let hand = match hand {
+        Hand::Main => InteractionHand::MainHand,
+        Hand::Off => InteractionHand::OffHand,
+    };
+    io.send(&OpenBook { hand }).await
 }
 
 /// Opens the book. Its plugin clicks are offered as those of a message are.

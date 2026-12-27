@@ -33,6 +33,24 @@ pub enum Question {
         /// The player's enchantment seed.
         seed: u32,
     },
+    /// What a smithing table makes.
+    Smith {
+        /// The slots that hold something, one item of each.
+        items: Vec<u8>,
+    },
+    /// What an anvil makes.
+    Forge {
+        /// Who has the anvil open.
+        player: Handle,
+        /// Whether the player pays no levels.
+        creative: bool,
+        /// The first slot.
+        input: Vec<u8>,
+        /// The second slot; empty if it holds nothing.
+        addition: Vec<u8>,
+        /// What the player typed.
+        name: String,
+    },
     /// What an active beacon gives.
     Beacon {
         /// The layers of its pyramid.
@@ -86,8 +104,23 @@ pub enum Answer {
     Brewed(Option<Brewed>),
     /// To [`Question::Offers`].
     Offers(Vec<Option<Offered>>),
+    /// To [`Question::Smith`]: the result.
+    Smithed(Option<Vec<u8>>),
+    /// To [`Question::Forge`].
+    Forged(Option<Reforged>),
     /// To [`Question::Beacon`] and [`Question::Conduit`].
     Given(Vec<Gift>),
+}
+
+/// What an anvil makes.
+#[derive(Debug)]
+pub struct Reforged {
+    /// The result.
+    pub becomes: Vec<u8>,
+    /// The levels that taking it costs.
+    pub levels: u32,
+    /// The items of the second slot that a take uses up.
+    pub used: u8,
 }
 
 /// What a furnace makes.
@@ -134,7 +167,8 @@ impl State {
     /// Whether a plugin runs a station with a screen of slots at `pos`: a furnace, a stand or
     /// a table.
     pub(crate) fn claimed_station(&self, world: &str, pos: Pos) -> bool {
-        [BlockHook::Smelt, BlockHook::Brew, BlockHook::Enchant]
+        use BlockHook::{Brew, Enchant, Forge, Smelt, Smith};
+        [Smelt, Brew, Enchant, Smith, Forge]
             .into_iter()
             .any(|hook| self.station(world, pos, hook).is_some())
     }

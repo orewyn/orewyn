@@ -34,6 +34,9 @@ impl State {
                 self.edit_book(player, *slot, pages, title.as_deref());
             }
             ClientAction::SelectTrade(index) => self.select_trade(player, *index),
+            ClientAction::SelectInBundle { slot, index } => {
+                self.select_in_bundle(player, *slot, *index);
+            }
             ClientAction::SetBeacon { primary, secondary } => {
                 self.set_beacon(player, *primary, *secondary);
             }
