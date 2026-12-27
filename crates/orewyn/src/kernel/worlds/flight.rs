@@ -1,5 +1,5 @@
 //! The stored values that the kernel has taken from the queue and that no view shows yet
-//! ([ADR-0659](../../../../../docs/adr/ADR-0659-taken-changes-stay-readable.md)). A plugin
+//! ([ADR-0660](../../../../../docs/adr/ADR-0660-taken-changes-stay-readable.md)). A plugin
 //! reads them over what is published.
 //!
 //! A view shares the layer of the live worlds until the publication of a tick, which starts
