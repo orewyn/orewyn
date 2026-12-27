@@ -1,4 +1,4 @@
-# ADR-0711. A stack keeps component data up to a size and a depth
+# ADR-0714. A stack keeps component data up to a size and a depth
 
 ## Context
 
