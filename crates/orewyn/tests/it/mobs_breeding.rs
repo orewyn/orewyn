@@ -177,3 +177,19 @@ async fn two_chickens_that_are_fed_have_a_chick() {
     until(&mut ann, &mut seen, |s| is_baby(s, chick)).await;
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_cow_summoned_with_a_negative_age_is_a_calf() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("summon cow 2.5 63 1.5 {Age:-24000}");
+    let cow = registry_id("entity_type", "cow");
+    let mut seen = Vec::new();
+    until(&mut ann, &mut seen, |s| {
+        spawned(s, cow)
+            .first()
+            .is_some_and(|&calf| is_baby(s, calf))
+    })
+    .await;
+    instance.shutdown().await;
+}

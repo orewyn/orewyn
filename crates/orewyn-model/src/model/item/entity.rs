@@ -22,6 +22,8 @@ pub struct SummonData {
     pub nbt: Vec<u8>,
     /// It is a skeleton horse that waits for a player, as `SkeletonTrap`.
     pub trap: bool,
+    /// The ticks of its life, as `Age`: below 0 it is a baby.
+    pub age: Option<i32>,
     /// It is a baby zombie, as `IsBaby`.
     pub baby: bool,
     /// It is a zombie that breaks doors, as `CanBreakDoors`.
@@ -35,6 +37,10 @@ impl SummonData {
         let data = snbt::parse(text).ok()?;
         Some(Self {
             trap: data.get("SkeletonTrap") == Some(&Nbt::Byte(1)),
+            age: match data.get("Age") {
+                Some(&Nbt::Int(age)) => Some(age),
+                _ => None,
+            },
             baby: data.get("IsBaby") == Some(&Nbt::Byte(1)),
             breaks_doors: data.get("CanBreakDoors") == Some(&Nbt::Byte(1)),
             nbt: encode_to_vec(&data),
