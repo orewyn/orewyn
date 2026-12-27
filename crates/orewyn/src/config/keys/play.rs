@@ -17,7 +17,7 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "gamemode",
-        doc: "`survival`, `creative`, `adventure` or `spectator`: the mode of a player who joins for the first time, in a world whose table sets no `game-mode`. The management method `serversettings/game_mode/set` changes it until the instance stops.",
+        doc: "`survival`, `creative`, `adventure` or `spectator`: the mode of a player who joins for the first time, in a world whose table sets no `game-mode`. The management method `serversettings/game_mode/set` changes it until the instance stops. A mode that `/defaultgamemode` or a plugin set is kept in the save of the default world and replaces this key after a restart.",
     },
     Key {
         name: "force-gamemode",

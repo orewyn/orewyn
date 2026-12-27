@@ -35,6 +35,10 @@ pub struct Header {
     /// random one, which a replay takes from here.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub seeds: BTreeMap<String, i64>,
+    /// The saved default game mode that the instance started with, instead of the
+    /// config's `gamemode`; a replay takes it from here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_game_mode: Option<crate::model::GameMode>,
 }
 
 /// The generation and lighting steps of one world and tick, by the position of their chunks.

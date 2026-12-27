@@ -155,6 +155,7 @@ impl State {
         failed.extend(self.save_weather());
         failed.extend(self.save_tickets());
         failed.extend(self.save_values());
+        failed.extend(self.save_maps());
         failed.extend(self.checkpoint_pregeneration());
         self.watch_saves();
         self.notify(Notice::Saved);

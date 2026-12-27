@@ -34,7 +34,8 @@ impl State {
     ) -> Result<(), String> {
         // ponytail: the providers see only the main hand, as for placing.
         let [yaw, pitch] = used.rotation;
-        if self.throw(player, used.hand, hotbar, used.rotation)
+        if self.fill_map(player, used.hand, hotbar)
+            || self.throw(player, used.hand, hotbar, used.rotation)
             || self.place_boat(player, used.hand, hotbar, used.rotation)
             || self.egg_on_fluid(player, used.hand, hotbar, used.rotation)
             || self.read_held_book(player, used.hand, hotbar)

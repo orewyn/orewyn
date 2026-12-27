@@ -27,7 +27,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities | Entities, players, storage: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `datapack`, `reload` | none | [#1730](https://github.com/orewyn/orewyn/issues/1730) |
-| `defaultgamemode` | `ctx.set_default_game_mode` | It lasts until the instance stops, as with the built-in command. |
+| `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
 | `dialog` | `ctx.show_dialog`, `close_dialog` for dialogs that the plugin builds | Dialogs of data packs: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
@@ -66,7 +66,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
 | `test` | none | [#1750](https://github.com/orewyn/orewyn/issues/1750) |
 | `tick` | `ctx.set_tick_rate`, `set_frozen`, `step_ticks`, `sprint_ticks`; `ctx.ticking` and `tick_time` for `query` | |
-| `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time` | `pause`, `resume`, `rate`: [#1740](https://github.com/orewyn/orewyn/issues/1740) |
+| `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time`, `set_world_clock_rate`, `set_world_clock_paused` | |
 | `waypoint` | none | [#1737](https://github.com/orewyn/orewyn/issues/1737) |
 | `weather` | `ctx.weather`, `set_world_weather` | |
 | `worldborder` | `ctx.world_border`, `set_border_center`, `set_border_size`, `set_border_harm` | |

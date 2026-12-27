@@ -30,6 +30,7 @@ mod kind;
 mod maps;
 mod ops;
 mod parts;
+mod pick;
 mod recipe;
 mod spawner;
 mod station;
@@ -53,9 +54,10 @@ pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, in
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
 pub use kind::{Equip, Instrument, ItemKind, Song};
-pub use maps::{MapChange, Maps, NewMap};
+pub use maps::{MapChange, MapStore, MapTarget, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use parts::{InstrumentRef, LoadedProjectile, PlacedBlock, PotionContents};
+pub use pick::Pick;
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
@@ -187,16 +189,6 @@ pub struct ItemData {
     pub trades: TradeBook,
     /// The `instrument` registry, by name.
     pub instruments: BTreeMap<String, Instrument>,
-}
-
-/// What the pick key gives for one block: as in vanilla.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Pick {
-    /// The item, such as `minecraft:wheat_seeds` for wheat.
-    pub item: String,
-    /// The properties of the block state that the item keeps in its `block_state` component,
-    /// each with the value that a plain item has.
-    pub keeps: Vec<(String, String)>,
 }
 
 impl std::fmt::Debug for ItemData {
