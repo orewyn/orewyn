@@ -11,7 +11,7 @@ use orewyn::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::advancements::{earned, saved};
+use super::{earned, saved};
 use crate::common::building::{joined, place, start, world};
 use crate::common::inventory::Player;
 

@@ -17,7 +17,6 @@ mod bundle;
 #[cfg(feature = "instance")]
 pub(crate) use bundle::Bundle;
 mod container;
-mod data;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod entity;
@@ -34,6 +33,7 @@ mod parts;
 mod recipe;
 mod spawner;
 mod station;
+mod table;
 mod tool;
 mod trade;
 mod window;
@@ -48,7 +48,6 @@ pub use brewing::{Brewing, BrewingRecipe, PotionIngredient};
 pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
-pub use data::{ItemData, PaintingKind, Pick};
 pub use food::Food;
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
@@ -60,6 +59,7 @@ pub use parts::{InstrumentRef, LoadedProjectile, PlacedBlock, PotionContents};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
+pub use table::ItemTable;
 pub use tool::{Tool, ToolRule};
 pub use trade::{Merchant, Offer, Trade, TradeBook, TradeFormat, TradeSet, is_cost};
 pub use window::{
@@ -156,51 +156,53 @@ impl ItemStack {
     }
 }
 
-/// Every item of the data.
-#[derive(Debug, Clone, Default)]
-pub struct ItemTable {
-    by_name: BTreeMap<String, Arc<ItemKind>>,
-    by_id: BTreeMap<i32, Arc<ItemKind>>,
+/// A painting variant.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PaintingKind {
+    /// Its name, such as `minecraft:kebab`.
+    pub name: Arc<str>,
+    /// In blocks.
+    pub width: u8,
+    /// In blocks.
+    pub height: u8,
 }
 
-impl ItemTable {
-    /// A table of these items.
-    #[must_use]
-    pub fn new(items: impl IntoIterator<Item = ItemKind>) -> Self {
-        let mut table = Self::default();
-        for item in items {
-            let item = Arc::new(item);
-            table.by_id.insert(item.id, Arc::clone(&item));
-            table.by_name.insert(item.name.clone(), item);
-        }
-        table
-    }
+/// Everything the instance knows about items.
+#[derive(Clone, Default)]
+pub struct ItemData {
+    /// The items.
+    pub table: ItemTable,
+    /// The recipes.
+    pub recipes: Recipes,
+    /// Where plugins change the recipes; `None` where they cannot.
+    pub edits: Option<Arc<dyn RecipeEdits>>,
+    /// The painting variants that a placed painting can have, in name order.
+    pub paintings: Vec<PaintingKind>,
+    /// How block entities keep items; `None` where no storage does.
+    pub format: Option<Arc<dyn ContainerFormat>>,
+    /// What the pick key gives for a block, by block name. A block that is not here gives
+    /// nothing.
+    pub picks: BTreeMap<String, Pick>,
+    /// What villagers offer.
+    pub trades: TradeBook,
+    /// The `instrument` registry, by name.
+    pub instruments: BTreeMap<String, Instrument>,
+}
 
-    /// The item of a name; `minecraft:` may be left out.
-    #[must_use]
-    pub fn get(&self, name: &str) -> Option<&Arc<ItemKind>> {
-        if name.contains(':') {
-            self.by_name.get(name)
-        } else {
-            self.by_name.get(&format!("minecraft:{name}"))
-        }
-    }
+/// What the pick key gives for one block: as in vanilla.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Pick {
+    /// The item, such as `minecraft:wheat_seeds` for wheat.
+    pub item: String,
+    /// The properties of the block state that the item keeps in its `block_state` component,
+    /// each with the value that a plain item has.
+    pub keeps: Vec<(String, String)>,
+}
 
-    /// The registry IDs of all the items.
-    #[cfg(feature = "instance")]
-    pub(crate) fn ids(&self) -> impl Iterator<Item = i32> + '_ {
-        self.by_id.keys().copied()
-    }
-
-    /// The item with a registry ID.
-    #[must_use]
-    pub fn by_id(&self, id: i32) -> Option<&Arc<ItemKind>> {
-        self.by_id.get(&id)
-    }
-
-    /// Whether the table has no item.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.by_id.is_empty()
+impl std::fmt::Debug for ItemData {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("ItemData")
+            .field("items", &self.table.len())
+            .finish_non_exhaustive()
     }
 }
