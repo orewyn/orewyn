@@ -155,10 +155,6 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     instance.shutdown().await;
 
     let (instance, mut ann) = start(&dir, Some(&world)).await;
-    // What came with the join is gone, so she leaves and comes back to see the donkey.
-    instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
     let back = |got: &[Other]| donkeys(got).any(|d| tamed(got, d) && has(got, d, [0.1, 0.5, 15.0]));
     let got = others_until(&mut ann, back).await;
     assert!(back(&got), "{got:?}");
