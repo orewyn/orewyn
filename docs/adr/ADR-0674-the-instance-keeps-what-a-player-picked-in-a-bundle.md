@@ -1,4 +1,4 @@
-# ADR-0672. The instance keeps what a player picked in a bundle
+# ADR-0674. The instance keeps what a player picked in a bundle
 
 ## Context
 

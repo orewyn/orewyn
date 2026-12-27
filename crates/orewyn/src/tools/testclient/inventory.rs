@@ -2,8 +2,7 @@
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::{
-    ContainerButtonClick, ContainerClick, ContainerClose,
-    ContainerSlotStateChanged, SetBeacon,
+    ContainerButtonClick, ContainerClick, ContainerClose, ContainerSlotStateChanged, SetBeacon,
 };
 use crate::protocol::generated::types::{
     ContainerInput, DataComponent, EntityDataValue, ItemStack,
