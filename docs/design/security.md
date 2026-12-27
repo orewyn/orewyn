@@ -270,6 +270,12 @@ A plugin with `host:scoreboard/write` changes the scoreboard that every player s
 - **review**: a plugin needs `host:scoreboard/write` to change it and `host:scoreboard/read` to read it. Any plugin with the write permission can change every objective.
 - **review**: nothing is saved, and a failed change changes nothing and is logged under the plugin's log limit.
 
+The same two permissions cover the teams ([ADR-0739](../adr/ADR-0739-the-instance-keeps-the-teams.md)), which every player sees and which turn friendly fire off:
+
+- **test** (`model/scoreboard/tests.rs`): a change that names no team changes nothing.
+- **review**: at most 256 teams, 65536 members, 128 bytes of a team name and 256 of a member. A team name holds no whitespace, and an unknown colour or rule is refused.
+- **review**: any plugin with `host:scoreboard/write` can change every team, so it can turn friendly fire off between any players.
+
 A plugin with `host:placeholders/write` sets named texts that other plugins show ([ADR-0378](../adr/ADR-0378-placeholders.md)). The [six questions](#before-you-merge-a-change):
 
 - **test**: a name is 1 to 64 of a fixed set of characters and a value one line of at most 256 bytes. A read takes at most 64 keys, and a plugin holds at most 64 names for a player. A player's values go when the player leaves.

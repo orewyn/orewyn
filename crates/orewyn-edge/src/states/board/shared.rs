@@ -19,6 +19,7 @@ impl Board {
         update: ScoreboardUpdate,
     ) -> Result<(), EdgeError> {
         match update {
+            ScoreboardUpdate::Team(update) => self.instance_team(io, update).await,
             ScoreboardUpdate::Objective {
                 name,
                 objective,

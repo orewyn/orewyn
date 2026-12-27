@@ -367,6 +367,22 @@ A trigger (`Objective::new(title).trigger()`) is used once for each time `set_tr
 
 `ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is not saved: set it up again at start.
 
+### Teams
+
+The instance has teams that every player and every selector share, in the same contracts:
+
+```rust,ignore
+// test/plugins/scoreboard/src/lib.rs
+let red = Team::new().prefix("[Red] ").color("red").no_friendly_fire();
+ctx.set_instance_team("red", &red)?;
+ctx.add_team_member("red", "Ann")?;
+ctx.send_team_message("red", "red only")
+```
+
+A member is a player's name or the UUID of an entity, and is in one team. `@a[team=red]` finds the members, `team=!red` the others and `team=` those in no team. Players see the prefix, suffix and colour on names, the name tag and collision rules, and the sidebar of their team's colour. Without friendly fire, members cannot hurt each other: a blow does nothing and arrows fly past. Effects of splash potions still reach them, as in vanilla. `send_team_message` tells the members who are online on this instance, and needs `host:players/state` and `host:display/write` too.
+
+`ctx.team` shows one player a team of its own. For that player, it takes the place of the instance's team for the names that it lists. The instance holds at most 256 teams and 65536 members, and it does not save them.
+
 ## Serve HTTP
 
 With the permission `host:http/serve`, a `#[orewyn::http]` method gets each request for `/<namespace>/<name>/...` as `&orewyn::http::Incoming` (`id`, and `request` with `method`, `path`, `query`, `headers`, `body` and `header(name)`). Answer with `ctx.respond(incoming.id, &Response::new(200).body("text/plain", "hello"))`. The admin turns the listener on ([guide](../plugins.md#serve-http)).
