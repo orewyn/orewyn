@@ -92,12 +92,16 @@ async fn the_config_links_come_back_when_the_plugin_is_removed() {
 }
 
 #[tokio::test]
-async fn links_set_in_the_call_that_disables_the_plugin_do_not_stay() {
-    let config = format!("{CONFIG}\n{TWO_WORLDS}\n[plugin-limits]\ntraps-before-disable = 1\n");
+async fn links_set_in_the_call_that_pauses_the_plugin_stay() {
+    let config = format!("{CONFIG}\n{TWO_WORLDS}\n[plugin-limits]\ntraps-before-pause = 1\n");
     let instance = plugins::start(&only("test:links"), &config).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     sent(&mut ann, 300).await;
     ann.say("boom https://vote.test").await.unwrap();
-    assert!(sent(&mut ann, 600).await.is_empty());
+    // A paused plugin keeps what it made (ADR-0663).
+    assert_eq!(
+        sent(&mut ann, 600).await,
+        [links(&[("Vote", "https://vote.test")])]
+    );
     instance.shutdown().await;
 }

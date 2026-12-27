@@ -3,7 +3,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Mutex, RwLock};
+use std::sync::{Arc, Mutex};
 
 pub use crate::model::{FolderChange, PluginFolder};
 
@@ -35,10 +35,13 @@ pub struct Edited {
     pub values: Option<BTreeMap<String, String>>,
 }
 
-/// The folders of the plugins and the keys that wait for their files.
+/// The folders that plugins read, by plugin ID. A view shares them, so a change copies one
+/// folder.
+pub(super) type FolderFiles = imbl::OrdMap<String, Arc<PluginFolder>>;
+
+/// The keys that wait for their files.
 #[derive(Debug, Default)]
 pub(super) struct Folders {
-    read: RwLock<BTreeMap<String, PluginFolder>>,
     /// Keys that plugins added in this tick.
     added: Mutex<Vec<FolderWrite>>,
     writes: Mutex<Vec<FolderWrite>>,
@@ -51,11 +54,22 @@ impl Worlds {
     /// that is loaded stays as it was: a change on disk arrives with
     /// [`Worlds::set_plugin_folder`].
     pub fn add_plugin_folders(&self, folders: BTreeMap<String, PluginFolder>) {
-        if let Ok(mut all) = self.folders.read.write() {
+        if let Ok(mut all) = self.folder_files.write() {
             for (id, folder) in folders {
-                all.entry(id).or_insert(folder);
+                if !all.contains_key(&id) {
+                    all.insert(id, Arc::new(folder));
+                }
             }
         }
+    }
+
+    /// The newest view with the folders of plugins that are not on yet, so that `start` of
+    /// a plugin that a reload adds reads the folder it was made with.
+    pub(crate) fn view_with_folders(&self, folders: BTreeMap<String, PluginFolder>) -> Arc<Self> {
+        let latest = self.latest_view();
+        let view = latest.freeze(latest.view_number());
+        view.add_plugin_folders(folders);
+        Arc::new(view)
     }
 
     /// The settings that a plugin reads: those of its own `config.toml`, then
@@ -63,7 +77,7 @@ impl Worlds {
     /// (`acme:guard/fly` reads `acme:guard` too).
     #[must_use]
     pub fn plugin_values(&self, plugin: &str) -> BTreeMap<String, String> {
-        let Ok(all) = self.folders.read.read() else {
+        let Ok(all) = self.folder_files.read() else {
             return BTreeMap::new();
         };
         let mut out = BTreeMap::new();
@@ -82,7 +96,7 @@ impl Worlds {
     /// The paths of the files in a plugin's own folder, in order.
     #[must_use]
     pub fn plugin_file_names(&self, plugin: &str) -> Vec<String> {
-        self.folders.read.read().map_or_else(
+        self.folder_files.read().map_or_else(
             |_| Vec::new(),
             |all| {
                 all.get(plugin)
@@ -95,8 +109,7 @@ impl Worlds {
     /// One file of a plugin's own folder.
     #[must_use]
     pub fn plugin_file(&self, plugin: &str, path: &str) -> Option<Vec<u8>> {
-        self.folders
-            .read
+        self.folder_files
             .read()
             .ok()?
             .get(plugin)?
@@ -108,8 +121,7 @@ impl Worlds {
     /// Every plugin that has a folder.
     #[must_use]
     pub fn folder_owners(&self) -> Vec<String> {
-        self.folders
-            .read
+        self.folder_files
             .read()
             .map_or_else(|_| Vec::new(), |all| all.keys().cloned().collect())
     }
@@ -117,16 +129,17 @@ impl Worlds {
     /// The folder of one plugin.
     #[must_use]
     pub fn plugin_folder(&self, plugin: &str) -> Option<PluginFolder> {
-        self.folders.read.read().ok()?.get(plugin).cloned()
+        let all = self.folder_files.read().ok()?;
+        all.get(plugin).map(|f| PluginFolder::clone(f))
     }
 
     /// Applies a change to the folder of a plugin and gives the paths of the
     /// files that now differ from before.
     pub fn change_plugin_folder(&self, change: &FolderChange) -> Vec<String> {
-        let Ok(mut all) = self.folders.read.write() else {
+        let Ok(mut all) = self.folder_files.write() else {
             return Vec::new();
         };
-        let folder = all.entry(change.plugin.clone()).or_default();
+        let folder = Arc::make_mut(all.entry(change.plugin.clone()).or_default());
         let mut changed = Vec::new();
         for (path, bytes) in &change.files {
             let differs = folder.files.get(path) != bytes.as_ref();

@@ -68,7 +68,7 @@ fn instance_manifest(version: &str) -> String {
     format!(
         "id = \"test:instance\"\nversion = \"{version}\"\n\
          [permissions]\nrequest = [\"host:log/write\", \"host:instance/read\", \
-         \"host:schedule/timers\"]\n[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n"
+         \"host:schedule/timers\", \"host:settings/read\"]\n[events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n"
     )
 }
 
