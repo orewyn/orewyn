@@ -15,20 +15,23 @@ struct Held {
     by_network: BTreeMap<u128, usize>,
 }
 
-pub(crate) struct Places {
+/// The places of one listener.
+pub struct Places {
     total: usize,
     per_address: usize,
     held: Mutex<Held>,
 }
 
 /// One place, given back when it is dropped.
-pub(crate) struct Place {
+pub struct Place {
     places: Arc<Places>,
     network: u128,
 }
 
 impl Places {
-    pub(crate) fn new(total: usize, per_address: usize) -> Arc<Self> {
+    /// `total` places, of which one network holds at most `per_address`.
+    #[must_use]
+    pub fn new(total: usize, per_address: usize) -> Arc<Self> {
         Arc::new(Self {
             total,
             per_address,
@@ -37,7 +40,7 @@ impl Places {
     }
 
     /// A place for `address`, or `None` when all places or its share are taken.
-    pub(crate) fn take(self: &Arc<Self>, address: IpAddr) -> Option<Place> {
+    pub fn take(self: &Arc<Self>, address: IpAddr) -> Option<Place> {
         let network = network(address);
         let mut held = self.held.lock().unwrap_or_else(PoisonError::into_inner);
         let of_network = held.by_network.get(&network).copied().unwrap_or(0);

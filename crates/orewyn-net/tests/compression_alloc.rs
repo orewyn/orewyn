@@ -6,7 +6,7 @@
 
 use std::alloc::System;
 
-use orewyn::net::frame;
+use orewyn_net::frame;
 use stats_alloc::{INSTRUMENTED_SYSTEM, Region, StatsAlloc};
 
 #[global_allocator]

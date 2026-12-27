@@ -1917,24 +1917,20 @@ checksum = "04744f49eae99ab78e0d5c0b603ab218f515ea8cfe5a456d7629ad883a3b6e7d"
 name = "orewyn"
 version = "0.0.1"
 dependencies = [
- "aes",
  "anyhow",
  "arc-swap",
  "async-trait",
  "aws-lc-rs",
  "base64 0.22.1",
  "bytes",
- "cfb8",
  "flate2",
  "futures-util",
  "getrandom 0.4.4",
- "hkdf",
  "hmac",
  "http-body-util",
  "hyper",
  "hyper-util",
  "imbl",
- "libdeflater",
  "libm",
  "lz4_flex",
  "md-5",
@@ -1945,6 +1941,7 @@ dependencies = [
  "opentelemetry_sdk",
  "orewyn-config",
  "orewyn-model",
+ "orewyn-net",
  "orewyn-shared",
  "orewyn-telemetry",
  "png",
@@ -1955,7 +1952,6 @@ dependencies = [
  "rmp-serde",
  "rustix",
  "rustls",
- "rustls-webpki",
  "rustyline",
  "semver",
  "serde",
@@ -1976,7 +1972,6 @@ dependencies = [
  "uuid",
  "wasmparser",
  "wasmtime",
- "x25519-dalek",
  "xxhash-rust",
  "zip",
  "zstd",
@@ -2025,6 +2020,38 @@ dependencies = [
  "toml",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-net"
+version = "0.0.1"
+dependencies = [
+ "aes",
+ "aws-lc-rs",
+ "bytes",
+ "cfb8",
+ "getrandom 0.4.4",
+ "hkdf",
+ "hmac",
+ "libdeflater",
+ "md-5",
+ "orewyn-model",
+ "orewyn-telemetry",
+ "rcgen",
+ "reqwest",
+ "rustls",
+ "rustls-webpki",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "time",
+ "tokio",
+ "tokio-rustls",
+ "tokio-util",
+ "tracing",
+ "uuid",
+ "x25519-dalek",
 ]
 
 [[package]]
