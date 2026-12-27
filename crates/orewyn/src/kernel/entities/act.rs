@@ -46,6 +46,13 @@ pub enum Act {
     },
     /// What it holds and wears, by slot; `None` empties one.
     Equip(Vec<(EquipmentSlot, Option<ItemStack>)>),
+    /// Give it a tag, or take one away.
+    Tag {
+        /// The tag, one word.
+        tag: String,
+        /// Whether it gets it.
+        add: bool,
+    },
 }
 
 /// Where a hit comes from, as vanilla's `damage` says it.
@@ -101,6 +108,12 @@ impl State {
             } => self.strike_from(id, &kind, amount, origin),
             Act::Equip(slots) if player.is_some() => self.equip_player(id, slots),
             Act::Equip(slots) => self.equip_mob(id, slots),
+            Act::Tag { tag, add: true } => {
+                self.entities.tags.add(id, &tag);
+            }
+            Act::Tag { tag, add: false } => {
+                self.entities.tags.remove(id, &tag);
+            }
         }
     }
 
