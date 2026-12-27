@@ -2,7 +2,7 @@
 
 ## Context
 
-[ADR-0712](ADR-0712-an-nbt-part-of-a-book-reads-the-saved-form.md) let a command storage read as empty, as there was none. [ADR-0727](ADR-0727-plugins-read-and-change-data-as-nbt.md) added command storage.
+[ADR-0712](ADR-0712-books-read-nbt-from-the-saved-form.md) let a command storage read as empty, as there was none. [ADR-0727](ADR-0727-plugins-read-and-change-data-as-nbt.md) added command storage.
 
 ## Decision
 
