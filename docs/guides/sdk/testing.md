@@ -80,7 +80,7 @@ A plugin mob that draws its randomness from the tick or its own number, as the w
 
 ## A trapping plugin
 
-A plugin that traps or runs out of time is turned off by the host. The harness reports it with the host's reason and the replay, instead of a silent empty log.
+A plugin that traps or runs out of time three times within a minute is paused by the host. The harness reports it with the host's reason and the replay, instead of a silent empty log.
 
 ## Faster feedback
 

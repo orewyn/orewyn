@@ -62,7 +62,8 @@ impl State {
                     slot.manifest = m.clone();
                 }
                 slot.state.reset();
-                slot.on = true;
+                slot.pause.forgive();
+                slot.instance.pause(false);
                 slot.traps = 0;
             }
         }

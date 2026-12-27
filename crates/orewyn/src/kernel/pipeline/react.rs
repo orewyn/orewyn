@@ -19,7 +19,7 @@ impl State {
     ) -> Vec<Raise> {
         let mut jobs = Vec::new();
         for &i in self.routes.reacts(number) {
-            if items.is_empty() || !self.slots.get(i).is_some_and(|s| s.on) {
+            if items.is_empty() {
                 continue;
             }
             let events: Vec<WorldEvent> = items
@@ -40,6 +40,13 @@ impl State {
                     fields: r.fields.clone(),
                 })
                 .collect();
+            let Some(slot) = self.slots.get_mut(i) else {
+                continue;
+            };
+            if slot.pause.holds() {
+                slot.pause.hold(reactions, events);
+                continue;
+            }
             jobs.push(Job {
                 slot: i,
                 fill: Box::new(move |input| {

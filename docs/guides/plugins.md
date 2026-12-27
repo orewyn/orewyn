@@ -159,7 +159,7 @@ soft-deadline-ms = 5        # a call over this is logged
 hard-deadline-ms = 20       # a call over this traps (must be under 25)
 job-deadline-ms = 10000     # a job beside the tick over this is stopped (at most 60000)
 memory-mib = 64             # for each plugin copy
-traps-before-disable = 3    # then the plugin and its hard dependents are turned off, unless a world uses it
+traps-before-pause = 3      # so many traps within a minute pause the plugin, unless a world uses it
 ```
 
 These are the limits of every plugin. A plugin that needs more says so in its manifest, and gets it only when you allow it for that plugin ([ADR-0233](../adr/ADR-0233-plugins-ask-for-higher-call-limits.md)):
@@ -171,7 +171,20 @@ raise-limits = true    # off by default; approve-all-permissions does not turn i
 
 Without it the plugin runs with the limits above, and the log says what it asked for. Allow it only for plugins that you trust: a call usually holds the tick, so a call over 50 ms makes the tick late for every player. The key applies to that exact plugin ID, not its children. The log names each plugin that has raised limits.
 
-A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. When a plugin reaches the trap limit the instance logs an error with the target `orewyn::alert`.
+A trap costs one status answer: the edge answers with the other plugins' values or the defaults. A player who has joined stays connected. After a trap the plugin gets a new copy, so it loses its memory. A plugin that keeps trapping is paused.
+
+## A plugin that keeps trapping
+
+The third trap within a minute (`traps-before-pause`) pauses the plugin for 1 second. Each further trap doubles the pause, up to 30 seconds. After 10 minutes without a trap, or a reload of the plugin, the count starts again. Each pause logs an error with the target `orewyn::alert`, and the status shows the plugin as paused and for how long ([ADR-0661](../adr/ADR-0661-a-plugin-that-keeps-trapping-is-paused.md)).
+
+During a pause:
+
+- The plugin keeps what it made: entities, NPCs, timers, chunk tickets, placeholders and commands.
+- It is not called. The events that it reacts to and its messages wait for it, at most 1024 of each.
+- It decides nothing, as if it were off. **A protection plugin protects nothing until the pause ends.**
+- A call to one of its contracts answers that the contract is unavailable. Plugins that require it stay on.
+
+The instance never turns a plugin off by itself. To turn it off, use its toggle under `[plugins]`.
 
 ## Plugins that a world uses
 
@@ -181,12 +194,12 @@ A plugin is critical while a world uses it:
 - it claims blocks or stations (`[blocks]`);
 - a critical plugin requires it.
 
-The instance never turns a critical plugin off while it runs.
+The instance never pauses a critical plugin, and a plugin that becomes critical during a pause runs again at once.
 
 | What happens | What the instance does |
 |---|---|
 | The plugin traps | Starts a new copy. If the copy does not start, tries again after 1 second, then twice as long each time, up to 1 minute. |
-| It traps `traps-before-disable` times in 10 minutes | Logs an `orewyn::alert` error. The plugin stays on. |
+| It traps `traps-before-pause` times in 10 minutes | Logs an `orewyn::alert` error. The plugin stays on. |
 | A chunk step fails | Tries the chunk again at once, then with the same waits. Other chunks go on. The third failure in a row logs an alert with the plugin, the world and the chunk. |
 | A pregeneration reaches such a chunk | Goes on, and names at its end the chunks that it did not make. |
 | You turn it off or remove its package | Logs a warning. The change applies at the next start. |

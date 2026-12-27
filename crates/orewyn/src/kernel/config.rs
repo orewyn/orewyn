@@ -12,7 +12,7 @@ pub struct KernelConfig {
     /// Most status requests decided in one tick.
     pub status_batch: usize,
     /// Traps before a plugin is disabled.
-    pub traps_before_disable: u32,
+    pub traps_before_pause: u32,
     /// Chunks around a player that keep sections active.
     pub simulation_distance: u32,
     /// Random ticks in each chunk section in each tick, vanilla's `random_tick_speed`.
@@ -38,7 +38,7 @@ impl Default for KernelConfig {
         Self {
             tick: Duration::from_millis(50),
             status_batch: 256,
-            traps_before_disable: 3,
+            traps_before_pause: 3,
             simulation_distance: 2,
             random_tick_speed: 3,
             workers: 1,

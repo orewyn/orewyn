@@ -6,6 +6,7 @@ use crate::plugin::{DecisionKind, EventDef, Manifest, PluginId};
 
 use crate::kernel::plugin::PluginInstance;
 use crate::kernel::query::QueryState;
+use crate::kernel::trap_pause::Pause;
 
 /// A plugin that the kernel calls each tick.
 pub struct PluginSlot {
@@ -17,8 +18,8 @@ pub struct PluginSlot {
     pub(crate) state: QueryState,
     /// Traps so far.
     pub(crate) traps: u32,
-    /// Whether the plugin still runs.
-    pub(crate) on: bool,
+    /// What its traps led to: a pause, and what waits for its end.
+    pub(crate) pause: Pause,
 }
 
 impl PluginSlot {
@@ -30,7 +31,7 @@ impl PluginSlot {
             instance,
             state: QueryState::default(),
             traps: 0,
-            on: true,
+            pause: Pause::default(),
         }
     }
 

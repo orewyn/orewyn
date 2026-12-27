@@ -34,7 +34,7 @@ impl State {
     }
 
     /// The plugins in the schedule, for crash reports.
-    pub(crate) fn publish_plugins(&self) {
+    pub(crate) fn publish_plugins(&mut self) {
         let ids: BTreeSet<String> = self.slots.iter().map(|s| s.id().to_string()).collect();
         self.stats.set_plugins(ids.into_iter().collect());
         self.publish_running();

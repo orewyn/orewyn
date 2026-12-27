@@ -120,8 +120,14 @@ pub trait PluginInstance: Send {
         0
     }
 
-    /// The kernel turned the plugin off. Stop providing contracts.
+    /// The plugin left the schedule. Stop providing contracts.
     fn disabled(&mut self) {}
+
+    /// Starts or ends a pause: while it lasts, a call to a contract of the plugin answers
+    /// that it is unavailable.
+    fn pause(&mut self, paused: bool) {
+        let _ = paused;
+    }
 
     /// Calls the save hook of the live copy and returns its state. `None`
     /// means the plugin exports no save hook.

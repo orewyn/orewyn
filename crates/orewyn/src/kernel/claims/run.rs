@@ -71,7 +71,10 @@ impl State {
         let handle = self.handles.ensure_world(world);
         // The hook reads what was applied so far, as the other calls of a phase do.
         self.worlds.publish_view();
-        let slot = self.slots.iter_mut().find(|s| s.on && *s.id() == id);
+        let slot = self
+            .slots
+            .iter_mut()
+            .find(|s| !s.pause.is_paused() && *s.id() == id);
         let (Some(slot), Some(chunks)) = (slot, self.chunks.remove(world)) else {
             return None;
         };

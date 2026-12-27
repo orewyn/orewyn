@@ -77,7 +77,8 @@ impl State {
             return Applied::Ok(Vec::new());
         };
         let found = self.routes.slot(definer.as_str());
-        let Some(i) = found.filter(|&i| self.slots.get(i).is_some_and(|s| s.on)) else {
+        let Some(i) = found.filter(|&i| self.slots.get(i).is_some_and(|s| !s.pause.is_paused()))
+        else {
             return Applied::Refused(format!(
                 "{definer}, which defines the event, is not running"
             ));

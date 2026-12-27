@@ -34,7 +34,7 @@ impl State {
         let mut plans: BTreeMap<usize, Plan> = BTreeMap::new();
         let mut jobs = Vec::new();
         for &i in self.routes.decides(number) {
-            let Some(slot) = self.slots.get(i).filter(|s| s.on) else {
+            let Some(slot) = self.slots.get(i).filter(|s| !s.pause.is_paused()) else {
                 continue;
             };
             let seen: Vec<usize> = items.iter().enumerate().map(|(k, _)| k).collect();
