@@ -41,6 +41,10 @@ pub enum WeatherKind {
 pub enum Setting {
     /// The time of day, counted over all days.
     Time(u64),
+    /// The ticks of day time that the clock counts for each tick.
+    ClockRate(f32),
+    /// Whether the clock stands still.
+    ClockPaused(bool),
     /// The weather, and for how many ticks; `None` draws a length.
     Weather(WeatherKind, Option<i32>),
     /// The difficulty.

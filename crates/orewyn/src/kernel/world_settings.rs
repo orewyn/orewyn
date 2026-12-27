@@ -26,6 +26,8 @@ impl State {
         }
         match setting {
             Setting::Time(day) => self.set_day_time(world, day),
+            Setting::ClockRate(rate) => self.change_clock(world, |time| time.rate = rate),
+            Setting::ClockPaused(paused) => self.change_clock(world, |time| time.paused = paused),
             Setting::Weather(kind, ticks) => {
                 let mut random = TickRandom::new(&[self.tick, SALT]);
                 self.set_weather(world, kind, ticks, &mut random);
