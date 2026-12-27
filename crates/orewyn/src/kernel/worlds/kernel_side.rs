@@ -28,7 +28,7 @@ impl Worlds {
     }
 
     /// Gives the facts of blocks and items that `host:registry` answers with.
-    pub fn set_facts(&self, facts: std::sync::Arc<dyn orewyn_shared::world::facts::Facts>) {
+    pub fn set_facts(&self, facts: Arc<dyn orewyn_shared::world::facts::Facts>) {
         if let Ok(mut held) = self.facts.write() {
             *held = Some(facts);
         }
@@ -36,7 +36,7 @@ impl Worlds {
 
     /// The facts of blocks and items, when this instance has them.
     #[must_use]
-    pub fn facts(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>> {
+    pub fn facts(&self) -> Option<Arc<dyn orewyn_shared::world::facts::Facts>> {
         self.facts.read().ok().and_then(|f| (**f).clone())
     }
 
@@ -54,7 +54,7 @@ impl Worlds {
     }
 
     /// What plugins read about the running instance.
-    pub(crate) fn instance_facts(&self) -> std::sync::Arc<InstanceFacts> {
+    pub(crate) fn instance_facts(&self) -> Arc<InstanceFacts> {
         self.instance.share()
     }
 
