@@ -121,23 +121,8 @@ pub(super) const MODULES: [ModuleRule; 41] = [
             "version",
         ],
     ),
-    (
-        "storage::anvil",
-        &[
-            "storage",
-            "model",
-            "wire",
-            // Linear writes its files whole and compresses them with zstd, as the
-            // formats at the root of `storage` do.
-            "storage::file",
-            "storage::json",
-            "storage::zstd",
-            "vanilla::progress",
-            "vanilla::rules",
-            "vanilla::worldgen",
-            "version",
-        ],
-    ),
+    // Anvil and Linear are crates; this module only re-exports them.
+    ("storage::anvil", &[]),
     // Text that `Debug` never shows.
     ("secret", &[]),
     ("storage::file", &[]),

@@ -113,6 +113,28 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
 
 `ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls the tables of containers when they are first opened, and of broken blocks.
 
+`ctx.roll_loot_with(world, table, &context)` rolls with vanilla's loot context. `LootContext` holds the broken `block`, the `tool`, the dead `mob` (`LootMob`), its `killer`, `direct` and `damage`, the place `at` (for its biome), `by_player`, `luck`, `explosion_radius` and `seed`. A condition that asks for a fact you leave out is false. The seed 0 draws from random sequences of your plugin, apart from those of the game. The answer is the stacks and nothing appears in the world, so drop them with `ctx.spawn_item` or hand them out. The host does not read the block entity or the mob in the world: you give the facts.
+
+```rust
+use orewyn::prelude::*;
+
+/// Drops what stone gives to a pickaxe.
+fn mine(ctx: &mut Ctx, world: WorldHandle, at: Vec3) -> Result<(), Error> {
+    let pickaxe = Item::new("iron_pickaxe");
+    let context = LootContext {
+        block: Some(ctx.block_state("minecraft:stone")?),
+        tool: Some(&pickaxe),
+        by_player: true,
+        ..LootContext::default()
+    };
+    for stack in ctx.roll_loot_with(world, "minecraft:blocks/stone", &context)? {
+        ctx.spawn_item(world, at, [0.0, 0.2, 0.0], &stack, 10)?;
+    }
+    Ok(())
+}
+# let _ = mine;
+```
+
 ## Recipes
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:recipes/write` adds recipes and removes vanilla ones. React to `orewyn:recipe/load`, raised like `orewyn:loot/load`.
@@ -130,6 +152,21 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
+While `vanilla:crafting` is off, the instance has only the recipes that plugins add. A plugin with `host:recipes/write` turns on vanilla's `crafting` recipes (every type of the crafting grid, dyeing and repairing included) or `stonecutting` recipes:
+
+```rust
+use orewyn::events::{Reaction, RecipeLoad};
+use orewyn::prelude::*;
+
+fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
+    ctx.turn_on_vanilla_recipes("crafting")?;
+    ctx.turn_on_vanilla_recipes("stonecutting")
+}
+# let _ = load;
+```
+
+They stay vanilla's recipes: `ctx.remove_recipe` of any plugin hides one, and a recipe added under the same ID replaces it. A kind is on while at least one plugin has it on. With `vanilla:crafting` on, the call changes nothing. Cooking, smithing and brewing recipes cannot be turned on; the plugin that claims the station holds them ([stations](blocks.md)).
+
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
 A plugin with `host:recipes/read` asks what these recipes make of one item:
@@ -144,7 +181,7 @@ fn cooks(ctx: &mut Ctx) -> Result<bool, Error> {
 # let _ = cooks;
 ```
 
-The answer has the recipes of all plugins, and vanilla's when `vanilla:crafting` is on, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
+The answer has the recipes of all plugins, and vanilla's cooking recipes when `vanilla:crafting` is on, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
 
 ## Advancements
 

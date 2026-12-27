@@ -14,10 +14,12 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
 | `crates/orewyn-net/src/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
 | `crates/orewyn-edge` | Java connection state machine; `orewyn::edge` (features `instance` and `java`) |
-| `crates/orewyn/src/storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar and the converter |
+| `crates/orewyn/src/storage` | World formats on disk: Slime and the converter; re-exports `orewyn-anvil`, `orewyn-linear` and `orewyn-polar` |
 | `crates/orewyn-storage` | What every world format uses: atomic files, zstd, JSON, whole-world files, the region container trait and the upgrade of old data |
 | `crates/orewyn-datapack` | The data packs of a world: found, ordered, filtered and read within limits |
 | `crates/orewyn-polar` | The Polar world format |
+| `crates/orewyn-anvil` | The Anvil world folder of Java Edition: region files, chunk codec, players, saved data, structure templates |
+| `crates/orewyn-linear` | Linear region files, a region format for the Anvil world folder |
 | `crates/orewyn-config` | The config file: its keys, its defaults and the import of a vanilla server |
 | `crates/orewyn` | The instance and the tools, and what has not moved to a crate of its own yet; integration tests in `tests/` |
 | `crates/orewyn/src/instance` | Start, run and stop one instance; the console and the operators |

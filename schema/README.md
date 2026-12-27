@@ -18,7 +18,7 @@
 
 | File | Contents |
 |---|---|
-| `version.toml` | The target release name and protocol version |
+| `version.toml` | The target release name, protocol version and `DataVersion` |
 | `types.toml` | Shared types: enums, structs, tagged unions, registry IDs |
 | `registries.toml` | The registries sent in the configuration state, in order |
 | `types/*.toml` | More shared types, one file per topic, read in name order after `types.toml` |
