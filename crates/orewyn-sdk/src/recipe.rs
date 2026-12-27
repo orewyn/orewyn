@@ -1,5 +1,6 @@
 //! Recipes (`host:recipes`). With `host:recipes/write`, add crafting, cooking, stonecutting
-//! and smithing recipes, and remove vanilla ones. With `host:recipes/read`, ask what the
+//! and smithing recipes, remove vanilla ones, and turn on vanilla's crafting and stonecutting
+//! recipes while `vanilla:crafting` is off. With `host:recipes/read`, ask what the
 //! recipes of the instance make. Both need a world-aware plugin world.
 //!
 //! Edit in a reaction to [`orewyn:recipe/load`](crate::events::RecipeLoad). The host keeps the
@@ -100,6 +101,31 @@ mod calls {
                 time: answer.time,
                 experience: answer.experience,
             }))
+        }
+
+        /// Turns on the vanilla recipes of one `kind` while `vanilla:crafting` is off. The
+        /// kind `crafting` is every type of the crafting grid, with dyeing and repairing. The
+        /// other kind is `stonecutting`.
+        ///
+        /// They stay vanilla's, so any plugin can remove one, or add another under its ID.
+        /// A kind is on while at least one plugin has it on, so call this in
+        /// `orewyn:recipe/load`. With `vanilla:crafting` on it changes nothing.
+        ///
+        /// ```
+        /// use orewyn::prelude::*;
+        ///
+        /// fn load(ctx: &mut Ctx) -> Result<(), Error> {
+        ///     ctx.turn_on_vanilla_recipes("crafting")?;
+        ///     ctx.turn_on_vanilla_recipes("stonecutting")
+        /// }
+        /// # let _ = load;
+        /// ```
+        ///
+        /// # Errors
+        ///
+        /// When there is no such kind or the permission is missing.
+        pub fn turn_on_vanilla_recipes(&mut self, kind: &str) -> Result<(), Error> {
+            Ok(edit::turn_on_vanilla(kind)?)
         }
 
         /// Removes the vanilla recipe `id`, such as `minecraft:oak_door`.
