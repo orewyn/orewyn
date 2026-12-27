@@ -22,6 +22,7 @@ impl Entry for Provider {
         Ok(Requirements {
             reads: Vec::new(),
             contracts: Vec::new(),
+            ticks: false,
         })
     }
 

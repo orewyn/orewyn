@@ -49,6 +49,7 @@ impl Guest for Counter {
         Ok(Requirements {
             reads: Vec::new(),
             contracts: Vec::new(),
+            ticks: false,
         })
     }
 

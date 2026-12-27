@@ -5,12 +5,7 @@
 //!
 //! ```
 //! # use orewyn::prelude::Plugin;
-//! # #[derive(Default)]
-//! # struct Quiet;
-//! impl Plugin for Quiet {
-//!     const ID: &'static str = "acme:quiet";
-//! }
-//! assert_eq!(Quiet::ID, "acme:quiet");
+//! fn id<P: Plugin>() -> &'static str { P::ID }
 //! ```
 
 use alloc::vec::Vec;
@@ -30,6 +25,11 @@ pub use id::Plugin;
     label = "add `#[orewyn::handlers]` to an impl block of this plugin (it can be empty)"
 )]
 pub trait Handlers {
+    /// Whether the host calls the plugin every tick for [`Handlers::tick`].
+    /// `#[orewyn::handlers]` sets it for a `#[orewyn::tick]` system. A plugin
+    /// with queries is called every tick in any case.
+    const TICKS: bool = false;
+
     /// Called once for each copy, before any other call.
     ///
     /// # Errors

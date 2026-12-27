@@ -24,6 +24,7 @@ pub(super) fn deliver(instance: &mut dyn PluginInstance, call: PluginCall) -> Pl
         PluginCall::Think { .. } | PluginCall::Types { .. } | PluginCall::Spawns { .. } => {
             PluginAnswer::Done
         }
+        PluginCall::Ticks => PluginAnswer::Ticks(instance.ticks()),
         PluginCall::TakeTraps => PluginAnswer::Traps(instance.take_traps()),
         PluginCall::ReportTraps(signal) => {
             instance.report_traps(&signal);

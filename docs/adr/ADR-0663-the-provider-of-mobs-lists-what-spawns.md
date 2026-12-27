@@ -1,4 +1,4 @@
-# ADR-0662. The provider of a world's mobs lists what spawns
+# ADR-0663. The provider of a world's mobs lists what spawns
 
 ## Context
 

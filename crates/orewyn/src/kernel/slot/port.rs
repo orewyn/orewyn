@@ -34,6 +34,8 @@ pub(crate) enum PluginCall {
     Spawns {
         world: Handle,
     },
+    /// Whether the plugin has a tick system.
+    Ticks,
     TakeTraps,
     ReportTraps(TrapSignal),
     Revive,
@@ -93,6 +95,7 @@ pub(crate) enum PluginAnswer {
         done: Result<Done, PluginFault>,
     },
     Mobs(Result<Vec<u8>, ContractError>),
+    Ticks(bool),
     Traps(u32),
     Revived(bool),
     Memory(u64),
@@ -121,6 +124,7 @@ impl PluginCall {
             Self::NestedCommand(_)
             | Self::Types { .. }
             | Self::Spawns { .. }
+            | Self::Ticks
             | Self::TakeTraps
             | Self::Revive
             | Self::Save

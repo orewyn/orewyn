@@ -139,7 +139,6 @@ A plugin has at most `plugin-limits.entities` entities over all worlds, 1,024 un
 
 - One call of each kind for all mobs in a tick, never one for each mob: `entities`, `sense`, `find_paths`, `drive_mobs`.
 - Spread thinking over ticks by the mob's number. Vanilla's sensors run every 20 ticks.
-- A system (`#[orewyn::tick]`) runs only for a plugin whose manifest declares a query.
 
 ## Spawn by themselves
 

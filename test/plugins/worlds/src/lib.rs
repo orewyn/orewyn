@@ -59,6 +59,7 @@ impl Guest for Worlds {
         Ok(Requirements {
             reads,
             contracts: Vec::new(),
+            ticks: false,
         })
     }
 
