@@ -173,6 +173,9 @@ pub trait Physics: Send + Sync {
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;
 
+    /// Whether a body in a block of the state `state` climbs it: a ladder, a vine.
+    fn climbable(&self, state: u32) -> bool;
+
     /// How high the water in the block at `pos` stands, up to 1, and whether it is a source. `None`
     /// is without water.
     fn water_height(&self, blocks: &dyn BlockReader, pos: [i32; 3]) -> Option<(f64, bool)>;

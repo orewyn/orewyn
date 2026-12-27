@@ -6,7 +6,9 @@ version = "1.0.0"
 roles = ["game"]
 
 [plugin.permissions]
-request = ["host:players/message", "host:progress/read", "host:progress/write"]
+request = ["host:advancements/write", "host:players/message", "host:progress/read", "host:progress/write"]
+
+[plugin.events."orewyn:advancement/load"]
 
 [plugin.events."orewyn:player/held-slot"]
 react = true

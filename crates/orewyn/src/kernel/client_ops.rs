@@ -1,7 +1,7 @@
 //! Applies the client changes that plugins asked for
 //! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
-use crate::model::{Abilities, DismountReason, PlayerCommand, SoundFrom};
+use crate::model::{Abilities, Deed, DismountReason, PlayerCommand, SoundFrom};
 use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
@@ -66,6 +66,9 @@ impl State {
                 criterion,
                 grant,
             } => return self.change_advancement(entity, &id, criterion.as_deref(), grant),
+            ClientOp::EnderEye(target) => {
+                return self.deed(entity, || Deed::UsedEnderEye { target });
+            }
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
                 // Nothing to follow: the player left, or there is no such NPC.

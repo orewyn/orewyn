@@ -1,7 +1,7 @@
 //! `data/orewyn/default_game_mode.dat` of a save: the game mode of new players that a command
 //! or a plugin set. The `GameType` of `level.dat` is not read, as every vanilla save has one
 //! and it would hide the config's `gamemode`
-//! ([ADR-0678](../../../../../../docs/adr/ADR-0678-a-set-default-game-mode-is-kept.md)).
+//! ([ADR-0682](../../../../../../docs/adr/ADR-0682-a-set-default-game-mode-is-kept.md)).
 
 use std::path::PathBuf;
 

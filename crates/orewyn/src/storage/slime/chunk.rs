@@ -20,6 +20,9 @@ pub(super) const PARTS: &str = "orewyn:slime_parts";
 /// for, such as structures and the status of an unfinished chunk.
 pub(super) const CHUNK_EXTRA: &str = "orewyn:chunk";
 
+/// The `DataVersion` that renamed the status of a chunk from `Status`.
+const LOWER_CASE_STATUS: i32 = 5116;
+
 /// The bytes of a chunk with no sections and every part empty.
 const MIN_CHUNK: usize = 28;
 
@@ -66,6 +69,12 @@ fn decode(
     data_version: i32,
 ) -> Result<Chunk, String> {
     if data_version != codec.data_version {
+        // The upgrade reads the keys that the version had.
+        if data_version < LOWER_CASE_STATUS
+            && let Some(status) = nbt.remove("status")
+        {
+            nbt.insert("Status", status);
+        }
         // ponytail: the whole chunk goes to the upgrader as a chunk, entities and POI included.
         // The provider upgrades the entities with it; POI stay as they are.
         let mut old = Vec::new();
