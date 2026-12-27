@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::health::ConnectionHealth;
-use crate::model::{Acted, ClientAction, Movement};
+use crate::model::{Acted, ClientAction};
 
 /// The samples of one tick, by player.
 pub(super) type Figures = BTreeMap<EntityId, ConnectionHealth>;
@@ -25,18 +25,14 @@ impl State {
         if was { figures } else { Vec::new() }
     }
 
-    pub(super) fn queue_figures(
-        &mut self,
-        figures: Figures,
-        last: &mut BTreeMap<EntityId, Movement>,
-    ) {
+    pub(super) fn queue_figures(&mut self, figures: Figures) {
         if figures.is_empty() || !self.watched("orewyn:player/connection") {
             return;
         }
         // Figures are no packet, so they arrived at no moment.
         self.actions.arrival = None;
         for (player, health) in figures {
-            self.queue_watched(player, ClientAction::Connection(health), last);
+            self.queue_watched(player, ClientAction::Connection(health));
         }
     }
 }
