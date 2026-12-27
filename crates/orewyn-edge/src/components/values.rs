@@ -150,15 +150,19 @@ impl Stored for Uuid {
 /// The entries of a list, which vanilla may also write as an array of numbers. A list of
 /// several types holds compounds, with what is no compound under an empty key.
 pub(super) fn entries(nbt: &Nbt) -> Option<Vec<Nbt>> {
-    let unwrapped = |item: &Nbt| match item.as_compound() {
-        Some(c) if c.iter().count() == 1 => c.get("").unwrap_or(item).clone(),
-        _ => item.clone(),
-    };
     match nbt {
-        Nbt::List(list) => Some(list.items().iter().map(unwrapped).collect()),
+        Nbt::List(list) => Some(list.items().iter().map(unwrapped).cloned().collect()),
         Nbt::IntArray(items) => Some(items.iter().copied().map(Nbt::Int).collect()),
         Nbt::ByteArray(items) => Some(items.iter().copied().map(Nbt::Byte).collect()),
         _ => None,
+    }
+}
+
+/// An item of a list, out of the compound that holds it in a list of several types.
+pub(super) fn unwrapped(item: &Nbt) -> &Nbt {
+    match item.as_compound() {
+        Some(c) if c.iter().count() == 1 => c.get("").unwrap_or(item),
+        _ => item,
     }
 }
 

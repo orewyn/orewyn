@@ -64,12 +64,14 @@ fn unquoted(text: &str) -> String {
     }
 }
 
+// Without recursion: a text of many `#` would overflow the stack.
 fn full_type(value: &str) -> String {
-    match value.strip_prefix('#') {
-        Some(tag) => format!("#{}", full_type(tag)),
-        None if value.contains(':') => value.to_owned(),
-        None => format!("minecraft:{value}"),
-    }
+    let (tag, name) = match value.strip_prefix('#') {
+        Some(name) => ("#", name),
+        None => ("", value),
+    };
+    let namespace = if name.contains(':') { "" } else { "minecraft:" };
+    format!("{tag}{namespace}{name}")
 }
 
 /// The condition that `key=value` writes.

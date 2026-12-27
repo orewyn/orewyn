@@ -5,6 +5,7 @@ use crate::protocol::Nbt;
 use super::super::registries::Registries;
 use super::super::values::entries;
 use super::Shape::{self, Check, Compound, Fields, Identifier, List, Number, Values, Within};
+use super::text::COMPONENT;
 use super::{NOT_NEGATIVE, POSITIVE, behaviours, predicates};
 
 /// Whether a component of this name may have this saved value. One without a row has no
@@ -19,6 +20,20 @@ const COOLDOWN: Shape = Fields(&[("seconds", true, POSITIVE)]);
 const SWING: Shape = Fields(&[("duration", false, NOT_NEGATIVE)]);
 const LEVELS: Shape = Values(&Within(1.0, 255.0));
 const ADVENTURE: Shape = Check(predicates::adventure);
+/// A page of a written book, with what a filter made of it or without.
+const PAGE: Shape = Check(page);
+const SIGN_SIDE: Shape = Fields(&[
+    ("messages", false, List(&COMPONENT)),
+    ("filtered_messages", false, List(&COMPONENT)),
+]);
+
+fn page(nbt: &Nbt, regs: &Registries) -> bool {
+    const BOTH: Shape = Fields(&[("raw", true, COMPONENT), ("filtered", false, COMPONENT)]);
+    match nbt.as_compound().and_then(|c| c.get("raw")) {
+        Some(_) => BOTH.passes(nbt, regs),
+        None => COMPONENT.passes(nbt, regs),
+    }
+}
 
 fn template(nbt: &Nbt, regs: &Registries) -> bool {
     const COUNT: Shape = Fields(&[("count", false, Within(1.0, 99.0))]);
@@ -27,7 +42,10 @@ fn template(nbt: &Nbt, regs: &Registries) -> bool {
 
 fn shape(name: &str) -> Option<Shape> {
     let name = name.strip_prefix("minecraft:")?;
-    plain(name).or_else(|| item(name)).or_else(|| held(name))
+    plain(name)
+        .or_else(|| item(name))
+        .or_else(|| held(name))
+        .or_else(|| shown(name))
 }
 
 /// Numbers, and the values that have no packet form of their own.
@@ -134,15 +152,58 @@ fn held(name: &str) -> Option<Shape> {
         "use_remainder" | "sulfur_cube_content" => TEMPLATE,
         "mob_visibility" => Fields(&[("visibility", true, Within(0.0, 10.0))]),
         "instrument" => Check(instrument),
-        "written_book_content" => Fields(&[("generation", false, Within(0.0, 3.0))]),
         "profile" => Check(profile),
         _ => return None,
     })
 }
 
+/// The components with a text that a client reads.
+fn shown(name: &str) -> Option<Shape> {
+    Some(match name {
+        "custom_name" | "item_name" => COMPONENT,
+        "lore" => List(&COMPONENT),
+        "written_book_content" => Fields(&[
+            ("generation", false, Within(0.0, 3.0)),
+            ("pages", false, List(&PAGE)),
+        ]),
+        "attribute_modifiers" => List(&Fields(&[(
+            "display",
+            false,
+            Fields(&[("value", false, COMPONENT)]),
+        )])),
+        "trim" => Fields(&[
+            ("material", false, Check(described)),
+            ("pattern", false, Check(described)),
+        ]),
+        "sign_text_front" | "sign_text_back" => SIGN_SIDE,
+        "jukebox_playable" | "provides_trim_material" => Check(described),
+        "painting/variant" => Check(painting),
+        "block_entity_data" => Fields(&[
+            ("CustomName", false, COMPONENT),
+            ("front_text", false, SIGN_SIDE),
+            ("back_text", false, SIGN_SIDE),
+        ]),
+        // `text` is what a text display shows.
+        "entity_data" => Fields(&[("CustomName", false, COMPONENT), ("text", false, COMPONENT)]),
+        _ => return None,
+    })
+}
+
+fn painting(nbt: &Nbt, regs: &Registries) -> bool {
+    const INLINE: Shape = Fields(&[("title", false, COMPONENT), ("author", false, COMPONENT)]);
+    nbt.as_str().is_some() || INLINE.passes(nbt, regs)
+}
+
+/// A registry entry by name, or one written out with its description.
+fn described(nbt: &Nbt, regs: &Registries) -> bool {
+    const INLINE: Shape = Fields(&[("description", false, COMPONENT)]);
+    nbt.as_str().is_some() || INLINE.passes(nbt, regs)
+}
+
 /// A registry entry by name, or one written out.
 fn instrument(nbt: &Nbt, regs: &Registries) -> bool {
     const INLINE: Shape = Fields(&[
+        ("description", false, COMPONENT),
         ("use_duration", true, NOT_NEGATIVE),
         ("range", true, POSITIVE),
         ("durability_damage", false, NOT_NEGATIVE),
