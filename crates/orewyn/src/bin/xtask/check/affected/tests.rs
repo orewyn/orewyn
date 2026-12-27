@@ -59,6 +59,9 @@ fn a_crate_lints_its_dependents_and_tests_only_itself() {
         .tests
         .unwrap_or_default();
     assert_eq!(tests.packages, BTreeSet::from(["core".to_owned()]));
+    let sdk = selected(&["crates/orewyn-sdk/src/lib.rs"]);
+    let steps = BTreeSet::from([Step::Templates, Step::SkillExamples]);
+    assert_eq!(sdk.steps, steps);
 }
 
 #[test]
