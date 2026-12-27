@@ -3,8 +3,6 @@
 //!
 //! `ponytail:` no kill is counted. Upgrade path: the statistics (#931).
 
-use orewyn_shared::world::physics::Aabb;
-
 use super::death::MOB_DEATH;
 use super::effects::show;
 use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
@@ -20,6 +18,7 @@ use crate::kernel::melee::{Blow, MOB_DAMAGE, Struck, decide, velocity_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hurt};
+use orewyn_shared::world::physics::Aabb;
 
 /// The width and height of a mob; a baby is half as big, and a cube as big as its size.
 pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
