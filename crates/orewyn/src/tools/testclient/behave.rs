@@ -72,13 +72,15 @@ impl TestClient {
         let mut seen = Pumped::default();
         loop {
             let at = tokio::time::Instant::from_std(deadline);
-            let packet = match tokio::time::timeout_at(at, self.recv_play()).await {
-                Err(_) => return Ok(seen),
-                Ok(Err(ClientError::Net(NetError::Closed))) => {
+            let packet = match self.recv_play_by(at).await {
+                Err(ClientError::Net(NetError::Closed)) => {
                     seen.closed = true;
                     return Ok(seen);
                 }
-                Ok(p) => p?,
+                p => match p? {
+                    Some(p) => p,
+                    None => return Ok(seen),
+                },
             };
             seen.packets += 1;
             match packet {

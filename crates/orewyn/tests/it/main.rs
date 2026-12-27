@@ -37,6 +37,7 @@ mod chunks;
 mod chunks_blocked;
 mod claimed_blocks;
 mod claimed_blocks_hooks;
+mod client_waits;
 mod cluster;
 mod command_feedback;
 mod commands;
