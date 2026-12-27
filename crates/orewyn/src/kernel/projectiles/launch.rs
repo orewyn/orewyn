@@ -2,6 +2,7 @@
 
 use crate::model::item::ItemStack;
 use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::vibrations::Vibration;
 use uuid::Uuid;
 
 use super::{Arrow, Shot, Thrown};
@@ -220,6 +221,7 @@ impl State {
         let (volume, pitch, category) = launch.sound;
         let sound = (volume, pitch(&mut random));
         self.sound_near(&world, at, launch.kind.throw_sound(), category, sound);
+        self.vibrate(&world, Vibration::ProjectileShoot, start, Some(player), &[]);
         Some(id)
     }
 }

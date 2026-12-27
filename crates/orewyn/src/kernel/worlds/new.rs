@@ -46,6 +46,7 @@ impl Worlds {
             physics: Table::default(),
             paths: Arc::default(),
             senses: Arc::default(),
+            ears: Arc::default(),
             targets: rays::Targets::default(),
             placed: super::placed::Placements::default(),
             timers: Arc::default(),

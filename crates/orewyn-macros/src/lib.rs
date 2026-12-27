@@ -69,6 +69,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::located]` | when a structure search ended | `reply: &Answer<Option<[i32; 3]>>` |
 /// | `#[orewyn::pathed]` | with the paths that the plugin asked for | `reply: &Answer<Vec<PathAnswer>>` |
 /// | `#[orewyn::sensed]` | with what mobs see | `reply: &Answer<Vec<SenseAnswer>>` |
+/// | `#[orewyn::heard]` | with what the listeners heard | `heard: &[Heard]` |
 /// | `#[orewyn::points_found]` | with the points of interest | `reply: &Answer<Vec<[i32; 3]>>` |
 /// | `#[orewyn::fetched]` | when the chunks of a fetch can be read | `reply: &Answer<Vec<bool>>` |
 /// | `#[orewyn::save]` | to keep the state before a reload | `-> Result<Vec<u8>, Error>` |

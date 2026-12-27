@@ -212,6 +212,8 @@ impl State {
         if fallen <= 0.0 {
             return;
         }
+        let (world, at) = (e.world().clone(), e.position);
+        self.thudded(&world, id, at);
         let Some(data) = self.player_settings.combat.clone() else {
             return;
         };

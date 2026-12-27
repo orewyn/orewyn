@@ -88,6 +88,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (PROFILES, "host:profiles/read"),
     ("host:paths/query", "host:paths/find"),
     ("host:sensors/query", "host:sensors/read"),
+    ("host:vibrations/listen", "host:vibrations/read"),
     ("host:mobs/ground", "host:mobs/ground"),
     ("host:rays/query", "host:rays/read"),
     ("host:http/serve", "host:http/serve"),

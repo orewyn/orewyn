@@ -121,6 +121,7 @@ mod tracking;
 mod trap_pause;
 mod traps;
 mod vehicle;
+mod vibrations;
 mod virtual_screens;
 mod weather;
 mod world_events;
@@ -148,6 +149,8 @@ pub const STRUCTURES_SENDER: &str = "host:structures";
 pub const PATHS_SENDER: &str = "host:paths";
 /// The sender of the answers of `host:sensors`.
 pub const SENSORS_SENDER: &str = "host:sensors";
+/// The sender of what listeners of `host:vibrations` hear.
+pub const VIBRATIONS_SENDER: &str = "host:vibrations";
 
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";

@@ -180,7 +180,7 @@ impl State {
         }
     }
 
-    fn is_flying(&self, player: EntityId) -> bool {
+    pub(crate) fn is_flying(&self, player: EntityId) -> bool {
         let row = self.worlds.client_of(player);
         row.is_some_and(|c| c.abilities.flying)
     }
@@ -203,6 +203,11 @@ impl State {
             }
             self.melee_moved(player, old.block(), new.block(), m.on_ground);
             self.fell(player, old.block(), new.block(), m.on_ground);
+            self.sounded(
+                player,
+                (old.block(), new.block()),
+                (was_on_ground, m.on_ground),
+            );
             self.scratched(player, old.block(), new.block());
             self.projectiles
                 .moved(player, self.tick, old.block(), new.block(), m.on_ground);

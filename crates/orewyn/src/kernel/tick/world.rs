@@ -161,5 +161,6 @@ impl State {
     pub(super) fn tick_senses(&mut self) {
         self.tick_paths();
         self.tick_sensors();
+        self.tick_vibrations();
     }
 }

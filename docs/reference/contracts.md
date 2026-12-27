@@ -586,6 +586,13 @@ Version 0.1.0; implemented by the host.
 - `size(path: String) -> u64`
 - `read(path: String, offset: u64) -> Vec<u8>`
 
+## `host:vibrations/listen`
+
+Version 0.1.0; implemented by the host.
+
+- `set(target: Handle, listeners: Vec<u8>) -> ()`
+- `remove(ids: Vec<u8>) -> ()`
+
 ## `host:views/read`
 
 Version 0.1.0; implemented by the host.

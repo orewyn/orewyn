@@ -68,6 +68,7 @@ macro_rules! tables {
                 storage: Arc::clone(&self.storage),
                 paths: Arc::clone(&self.paths),
                 senses: Arc::clone(&self.senses),
+                ears: Arc::clone(&self.ears),
                 timers: Arc::clone(&self.timers),
                 tickets: Arc::clone(&self.tickets),
                 critical: Arc::clone(&self.critical),

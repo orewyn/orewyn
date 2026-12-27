@@ -7,3 +7,4 @@ mod database_messages;
 mod database_tls;
 mod databases;
 mod engine;
+mod vibrations;

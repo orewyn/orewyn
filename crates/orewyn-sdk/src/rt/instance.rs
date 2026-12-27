@@ -40,6 +40,8 @@ pub trait Instance: Any + BlockInstance {
     fn pathed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::paths::PathAnswer>>);
     /// See [`Handlers::sensed`].
     fn sensed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::sensors::SenseAnswer>>);
+    /// See [`Handlers::heard`].
+    fn heard(&mut self, ctx: &mut Ctx, heard: &[crate::vibrations::Heard]);
     /// See [`Handlers::located`].
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<[i32; 3]>>);
     /// Gives the plugin a rendered picture.
@@ -105,6 +107,9 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
 
     fn sensed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::sensors::SenseAnswer>>) {
         Handlers::sensed(self, ctx, reply);
+    }
+    fn heard(&mut self, ctx: &mut Ctx, heard: &[crate::vibrations::Heard]) {
+        Handlers::heard(self, ctx, heard);
     }
     fn located(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<[i32; 3]>>) {
         Handlers::located(self, ctx, reply);

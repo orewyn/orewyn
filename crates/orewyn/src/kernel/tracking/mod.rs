@@ -51,7 +51,7 @@ pub(crate) struct Tracking {
     hidden: hidden::Hidden,
     outlines: outline::Outlines,
     /// The spatial grid of each region.
-    grids: Grids,
+    pub(crate) grids: Grids,
     /// The stance that watchers were last told, by entity.
     stances: BTreeMap<EntityId, Stance>,
     /// The entity ID of each falling block, by world and number.

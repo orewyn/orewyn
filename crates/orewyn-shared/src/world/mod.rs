@@ -65,6 +65,7 @@ pub mod structures;
 pub mod tag;
 pub mod telemetry;
 pub mod ticks;
+pub mod vibrations;
 pub mod weather;
 
 pub use bits::{BitStorage, pack, unpack};
