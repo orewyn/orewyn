@@ -22,6 +22,7 @@ use crate::kernel::events::wire::{BlockChange, ClientEvent, PortalKind, PortalTr
 use crate::model::item::ClickMode;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, UseOnBlock};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
+use crate::plugin::host::bindings::orewyn::plugin::types as wit;
 
 fn hand(h: Hand) -> pe::Hand {
     match h {
@@ -182,6 +183,18 @@ pub(super) fn portal_to_wit(travel: &PortalTravel) -> pe::PortalTravel {
         },
         block: block(travel.block),
         to: travel.to.clone(),
+    }
+}
+
+pub(super) fn gateway_to_wit(call: crate::kernel::events::wire::GatewayCall) -> wit::GatewayEntry {
+    use crate::kernel::events::wire::GatewayTraveller as From;
+    wit::GatewayEntry {
+        gateway: block(call.gateway),
+        traveller: match call.traveller {
+            From::Player(p) => wit::GatewayTraveller::Player(handle_to_wit(p)),
+            From::Entity(e) => wit::GatewayTraveller::Entity(super::entity_to_wit(e)),
+            From::EnderPearl(p) => wit::GatewayTraveller::EnderPearl(p.map(handle_to_wit)),
+        },
     }
 }
 
