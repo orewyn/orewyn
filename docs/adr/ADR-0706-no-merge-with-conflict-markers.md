@@ -1,4 +1,4 @@
-# ADR-0704. A file with conflict markers is refused before a merge
+# ADR-0706. A file with conflict markers is refused before a merge
 
 ## Context
 

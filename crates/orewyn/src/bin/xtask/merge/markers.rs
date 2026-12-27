@@ -1,5 +1,5 @@
 //! A pull request whose files hold conflict markers is not merged
-//! ([ADR-0704](../../../docs/adr/ADR-0704-no-merge-with-conflict-markers.md)).
+//! ([ADR-0706](../../../docs/adr/ADR-0706-no-merge-with-conflict-markers.md)).
 
 use std::path::Path;
 

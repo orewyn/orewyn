@@ -1,5 +1,5 @@
 //! No tracked file holds the markers of a merge conflict
-//! ([ADR-0704](../../docs/adr/ADR-0704-no-merge-with-conflict-markers.md)).
+//! ([ADR-0706](../../docs/adr/ADR-0706-no-merge-with-conflict-markers.md)).
 //! `cargo xtask check` reads the working tree and `cargo xtask merge` the files
 //! that a pull request changes.
 
