@@ -1,9 +1,10 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-plugin-start`.
-sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", "docs/guides/sdk/limits.md", "crates/orewyn/src/bin/cargo-orewyn/**", "crates/orewyn/src/plugin/manifest.rs", "templates/**", "skills/orewyn-plugin-start/examples/**"]
+sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", "docs/guides/sdk/limits.md", "crates/orewyn/src/bin/cargo-orewyn/**", "crates/orewyn-contracts/src/manifest.rs", "templates/**", "skills/orewyn-plugin-start/examples/**"]
 
 [fingerprint]
+"crates/orewyn-contracts/src/manifest.rs" = "1a954da135814d0b"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "ddedd0ad9f13830a"
 "crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "735761606c48482f"
 "crates/orewyn/src/bin/cargo-orewyn/data.rs" = "4b2546d68e063cf3"
@@ -16,7 +17,6 @@ sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", 
 "crates/orewyn/src/bin/cargo-orewyn/skills.rs" = "9d5c770824bd1135"
 "crates/orewyn/src/bin/cargo-orewyn/skills/tests.rs" = "b04930f86a3523c0"
 "crates/orewyn/src/bin/cargo-orewyn/test.rs" = "b71174e91d47e6bc"
-"crates/orewyn/src/plugin/manifest.rs" = "61cc9d9d87d470e9"
 "docs/guides/sdk/concepts.md" = "80cc3d515a91ef13"
 "docs/guides/sdk/getting-started.md" = "a7caa34cb5eca2a5"
 "docs/guides/sdk/limits.md" = "a9eea61f6cfc8196"

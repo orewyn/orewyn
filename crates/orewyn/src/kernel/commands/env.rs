@@ -51,6 +51,8 @@ pub struct CommandEnv {
     /// The block entity type of each block that has one, for the data of `setblock`
     /// and `fill`.
     pub block_entities: Arc<BTreeMap<String, String>>,
+    /// What reads the item components of `give`; `None` keeps them as written.
+    pub components: Option<Arc<dyn crate::model::item::ComponentRules>>,
     /// The names of the dialog registry in the order the client numbers them.
     pub dialogs: Arc<[String]>,
     /// The entity types of each entity type tag (`minecraft:raiders`), for `type=#`.

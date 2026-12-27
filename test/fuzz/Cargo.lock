@@ -1937,11 +1937,15 @@ dependencies = [
  "opentelemetry-prometheus",
  "opentelemetry_sdk",
  "orewyn-config",
+ "orewyn-contracts",
  "orewyn-model",
  "orewyn-net",
+ "orewyn-polar",
+ "orewyn-protocol",
  "orewyn-shared",
  "orewyn-storage",
  "orewyn-telemetry",
+ "orewyn-testclient",
  "png",
  "prometheus",
  "rayon",
@@ -1989,6 +1993,21 @@ dependencies = [
  "toml",
  "toml_edit",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-contracts"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-shared",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "toml",
+ "tracing",
+ "wasmparser",
 ]
 
 [[package]]
@@ -2056,6 +2075,25 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-polar"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+]
+
+[[package]]
+name = "orewyn-protocol"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "serde_json",
+ "thiserror",
+ "uuid",
+]
+
+[[package]]
 name = "orewyn-shared"
 version = "0.0.1"
 dependencies = [
@@ -2091,6 +2129,19 @@ dependencies = [
  "opentelemetry_sdk",
  "tracing",
  "tracing-opentelemetry",
+]
+
+[[package]]
+name = "orewyn-testclient"
+version = "0.0.1"
+dependencies = [
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-shared",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

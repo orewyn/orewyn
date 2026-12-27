@@ -32,6 +32,8 @@ pub(crate) struct Blast {
     pub owner: Option<EntityId>,
     /// The mob that explodes, which its own explosion spares.
     pub mob: Option<EntityId>,
+    /// The type of the entity that explodes, unless it is the mob.
+    pub entity: Option<&'static str>,
     /// The explosion of a bed or an anchor: it sets fire and kills in its own words.
     pub respawn_point: bool,
     /// The explosion of a lit TNT minecart: it leaves rails and what they lie on.

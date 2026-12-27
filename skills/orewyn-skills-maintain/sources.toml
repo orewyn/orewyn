@@ -1,9 +1,10 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-skills-maintain`.
-sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/**", "templates/**", "crates/orewyn/src/plugin/manifest.rs", "docs/guides/sdk/*.md", "crates/orewyn/src/bin/xtask/skills/**"]
+sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/**", "templates/**", "crates/orewyn-contracts/src/manifest.rs", "docs/guides/sdk/*.md", "crates/orewyn/src/bin/xtask/skills/**"]
 
 [fingerprint]
+"crates/orewyn-contracts/src/manifest.rs" = "1a954da135814d0b"
 "crates/orewyn-sdk/src/lib.rs" = "0a45dcd9d3be37d2"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "ddedd0ad9f13830a"
 "crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "735761606c48482f"
@@ -19,7 +20,7 @@ sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/*
 "crates/orewyn/src/bin/cargo-orewyn/test.rs" = "b71174e91d47e6bc"
 "crates/orewyn/src/bin/xtask/skills/code.rs" = "d9e9434bafeb3674"
 "crates/orewyn/src/bin/xtask/skills/code/tests.rs" = "b0c617d373f76141"
-"crates/orewyn/src/bin/xtask/skills/coverage.rs" = "114f5e5898a18306"
+"crates/orewyn/src/bin/xtask/skills/coverage.rs" = "4ea698b48e28236a"
 "crates/orewyn/src/bin/xtask/skills/eval/check.rs" = "2aa65fd852c418da"
 "crates/orewyn/src/bin/xtask/skills/eval/mod.rs" = "f4d4e9fc37312a1a"
 "crates/orewyn/src/bin/xtask/skills/eval/motd.rs" = "645eba3ddf3a40ae"
@@ -33,7 +34,6 @@ sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/*
 "crates/orewyn/src/bin/xtask/skills/names.rs" = "3a2d860d9553e233"
 "crates/orewyn/src/bin/xtask/skills/skill.rs" = "8ecdc9067792fa24"
 "crates/orewyn/src/bin/xtask/skills/tests.rs" = "da8714b3b5b5c094"
-"crates/orewyn/src/plugin/manifest.rs" = "61cc9d9d87d470e9"
 "docs/guides/sdk/blocks.md" = "af48efeea95b2443"
 "docs/guides/sdk/concepts.md" = "80cc3d515a91ef13"
 "docs/guides/sdk/contracts.md" = "cb597ef045f17cd1"
