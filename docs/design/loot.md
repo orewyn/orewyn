@@ -55,11 +55,11 @@ The table uses the enchantment data that the loot functions read, so it sits bes
 
 ## Blocks
 
-A block that a player breaks in survival mode rolls `blocks/<name>` with its state and the held tool, unless it needs a tool that the player does not hold. A block that loses what held it up, or that `setblock destroy` removes, rolls without a tool, as do a block that flowing water washes away and a leaf that decays; what lava takes drops nothing. The stacks drop as items, and `block_drops false` turns this off ([ADR-0353](../adr/ADR-0353-where-block-loot-drops.md)).
+A block that a player breaks in survival mode rolls `blocks/<name>` with its state and the held tool, unless it needs a tool that the player does not hold. A block that loses what held it up, or that `setblock destroy` removes, rolls without a tool, as do a block that flowing water or a poured water bucket washes away, a dispenser's bucket too, and a leaf that decays; what lava takes, flowing or poured, drops nothing. The stacks drop as items, and `block_drops false` turns this off ([ADR-0353](../adr/ADR-0353-where-block-loot-drops.md)).
 
 Ores, sculk, a monster spawner and a natural creaking heart also give experience orbs when a player breaks them or blows them up, and, but for the heart, when a command destroys them; silk touch takes the orbs of ores and sculk, and `block_drops false` all of them. Vanilla states the points in the code of its blocks, so `orewyn::vanilla::loot` holds them as a table ([ADR-0425](../adr/ADR-0425-block-experience-is-a-table-in-the-loot-book.md)).
 
-Not built: the drops of a block that a bucket pours fluid over. Mobs roll nothing yet. A catch on a fishing rod rolls `gameplay/fishing` with the rod, the luck, the biome and whether the water is open, from the random sequence of the table in the bobber's world. A plugin that rolls a catch draws from sequences of its own ([ADR-0674](../adr/ADR-0674-what-the-tick-changes-is-read-from-the-view.md)).
+Mobs roll nothing yet. A catch on a fishing rod rolls `gameplay/fishing` with the rod, the luck, the biome and whether the water is open, from the random sequence of the table in the bobber's world. A plugin that rolls a catch draws from sequences of its own ([ADR-0674](../adr/ADR-0674-what-the-tick-changes-is-read-from-the-view.md)).
 
 ## Mobs
 
