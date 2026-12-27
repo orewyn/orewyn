@@ -2,7 +2,7 @@
 //! `/wall` builds a wall across it first; `/many <n>` asks for `n` paths in one call.
 #![no_std]
 
-use orewyn::paths::{PathMode, PathQuery, Pathed};
+use orewyn::paths::{PathAnswer, PathMode, PathQuery};
 use orewyn::prelude::*;
 
 #[orewyn::plugin]
@@ -64,18 +64,21 @@ impl Paths {
     }
 
     #[orewyn::pathed]
-    fn pathed(&mut self, ctx: &mut Ctx, reply: &Pathed) {
+    fn pathed(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
         let Some(player) = self.asker else {
             return;
         };
+        let Ok(answers) = &reply.result else {
+            return;
+        };
         let answer = if self.wanted == 0 {
-            let Some(path) = reply.answers.first().and_then(|a| a.path.as_ref()) else {
+            let Some(path) = answers.first().and_then(|a| a.path.as_ref()) else {
                 return;
             };
             let aside = path.nodes.iter().map(|n| n[2].abs()).max().unwrap_or(0);
             format!("reached {} around {}", path.reached, aside > 3)
         } else {
-            self.got += reply.answers.len();
+            self.got += answers.len();
             if self.got < self.wanted {
                 return;
             }

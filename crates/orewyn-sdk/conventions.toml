@@ -78,7 +78,6 @@ items = [
     "FishingLine::position",
     "FishingLine::velocity",
     "LightningStrike::position",
-    "Located::result",
     "Nearby::feet",
     "Placed::position",
     "Placed::rotation",
@@ -117,7 +116,6 @@ items = [
     "PlayerVehicleMove::rotation",
     "PlayerVehicleMove::to",
     "PlayerWake::bed",
-    "Points::result",
     "Ride::position",
     "TargetEntity::position",
     "View::orthographic",
@@ -160,21 +158,6 @@ items = [
     "Ride::uuid",
     "SampleEntry::uuid",
     "TargetEntity::uuid",
-]
-
-[[pending]]
-rule = "ticket"
-issue = 2071
-items = [
-    "Done",
-    "Fetched",
-    "Located",
-    "Pathed",
-    "Points",
-    "Profiled",
-    "Rendered",
-    "Reply",
-    "Sensing",
 ]
 
 [[pending]]
@@ -347,7 +330,6 @@ items = [
     "Op",
     "PackState",
     "PortalKind",
-    "ProfileError",
     "Raised",
     "Rule",
     "Screen",

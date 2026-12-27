@@ -2,11 +2,12 @@
 //! the service instance, so every game instance shares its state. Needs the contract in
 //! `permissions.cluster-services` and a world-aware plugin world.
 //!
-//! [`crate::Ctx::cluster_call`] returns a [`Ticket`]. The answer arrives in a later tick at
-//! `#[orewyn::cluster_done]`. Arguments and the result are [`Plain`] values. A handle means
+//! [`crate::Ctx::cluster_call`] returns a [`Ticket`](crate::Ticket). The answer arrives in a later tick at
+//! `#[orewyn::cluster_done]` as an [`Answer`](crate::Answer) with a [`Plain`]. Arguments and the result are [`Plain`] values. A handle means
 //! something on one instance only, so name a player by UUID.
 //!
-//! The host never repeats a call. [`ClusterError::Unavailable`] says that the provider did not
+//! The host never repeats a call. [`Error::cluster`](crate::Error::cluster) says why a call
+//! failed. [`ClusterError::Unavailable`] says that the provider did not
 //! run it. After [`ClusterError::Lost`], the provider can have run it, so only repeat a call
 //! that does no harm twice.
 //!
@@ -16,7 +17,7 @@
 //! ```
 //! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # mod example {
-//! use orewyn::cluster::{Answer, Plain};
+//! use orewyn::cluster::{ClusterError, Plain};
 //! use orewyn::prelude::*;
 //!
 //! #[orewyn::plugin]
@@ -33,9 +34,10 @@
 //!     }
 //!
 //!     #[orewyn::cluster_done]
-//!     fn drawn(&mut self, ctx: &mut Ctx, answer: &Answer) {
+//!     fn drawn(&mut self, ctx: &mut Ctx, answer: &Answer<Plain>) {
 //!         match &answer.result {
 //!             Ok(Plain::U32(left)) => ctx.info(&format!("{left} litres left")),
+//!             Err(e) if matches!(e.cluster(), Some(ClusterError::Lost(_))) => ctx.warn("drawn?"),
 //!             other => ctx.warn(&format!("no water: {other:?}")),
 //!         }
 //!     }
@@ -46,34 +48,24 @@
 
 pub use orewyn_shared::world::cluster::{ClusterError, Plain};
 
-pub use crate::db::Ticket;
+use crate::answer::Answer;
+use crate::error::Error;
 
 /// The sender of the answers to the calls of this copy.
 pub(crate) const SENDER: &str = "host:cluster";
 
-/// The end of a call that this copy made.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Answer {
-    /// The ticket that [`crate::Ctx::cluster_call`] returned.
-    pub ticket: Ticket,
-    /// What the function returned, or why there is nothing.
-    pub result: Result<Plain, ClusterError>,
-}
-
-pub(crate) fn answer(ticket: u64, bytes: &[u8]) -> Answer {
+pub(crate) fn answer(ticket: u64, bytes: &[u8]) -> Answer<Plain> {
     let result = orewyn_shared::world::cluster::decode_answer(bytes).unwrap_or_else(|| {
         let why = "the answer of the call is not valid";
         Err(ClusterError::Failed(why.into()))
     });
-    Answer {
-        ticket: Ticket(ticket),
-        result,
-    }
+    Answer::new(ticket, result.map_err(Error::from))
 }
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use super::{Plain, Ticket};
+    use super::Plain;
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::world::host::cluster::services;

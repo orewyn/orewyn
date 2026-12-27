@@ -69,7 +69,12 @@ async fn an_npc_wears_the_skin_of_a_looked_up_player() {
     // A repeat needs no service; anything new says that it did not answer.
     stub.set_down(true);
     ask(&mut ann, "wear Notch", &found).await;
-    ask(&mut ann, "wear Herobrine", "unavailable").await;
+    ask(
+        &mut ann,
+        "wear Herobrine",
+        "the profile service did not answer",
+    )
+    .await;
     ask(
         &mut ann,
         "wear not-a-name",

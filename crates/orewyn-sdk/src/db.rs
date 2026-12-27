@@ -2,8 +2,9 @@
 //! instance is configured. Needs the permission `host:database/use` and a
 //! world-aware plugin world.
 //!
-//! A call does not wait. It returns a [`Ticket`], and the reply arrives in a
-//! later tick at `#[orewyn::database]`. The requests of a plugin run one after
+//! A call does not wait. It returns a [`Ticket`](crate::Ticket), and an
+//! [`Answer`](crate::Answer) with one [`Output`] for each statement arrives in a later tick at
+//! `#[orewyn::database]`. The requests of a plugin run one after
 //! another, so what is sent after [`crate::Ctx::migrate`] sees the tables.
 //!
 //! `?` marks a parameter and `{{name}}` is your table `name`: the instance
@@ -26,6 +27,7 @@
 
 use alloc::vec::Vec;
 
+use crate::answer::Answer;
 use crate::error::Error;
 
 pub use orewyn_shared::world::db::{Migration, Output, Sql, Statement, Value};
@@ -33,31 +35,14 @@ pub use orewyn_shared::world::db::{Migration, Output, Sql, Statement, Value};
 /// The name of the sender of a database reply among the host messages.
 pub(crate) const SENDER: &str = "host:database";
 
-/// The number of a request, to match it with its reply. Numbers count from 1
-/// in each copy, and again after a reload.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub struct Ticket(pub u64);
-
-/// The answer to one request.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Reply {
-    /// The request that this answers.
-    pub ticket: Ticket,
-    /// One [`Output`] for each statement. For a migration, there is one, whose
-    /// `affected` counts the migrations applied now.
-    pub result: Result<Vec<Output>, Error>,
-}
-
-/// The reply that a message from [`SENDER`] holds.
-pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Reply {
+/// The answer to one request is one [`Output`] for each statement. For a migration, there is
+/// one, whose `affected` counts the migrations applied now.
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Vec<Output>> {
     let result = match orewyn_shared::world::db::decode::<orewyn_shared::world::db::Reply>(bytes) {
         Some(answer) => answer.map_err(Error::from),
         None => Err(Error::new("the database reply is not valid")),
     };
-    Reply {
-        ticket: Ticket(ticket),
-        result,
-    }
+    Answer::new(ticket, result)
 }
 
 #[cfg(orewyn_worlds)]
@@ -66,7 +51,8 @@ mod calls {
 
     use orewyn_shared::world::db::{Request, encode};
 
-    use super::{Migration, Statement, Ticket, Value};
+    use super::{Migration, Statement, Value};
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::world::host::database::query;
