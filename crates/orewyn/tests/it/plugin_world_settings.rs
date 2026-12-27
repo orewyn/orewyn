@@ -112,3 +112,45 @@ async fn a_match_world_has_settings_of_its_own_and_loses_them_when_it_unloads() 
 
     instance.shutdown().await;
 }
+
+/// The `(game time, day time)` of the first update at or past `game`.
+async fn time_from(client: &mut TestClient, game: i64) -> (i64, i64) {
+    read_until(client, |c| c.time().is_some_and(|(now, _)| now >= game)).await;
+    client.time().unwrap()
+}
+
+#[tokio::test]
+async fn a_plugin_pauses_a_clock_and_sets_its_rate() {
+    common::logs::capture();
+    let dir = plugins::package_of("orewyn_test_world_settings");
+    let config = plugins::config(&dir, "[worlds]\nview-distance = 2\n");
+    let instance = Instance::start(&config).await.unwrap();
+    // The first player goes to the match world; the second stays in the default one.
+    let (mut ann, _) = join(&instance, "Ann").await;
+    read_until(&mut ann, |c| c.border().is_some_and(centred)).await;
+    let (mut bob, _) = join(&instance, "Bob").await;
+
+    bob.command("clock pause").await.unwrap();
+    expect_messages(&mut bob, &["done pause"]).await;
+    // The age of the world runs on and the sun stands.
+    let (game, _) = bob.time().unwrap_or_default();
+    let (game, day) = time_from(&mut bob, game + 20).await;
+    let (_, later) = time_from(&mut bob, game + 40).await;
+    assert_eq!(day, later);
+    // A read gives what the clock had at the start of a tick, which is paused by now.
+    bob.command("clock read").await.unwrap();
+    expect_messages(&mut bob, &["clock 1 true"]).await;
+
+    bob.command("clock 100").await.unwrap();
+    bob.command("clock resume").await.unwrap();
+    expect_messages(&mut bob, &["done 100", "done resume"]).await;
+    let (game, _) = bob.time().unwrap();
+    let (game, day) = time_from(&mut bob, game + 20).await;
+    let (now, later) = time_from(&mut bob, game + 20).await;
+    assert_eq!(later - day, (now - game) * 100);
+
+    bob.command("clock 5000").await.unwrap();
+    expect_messages(&mut bob, &["a clock rate is"]).await;
+
+    instance.shutdown().await;
+}

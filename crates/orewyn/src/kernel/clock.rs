@@ -126,6 +126,17 @@ impl State {
         }
     }
 
+    /// Changes how the clock of a world runs; every player hears it at once.
+    pub(crate) fn change_clock(&mut self, world: &str, change: impl FnOnce(&mut WorldTime)) {
+        let time = self.time_of(world);
+        let before = *time;
+        change(time);
+        if *time != before {
+            self.clocks.show_again();
+            self.settings_changed(world, "time");
+        }
+    }
+
     /// Writes each clock that has a save, and returns what was not written.
     pub(crate) fn save_clocks(&mut self) -> Vec<String> {
         let mut written = BTreeSet::new();
