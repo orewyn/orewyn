@@ -17,7 +17,7 @@ use crate::model::window::Quiet;
 
 /// The players of an instance and, on a proxy, where they can go.
 #[derive(Debug)]
-pub(crate) struct Shared {
+pub struct Shared {
     /// The connection of each player in play.
     pub(crate) sessions: Sessions,
     /// The login budget of each address.
@@ -33,7 +33,7 @@ pub(crate) struct Shared {
     /// On a proxy, the linked game instances that are stopping.
     draining: Mutex<BTreeSet<String>>,
     /// On a proxy, who is listed on which game instance.
-    pub(crate) directory: Directory,
+    pub directory: Directory,
     /// On a proxy, the channel to the kernel of its own plugins.
     proxy: OnceLock<EdgeLink>,
     /// On a proxy, its external instances, by name.
@@ -45,7 +45,9 @@ pub(crate) struct Shared {
 }
 
 impl Shared {
-    pub(crate) fn new(logins_per_minute: u32) -> Self {
+    /// Nothing shared yet, with the login budget of each address.
+    #[must_use]
+    pub fn new(logins_per_minute: u32) -> Self {
         Self {
             sessions: Sessions::default(),
             logins: LoginThrottle::new(logins_per_minute),
@@ -64,7 +66,7 @@ impl Shared {
 
     /// Sets the kernel that checks each new player of a proxy before a game
     /// instance does. It is set once, before the first connection.
-    pub(crate) fn set_proxy(&self, link: EdgeLink) {
+    pub fn set_proxy(&self, link: EdgeLink) {
         // A second call would be a bug of the caller; the first link stays.
         let _ = self.proxy.set(link);
     }
@@ -74,7 +76,7 @@ impl Shared {
     }
 
     /// Sets the external instances of a proxy, once, before the first connection.
-    pub(crate) fn set_external(&self, external: BTreeMap<String, Target>) {
+    pub fn set_external(&self, external: BTreeMap<String, Target>) {
         let _ = self.external.set(external);
     }
 
@@ -84,12 +86,12 @@ impl Shared {
     }
 
     /// Sets `cluster.fallback` of a proxy, once, before the first connection.
-    pub(crate) fn set_fallback(&self, order: Vec<String>) {
+    pub fn set_fallback(&self, order: Vec<String>) {
         let _ = self.fallback.set(order);
     }
 
     /// Sets `cluster.transfer-to` of a proxy, once, before the first connection.
-    pub(crate) fn set_successor(&self, address: (String, u16)) {
+    pub fn set_successor(&self, address: (String, u16)) {
         let _ = self.successor.set(address);
     }
 
@@ -112,7 +114,7 @@ impl Shared {
     }
 
     /// Adds the edge of a game instance, or with `None` takes it away.
-    pub(crate) fn set_game(&self, name: &str, edge: Option<Arc<EdgeContext>>) {
+    pub fn set_game(&self, name: &str, edge: Option<Arc<EdgeContext>>) {
         let mut games = self.games();
         match edge {
             Some(edge) => games.insert(name.to_owned(), edge),
@@ -121,7 +123,7 @@ impl Shared {
     }
 
     /// Records whether the game instance `name` is stopping.
-    pub(crate) fn set_draining(&self, name: &str, draining: bool) {
+    pub fn set_draining(&self, name: &str, draining: bool) {
         let mut names = self.draining.lock().unwrap_or_else(PoisonError::into_inner);
         if draining {
             names.insert(name.to_owned());
@@ -131,13 +133,13 @@ impl Shared {
     }
 
     /// Whether the game instance `name` said that it stops.
-    pub(crate) fn draining(&self, name: &str) -> bool {
+    pub fn draining(&self, name: &str) -> bool {
         let names = self.draining.lock().unwrap_or_else(PoisonError::into_inner);
         names.contains(name)
     }
 
     /// The edge of a linked game instance.
-    pub(crate) fn game(&self, name: &str) -> Option<Arc<EdgeContext>> {
+    pub fn game(&self, name: &str) -> Option<Arc<EdgeContext>> {
         self.games().get(name).cloned()
     }
 
@@ -152,12 +154,12 @@ impl Shared {
     }
 
     /// Where a new player goes: the first linked game instance by name.
-    pub(crate) fn first_game(&self) -> Option<Arc<EdgeContext>> {
+    pub fn first_game(&self) -> Option<Arc<EdgeContext>> {
         self.games().values().next().cloned()
     }
 
     /// Players in the play state now.
-    pub(crate) fn online(&self) -> u32 {
+    pub fn online(&self) -> u32 {
         self.online.load(Ordering::Relaxed)
     }
 
@@ -168,7 +170,7 @@ impl Shared {
     }
 
     /// A fresh entity ID.
-    pub(crate) fn entity_id(&self) -> i32 {
+    pub fn entity_id(&self) -> i32 {
         self.next_entity_id.fetch_add(1, Ordering::Relaxed)
     }
 }

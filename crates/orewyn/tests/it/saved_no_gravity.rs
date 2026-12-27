@@ -1,5 +1,5 @@
-//! Loose entities, blocks in the air, boats and minecarts that a world holds without
-//! gravity keep their height, when they load and after they were saved again.
+//! Loose entities, blocks in the air, boats, minecarts and projectiles that a world holds
+//! without gravity keep their height, when they load and after they were saved again.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -53,6 +53,8 @@ async fn what_is_saved_without_gravity_keeps_its_height() {
         floating("tnt", 10.5, 12.5).with("fuse", Nbt::Short(30_000)),
         floating("oak_boat", 12.5, 9.5),
         floating("minecart", 12.5, 6.5),
+        floating("arrow", 2.5, 12.5),
+        floating("snowball", 14.5, 12.5),
     ];
     let count = entities.len() - 1;
     let chunk = EntityChunk {

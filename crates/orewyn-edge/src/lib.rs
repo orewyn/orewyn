@@ -9,6 +9,13 @@
 #![deny(missing_docs)]
 #![deny(clippy::indexing_slicing, clippy::string_slice)]
 
+// The paths the modules had inside `orewyn`.
+use crate as edge;
+use orewyn_model::model;
+use orewyn_net as net;
+use orewyn_protocol as protocol;
+use orewyn_telemetry as telemetry;
+
 mod chunk_wire;
 mod components;
 mod context;
@@ -21,7 +28,7 @@ mod join;
 mod rate;
 mod registries;
 mod roster;
-pub(crate) use roster::Member;
+pub use roster::Member;
 mod directory;
 mod sessions;
 mod shared;
@@ -36,8 +43,8 @@ pub use context::{Auth, EdgeContext, EdgeSettings};
 pub use driver::serve;
 pub use error::EdgeError;
 pub use join::{CodeOfConduct, ResourcePack};
-pub(crate) use shared::Shared;
-pub(crate) use states::external::Target;
+pub use shared::Shared;
+pub use states::external::Target;
 
 /// The release this edge speaks, such as `26.4.1`; the vanilla data must match it.
 pub use crate::protocol::{PROTOCOL_VERSION, VERSION_NAME};

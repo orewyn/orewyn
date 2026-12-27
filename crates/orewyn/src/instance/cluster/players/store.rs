@@ -109,7 +109,7 @@ impl PlayerStore for ClusterPlayers {
     }
 
     fn save(&self, uuid: Uuid, player: &SavedPlayer) -> Result<(), String> {
-        let data = crate::instance::player_store::player_data(player);
+        let data = crate::storage::anvil::PlayerData::of(player);
         let statistics = player.statistics.to_json(self.data_version);
         self.holds.replace(uuid, |before| {
             let file = encode_player(before, uuid, &data, self.data_version);

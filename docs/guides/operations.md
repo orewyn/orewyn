@@ -18,7 +18,7 @@ When standard input or output is a pipe or a file, or the terminal cannot be dra
 The log is [logfmt](https://brandur.org/logfmt): one line for each event, made of `key=value` pairs. `time` is UTC, `level` is `error`, `warn`, `info`, `debug` or `trace`, `target` is the part of orewyn that speaks, and `msg` says what happened. The attributes that follow say to whom or what, and have the same names wherever they occur ([list](../reference/telemetry.md)). A value with spaces is quoted, and a line break in a value is written `\n`.
 
 ```text
-time=2026-12-25T18:03:11.204511Z level=info target=orewyn::edge::driver msg="logged in" user.name=Alex user.id=… network.peer.address=<ip>
+time=2026-12-25T18:03:11.204511Z level=info target=orewyn_edge::driver msg="logged in" user.name=Alex user.id=… network.peer.address=<ip>
 time=2026-12-25T18:03:42.918220Z level=warn target=orewyn::kernel::weather msg="the weather was not saved" minecraft.world.id=orewyn:world exception.message="No space left on device (os error 28)"
 ```
 

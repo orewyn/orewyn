@@ -102,7 +102,7 @@ pub struct EdgeContext {
     pub(crate) frames: FrameCache,
     pub(crate) updates: FrameCache<crate::model::EntityUpdate>,
     /// The players in play, for the others that see them.
-    pub(crate) roster: crate::edge::roster::Roster,
+    pub roster: crate::edge::roster::Roster,
     /// What the edges of one proxy have in common.
     pub(crate) shared: Arc<Shared>,
     /// On a proxy, the name of the game instance that this edge is of.
@@ -168,7 +168,7 @@ impl EdgeContext {
     /// Makes this edge one of a proxy's: it counts its players, numbers them
     /// and finds the other game instances in `shared`.
     #[must_use]
-    pub(crate) fn sharing(mut self, shared: Arc<Shared>, game: String) -> Self {
+    pub fn sharing(mut self, shared: Arc<Shared>, game: String) -> Self {
         self.shared = shared;
         self.game = Some(game);
         self
@@ -182,7 +182,7 @@ impl EdgeContext {
 
     /// The players that the server list ping and Query count: those in play but the
     /// vanished.
-    pub(crate) fn counted(&self) -> u32 {
+    pub fn counted(&self) -> u32 {
         let games = self.shared.all_games();
         let vanished = if games.is_empty() {
             self.roster.vanished()

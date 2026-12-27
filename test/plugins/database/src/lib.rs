@@ -29,11 +29,20 @@ impl Visits {
         }
         let sent = ctx.transaction(vec![
             Statement::new("INSERT INTO {{visits}} (n) VALUES (?)", &[Value::Int(1)]).expect(1),
-            Statement::new("SELECT COUNT(*) FROM {{visits}}", &[]),
+            count(),
         ]);
         if let Ok(ticket) = sent {
             self.waiting.push((ticket, event.player));
         }
+    }
+
+    /// Tells the sender the count again. A scenario cannot see the answer to
+    /// a join, which comes before its first step.
+    #[orewyn::command("visits", needs_player)]
+    fn visits(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let ticket = ctx.transaction(vec![count()])?;
+        self.waiting.push((ticket, cmd.player()?));
+        Ok(())
     }
 
     #[orewyn::database]
@@ -43,7 +52,7 @@ impl Visits {
         };
         let (_, player) = self.waiting.swap_remove(at);
         let text = match &reply.result {
-            Ok(outputs) => match outputs.get(1).and_then(|o| o.rows.first()?.first()) {
+            Ok(outputs) => match outputs.last().and_then(|o| o.rows.first()?.first()) {
                 Some(Value::Int(n)) => format!("visit {n}"),
                 other => format!("no count: {other:?}"),
             },
@@ -51,4 +60,8 @@ impl Visits {
         };
         let _ = ctx.tell(player, &text);
     }
+}
+
+fn count() -> Statement {
+    Statement::new("SELECT COUNT(*) FROM {{visits}}", &[])
 }

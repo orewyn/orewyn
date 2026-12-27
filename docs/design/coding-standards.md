@@ -70,7 +70,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 A concern is a crate `orewyn-<concern>` with its topics as nested modules ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)). An edit then compiles that crate and those above it, and its tests need nothing else.
 
-- **`cargo xtask check`**: a crate has a row in `CRATES` of `crates/orewyn/src/bin/xtask/layering/rules.rs` that names the crates it may depend on.
+- **`cargo xtask check`**: a crate has a row in `CRATES` of `crates/orewyn/src/bin/xtask/layering/rules/crates.rs` that names the crates it may depend on.
 - **review**: a new module goes into the crate of its concern. A new crate needs a concern that others build on. Nest modules for the rest.
 - **review**: what leaves for plugins ([core.md](core.md)) gets no crate.
 

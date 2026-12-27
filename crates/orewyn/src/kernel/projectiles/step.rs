@@ -74,14 +74,21 @@ impl State {
         }
     }
 
+    /// The thrown thing and its world, without gravity where vanilla's `NoGravity` says so.
+    fn flying_shot(&self, id: EntityId) -> Option<(Box<Shot>, String)> {
+        let entity = self.entities.all.get(&id)?;
+        let mut shot = entity.shot.clone()?;
+        // The clients are told of it too.
+        if entity.no_gravity() {
+            shot.flight.numbers.gravity = 0.0;
+        }
+        Some((shot, entity.world().clone()))
+    }
+
     fn step_shot(&mut self, id: EntityId) {
-        let Some(entity) = self.entities.all.get(&id) else {
+        let Some((mut shot, world)) = self.flying_shot(id) else {
             return;
         };
-        let Some(mut shot) = entity.shot.clone() else {
-            return;
-        };
-        let world = entity.world().clone();
         // It stands where it is until the plugins have decided on its hit.
         if shot.wait.waiting {
             return;

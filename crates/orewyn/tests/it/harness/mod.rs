@@ -5,6 +5,7 @@ mod actions;
 mod arena;
 mod causes;
 mod common;
+mod database;
 mod dimensions;
 mod faults;
 mod images;
