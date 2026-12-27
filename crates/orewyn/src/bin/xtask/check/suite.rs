@@ -69,14 +69,17 @@ fn every_test(root: &Path, full: bool) -> Result<()> {
     )
 }
 
-/// The tests of the changed files. Only their targets are built. The plugins
+/// The tests of the change. Only their crates and targets are built. The plugins
 /// that the tests load build at the same time.
 fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool) -> Result<()> {
     let filter = tests.filters.iter().cloned().collect::<Vec<_>>();
     let filter = filter.join(" | ");
-    // The whole workspace, as in the lints, so that no crate gets other features
-    // than in an earlier run. The targets and the filter keep it small.
-    let mut args = vec!["nextest", "run", "--workspace", "--all-features"];
+    // Only the crates with a selected test, so that a small crate does not build
+    // every test binary of the workspace.
+    let mut args = vec!["nextest", "run", "--all-features"];
+    for package in &tests.packages {
+        args.extend(["--package", package.as_str()]);
+    }
     args.extend(tests.targets.iter().map(String::as_str));
     if with_plugins {
         crate::cargo_orewyn::build(root)?;
