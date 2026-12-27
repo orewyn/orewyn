@@ -6,6 +6,8 @@
 //! signature that the table below does not name goes the dynamic way, with the same result
 //! ([ADR-0313](../../../../docs/adr/ADR-0313-calls-have-static-types.md)).
 
+#[cfg(test)]
+mod tests;
 mod values;
 
 use crate::plugin::contracts::{ContractError, Value};
@@ -14,7 +16,7 @@ use wasmtime::component::{Func, LinkerInstance, Type};
 use wasmtime::{Store, StoreContextMut};
 
 use crate::plugin::host::ctx::Ctx;
-use values::{Byte, Bytes, Flag, Id, Int, Long, Nothing, Params, Reply, Str, Uint, Ulong};
+use values::{Byte, Bytes, Flag, Id, Int, Nothing, Params, Reply, Str, Uint, Ulong};
 
 type Answer = Result<Value, ContractError>;
 
@@ -80,7 +82,7 @@ fn signature<V: Visit>(function: &ComponentFunc, visit: V) -> Option<V::Out> {
         (Str, Bytes),
         (Uint, Str, Bytes),
         // orewyn:world-gen/api.generate
-        (Id, Long, Bytes, Byte, Bytes),
+        (Id, Bytes, Bytes, Byte, Bytes),
     );
     None
 }
