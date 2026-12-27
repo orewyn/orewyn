@@ -46,16 +46,20 @@ pub struct VanillaPhysics {
     traits: Vec<block::Traits>,
 }
 
-/// Reads `reports/collision.json`: the boxes of each block state at the origin of its block.
-pub(crate) fn state_shapes(json: &str) -> Result<Shapes, PhysicsError> {
+/// Reads `reports/collision.json`: the boxes of each block state at the origin of its block,
+/// those of its collision shape and those of its outline shape.
+pub(crate) fn state_shapes(json: &str) -> Result<(Shapes, Shapes), PhysicsError> {
     shapes_of(serde_json::from_str(json)?)
 }
 
-fn shapes_of(report: Report) -> Result<Shapes, PhysicsError> {
-    if let Some(state) = report.states.iter().position(|s| *s >= report.shapes.len()) {
+fn shapes_of(report: Report) -> Result<(Shapes, Shapes), PhysicsError> {
+    let mut collided = report.states.iter().enumerate();
+    let mut drawn = report.outlines.iter().enumerate();
+    let missing = |(_, s): &(usize, &usize)| **s >= report.shapes.len();
+    if let Some((state, _)) = collided.find(missing).or_else(|| drawn.find(missing)) {
         return Err(PhysicsError::NoShape(state));
     }
-    let shapes = report
+    let shapes: Vec<Vec<Aabb>> = report
         .shapes
         .iter()
         .map(|boxes| {
@@ -68,13 +72,18 @@ fn shapes_of(report: Report) -> Result<Shapes, PhysicsError> {
                 .collect()
         })
         .collect();
-    Ok(Shapes {
+    let outlines = Shapes {
+        shapes: shapes.clone(),
+        states: report.outlines,
+    };
+    let collision = Shapes {
         shapes,
         states: report.states,
-    })
+    };
+    Ok((collision, outlines))
 }
 
-/// The collision boxes of the block states, deduplicated as the report has them.
+/// The boxes of one kind of shape of the block states, deduplicated as the report has them.
 #[derive(Debug)]
 pub(crate) struct Shapes {
     shapes: Vec<Vec<Aabb>>,
@@ -108,13 +117,7 @@ impl VanillaPhysics {
                 )
             })
             .collect();
-        let outlines = shapes_of(Report {
-            states: report.outlines.clone(),
-            shapes: report.shapes.clone(),
-            outlines: Vec::new(),
-            factors: BTreeMap::new(),
-        })?;
-        let shapes = shapes_of(report)?;
+        let (shapes, outlines) = shapes_of(report)?;
         Ok(Self {
             shapes,
             outlines,
