@@ -1,4 +1,4 @@
-# ADR-0725. The provider of mobs sets how they look
+# ADR-0726. The provider of mobs sets how they look
 
 ## Context
 
