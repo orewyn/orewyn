@@ -172,6 +172,12 @@ fn value(bytes: &[u8]) -> Result<Nbt, String> {
     held.remove("v").ok_or_else(|| "no value".to_owned())
 }
 
+/// The network NBT of a compound with nothing in it.
+#[must_use]
+pub fn empty_compound() -> Vec<u8> {
+    encode_to_vec(&NbtCompound::new())
+}
+
 /// The namespace and path of the command storage that `id` names; the namespace is
 /// `minecraft` without one. `None` for no ID. The namespace becomes a folder name, so it
 /// is never dots alone.

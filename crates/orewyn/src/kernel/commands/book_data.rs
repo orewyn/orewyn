@@ -9,8 +9,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::ArgKind;
 use crate::model::item::ContainerFormat;
-use crate::model::{DataSource, Reader, Shown, storage_id};
-use crate::wire::{NbtCompound, encode_to_vec};
+use crate::model::{DataSource, Reader, Shown, empty_compound, storage_id};
 
 pub(super) struct BookReader<'a> {
     pub state: &'a State,
@@ -67,7 +66,7 @@ impl BookReader<'_> {
             self.storages.insert(namespace.to_owned(), read);
         }
         let held = self.storages.get(namespace).and_then(|all| all.get(path));
-        Ok(held.map_or_else(|| encode_to_vec(&NbtCompound::new()), Clone::clone))
+        Ok(held.map_or_else(empty_compound, Clone::clone))
     }
 
     /// The block entity at these coordinates, if it is loaded.
