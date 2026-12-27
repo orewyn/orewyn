@@ -13,6 +13,8 @@ use orewyn_shared::world::{
 
 use crate::edge::error::EdgeError;
 
+mod biomes;
+pub(crate) use biomes::packet as chunk_biomes;
 mod block_entities;
 pub(crate) use block_entities::update as block_entity_update;
 

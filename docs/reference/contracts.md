@@ -33,6 +33,7 @@ Version 0.2.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
+- `set-biomes(target: Handle, biomes: Vec<u8>) -> ()`
 - `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
 - `wake() -> ()`
 - `explode(target: Handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> ()`
