@@ -97,6 +97,23 @@ pub trait WorldGenerator: Send + Sync {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<Chunk, String>;
 
+    /// [`Self::generate`] for a step that writes its neighbours: the chunk first, then each
+    /// neighbour that the step changed. A neighbour keeps its status.
+    ///
+    /// # Errors
+    ///
+    /// Returns a message if the step fails.
+    fn generate_around(
+        &self,
+        world: &WorldCtx,
+        chunk: Chunk,
+        status: Status,
+        neighbours: &[NeighbourRef<'_>],
+    ) -> Result<Vec<Chunk>, String> {
+        let made = self.generate(world, chunk, status, neighbours)?;
+        Ok(vec![made])
+    }
+
     /// The spawn point, if the generator finds one.
     fn spawn(&self, world: &WorldCtx) -> Option<(i32, i32, i32)>;
 
