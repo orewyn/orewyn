@@ -1,4 +1,4 @@
-# ADR-0720. The tags and recipes of packs are merged once, and a bad entry costs only its file
+# ADR-0724. The tags and recipes of packs are merged once, and a bad entry costs only its file
 
 ## Context
 

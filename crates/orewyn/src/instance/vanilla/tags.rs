@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use anyhow::Context as _;
 use orewyn_datapack::{Content, Packs};
+use orewyn_shared::world::loot::LootBook;
 
 use crate::config::Config;
 use crate::model::RegistrySync;
@@ -77,6 +78,13 @@ fn content(
         }
     }
     Ok(Arc::new(content))
+}
+
+/// The loot tables of blocks, containers and plugins, with the tags and recipes of
+/// `content`. The plugin host reads them at the start.
+pub(crate) fn loot(data_dir: &Path, content: &Arc<Content>) -> Arc<dyn LootBook> {
+    let book = crate::vanilla::loot::Book::new(data_dir.join(VERSION_NAME));
+    Arc::new(book.with_content(Arc::clone(content)))
 }
 
 fn set(sync: &mut RegistrySync, registry: String, tags: Vec<Tag>) {

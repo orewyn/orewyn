@@ -7,7 +7,6 @@ use std::sync::Arc;
 use crate::model::RegistrySync;
 use crate::version::VERSION_NAME;
 use anyhow::{Context as _, bail};
-use orewyn_datapack::Content;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, DimensionType};
 use serde_json::{Map, Value};
 
@@ -98,7 +97,7 @@ mod statistics;
 mod tags;
 
 pub(crate) use statistics::statistic_keys;
-pub(crate) use tags::read;
+pub(crate) use tags::{loot, read};
 
 /// The ID of each map decoration type, which the markers of filled maps name.
 ///
@@ -239,16 +238,6 @@ pub(crate) fn registries(
         .map(|(_, e)| e.clone())
         .unwrap_or_default();
     Ok((blocks, BiomeRegistry::new(names)))
-}
-
-/// The loot tables of blocks, containers and plugins. The plugin host reads them at the start.
-pub(crate) fn loot(
-    data_dir: &Path,
-    content: &Arc<Content>,
-) -> Arc<dyn orewyn_shared::world::loot::LootBook> {
-    let dir = data_dir.join(VERSION_NAME);
-    let book = crate::vanilla::loot::Book::new(dir);
-    Arc::new(book.with_content(Arc::clone(content)))
 }
 
 /// The path report that `cargo xtask extract-data` writes, for `host:paths`.

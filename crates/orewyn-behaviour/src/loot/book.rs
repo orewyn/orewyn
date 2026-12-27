@@ -43,7 +43,6 @@ struct Edit {
 #[derive(Debug)]
 pub struct Book {
     dir: PathBuf,
-    /// The tags and recipes; without them, those of the vanilla data.
     content: Option<Arc<Content>>,
     state: Mutex<Option<State>>,
 }
