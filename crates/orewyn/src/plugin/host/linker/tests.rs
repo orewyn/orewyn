@@ -77,6 +77,7 @@ fn a_write_function_is_refused_under_the_read_contract() {
     let world = Value::Handle(handles.ensure_world("orewyn:world"));
     let worlds = worlds(&handles);
     let caller = Caller {
+        call: 0,
         plugin: "test:reader".to_owned(),
         components: std::collections::BTreeMap::default(),
     };

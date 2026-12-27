@@ -47,7 +47,7 @@ impl State {
     pub(crate) fn route(&mut self) {
         self.routes = Routes::build(&self.catalog, &mut self.slots, &mut self.store);
         for slot in &mut self.slots {
-            slot.instance.report_traps(&self.trapped);
+            slot.report_traps(&self.trapped);
         }
     }
 }

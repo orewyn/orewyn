@@ -46,7 +46,7 @@ impl Routes {
         for (i, slot) in slots.iter_mut().enumerate() {
             slot.state.compile(&slot.manifest.queries, store);
             routes.listen(catalog, i, slot);
-            if !slot.manifest.queries.is_empty() || slot.instance.ticks() {
+            if !slot.manifest.queries.is_empty() || slot.ticks() {
                 routes.systems.push(i);
             }
             if !slot.manifest.blocks.is_empty() {

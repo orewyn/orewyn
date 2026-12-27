@@ -71,7 +71,7 @@ impl Profiler {
         let mut memory: BTreeMap<PluginId, u64> = BTreeMap::new();
         for slot in slots {
             let bytes = memory.entry(slot.id().clone()).or_default();
-            *bytes = bytes.saturating_add(slot.instance.memory_bytes());
+            *bytes = bytes.saturating_add(slot.memory_bytes());
             self.costs.entry(slot.id().clone()).or_default();
         }
         let mut rows: Vec<(PluginId, Cost)> = self.costs.into_iter().collect();

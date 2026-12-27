@@ -5,6 +5,7 @@
 //!
 //! Which sections are active does not change inside a tick.
 
+use crate::kernel::slot::port::PluginCall;
 use std::collections::BTreeSet;
 
 use crate::kernel::events::chain::New;
@@ -105,6 +106,7 @@ impl State {
                 .unwrap_or_default();
             jobs.push(Job {
                 slot: i,
+                kind: PluginCall::Tick,
                 fill: Box::new(move |input| input.messages = messages),
             });
         }

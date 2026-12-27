@@ -63,6 +63,7 @@ impl Copy {
                 shared: Arc::clone(shared),
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
+                    call: 0,
                     components: shared
                         .manifest
                         .components
