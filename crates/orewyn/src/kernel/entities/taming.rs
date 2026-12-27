@@ -40,6 +40,21 @@ impl Entity {
 }
 
 impl Entity {
+    /// A hurt animal is out of love, and a tamed one no longer sits, whoever runs its mind.
+    pub(super) fn disturbed(&mut self) {
+        self.life.love = 0;
+        self.stand_up();
+    }
+
+    pub(super) fn stand_up(&mut self) {
+        if let Some(tame) = self.tame.filter(|t| t.sitting) {
+            self.tamed(Tame {
+                sitting: false,
+                ..tame
+            });
+        }
+    }
+
     /// Gives a baby the owner of its parent. It is born standing.
     pub(super) fn born_tamed(&mut self, parent: Option<Tame>) {
         if let Some(tame) = parent {

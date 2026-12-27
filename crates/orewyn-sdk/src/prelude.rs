@@ -42,21 +42,24 @@ pub use crate::events::{
     PlayerEditSign, PlayerEditStand, PlayerEffectChange, PlayerEnchantItem, PlayerExertion,
     PlayerExperience, PlayerFish, PlayerGameMode, PlayerHeldSlot, PlayerIgnite, PlayerInteract,
     PlayerInteractEntity, PlayerJoin, PlayerJump, PlayerLeashEntity, PlayerLogin, PlayerMenuClick,
-    PlayerMenuClosed, PlayerMenuText, PlayerMessageClick, PlayerMount, PlayerMove, PlayerPayload,
-    PlayerPickupItem, PlayerPlaceBlock, PlayerPlaceHanging, PlayerPong, PlayerPortal, PlayerPush,
-    PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint, PlayerSettings, PlayerShearEntity,
-    PlayerShoot, PlayerSignAnswer, PlayerSleep, PlayerStepOnBlock, PlayerSwapHands, PlayerSwing,
-    PlayerTakeLecternBook, PlayerTeleport, PlayerToggleFlight, PlayerToggleGlide,
-    PlayerToggleSneak, PlayerToggleSprint, PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem,
-    PlayerUseOnBlock, PlayerVehicleMove, PlayerWake, PortalKind, ProjectileHit, Reaction,
-    RecipeLoad, SampleEntry, StandAction, StatisticChange, StatusPing, StatusView, Step,
-    TargetEntity, TeleportCause, Value, WakeReason, WorldEvent, WorldEventKind, WorldSetting,
+    PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade, PlayerMessageClick, PlayerMount, PlayerMove,
+    PlayerPayload, PlayerPickupItem, PlayerPlaceBlock, PlayerPlaceHanging, PlayerPong,
+    PlayerPortal, PlayerPush, PlayerResourcePack, PlayerRespawn, PlayerRespawnPoint,
+    PlayerSettings, PlayerShearEntity, PlayerShoot, PlayerSignAnswer, PlayerSleep,
+    PlayerStepOnBlock, PlayerSwapHands, PlayerSwing, PlayerTakeLecternBook, PlayerTeleport,
+    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
+    PlayerUnleashEntity, PlayerUseBucket, PlayerUseItem, PlayerUseOnBlock, PlayerVehicleMove,
+    PlayerWake, PortalKind, ProjectileHit, Reaction, RecipeLoad, SampleEntry, StandAction,
+    StatisticChange, StatusPing, StatusView, Step, TargetEntity, TeleportCause, Value, WakeReason,
+    WorldEvent, WorldEventKind, WorldSetting,
 };
 pub use crate::handles::{PlayerHandle, WorldHandle};
 pub use crate::hooks::StateHooks;
 pub use crate::inventory::Container;
 pub use crate::items::{Item, slot};
-pub use crate::menus::{Menu, MenuItem, Screen, Station};
+#[cfg(orewyn_worlds)]
+pub use crate::loot::{LootContext, LootMob};
+pub use crate::menus::{Menu, MenuItem, Screen, Station, Trade, TradeMenu};
 pub use crate::npcs::{Npc, NpcAnimation, NpcSlot};
 #[cfg(orewyn_worlds)]
 pub use crate::players::{RespawnPoint, StatusEffect, Vitals};

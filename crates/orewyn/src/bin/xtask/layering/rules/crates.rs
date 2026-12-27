@@ -18,7 +18,10 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
             "orewyn-storage",
         ],
     ),
-    ("orewyn-behaviour", &["orewyn-model", "orewyn-shared"]),
+    (
+        "orewyn-behaviour",
+        &["orewyn-datapack", "orewyn-model", "orewyn-shared"],
+    ),
     ("orewyn-config", &["orewyn-model", "orewyn-shared"]),
     // Its tests name the crate itself, to turn on the contracts.
     (
@@ -36,6 +39,11 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
         ],
     ),
     ("orewyn-datapack", &[]),
+    // Its tests name the crate itself, to use its public API.
+    (
+        "orewyn-linear",
+        &["orewyn-linear", "orewyn-model", "orewyn-storage"],
+    ),
     ("orewyn-model", &["orewyn-shared", "orewyn-telemetry"]),
     // Its tests name the crate itself, to turn on the link.
     (

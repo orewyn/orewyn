@@ -20,7 +20,12 @@ impl Catalogue {
     /// Fails when there is no `advancement` directory or a file is not an
     /// advancement.
     pub fn load(vanilla_dir: &Path) -> Result<Self, Error> {
-        Source::load(vanilla_dir)?.catalogue([])
+        let content =
+            orewyn_datapack::Content::vanilla(vanilla_dir).map_err(|source| Error::Io {
+                path: vanilla_dir.to_owned(),
+                source,
+            })?;
+        Source::load(vanilla_dir, &content.tags)?.catalogue([])
     }
 
     /// Builds a catalogue from advancement JSON, vanilla's and a plugin's alike.

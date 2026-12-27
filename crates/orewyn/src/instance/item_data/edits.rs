@@ -1,6 +1,8 @@
 //! The recipes with the edits of plugins, which `host:recipes` makes
 //! ([ADR-0344](../../../../../docs/adr/ADR-0344-plugins-edit-recipes.md)). An edit is checked
-//! when it is made, and the recipes are read again once for all edits of a tick.
+//! when it is made, and the recipes are read again once for all edits of a tick. A plugin also
+//! turns on whole kinds of vanilla recipes
+//! ([ADR-0709](../../../../../docs/adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -9,11 +11,15 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use crate::model::item::ContainerFormat;
 use crate::model::item::{ItemTable, RecipeEdits, Recipes};
 use crate::storage::anvil::VanillaContainers;
+use orewyn_datapack::Content;
 use serde_json::Value;
 
 use super::{Tags, load};
 
-mod check;
+pub(super) mod check;
+mod kind;
+
+pub(super) use kind::Kind;
 
 /// The longest JSON of one recipe, in bytes.
 const MAX_JSON: usize = 16 * 1024;
@@ -23,7 +29,9 @@ const MAX_EDITS: usize = 1024;
 /// What the edits of every plugin come to.
 #[derive(Debug, Default)]
 pub(super) struct Changes {
-    /// The vanilla recipes that are gone.
+    /// The kinds of vanilla recipes that a plugin turned on.
+    pub(super) kinds: BTreeSet<Kind>,
+    /// The recipes of vanilla and of the packs that are gone.
     pub(super) removed: BTreeSet<String>,
     /// The new recipes by ID.
     pub(super) added: BTreeMap<String, Value>,
@@ -32,6 +40,7 @@ pub(super) struct Changes {
 /// The edits of one plugin.
 #[derive(Debug, Default)]
 struct Own {
+    kinds: BTreeSet<Kind>,
     removed: BTreeSet<String>,
     added: BTreeMap<String, Value>,
 }
@@ -50,15 +59,22 @@ pub(super) struct Editor {
     vanilla: bool,
     version: PathBuf,
     items: ItemTable,
+    content: Arc<Content>,
     state: Mutex<State>,
 }
 
 impl Editor {
-    pub(super) fn new(vanilla: bool, version: PathBuf, items: ItemTable) -> Arc<Self> {
+    pub(super) fn new(
+        vanilla: bool,
+        version: PathBuf,
+        items: ItemTable,
+        content: Arc<Content>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             vanilla,
             version,
             items,
+            content,
             state: Mutex::default(),
         })
     }
@@ -67,9 +83,10 @@ impl Editor {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn tags(&self) -> Tags {
+    fn tags(&self) -> Tags<'_> {
         Tags {
-            dir: self.version.join("data/minecraft/tags/item"),
+            all: &self.content.tags,
+            registry: "item",
         }
     }
 
@@ -108,14 +125,23 @@ impl RecipeEdits for Editor {
 
     fn remove(&self, plugin: &str, id: &str) -> Result<(), String> {
         check::id(id)?;
-        let known = id.strip_prefix("minecraft:").is_some_and(|name| {
-            let file = self.version.join("data/minecraft/recipe");
-            !name.contains('/') && file.join(format!("{name}.json")).is_file()
-        });
-        if !known {
-            return Err(format!("there is no vanilla recipe `{id}`"));
+        if !self.content.recipes.contains_key(id) {
+            return Err(format!("there is no recipe `{id}`"));
         }
         self.edit(plugin, id, |own| own.removed.insert(id.to_owned()))
+    }
+
+    fn turn_on_vanilla(&self, plugin: &str, kind: &str) -> Result<(), String> {
+        let kind = Kind::named(kind)?;
+        // With vanilla's recipes on there is nothing to read again.
+        if !self.vanilla {
+            let mut state = self.state();
+            let own = state.plugins.entry(plugin.to_owned()).or_default();
+            if own.kinds.insert(kind) {
+                state.changed = true;
+            }
+        }
+        Ok(())
     }
 
     fn forget(&self, plugin: &str) {
@@ -132,18 +158,19 @@ impl RecipeEdits for Editor {
         }
         let mut changes = Changes::default();
         for own in state.plugins.values() {
+            changes.kinds.extend(&own.kinds);
             changes.removed.extend(own.removed.iter().cloned());
             changes.added.extend(own.added.clone());
         }
         drop(state);
-        // ponytail: reads every recipe file again, in the tick. Upgrade path: keep the parsed
-        // JSON, or a rate limit, if a plugin edits recipes during play.
+        // ponytail: builds every recipe again, in the tick. Upgrade path: keep the built ones,
+        // or a rate limit, if a plugin edits recipes during play.
         let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
         load::recipes(
             self.vanilla,
             &self.version,
             &self.items,
-            &self.tags(),
+            &self.content,
             &format,
             &changes,
         )

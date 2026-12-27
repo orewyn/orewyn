@@ -340,6 +340,7 @@ Version 0.1.0; implemented by the host.
 - `set(table: String, json: String) -> ()`
 - `add-pool(table: String, name: String, json: String) -> ()`
 - `roll(table: String, seed: i64) -> String`
+- `roll-with(target: Handle, table: String, context: context, seed: i64) -> Vec<u8>`
 - `roll-fishing(target: Handle, table: String, tool: Vec<u8>, luck: i32, open_water: bool, x: f64, y: f64, z: f64) -> Vec<u8>`
 
 ## `host:menus/write`
@@ -351,6 +352,7 @@ Version 0.2.0; implemented by the host.
 - `open-with-slots(player: Handle, menu: u32, screen: String, title: Vec<u8>, items: Vec<u8>, open_slots: Vec<u8>) -> ()`
 - `slot-items(player: Handle, menu: u32) -> Vec<u8>`
 - `open-station(player: Handle, station: String) -> ()`
+- `open-trades(player: Handle, menu: u32, mob: u32, title: Vec<u8>, items: Vec<u8>, offers: Vec<u8>, level: u8, xp: u32) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
 
 ## `host:mobs/ground`
@@ -487,6 +489,7 @@ Version 0.1.0; implemented by the host.
 
 - `add(recipe: String, json: String) -> ()`
 - `remove(recipe: String) -> ()`
+- `turn-on-vanilla(kind: String) -> ()`
 
 ## `host:recipes/read`
 

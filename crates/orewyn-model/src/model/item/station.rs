@@ -79,6 +79,14 @@ pub trait RecipeEdits: Debug + Send + Sync {
     /// There is no such recipe, or the plugin keeps too many edits.
     fn remove(&self, plugin: &str, id: &str) -> Result<(), String>;
 
+    /// Turns on the vanilla recipes of the kind `kind` for `plugin`
+    /// ([ADR-0709](../../../../../docs/adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
+    ///
+    /// # Errors
+    ///
+    /// The kind is not `crafting` or `stonecutting`.
+    fn turn_on_vanilla(&self, plugin: &str, kind: &str) -> Result<(), String>;
+
     /// Drops the edits of `plugin`.
     fn forget(&self, plugin: &str);
 

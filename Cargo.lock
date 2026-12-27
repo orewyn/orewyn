@@ -2208,6 +2208,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-edge",
+ "orewyn-linear",
  "orewyn-model",
  "orewyn-net",
  "orewyn-polar",
@@ -2290,6 +2291,7 @@ version = "0.0.1"
 dependencies = [
  "imbl",
  "md-5",
+ "orewyn-datapack",
  "orewyn-model",
  "orewyn-shared",
  "proptest",
@@ -2369,6 +2371,18 @@ dependencies = [
  "toml",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-linear"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-storage",
+ "proptest",
+ "tempfile",
+ "tracing",
+ "xxhash-rust",
 ]
 
 [[package]]

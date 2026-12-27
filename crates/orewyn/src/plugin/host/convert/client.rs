@@ -10,7 +10,9 @@ mod target;
 
 pub(super) use target::{entity_to_wit, target_to_wit};
 
-use answers::{custom_click, dialog_answer, menu_closed, menu_text, message_click, sign_answer};
+use answers::{
+    custom_click, dialog_answer, menu_closed, menu_text, menu_trade, message_click, sign_answer,
+};
 pub(super) use command::console_to_wit;
 use command::{command, suggest};
 use health::connection;
@@ -105,6 +107,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::ContainerClose(_) => screen(action),
         ClientAction::MenuClosed(m) => menu_closed(m),
         ClientAction::MenuText(t) => menu_text(t),
+        ClientAction::MenuTrade(t) => menu_trade(t),
         ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
         ClientAction::Command(line) => command(line, None, None),
         ClientAction::SignCommand(c) => command(&c.line, None, Some(c.sign)),

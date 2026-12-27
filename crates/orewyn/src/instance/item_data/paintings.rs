@@ -11,7 +11,7 @@ use super::{Tags, json};
 use crate::model::item::PaintingKind;
 
 /// In name order, so that a random pick repeats in a replay.
-pub(super) fn load(version: &Path, tags: &Tags) -> anyhow::Result<Vec<PaintingKind>> {
+pub(super) fn load(version: &Path, tags: &Tags<'_>) -> anyhow::Result<Vec<PaintingKind>> {
     let names = tags.expand(&Value::String("#minecraft:placeable".into()))?;
     let dir = version.join("data/minecraft/painting_variant");
     names

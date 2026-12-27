@@ -30,3 +30,31 @@ fn a_vanilla_mob_walks_the_same_way_on_a_busy_machine() {
     assert!(!fast.is_empty());
     assert_eq!(fast, slow);
 }
+
+/// A rod that is cast in step 3 has a bobber from the same step, however late the harness is
+/// with the cast.
+#[test]
+fn an_action_of_a_player_takes_effect_in_its_step_however_late() {
+    let cast = |lag| {
+        let mut scenario = Scenario::new()
+            .arena()
+            .player("alice")
+            .watch_entities("alice")
+            .console(1, "give alice minecraft:fishing_rod")
+            .at(3, "alice", Action::UseItem(0.0, 0.0))
+            .steps(8);
+        scenario.plan.lag = lag;
+        let mut first = None;
+        scenario.assert(|view| {
+            let seen = view.entities("alice");
+            first = seen
+                .iter()
+                .find(|s| s.kind == "fishing_bobber")
+                .map(|s| s.step);
+        });
+        first
+    };
+    let fast = cast(Duration::ZERO);
+    assert_eq!(fast, Some(3));
+    assert_eq!(cast(Duration::from_millis(700)), fast);
+}
