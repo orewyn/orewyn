@@ -4,6 +4,7 @@
 /// may depend on. The compiler holds the rest: a crate can name only those
 /// ([ADR-0693](../../../docs/adr/ADR-0693-a-crate-for-each-concern.md)).
 pub(super) const CRATES: &[ModuleRule] = &[
+    ("orewyn-behaviour", &["orewyn-model", "orewyn-shared"]),
     ("orewyn-config", &["orewyn-model", "orewyn-shared"]),
     // Its tests name the crate itself, to turn on the contracts.
     (

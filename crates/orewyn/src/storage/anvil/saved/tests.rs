@@ -10,7 +10,8 @@ use crate::wire::NbtList;
 use orewyn_shared::world::ChunkPos;
 
 /// What the vanilla codecs wrote for the same values.
-const VANILLA: &str = include_str!("../../../../tests/vanilla/rules/data/saved.tsv");
+const VANILLA: &str =
+    include_str!("../../../../../orewyn-behaviour/tests/vanilla/rules/data/saved.tsv");
 const OVERWORLD: &str = "minecraft:overworld";
 
 /// The `data` compound as the lines of the oracle.
