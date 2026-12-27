@@ -86,13 +86,16 @@ Read: `text`, `translate` with `with`, `keybind`, `extra`, `color`, `bold`, `ita
 
 ## Written books
 
-A written book from a data pack, a loot table or a vanilla world can hold `selector` and `score` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
+A written book from a data pack, a loot table or a vanilla world can hold `selector`, `score` and `nbt` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
 
 - `@s` is the reader. A lectern fills in the book when a player puts it there: `@s` is that player, and distances count from the lectern.
 - A selector in a used book needs level 2, as in a command. Without it the page stays as written, and the book is marked as `resolved`, as in vanilla. A lectern fills in selectors for every player.
 - A score shows nothing, as the instance has no scoreboard objectives.
 - A lectern that gets its book from block data or from a saved world does not fill it in yet.
-- `nbt` components are not filled in yet. A book that has one is not marked as `resolved`.
+- An `nbt` component shows the values that its path leads to in the data of the entities of `entity`, or of the block entity at `block`, as in vanilla: coloured SNBT, without colours with `plain`, or read as a text component with `interpret`. It needs level 2 only for a selector.
+  - A player's data is what its player file holds, and `UUID` and `SelectedItem`.
+  - The keys of a compound are in the order that the instance holds them, which can differ from vanilla's.
+  - `storage` reads as empty, as the instance has no command storage.
 - A page whose filled text is over 32,767 characters of JSON leaves the whole book as written.
 
 ## Sounds

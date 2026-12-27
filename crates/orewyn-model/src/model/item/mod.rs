@@ -17,6 +17,7 @@ mod bundle;
 #[cfg(feature = "instance")]
 pub use bundle::Bundle;
 mod container;
+mod data_format;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod entity;
@@ -50,6 +51,7 @@ pub use brewing::{Brewing, BrewingRecipe, PotionIngredient};
 pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
+pub use data_format::DataFormat;
 pub use food::Food;
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};

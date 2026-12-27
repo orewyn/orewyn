@@ -1,14 +1,14 @@
-//! A written book gets its selectors and scores filled in when it is first opened or put
+//! A written book gets its selectors, scores and `nbt` parts filled in when it is first opened or put
 //! on a lectern, as vanilla does
 //! ([commands guide](../../../../../docs/guides/commands.md#written-books)).
 
 use crate::model::item::ItemStack;
 
 use super::Source;
+use super::book_data::BookReader;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::command::ArgKind;
-use crate::model::{Hand, Shown};
+use crate::model::Hand;
 
 /// The level at which vanilla resolves the book of a lectern, whoever puts it there.
 const LECTERN_LEVEL: u8 = 2;
@@ -51,30 +51,14 @@ impl State {
     /// change.
     fn resolved_book(&self, by: &Source, book: &ItemStack) -> Option<ItemStack> {
         let format = self.inventories.data.format.clone()?;
-        let mut find = |word: &str| {
-            let found = self.find(by, &ArgKind::Entities, word)?;
-            Ok(found.into_iter().map(|id| self.shown(id)).collect())
+        let mut reader = BookReader {
+            state: self,
+            by,
+            format: &*format,
         };
-        let components = format.resolve_book(&book.components, &mut find)?;
+        let components = format.resolve_book(&book.components, &mut reader)?;
         let mut resolved = book.clone();
         resolved.components = components.into();
         Some(resolved)
-    }
-
-    /// An entity as a selector in a book shows it.
-    fn shown(&self, id: EntityId) -> Shown {
-        if let Some((&uuid, _)) = self.players.iter().find(|(_, e)| **e == id) {
-            return Shown {
-                name: Some(self.player_name(id)),
-                entity: Some(("player", uuid)),
-            };
-        }
-        let entity = self.entities.all.get(&id);
-        let named = entity.is_none_or(|e| e.custom_name().is_some());
-        let entity = entity.and_then(|e| Some((e.kind.info()?.name, e.uuid)));
-        Shown {
-            name: (named || entity.is_none()).then(|| self.entity_name(id)),
-            entity,
-        }
     }
 }
