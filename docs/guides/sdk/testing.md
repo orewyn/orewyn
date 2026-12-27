@@ -88,7 +88,7 @@ Mobs also spawn by themselves, by vanilla's rules. A room that you hollow out of
 
 ## Reload
 
-`.reload_at(step)` reloads your plugin before the first tick of that step and fails the test if players saw anything different from a run with no reload. It also fails when the reload is rolled back (a `restore` that returns an error, traps or takes too long), with the reason.
+`.reload_at(step)` reloads your plugin before the first tick of that step and fails the test if players saw anything different from a run with no reload. It also fails when the reload is rolled back (a `restore` that returns an error or traps), with the reason. A test applies no [reload budget](reload.md): a reload that is slow, for example of a package with many plugins, does not fail it ([ADR-0700](../../adr/ADR-0700-a-test-applies-no-reload-budget.md)). An instance does apply its budget, so a package that passes here can still be rolled back there.
 
 ## A trapping plugin
 
