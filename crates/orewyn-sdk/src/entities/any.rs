@@ -78,6 +78,43 @@ impl Ctx {
         Ok(any::damage(uuid, kind, amount)?)
     }
 
+    /// Hurts it as [`Self::damage_any`], from a point, which a hit that knocks back pushes
+    /// it away from, as `damage ... at` does.
+    ///
+    /// # Errors
+    ///
+    /// When `uuid` is no UUID, a value is not finite or the amount is not above 0 and at
+    /// most 1024.
+    pub fn damage_any_at(
+        &mut self,
+        uuid: &str,
+        kind: &str,
+        amount: f32,
+        [x, y, z]: [f64; 3],
+    ) -> Result<(), Error> {
+        Ok(any::damage_at(uuid, kind, amount, x, y, z)?)
+    }
+
+    /// Hurts it as [`Self::damage_any`], by the entity `by`, which the knockback pushes it
+    /// away from, and which the death message names. `cause` is who is behind `by`, such as
+    /// the shooter of an arrow; the message and the kill are then theirs. Nothing happens
+    /// when nobody has one of them.
+    ///
+    /// # Errors
+    ///
+    /// When a UUID is no UUID or the amount is not above 0 and at most 1024.
+    pub fn damage_any_by(
+        &mut self,
+        uuid: &str,
+        kind: &str,
+        amount: f32,
+        by: &str,
+        cause: Option<&str>,
+    ) -> Result<(), Error> {
+        let cause = cause.unwrap_or(by);
+        Ok(any::damage_by(uuid, kind, amount, by, cause)?)
+    }
+
     /// Gives it a velocity of `[x, y, z]` blocks per tick, each from -3.9 to 3.9.
     ///
     /// # Errors
