@@ -37,7 +37,8 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// Marks an impl block as the handlers of a plugin.
 ///
 /// Each handler is a method with one of these attributes. Its first arguments are `&mut self`
-/// and `ctx: &mut Ctx`. The table gives the arguments that follow, and the result.
+/// and `ctx: &mut Ctx`. The table gives the arguments that follow, and the result. A method with
+/// no result in the table returns `()` or `Result<(), E>`. The log gets the error.
 ///
 /// | Attribute | The host calls the method | More arguments and result |
 /// |---|---|---|
