@@ -1,4 +1,4 @@
-# ADR-0695. The kernel counts inhabited time once a second, beside the chunk
+# ADR-0696. The kernel counts inhabited time once a second, beside the chunk
 
 ## Context
 

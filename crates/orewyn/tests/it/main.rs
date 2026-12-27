@@ -243,6 +243,7 @@ mod watchdog;
 mod weather;
 mod wind_and_fireworks;
 mod witgen;
+mod workflows;
 mod world_border;
 mod world_changes;
 mod world_events;

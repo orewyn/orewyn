@@ -13,7 +13,9 @@ use crate::vanilla::worldgen::features::{StateRegistry, Tags, flag};
 use orewyn_shared::world::behaviour::{PushReaction, Pushing, Traits};
 use serde_json::Value;
 
+mod fire;
 mod row;
+use fire::{flammable, infiniburn};
 use row::{BLAST, Row, row};
 
 /// Why the data could not be read.
@@ -42,6 +44,8 @@ pub struct Data {
     pub(crate) pushing: Vec<Pushing>,
     /// The collision boxes, which fluids flow past.
     pub(crate) shapes: Shapes,
+    /// The outline shapes, which a player's ray meets.
+    pub(crate) outlines: Shapes,
     /// Which fluids each state holds.
     pub(crate) holds: Holds,
     /// The odds of each block that fire can catch: `(catch, burn)`.
@@ -126,7 +130,7 @@ impl Data {
                 reason,
             })?;
         let path = vanilla_dir.join("reports/collision.json");
-        let shapes = std::fs::read_to_string(&path)
+        let (shapes, outlines) = std::fs::read_to_string(&path)
             .map_err(|e| e.to_string())
             .and_then(|text| state_shapes(&text).map_err(|e| e.to_string()))
             .map_err(|reason| LoadError::File { path, reason })?;
@@ -137,6 +141,7 @@ impl Data {
             families: ByState::new(&states),
             holds: Holds::new(&states, &blocks),
             shapes,
+            outlines,
             states,
             blocks,
             fluids: Tags::load(vanilla_dir, "fluid"),
@@ -211,16 +216,6 @@ fn washable(vanilla_dir: &Path) -> BTreeSet<String> {
     members.into_iter().map(str::to_owned).collect()
 }
 
-fn flammable(doc: &Value) -> Option<BTreeMap<String, (u32, u32)>> {
-    let odds = |v: &Value| u32::try_from(v.as_u64().unwrap_or(0)).unwrap_or(0);
-    let rows = doc["flammable"].as_object()?;
-    Some(
-        rows.iter()
-            .map(|(name, v)| (name.clone(), (odds(&v[0]), odds(&v[1]))))
-            .collect(),
-    )
-}
-
 /// The documents of a folder of vanilla data, by ID.
 pub(super) fn json_files(dir: &Path) -> impl Iterator<Item = (String, Value)> {
     let files = std::fs::read_dir(dir).into_iter().flatten().flatten();
@@ -229,16 +224,6 @@ pub(super) fn json_files(dir: &Path) -> impl Iterator<Item = (String, Value)> {
         let doc = serde_json::from_slice(&std::fs::read(file.path()).ok()?).ok()?;
         Some((format!("minecraft:{id}"), doc))
     })
-}
-
-/// The `infiniburn` tag of each vanilla dimension type, without its namespace.
-fn infiniburn(vanilla_dir: &Path) -> BTreeMap<String, String> {
-    json_files(&vanilla_dir.join("data/minecraft/dimension_type"))
-        .filter_map(|(id, doc)| {
-            let tag = doc["infiniburn"].as_str()?.strip_prefix("#minecraft:")?;
-            Some((id, tag.to_owned()))
-        })
-        .collect()
 }
 
 fn names(v: &Value) -> Vec<String> {
