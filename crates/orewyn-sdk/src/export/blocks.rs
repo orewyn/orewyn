@@ -129,6 +129,41 @@ macro_rules! __export_blocks {
             > {
                 $crate::rt::station::offers(target, seed, at, player, &item, enchanting)
             }
+            fn beacon(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                layers: u8,
+                primary: Option<$crate::__private::String>,
+                secondary: Option<$crate::__private::String>,
+                players: $crate::__private::Vec<
+                    $crate::world::exports::orewyn::block::station::Nearby,
+                >,
+            ) -> Result<
+                $crate::__private::Vec<$crate::world::exports::orewyn::block::station::Gift>,
+                $crate::__private::String,
+            > {
+                let beacon = $crate::blocks::Beacon {
+                    layers,
+                    primary,
+                    secondary,
+                };
+                $crate::rt::station::beacon(target, seed, at, &beacon, &players)
+            }
+            fn conduit(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                frame: u8,
+                players: $crate::__private::Vec<
+                    $crate::world::exports::orewyn::block::station::Nearby,
+                >,
+            ) -> Result<
+                $crate::__private::Vec<$crate::world::exports::orewyn::block::station::Gift>,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::conduit(target, seed, at, frame, &players)
+            }
         }
     };
 }

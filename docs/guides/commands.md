@@ -35,7 +35,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `tag <targets> add|remove <name>`, `tag <targets> list` | 2 | Adds, removes and lists [tags](#tags) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
 | `defaultgamemode <mode>` | 2 | Sets the mode of [new players](configure.md) until the instance stops; with `force-gamemode` the players online take it too |
-| `effect give <players> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<players> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
+| `effect give <targets> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<targets> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
 | `spectate [<player or entity UUID> [<player>]]` | 2 | Puts a spectator's view into a player or an entity; without a target, back ([spectating](run.md#spectating)) |
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |
 | `fill <from> <to> <block> [destroy|hollow|keep|outline|strict]` | 2 | Changes a box of blocks |
@@ -92,7 +92,7 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 
 ## Status effects
 
-`effect give` takes the name of an effect with or without `minecraft:`, such as `speed`. Without a time it lasts 30 seconds, and `infinite` never ends. The amplifier is the level minus one, 0 to 255. Effects change movement, combat and health as in vanilla and stay over a new join. `effect` reaches players only; mobs get effects from [potions and tipped arrows](../design/ai.md#potions-and-effects). Food gives and removes effects too: a golden apple, rotten flesh, milk.
+`effect give` takes the name of an effect with or without `minecraft:`, such as `speed`. Without a time it lasts 30 seconds, and `infinite` never ends. The amplifier is the level minus one, 0 to 255. Effects change movement, combat and health as in vanilla and stay over a new join. `effect` reaches players and the mobs that have health, so `effect give @e[type=wolf] instant_damage 1 10` kills the wolves. A mob also gets effects from [potions and tipped arrows](../design/ai.md#potions-and-effects). Food gives and removes effects too: a golden apple, rotten flesh, milk.
 
 ## Selectors
 
