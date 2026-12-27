@@ -2,7 +2,7 @@
 //! each thread, and copies that make chunks beside each other need the same parts of the world:
 //! one computes them and the others stand waiting. So a thread takes a step away from where the
 //! others work, and close to its own last one, whose parts it still holds
-//! ([ADR-0688](../../../../../../docs/adr/ADR-0688-chunk-threads-work-apart.md)).
+//! ([ADR-0689](../../../../../../docs/adr/ADR-0689-chunk-threads-work-apart.md)).
 
 use std::sync::{Mutex, PoisonError};
 
