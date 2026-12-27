@@ -165,6 +165,26 @@ macro_rules! __export_blocks {
             > {
                 $crate::rt::station::grind(target, seed, at, &items)
             }
+            fn weave(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                items: $crate::__private::Vec<u8>,
+                pattern: $crate::__private::String,
+            ) -> Result<Option<$crate::__private::Vec<u8>>, $crate::__private::String> {
+                $crate::rt::station::weave(target, seed, at, &items, &pattern)
+            }
+            fn chart(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                at: u64,
+                items: $crate::__private::Vec<u8>,
+            ) -> Result<
+                Option<$crate::world::exports::orewyn::block::station::Charted>,
+                $crate::__private::String,
+            > {
+                $crate::rt::station::chart(target, seed, at, &items)
+            }
             fn beacon(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

@@ -1,9 +1,10 @@
 //! The output of a crafting grid and what taking it costs.
 
+use crate::kernel::claims::Charted;
 use crate::model::item::{ItemStack, Made, MapChange};
 
 use super::moves::fill;
-use super::{Board, Grid, Make, is_one_of};
+use super::{Board, Grid, Make};
 
 impl Board<'_> {
     /// Puts into the output slot what the grid makes now.
@@ -46,37 +47,26 @@ impl Board<'_> {
                 let cut = self.recipes.cuts(input.kind.id).nth(choice?.into())?;
                 Some(cut.result.clone().into())
             }
-            Make::Smith => match &self.smithed {
+            Make::Smith => match &self.claimed.smithed {
                 Some(smithed) => smithed.made(&inputs),
                 None => self.recipes.smith(&inputs),
             },
-            Make::Grind => match &self.ground {
+            Make::Grind => match &self.claimed.ground {
                 Some(ground) => ground.made(&inputs),
                 None => self.recipes.grinding.as_ref()?.craft(&inputs, 2),
             },
-            Make::Weave(chosen) => self.recipes.weaving.as_ref()?.weave(&inputs, chosen),
+            Make::Weave => self.claimed.woven.as_ref()?.made(&inputs),
             Make::Anvil | Make::Trade => None,
-            Make::Chart => {
-                let map = inputs.first().copied().flatten()?;
-                let other = inputs.get(1).copied().flatten()?;
-                let maps = self.maps?;
-                if is_one_of(other, &["map"]) {
-                    let copy = maps.saved(map).then(|| map.with_count(2)).flatten();
-                    return copy.map(Made::from);
-                }
-                maps.offer(map, self.chart()?).map(Made::from)
-            }
+            Make::Chart => self.claimed.charting.as_ref()?.made(&inputs, self.maps?),
         }
     }
 
-    /// What the paper or the pane of a cartography table changes of its map.
+    /// What the cartography table changes of its map.
     pub(super) fn chart(&self) -> Option<MapChange> {
-        let grid = self.grid.as_ref().filter(|g| g.make == Make::Chart)?;
-        let other = self.slots.get(grid.first + 1)?.stack.as_ref()?;
-        if is_one_of(other, &["paper"]) {
-            Some(MapChange::Scale)
-        } else {
-            is_one_of(other, &["glass_pane"]).then_some(MapChange::Lock)
+        self.grid.as_ref().filter(|g| g.make == Make::Chart)?;
+        match self.claimed.charting.as_ref()?.answer? {
+            Charted::Change(change) => Some(change),
+            Charted::Copy => None,
         }
     }
 

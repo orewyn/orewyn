@@ -1,5 +1,5 @@
 //! What a plugin answers for the station blocks that it claims with the hooks `smelt`,
-//! `brew`, `enchant`, `smith`, `forge`, `grind`, `beacon` and `conduit`. The instance keeps the screen,
+//! `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit`. The instance keeps the screen,
 //! the slots, the hoppers, the fuel, the progress, the pyramid and the frame. The plugin says
 //! what is made, how long it takes, what it costs, and what a beacon or conduit gives to whom.
 
@@ -115,6 +115,27 @@ pub struct Ground {
     pub becomes: Item,
     /// The points of experience that a take drops as orbs at the block, at most 1000.
     pub experience: u32,
+}
+
+/// What a claimed cartography table does with its map (`#[orewyn::chart]`). The instance
+/// keeps the maps: it shows no result for a map that the save does not hold, or that cannot
+/// be scaled or locked.
+///
+/// ```ignore
+/// #[orewyn::chart]
+/// fn chart(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, items: &[Option<Item>; 2]) -> Option<Charted> {
+///     let beside = items[1].as_ref()?;
+///     (beside.id() == "minecraft:paper").then_some(Charted::Scale)
+/// }
+/// ```
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Charted {
+    /// Two of the map.
+    Copy,
+    /// A new map at the next scale.
+    Scale,
+    /// A new map that is locked.
+    Lock,
 }
 
 /// An active beacon with a clear beam (`#[orewyn::beacon]`).

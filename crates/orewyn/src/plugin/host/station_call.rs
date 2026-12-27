@@ -3,8 +3,9 @@
 use wasmtime::component::{ComponentType, Lift};
 
 use crate::kernel::{
-    Answer, Brewed, Level, Offered, PluginFault, Question, Reforged, Reground, Smelted,
+    Answer, Brewed, Charted, Level, Offered, PluginFault, Question, Reforged, Reground, Smelted,
 };
+use crate::model::item::MapChange;
 use crate::plugin::BlockHook;
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::claim_call::{STATION, STATION_VERSION};
@@ -49,6 +50,18 @@ struct WitForged {
 struct WitGround {
     becomes: Vec<u8>,
     experience: u32,
+}
+
+#[derive(ComponentType, Lift, Clone, Copy)]
+#[component(enum)]
+#[repr(u8)]
+enum WitCharted {
+    #[component(name = "copy")]
+    Copy,
+    #[component(name = "scale")]
+    Scale,
+    #[component(name = "lock")]
+    Lock,
 }
 
 pub(super) type Answered<T> = (Result<T, String>,);
@@ -138,10 +151,31 @@ impl Cell {
                 copy.with_level::<_, Answered<Option<WitGround>>>(level, STATIONS, name, params)
                     .map(|(r,)| r.map(|g| Answer::Ground(g.map(reground))))
             }),
+            Question::Weave { items, pattern } => self.claim_call(|copy| {
+                let params =
+                    |world: WitWorld| (world, seed, at, items.as_slice(), pattern.as_str());
+                let name = BlockHook::Weave.export();
+                copy.with_level::<_, Answered<Option<Vec<u8>>>>(level, STATIONS, name, params)
+                    .map(|(r,)| r.map(Answer::Woven))
+            }),
+            Question::Chart { items } => self.claim_call(|copy| {
+                let params = |world: WitWorld| (world, seed, at, items.as_slice());
+                let name = BlockHook::Chart.export();
+                copy.with_level::<_, Answered<Option<WitCharted>>>(level, STATIONS, name, params)
+                    .map(|(r,)| r.map(|c| Answer::Charted(c.map(charted))))
+            }),
             Question::Beacon { .. } | Question::Conduit { .. } => {
                 self.giving(level, seed, at, question)
             }
         }
+    }
+}
+
+fn charted(charted: WitCharted) -> Charted {
+    match charted {
+        WitCharted::Copy => Charted::Copy,
+        WitCharted::Scale => Charted::Change(MapChange::Scale),
+        WitCharted::Lock => Charted::Change(MapChange::Lock),
     }
 }
 

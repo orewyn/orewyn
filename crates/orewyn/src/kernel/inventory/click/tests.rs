@@ -4,7 +4,7 @@ use crate::model::item::ClickMode::{Pickup, PickupAll, QuickCraft, QuickMove, Sw
 use crate::model::item::{ClickMode, ItemKind, ItemStack, ItemTable, Recipes, SlotClick};
 use proptest::prelude::*;
 
-use super::{Board, Drag, Rule, Slot};
+use super::{Board, Claimed, Drag, Rule, Slot};
 
 fn table() -> ItemTable {
     ItemTable::new([
@@ -57,8 +57,7 @@ impl Screen {
                 off_hand: 9,
                 grid: None,
                 anvil: None,
-                smithed: None,
-                ground: None,
+                claimed: Claimed::default(),
                 trade: None,
                 targets: &targets,
                 creative: false,

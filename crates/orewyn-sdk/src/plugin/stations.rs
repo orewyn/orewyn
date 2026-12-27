@@ -8,7 +8,7 @@ use alloc::vec::Vec;
 use crate::BlockPos;
 #[cfg(orewyn_blocks)]
 use crate::blocks::{
-    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
+    Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
 };
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
@@ -93,6 +93,34 @@ pub trait StationHandlers {
         _at: BlockPos,
         _items: &[Option<Item>; 2],
     ) -> Option<Ground> {
+        None
+    }
+
+    /// What a claimed loom makes with the chosen `pattern`, such as `minecraft:creeper`
+    /// (`#[orewyn::weave]`). `items` are the banner, the dye and the pattern item, one of
+    /// each.
+    #[cfg(orewyn_blocks)]
+    fn weave(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _items: &[Option<Item>; 3],
+        _pattern: &str,
+    ) -> Option<Item> {
+        None
+    }
+
+    /// What a claimed cartography table does with its map (`#[orewyn::chart]`). `items` are
+    /// the map and what is beside it, one of each.
+    #[cfg(orewyn_blocks)]
+    fn chart(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _items: &[Option<Item>; 2],
+    ) -> Option<Charted> {
         None
     }
 
