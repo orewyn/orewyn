@@ -5,7 +5,7 @@
 
 # orewyn::storage
 
-Purpose: the world formats on disk. Anvil is the crate [`orewyn-anvil`](../../../orewyn-anvil/README.md), re-exported as `anvil`; Linear is the module `linear`, re-exported in `anvil`; Polar, Slime and the converter are at the root ([ADR-0142](../../../../docs/adr/ADR-0142-the-storage-crate-and-the-converter.md)). What the formats share, with the upgrade of old world data, is the crate [`orewyn-storage`](../../../orewyn-storage/README.md), re-exported here.
+Purpose: the world formats on disk. Anvil is the crate [`orewyn-anvil`](../../../orewyn-anvil/README.md), re-exported as `anvil`; Linear is the crate [`orewyn-linear`](../../../orewyn-linear/README.md), re-exported in `anvil`; Polar, Slime and the converter are at the root ([ADR-0142](../../../../docs/adr/ADR-0142-the-storage-crate-and-the-converter.md)). What the formats share, with the upgrade of old world data, is the crate [`orewyn-storage`](../../../orewyn-storage/README.md), re-exported here.
 
 Public API: `Polar` (`polar:storage`, [ADR-0143](../../../../docs/adr/ADR-0143-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR-0144](../../../../docs/adr/ADR-0144-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (a [`WorldStorage`](../../../orewyn-model/src/model/world_storage.rs) for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
 
@@ -15,4 +15,4 @@ Tests: unit tests of the Slime reader and writer and the converter, with a Slime
 
 ## `linear`
 
-Linear ([ADR-0251](../../../../docs/adr/ADR-0251-linear-region-files.md)): `RegionContainer` is what a region file does, `RegionFile` and `LinearRegion` are its two implementations, and `AnvilStorage::with_region_format(LinearRegion::FORMAT)` is `linear:storage`. `tests/storage/fixtures/linear/` holds files that the tools of the format's author wrote (`make.py`). The Anvil storage knows no Linear until a caller hands it that format ([ADR-0718](../../../../docs/adr/ADR-0718-a-region-format-is-a-value-that-the-caller-hands-over.md)).
+Linear ([ADR-0251](../../../../docs/adr/ADR-0251-linear-region-files.md)): `RegionContainer` is what a region file does, `RegionFile` and `LinearRegion` are its two implementations, and `AnvilStorage::with_region_format(LinearRegion::FORMAT)` is `linear:storage`. The Anvil storage knows no Linear until a caller hands it that format ([ADR-0718](../../../../docs/adr/ADR-0718-a-region-format-is-a-value-that-the-caller-hands-over.md)).

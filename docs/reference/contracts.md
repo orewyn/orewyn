@@ -338,6 +338,7 @@ Version 0.1.0; implemented by the host.
 - `set(table: String, json: String) -> ()`
 - `add-pool(table: String, name: String, json: String) -> ()`
 - `roll(table: String, seed: i64) -> String`
+- `roll-with(target: Handle, table: String, context: context, seed: i64) -> Vec<u8>`
 - `roll-fishing(target: Handle, table: String, tool: Vec<u8>, luck: i32, open_water: bool, x: f64, y: f64, z: f64) -> Vec<u8>`
 
 ## `host:menus/write`

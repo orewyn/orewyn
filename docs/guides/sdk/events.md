@@ -113,6 +113,28 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
 
 `ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls the tables of containers when they are first opened, and of broken blocks.
 
+`ctx.roll_loot_with(world, table, &context)` rolls with vanilla's loot context. `LootContext` holds the broken `block`, the `tool`, the dead `mob` (`LootMob`), its `killer`, `direct` and `damage`, the place `at` (for its biome), `by_player`, `luck`, `explosion_radius` and `seed`. A condition that asks for a fact you leave out is false. The seed 0 draws from random sequences of your plugin, apart from those of the game. The answer is the stacks and nothing appears in the world, so drop them with `ctx.spawn_item` or hand them out. The host does not read the block entity or the mob in the world: you give the facts.
+
+```rust
+use orewyn::prelude::*;
+
+/// Drops what stone gives to a pickaxe.
+fn mine(ctx: &mut Ctx, world: WorldHandle, at: Vec3) -> Result<(), Error> {
+    let pickaxe = Item::new("iron_pickaxe");
+    let context = LootContext {
+        block: Some(ctx.block_state("minecraft:stone")?),
+        tool: Some(&pickaxe),
+        by_player: true,
+        ..LootContext::default()
+    };
+    for stack in ctx.roll_loot_with(world, "minecraft:blocks/stone", &context)? {
+        ctx.spawn_item(world, at, [0.0, 0.2, 0.0], &stack, 10)?;
+    }
+    Ok(())
+}
+# let _ = mine;
+```
+
 ## Recipes
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:recipes/write` adds recipes and removes vanilla ones. React to `orewyn:recipe/load`, raised like `orewyn:loot/load`.
