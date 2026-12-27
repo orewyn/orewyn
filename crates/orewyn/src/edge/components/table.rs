@@ -56,6 +56,7 @@ macro_rules! components {
 // codegen leaves the attribute off unions that another crate must cover.
 components! {
     stored {
+        "minecraft:custom_data" => CustomData: Std,
         "minecraft:max_stack_size" => MaxStackSize: Std,
         "minecraft:max_damage" => MaxDamage: Std,
         "minecraft:damage" => Damage: Std,

@@ -1,17 +1,17 @@
 //! The phantom spawner: every minute or two, phantoms appear over players who have not slept for
 //! three days, placed as vanilla does.
 //!
-//! `ponytail:` the phantoms hover where they appear, and the difficulty does not grow with
-//! the time spent in a place. Upgrade path: their flight with the mob AI, and vanilla's
-//! local difficulty.
+//! `ponytail:` the phantoms hover where they appear. Upgrade path: their flight with the mob
+//! AI.
 
 use orewyn_shared::world::behaviour::BlockView as _;
 use orewyn_shared::world::game_rules::{SPAWN_MOBS, SPAWN_MONSTERS, SPAWN_PHANTOMS};
 use orewyn_shared::world::spawning::NewMob;
 use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::{ChunkPos, weather::effective_difficulty};
 
+use crate::model::GameMode;
 use crate::model::statistics::StatType;
-use crate::model::{Difficulty, GameMode};
 
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
@@ -58,8 +58,7 @@ impl State {
                 .collect();
             // Vanilla's number of the difficulty, 0 on peaceful.
             let difficulty = self.difficulty_of(&world);
-            let hardness = (0..).zip(Difficulty::ALL).find(|d| d.1 == difficulty);
-            let hardness: u32 = hardness.map_or(0, |d| d.0);
+            let hardness = difficulty as u32;
             for player in players {
                 self.haunt(player, &world, hardness, &mut random);
             }
@@ -83,7 +82,13 @@ impl State {
         let rested = self.statistics.get(&player).map_or(0, |s| {
             s.lock().get(StatType::Custom, "minecraft:time_since_rest")
         });
-        if y < SEA_LEVEL || !open || !comes(rested, hardness, random) {
+        let day = self.worlds.day_time(world);
+        let inhabited = self
+            .chunks
+            .get(world)
+            .map_or(0, |c| c.inhabited_time(ChunkPos::of_block(bx, bz)));
+        let local = effective_difficulty(u8::try_from(hardness).unwrap_or(0), day, inhabited);
+        if y < SEA_LEVEL || !open || !comes(rested, local, random) {
             return;
         }
         let mut offset = |bound: u32, from: f64| f64::from(random.next_below(bound)) + from;
@@ -113,8 +118,9 @@ impl State {
 
 /// Vanilla asks for a difficulty harder than a draw of 0 to 3, then for a draw below the
 /// ticks without rest to reach three days.
-fn comes(rested: i32, hardness: u32, random: &mut TickRandom) -> bool {
-    let hard = random.next_below(300) < hardness * 100;
+fn comes(rested: i32, local: f32, random: &mut TickRandom) -> bool {
+    #[expect(clippy::cast_precision_loss, reason = "a draw below 3000 is exact")]
+    let hard = (random.next_below(3000) as f32) < local * 1000.0;
     let drawn = random.next_below(u32::try_from(rested.max(1)).unwrap_or(1));
     hard && drawn >= RESTLESS.unsigned_abs()
 }

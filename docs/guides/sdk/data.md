@@ -52,6 +52,8 @@ With `host:instance/manage` a plugin does what `/tick` does:
 | `ctx.step_ticks(n)` | Runs `n` ticks of a frozen game; 0 ends the step |
 | `ctx.sprint_ticks(n)` | Runs `n` ticks as fast as the machine can; 0 ends the sprint |
 
+Freezing ends a step and a sprint. Unfreezing with `ctx.set_frozen(false)` leaves them running.
+
 `ctx.ticking()` (`host:instance/read`) gives the rate, `frozen`, and the ticks left of a step and a sprint. `ticking.stands()` is true while the game stands still: a plugin that moves things itself waits then, because its systems and timers still run.
 
 ```rust
@@ -563,7 +565,7 @@ fn claim(ctx: &mut Ctx, world: WorldHandle, used: &PlayerInteractEntity) -> Resu
 # let _ = claim;
 ```
 
-Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves in their inventory loses them, because orewyn does not send `custom_data` to the client, which sends the item back without it.
+Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves or copies keeps them. As in vanilla, such a player decides what their client sends back, so they can also change the values of an item or make an item with any values: do not trust an item value from a player who can use creative mode.
 
 Vanilla opens a world that holds values and keeps its own data. It keeps the values of items, which are its `custom_data`, and of a world. It drops those of a chunk, its blocks, a player and an entity when it saves that owner again, and an entity of a plugin is then an entity of no plugin. See [ADR-0424](../../adr/ADR-0424-data-that-plugins-store.md).
 

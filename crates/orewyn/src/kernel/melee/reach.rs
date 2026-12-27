@@ -14,10 +14,6 @@ use crate::kernel::tick::State;
 use crate::kernel::inventory::enchantments::ARMOR;
 
 const WIDTH: f64 = 0.6;
-/// How far the eye may be from the box of the target: the range of 3 and vanilla's margin.
-const REACH: f64 = 6.0;
-const CREATIVE_REACH: f64 = 8.0;
-
 impl State {
     pub(crate) fn mode_of(&self, player: EntityId) -> GameMode {
         self.worlds
@@ -44,22 +40,9 @@ impl State {
         Some((at, Aabb::of_entity(at.block(), WIDTH, height), eye))
     }
 
-    pub(super) fn in_reach(&self, attacker: EntityId, target: EntityId, mode: GameMode) -> bool {
-        let (Some((from, _, eye)), Some((_, hit, _))) =
-            (self.box_of(attacker), self.box_of(target))
-        else {
-            return false;
-        };
-        let eye = [from.x, from.y + eye, from.z];
-        let squared: f64 = (0..3)
-            .map(|i| (eye[i] - eye[i].clamp(hit.min[i], hit.max[i])).powi(2))
-            .sum();
-        let reach = if mode == GameMode::Creative {
-            CREATIVE_REACH
-        } else {
-            REACH
-        };
-        squared <= reach * reach
+    pub(super) fn in_reach(&self, attacker: EntityId, target: EntityId) -> bool {
+        self.box_of(target)
+            .is_some_and(|(_, hit, _)| self.attack_reaches(attacker, hit))
     }
 
     /// Whether the feet of a player are in water.

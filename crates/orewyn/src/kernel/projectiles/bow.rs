@@ -69,16 +69,14 @@ impl State {
         }
     }
 
-    /// Whether the player draws what it still holds.
-    pub(crate) fn draws(&self, player: EntityId) -> bool {
-        let Some(draw) = self.projectiles.draws.get(&player) else {
-            return false;
-        };
+    /// The hand of what the player draws and still holds.
+    pub(crate) fn draw_hand(&self, player: EntityId) -> Option<Hand> {
+        let draw = self.projectiles.draws.get(&player)?;
         let held = self.still_held(player, draw.hand, draw.hotbar);
         let held = held
             .as_deref()
             .map(|item| item.trim_start_matches("minecraft:"));
-        matches!(held, Some("bow" | "crossbow" | "trident"))
+        matches!(held, Some("bow" | "crossbow" | "trident")).then_some(draw.hand)
     }
 
     /// The player lets go of what it uses: a shield goes down, what is drawn back goes.

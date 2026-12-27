@@ -29,11 +29,7 @@ pub struct Stance {
     pub swimming: bool,
     /// Glides with an elytra.
     pub gliding: bool,
-    /// Eats, drinks, draws or blocks. Only what plugins read of the player
-    /// says so; others are not shown it.
-    #[serde(default)]
-    pub using_item: bool,
-    /// The hand that holds an item whose use others are shown, such as a goat horn.
+    /// The hand that uses an item: eats, drinks, draws, blocks and the like.
     #[serde(default)]
     pub hand: Option<Hand>,
     /// Shows flames.

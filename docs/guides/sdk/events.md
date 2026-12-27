@@ -385,6 +385,27 @@ Fire raises `burn` and `ignite`, not `spread`. `fade` is ice and snow that melt,
 
 It is raised before a bolt comes down. A cancel leaves no bolt, and no skeleton trap or trident thunder of the same strike; the bolt that springs a trap (`Trap`) can be cancelled, but the skeletons still come. The manifest asks with `[plugin.events."orewyn:world/lightning-strike"]` and `sets = ["cancel"]`. While a plugin watches the event, a strike comes one tick later than in vanilla.
 
+### End gateways
+
+| Event | SDK type | Fields | Cancel |
+|---|---|---|---|
+| `orewyn:world/gateway` | `GatewayEntry` | `gateway` (the block), `traveller` (`GatewayTraveller`: `Player`, `Entity`, `EnderPearl`) | no |
+
+It is raised when a player, an entity or an ender pearl is in an end gateway with no exit. React to it with `react = true` under `[plugin.events."orewyn:world/gateway"]`. Give the gateway its exit with `ctx.set_gateway_exit(world, gateway, exit, exact)`, in the same tick or a later one. It needs `host:blocks/read` and `host:blocks/write`:
+
+```rust
+use orewyn::events::Reaction;
+use orewyn::prelude::*;
+
+fn entered(ctx: &mut Ctx, r: &Reaction<GatewayEntry>) -> Result<(), Error> {
+    let world = ctx.world(r.world)?;
+    ctx.set_gateway_exit(world, r.event.gateway, [100, 70, 100], false)
+}
+# let _ = entered;
+```
+
+What entered waits for 60 seconds and then goes through; an ender pearl is held in the gateway. The event comes once for each wait, and not again after the gateway has its exit, which is saved with it. With `exact`, a traveller comes out at `exit`; without it, on the highest block near `exit`. Set the blocks of an island that you build before the exit.
+
 ### Portal travel
 
 | Event | SDK type | Fields | Cancel |
@@ -642,6 +663,8 @@ To run sleep yourself, set `"vanilla:sleep" = false`: a bed then does nothing wh
 
 `ctx.set_world_clock_rate(world, rate)` (0.00001 to 1000) and `ctx.set_world_clock_paused(world, paused)` change the day clock, as `/time rate`, `/time pause` and `/time resume` do in vanilla, with `host:worlds/manage`. Both apply at the end of the tick and are saved with the world. Worlds of one save share a clock, and `orewyn:world/settings-changed` names only the world of the call. A plugin that runs the day itself reads `rate` and `paused` and follows them.
 
+`ctx.local_difficulty(world, at)?` gives the [local difficulty](../../design/world-rules.md#local-difficulty) of the chunk of a `BlockPos`, whose `y` is not counted, 0 to 6.75, as the start of the tick had it. It fails when the chunk is not loaded. It needs `host:worlds/read`. Arm or strengthen the monsters of a place by it.
+
 ```rust
 use orewyn::prelude::*;
 
@@ -666,7 +689,7 @@ The manifest asks with `sets = ["cancel"]` under `[plugin.events."orewyn:player/
 
 A `HitTarget` is `Player(PlayerHandle)` or `Entity(TargetEntity)`. A `TargetEntity` has the `kind` (without `minecraft:`, such as `item_frame`), the `position`, the `width` and `height` of its hit box in blocks (both 0 for one with no hit box, such as a display; a player target has neither field, and an NPC that looks like a player is 0.6 by 1.8), the `uuid` (0 for a minecart), and the `plugin` and `number` of the plugin that spawned it (empty and 0 for any other entity). The UUID names it for [stored values](data.md#values-on-items-worlds-chunks-blocks-players-and-entities). An NPC is an entity of kind `player`. Armour stands, item frames, paintings, interaction entities, minecarts and mobs are all reached. A client sends one `interact-entity` for each hand that it tries. The events are what the client says: a hit or use out of reach is raised too and then does nothing.
 
-`attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player or by the surroundings (then `attacker` is empty and `kind` says what, such as `minecraft:lava`), with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it.
+`attack` is a swing at a player or an entity. `damage` is a hit that is about to land, by a player or by the surroundings (then `attacker` is empty and `kind` says what, such as `minecraft:lava`), with the inputs of the reduction stages in the order they run; a change to an early one reaches the later ones. For example, `Decisions::new().modify_damage(Modifier::Times(2.0))` doubles a hit, and `.set_armor(0.0)` ignores armour. The manifest names the fields by their event names, such as `decide = { damage = ["modify"], armor-effectiveness = ["set"] }`. While a plugin watches `damage`, a hit lands one tick later. Melee between players and the surroundings raise it. A cancel of `damage` or of `orewyn:world/entity-damage` takes all that the hit would have done: the effects of an arrow or of a plugin's mob, the fire of a Flame arrow or a fireball, and the lightning of Channeling.
 
 ### Death and respawn
 

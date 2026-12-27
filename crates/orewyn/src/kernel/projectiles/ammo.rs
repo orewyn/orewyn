@@ -77,8 +77,8 @@ impl State {
         }
     }
 
-    /// Gives `target`, which the arrow `id` hurt, the effects of the arrow.
-    pub(super) fn arrow_effects(&mut self, id: EntityId, shot: &Shot, target: EntityId) {
+    /// The effects that the arrow `id` gives whom it hurts.
+    pub(super) fn arrow_effects(&self, id: EntityId, shot: &Shot) -> Vec<EffectInstance> {
         let entity = self.entities.all.get(&id);
         let spectral =
             entity.is_some_and(|e| Some(e.kind) == EntityKind::by_name("spectral_arrow"));
@@ -86,8 +86,7 @@ impl State {
         let potion = shot.potion.as_deref();
         let scale = potion.map_or(1.0, |p| p.duration_scale);
         let tipped = potion.into_iter().flat_map(|p| &p.effects);
-        let given: Vec<EffectInstance> = tipped.map(|e| scaled(e, scale)).chain(glow).collect();
-        self.affect_all(target, shot.owner, shot.flight.position, given);
+        tipped.map(|e| scaled(e, scale)).chain(glow).collect()
     }
 
     /// A tipped arrow that has stuck for long loses its effects.

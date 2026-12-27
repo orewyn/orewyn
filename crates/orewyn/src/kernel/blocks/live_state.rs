@@ -36,6 +36,8 @@ pub(crate) struct LiveState {
     pub(crate) spawners: BTreeMap<Pos, Option<crate::kernel::spawners::Counted>>,
     /// The end gateways, with their age and their cooldown.
     pub(crate) gateways: BTreeMap<Pos, crate::kernel::portals::Gate>,
+    /// The end gateways that were placed since the last tick, which are taken up then.
+    pub(crate) placed_gateways: Vec<Pos>,
     /// The beacons and conduits, with what they were at their last look.
     pub(crate) sources: BTreeMap<Pos, crate::kernel::beacons::Lit>,
     /// The dispensers, droppers and crafters whose tick ran.

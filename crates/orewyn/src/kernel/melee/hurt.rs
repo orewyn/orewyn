@@ -11,7 +11,7 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-use super::blow::{Blow, Projectile};
+use super::blow::{Blow, OnHit, Projectile};
 
 /// The event of a player that is about to be hurt.
 pub(super) const DAMAGE: &str = "orewyn:player/damage";
@@ -22,6 +22,16 @@ impl State {
     /// What `attacker` threw or shot hits `target`, from the way `velocity`. Returns whether
     /// it can hurt the target now.
     pub(crate) fn projectile_hit(&mut self, target: EntityId, hit: &Projectile) -> bool {
+        self.projectile_hit_then(target, hit, OnHit::default())
+    }
+
+    /// The same for a hit that does more than damage, once it counts.
+    pub(crate) fn projectile_hit_then(
+        &mut self,
+        target: EntityId,
+        hit: &Projectile,
+        on_hit: OnHit,
+    ) -> bool {
         let mob = self.mob_at(target);
         let player = self.activity.positions.get(&target).map(Position::block);
         let Some(at) = player.or_else(|| mob.as_ref().map(|m| m.position)) else {
@@ -46,6 +56,7 @@ impl State {
         let mut blow = Blow::new(target, source, hit.amount);
         blow.attacker = hit.attacker;
         blow.shove = hit.shove;
+        blow.on_hit = on_hit;
         self.strike_if_hurts(blow)
     }
 

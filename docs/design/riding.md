@@ -10,6 +10,8 @@ A rider gets off with the sneak key, or is thrown off when the vehicle has been 
 
 Players and mobs ride. Riders are not saved: a player who leaves a boat and joins again stands where they sat, and a mob comes back where it sat and gets in again.
 
+A mob that turns into another, by shears or lightning, gives it its seat and its riders (`hand_over_rides`), as vanilla's `convertTo` does.
+
 ## What plugins see
 
 `ctx.riding(player)` reads what a player sits on: the ID of the vehicle's type, its UUID, its place and whether the player steers it. `orewyn:player/mount` and `orewyn:player/dismount` tell of getting on and off, with why (`sneak`, `submerged`, `thrown`, `teleport`, `vehicle-gone`, `death`, `spectator` or `world-change`); a player that leaves raises only `orewyn:player/leave`. `orewyn:player/vehicle-move` is one move that the client of the rider who steers sends, with the place the instance has the vehicle at, the client's place and rotation, whether it is on the ground, and its arrival. A cancel puts the client's vehicle back and nobody else sees the refused place; the driver's moves then count for nothing until the client is back there ([ADR-0569](../adr/ADR-0569-plugins-see-rides.md)). The checks of the instance itself run after the decisions, as for `orewyn:player/move`.

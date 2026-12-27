@@ -56,7 +56,10 @@ pub(crate) fn creative(codec: &ComponentCodec, stack: &UntrustedItemStack) -> Op
             other => kept.push(other),
         }
     }
-    let stored = codec.stored(kept, removed);
+    let mut stored = codec.stored(kept, removed);
+    // Stacks merge when their components are the same bytes, and a vanilla client keeps the
+    // entries of a compound in no order. The order of names is the one plugins write.
+    stored.sort();
     let mut bytes = Vec::new();
     if stored.iter().next().is_some() {
         stored.encode(&mut bytes);
