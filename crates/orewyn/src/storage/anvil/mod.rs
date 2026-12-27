@@ -8,14 +8,12 @@ mod advancements;
 mod block_data;
 mod block_entity;
 mod book;
-mod compression;
 mod container;
 mod convert;
 pub mod coverage;
 pub mod crafting;
 mod effects;
 pub mod entity;
-mod error;
 mod experience;
 mod exposure;
 mod food;
@@ -25,7 +23,6 @@ mod linear;
 mod links;
 mod locator_icon;
 mod lock;
-mod lz4;
 mod players;
 pub mod poi;
 mod read_only;
@@ -40,18 +37,27 @@ mod template;
 mod upgrade;
 mod world;
 
+// The paths that the modules here know the shared parts of region files by.
+mod compression {
+    pub(super) use orewyn_storage::region::{Compression, MAX_DECOMPRESSED};
+}
+mod error {
+    pub(super) use orewyn_storage::region::{RegionError as AnvilError, same_version};
+}
+
 pub use block_entity::block_entity_nbt;
-pub use compression::{Compression, MAX_DECOMPRESSED};
-pub use container::{RegionContainer, RegionFormat};
+pub use container::RegionFormat;
 pub(crate) use convert::structure_compound;
 pub use convert::{ChunkCodec, Registries, placed_entity, saved_mob, take_entities};
-pub use error::AnvilError;
 pub use items::VanillaContainers;
 pub use level::LevelInfo;
 pub use linear::LinearRegion;
 #[cfg(feature = "instance")]
 pub(crate) use links::check as check_links;
 pub use lock::SessionLock;
+pub use orewyn_storage::region::{
+    Compression, MAX_DECOMPRESSED, RegionContainer, RegionError as AnvilError,
+};
 pub use players::PlayerData;
 #[cfg(feature = "instance")]
 pub(crate) use players::{

@@ -1,75 +1,14 @@
-//! What a region file does, whatever its format: Anvil (`.mca`) and Linear (`.linear`) hold the
-//! same chunk NBT, so only this trait and its two implementations know the difference.
+//! The region file formats of a world folder. Anvil (`.mca`) and Linear (`.linear`) hold the
+//! same chunk NBT, so only [`RegionContainer`] and its two implementations know the difference.
 
-use std::fmt::Debug;
 use std::path::Path;
 
-use crate::wire::NbtCompound;
+pub use orewyn_storage::region::RegionContainer;
 
 use crate::storage::anvil::compression::Compression;
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::linear::LinearRegion;
 use crate::storage::anvil::region::{ChunkData, RegionFile};
-
-/// One region of 32 by 32 chunks in a file. Positions are inside the region, each in `0..32`.
-pub trait RegionContainer: Debug + Send {
-    /// The stored chunks.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the file cannot be read.
-    fn chunks(&mut self) -> Result<Vec<(i32, i32)>, AnvilError>;
-
-    /// The uncompressed named-root NBT of a chunk, or `None` if it is not stored.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the chunk is invalid.
-    fn read_chunk(&mut self, x: i32, z: i32) -> Result<Option<Vec<u8>>, AnvilError>;
-
-    /// Stores chunks. Returns when they are on disk; a crash leaves each chunk old or new.
-    /// `compression` is how Anvil compresses each chunk; Linear has its own.
-    ///
-    /// # Errors
-    ///
-    /// Fails if a position is outside the region or a write fails.
-    fn write_chunks(
-        &mut self,
-        chunks: &[ChunkData<'_>],
-        compression: Compression,
-        timestamp: u32,
-    ) -> Result<(), AnvilError>;
-
-    /// Removes a chunk, if stored.
-    ///
-    /// # Errors
-    ///
-    /// Fails if the file cannot be read or written.
-    fn delete_chunk(&mut self, x: i32, z: i32) -> Result<(), AnvilError>;
-
-    /// The bytes of chunk data that the open region keeps in memory.
-    fn held_bytes(&self) -> usize;
-
-    /// The file and chunk, for an error message.
-    fn chunk_name(&self, x: i32, z: i32) -> String;
-
-    /// Reads the chunk at `(x, z)` as NBT.
-    ///
-    /// # Errors
-    ///
-    /// Fails like [`Self::read_chunk`], or if the NBT is malformed.
-    fn read_nbt(&mut self, x: i32, z: i32) -> Result<Option<NbtCompound>, AnvilError> {
-        let Some(bytes) = self.read_chunk(x, z)? else {
-            return Ok(None);
-        };
-        NbtCompound::decode_named(&mut bytes.as_slice())
-            .map(|(_, nbt)| Some(nbt))
-            .map_err(|e| AnvilError::Nbt {
-                what: self.chunk_name(x, z),
-                reason: e.to_string(),
-            })
-    }
-}
 
 /// The format of the terrain region files of a world.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]

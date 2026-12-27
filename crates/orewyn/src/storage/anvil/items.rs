@@ -3,6 +3,7 @@
 //! warning ([ADR-0176](../../../docs/adr/ADR-0176-items-in-the-vanilla-format.md)).
 
 use super::{block_data, convert::dress_stand, convert::fill_frame};
+use crate::model::Find;
 use crate::model::item::{
     ContainerData, ContainerFormat, InstrumentRef, ItemReach, ItemStack, ItemTable,
     LoadedProjectile, PlacedBlock, PotionContents,
@@ -16,6 +17,7 @@ pub(crate) use stack::read_stack;
 mod anvil;
 mod appearance;
 mod beacon;
+mod book_text;
 mod brewing;
 mod comparator;
 mod components;
@@ -120,6 +122,10 @@ impl ContainerFormat for VanillaContainers {
         signed: Option<(&str, &str)>,
     ) -> Option<ItemStack> {
         held::edit_book(table, book, pages, signed)
+    }
+
+    fn resolve_book(&self, components: &[u8], find: &mut Find<'_>) -> Option<Vec<u8>> {
+        book_text::resolve(components, find)
     }
 
     fn pages(&self, components: &[u8]) -> usize {

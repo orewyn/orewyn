@@ -3,9 +3,11 @@
 mod component;
 mod extra;
 mod inside;
+mod resolve;
 mod wire;
 
 pub use extra::{Click, Content, Extra, Hover, MessageClick, PluginClick};
+pub use resolve::{Filled, Find, MAX_PAGE, Shown, fill};
 pub use wire::KnownItem;
 
 /// The style flags of a span, as bits.
