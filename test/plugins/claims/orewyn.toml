@@ -1,0 +1,16 @@
+# The test plugin of claims of points of interest: it claims a block for a mob, gives it back
+# and tells the caller what came of each claim.
+[[plugin]]
+id = "test:claims"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = [
+    "host:blocks/write",
+    "host:entities/any",
+    "host:display/write",
+    "host:log/write",
+    "host:players/message",
+    "host:worlds/read",
+]

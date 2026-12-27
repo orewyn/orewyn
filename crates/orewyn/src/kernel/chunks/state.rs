@@ -103,6 +103,7 @@ impl State {
         for id in &ids {
             let at = viewers.remove(id).unwrap_or_default();
             // Before the chunks move: one that is pinned must not be among those that leave.
+            self.settle_points(id);
             self.hold_stray_entities(id);
             let Some(chunks) = self.chunks.get_mut(id) else {
                 continue;

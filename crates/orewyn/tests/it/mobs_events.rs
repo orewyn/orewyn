@@ -125,6 +125,8 @@ async fn a_cancelled_arrow_gives_an_animal_no_effects() {
 
 /// Shoots an arrow of slowness out of a dispenser at a new animal that stands still.
 async fn dispensed_at(instance: &Instance, ann: &mut TestClient, kind: &str) -> (i32, Vec<Other>) {
+    // Out of the line: beside the animal she pushes it away, and the arrow hits her.
+    instance.command("tp Ann 1.5 63 4.5");
     instance.command("setblock 5 63 0 air");
     let id = summon(instance, ann, kind, "{NoAI:1b}").await;
     instance.command(

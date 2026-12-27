@@ -14,6 +14,8 @@ impl WorldChunks {
         self.carts.clear();
         self.boats.clear();
         self.arrived.clear();
+        self.kept.owed.clear();
+        self.kept.lost.clear();
         self.populated.clear();
         self.entries.clear();
         // The blocks in the air of the template come back with its chunks.
@@ -74,6 +76,11 @@ impl WorldChunks {
     pub(super) fn copy_of(mut self, template: Arc<super::template::Template>) -> Self {
         self.template = Some(template);
         self
+    }
+
+    /// Whether this world is a copy of a template.
+    pub(crate) fn is_copy(&self) -> bool {
+        self.template.is_some()
     }
 
     /// The template that this world is a copy of.
