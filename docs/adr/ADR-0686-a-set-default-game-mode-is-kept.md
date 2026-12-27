@@ -1,4 +1,4 @@
-# ADR-0685. A default game mode that was set is kept
+# ADR-0686. A default game mode that was set is kept
 
 ## Context
 
