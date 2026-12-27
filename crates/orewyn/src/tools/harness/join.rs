@@ -28,7 +28,7 @@ pub struct Players {
 /// [`JOIN_PHASE`], where it holds. The players then reach play one after another, the loop goes
 /// on, and the next tick takes them all. A join ends only then, because a client gets nothing of
 /// the world before the kernel takes its player. The loop then holds before the first step with
-/// a console command ([`steps::hold_before_console`]).
+/// a console command or an action ([`steps::hold_before_script`]).
 ///
 /// # Errors
 ///
@@ -77,7 +77,7 @@ pub async fn join(plan: &Plan, instance: &Instance, shared: &Shared) -> Result<P
         })
         .await?;
     }
-    steps::hold_before_console(&stats, plan, grid, 1);
+    steps::hold_before_script(&stats, plan, grid, 1);
     count(&shared.joined, plan.players.len(), "a player to join").await?;
     Ok(Players {
         senders,
