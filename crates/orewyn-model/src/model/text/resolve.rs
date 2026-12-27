@@ -26,7 +26,8 @@ pub trait Reader {
     fn find(&mut self, selector: &str) -> Result<Vec<Shown>, String>;
 
     /// The data of each entity or block of `source`, as the network NBT of a compound; none
-    /// for a block that is not loaded or holds none.
+    /// for a block that is not loaded or holds none. A command storage is always one, empty
+    /// where nothing was stored.
     ///
     /// # Errors
     ///
