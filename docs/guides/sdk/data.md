@@ -97,6 +97,21 @@ With the permission `host:vanilla-data/read` (a `world-plugin` or `stateful-worl
 
 The functions need no `ctx`, so a world generator and a job call them too, and decide may. A path that would leave the folder is an error, as is data of another extraction. Each copy of a generator has its own memory, so keep what you need of a file rather than the whole of it.
 
+## Data packs
+
+With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the files of the data packs of the default world, of every kind: functions, predicates, item modifiers, dialogs and what the instance does not read itself ([ADR-0732](../../adr/ADR-0732-plugins-read-pack-files-and-get-function-values.md)). A path starts with `data/`. Only the packs that the instance reads count ([worlds](../worlds.md)), and a `filter` of a pack hides the files of those below it.
+
+| Call | Answer |
+|---|---|
+| `data_packs::list(folder)` | the names in a folder, sorted; a folder ends with `/`; `""` is the top |
+| `data_packs::read(path)` | the file of the pack that wins, or `None` |
+| `data_packs::count(path)` | how many packs give the file |
+| `data_packs::read_copy(path, copy)` | the file of one pack; `copy` 0 is the lowest. Read every copy of a tag, which adds up |
+
+The functions need no `ctx`, so a world generator and a job call them too, and decide may. A file is at most 16 MiB. A link that leaves its pack is an error.
+
+To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
+
 ## Settings
 
 With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.

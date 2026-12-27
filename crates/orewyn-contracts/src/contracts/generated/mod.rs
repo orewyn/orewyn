@@ -13,6 +13,7 @@ pub mod host_clients_manage;
 pub mod host_clients_read;
 pub mod host_cluster_services;
 pub mod host_commands_run;
+pub mod host_data_packs_files;
 pub mod host_data_read;
 pub mod host_data_write;
 pub mod host_database_query;
@@ -86,6 +87,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_clients_read::INFO,
     host_cluster_services::INFO,
     host_commands_run::INFO,
+    host_data_packs_files::INFO,
     host_data_read::INFO,
     host_data_write::INFO,
     host_database_query::INFO,
@@ -167,6 +169,7 @@ pub fn provide_dynamic(
         "host:blocks/read" => host_blocks_read::provide_dynamic(reg, plugin, provider),
         "host:cluster/services" => host_cluster_services::provide_dynamic(reg, plugin, provider),
         "host:commands/run" => host_commands_run::provide_dynamic(reg, plugin, provider),
+        "host:data-packs/files" => host_data_packs_files::provide_dynamic(reg, plugin, provider),
         "host:data/read" => host_data_read::provide_dynamic(reg, plugin, provider),
         "host:data/write" => host_data_write::provide_dynamic(reg, plugin, provider),
         "host:database/query" => host_database_query::provide_dynamic(reg, plugin, provider),

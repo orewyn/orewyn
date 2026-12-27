@@ -12,7 +12,8 @@ use crate::events::{CommandHeard, CommandSource};
 pub struct Ran {
     /// The number that the plugin gave the line.
     pub tag: u32,
-    /// What the command gave: 0 when it failed.
+    /// What the command gave: 0 when it failed. For a line that calls functions it is the
+    /// sum of what they return.
     pub result: i32,
     /// The waiting command that the line was part of. `ctx.command_result` sets its result.
     pub console: Option<u32>,

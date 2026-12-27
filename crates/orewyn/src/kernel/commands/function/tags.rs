@@ -1,10 +1,9 @@
-//! Calls of a function or of a tag, `execute if function`, and `minecraft:load` and
-//! `minecraft:tick`.
+//! Calls of a function or of a tag, and `minecraft:load` and `minecraft:tick`.
 
 use std::sync::Arc;
 
 use super::library::{Library, Ready};
-use super::run::{Frame, MAX_DEPTH, Then};
+use super::run::{Frame, Then};
 use crate::kernel::commands::block_arg::full_id;
 use crate::kernel::commands::{Heard, Source};
 use crate::kernel::tick::State;
@@ -98,6 +97,7 @@ impl State {
         let Some(runner) = self.functions.runner.as_mut() else {
             return;
         };
+        let asked = self.functions.asking;
         let inherited = runner.inherit.clone();
         // One call for a condition and for `return run`; else one for each function.
         let shared = then.is_some() || inherited.is_some();
@@ -124,6 +124,7 @@ impl State {
                     Then::Report {
                         to: by.clone(),
                         zero: false,
+                        asked,
                     },
                     name,
                     runner.calls,
@@ -141,37 +142,6 @@ impl State {
                 then,
             });
         }
-    }
-
-    /// Runs `name` now and says whether it returned something other than 0.
-    pub(crate) fn function_passes(&mut self, by: &Source, name: &str) -> bool {
-        let mut passed = false;
-        self.function_scope(by, |st| {
-            if st.functions.depth >= MAX_DEPTH {
-                tracing::warn!("`execute if function {name}` nests deeper than {MAX_DEPTH}");
-                return;
-            }
-            let Some(runner) = st.functions.runner.as_mut() else {
-                return;
-            };
-            // The calls that wait keep their place behind this one.
-            let waiting = std::mem::take(&mut runner.added);
-            let outer = (runner.returned, runner.inherit.take(), runner.passed);
-            let base = runner.stack.len();
-            runner.passed = false;
-            st.functions.depth += 1;
-            if let Err(why) = st.call_function(by, name, None, Some(&Then::Condition)) {
-                st.reply(by, &why);
-            }
-            st.drive(base);
-            st.functions.depth -= 1;
-            if let Some(runner) = st.functions.runner.as_mut() {
-                passed = runner.passed;
-                (runner.returned, runner.inherit, runner.passed) = outer;
-                runner.added = waiting;
-            }
-        });
-        passed
     }
 
     /// The sender of the functions that the server runs itself, at the spawn of `world`.

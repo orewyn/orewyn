@@ -94,7 +94,7 @@ pub(super) fn load(
         .collect();
     commands.cluster = chat;
     let spawns = commands.spawns.clone();
-    let services = settings::services(config, link, names, calls)?;
+    let services = settings::services(config, link, names, calls, Arc::clone(&packs))?;
     let database = services.database.database();
     commands.backups = Some(crate::instance::backup::store(config, database));
     let holds = outbox.map(PlayerHolds::new);

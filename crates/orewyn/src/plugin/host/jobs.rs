@@ -15,7 +15,7 @@ use crate::model::{EdgeLink, HostReply};
 use orewyn_shared::world::images::{decode_rendered, encode_rendered};
 
 use crate::plugin::host::copy::{Copy, Shared};
-use crate::plugin::host::host_vanilla::VanillaFiles;
+use crate::plugin::host::linker::Files;
 
 /// Threads that run jobs.
 // ponytail: two for the whole instance; make it a config key when jobs queue up.
@@ -44,8 +44,9 @@ pub(crate) struct Work {
     pub(crate) shared: Arc<Shared>,
     pub(crate) input: Vec<u8>,
     pub(crate) reply: HostReply,
-    /// `host:vanilla-data`, the one contract besides the log and the telemetry.
-    pub(crate) files: Arc<VanillaFiles>,
+    /// `host:vanilla-data` and `host:data-packs`, which a job reads besides the log, the
+    /// telemetry and the cache.
+    pub(crate) files: Files,
 }
 
 /// The way to the job threads. The default has none.

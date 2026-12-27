@@ -167,15 +167,25 @@ impl State {
         if keeps {
             self.consoles.answer = Some(String::new());
         }
-        // Why it did not run has been said.
-        if !self.charge_function(1) || self.run_part(by, &ask.line).is_err() {
-            self.functions.outcome = Some(0);
-        }
+        let run = |st: &mut Self| {
+            // Why it did not run has been said.
+            if !st.charge_function(1) || st.run_part(by, &ask.line).is_err() {
+                st.functions.outcome = Some(0);
+            }
+        };
+        // Only a line with a tag has someone who waits for what its functions return.
+        let returned = if ask.tag == 0 {
+            run(self);
+            None
+        } else {
+            self.returned_by(run)
+        };
         self.forget_wanted_name();
         if keeps && let Some(said) = self.consoles.answer.take() {
             self.consoles.add(ask.console, &ask.plugin, &said);
         }
-        let result = self.functions.outcome.take().unwrap_or(1);
+        let said = self.functions.outcome.take();
+        let result = returned.or(said).unwrap_or(1);
         self.functions.outcome = before;
         result
     }
