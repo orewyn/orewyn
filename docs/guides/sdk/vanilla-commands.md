@@ -29,7 +29,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `datapack`, `reload` | none | [#1730](https://github.com/orewyn/orewyn/issues/1730) |
 | `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
 | `dialog` | `ctx.show_dialog`, `close_dialog` for dialogs that the plugin builds | Dialogs of data packs: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
-| `difficulty` | `ctx.difficulty`, `set_difficulty` | |
+| `difficulty` | `ctx.difficulty`, `set_difficulty`, `local_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Reading what another entity holds: [#1727](https://github.com/orewyn/orewyn/issues/1727) |
 | `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `store`: [#1724](https://github.com/orewyn/orewyn/issues/1724), [#1727](https://github.com/orewyn/orewyn/issues/1727); functions and predicates: [#1730](https://github.com/orewyn/orewyn/issues/1730) |

@@ -45,7 +45,7 @@ A failed reload test writes two recordings to `target/replays/`. Play one with `
 
 ## Failures to read
 
-`the reload changed what players see` means state was lost; `the reload at step N was rolled back` means `restore` failed, and the reason follows (see `orewyn-reload`).
+`the reload changed what players see` means state was lost; `the reload at step N was rolled back` means `save` or `restore` failed, and the reason follows (see `orewyn-reload`). A test applies no reload time budget, so a slow reload passes here and can still be rolled back on an instance (`plugin-reload.budget-ms`).
 
 ## Find a slow plugin
 

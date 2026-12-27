@@ -30,7 +30,7 @@ fn the_motd_counts_pings() {
 - `keep_players()` saves the default world in a temporary folder, so the instance keeps its players and a plugin can store values on them; each run starts without them ([ADR-0519](../../../../../docs/adr/ADR-0519-a-scenario-that-keeps-its-players-saves-its-default-world.md)).
 - `arena()` makes every world a flat stone floor with physics and light, `console(step, line)` builds on it and makes mobs, and `watch_entities(player)` records where they stand, read with `view.reached` and `view.entities` ([ADR-0417](../../../../../docs/adr/ADR-0417-the-arena-is-a-superflat-world.md)).
 - The result is an observation log ([ADR-0072](../../../../../docs/adr/ADR-0072-the-observation-log.md)): what players saw, sorted by step.
-- `reload_at(step)` reloads the plugin before the first tick of a step and compares with a run without a reload. A rolled back reload fails the test.
+- `reload_at(step)` reloads the plugin before the first tick of a step and compares with a run without a reload. A rolled back reload fails the test. No reload budget applies ([ADR-0700](../../../../../docs/adr/ADR-0700-a-test-applies-no-reload-budget.md)).
 - The harness's own tests run against `test/plugins/harness-faults` (`package_under_test(path)`), one plugin with every fault; build it with `cargo xtask plugins`.
 - A failed run saves recordings to `target/replays/`; `cargo xtask replay <file>` plays them again.
 

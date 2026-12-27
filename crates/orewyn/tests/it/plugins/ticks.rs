@@ -108,3 +108,23 @@ async fn a_plugin_slows_the_ticks_and_sprints_past_the_rate() {
     }
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_plugin_unfreezes_a_game_that_sprints() {
+    common::logs::capture();
+    let dir = plugins::package_of("orewyn_test_ticks");
+    let config = plugins::config(&dir, "[worlds]\nview-distance = 2\n");
+    let instance = Instance::start(&config).await.unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
+    ann.command("hold").await.unwrap();
+    read_until(&mut ann, |c| c.ticking() == Some((20.0, true))).await;
+
+    // Far more ticks than the test lasts.
+    ann.command("dash 2000000000").await.unwrap();
+    ann.command("release").await.unwrap();
+    let (_, set) = later(&mut ann).await;
+    let left = set.strip_prefix("20 false 0 ").unwrap();
+    assert_ne!(left, "0", "the unfreeze ended the sprint");
+    ann.command("dash 0").await.unwrap();
+    instance.shutdown().await;
+}

@@ -1,7 +1,7 @@
 //! Eating and drinking: a food is used for its ticks, then it feeds.
 
 use crate::model::statistics::StatType;
-use crate::model::{CombatCommand, EquipmentSlot, GameMode, Hand, PlayerCommand};
+use crate::model::{CombatCommand, GameMode, Hand, PlayerCommand};
 use crate::plugin::Part;
 
 use crate::kernel::combat::{Food, Potion, food};
@@ -53,21 +53,11 @@ impl State {
         self.fighter(player).hunger.released = waiting;
     }
 
-    /// Whether the player eats or drinks what it still holds.
-    pub(crate) fn eats(&self, player: EntityId) -> bool {
-        let eating = self
-            .melee
-            .fighters
-            .get(&player)
-            .and_then(|f| f.hunger.eating);
-        eating.is_some_and(|eating| {
-            let slot = match eating.hand {
-                Hand::Main => EquipmentSlot::MainHand,
-                Hand::Off => EquipmentSlot::OffHand,
-            };
-            let held = self.item_in(player, slot);
-            held.is_some_and(|item| item.trim_start_matches("minecraft:") == eating.food.name)
-        })
+    /// The hand of the food or drink that the player takes and still holds.
+    pub(crate) fn eating_hand(&self, player: EntityId) -> Option<Hand> {
+        let eating = self.melee.fighters.get(&player)?.hunger.eating?;
+        let held = self.item_in(player, eating.hand.slot())?;
+        (held.trim_start_matches("minecraft:") == eating.food.name).then_some(eating.hand)
     }
 
     /// Counts down, and feeds when the time is up.

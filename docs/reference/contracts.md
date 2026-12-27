@@ -652,6 +652,7 @@ Version 0.5.0; implemented by the host.
 - `clock(target: Handle) -> clock-row`
 - `weather(target: Handle) -> String`
 - `difficulty(target: Handle) -> String`
+- `local-difficulty(target: Handle, x: i32, z: i32) -> f32`
 - `rule(target: Handle, name: String) -> String`
 - `border(target: Handle) -> border-row`
 - `player-count(target: Handle) -> u32`
