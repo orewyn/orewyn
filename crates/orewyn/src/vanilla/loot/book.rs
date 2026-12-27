@@ -53,6 +53,9 @@ struct State {
     edits: BTreeMap<Id, BTreeMap<String, Edit>>,
     /// The random sequences of each world.
     sequences: BTreeMap<String, RandomSequences>,
+    /// Those of each plugin that asks for catches, by plugin and world. The tick never
+    /// draws from them, so a call beside the tick moves nothing under it.
+    asked: BTreeMap<(String, String), RandomSequences>,
 }
 
 impl Book {
@@ -73,6 +76,7 @@ impl Book {
                 tables,
                 edits: BTreeMap::new(),
                 sequences: BTreeMap::new(),
+                asked: BTreeMap::new(),
             });
         }
         state

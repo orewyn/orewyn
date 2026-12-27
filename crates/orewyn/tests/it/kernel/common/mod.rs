@@ -154,7 +154,6 @@ pub fn parts_full(
     let manifests: Vec<Manifest> = slots.iter().map(|s| s.manifest.clone()).collect();
     let graph = resolve(&manifests, &BTreeMap::new(), &Catalog).unwrap();
     let parts = KernelParts {
-        facts: Arc::default(),
         commands: orewyn::kernel::CommandEnv::default(),
         events,
         slots,

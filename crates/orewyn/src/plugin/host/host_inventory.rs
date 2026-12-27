@@ -8,23 +8,20 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_items::{kind, pack, read};
 
-/// Answers one call.
-pub(crate) fn call(
+/// Answers one call of `host:inventory/write`; `shown` is the view of the call.
+pub(crate) fn write(
     worlds: &Worlds,
+    shown: &Worlds,
     by: &Sender<'_>,
-    contract: &str,
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    if contract == "host:inventory/read" {
-        return answer(worlds, function, args);
-    }
     let data = worlds.item_data().map_err(failed)?;
     let stacks = |bytes: &[u8]| read(&data, bytes, None);
     let done = |r: Result<(), String>| r.map(|()| Value::Unit).map_err(failed);
     let (player, op) = match (function, args) {
         ("set", [Value::Handle(p), Value::Bytes(b)]) => {
-            return done(worlds.set_slots(by, *p, stacks(b)?));
+            return done(worlds.set_slots(shown, by, *p, stacks(b)?));
         }
         ("give", [Value::Handle(p), Value::Bytes(b)]) => {
             let given = stacks(b)?.into_iter().filter_map(|s| s.1).collect();
@@ -49,11 +46,11 @@ pub(crate) fn call(
         }
         ("set-container", [world, east, up, south, Value::Bytes(items)]) => {
             let (world, pos) = block(function, [world, east, up, south])?;
-            return done(worlds.set_container(by, world, pos, Some(stacks(items)?)));
+            return done(worlds.set_container(shown, by, world, pos, Some(stacks(items)?)));
         }
         ("clear-container", [world, east, up, south]) => {
             let (world, pos) = block(function, [world, east, up, south])?;
-            return done(worlds.set_container(by, world, pos, None));
+            return done(worlds.set_container(shown, by, world, pos, None));
         }
         _ => return Err(bad(function)),
     };
@@ -73,7 +70,12 @@ fn block(function: &str, args: [&Value; 4]) -> Result<(Handle, [i32; 3]), Contra
     }
 }
 
-fn answer(worlds: &Worlds, function: &str, args: &[Value]) -> Result<Value, ContractError> {
+/// Answers one call of `host:inventory/read`.
+pub(crate) fn answer(
+    worlds: &Worlds,
+    function: &str,
+    args: &[Value],
+) -> Result<Value, ContractError> {
     let mut out = Vec::new();
     match (function, args) {
         ("player", [Value::Handle(p)]) => {

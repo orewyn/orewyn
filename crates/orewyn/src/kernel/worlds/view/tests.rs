@@ -161,3 +161,5 @@ fn a_view_keeps_the_progress_of_its_publication_once_a_plugin_reads_it() {
     worlds.publish_view();
     assert_eq!(held(&worlds.latest_view()).get(jumps.0, jumps.1), 2);
 }
+
+mod reads;

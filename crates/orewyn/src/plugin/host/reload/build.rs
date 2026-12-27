@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
+use crate::kernel::Worlds;
 use crate::kernel::reload::{Change, ReloadPlan};
 use crate::plugin::{Manifest, PluginId};
 use wasmtime::component::Component;
@@ -74,6 +75,7 @@ fn compile_set(
     live: &Live,
     c: &Candidate,
     kinds: &BTreeMap<PluginId, Kind>,
+    born: &Arc<Worlds>,
 ) -> Result<Compiled, String> {
     let env = Env {
         engine: &ctx.engine,
@@ -81,6 +83,7 @@ fn compile_set(
         raised: &c.inputs.settings.raised,
         registry: &ctx.registry,
         worlds: &ctx.worlds,
+        born: Some(born),
         state_max: ctx.settings.state_max_bytes,
         services: &ctx.services,
     };
@@ -132,20 +135,24 @@ fn compile_set(
 /// Builds the plan, or `None` when nothing that runs changes.
 pub(crate) fn build(ctx: &Context, live: &Live, c: Candidate) -> Result<Option<Built>, String> {
     let kinds = kinds(live, &c);
+    // ponytail: a changed folder needs a restart. Upgrade path: swap the values in a reload.
+    let new = kinds.iter().filter(|(_, k)| matches!(k, Kind::Add));
+    let new: Vec<PluginId> = new.map(|(id, _)| id.clone()).collect();
+    let folders =
+        folders::load(&c.inputs.settings.dir, &c.manifests, &new).map_err(|e| e.to_string())?;
+    // Before the new plugins start: they read their folders, and no log shows a secret.
+    ctx.services.settings_read(folders.values());
+    let born = ctx.worlds.view_with_folders(folders.clone());
     let Compiled {
         changes,
         registers,
         removed,
         added,
         providers,
-    } = compile_set(ctx, live, &c, &kinds)?;
+    } = compile_set(ctx, live, &c, &kinds, &born)?;
     if changes.is_empty() {
         return Ok(None);
     }
-    // ponytail: a changed folder needs a restart. Upgrade path: swap the values in a reload.
-    let folders =
-        folders::load(&c.inputs.settings.dir, &c.manifests, &added).map_err(|e| e.to_string())?;
-    ctx.services.settings_read(folders.values());
     let packages = &c.inputs.packages;
     let next = Live {
         settings: c.inputs.settings.clone(),

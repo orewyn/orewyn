@@ -107,6 +107,9 @@ pub fn read_only(contract: &str, function: &str) -> bool {
     if contract == "host:blocks/read" && matches!(function, "fetch" | "find-points") {
         return false;
     }
+    if contract == "host:menus/write" {
+        return function == "slot-items";
+    }
     if contract == "host:loot/tables" {
         return matches!(function, "vanilla" | "roll" | "roll-fishing");
     }

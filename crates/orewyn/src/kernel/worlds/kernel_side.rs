@@ -4,6 +4,7 @@ use super::plugin_data;
 use super::share::Share;
 use super::{Op, Queue, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
+use crate::model::InstanceFacts;
 
 /// By sender, then in the order that sender asked, whatever thread ran first.
 fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
@@ -23,6 +24,24 @@ impl Worlds {
     #[must_use]
     pub fn facts(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>> {
         self.facts.read().ok().and_then(|f| (**f).clone())
+    }
+
+    /// Changes what plugins read about the running instance, from the next view.
+    pub(crate) fn set_instance_facts(&self, change: impl FnOnce(&mut InstanceFacts)) {
+        let Ok(mut held) = self.instance.write() else {
+            return;
+        };
+        let mut next = InstanceFacts::clone(&held);
+        change(&mut next);
+        // Writing unshares the table, which makes the next view a new one.
+        if *held != next {
+            *held = next;
+        }
+    }
+
+    /// What plugins read about the running instance.
+    pub(crate) fn instance_facts(&self) -> std::sync::Arc<InstanceFacts> {
+        self.instance.share()
     }
 
     /// The changes asked for since the last call, which ends the tick's shares of the askers.
