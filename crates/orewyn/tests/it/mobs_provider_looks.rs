@@ -20,9 +20,10 @@ const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
     mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\nstorage = \"vanilla:anvil\"\n";
 
 /// The indices of the pose of every entity, the flags of a tamable one, its collar and its
-/// variant, and whether a creeper is charged.
+/// variant, whether a creeper is charged, and the flags of a bat.
 const POSE: u8 = 6;
 const CHARGED: u8 = 17;
+const BAT_FLAGS: u8 = 16;
 const FLAGS: u8 = 18;
 const COLLAR: u8 = 23;
 const VARIANT: u8 = 20;
@@ -50,13 +51,18 @@ fn value(seen: &[Other], mob: i32, index: u8) -> Option<&EntityDataValue> {
     })
 }
 
-/// Whether the cat, the creeper and the fox of `seen` show what the plugin dresses them in.
+/// Whether the bat, the cat, the creeper and the fox of `seen` show what the plugin dresses them in.
 fn dressed(seen: &[Other]) -> bool {
     let one = |kind| spawned(seen, kind).first().copied();
-    let (Some(cat), Some(creeper), Some(fox)) = (one("cat"), one("creeper"), one("fox")) else {
+    let (Some(bat), Some(cat), Some(creeper), Some(fox)) =
+        (one("bat"), one("cat"), one("creeper"), one("fox"))
+    else {
         return false;
     };
     matches!(
+        value(seen, bat, BAT_FLAGS),
+        Some(EntityDataValue::Byte { value: 1 })
+    ) && matches!(
         value(seen, cat, FLAGS),
         Some(EntityDataValue::Byte { value: TAMED_SITS })
     ) && matches!(
@@ -81,8 +87,14 @@ async fn every_client_sees_the_looks_that_the_plugin_set_also_after_a_restart() 
     let dir = tempfile::tempdir().unwrap();
     let world = dir.path().join("world");
     let (instance, mut ann) = started(&world).await;
-    for (kind, x) in [("cat", -2.5), ("creeper", 1.5), ("fox", 3.5), ("pig", 5.5)] {
-        instance.command(&format!("summon {kind} {x} 63 2.5"));
+    for (kind, x, y) in [
+        ("bat", -4.5, 65),
+        ("cat", -2.5, 63),
+        ("creeper", 1.5, 63),
+        ("fox", 3.5, 63),
+        ("pig", 5.5, 63),
+    ] {
+        instance.command(&format!("summon {kind} {x} {y} 2.5"));
     }
     let mut seen = next(&mut ann, |s| !spawned(s, "pig").is_empty()).await;
     instance.command("give Ann feather");
