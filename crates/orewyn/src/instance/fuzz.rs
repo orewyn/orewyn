@@ -5,7 +5,7 @@ use std::path::Path;
 use std::pin::pin;
 use std::task::{Context, Poll, Waker};
 
-use crate::instance::{functions, game_tests, rcon};
+use crate::instance::{data_packs as packs_of, functions, game_tests, rcon};
 use crate::model::GameTests as _;
 
 pub use crate::instance::management::fuzz::{
@@ -42,8 +42,9 @@ pub fn jigsaw_pack_file(text: &str) {
 /// function tags, then the test instance `test` with its environment and structure, and
 /// the structure `structure`.
 pub fn data_packs(world: &Path, test: &str, structure: &str) {
-    drop(functions::read(world));
-    let tests = game_tests::of_world(world.to_owned());
+    let packs = packs_of::open(world);
+    drop(functions::read(&packs));
+    let tests = game_tests::of_world(world.to_owned(), packs);
     drop(tests.find(test));
     drop(tests.structure(structure));
 }
@@ -77,6 +78,7 @@ mod tests {
             let Ok(world) = tempfile::tempdir() else {
                 return Err(TestCaseError::fail("no temporary folder"));
             };
+            let meta = world.path().join("datapacks/p/pack.mcmeta");
             let pack = world.path().join("datapacks/p/data/fuzz");
             let json = format!(r#"{{"type":"minecraft:block_based","environment":"fuzz:e","structure":"fuzz:s","max_ticks":1,"{key}":{value}}}"#);
             for (file, bytes) in [
@@ -90,6 +92,8 @@ mod tests {
                 let made = path.parent().map(std::fs::create_dir_all);
                 prop_assert!(made.is_some_and(|m| m.is_ok()) && std::fs::write(path, bytes).is_ok());
             }
+            let written = std::fs::write(meta, r#"{"pack":{"description":"f"}}"#);
+            prop_assert!(written.is_ok());
             data_packs(world.path(), "fuzz:t", "fuzz:s");
         }
     }

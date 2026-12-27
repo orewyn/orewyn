@@ -81,6 +81,7 @@ orewyn-net = { path = "../orewyn-net", optional = true }
 orewyn-polar = { path = "../orewyn-polar" }
 orewyn-protocol = { path = "../orewyn-protocol", optional = true }
 orewyn-shared = { path = "../orewyn-shared" }
+orewyn-datapack = { path = "../orewyn-datapack" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 orewyn-testclient = { path = "../orewyn-testclient", optional = true }

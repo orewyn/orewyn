@@ -11,6 +11,7 @@ mod cluster;
 mod commands;
 pub mod convert;
 mod crash;
+mod data_packs;
 mod directory;
 mod export;
 mod facts;

@@ -76,6 +76,7 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `minecraft.command.name` | string | A command without its arguments. |
 | `minecraft.config.key` | string | A key of a config file. |
 | `minecraft.config.version` | int | The schema version of a config file. |
+| `minecraft.datapack.kinds` | string | The kinds of files of a data pack that are not read. |
 | `minecraft.entity.component` | string | A component of the entity store. |
 | `minecraft.entity.id` | int | An entity of this instance. |
 | `minecraft.entity.type` | string | An entity type, such as `minecraft:zombie`. |

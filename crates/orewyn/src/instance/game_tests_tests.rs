@@ -5,7 +5,7 @@ use std::sync::Mutex;
 
 use serde_json::json;
 
-use super::{Folder, Pack, file};
+use super::{Folder, file};
 
 #[test]
 fn an_id_cannot_leave_its_folder() {
@@ -21,27 +21,12 @@ fn an_id_cannot_leave_its_folder() {
     }
 }
 
-#[test]
-fn a_broken_zip_has_no_files_and_a_long_file_is_refused() {
-    let folder = tempfile::tempdir().unwrap();
-    let broken = folder.path().join("broken.zip");
-    std::fs::write(&broken, "not a zip").unwrap();
-    let pack = Pack::at(broken).unwrap();
-    assert!(pack.read(Path::new("data/a"), 8).is_none());
-    std::fs::write(folder.path().join("long"), "123456789").unwrap();
-    let pack = Pack::at(folder.path().to_owned()).unwrap();
-    assert!(pack.read(Path::new("long"), 8).unwrap().is_err());
-    assert_eq!(
-        pack.read(Path::new("long"), 9).unwrap().unwrap(),
-        b"123456789"
-    );
-}
-
 /// The depth is bounded, and so is the number of environments in all (CWE-400).
 #[test]
 fn an_environment_takes_a_bounded_number_of_others() {
     let folder = Folder {
         world: None,
+        packs: std::sync::Arc::default(),
         vanilla: PathBuf::new(),
         read_only: true,
         data_version: 0,
