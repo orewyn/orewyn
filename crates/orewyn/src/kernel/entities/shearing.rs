@@ -131,28 +131,29 @@ impl State {
         let height = living_size(kind).map_or(0.0, |s| f64::from(s.1));
         let eyes = living_size(kind).map_or(0.0, |s| f64::from(s.2));
         let wool = byte(e, SHORN.0, 0);
+        let pumpkin = byte(e, PUMPKIN.0, PUMPKIN.1);
+        let becomes = self.mob_rules(world, kind).shearing.and_then(|s| s.becomes);
+        let sound = format!("entity.{kind}.shear");
+        self.sound_near(world, at, &sound, by, (1.0, 1.0));
         let up = match kind {
             "sheep" => {
-                self.sound_near(world, at, "entity.sheep.shear", by, (1.0, 1.0));
                 self.redress(id, SHORN.0, MetadataValue::Byte(wool | SHORN.1));
                 1.0
             }
             "snow_golem" => {
-                let worn = byte(e, PUMPKIN.0, PUMPKIN.1);
-                self.sound_near(world, at, "entity.snow_golem.shear", by, (1.0, 1.0));
-                self.redress(id, PUMPKIN.0, MetadataValue::Byte(worn & !PUMPKIN.1));
+                let bare = MetadataValue::Byte(pumpkin & !PUMPKIN.1);
+                self.redress(id, PUMPKIN.0, bare);
                 eyes
             }
             "bogged" => {
-                self.sound_near(world, at, "entity.bogged.shear", by, (1.0, 1.0));
                 self.redress(id, BOGGED_SHORN, MetadataValue::Bool(true));
                 height
             }
-            _ => {
-                self.shear_mooshroom(world, id, at, by);
-                height
-            }
+            _ => height,
         };
+        if let Some(becomes) = becomes {
+            self.turn_keeping_age(id, &becomes);
+        }
         let [x, y, z] = at;
         for stack in drops {
             self.making(Cause::Loot, |st| {
@@ -161,17 +162,16 @@ impl State {
         }
     }
 
-    /// The mooshroom turns into a cow, which keeps its name, and leaves five mushrooms.
-    fn shear_mooshroom(&mut self, world: &str, id: EntityId, at: [f64; 3], by: SoundCategory) {
-        let Some(e) = self.entities.all.get(&id) else {
+    /// Turns the mob into one of the type `kind`, which is as old as it was and keeps its
+    /// name, as a shorn mooshroom turns into a cow.
+    fn turn_keeping_age(&mut self, id: EntityId, kind: &str) {
+        let Some(life) = self.entities.all.get(&id).map(|e| e.life) else {
             return;
         };
-        let life = e.life;
-        self.sound_near(world, at, "entity.mooshroom.shear", by, (1.0, 1.0));
-        if let Some(cow) = self.turn_into(id, "cow")
-            && let Some(cow) = self.entities.all.get_mut(&cow)
+        if let Some(new) = self.turn_into(id, kind)
+            && let Some(new) = self.entities.all.get_mut(&new)
         {
-            cow.life = life;
+            new.life = life;
         }
     }
 

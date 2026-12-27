@@ -1,13 +1,13 @@
 //! Version 13: a byte of world flags follows the world version, and a byte of section flags
 //! says which light arrays follow, sky light first.
 
-use crate::storage::anvil::ChunkCodec;
+use orewyn_anvil::ChunkCodec;
 use orewyn_shared::world::LIGHT_BYTES;
 
 use super::Slime;
 use super::chunk::{Layout, Light, read_body};
 use super::cursor::Cursor;
-use crate::storage::whole::WorldImage;
+use orewyn_storage::WorldImage;
 
 pub(super) fn read(
     slime: &Slime,

@@ -2,13 +2,13 @@
 //! entities and the entities of a chunk are compressed, and there is no custom compound. The
 //! first builds named the list of block entities `tiles`, later ones `tileEntities`.
 
-use crate::storage::anvil::ChunkCodec;
+use orewyn_anvil::ChunkCodec;
 
 use super::Slime;
 use super::chunk::{Layout, read_body};
 use super::cursor::Cursor;
 use super::v12::light;
-use crate::storage::whole::WorldImage;
+use orewyn_storage::WorldImage;
 
 pub(super) fn read(
     slime: &Slime,

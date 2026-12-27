@@ -40,10 +40,10 @@ impl Wire for MobType {
         self.health.put(out);
         self.bite.put(out);
         self.monster.put(out);
-        self.tamed_by.put(out);
         u8::from(self.leashes).put(out);
         u8::from(self.swells).put(out);
         self.forages.put(out);
+        self.rules.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -53,10 +53,10 @@ impl Wire for MobType {
             health: Wire::take(input)?,
             bite: Wire::take(input)?,
             monster: Wire::take(input)?,
-            tamed_by: Wire::take(input)?,
             leashes: u8::take(input)? != 0,
             swells: u8::take(input)? != 0,
             forages: Wire::take(input)?,
+            rules: Wire::take(input)?,
         })
     }
 }
