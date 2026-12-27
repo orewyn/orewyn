@@ -11,6 +11,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use crate::common::building::{HOTBAR, dig, item, joined, start, state_of, world};
 use crate::common::inventory::Player;
 
+mod books;
 mod lecterns;
 
 /// The blocks, within reach of where Ann stands.

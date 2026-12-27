@@ -3,9 +3,8 @@
 use crate::model::PlayerCommand;
 use crate::net::link::Version;
 
-/// The version of the messages of this release. 18 added the `traceparent` of
-/// a login, a join and a claim, which an older instance skips.
-pub const VERSION: Version = Version(18);
+/// The version of the messages of this release. 19 added [`PlayerCommand::ReadBook`].
+pub const VERSION: Version = Version(19);
 
 /// The oldest version of the link messages that this release still speaks. It is
 /// never above the [`VERSION`] of the last release, which `cargo xtask check`
@@ -19,6 +18,9 @@ pub(crate) const DRAINING: Version = Version(16);
 
 /// The first version with [`PlayerCommand::OpenBook`].
 const BOOKS: Version = Version(17);
+
+/// The first version with [`PlayerCommand::ReadBook`].
+const HELD_BOOKS: Version = Version(19);
 
 /// The first version of a service link that carries chat.
 pub(crate) const CHATTING: Version = Version(14);
@@ -73,6 +75,7 @@ pub(crate) fn has_command(version: Version, command: &PlayerCommand) -> bool {
         PlayerCommand::Vanished(_) => VANISHED,
         PlayerCommand::Outline(..) => OUTLINES,
         PlayerCommand::OpenBook(_) => BOOKS,
+        PlayerCommand::ReadBook(_) => HELD_BOOKS,
         PlayerCommand::OpenMenu(menu) if menu.screen.is_some() => MENU_SCREENS,
         PlayerCommand::Message(text) if text.has_plugin_click() => MESSAGE_CLICKS,
         _ => return true,
