@@ -147,7 +147,7 @@ impl Spares {
         };
         let answer = copy.contract(contract, version, function, args);
         if let Err(ContractError::Trapped(why)) = &answer {
-            self.traps.add();
+            self.traps.add(why);
             if let Some(why) = logs::quote(&code.manifest.id, Quote::Fault, why) {
                 tracing::warn!(
                     plugin.id = %code.manifest.id,
