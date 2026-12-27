@@ -16,7 +16,6 @@ pub(crate) struct Member {
     /// Its folder, relative to the root, ending in `/`.
     pub(crate) dir: String,
     /// The packages it depends on, of any kind.
-    #[expect(dead_code, reason = "check/graph.rs keeps dev dependencies apart")]
     pub(crate) deps: BTreeSet<String>,
     /// Whether it has a library, and so can have doc tests.
     pub(crate) lib: bool,

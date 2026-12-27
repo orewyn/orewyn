@@ -1,5 +1,5 @@
 //! The spans that an instance records, by name
-//! ([telemetry](../../../../docs/design/telemetry.md#traces)). A span that is
+//! ([telemetry](../../../docs/design/telemetry.md#traces)). A span that is
 //! not here is refused by `cargo xtask check`.
 
 /// Who waits for whom.
