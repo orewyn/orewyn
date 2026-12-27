@@ -147,3 +147,17 @@ sign_text_front {messages:["a","b","c","d"]}
 sign_text_back {messages:["a","","",""],filtered_messages:["x","","",""],color:"red",has_glowing_text:1b}
 waxed {}
 cushion/color "orange"
+intangible_projectile {}
+dispense_behavior []
+map_decorations {}
+map_decorations {"+":{type:"minecraft:red_x",x:12.5d,z:-3.0d,rotation:180.0f}}
+debug_stick_state {}
+debug_stick_state {"minecraft:oak_stairs":"facing"}
+recipes []
+recipes ["minecraft:stick","minecraft:torch"]
+lock {items:"minecraft:stick"}
+lock {items:["minecraft:stick","minecraft:torch"],count:{min:1,max:2},components:{"minecraft:damage":1}}
+container_loot {loot_table:"minecraft:chests/simple_dungeon"}
+container_loot {loot_table:"minecraft:chests/simple_dungeon",seed:42L}
+dispense_behavior "minecraft:equipment"
+dispense_behavior [{type:"minecraft:drop_item"}]

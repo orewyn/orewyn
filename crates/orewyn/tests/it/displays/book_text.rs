@@ -193,3 +193,25 @@ async fn the_first_read_fills_in_nbt_parts() {
     ann.until(|a| content(a).contains("resolved: true")).await;
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_lectern_that_gets_its_book_from_block_data_fills_it_in() {
+    let (instance, mut ann, _lists) = setup("book-lectern-data", false).await;
+    let content = r#"{title:"a",author:"b",pages:[{selector:"@a",extra:[{selector:"@s"},"!"]}]}"#;
+    let components = format!(r#"{{"minecraft:written_book_content":{content}}}"#);
+    let book = format!(r#"{{id:"minecraft:written_book",count:1,components:{components}}}"#);
+    instance.command(&format!(
+        "setblock 1 63 1 lectern[has_book=true]{{Book:{book}}}"
+    ));
+    ann.wait(600).await;
+    ann.use_on(LECTERN).await;
+    ann.until(|a| a.open.is_some()).await;
+    let shown = format!("{:?}", ann.screen().components);
+    // The lectern reads the book, so there is no `@s`.
+    assert!(
+        shown.contains("Ann") && !shown.contains("selector"),
+        "{shown}"
+    );
+    assert!(shown.contains("resolved: true"), "{shown}");
+    instance.shutdown().await;
+}

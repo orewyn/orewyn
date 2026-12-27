@@ -26,7 +26,7 @@ Since 2026-12-25 orewyn is [only the core](core.md). What is open in the areas b
 - The End, without the dragon fight ([prompt](../milestones/the-end.md)). Done.
 - Temporary worlds and templates (Anvil), with copy-on-write chunks ([prompt](../milestones/temporary-worlds.md)). Done.
 - World upgrades: World upgrades for older Anvil data, from 1.18 on ([prompt](../milestones/world-upgrades.md)). Done.
-- Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/structures.md)). In progress: structure starts in all three dimensions, references and terrain adaptation, and the blocks of jigsaw structures, strongholds, mineshafts, Nether fortresses and nether fossils.
+- Structures: villages, strongholds, fortresses, end cities, then every other vanilla structure ([prompt](../milestones/structures.md)). Generation moved to `fallow:world-gen` ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)), whose tests compare it with vanilla. The core keeps jigsaw assembly and templates.
 
 ### Known gaps of the worlds milestones
 
@@ -35,9 +35,9 @@ The worlds milestones closed on 2026-12-23 with these open. The owner deferred s
 | Gap | Where it goes |
 |---|---|
 | The pieces of structures spawn no mobs from code (guardians, shulkers, illagers, witches, cats). The mobs of templates appear ([ADR-0548](../adr/ADR-0548-template-mobs-are-entities-of-the-new-chunk.md)). | With the entity framework and mobs, [entities and mobs](#entities-and-mobs). |
-| Terrain generation allocates about 2.8 MB a chunk against vanilla's 1.3 MB, so memory misses the target of twice vanilla's efficiency. Time meets it. | A later performance pass, at the latest [performance pass](../milestones/performance-pass.md). |
-| Light is about 1.4 times as fast as vanilla's engine, not 2 times, and features have not been compared with vanilla's cost ([measurements](performance.md)). | The same performance pass. |
-| The full structures comparison of the overworld differs in 6 crop blocks and 1 sculk vein. | Open. |
+| The memory and the feature cost of terrain generation were measured on the generator that left the core. | `fallow:world-gen` ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)). |
+| Light is about 1.4 times as fast as vanilla's engine, not 2 times ([measurements](performance.md)). | A later performance pass, at the latest [performance pass](../milestones/performance-pass.md). |
+| Overworld structures differ from vanilla in 6 crop blocks and 1 sculk vein. | [orewyn/fallow#348](https://github.com/orewyn/fallow/issues/348). |
 | Ruined portals cannot be lit. | [fluids and portals](../milestones/fluids-and-portals.md). |
 
 The worlds milestones overlap. Each prompt has a "Can start" section; in short:

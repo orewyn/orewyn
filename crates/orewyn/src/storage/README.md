@@ -11,7 +11,7 @@ Public API: `Polar` (`polar:storage`, [ADR-0143](../../../../docs/adr/ADR-0143-t
 
 Depends on `orewyn_shared::world`, `orewyn::model` (item stacks and saved items), `orewyn::wire` (NBT), `orewyn::version` and `orewyn::vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. Of the shared parts, `anvil` takes no whole-world files; `cargo xtask check` enforces the direction between the modules.
 
-Tests: unit tests of the Polar and Slime readers and writers and the converter, with a Polar file of each version from the reference implementation in [`polar/releases/`](polar/releases/README.md) and a Slime file of versions 9 to 11 from the older tools in [`slime/releases/`](slime/releases/README.md); `crates/orewyn/tests/it/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`. Slime sizes and times of 1024 chunks: `cargo test --release -p orewyn measure -- --ignored --nocapture`.
+Tests: unit tests of the Slime reader and writer and the converter, with a Slime file of versions 9 to 11 from the older tools in [`slime/releases/`](slime/releases/README.md); the Polar reader and writer are tested in [`orewyn-polar`](../../../orewyn-polar/README.md); `crates/orewyn/tests/it/convert.rs` converts worlds and checks what a client sees. Fuzz targets `polar_file` and `slime_world`. Slime sizes and times of 1024 chunks: `cargo test --release -p orewyn measure -- --ignored --nocapture`.
 
 ## `anvil`
 

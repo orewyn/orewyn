@@ -51,6 +51,7 @@ instance = [
     "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
     "dep:wasmtime",
+    "orewyn-behaviour/instance",
     "orewyn-contracts/instance",
     "orewyn-model/instance",
     "orewyn-net/instance",
@@ -58,8 +59,8 @@ instance = [
 ]
 # Java framing, compression, encryption and login.
 net = ["dep:orewyn-net"]
-testclient = ["java"]
-bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-net/bench"]
+testclient = ["java", "dep:orewyn-testclient"]
+bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-behaviour/bench", "orewyn-net/bench"]
 # The plugin test harness, `orewyn::test` in the SDK.
 harness = ["instance", "testclient", "dep:tempfile", "orewyn-model/harness"]
 # The contract generator.
@@ -72,14 +73,17 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 
 [dependencies]
+orewyn-behaviour = { path = "../orewyn-behaviour" }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-contracts = { path = "../orewyn-contracts" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
+orewyn-polar = { path = "../orewyn-polar" }
 orewyn-protocol = { path = "../orewyn-protocol", optional = true }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
+orewyn-testclient = { path = "../orewyn-testclient", optional = true }
 anyhow = { workspace = true }
 bytes = { workspace = true }
 flate2 = { workspace = true }

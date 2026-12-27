@@ -111,6 +111,9 @@ pub struct Source {
     /// Where it comes from: the direct entity or the explosion. For a
     /// projectile, a point behind the victim against its velocity.
     pub position: Option<[f64; 3]>,
+    /// The type of the direct entity, without `minecraft:`, when it is not the attacker: an
+    /// arrow or a lit TNT.
+    pub direct: Option<&'static str>,
     /// The direct entity is the living attacker (a melee hit), so a shield
     /// reacts on the attacker.
     pub melee: bool,
@@ -132,6 +135,7 @@ impl Source {
             kind,
             cause: Cause::Environment,
             position: None,
+            direct: None,
             melee: false,
             armor_effectiveness: 0.0,
             disable_blocking_seconds: 0.0,

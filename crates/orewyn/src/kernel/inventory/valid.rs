@@ -39,12 +39,14 @@ impl State {
     pub(super) fn still_valid(&self, player: EntityId, open: &Open) -> bool {
         if let Some(held) = open.vehicle {
             return match held {
-                Holding::Cart(n) => self.cart_in_reach(player, &open.world, n),
-                Holding::Boat(n) => self.boat_in_reach(player, &open.world, n),
+                Holding::Cart(n) => self.cart_screen_reaches(player, &open.world, n),
+                Holding::Boat(n) => self.boat_screen_reaches(player, &open.world, n),
             };
         }
         if let Kind::Merchant(villager) = open.kind {
-            return self.merchant_in_reach(player, &open.world, villager);
+            return self
+                .merchant_box(player, &open.world, villager)
+                .is_some_and(|hit| self.screen_reaches(player, hit));
         }
         if open.free {
             return self.members.get(&player) == Some(&open.world);

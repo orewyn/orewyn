@@ -41,7 +41,7 @@ Not counted, because orewyn does not have what they count yet: riding, breeding,
 
 A trigger event is a `Trigger` and a tree of facts ([ADR-0133](../adr/ADR-0133-triggers-as-a-table-with-three-valued-conditions.md)). Each file in `trigger/types/` names the facts of its trigger. A fact that is missing leaves a condition undecided; it is never guessed. Criteria are indexed by the subject of the event ([ADR-0134](../adr/ADR-0134-criteria-are-indexed-by-subject.md)).
 
-Not checked yet: the item component predicates in `crates/orewyn/tests/vanilla/progress/unsupported.txt`. Because of them four vanilla advancements cannot be earned: `adventure/play_jukebox_in_meadows`, `adventure/voluntary_exile`, `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest`.
+Not checked yet: the item component predicates in `crates/orewyn-behaviour/tests/vanilla/progress/unsupported.txt`. Because of them four vanilla advancements cannot be earned: `adventure/play_jukebox_in_meadows`, `adventure/voluntary_exile`, `husbandry/repair_wolf_armor` and `husbandry/silk_touch_nest`.
 
 ### What feeds each trigger
 
@@ -90,7 +90,7 @@ As vanilla: an advancement with a display is shown when it or a descendant is do
 
 ## Player files
 
-The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR-0135](../adr/ADR-0135-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements. A test loads and saves the files that the vanilla server wrote (`crates/orewyn/tests/fixtures/player-files/`), so both formats stay readable and unchanged in meaning.
+The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([ADR-0135](../adr/ADR-0135-player-files-keep-what-they-do-not-understand.md)). Times are `yyyy-MM-dd HH:mm:ss Z` and come from the caller: the instance's clock, so a replay has no advancements. A test loads and saves the files that the vanilla server wrote (`crates/orewyn-behaviour/tests/fixtures/player-files/`), so both formats stay readable and unchanged in meaning.
 
 ## Performance
 

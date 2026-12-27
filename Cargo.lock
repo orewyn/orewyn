@@ -2203,14 +2203,17 @@ dependencies = [
  "opentelemetry-proto",
  "opentelemetry_sdk",
  "orewyn",
+ "orewyn-behaviour",
  "orewyn-config",
  "orewyn-contracts",
  "orewyn-model",
  "orewyn-net",
+ "orewyn-polar",
  "orewyn-protocol",
  "orewyn-shared",
  "orewyn-storage",
  "orewyn-telemetry",
+ "orewyn-testclient",
  "png",
  "proc-macro2",
  "prometheus",
@@ -2257,6 +2260,22 @@ dependencies = [
  "xxhash-rust",
  "zip",
  "zstd",
+]
+
+[[package]]
+name = "orewyn-behaviour"
+version = "0.0.1"
+dependencies = [
+ "imbl",
+ "md-5",
+ "orewyn-model",
+ "orewyn-shared",
+ "proptest",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tracing",
 ]
 
 [[package]]
@@ -2363,6 +2382,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-polar"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+ "proptest",
+]
+
+[[package]]
 name = "orewyn-protocol"
 version = "0.0.1"
 dependencies = [
@@ -2429,6 +2458,19 @@ dependencies = [
  "opentelemetry_sdk",
  "tracing",
  "tracing-opentelemetry",
+]
+
+[[package]]
+name = "orewyn-testclient"
+version = "0.0.1"
+dependencies = [
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-shared",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

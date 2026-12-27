@@ -8,6 +8,7 @@ use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{DismountReason, GameMode, Hand};
+use orewyn_shared::world::physics::Aabb;
 
 /// Where a rider's feet are below the top of the mob.
 const SEAT_DROP: f64 = 0.6;
@@ -47,7 +48,10 @@ impl State {
             && self.mode_of(player) != GameMode::Spectator
             && !self.body(player).stance.sneaking
             && self.used_item(player, hand, queued).is_none()
-            && self.reaches_box(player, hull.position, hull.width, hull.height)
+            && self.use_reaches(
+                player,
+                Aabb::of_entity(hull.position, hull.width, hull.height),
+            )
             && self.entities.riding.mount(player, mob, 1);
         if may {
             self.entities.riding.moored(mob, hull);
