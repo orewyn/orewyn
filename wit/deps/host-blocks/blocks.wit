@@ -183,4 +183,8 @@ interface write {
   /// Grows the whole tree of the sapling, propagule, azalea or mushroom at the block at
   /// once, where it has room. Dark and pale oak need four saplings.
   grow-tree: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+
+  /// Plays a vanilla level event at the block at `x y z`: a sound or particles that the
+  /// client knows by number, with what the event takes in `data`. Those near see and hear it.
+  level-event: func(target: world-handle, x: s32, y: s32, z: s32, event: s32, data: s32) -> result<_, string>;
 }

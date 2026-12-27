@@ -26,6 +26,20 @@ pub(crate) fn call(
         ("grow-tree", [Value::S32(x), Value::S32(y), Value::S32(z)]) => {
             Deed::GrowTree([*x, *y, *z])
         }
+        (
+            "level-event",
+            [
+                Value::S32(x),
+                Value::S32(y),
+                Value::S32(z),
+                Value::S32(event),
+                Value::S32(data),
+            ],
+        ) => Deed::LevelEvent {
+            pos: [*x, *y, *z],
+            event: *event,
+            data: *data,
+        },
         _ => {
             return Err(failed(format!(
                 "no function `{function}` takes these arguments"

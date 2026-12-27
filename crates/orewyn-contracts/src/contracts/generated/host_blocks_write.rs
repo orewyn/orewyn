@@ -23,5 +23,6 @@ pub const INFO: ContractInfo = ContractInfo {
         "spawn-falling-block",
         "bone-meal",
         "grow-tree",
+        "level-event",
     ],
 };
