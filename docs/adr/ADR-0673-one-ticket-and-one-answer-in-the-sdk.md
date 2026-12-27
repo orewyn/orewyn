@@ -1,4 +1,4 @@
-# ADR-0672. One ticket and one answer in the SDK
+# ADR-0673. One ticket and one answer in the SDK
 
 ## Context
 

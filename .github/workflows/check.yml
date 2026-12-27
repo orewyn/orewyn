@@ -119,15 +119,13 @@ jobs:
           actionlint
           zizmor --offline --persona pedantic .github
       - run: rustup toolchain install
-      # When Cargo.lock changes, main starts from nothing: cargo never deletes what
-      # it built for the old one.
+      # From the newest build of main, also after a change of Cargo.lock: cargo
+      # compiles only what that touches, and keep-built.sh limits what is left over.
       - uses: actions/cache/restore@v6.1.0
         id: built
         with:
-          key: lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
-          restore-keys: |
-            lint-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-            ${{ github.event_name == 'pull_request' && 'lint-' || '' }}
+          key: lint-${{ github.sha }}
+          restore-keys: lint-
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
       # Advisories are not checked here: a new one would fail a change that has
@@ -236,10 +234,8 @@ jobs:
       - uses: actions/cache/restore@v6.1.0
         id: built
         with:
-          key: tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-${{ github.sha }}
-          restore-keys: |
-            tests-${{ hashFiles('Cargo.lock', 'rust-toolchain.toml') }}-
-            ${{ github.event_name == 'pull_request' && 'tests-' || '' }}
+          key: tests-${{ github.sha }}
+          restore-keys: tests-
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
       - if: github.event_name == 'pull_request'
