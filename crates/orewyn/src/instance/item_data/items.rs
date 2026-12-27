@@ -86,7 +86,7 @@ fn swappable(components: &Value) -> bool {
     })
 }
 
-fn tool(components: &Value, blocks: &Tags) -> anyhow::Result<Option<Tool>> {
+fn tool(components: &Value, blocks: &Tags<'_>) -> anyhow::Result<Option<Tool>> {
     let Some(tool) = components.get("minecraft:tool") else {
         return Ok(None);
     };
@@ -110,7 +110,7 @@ fn tool(components: &Value, blocks: &Tags) -> anyhow::Result<Option<Tool>> {
 }
 
 /// The items that the `repairable` component names.
-fn repairable(components: &Value, items: &Tags) -> anyhow::Result<Vec<String>> {
+fn repairable(components: &Value, items: &Tags<'_>) -> anyhow::Result<Vec<String>> {
     let named = components
         .get("minecraft:repairable")
         .and_then(|r| r.get("items"));
@@ -176,8 +176,8 @@ fn fuel(components: &Value) -> u32 {
 pub(super) fn load(
     version: &Path,
     ids: &BTreeMap<String, i32>,
-    blocks: &Tags,
-    item_tags: &Tags,
+    blocks: &Tags<'_>,
+    item_tags: &Tags<'_>,
 ) -> anyhow::Result<ItemTable> {
     let songs = Songs::load(version)?;
     let mut items = Vec::with_capacity(ids.len());

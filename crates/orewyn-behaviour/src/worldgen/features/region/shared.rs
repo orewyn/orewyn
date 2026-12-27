@@ -20,14 +20,14 @@ pub struct Shared {
 }
 
 impl Shared {
-    /// Reads the registry and the tags of the extracted data in `vanilla_dir`.
+    /// Reads the registry of the extracted data in `vanilla_dir`, and takes the tags of `tags`.
     ///
     /// # Errors
     /// When a report is missing or malformed.
-    pub fn load(vanilla_dir: &Path) -> Result<Self, DataError> {
+    pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, DataError> {
         let registry = StateRegistry::load(vanilla_dir)?;
-        let blocks = Tags::load(vanilla_dir, "block");
-        let fluids = Tags::load(vanilla_dir, "fluid");
+        let blocks = Tags::of(tags, "block");
+        let fluids = Tags::of(tags, "fluid");
         let heights = HeightPredicates::new(&registry, &blocks);
         Ok(Self {
             registry,

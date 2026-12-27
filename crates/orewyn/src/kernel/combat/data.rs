@@ -48,10 +48,24 @@ impl CombatData {
     ///
     /// A missing file or an unknown shape.
     pub fn load(version_dir: &Path) -> Result<Self, DataError> {
+        let content = orewyn_datapack::Content::vanilla(version_dir);
+        let content = content.map_err(|source| DataError::Read {
+            path: version_dir.to_owned(),
+            source,
+        })?;
+        Self::load_with(version_dir, &content.tags)
+    }
+
+    /// Like [`load`](Self::load), with the tags of `tags`.
+    ///
+    /// # Errors
+    ///
+    /// As [`load`](Self::load).
+    pub fn load_with(version_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, DataError> {
         crate::extraction::check(version_dir)?;
         let root = version_dir.join("data/minecraft");
         Ok(Self {
-            types: load_types(&root)?,
+            types: load_types(&root, tags)?,
             enchantments: EnchantmentValues::load(&root.join("enchantment"))?,
         })
     }
@@ -95,7 +109,7 @@ pub(super) fn content(path: &Path, what: impl Into<String>) -> DataError {
     }
 }
 
-fn load_types(root: &Path) -> Result<Vec<DamageType>, DataError> {
+fn load_types(root: &Path, tags: &orewyn_datapack::Tags) -> Result<Vec<DamageType>, DataError> {
     let dir = root.join("damage_type");
     let failed = |source| DataError::Read {
         path: dir.clone(),
@@ -113,9 +127,16 @@ fn load_types(root: &Path) -> Result<Vec<DamageType>, DataError> {
         .map(|name| load_type(&dir.join(format!("{name}.json")), name))
         .collect::<Result<Vec<_>, _>>()?;
     for &(tag, file) in DamageTag::ALL {
-        let mut members = BTreeSet::new();
-        tag_members(&root.join("tags/damage_type"), file, &mut members)?;
-        for t in types.iter_mut().filter(|t| members.contains(&t.name)) {
+        let members = tags.members("damage_type", file);
+        let members = members.ok_or_else(|| content(&dir, format!("there is no tag {file}")))?;
+        let members: BTreeSet<&str> = members
+            .iter()
+            .map(|m| m.strip_prefix("minecraft:").unwrap_or(m))
+            .collect();
+        for t in types
+            .iter_mut()
+            .filter(|t| members.contains(t.name.as_str()))
+        {
             t.tags |= 1 << tag as u32;
         }
     }
@@ -148,25 +169,4 @@ fn load_type(path: &Path, name: String) -> Result<DamageType, DataError> {
         scaling,
         tags: 0,
     })
-}
-
-/// Adds the members of a tag file, following `#` references.
-fn tag_members(dir: &Path, tag: &str, out: &mut BTreeSet<String>) -> Result<(), DataError> {
-    let path = dir.join(format!("{tag}.json"));
-    let json = read_json(&path)?;
-    let values = json["values"]
-        .as_array()
-        .ok_or_else(|| content(&path, "no values"))?;
-    for value in values {
-        let id = value
-            .as_str()
-            .ok_or_else(|| content(&path, "value is not an ID"))?;
-        match id.strip_prefix("#minecraft:") {
-            Some(nested) => tag_members(dir, nested, out)?,
-            None => {
-                out.insert(id.strip_prefix("minecraft:").unwrap_or(id).to_owned());
-            }
-        }
-    }
-    Ok(())
 }

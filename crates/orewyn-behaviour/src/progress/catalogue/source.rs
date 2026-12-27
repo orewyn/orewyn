@@ -52,12 +52,13 @@ fn parent_of(value: &Value) -> Option<&str> {
 }
 
 impl Source {
-    /// Reads the advancements and tags of an extraction (`data/vanilla/<version>`).
+    /// Reads the advancements of an extraction (`data/vanilla/<version>`), and takes the tags
+    /// of `tags`.
     ///
     /// # Errors
     ///
     /// Fails when there is no `advancement` directory or a file cannot be read.
-    pub fn load(vanilla_dir: &Path) -> Result<Self, Error> {
+    pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, Error> {
         crate::extraction::check(vanilla_dir)?;
         let data = vanilla_dir.join("data/minecraft");
         let dir = data.join("advancement");
@@ -67,7 +68,7 @@ impl Source {
                 "missing: run `cargo xtask extract-data`",
             ));
         }
-        let tags = Tags::load(&data.join("tags"))?;
+        let tags = Tags::of(tags)?;
         let mut files = BTreeMap::new();
         read_dir(&dir, "", &mut |name, value| {
             let file = File {

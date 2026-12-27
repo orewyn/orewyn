@@ -7,6 +7,8 @@ use std::path::Path;
 
 use orewyn_datapack::{Lists, Packs};
 
+mod content;
+
 const META: &str = r#"{"pack": {"description": "a", "min_format": 129, "max_format": 129}}"#;
 const FILE: &str = "data/acme/recipe/a.json";
 

@@ -94,8 +94,10 @@ pub(crate) fn items(data_dir: &Path) -> anyhow::Result<BTreeMap<String, i32>> {
 }
 
 mod statistics;
+mod tags;
 
 pub(crate) use statistics::statistic_keys;
+pub(crate) use tags::{loot, read};
 
 /// The ID of each map decoration type, which the markers of filled maps name.
 ///
@@ -236,12 +238,6 @@ pub(crate) fn registries(
         .map(|(_, e)| e.clone())
         .unwrap_or_default();
     Ok((blocks, BiomeRegistry::new(names)))
-}
-
-/// The loot tables of blocks, containers and plugins. The plugin host reads them at the start.
-pub(crate) fn loot(data_dir: &Path) -> Arc<dyn orewyn_shared::world::loot::LootBook> {
-    let dir = data_dir.join(VERSION_NAME);
-    Arc::new(crate::vanilla::loot::Book::new(dir))
 }
 
 /// The path report that `cargo xtask extract-data` writes, for `host:paths`.
