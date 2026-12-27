@@ -16,7 +16,7 @@ mod players;
 
 pub use entities::EntityName;
 
-/// The values of a world, a chunk, a block, a player or an entity, as the last tick left them.
+/// The values of a world, a chunk, a block, a player or an entity, as the kernel last took them in.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Data(Compound);
 

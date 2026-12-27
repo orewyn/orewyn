@@ -1,6 +1,6 @@
 //! The spawn lists of the biomes and structures: those of the data, or those of the plugin
 //! that runs the mobs of the world
-//! ([ADR-0659](../../../../../docs/adr/ADR-0659-the-provider-of-mobs-lists-what-spawns.md)).
+//! ([ADR-0662](../../../../../docs/adr/ADR-0662-the-provider-of-mobs-lists-what-spawns.md)).
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, OnceLock};

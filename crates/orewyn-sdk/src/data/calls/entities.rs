@@ -53,7 +53,7 @@ fn hex(uuid: u128) -> String {
 }
 
 impl Ctx {
-    /// The values of an entity, as the last tick left them.
+    /// The values of an entity, as the kernel last took them in.
     ///
     /// # Errors
     ///

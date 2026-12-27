@@ -7,6 +7,7 @@ use crate::plugin::contracts::Handle;
 use orewyn_shared::world::poi::poi_types;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
+use super::share::Limit;
 use super::{Fetch, FindPoints, Op, Sender, Worlds, lock_err};
 
 /// The most chunks that one plugin fetches in one tick.
@@ -37,20 +38,14 @@ impl Worlds {
         let world = self.known(world)?;
         let ticket = self.reply_ticket(by)?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let waiting: usize = q
-            .ops
-            .iter()
-            .filter_map(|(_, op)| match op {
-                Op::Fetch(f) if f.plugin == by.plugin => Some(f.columns.len()),
-                _ => None,
-            })
-            .sum();
-        if waiting + columns.len() > MAX_FETCH {
+        let (fetched, _) = q.share.used(by.plugin, Limit::Fetch);
+        if fetched + columns.len() > MAX_FETCH {
             return Err(format!(
-                "a plugin fetches at most {MAX_FETCH} chunks in one tick; {waiting} wait and {} more were asked",
+                "a plugin fetches at most {MAX_FETCH} chunks in one tick; {fetched} so far and {} more asked",
                 columns.len()
             ));
         }
+        q.share.record(by.plugin, Limit::Fetch, columns.len(), 0);
         let fetch = Fetch {
             world,
             columns,
@@ -84,16 +79,13 @@ impl Worlds {
             .ok_or_else(|| format!("a search reaches at most {MAX_RADIUS} blocks"))?;
         let ticket = self.reply_ticket(by)?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let waiting = q
-            .ops
-            .iter()
-            .filter(|(_, op)| matches!(op, Op::FindPoints(s) if s.plugin == by.plugin))
-            .count();
-        if waiting >= MAX_SEARCHES {
+        let (searched, _) = q.share.used(by.plugin, Limit::Searches);
+        if searched >= MAX_SEARCHES {
             return Err(format!(
                 "a plugin searches at most {MAX_SEARCHES} times in one tick"
             ));
         }
+        q.share.record(by.plugin, Limit::Searches, 1, 0);
         let search = FindPoints {
             world,
             center,

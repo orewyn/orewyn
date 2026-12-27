@@ -1,6 +1,17 @@
 //! What plugins can ask of worlds: the shared directory of worlds and
 //! players and the queue of changes that the kernel applies once a tick
 //! ([ADR-0031](../../../docs/adr/ADR-0031-worlds-as-store-partitions.md)).
+//!
+//! Plugins ask while the kernel takes in what they asked before. A thread that holds several
+//! locks of [`Worlds`] takes them in this order, and may skip any of them:
+//!
+//! 1. the books of paths, or of senses
+//! 2. the catalog
+//! 3. the directory
+//! 4. the queue
+//! 5. the books of chunk tickets, of views, or the taken writes (`flight`)
+//!
+//! The other tables are never held while the queue is taken.
 
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
@@ -37,30 +48,6 @@ struct Directory {
     player_world: imbl::OrdMap<EntityId, String>,
     /// What plugins can read about each player's client.
     player_client: imbl::OrdMap<EntityId, ClientRow>,
-}
-
-#[derive(Debug, Default)]
-struct Queue {
-    ops: Vec<((String, u64), Op)>,
-    op_seq: BTreeMap<String, u64>,
-    /// Worlds that this tick creates, and whether each is a copy of a template.
-    pending: BTreeMap<String, bool>,
-    /// The saved worlds that this tick makes.
-    saving: std::collections::BTreeSet<String>,
-    tickets: BTreeMap<String, u64>,
-    /// The jobs of each plugin that have no answer yet.
-    jobs: BTreeMap<(String, Job), u32>,
-    /// The HTTP requests that wait for a response, by number, with their plugin.
-    http: BTreeMap<u64, (String, crate::model::HttpAnswer)>,
-    /// The number of the last HTTP request.
-    http_last: u64,
-    /// The NPCs that each plugin has or asked for.
-    npcs: std::collections::BTreeSet<NpcKey>,
-    /// The entities that each plugin has or asked for.
-    entities: owned::Owned,
-    data: plugin_data::Waiting,
-    /// The sound calls of this tick: by plugin and player.
-    sounds: BTreeMap<(String, EntityId), u32>,
 }
 
 /// The worlds, shared between the kernel thread and the plugin host. The kernel publishes a
@@ -137,6 +124,8 @@ pub struct Worlds {
     values: Table<world_data::WorldValues>,
     /// The named texts that plugins set for players.
     placeholders: Table<placeholders::Placeholders>,
+    /// The stored values that are taken and that the tables do not show yet.
+    flight: flight::Layer,
     /// The number of this view; 0 for the worlds that the kernel changes.
     number: u64,
     /// The newest view, the views that plugins keep and who waits for one.
@@ -200,6 +189,10 @@ pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
 mod fetch;
+mod flight;
+mod queue;
+mod share;
+use queue::Queue;
 mod ground;
 mod inventory;
 mod jobs;

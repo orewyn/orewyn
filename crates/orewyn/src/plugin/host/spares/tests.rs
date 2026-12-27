@@ -162,3 +162,18 @@ fn a_thread_gets_the_spare_that_it_used_last() {
     assert_eq!(super::take(&mut idle, own), Some('b'));
     assert_eq!(super::take(&mut idle, own), None);
 }
+
+#[test]
+fn each_call_into_a_plugin_has_the_next_number() {
+    let (provider, world) = flat();
+    let number = || {
+        let cell = provider.cell.lock().expect("the cell");
+        cell.copy.as_ref().map(|c| c.store.data().caller.call)
+    };
+    assert_eq!(number(), Some(0));
+    for expected in 1..=2 {
+        let answer = provider.call_waiting("statuses", vec![world.clone(), about()]);
+        answer.expect("the statuses");
+        assert_eq!(number(), Some(expected));
+    }
+}

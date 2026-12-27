@@ -43,6 +43,7 @@ The [world plugins milestone](../milestones/world-plugins.md) adds worlds. A plu
 - `host:npcs/write` spawns NPCs: entities that no client controls, players ([ADR-0206](../adr/ADR-0206-player-npcs.md)) or any other kind ([ADR-0382](../adr/ADR-0382-npcs-of-any-entity-kind.md)).
 - The overworld milestone adds `host:blocks/read`: block states by name, blocks, biomes and heights of loaded chunks, from a snapshot that the kernel publishes ([ADR-0101](../adr/ADR-0101-host-blocks-read.md)).
 - `host:views/read` says which view a plugin reads, moves it to the newest and keeps one across calls; `host:schedule/timers.after-applied` waits for a write to show ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)).
+- What plugins ask for may arrive while the kernel takes in what they asked before. Until a view shows it, a taken change keeps its reservation and `host:data` reads its value; the limits of a tick count by tick, not by take ([ADR-0660](../adr/ADR-0660-taken-changes-stay-readable.md)).
 - The breaking and placing milestone adds `host:blocks` 0.2.0: `fetch` reads chunks that are not loaded, without loading them into the world, and `light` and `block-entities` join the reads ([ADR-0231](../adr/ADR-0231-plugins-fetch-unloaded-chunks.md)).
 - The breaking and placing milestone adds `set-block-entities` and `wake` to `host:blocks/write`, and the SDK splits large builds over ticks ([ADR-0216](../adr/ADR-0216-large-builds-by-plugins.md)).
 - The breaking and placing milestone adds `host:blocks/write`: bounded batches of blocks, with or without neighbour updates ([ADR-0148](../adr/ADR-0148-plugin-block-writes-are-bounded-batches.md)).
@@ -94,6 +95,8 @@ What runs in parallel:
 - I/O threads encode and compress packets.
 - Plugins cannot start threads.
 
+The kernel reaches a plugin only with a message that gets an answer: the tick and its events, the calls of claimed blocks, the mobs and the calls of a reload. Each call into a plugin has a number that rises, and a change that the plugin queues carries it ([ADR-0661](../adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)). The messages run on the thread that sends them.
+
 One plugin handles its calls one at a time, so a plugin with heavy work for many worlds does it on one core. Generators and jobs are the exception: they run in copies of their own beside the ticks.
 
 Tick phases. A barrier separates each phase: prepare (on the tick thread: positions, active sections), decide, apply (on the tick thread) and react. Each phase reads a snapshot and applies its writes after it ends, in plugin-ID order, so a phase gives the same result on one worker and on many. A replay recorded with one `tick.workers` plays back with any other.
@@ -111,7 +114,7 @@ The kernel simulates the active sections of each world. A plugin does not see th
 - Format: `namespace:name`. A name can nest with `/`.
 - A parent ID groups its children. Disable a parent to disable all its children. A child setting overrides its parent.
 - IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
-- A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)). The provider also gives the spawn lists ([ADR-0659](../adr/ADR-0659-the-provider-of-mobs-lists-what-spawns.md)).
+- A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)). The provider also gives the spawn lists ([ADR-0662](../adr/ADR-0662-the-provider-of-mobs-lists-what-spawns.md)).
 - One file can supply many plugins. Admins do not see files. The vanilla mobs are native and part of the `orewyn` binary, and each still has its ID ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 
 ```toml

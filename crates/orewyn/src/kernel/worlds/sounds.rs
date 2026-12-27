@@ -67,7 +67,7 @@ impl Worlds {
         let entity = self.player(listener)?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         let who = (by.plugin.to_owned(), entity);
-        let sent = q.sounds.entry(who).or_default();
+        let sent = q.share.sounds.entry(who).or_default();
         if *sent >= MAX_SOUNDS_PER_TICK {
             return Err(format!(
                 "at most {MAX_SOUNDS_PER_TICK} sounds a tick for one player"

@@ -9,6 +9,8 @@ pub struct Caller {
     pub plugin: String,
     /// The row size of each component that the plugin's manifest defines.
     pub components: std::collections::BTreeMap<String, usize>,
+    /// The number of the call that runs, from 1 for each plugin; 0 before the first.
+    pub call: u64,
 }
 
 /// The store data of one plugin copy.
