@@ -96,6 +96,14 @@ pub async fn start(extra: &str, ground: &str) -> Instance {
         .expect("instance starts")
 }
 
+/// Starts a world where nothing changes by itself: no random tick ages copper or dries
+/// farmland between a click and the look at its block.
+pub async fn start_still(mode: &str) -> Instance {
+    let instance = start(&world(mode, 0.5, None), "stone").await;
+    instance.command("gamerule random_tick_speed 0");
+    instance
+}
+
 pub async fn joined(instance: &Instance, name: &str) -> TestClient {
     let (mut client, _) = join(instance, name).await;
     let got = client
