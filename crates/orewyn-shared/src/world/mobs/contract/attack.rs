@@ -18,6 +18,7 @@ impl Wire for MobNear {
         put_id(self.id, out);
         self.kind.put(out);
         put_point(self.feet, out);
+        u8::from(self.in_love).put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -25,6 +26,7 @@ impl Wire for MobNear {
             id: take_id(input)?,
             kind: Wire::take(input)?,
             feet: point(input)?,
+            in_love: u8::take(input)? != 0,
         })
     }
 }
