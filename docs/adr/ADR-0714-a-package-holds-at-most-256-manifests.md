@@ -1,4 +1,4 @@
-# ADR-0713. A package holds at most 256 manifests in 1 MiB
+# ADR-0714. A package holds at most 256 manifests in 1 MiB
 
 ## Context
 
