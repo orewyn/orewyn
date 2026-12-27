@@ -107,14 +107,14 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
 - Each concern is a crate `orewyn-<concern>` with nested modules, which `orewyn` re-exports ([ADR-0693](docs/adr/ADR-0693-a-crate-for-each-concern.md)). A new crate needs a row in `crates/orewyn/src/bin/xtask/layering/rules/crates.rs`. Put a new module in the crate of its concern. How to move one: [Crates](docs/design/coding-standards.md#crates).
 - Fix a bug only after a regression test that fails because of it ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR-0227](docs/adr/ADR-0227-no-tests-before-a-push.md)). Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation or templates alone needs no checks. Never use `--no-verify`.
+- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. No hook runs tests. GitHub Actions runs the lints and the tests of the change on each pull request, and the merge is refused until its `Result` check passed ([ADR-0728](docs/adr/ADR-0728-a-merge-waits-for-the-result-check.md), [guide](docs/guides/github-actions.md#a-merge-that-github-refuses)). The thread that watches main runs the full check. Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation or templates alone needs no local checks. Never use `--no-verify`.
 - A merge conflict in generated files (`crates/orewyn-shared/src/guest/generated/`, `docs/reference/`) or in the fingerprints of a `sources.toml`: do not merge it by hand. Keep either side, then run the generator again (`cargo xtask contracts`, `cargo xtask docs`, `cargo xtask skills --accept <name>`).
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 
 ## Definition of done
 
-1. `cargo xtask check --changed --fast` passes, and the pull request is merged with `cargo xtask merge`.
+1. `cargo xtask check --changed --fast` passes, `Result` passed, and the pull request is merged with `cargo xtask merge`.
 2. Behaviour changes have an integration test that asserts what a client observes.
 3. Docs change in the same commit as the behaviour.
 4. Each decision has an ADR.
@@ -126,7 +126,7 @@ One thread watches main; every other thread checks only what it changed ([ADR-01
 
 - The watching thread runs `OREWYN_FULL_CHECK=1 cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails, open a Bug issue that says what fails and at which commit, and have another thread fix it.
-- A failing main does not pause merges ([ADR-0243](docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)): merge as usual, and the fix follows.
+- A failing main does not pause merges ([ADR-0243](docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)): merge as usual, and the fix follows. A pull request whose `Result` check fails because of main waits for that fix.
 
 ## Template
 
