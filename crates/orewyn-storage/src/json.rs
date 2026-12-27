@@ -6,7 +6,7 @@ use serde_json::Value;
 use crate::storage::upgrade::nbt_list;
 
 /// JSON as vanilla converts it: the smallest number type that holds the value.
-pub(crate) fn from_json(value: &Value) -> Option<Nbt> {
+pub fn from_json(value: &Value) -> Option<Nbt> {
     Some(match value {
         Value::Null => return None,
         Value::Bool(b) => Nbt::Byte(i8::from(*b)),
@@ -57,7 +57,7 @@ fn number(n: &serde_json::Number) -> Option<Nbt> {
 }
 
 /// NBT as JSON, as vanilla converts it: every number type becomes a number.
-pub(crate) fn to_json(nbt: &Nbt) -> Value {
+pub fn to_json(nbt: &Nbt) -> Value {
     match nbt {
         Nbt::Byte(v) => (*v).into(),
         Nbt::Short(v) => (*v).into(),

@@ -1930,7 +1930,6 @@ dependencies = [
  "hyper-util",
  "imbl",
  "libm",
- "lz4_flex",
  "md-5",
  "opentelemetry",
  "opentelemetry-http",
@@ -1942,6 +1941,7 @@ dependencies = [
  "orewyn-model",
  "orewyn-net",
  "orewyn-shared",
+ "orewyn-storage",
  "orewyn-telemetry",
  "png",
  "prometheus",
@@ -2080,6 +2080,21 @@ dependencies = [
  "serde",
  "serde_json",
  "thiserror",
+]
+
+[[package]]
+name = "orewyn-storage"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "lz4_flex",
+ "orewyn-model",
+ "orewyn-shared",
+ "rustix",
+ "serde_json",
+ "thiserror",
+ "xxhash-rust",
+ "zstd",
 ]
 
 [[package]]

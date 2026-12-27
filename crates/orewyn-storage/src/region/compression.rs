@@ -6,8 +6,7 @@ use flate2::Compression as Level;
 use flate2::read::{GzDecoder, ZlibDecoder};
 use flate2::write::ZlibEncoder;
 
-use crate::storage::anvil::error::AnvilError;
-use crate::storage::anvil::lz4;
+use super::{RegionError, lz4};
 
 /// The most a chunk may decompress to. Real chunks are under a few MiB.
 pub const MAX_DECOMPRESSED: usize = 256 << 20;
@@ -76,8 +75,8 @@ impl Compression {
     /// # Errors
     ///
     /// Fails if the data is malformed or decompresses to over [`MAX_DECOMPRESSED`].
-    pub fn decompress(self, data: &[u8], what: &str) -> Result<Vec<u8>, AnvilError> {
-        let corrupt = |reason: String| AnvilError::corrupt(what, reason);
+    pub fn decompress(self, data: &[u8], what: &str) -> Result<Vec<u8>, RegionError> {
+        let corrupt = |reason: String| RegionError::corrupt(what, reason);
         match self {
             Self::None => Ok(data.to_vec()),
             Self::Lz4 => lz4::decompress(data, MAX_DECOMPRESSED).map_err(corrupt),

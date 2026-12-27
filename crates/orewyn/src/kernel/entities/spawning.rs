@@ -33,6 +33,9 @@ impl State {
         let players = self.players_who_count();
         self.despawn(&players);
         self.populate_new_chunks();
+        for chunks in self.chunks.values_mut() {
+            chunks.read_loaded_starts();
+        }
         let worlds: Vec<String> = self
             .chunks
             .iter()
@@ -71,11 +74,9 @@ impl State {
         let day_time = self.time_of(world).day;
         let border = self.border_of(world).bounds();
         let spawn_point = self.worlds.row(world).map(|r| r.spawn.into());
-        let chunks = self.spawn_chunks(world, players);
+        let mut chunks = self.spawn_chunks(world, players);
         let (mobs, bodies) = self.living_in(world, players);
-        if let Some(view) = self.chunks.get_mut(world) {
-            view.index_structures(&chunks);
-        }
+        self.index_structures(world, &mut chunks);
         let Some(view) = self.chunks.get(world) else {
             return;
         };
@@ -111,6 +112,23 @@ impl State {
         for (mob, by) in new {
             self.add_natural(world, seed, &mob, by);
         }
+    }
+
+    /// Reads the structures around `chunks` that have mobs of their own, or that a rule of a
+    /// plugin names.
+    fn index_structures(&mut self, world: &str, chunks: &mut Vec<ChunkPos>) {
+        let named: BTreeSet<String> = self
+            .spawn_rules()
+            .iter()
+            .flat_map(|(_, rule)| rule.structures.iter().cloned())
+            .collect();
+        let Some(view) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let Some(spawning) = view.providers.spawning.clone() else {
+            return;
+        };
+        view.index_structures(chunks, |id| named.contains(id) || spawning.lists_for(id));
     }
 
     /// The simulated chunks near a player.

@@ -2,10 +2,10 @@
 
 use std::path::PathBuf;
 
-/// Why reading or writing Anvil data failed.
+/// Why reading or writing region or world folder data failed.
 #[derive(Debug, thiserror::Error)]
 #[non_exhaustive]
-pub enum AnvilError {
+pub enum RegionError {
     /// The operating system refused a read or write.
     #[error("{path}: {source}")]
     Io {
@@ -14,7 +14,7 @@ pub enum AnvilError {
         /// The cause.
         source: std::io::Error,
     },
-    /// The data does not follow the Anvil format.
+    /// The data does not follow the format.
     #[error("{what}: {reason}")]
     Corrupt {
         /// The file or chunk, as text.
@@ -58,15 +58,17 @@ pub enum AnvilError {
     Invalid(String),
 }
 
-impl AnvilError {
-    pub(crate) fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
+impl RegionError {
+    /// The operating system's error on the file at `path`.
+    pub fn io(path: impl Into<PathBuf>, source: std::io::Error) -> Self {
         Self::Io {
             path: path.into(),
             source,
         }
     }
 
-    pub(crate) fn corrupt(what: impl Into<String>, reason: impl Into<String>) -> Self {
+    /// `what` does not follow its format.
+    pub fn corrupt(what: impl Into<String>, reason: impl Into<String>) -> Self {
         Self::Corrupt {
             what: what.into(),
             reason: reason.into(),
@@ -75,14 +77,13 @@ impl AnvilError {
 }
 
 /// Fails if the chunk at `(x, z)` states another `DataVersion` than `expected`.
-pub(crate) fn same_version(
-    x: i32,
-    z: i32,
-    found: Option<i32>,
-    expected: i32,
-) -> Result<(), AnvilError> {
+///
+/// # Errors
+///
+/// [`RegionError::DataVersion`] if it does.
+pub fn same_version(x: i32, z: i32, found: Option<i32>, expected: i32) -> Result<(), RegionError> {
     match found {
-        Some(found) if found != expected => Err(AnvilError::DataVersion {
+        Some(found) if found != expected => Err(RegionError::DataVersion {
             x,
             z,
             found,
