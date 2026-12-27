@@ -24,8 +24,8 @@ const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
 const POSE: u8 = 6;
 const CHARGED: u8 = 17;
 const FLAGS: u8 = 18;
-const COLLAR: u8 = 21;
-const VARIANT: u8 = 23;
+const COLLAR: u8 = 23;
+const VARIANT: u8 = 20;
 /// Tamed and sitting.
 const TAMED_SITS: i8 = 0x05;
 /// The dye number of blue.
@@ -50,21 +50,21 @@ fn value(seen: &[Other], mob: i32, index: u8) -> Option<&EntityDataValue> {
     })
 }
 
-/// Whether the wolf, the creeper and the fox of `seen` show what the plugin dresses them in.
+/// Whether the cat, the creeper and the fox of `seen` show what the plugin dresses them in.
 fn dressed(seen: &[Other]) -> bool {
     let one = |kind| spawned(seen, kind).first().copied();
-    let (Some(wolf), Some(creeper), Some(fox)) = (one("wolf"), one("creeper"), one("fox")) else {
+    let (Some(cat), Some(creeper), Some(fox)) = (one("cat"), one("creeper"), one("fox")) else {
         return false;
     };
     matches!(
-        value(seen, wolf, FLAGS),
+        value(seen, cat, FLAGS),
         Some(EntityDataValue::Byte { value: TAMED_SITS })
     ) && matches!(
-        value(seen, wolf, COLLAR),
+        value(seen, cat, COLLAR),
         Some(EntityDataValue::Int { value }) if value.0 == BLUE
     ) && matches!(
-        value(seen, wolf, VARIANT),
-        Some(EntityDataValue::WolfVariant { .. })
+        value(seen, cat, VARIANT),
+        Some(EntityDataValue::CatVariant { .. })
     ) && matches!(
         value(seen, creeper, CHARGED),
         Some(EntityDataValue::Boolean { value: true })
@@ -81,22 +81,22 @@ async fn every_client_sees_the_looks_that_the_plugin_set_also_after_a_restart() 
     let dir = tempfile::tempdir().unwrap();
     let world = dir.path().join("world");
     let (instance, mut ann) = started(&world).await;
-    for (kind, x) in [("wolf", -2.5), ("creeper", 1.5), ("fox", 3.5), ("cat", 5.5)] {
+    for (kind, x) in [("cat", -2.5), ("creeper", 1.5), ("fox", 3.5), ("pig", 5.5)] {
         instance.command(&format!("summon {kind} {x} 63 2.5"));
     }
-    let mut seen = next(&mut ann, |s| !spawned(s, "cat").is_empty()).await;
+    let mut seen = next(&mut ann, |s| !spawned(s, "pig").is_empty()).await;
     instance.command("give Ann feather");
     let before = seen.clone();
     seen.extend(next(&mut ann, |s| dressed(&[before.as_slice(), s].concat())).await);
-    // The cat's variant is a wolf's, so the cat keeps its own.
-    let refused = "`variant` of a `cat` cannot be that";
+    // A pig has no wolf's variant, so it keeps its own.
+    let refused = "`variant` of a `pig` cannot be that";
     assert!(
         logs::lines().iter().any(|l| l.contains(refused)),
         "{:#?}",
         logs::lines()
     );
-    let cat = spawned(&seen, "cat")[0];
-    assert!(value(&seen, cat, 20).is_none(), "{seen:#?}");
+    let pig = spawned(&seen, "pig")[0];
+    assert_eq!(value(&seen, pig, 19), value(&before, pig, 19), "{seen:#?}");
 
     // One who joins later sees the same.
     let (mut bob, _) = join(&instance, "Bob").await;

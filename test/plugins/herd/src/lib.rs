@@ -1,7 +1,7 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
 //! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
 //! husks spawn by themselves, at night in the plains. A skeleton does what the item in the
-//! player's hand says: see [`Hunter`]. Wolves, creepers, foxes and cats change their looks:
+//! player's hand says: see [`Hunter`]. Cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`].
 
 #![no_std]
@@ -93,11 +93,9 @@ impl Herd {
             tamed_by: (name == "wolf").then(|| "minecraft:bone".to_string()),
             ..MobType::default()
         };
-<<<<<<< HEAD
-        let kinds = ["cow", "sheep", "skeleton", "wolf", "creeper", "fox", "cat"];
-=======
-        let kinds = ["cow", "sheep", "skeleton", "wolf"];
->>>>>>> origin/main
+        let kinds = [
+            "cow", "sheep", "skeleton", "wolf", "creeper", "fox", "cat", "pig",
+        ];
         Ok(types(&kinds.map(kind)))
     }
 
