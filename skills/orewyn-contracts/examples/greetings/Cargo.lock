@@ -1926,7 +1926,6 @@ dependencies = [
  "flate2",
  "futures-util",
  "getrandom 0.4.4",
- "hmac",
  "http-body-util",
  "hyper",
  "hyper-util",
@@ -1939,6 +1938,7 @@ dependencies = [
  "opentelemetry-prometheus",
  "opentelemetry_sdk",
  "orewyn-config",
+ "orewyn-edge",
  "orewyn-model",
  "orewyn-net",
  "orewyn-protocol",
@@ -1990,6 +1990,30 @@ dependencies = [
  "time",
  "toml",
  "toml_edit",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-edge"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "getrandom 0.4.4",
+ "hmac",
+ "orewyn-model",
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-shared",
+ "orewyn-telemetry",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
  "uuid",
 ]
 

@@ -6,9 +6,9 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use orewyn::edge::ComponentCodec;
-use orewyn::protocol::generated::types::DataComponent;
-use orewyn::protocol::{Decode, Encode, Nbt, NbtCompound};
+use orewyn_edge::ComponentCodec;
+use orewyn_protocol::generated::types::DataComponent;
+use orewyn_protocol::{Decode, Encode, Nbt, NbtCompound};
 use serde_json::Value;
 
 /// The components that vanilla sends and does not save.
@@ -56,7 +56,7 @@ fn hex(text: &str) -> Vec<u8> {
 
 /// Component name, saved compound and sent bytes of each recorded case.
 fn cases() -> Vec<(String, NbtCompound, Vec<u8>)> {
-    let path = root().join("tests/edge/components/recorded.txt");
+    let path = root().join("tests/components/recorded.txt");
     std::fs::read_to_string(path)
         .unwrap()
         .lines()
@@ -129,7 +129,7 @@ fn every_variant_has_a_case() {
         .iter()
         .map(|(_, _, sent)| {
             let mut input = sent.as_slice();
-            i64::from(orewyn::protocol::VarInt::decode(&mut input).unwrap().0)
+            i64::from(orewyn_protocol::VarInt::decode(&mut input).unwrap().0)
         })
         .collect();
     let missing: Vec<&str> = schema["union"][0]["variants"]

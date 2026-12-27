@@ -7,10 +7,10 @@ use std::process::{Command, Stdio};
 use anyhow::{Context as _, Result, ensure};
 
 /// What `java` adds. None of it may be compiled into a game build.
-const JAVA_ONLY: [&str; 2] = ["src/edge/", "src/instance/java/"];
+const JAVA_ONLY: [&str; 1] = ["src/instance/java/"];
 
 /// The crates that only `java` adds.
-const JAVA_CRATES: [&str; 1] = ["orewyn_protocol"];
+const JAVA_CRATES: [&str; 2] = ["orewyn_edge", "orewyn_protocol"];
 
 /// Lints the game build, then reads which source files the compiler read for it.
 pub(super) fn check(root: &Path) -> Result<()> {
@@ -104,11 +104,11 @@ mod tests {
 
     #[test]
     fn a_java_source_in_the_dep_info_is_reported_once() {
-        let file = "a.d: crates/orewyn/src/lib.rs crates/orewyn/src/edge/io.rs\n\
-                    crates/orewyn/src/edge/io.rs:\n";
+        let file = "a.d: crates/orewyn/src/lib.rs crates/orewyn/src/instance/java/io.rs\n\
+                    crates/orewyn/src/instance/java/io.rs:\n";
         assert_eq!(
             java_sources(file).unwrap(),
-            ["crates/orewyn/src/edge/io.rs"]
+            ["crates/orewyn/src/instance/java/io.rs"]
         );
         assert!(
             java_sources("a.d: crates/orewyn/src/lib.rs")

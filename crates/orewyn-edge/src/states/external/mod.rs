@@ -32,11 +32,11 @@ use crate::protocol::{BoundedString, VarInt, marker};
 
 /// How to reach an external instance.
 #[derive(Debug, Clone)]
-pub(crate) struct Target {
+pub struct Target {
     /// Its `host:port`.
-    pub(crate) address: String,
+    pub address: String,
     /// The secret to sign who a player is with; `None` if it takes no forwarding.
-    pub(crate) forwarding: Option<ForwardingSecret>,
+    pub forwarding: Option<ForwardingSecret>,
 }
 
 /// The external instance that a player goes to.

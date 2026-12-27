@@ -63,7 +63,6 @@ mod death;
 mod dispensers;
 mod displays;
 mod drops;
-mod edge;
 mod enchanted_bows;
 mod enchanted_movement;
 mod enchanted_tools;

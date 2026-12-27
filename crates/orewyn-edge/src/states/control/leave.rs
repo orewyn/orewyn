@@ -9,7 +9,7 @@ use crate::protocol::marker;
 
 impl Control {
     /// Takes what stays on the client's screen when it leaves this instance.
-    pub(in crate::edge::states) async fn leave(
+    pub(in crate::states) async fn leave(
         &mut self,
         io: &mut Io<marker::Play>,
     ) -> Result<(), EdgeError> {
