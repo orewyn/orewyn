@@ -99,6 +99,8 @@ pub struct EntityLoot<'a> {
     pub color: Option<&'a str>,
     /// Whether a sheep is sheared.
     pub sheared: bool,
+    /// The size of a slime or magma cube.
+    pub size: Option<i32>,
     /// Whether it burns, which cooks its meat.
     pub on_fire: bool,
     /// The type of the mob that killed it, such as `minecraft:skeleton`. `None` is for a player.

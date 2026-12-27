@@ -76,6 +76,7 @@ impl State {
             let Some((width, height, eyes)) = living_size(kind) else {
                 continue;
             };
+            let [width, height, eyes] = [width, height, eyes].map(|v| v * entity.scale());
             crowd.add(
                 id,
                 Living {
@@ -130,6 +131,7 @@ impl State {
         let (Some((kind, (.., eyes))), Some((at, _, eye))) = (size, self.box_of(player)) else {
             return false;
         };
+        let eyes = eyes * mob.scale();
         let feet = mob.position;
         let shows = self.player_looks(player).visibility(kind);
         let chunks = self.chunks.get(mob.world());

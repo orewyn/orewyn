@@ -2,7 +2,7 @@
 //! size of each picture, or why it was refused.
 #![no_std]
 
-use orewyn::images::{Rendered, Ticket, View};
+use orewyn::images::View;
 use orewyn::prelude::*;
 
 #[orewyn::plugin]
@@ -30,7 +30,7 @@ impl Images {
     }
 
     #[orewyn::rendered]
-    fn rendered(&mut self, ctx: &mut Ctx, reply: &Rendered) {
+    fn rendered(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<u8>>) {
         let Some(at) = self.open.iter().position(|(t, _)| *t == reply.ticket) else {
             return;
         };

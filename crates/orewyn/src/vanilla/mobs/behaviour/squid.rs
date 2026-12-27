@@ -8,7 +8,6 @@ use std::f32::consts::{PI, TAU};
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::world::mobs::{Jet, MobAction, MobMind, MobSenses, MobWorld};
-use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
 /// One chance in this many ticks of a new way.
@@ -124,21 +123,8 @@ impl MobMind for SquidMind {
             senses.yaw
         };
         MobAction {
-            yaw,
-            head: [yaw, 0.0],
-            drive: Drive::default(),
-            mate: None,
-            lays: false,
-            teleport: None,
-            enter: None,
-            gathered: false,
-            graze: None,
-            door: None,
             jet,
-            hop: None,
-            curl: None,
-            fuse: None,
-            bites: false,
+            ..MobAction::facing(yaw)
         }
     }
 }

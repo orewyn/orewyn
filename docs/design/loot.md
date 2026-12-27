@@ -59,7 +59,7 @@ A block that a player breaks in survival mode rolls `blocks/<name>` with its sta
 
 Ores, sculk, a monster spawner and a natural creaking heart also give experience orbs when a player breaks them or blows them up, and, but for the heart, when a command destroys them; silk touch takes the orbs of ores and sculk, and `block_drops false` all of them. Vanilla states the points in the code of its blocks, so `orewyn::vanilla::loot` holds them as a table ([ADR-0425](../adr/ADR-0425-block-experience-is-a-table-in-the-loot-book.md)).
 
-Not built: the drops of a block that a bucket pours fluid over. Mobs roll nothing yet. A catch on a fishing rod rolls `gameplay/fishing` with the rod, the luck, the biome and whether the water is open, from the random sequence of the table in the bobber's world. A plugin that rolls a catch draws from sequences of its own ([ADR-0673](../adr/ADR-0673-what-the-tick-changes-is-read-from-the-view.md)).
+Not built: the drops of a block that a bucket pours fluid over. Mobs roll nothing yet. A catch on a fishing rod rolls `gameplay/fishing` with the rod, the luck, the biome and whether the water is open, from the random sequence of the table in the bobber's world. A plugin that rolls a catch draws from sequences of its own ([ADR-0674](../adr/ADR-0674-what-the-tick-changes-is-read-from-the-view.md)).
 
 ## Verification
 

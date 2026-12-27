@@ -111,7 +111,7 @@ Each entry says whether the mob sees it (`visible`) and may attack it (`attackab
 - A spectator and an invisible armour stand are never seen, and a creative player is never attackable.
 - A dead player is not among the living entities, and in `players` is neither seen nor attackable.
 
-Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a player invisible, NPCs are not sensed, shapes that depend on who looks (scaffolding, powder snow, bamboo) are those at the origin, and mobs have their adult size. Teams and the species rules of `canAttack` are the mob's own.
+Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a player invisible, NPCs are not sensed, and shapes that depend on who looks (scaffolding, powder snow, bamboo) are those at the origin. Teams and the species rules of `canAttack` are the mob's own.
 
 ## Spawning
 
@@ -217,7 +217,7 @@ A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin
 
 ## Vanilla mobs
 
-`vanilla:mobs` (`orewyn::vanilla::mobs`), for a world that names it in `mobs`, gives a mind to each armadillo, bee, chicken, cow, creeper, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
+`vanilla:mobs` (`orewyn::vanilla::mobs`), for a world that names it in `mobs`, gives a mind to each armadillo, bee, chicken, cow, creeper, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, to each slime and magma cube ([slimes](#slimes-and-magma-cubes)), and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.
 
 | Goal | What the animal does | Vanilla |
 |---|---|---|
@@ -280,6 +280,25 @@ A monster goes for players on sight ([ADR-0508](../adr/ADR-0508-a-monster-s-targ
 A zombie has 20 health and 2 armour, is undead (Smite, Instant Health hurts it) and leaves 5 experience, a baby 12, and its loot table, babies too. One new zombie in twenty is a baby for good. In a hard world a few break wooden doors (`CanBreakDoors`): they plan paths through them, knock for 12 seconds while the door cracks, and take it away without a drop. In daylight, under open sky, a zombie catches fire unless it wears something on its head or is in water, rain or powder snow. `/summon zombie` takes `IsBaby` and `CanBreakDoors`.
 
 Not yet as in vanilla: it goes for no villager, golem or turtle egg, calls no reinforcements, is born with no armour, wears its helmet out in no sun, drowns into no drowned, and whether it is a baby or breaks doors is not saved. The chance to break doors is that of the lowest local difficulty ([#1325](https://github.com/orewyn/orewyn/issues/1325)). No recording of vanilla is compared with it.
+
+### Slimes and magma cubes
+
+Slimes and magma cubes have a mind of their own (`CubeMind`), as `Slime` and `MagmaCube` of 26.4.1. They move only by jumps, every 10 to 29 ticks, a third of that while they go for a player, and four times as long for a magma cube. One goes for a player within 16 blocks that it sees and that is at most 4 blocks up or down, and else takes another way every 2 to 5 seconds. It hurts the players that it reaches.
+
+The size is what clients see of it, so the kernel reads everything that follows from it (`kernel::entities::cubes`):
+
+| Size n | Slime | Magma cube |
+|---|---|---|
+| Box | n times 0.52 | the same |
+| Health | n² | n² |
+| Damage | n, none for the smallest | n + 2 |
+| Armour | none | 3n |
+| Jump strength | 0.42 | 0.42 + 0.1n |
+| Experience | n | n |
+
+A new one of the spawn cycle, a spawn egg or `/summon` without data has size 1, 2 or 4. When the body of one larger than 1 goes, 2 to 4 of half its size take its place. Slime balls and magma cream come from the loot tables, which ask for the size. A magma cube takes no harm from fire, lava, magma blocks or falls. Where slimes appear (slime chunks, and swamps by the moon) is a [spawn rule](#spawning). `[plugins]` turns each off with `vanilla:mobs/slime` or `vanilla:mobs/magma_cube`.
+
+Not yet as in vanilla: difficulty makes no larger one likelier ([#1278](https://github.com/orewyn/orewyn/issues/1278)), one does not give up a target after 15 seconds, a magma cube jumps no higher in lava, a plugin's cube does not split, and a size is saved for orewyn, not as `Size` for vanilla.
 
 ### Creepers
 

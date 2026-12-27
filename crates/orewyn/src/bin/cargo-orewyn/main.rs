@@ -24,7 +24,7 @@ const USAGE: &str = "usage: cargo orewyn <command>
 commands:
   new <name> [--template plugin|contract|provider|mob] [--no-skills]   copy a template into ./<name> and install the agent skills
   build [--release]                                    build the package into target/orewyn/
-  test [--replay <file>]                               build, then run the plugin's own tests
+  test [<name> | --replay <file>]                      build, then run the plugin's own tests, or those matching <name>
   skills                                               update the installed agent skills to the rev of the SDK";
 
 fn main() {

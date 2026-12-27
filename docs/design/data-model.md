@@ -31,7 +31,7 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 
 The kernel publishes a view of what plugins read: blocks and block entities, players, entities and their components, stored values and the settings of the worlds ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)). The component store is part of it: the arrays, the entities and the layout version, and the progress of players once a plugin reads it ([ADR-0668](../adr/ADR-0668-the-view-holds-the-component-store.md)). All reads of one call of a plugin come from one view. Publishing costs what changed since the last view, and a reader holds no lock that the tick takes. A plugin can keep a view (`host:views`), within `plugin-limits.view-memory-mib`. The limit counts chunks only.
 
-The view also holds the plugin folders and the facts about the instance. What a call writes to an inventory or a container is compared with what its view shows ([ADR-0673](../adr/ADR-0673-what-the-tick-changes-is-read-from-the-view.md)).
+The view also holds the plugin folders and the facts about the instance. What a call writes to an inventory or a container is compared with what its view shows ([ADR-0674](../adr/ADR-0674-what-the-tick-changes-is-read-from-the-view.md)).
 
 An array that did not change is the same value in two views. The first change after a publication copies that array alone.
 
