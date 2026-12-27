@@ -22,17 +22,20 @@ default = "orewyn:world"
 view-distance = 10
 [worlds."orewyn:world"]
 spawn = [0.5, 64.0, 0.5]
-generator = "example:flat"
+generator = "test:flat"
+[regions]
+# The largest size has sources 4 chunks from the player, and water flows only in chunks that tick.
+simulation-distance-chunks = 4
 '''
 
 [[instance.plugins]]
-package = "orewyn-example-flat"
-id = "example:flat"
+package = "orewyn-test-flat"
+id = "test:flat"
 
 [[instance.plugins]]
 package = "orewyn-test-flood"
 id = "test:flood"
-config = 'settings = { sources = "{size}" }'
+settings = 'sources = "{size}"'
 
 [[group]]
 count = 1

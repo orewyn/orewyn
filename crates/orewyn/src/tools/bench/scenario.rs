@@ -64,9 +64,10 @@ pub struct PluginSpec {
     /// The manifest after `id` and `version`.
     #[serde(default)]
     pub manifest: String,
-    /// Extra lines for the plugin's table in the config, such as `band = "admin"`.
+    /// The plugin's `config.toml`, in its folder. `{size}` becomes the size and
+    /// `{i}` the index of the copy.
     #[serde(default)]
-    pub config: String,
+    pub settings: String,
 }
 
 fn one() -> Count {
