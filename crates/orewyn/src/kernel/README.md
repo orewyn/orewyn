@@ -5,7 +5,7 @@
 
 # orewyn::kernel
 
-Purpose: the kernel. The entity and component store, the 20 TPS tick loop on its own thread, the static queries and write grants, the queues from the edge, and the plugin scheduler. It runs native and WebAssembly plugins through one `PluginInstance` trait.
+Purpose: the kernel. The entity and component store, the 20 TPS tick loop on its own thread, the static queries and write grants, the queues from the edge, and the plugin scheduler. It runs native and WebAssembly plugins through one `PluginInstance` trait. The kernel reaches a plugin only with a `PluginCall`, which its slot sends and which gets a `PluginAnswer` (`slot/port.rs`, [ADR-0661](../../../../docs/adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 
 Public API: `Store`, `Kernel`, `KernelParts`, `KernelConfig`, `KernelStats`, `PluginSlot`, `PluginInstance`, `TickInput`, `TickOutput`, `SharedHandles`, `matching_rows`, `pack_column`, `Registry` (re-exported from `orewyn::plugin::contracts`).
 

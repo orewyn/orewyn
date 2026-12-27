@@ -7,12 +7,16 @@ use crate::plugin::{DecisionKind, EventDef, Manifest, PluginId};
 use crate::kernel::plugin::PluginInstance;
 use crate::kernel::query::QueryState;
 
+pub(crate) mod deliver;
+pub(crate) mod port;
+mod send;
+
 /// A plugin that the kernel calls each tick.
 pub struct PluginSlot {
     /// The checked manifest.
     pub manifest: Manifest,
     /// The running plugin, native or WebAssembly.
-    pub instance: Box<dyn PluginInstance>,
+    instance: Box<dyn PluginInstance>,
     /// What the plugin has been sent.
     pub(crate) state: QueryState,
     /// Traps so far.

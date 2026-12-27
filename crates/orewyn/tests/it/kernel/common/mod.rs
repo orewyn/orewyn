@@ -195,5 +195,8 @@ pub async fn world_change(
 
 /// A sender of the plugin `t:p`.
 pub fn by() -> orewyn::kernel::Sender<'static> {
-    orewyn::kernel::Sender { plugin: "t:p" }
+    orewyn::kernel::Sender {
+        plugin: "t:p",
+        call: 0,
+    }
 }

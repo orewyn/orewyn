@@ -10,7 +10,7 @@ use crate::model::statistics::Statistics;
 use crate::model::{PlayerStore, SavedPlayer};
 use crate::plugin::contracts::Handle;
 
-const BY: Sender<'static> = Sender { plugin: "a:b" };
+const BY: Sender<'static> = Sender::outside_a_call("a:b");
 const PLAYER: Uuid = Uuid::from_u128(1);
 const MOB: Uuid = Uuid::from_u128(2);
 const AT: DataOwner = DataOwner::chunk(0, 0);
@@ -190,7 +190,7 @@ fn what_is_taken_after_the_seal_outlives_the_publication() {
 #[test]
 fn a_write_is_checked_against_what_is_taken_before_it() {
     let (worlds, world) = worlds();
-    let other = Sender { plugin: "c:d" };
+    let other = Sender::outside_a_call("c:d");
     worlds
         .set_world_data(&BY, world, "a:b/k", &shared(1))
         .unwrap();
@@ -225,11 +225,15 @@ fn changes_of_one_plugin_keep_their_order_across_takes() {
     let (worlds, _) = worlds();
     let wake = |plugin: &str| Op::Wake(plugin.to_owned());
     for (by, name) in [("b:b", "1"), ("a:a", "2")] {
-        worlds.push(&Sender { plugin: by }, wake(name)).unwrap();
+        worlds
+            .push(&Sender::outside_a_call(by), wake(name))
+            .unwrap();
     }
     let _ = worlds.take();
     for (by, name) in [("b:b", "3"), ("a:a", "4"), ("b:b", "5")] {
-        worlds.push(&Sender { plugin: by }, wake(name)).unwrap();
+        worlds
+            .push(&Sender::outside_a_call(by), wake(name))
+            .unwrap();
     }
     let order: Vec<_> = worlds
         .take()

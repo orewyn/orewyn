@@ -19,11 +19,11 @@ impl State {
         &mut self,
         at: usize,
         new: &Manifest,
-        prepared: &mut Prepared,
+        mut prepared: Prepared,
         clock: &mut Clock,
-    ) -> Result<Migrated, String> {
+    ) -> Result<(Prepared, Migrated), String> {
         let Some(old) = self.slots.get(at).map(|s| s.manifest.clone()) else {
-            return Ok((Vec::new(), Vec::new()));
+            return Ok((prepared, (Vec::new(), Vec::new())));
         };
         let mut columns = Vec::new();
         for (name, def) in &new.components {
@@ -42,12 +42,12 @@ impl State {
             let Some(slot) = self.slots.get_mut(at) else {
                 continue;
             };
-            let out = clock
+            let (back, out) = clock
                 .step(format!("{}: migrate {shown}", new.id), || {
-                    slot.instance
-                        .migrate(prepared, name, was.version, count, &data)
+                    slot.migrate(prepared, name, was.version, count, data)
                 })
                 .map_err(|e| format!("the migration of {shown} failed: {e}"))?;
+            prepared = back;
             let size = def.size as usize;
             if out.len() != rows.saturating_mul(size) {
                 return Err(format!(
@@ -64,6 +64,6 @@ impl State {
             .filter(|n| !new.components.contains_key(*n))
             .cloned()
             .collect();
-        Ok((columns, dropped))
+        Ok((prepared, (columns, dropped)))
     }
 }

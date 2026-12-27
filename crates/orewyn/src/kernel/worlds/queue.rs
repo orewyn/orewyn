@@ -9,7 +9,9 @@ use super::{Job, NpcKey, Op, plugin_data};
 
 #[derive(Debug, Default)]
 pub(super) struct Queue {
-    pub(super) ops: Vec<((String, u64), Op)>,
+    /// Each change with its plugin, its place among that plugin's changes and the number
+    /// of the call that asked for it.
+    pub(super) ops: Vec<((String, u64, u64), Op)>,
     /// How many changes each plugin ever asked for, which orders them.
     pub(super) op_seq: BTreeMap<String, u64>,
     /// Worlds that are asked for and not made yet, and whether each is a copy of a template.

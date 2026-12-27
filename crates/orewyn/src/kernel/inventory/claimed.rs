@@ -111,7 +111,7 @@ impl State {
         let question = Question::Smelt {
             input: packed([(0, &one)]),
         };
-        let Some(Answer::Smelted(made)) = self.ask_station(world, pos, owner, &question) else {
+        let Some(Answer::Smelted(made)) = self.ask_station(world, pos, owner, question) else {
             return Err(Failed);
         };
         Ok(made.and_then(|made| {
@@ -138,7 +138,7 @@ impl State {
             ingredient: packed([(0, ingredient)]),
             bottles: packed(bottles.filter_map(|(i, s)| Some((i, s.as_ref()?)))),
         };
-        let Some(Answer::Brewed(brewed)) = self.ask_station(world, pos, owner, &question) else {
+        let Some(Answer::Brewed(brewed)) = self.ask_station(world, pos, owner, question) else {
             return Err(Failed);
         };
         let Some(brewed) = brewed else {
@@ -172,7 +172,7 @@ impl State {
             item: packed([(0, item)]),
             seed: seed.cast_unsigned(),
         };
-        let answer = self.ask_station(&open.world, open.used, owner, &question);
+        let answer = self.ask_station(&open.world, open.used, owner, question);
         let Some(Answer::Offers(offers)) = answer else {
             return Default::default();
         };
