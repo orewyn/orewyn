@@ -19,7 +19,7 @@ A plugin with `host:advancements/write` adds advancements in a reaction to `orew
 
 ## Plugins and progress
 
-A plugin reads, grants and revokes advancements, reads and changes statistics and shows toasts with `host:progress/read` and `write`, tells the advancements of an eye of ender that it threw ([ADR-0679](../adr/ADR-0679-plugins-tell-advancements-of-an-eye-of-ender.md)), and hears of completions, revokes and counted changes ([ADR-0379](../adr/ADR-0379-plugins-change-progress.md), [guide](../guides/sdk/events.md#a-players-progress-and-toasts)).
+A plugin reads, grants and revokes advancements, reads and changes statistics and shows toasts with `host:progress/read` and `write`, tells the advancements of an eye of ender that it threw ([ADR-0681](../adr/ADR-0681-plugins-tell-advancements-of-an-eye-of-ender.md)), and hears of completions, revokes and counted changes ([ADR-0379](../adr/ADR-0379-plugins-change-progress.md), [guide](../guides/sdk/events.md#a-players-progress-and-toasts)).
 
 ## Statistics
 

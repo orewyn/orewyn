@@ -361,7 +361,7 @@ A plugin with `host:players/change` puts a bite on a line, and one with `host:lo
 
 ### Eyes of ender of plugins
 
-A plugin with `host:progress/write` tells a player's advancements of an eye of ender ([ADR-0679](../adr/ADR-0679-plugins-tell-advancements-of-an-eye-of-ender.md)). The [six questions](#before-you-merge-a-change):
+A plugin with `host:progress/write` tells a player's advancements of an eye of ender ([ADR-0681](../adr/ADR-0681-plugins-tell-advancements-of-an-eye-of-ender.md)). The [six questions](#before-you-merge-a-change):
 
 - **review**: it takes a live player handle and two 32-bit numbers, and nothing of a size that the plugin picks.
 - **review**: only a plugin that the owner approved for the permission can call it, and a decide handler cannot, as for every change of progress. It can earn a player no more than `grant` of the same permission.
