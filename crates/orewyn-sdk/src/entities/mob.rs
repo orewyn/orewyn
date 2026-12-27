@@ -4,6 +4,7 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::entities::write;
+use crate::{Rotation, Vec3};
 
 impl Ctx {
     /// Spawns a mob with a body. Weapons, fire and potions hurt it as they hurt vanilla's
@@ -37,13 +38,15 @@ impl Ctx {
         world: WorldHandle,
         number: u32,
         kind: &str,
-        position: [f64; 3],
-        rotation: [f32; 2],
+        position: impl Into<Vec3>,
+        rotation: impl Into<Rotation>,
         health: f32,
         loot: Option<&str>,
     ) -> Result<(), Error> {
-        let [x, y, z] = position;
-        let [yaw, pitch] = rotation;
+        let position: Vec3 = position.into();
+        let rotation: Rotation = rotation.into();
+        let Vec3 { x, y, z } = position;
+        let Rotation { yaw, pitch } = rotation;
         let loot = loot.unwrap_or_default();
         Ok(write::spawn_mob(
             world.to_wit(),

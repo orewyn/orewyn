@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 
 use super::decisions::{Cancellable, FieldDef, Kind, Modifier, Rule, decide_fn};
 use super::{Decisions, Event, Raised, Value};
+use crate::BlockPos;
 use crate::handles::PlayerHandle;
 pub use crate::world::orewyn::player::events::ExperienceCause;
 
@@ -16,8 +17,8 @@ pub use crate::world::orewyn::player::events::ExperienceCause;
 pub struct PlayerStepOnBlock {
     /// The player.
     pub player: PlayerHandle,
-    /// The block `[x, y, z]`.
-    pub block: [i32; 3],
+    /// The block.
+    pub block: BlockPos,
     /// Its ID, such as `minecraft:farmland`.
     pub block_id: String,
 }
@@ -28,7 +29,7 @@ pub struct PlayerEditSign {
     /// The player.
     pub player: PlayerHandle,
     /// The sign.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// Whether it is the front.
     pub front: bool,
     /// What was typed.
@@ -54,7 +55,7 @@ pub struct PlayerTakeLecternBook {
     /// The player.
     pub player: PlayerHandle,
     /// The lectern.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// The book's ID.
     pub item: String,
 }
@@ -65,7 +66,7 @@ pub struct PlayerEnchantItem {
     /// The player.
     pub player: PlayerHandle,
     /// The table.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// The item's ID.
     pub item: String,
     /// The offer, 0 to 2.

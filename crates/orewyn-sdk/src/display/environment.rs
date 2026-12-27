@@ -8,7 +8,7 @@
 //!     ctx.player_time(player, 18_000, false)?;
 //!     ctx.player_weather(player, Weather::Thunder)?;
 //!     // A red screen edge within 10 blocks of a square 40 blocks wide.
-//!     ctx.player_border(player, (0.5, 0.5), 40.0, 10)?;
+//!     ctx.player_border(player, [0.5, 0.0, 0.5], 40.0, 10)?;
 //!     ctx.reset_player_border(player)
 //! }
 //! # let _ = warn;
@@ -41,6 +41,7 @@ impl Weather {
 mod calls {
 
     use super::Weather;
+    use crate::Vec3;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
@@ -96,7 +97,7 @@ mod calls {
         }
 
         /// Shows this player a world border of their own. It is `size` blocks wide around
-        /// `center` (x and z), with a red screen edge within `warning` blocks of it.
+        /// `center`, whose `y` does not count, with a red screen edge within `warning` blocks of it.
         /// The instance holds nobody to it, but the client itself does not walk through
         /// it. It lasts until [`Ctx::reset_player_border`] or the player leaves.
         ///
@@ -107,11 +108,11 @@ mod calls {
         pub fn player_border(
             &mut self,
             player: PlayerHandle,
-            center: (f64, f64),
+            center: impl Into<Vec3>,
             size: f64,
             warning: u32,
         ) -> Result<(), Error> {
-            let (x, z) = center;
+            let Vec3 { x, z, .. } = center.into();
             Ok(write::player_border(player.to_wit(), x, z, size, warning)?)
         }
 

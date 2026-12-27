@@ -11,6 +11,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{BlockDrop, BlockFace, HitTarget, TargetEntity};
+use crate::BlockPos;
 use crate::handles::PlayerHandle;
 pub use crate::world::orewyn::player::events::{FishState, StandAction};
 pub(super) use convert::{
@@ -26,7 +27,7 @@ pub struct PlayerLeashEntity {
     /// What the lead is on.
     pub target: TargetEntity,
     /// The fence that the leash goes to. `None` when the player takes the leash.
-    pub fence: Option<[i32; 3]>,
+    pub fence: Option<BlockPos>,
 }
 
 /// `orewyn:player/unleash-entity`: a player is about to take a lead off an entity, by hand,
@@ -88,7 +89,7 @@ pub enum Impact {
     /// A block, on one of its sides.
     Block {
         /// The block.
-        block: [i32; 3],
+        block: BlockPos,
         /// The side.
         face: BlockFace,
     },
@@ -138,7 +139,7 @@ pub struct PlayerPlaceHanging {
     /// The held item's ID.
     pub item: String,
     /// The block that it takes.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// The side that it faces.
     pub face: BlockFace,
 }
