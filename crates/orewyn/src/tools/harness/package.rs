@@ -9,13 +9,15 @@ use crate::tools::harness::scenario::Plan;
 
 /// A folder of packages that goes away when this is dropped.
 pub struct Staged {
-    /// The private folder that holds `dir` and `save`. It goes away with this.
+    /// The private folder that holds `dir`, `save` and `database`. It goes away with this.
     _root: TempDir,
     /// The folder that is `plugins.dir`.
     pub dir: PathBuf,
     /// Where the default world is saved when the scenario keeps its players. It is
     /// not in `dir`: that is the plugin folder of the instance.
     pub save: PathBuf,
+    /// The folder of the plugins' `SQLite` database. It is not in `dir` either.
+    pub database: PathBuf,
     /// The ID of every plugin of every package.
     pub ids: Vec<String>,
     /// The package under test, and its copy in `dir`.
@@ -71,6 +73,7 @@ pub fn stage(plan: &Plan) -> Result<Staged, String> {
     }
     Ok(Staged {
         save: root.path().join("save"),
+        database: root.path().join("database"),
         _root: root,
         dir,
         ids,
@@ -163,5 +166,6 @@ mod tests {
             0o700
         );
         assert_eq!(staged.save.parent(), Some(root));
+        assert_eq!(staged.database.parent(), Some(root));
     }
 }
