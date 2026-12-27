@@ -44,6 +44,7 @@ impl Wire for MobType {
         u8::from(self.swells).put(out);
         self.forages.put(out);
         self.rules.put(out);
+        self.mount.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -57,6 +58,7 @@ impl Wire for MobType {
             swells: u8::take(input)? != 0,
             forages: Wire::take(input)?,
             rules: Wire::take(input)?,
+            mount: Wire::take(input)?,
         })
     }
 }

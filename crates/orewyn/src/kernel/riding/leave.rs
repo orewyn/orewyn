@@ -59,7 +59,8 @@ impl State {
             kind,
             uuid,
             position: riding.hull(vehicle)?.position,
-            steering: riding.riders(vehicle).first() == Some(&rider),
+            steering: riding.riders(vehicle).first() == Some(&rider)
+                && self.has_steering_item(rider, vehicle),
         })
     }
 

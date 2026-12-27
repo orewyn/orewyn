@@ -15,8 +15,14 @@ use crate::vanilla::loot::tables::LootTables;
 /// of a plugin can ask for billions; vanilla's ask for a few dozen.
 const MAX_POOL_ROLLS: u32 = 4096;
 
+/// The most tables inside each other. A table of a pack can name itself.
+pub(crate) const MAX_NESTING: usize = 64;
+
+/// The most stacks that one roll of a table gives, many times what a container holds.
+const MAX_STACKS: usize = 4096;
+
 /// The most items that one produced stack is split from.
-const MAX_STACK_COUNT: i32 = 4096;
+pub(crate) const MAX_STACK_COUNT: i32 = 4096;
 
 /// What conditions and functions see.
 pub(crate) struct Env<'r, 'd> {
@@ -69,6 +75,8 @@ pub struct Roller<'t> {
     candidates: Vec<Candidate<'t>>,
     /// Pool rolls that the roll in progress may still make.
     left: u32,
+    /// The tables that are open.
+    depth: usize,
 }
 
 impl<'t> Roller<'t> {
@@ -77,6 +85,7 @@ impl<'t> Roller<'t> {
             tables,
             candidates: Vec::new(),
             left: MAX_POOL_ROLLS,
+            depth: 0,
         }
     }
 
@@ -112,13 +121,18 @@ impl<'t> Roller<'t> {
         next: Option<&Chain<'_>>,
         sink: &mut dyn FnMut(ItemStack, &LootData),
     ) {
+        if self.depth >= MAX_NESTING {
+            return;
+        }
         let chain = Chain {
             functions: &table.functions,
             next,
         };
+        self.depth += 1;
         for pool in &table.pools {
             self.pool(pool, env, &chain, sink);
         }
+        self.depth -= 1;
     }
 
     fn pool(
@@ -164,6 +178,9 @@ impl<'t> Roller<'t> {
         match (&chosen.leaf.kind, chosen.item) {
             (_, Some(item)) | (Kind::Item(item), None) => emit(one(item), env, &chain, sink),
             (Kind::Tag(items, _), None) => {
+                // A big tag makes as many stacks as that many rolls.
+                let extra = u32::try_from(items.len().saturating_sub(1)).unwrap_or(u32::MAX);
+                self.left = self.left.saturating_sub(extra);
                 for item in items {
                     emit(one(item), env, &chain, sink);
                 }
@@ -213,13 +230,13 @@ fn split(mut stack: ItemStack, data: &LootData, out: &mut Vec<ItemStack>) {
         1
     };
     stack.count = stack.count.min(MAX_STACK_COUNT);
-    while stack.count > max {
+    while stack.count > max && out.len() < MAX_STACKS {
         let mut part = stack.clone();
         part.count = max;
         stack.count -= max;
         out.push(part);
     }
-    if !stack.is_empty() {
+    if !stack.is_empty() && out.len() < MAX_STACKS {
         out.push(stack);
     }
 }

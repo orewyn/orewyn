@@ -6,7 +6,7 @@ use crate::model::EquipmentSlot;
 use crate::model::item::Mount;
 
 /// The body or saddle slot of an item, by its name. `None` for what goes elsewhere.
-pub(super) fn slot(item: &str) -> Option<EquipmentSlot> {
+pub(in crate::kernel::entities) fn slot(item: &str) -> Option<EquipmentSlot> {
     let item = item.strip_prefix("minecraft:")?;
     if item == "saddle" {
         return Some(EquipmentSlot::Saddle);
@@ -88,7 +88,7 @@ pub(super) fn carries(kind: &str) -> bool {
 }
 
 /// What is heard when the mob is saddled.
-pub(super) fn saddle_sound(kind: &str) -> &'static str {
+pub(in crate::kernel::entities) fn saddle_sound(kind: &str) -> &'static str {
     match kind {
         "pig" => "entity.pig.saddle",
         "strider" => "entity.strider.saddle",

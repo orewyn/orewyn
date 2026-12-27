@@ -203,6 +203,7 @@ impl MobMind for FishMind {
             curl: None,
             fuse: None,
             looks: MobLooks::default(),
+            throws: false,
         }
     }
 }

@@ -17,6 +17,8 @@ pub(crate) struct Parser<'a> {
     pub(crate) predicates: Predicates<'a>,
     /// Every table's position, for references.
     pub(crate) tables: BTreeMap<Id, usize>,
+    /// Whether the table that is read is of a pack, which counts against the budget.
+    pub(crate) charged: bool,
 }
 
 impl Parser<'_> {
@@ -54,7 +56,7 @@ impl Parser<'_> {
             bonus_rolls: bonus.transpose()?.unwrap_or(Float::Constant(0.0)),
             entries: entries
                 .iter()
-                .map(|e| self.entry(e, at, &[]))
+                .map(|e| self.entry(e, at, (&[], 0)))
                 .collect::<Result<_, _>>()?,
         };
         fields.finish()?;
@@ -69,13 +71,25 @@ impl Parser<'_> {
             .transpose()
     }
 
-    /// `outer` is the functions of the composites around the entry.
-    fn entry(&self, value: &Value, at: &str, outer: &[Function]) -> Result<Entry, LootError> {
+    /// `outer` is the functions of the composites around the entry, which are copied into
+    /// it, and the bytes that they take.
+    fn entry(
+        &self,
+        value: &Value,
+        at: &str,
+        outer: (&[Function], usize),
+    ) -> Result<Entry, LootError> {
         let mut fields = Fields::new(value, at)?;
         let kind = fields.id("type")?;
         let condition = self.condition(&mut fields)?;
-        let mut functions = self.predicates.functions(fields.take("modifier"), at)?;
-        functions.extend_from_slice(outer);
+        let budget = &self.predicates.opening.budget;
+        let modifier = fields.take("modifier");
+        let before = budget.left();
+        let mut functions = self.predicates.functions(modifier, at)?;
+        functions.extend_from_slice(outer.0);
+        if self.charged {
+            budget.charge(outer.1, at)?;
+        }
         let composite = match &*kind {
             "minecraft:alternatives" => Some(Composite::Alternatives),
             "minecraft:group" => Some(Composite::Group),
@@ -84,7 +98,13 @@ impl Parser<'_> {
         };
         let node = if let Some(composite) = composite {
             let children = json::array(fields.req("children")?, at)?;
-            let children = children.iter().map(|c| self.entry(c, at, &functions));
+            // What the names of the modifier copied, and the JSON itself.
+            let own = modifier.filter(|_| self.charged);
+            let own = own.map_or(0, |m| m.to_string().len());
+            let size = outer.1 + own + (before - budget.left());
+            let children = children
+                .iter()
+                .map(|c| self.entry(c, at, (&functions, size)));
             Node::Composite(composite, children.collect::<Result<_, _>>()?)
         } else {
             Node::Leaf(Leaf {

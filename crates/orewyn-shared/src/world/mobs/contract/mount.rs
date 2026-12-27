@@ -1,0 +1,28 @@
+//! The byte form of [`Mount`].
+
+use alloc::vec::Vec;
+
+use crate::world::db::Wire;
+use crate::world::mobs::Mount;
+
+impl Wire for Mount {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.seats.put(out);
+        self.saddle.put(out);
+        self.steer.put(out);
+        self.speed.put(out);
+        self.jump.put(out);
+        self.flight.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            seats: Wire::take(input)?,
+            saddle: Wire::take(input)?,
+            steer: Wire::take(input)?,
+            speed: Wire::take(input)?,
+            jump: Wire::take(input)?,
+            flight: Wire::take(input)?,
+        })
+    }
+}

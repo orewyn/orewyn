@@ -173,6 +173,9 @@ pub trait Physics: Send + Sync {
     /// Whether the block state holds water.
     fn is_water(&self, state: u32) -> bool;
 
+    /// Whether a block state is lava.
+    fn is_lava(&self, state: u32) -> bool;
+
     /// Whether a body in a block of the state `state` climbs it: a ladder, a vine.
     fn climbable(&self, state: u32) -> bool;
 

@@ -1955,6 +1955,7 @@ dependencies = [
  "orewyn-net",
  "orewyn-polar",
  "orewyn-protocol",
+ "orewyn-schematic",
  "orewyn-shared",
  "orewyn-slime",
  "orewyn-storage",
@@ -2182,6 +2183,16 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-schematic"
+version = "0.0.1"
+dependencies = [
+ "orewyn-anvil",
+ "orewyn-model",
+ "orewyn-shared",
+ "thiserror",
 ]
 
 [[package]]
