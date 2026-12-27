@@ -26,7 +26,7 @@ impl Send {
     #[orewyn::on("orewyn:player/portal")]
     fn portal(&mut self, _: &mut Ctx, ev: &PlayerPortal) -> Decisions<PlayerPortal> {
         let to = match (ev.portal, ev.block) {
-            (_, [2, ..]) => "orewyn:nowhere",
+            (_, BlockPos { x: 2, .. }) => "orewyn:nowhere",
             (PortalKind::Nether, _) => "orewyn:end",
             (PortalKind::End, _) => "orewyn:nether",
         };

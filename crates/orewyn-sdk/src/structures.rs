@@ -24,6 +24,7 @@
 
 use orewyn_shared::world::structures::decode_located;
 
+use crate::BlockPos;
 pub use crate::db::Ticket;
 use crate::error::Error;
 
@@ -38,12 +39,12 @@ pub struct Located {
     /// has structures off. An error says why the search failed, such as a structure that does
     /// not exist. Vanilla reports y as 0 for most structures, so take the height of the column
     /// yourself.
-    pub result: Result<Option<[i32; 3]>, Error>,
+    pub result: Result<Option<BlockPos>, Error>,
 }
 
 pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Located {
     let result = match decode_located(bytes) {
-        Some(answer) => answer.map_err(Error::from),
+        Some(answer) => answer.map(|at| at.map(BlockPos::from)).map_err(Error::from),
         None => Err(Error::new(
             "the answer of the structure search is not valid",
         )),
@@ -59,6 +60,7 @@ mod calls {
     use alloc::vec::Vec;
 
     use super::Ticket;
+    use crate::BlockPos;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
@@ -78,10 +80,14 @@ mod calls {
             &mut self,
             world: WorldHandle,
             structure: &str,
-            from: [i32; 3],
+            from: impl Into<BlockPos>,
             radius: u32,
         ) -> Result<Ticket, Error> {
-            let from: Vec<u8> = from.iter().flat_map(|v| v.to_le_bytes()).collect();
+            let from: BlockPos = from.into();
+            let from: Vec<u8> = <[i32; 3]>::from(from)
+                .iter()
+                .flat_map(|v| v.to_le_bytes())
+                .collect();
             Ok(Ticket(query::nearest(
                 world.to_wit(),
                 structure,

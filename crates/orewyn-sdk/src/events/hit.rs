@@ -6,6 +6,7 @@ use alloc::string::String;
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::{Event, Hand, Raised};
+use crate::Vec3;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -22,7 +23,7 @@ pub struct TargetEntity {
     /// minecart.
     pub uuid: u128,
     /// Where it is.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// The width of its hit box in blocks, the wider of the two sides of the ground. 0 for an
     /// entity that has no hit box, such as a display.
     pub width: f64,
@@ -130,7 +131,7 @@ pub(super) fn hit_target(target: pe::HitTarget) -> HitTarget {
             plugin: e.plugin,
             number: e.number,
             uuid: (u128::from(e.uuid_high) << 64) | u128::from(e.uuid_low),
-            position: [e.position.x, e.position.y, e.position.z],
+            position: [e.position.x, e.position.y, e.position.z].into(),
             width: e.width,
             height: e.height,
         }),

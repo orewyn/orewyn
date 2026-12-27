@@ -1,6 +1,7 @@
 //! The line of a player's fishing rod: where its bobber is, and the bite that a plugin puts
 //! on it. Turn `vanilla:fishing` off to run fishing alone.
 
+use crate::Vec3;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
@@ -11,9 +12,9 @@ use crate::world::host::players::{change, state};
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct FishingLine {
     /// Where the bobber is.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Its velocity in blocks per tick.
-    pub velocity: [f64; 3],
+    pub velocity: Vec3,
     /// The share of its block that water fills around it. It is 0 out of water.
     pub water_depth: f64,
     /// Whether it lies on the ground.
@@ -34,8 +35,8 @@ impl Ctx {
     /// When the handle is stale or `host:players/state` is missing.
     pub fn fishing_line(&self, player: PlayerHandle) -> Result<Option<FishingLine>, Error> {
         Ok(state::fishing(player.to_wit())?.map(|b| FishingLine {
-            position: [b.x, b.y, b.z],
-            velocity: [b.vx, b.vy, b.vz],
+            position: [b.x, b.y, b.z].into(),
+            velocity: [b.vx, b.vy, b.vz].into(),
             water_depth: b.depth,
             on_ground: b.on_ground,
             lure: b.lure,

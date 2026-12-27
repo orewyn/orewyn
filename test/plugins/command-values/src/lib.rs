@@ -60,8 +60,8 @@ impl Values {
             .source()
             .cloned()
             .ok_or_else(|| Error::new("no source"))?;
-        source.position = [10.5, 70.0, 10.5];
-        source.rotation = [90.0, 0.0];
+        source.position = [10.5, 70.0, 10.5].into();
+        source.rotation = [90.0, 0.0].into();
         self.asked = Some(cmd.player()?);
         cmd.resolve(
             ctx,
@@ -129,7 +129,7 @@ impl Values {
     #[orewyn::resolved]
     fn resolved(&mut self, ctx: &mut Ctx, resolved: &Resolved) {
         let said = match resolved.result.as_deref() {
-            Ok([Arg::Entities(all), Arg::Position([x, y, z])]) => {
+            Ok([Arg::Entities(all), Arg::Position(Vec3 { x, y, z })]) => {
                 let kinds: Vec<&str> = all.iter().map(|e| e.kind.as_str()).collect();
                 format!("{} {kinds:?} {x:.1} {y:.1} {z:.1}", resolved.tag)
             }

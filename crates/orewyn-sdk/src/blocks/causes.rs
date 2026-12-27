@@ -5,6 +5,7 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::blocks::write;
+use crate::{BlockPos, Vec3};
 
 /// How an explosion behaves.
 #[derive(Debug, Clone, Copy)]
@@ -27,16 +28,17 @@ impl Ctx {
     pub fn explode(
         &mut self,
         world: WorldHandle,
-        at: [f64; 3],
+        at: impl Into<Vec3>,
         explosion: Explosion,
     ) -> Result<(), Error> {
+        let at: Vec3 = at.into();
         #[allow(
             clippy::cast_possible_truncation,
             clippy::cast_sign_loss,
             reason = "saturates; the host refuses what is out of range"
         )]
         let power = (explosion.power * 100.0 + 0.5) as u32;
-        let [x, y, z] = at;
+        let Vec3 { x, y, z } = at;
         Ok(write::explode(
             world.to_wit(),
             x,
@@ -56,10 +58,11 @@ impl Ctx {
     pub fn strike_lightning(
         &mut self,
         world: WorldHandle,
-        at: [f64; 3],
+        at: impl Into<Vec3>,
         harmless: bool,
     ) -> Result<(), Error> {
-        let [x, y, z] = at;
+        let at: Vec3 = at.into();
+        let Vec3 { x, y, z } = at;
         Ok(write::strike_lightning(world.to_wit(), x, y, z, harmless)?)
     }
 
@@ -71,8 +74,9 @@ impl Ctx {
     pub fn break_naturally(
         &mut self,
         world: WorldHandle,
-        [x, y, z]: [i32; 3],
+        at: impl Into<BlockPos>,
     ) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
         Ok(write::break_naturally(world.to_wit(), x, y, z)?)
     }
 
@@ -81,7 +85,8 @@ impl Ctx {
     /// # Errors
     ///
     /// As [`Self::explode`].
-    pub fn bone_meal(&mut self, world: WorldHandle, [x, y, z]: [i32; 3]) -> Result<(), Error> {
+    pub fn bone_meal(&mut self, world: WorldHandle, at: impl Into<BlockPos>) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
         Ok(write::bone_meal(world.to_wit(), x, y, z)?)
     }
 
@@ -91,7 +96,8 @@ impl Ctx {
     /// # Errors
     ///
     /// As [`Self::explode`].
-    pub fn grow_tree(&mut self, world: WorldHandle, [x, y, z]: [i32; 3]) -> Result<(), Error> {
+    pub fn grow_tree(&mut self, world: WorldHandle, at: impl Into<BlockPos>) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
         Ok(write::grow_tree(world.to_wit(), x, y, z)?)
     }
 }

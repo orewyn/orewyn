@@ -135,14 +135,15 @@ impl Commands {
     }
 
     #[orewyn::command("kit at <spot:position> <note:text>")]
-    fn at(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: [f64; 3], note: String) -> Text {
-        text!("at {} {} {}: {note}", spot[0], spot[1], spot[2]).color("gold")
+    fn at(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Vec3, note: String) -> Text {
+        text!("at {} {} {}: {note}", spot.x, spot.y, spot.z).color("gold")
     }
 
     /// Says where it was run from, past the reply that a sign drops.
     #[orewyn::command("poke <at:position>", level = 2)]
-    fn poke(&mut self, ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<&'static str, Error> {
-        let said = format!("poke {:?} at {at:?}", cmd.sign);
+    fn poke(&mut self, ctx: &mut Ctx, cmd: &Command, at: Vec3) -> Result<&'static str, Error> {
+        let sign = cmd.sign.map(<[i32; 3]>::from);
+        let said = format!("poke {sign:?} at {:?}", <[f64; 3]>::from(at));
         let _ = ctx.tell(cmd.player()?, &said);
         Ok("never heard from a sign")
     }
@@ -155,14 +156,14 @@ impl Commands {
         &mut self,
         _ctx: &mut Ctx,
         _cmd: &Command,
-        at: [i32; 3],
+        at: BlockPos,
         column: [i32; 2],
         spot: [f64; 2],
-        turn: [f32; 2],
+        turn: Rotation,
         yaw: f64,
         range: Range,
     ) -> String {
-        names::kinds(at, column, spot, turn, yaw, range)
+        names::kinds(at.into(), column, spot, turn.into(), yaw, range)
     }
 
     #[orewyn::command(
@@ -201,7 +202,7 @@ impl Commands {
 
     /// Puts stone at a point.
     #[orewyn::command("mark <at:position>")]
-    fn mark(&mut self, ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<(), Error> {
+    fn mark(&mut self, ctx: &mut Ctx, cmd: &Command, at: Vec3) -> Result<(), Error> {
         names::mark(ctx, cmd, at)
     }
 

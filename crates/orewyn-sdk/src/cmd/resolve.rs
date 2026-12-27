@@ -76,7 +76,7 @@ fn entity(value: &Tag) -> Option<Entity> {
     Some(Entity {
         uuid: string(c, "uuid")?,
         kind: string(c, "kind")?,
-        position: doubles(c.get("at")?)?,
+        position: (doubles(c.get("at")?)?).into(),
         player: c.get("player").and_then(handle),
     })
 }
@@ -91,9 +91,9 @@ fn value(value: &Tag) -> Option<Arg> {
     Some(match name.as_str() {
         "entities" => Arg::Entities(all(held)?.iter().map(entity).collect::<Option<_>>()?),
         "players" => Arg::Players(all(held)?.iter().map(handle).collect::<Option<_>>()?),
-        "position" => Arg::Position(doubles(held)?),
+        "position" => Arg::Position((doubles(held)?).into()),
         "rotation" => match all(held)?.as_slice() {
-            [Tag::Float(yaw), Tag::Float(pitch)] => Arg::Rotation([*yaw, *pitch]),
+            [Tag::Float(yaw), Tag::Float(pitch)] => Arg::Rotation(([*yaw, *pitch]).into()),
             _ => return None,
         },
         _ => return None,

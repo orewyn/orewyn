@@ -11,6 +11,7 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::items::{Item, pack, unpack};
 use crate::world::host::entities::{read, write};
+use crate::{Rotation, Vec3};
 
 /// Where an armour stand holds or wears an item.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,9 +38,9 @@ pub struct Placed {
     /// Its type, without `minecraft:`, such as `armor_stand` or `chest_minecart`.
     pub kind: String,
     /// Where it is saved: the feet of a stand, a cart or a boat, the middle of what hangs.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub rotation: Rotation,
     /// The eighths that the item of a frame is turned by.
     pub turn: u8,
     items: Vec<(u8, Item)>,
@@ -68,8 +69,8 @@ impl Placed {
         Ok(Self {
             uuid: row.uuid,
             kind: row.kind,
-            position: row.position,
-            rotation: row.rotation,
+            position: row.position.into(),
+            rotation: row.rotation.into(),
             turn: row.turn,
             items: unpack(&row.items)?,
         })
@@ -102,10 +103,11 @@ impl Ctx {
     pub fn placed_entities(
         &mut self,
         world: WorldHandle,
-        center: [f64; 3],
+        center: impl Into<Vec3>,
         radius: f64,
     ) -> Result<Vec<Placed>, Error> {
-        let [x, y, z] = center;
+        let center: Vec3 = center.into();
+        let Vec3 { x, y, z } = center;
         let bytes = read::placed(world.to_wit(), x, y, z, radius)?;
         let rows: Vec<PlacedEntity> =
             db::decode(&bytes).ok_or_else(|| Error::new("the entities are not readable"))?;
@@ -122,9 +124,10 @@ impl Ctx {
         &mut self,
         world: WorldHandle,
         uuid: u128,
-        rotation: [f32; 2],
+        rotation: impl Into<Rotation>,
     ) -> Result<(), Error> {
-        let [yaw, pitch] = rotation;
+        let rotation: Rotation = rotation.into();
+        let Rotation { yaw, pitch } = rotation;
         Ok(write::turn_stand(world.to_wit(), &hex(uuid), yaw, pitch)?)
     }
 

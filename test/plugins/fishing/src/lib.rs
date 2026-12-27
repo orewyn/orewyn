@@ -41,7 +41,7 @@ impl Fishing {
                 l.lure,
                 l.luck,
                 l.water_depth > 0.0,
-                l.velocity[0].abs() < 0.05,
+                l.velocity.x.abs() < 0.05,
                 l.biting
             ),
         };

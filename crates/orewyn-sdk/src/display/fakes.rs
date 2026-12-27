@@ -120,6 +120,7 @@ impl SignSide {
 #[cfg(orewyn_worlds)]
 mod calls {
     use super::SignSide;
+    use crate::BlockPos;
     use crate::blocks::BlockState;
     use crate::blocks::calls::{block_bytes, pack};
     use crate::ctx::Ctx;
@@ -137,7 +138,7 @@ mod calls {
         pub fn fake_blocks(
             &mut self,
             player: PlayerHandle,
-            blocks: &[([i32; 3], BlockState)],
+            blocks: &[(impl Into<BlockPos> + Copy, BlockState)],
         ) -> Result<(), Error> {
             Ok(write::fake_blocks(player.to_wit(), &block_bytes(blocks))?)
         }
@@ -152,11 +153,12 @@ mod calls {
         pub fn fake_sign(
             &mut self,
             player: PlayerHandle,
-            at: [i32; 3],
+            at: impl Into<BlockPos>,
             state: BlockState,
             front: &SignSide,
             back: &SignSide,
         ) -> Result<(), Error> {
+            let at: BlockPos = at.into();
             let at = block_bytes(&[(at, state)]);
             let (front, back) = (front.to_wire(), back.to_wire());
             Ok(write::fake_sign(player.to_wit(), &at, &front, &back)?)
@@ -171,7 +173,7 @@ mod calls {
         pub fn clear_fake_blocks(
             &mut self,
             player: PlayerHandle,
-            at: &[[i32; 3]],
+            at: &[impl Into<BlockPos> + Copy],
         ) -> Result<(), Error> {
             Ok(write::clear_fake_blocks(player.to_wit(), &pack(at))?)
         }
@@ -194,9 +196,10 @@ mod calls {
         pub fn block_crack(
             &mut self,
             player: PlayerHandle,
-            at: [i32; 3],
+            at: impl Into<BlockPos>,
             stage: Option<u8>,
         ) -> Result<(), Error> {
+            let at: BlockPos = at.into();
             if stage.is_some_and(|s| s > 9) {
                 return Err(Error::new("a crack has a stage of 0 to 9"));
             }

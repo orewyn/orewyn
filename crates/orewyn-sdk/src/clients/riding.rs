@@ -1,5 +1,6 @@
 //! What a player sits on.
 
+use crate::Vec3;
 use alloc::borrow::ToOwned;
 use alloc::string::String;
 
@@ -11,7 +12,7 @@ pub struct Ride {
     /// The UUID that clients know it by, as text.
     pub uuid: String,
     /// `[x, y, z]`, where the instance has it.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Whether this player steers it.
     pub steering: bool,
 }
@@ -32,7 +33,7 @@ impl Ride {
         Some(Self {
             kind: of("kind")?.to_owned(),
             uuid: of("uuid")?.to_owned(),
-            position: [number("x")?, number("y")?, number("z")?],
+            position: ([number("x")?, number("y")?, number("z")?]).into(),
             steering: of("steering") == Some("true"),
         })
     }
@@ -65,7 +66,7 @@ mod tests {
             Ride::from_text("kind=minecraft:oak_boat\nuuid=a\nx=1\ny=2.5\nz=-3\nsteering=true");
         assert_eq!(
             ride.map(|r| (r.position, r.steering)),
-            Some(([1.0, 2.5, -3.0], true))
+            Some(([1.0, 2.5, -3.0].into(), true))
         );
         assert_eq!(Ride::from_text(""), None);
     }

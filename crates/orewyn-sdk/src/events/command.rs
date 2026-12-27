@@ -10,6 +10,7 @@ use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::{Event, Raised};
 use crate::cmd::{Arg, Entity};
 use crate::handles::PlayerHandle;
+use crate::{BlockPos, Rotation, Vec3};
 
 /// `orewyn:player/command`: a player typed a command that exists and that the player has permission
 /// to run. It also comes when standard input or RCON ran a command of a plugin. A cancel stops the
@@ -30,7 +31,7 @@ pub struct PlayerCommand {
     pub call: Option<CommandCall>,
     /// The sign whose click ran it, at operator level 2 and from the middle of the sign.
     /// The player hears nothing of such a command.
-    pub sign: Option<[i32; 3]>,
+    pub sign: Option<BlockPos>,
 }
 
 impl PlayerCommand {
@@ -73,9 +74,9 @@ pub struct CommandSource {
     /// The ID of the world.
     pub world: String,
     /// The point that `~` counts from, at the feet.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub rotation: Rotation,
     /// The operator level, 0 to 4.
     pub level: u8,
     /// Who hears what the command says.
@@ -91,8 +92,8 @@ impl CommandSource {
             sender: None,
             executor: None,
             world: world.into(),
-            position: [0.0; 3],
-            rotation: [0.0; 2],
+            position: [0.0; 3].into(),
+            rotation: [0.0; 2].into(),
             level: 2,
             heard: CommandHeard::Nothing,
         }

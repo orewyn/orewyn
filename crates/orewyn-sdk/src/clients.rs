@@ -94,6 +94,7 @@ mod calls {
     use crate::error::Error;
     use crate::handles::PlayerHandle;
     use crate::world::host::clients::{manage, read};
+    use crate::{Rotation, Vec3};
 
     impl Ctx {
         /// Ends a player's connection. The client shows `reason`.
@@ -115,9 +116,11 @@ mod calls {
         pub fn teleport(
             &mut self,
             player: PlayerHandle,
-            [x, y, z]: [f64; 3],
-            [yaw, pitch]: [f32; 2],
+            at: impl Into<Vec3>,
+            rotation: impl Into<Rotation>,
         ) -> Result<(), Error> {
+            let Vec3 { x, y, z } = at.into();
+            let Rotation { yaw, pitch } = rotation.into();
             Ok(manage::teleport(player.to_wit(), x, y, z, yaw, pitch)?)
         }
 

@@ -6,6 +6,7 @@ use alloc::vec::Vec;
 use orewyn_shared::schematic::Entity;
 
 use super::build::Job;
+use crate::BlockPos;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -17,12 +18,12 @@ const ENTITIES_A_TICK: usize = 2048;
 const BYTES_A_TICK: usize = 2 << 20;
 
 /// The host call that places one part, with the tag of the entities.
-type Send = fn(WorldHandle, [i32; 3], &[u8], Option<u32>) -> Result<(), Error>;
+type Send = fn(WorldHandle, BlockPos, &[u8], Option<u32>) -> Result<(), Error>;
 
 /// The entities that a build still has to place.
 #[derive(Debug)]
 pub(super) struct Restore {
-    at: [i32; 3],
+    at: BlockPos,
     tag: Option<u32>,
     /// For each tick, how many entities and their bytes as the host takes them.
     parts: VecDeque<(usize, Vec<u8>)>,
@@ -32,7 +33,7 @@ pub(super) struct Restore {
 
 fn send(
     world: WorldHandle,
-    [x, y, z]: [i32; 3],
+    BlockPos { x, y, z }: BlockPos,
     part: &[u8],
     tag: Option<u32>,
 ) -> Result<(), Error> {
@@ -112,9 +113,10 @@ impl Ctx {
     pub fn restore_entities(
         &mut self,
         world: WorldHandle,
-        at: [i32; 3],
+        at: impl Into<BlockPos>,
         entities: &[Entity],
     ) -> Result<(), Error> {
+        let at: BlockPos = at.into();
         self.queue_restore(world, at, entities, None)
     }
 
@@ -142,10 +144,11 @@ impl Ctx {
     pub fn restore_entities_tagged(
         &mut self,
         world: WorldHandle,
-        at: [i32; 3],
+        at: impl Into<BlockPos>,
         entities: &[Entity],
         tag: u32,
     ) -> Result<(), Error> {
+        let at: BlockPos = at.into();
         self.queue_restore(world, at, entities, Some(tag))
     }
 
@@ -164,7 +167,7 @@ impl Ctx {
     fn queue_restore(
         &mut self,
         world: WorldHandle,
-        at: [i32; 3],
+        at: BlockPos,
         entities: &[Entity],
         tag: Option<u32>,
     ) -> Result<(), Error> {

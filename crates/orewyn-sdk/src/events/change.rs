@@ -10,6 +10,7 @@ use super::{Event, Raised};
 use crate::clients::GameMode;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
+use crate::{Rotation, Vec3};
 
 /// Who asks for a teleport.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -96,7 +97,7 @@ pub struct PlayerPush {
     /// The player.
     pub player: PlayerHandle,
     /// `[x, y, z]`, in blocks per tick.
-    pub velocity: [f64; 3],
+    pub velocity: Vec3,
     /// Whether the client adds it to its own velocity. If not, it replaces that velocity.
     pub adds: bool,
 }
@@ -119,9 +120,9 @@ pub struct PlayerTeleport {
     /// The ID of the world that the player arrives in.
     pub world: String,
     /// Where the player arrives.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub rotation: Rotation,
     /// Who asks.
     pub cause: TeleportCause,
 }
@@ -220,14 +221,14 @@ pub(super) fn change(r: pe::ChangeRequest) -> Raised {
         pe::PlayerChange::Settings => Raised::PlayerSettings(PlayerSettings { player }),
         pe::PlayerChange::Push(p) => Raised::PlayerPush(PlayerPush {
             player,
-            velocity: p.velocity.into(),
+            velocity: <[f64; 3]>::from(p.velocity).into(),
             adds: p.adds,
         }),
         pe::PlayerChange::Teleport(t) => Raised::PlayerTeleport(PlayerTeleport {
             player,
             world: t.world,
-            position: [t.position.x, t.position.y, t.position.z],
-            rotation: [t.rotation.yaw, t.rotation.pitch],
+            position: [t.position.x, t.position.y, t.position.z].into(),
+            rotation: [t.rotation.yaw, t.rotation.pitch].into(),
             cause: match t.cause {
                 pe::TeleportCause::Command => TeleportCause::Command,
                 pe::TeleportCause::Plugin => TeleportCause::Plugin,

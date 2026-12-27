@@ -14,6 +14,7 @@ use crate::world::host::data::{read, write};
 mod entities;
 mod players;
 
+use crate::{BlockPos, ChunkPos};
 pub use entities::EntityName;
 
 /// The values of a world, a chunk, a block, a player or an entity, as the kernel last took them in.
@@ -118,7 +119,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When the chunk is neither loaded nor fetched.
-    pub fn chunk_data(&self, world: WorldHandle, [x, z]: [i32; 2]) -> Result<Data, Error> {
+    pub fn chunk_data(&self, world: WorldHandle, at: impl Into<ChunkPos>) -> Result<Data, Error> {
+        let ChunkPos { x, z } = at.into();
         Data::parse(&read::chunk(world.to_wit(), x, z)?)
     }
 
@@ -127,7 +129,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When its chunk is neither loaded nor fetched.
-    pub fn block_data(&self, world: WorldHandle, [x, y, z]: [i32; 3]) -> Result<Data, Error> {
+    pub fn block_data(&self, world: WorldHandle, at: impl Into<BlockPos>) -> Result<Data, Error> {
+        let BlockPos { x, y, z } = at.into();
         Data::parse(&read::block(world.to_wit(), x, y, z)?)
     }
 
@@ -139,10 +142,11 @@ impl Ctx {
     pub fn set_chunk_data(
         &mut self,
         world: WorldHandle,
-        [x, z]: [i32; 2],
+        at: impl Into<ChunkPos>,
         key: &str,
         value: impl Into<DataValue>,
     ) -> Result<(), Error> {
+        let ChunkPos { x, z } = at.into();
         let entry = entry(&value.into(), false);
         Ok(write::set_chunk(world.to_wit(), x, z, key, &entry)?)
     }
@@ -155,10 +159,11 @@ impl Ctx {
     pub fn share_chunk_data(
         &mut self,
         world: WorldHandle,
-        [x, z]: [i32; 2],
+        at: impl Into<ChunkPos>,
         key: &str,
         value: impl Into<DataValue>,
     ) -> Result<(), Error> {
+        let ChunkPos { x, z } = at.into();
         let entry = entry(&value.into(), true);
         Ok(write::set_chunk(world.to_wit(), x, z, key, &entry)?)
     }
@@ -171,9 +176,10 @@ impl Ctx {
     pub fn remove_chunk_data(
         &mut self,
         world: WorldHandle,
-        [x, z]: [i32; 2],
+        at: impl Into<ChunkPos>,
         key: &str,
     ) -> Result<(), Error> {
+        let ChunkPos { x, z } = at.into();
         Ok(write::set_chunk(world.to_wit(), x, z, key, &[])?)
     }
 
@@ -186,10 +192,11 @@ impl Ctx {
     pub fn set_block_data(
         &mut self,
         world: WorldHandle,
-        [x, y, z]: [i32; 3],
+        at: impl Into<BlockPos>,
         key: &str,
         value: impl Into<DataValue>,
     ) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
         let entry = entry(&value.into(), false);
         Ok(write::set_block(world.to_wit(), x, y, z, key, &entry)?)
     }
@@ -202,10 +209,11 @@ impl Ctx {
     pub fn share_block_data(
         &mut self,
         world: WorldHandle,
-        [x, y, z]: [i32; 3],
+        at: impl Into<BlockPos>,
         key: &str,
         value: impl Into<DataValue>,
     ) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
         let entry = entry(&value.into(), true);
         Ok(write::set_block(world.to_wit(), x, y, z, key, &entry)?)
     }
@@ -218,9 +226,10 @@ impl Ctx {
     pub fn remove_block_data(
         &mut self,
         world: WorldHandle,
-        [x, y, z]: [i32; 3],
+        at: impl Into<BlockPos>,
         key: &str,
     ) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
         Ok(write::set_block(world.to_wit(), x, y, z, key, &[])?)
     }
 }

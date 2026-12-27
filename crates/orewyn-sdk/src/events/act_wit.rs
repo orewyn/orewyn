@@ -15,14 +15,14 @@ pub(super) fn act(act: pe::PlayerAct) -> Raised {
     match act {
         pe::PlayerAct::StepOnBlock(a) => Raised::PlayerStepOnBlock(PlayerStepOnBlock {
             player: player(a.player),
-            block: at(a.block),
+            block: at(a.block).into(),
             block_id: a.type_,
         }),
         pe::PlayerAct::EditSign(a) => {
             let mut lines = a.lines.into_iter();
             Raised::PlayerEditSign(PlayerEditSign {
                 player: player(a.player),
-                block: at(a.block),
+                block: at(a.block).into(),
                 front: a.front,
                 lines: core::array::from_fn(|_| lines.next().unwrap_or_default()),
             })
@@ -35,12 +35,12 @@ pub(super) fn act(act: pe::PlayerAct) -> Raised {
         }),
         pe::PlayerAct::TakeLecternBook(a) => Raised::PlayerTakeLecternBook(PlayerTakeLecternBook {
             player: player(a.player),
-            block: at(a.block),
+            block: at(a.block).into(),
             item: a.item,
         }),
         pe::PlayerAct::EnchantItem(a) => Raised::PlayerEnchantItem(PlayerEnchantItem {
             player: player(a.player),
-            block: at(a.block),
+            block: at(a.block).into(),
             item: a.item,
             button: a.button,
             level: a.level,

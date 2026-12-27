@@ -8,13 +8,15 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::blocks::{read, write};
+use crate::{BlockPos, Vec3};
 
 /// The answer of the host for a position that has none.
 const NONE: u32 = u32::MAX;
 
-pub(crate) fn pack(at: &[[i32; 3]]) -> Vec<u8> {
+pub(crate) fn pack(at: &[impl Into<BlockPos> + Copy]) -> Vec<u8> {
     at.iter()
-        .flat_map(|p| p.iter().flat_map(|v| v.to_le_bytes()))
+        .flat_map(|&p| <[i32; 3]>::from(p.into()).map(i32::to_le_bytes))
+        .flatten()
         .collect()
 }
 
@@ -27,10 +29,13 @@ fn words(bytes: &[u8]) -> impl Iterator<Item = u32> + '_ {
 }
 
 /// Blocks as the host contracts take them: 16 bytes each.
-pub(crate) fn block_bytes(blocks: &[([i32; 3], BlockState)]) -> Vec<u8> {
+pub(crate) fn block_bytes(blocks: &[(impl Into<BlockPos> + Copy, BlockState)]) -> Vec<u8> {
     blocks
         .iter()
-        .flat_map(|([x, y, z], s)| [*x, *y, *z, s.0.cast_signed()].map(i32::to_le_bytes))
+        .flat_map(|&(at, s)| {
+            let BlockPos { x, y, z } = at.into();
+            [x, y, z, s.0.cast_signed()].map(i32::to_le_bytes)
+        })
         .flatten()
         .collect()
 }
@@ -65,8 +70,13 @@ impl Ctx {
     /// # Errors
     ///
     /// When the world handle is stale or the permission is missing.
-    pub fn block(&mut self, world: WorldHandle, at: [i32; 3]) -> Result<Option<BlockState>, Error> {
-        self.sections.block(world, at)
+    pub fn block(
+        &mut self,
+        world: WorldHandle,
+        at: impl Into<BlockPos>,
+    ) -> Result<Option<BlockState>, Error> {
+        let at: BlockPos = at.into();
+        self.sections.block(world, at.into())
     }
 
     /// The blocks at positions, in order. A position is `None` where the chunk is neither
@@ -78,7 +88,7 @@ impl Ctx {
     pub fn blocks(
         &mut self,
         world: WorldHandle,
-        at: &[[i32; 3]],
+        at: &[impl Into<BlockPos> + Copy],
     ) -> Result<Vec<Option<BlockState>>, Error> {
         let bytes = read::blocks(world.to_wit(), &pack(at))?;
         Ok(words(&bytes)
@@ -95,14 +105,10 @@ impl Ctx {
     /// When the world has no `physics`, a number is not finite or the world handle is stale.
     /// Also when the boxes of the call sweep more than 65536 blocks together or the permission is
     /// missing.
-    pub fn collide(
-        &mut self,
-        world: WorldHandle,
-        moves: &[BoxMove],
-    ) -> Result<Vec<[f64; 3]>, Error> {
+    pub fn collide(&mut self, world: WorldHandle, moves: &[BoxMove]) -> Result<Vec<Vec3>, Error> {
         let mut packed = Vec::with_capacity(moves.len() * 64);
         for m in moves {
-            for v in m.feet.iter().chain(&m.motion) {
+            for v in [m.feet, m.motion].into_iter().flat_map(<[f64; 3]>::from) {
                 packed.extend_from_slice(&v.to_le_bytes());
             }
             for v in [m.width, m.height, m.step] {
@@ -113,7 +119,10 @@ impl Ctx {
         let bytes = read::collide(world.to_wit(), &packed)?;
         let (axes, _) = bytes.as_chunks::<8>();
         let (left, _) = axes.as_chunks::<3>();
-        Ok(left.iter().map(|m| m.map(f64::from_le_bytes)).collect())
+        Ok(left
+            .iter()
+            .map(|m| m.map(f64::from_le_bytes).into())
+            .collect())
     }
 
     /// Whether a block state has a collision box, as the physics of the world has it.
@@ -132,7 +141,11 @@ impl Ctx {
     /// # Errors
     ///
     /// When the world handle is stale or the permission is missing.
-    pub fn rains_at(&mut self, world: WorldHandle, at: &[[i32; 3]]) -> Result<Vec<bool>, Error> {
+    pub fn rains_at(
+        &mut self,
+        world: WorldHandle,
+        at: &[impl Into<BlockPos> + Copy],
+    ) -> Result<Vec<bool>, Error> {
         let bytes = read::rain(world.to_wit(), &pack(at))?;
         Ok(bytes.iter().map(|&b| b != 0).collect())
     }
@@ -151,7 +164,7 @@ impl Ctx {
     pub fn set_blocks(
         &mut self,
         world: WorldHandle,
-        blocks: &[([i32; 3], BlockState)],
+        blocks: &[(impl Into<BlockPos> + Copy, BlockState)],
         updates: bool,
     ) -> Result<(), Error> {
         Ok(write::set(world.to_wit(), &block_bytes(blocks), updates)?)
@@ -166,7 +179,7 @@ impl Ctx {
     pub fn biomes(
         &mut self,
         world: WorldHandle,
-        at: &[[i32; 3]],
+        at: &[impl Into<BlockPos> + Copy],
     ) -> Result<Vec<Option<BiomeId>>, Error> {
         let bytes = read::biomes(world.to_wit(), &pack(at))?;
         Ok(words(&bytes)
@@ -174,8 +187,8 @@ impl Ctx {
             .collect())
     }
 
-    /// The y of the first free block above the top block of a column, or `None` if its
-    /// chunk is not loaded.
+    /// The y of the first free block above the top block of the column of `at`, whose `y`
+    /// does not count. It is `None` if the chunk is not loaded.
     ///
     /// # Errors
     ///
@@ -184,8 +197,9 @@ impl Ctx {
         &mut self,
         world: WorldHandle,
         kind: HeightKind,
-        [x, z]: [i32; 2],
+        at: impl Into<BlockPos>,
     ) -> Result<Option<i32>, Error> {
+        let BlockPos { x, z, .. } = at.into();
         let column: Vec<u8> = [x, z].iter().flat_map(|v| v.to_le_bytes()).collect();
         let bytes = read::height(world.to_wit(), kind as u8, &column)?;
         Ok(words(&bytes)

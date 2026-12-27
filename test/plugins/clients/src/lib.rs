@@ -514,7 +514,7 @@ impl Blocks {
             format!("far {:?}", ctx.block(world, [100_000, 0, 5]).ok()),
             format!(
                 "height {:?}",
-                ctx.height(world, HeightKind::WorldSurface, [5, 5]).ok()
+                ctx.height(world, HeightKind::WorldSurface, [5, 0, 5]).ok()
             ),
             format!(
                 "biomes {}",
