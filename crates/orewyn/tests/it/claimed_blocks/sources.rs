@@ -1,6 +1,6 @@
 //! A beacon and a conduit that `test:stations` claims: a client gets what the plugin gives
 //! and not what vanilla would
-//! ([ADR-0660](../../../../../docs/adr/ADR-0660-plugins-give-the-effects-of-beacons-and-conduits.md)).
+//! ([ADR-0662](../../../../../docs/adr/ADR-0662-plugins-give-the-effects-of-beacons-and-conduits.md)).
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 

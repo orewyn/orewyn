@@ -37,14 +37,14 @@ impl State {
             secondary: beacon.secondary.map(Effect::name),
             players,
         };
-        self.give_as_asked(world, pos, owner, &question, &ids);
+        self.give_as_asked(world, pos, owner, question, &ids);
     }
 
     /// Asks the plugin `owner` what the conduit at `pos`, with `frame` blocks, gives.
     pub(super) fn claimed_conduit(&mut self, world: &str, pos: Pos, owner: u16, frame: u8) {
         let (ids, players) = self.near_source(world, pos);
         let question = Question::Conduit { frame, players };
-        self.give_as_asked(world, pos, owner, &question, &ids);
+        self.give_as_asked(world, pos, owner, question, &ids);
     }
 
     /// The players near the block, as entities and as the plugin is told of them.
@@ -73,7 +73,7 @@ impl State {
         world: &str,
         pos: Pos,
         owner: u16,
-        question: &Question,
+        question: Question,
         told: &[EntityId],
     ) {
         let Some(Answer::Given(gifts)) = self.ask_station(world, pos, owner, question) else {
