@@ -57,6 +57,8 @@ pub use crate::handles::{PlayerHandle, WorldHandle};
 pub use crate::hooks::StateHooks;
 pub use crate::inventory::Container;
 pub use crate::items::{Item, slot};
+#[cfg(orewyn_worlds)]
+pub use crate::loot::{LootContext, LootMob};
 pub use crate::menus::{Menu, MenuItem, Screen, Station, Trade, TradeMenu};
 pub use crate::npcs::{Npc, NpcAnimation, NpcSlot};
 #[cfg(orewyn_worlds)]
