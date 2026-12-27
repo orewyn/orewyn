@@ -58,6 +58,7 @@ impl Control {
             PlayerCommand::OpenBook(view) => {
                 crate::edge::states::book::open(io, ctx, &mut self.message_clicks, *view).await
             }
+            PlayerCommand::ReadBook(hand) => crate::edge::states::book::read(io, hand).await,
             _ => Ok(()),
         }
     }

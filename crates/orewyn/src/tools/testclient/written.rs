@@ -1,4 +1,4 @@
-//! The client side of a plugin's book and sign editor: what they show, and typing on a sign.
+//! The client side of written books and the sign editor: what they show, and typing on a sign.
 
 use crate::protocol::generated::play::Clientbound;
 use crate::protocol::generated::play::serverbound::SignUpdate;
@@ -11,7 +11,7 @@ use crate::tools::testclient::markup::markup;
 use crate::tools::testclient::message_click;
 use crate::tools::testclient::seen::Seen;
 
-/// The book that the client holds and the sign editor that it was last shown.
+/// The last written book that the client was given and the sign editor that it was last shown.
 #[derive(Debug, Default)]
 pub(crate) struct Written {
     pages: Vec<TextComponent>,
@@ -32,14 +32,30 @@ fn pages(stack: &ItemStack) -> Option<Vec<TextComponent>> {
     })
 }
 
+impl Written {
+    fn keep<'a>(&mut self, stacks: impl IntoIterator<Item = &'a ItemStack>) {
+        // ponytail: one book, so a test that holds two sees the later slot's pages; keep
+        // them by slot when a test needs both.
+        if let Some(pages) = stacks.into_iter().filter_map(pages).last() {
+            self.pages = pages;
+        }
+    }
+}
+
 impl TestClient {
     /// Keeps what a packet says about a book or a sign editor; a book that opens is seen.
     pub(crate) fn written(&mut self, packet: &Clientbound) -> Option<Seen> {
         match packet {
             Clientbound::SetPlayerInventory(s) => {
-                if let Some(pages) = pages(&s.item) {
-                    self.written.pages = pages;
-                }
+                self.written.keep([&s.item]);
+                None
+            }
+            Clientbound::ContainerSetSlot(s) => {
+                self.written.keep([&s.item]);
+                None
+            }
+            Clientbound::ContainerSetContent(c) => {
+                self.written.keep(c.items.iter());
                 None
             }
             Clientbound::OpenBook(_) => {
