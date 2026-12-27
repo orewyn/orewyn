@@ -167,7 +167,7 @@ pub use management::{
 pub use marks::{SCRIPT_BARRIER, marked_tick, tick_mark};
 pub use menu::{
     MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, MenuTrade,
-    OpenSlots, Station, TradeMenu,
+    OpenSlots, Station, TradeMenu, Trader,
 };
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};

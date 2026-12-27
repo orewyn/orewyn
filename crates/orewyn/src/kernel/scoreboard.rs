@@ -3,7 +3,7 @@
 
 use crate::model::PlayerCommand;
 use crate::model::board::BoardCommand;
-use crate::model::scoreboard::{ScoreChange, ScoreboardUpdate};
+use crate::model::scoreboard::{ScoreChange, ScoreboardUpdate, TeamChange};
 use crate::plugin::logs::{self, Quote};
 
 use crate::kernel::store::EntityId;
@@ -50,6 +50,20 @@ impl State {
         self.worlds.keep_changed_scoreboard();
         self.save_failed(1);
         vec!["the scoreboard".to_owned()]
+    }
+
+    /// Ends the scores and the team of an entity that dies or is taken away for good, as
+    /// vanilla does.
+    /// A player is not in the entity table, and keeps its scores.
+    pub(crate) fn forget_scores(&mut self, id: EntityId) {
+        let Some(holder) = self.entities.all.get(&id).map(|e| e.uuid.to_string()) else {
+            return;
+        };
+        let mut updates = Vec::new();
+        let leave = ScoreChange::Team(TeamChange::Leave(holder.clone()));
+        self.change_scoreboard(leave, &mut updates);
+        self.change_scoreboard(ScoreChange::RemoveScore(holder, None), &mut updates);
+        self.tell_scoreboard(&updates);
     }
 
     /// Tells every client the updates, as one command each: a client's queue is short.

@@ -63,6 +63,8 @@ pub(crate) use held::uses_item;
 pub(crate) struct Blocks {
     /// How many entities of structures were placed, which keeps their UUIDs apart.
     pub(crate) copied_entities: u64,
+    /// Whether blocks stand still in the tick that runs.
+    pub(crate) stand: bool,
     /// The block that a player in survival digs, and the tick it started.
     digging: BTreeMap<EntityId, (Pos, u64)>,
     /// The hotbar slot selected when each use-on-block action was queued, by action number.
