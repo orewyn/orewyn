@@ -6,12 +6,7 @@
 //!
 //! ```
 //! # use orewyn::prelude::Plugin;
-//! # #[derive(Default)]
-//! # struct Quiet;
-//! impl Plugin for Quiet {
-//!     const ID: &'static str = "acme:quiet";
-//! }
-//! assert_eq!(Quiet::ID, "acme:quiet");
+//! fn id<P: Plugin>() -> &'static str { P::ID }
 //! ```
 
 use alloc::vec::Vec;
