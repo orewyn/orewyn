@@ -474,7 +474,7 @@ path     = "maps/arena.slime"
 spawn    = [0.5, 64.0, 0.5]
 ```
 
-- orewyn reads Slime versions 9 to 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps of SlimeWorldManager and AdvancedSlimePaper from 1.18 to 1.21 and of builds for 26.3 ([ADR-0678](../adr/ADR-0678-slime-versions-9-to-11.md)). A version 9 map does not record its exact release: one from 1.19 is upgraded as 1.18.2, except one from 1.19.1. The next save writes version 13, which the old server cannot read, so keep the original.
+- orewyn reads Slime versions 9 to 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps of SlimeWorldManager and AdvancedSlimePaper from 1.18 to 1.21 and of builds for 26.3 ([ADR-0682](../adr/ADR-0682-slime-versions-9-to-11.md)). A version 9 map does not record its exact release: one from 1.19 is upgraded as 1.18.2, except one from 1.19.1. The next save writes version 13, which the old server cannot read, so keep the original.
 - The file does not keep the seed or spawn point, so set `spawn`.
 - The whole world is in memory and every save rewrites the file: use it for small maps.
 - Files are checked in both directions against the library of AdvancedSlimePaper ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)). That tool saves points of interest and scheduled ticks only of a world whose `savePOI`, `saveBlockTicks` and `saveFluidTicks` properties are true, so a map from it may have none; orewyn always writes them.

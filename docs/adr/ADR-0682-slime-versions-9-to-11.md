@@ -1,4 +1,4 @@
-# ADR-0678. Slime versions 9 to 11 are read as their writers lay them out
+# ADR-0682. Slime versions 9 to 11 are read as their writers lay them out
 
 ## Context
 
