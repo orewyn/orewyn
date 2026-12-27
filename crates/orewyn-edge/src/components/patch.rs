@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use crate::model::RegistrySync;
 use crate::model::item::{ComponentRefusal, ComponentRules};
 use crate::protocol::generated::types::{ComponentPatch, DataComponent};
 use crate::protocol::{Nbt, NbtCompound, Patch, VarInt};
@@ -51,10 +52,10 @@ pub(super) fn save_patch(patch: &ComponentPatch, regs: &Registries) -> NbtCompou
 pub struct ComponentCodec(Arc<Registries>);
 
 impl ComponentCodec {
-    /// A codec over registries, each with its entry names in the order of their IDs.
+    /// A codec over the registries, tags and block properties of the data.
     #[must_use]
-    pub fn new<'a>(registries: impl IntoIterator<Item = &'a (String, Vec<String>)>) -> Self {
-        Self(Arc::new(Registries::new(registries)))
+    pub fn new(sync: &RegistrySync) -> Self {
+        Self(Arc::new(Registries::new(sync)))
     }
 
     /// The ID of an entry of one of those registries.

@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
 use orewyn_edge::ComponentCodec;
+use orewyn_model::model::RegistrySync;
 use orewyn_protocol::generated::types::DataComponent;
 use orewyn_protocol::{Decode, Encode, Nbt, NbtCompound, NbtList};
 use serde_json::Value;
@@ -28,9 +29,9 @@ fn json(file: &str) -> Value {
     serde_json::from_str(&text).unwrap()
 }
 
-/// The registries as the instance reads them: the built-in ones, then the synchronized ones.
-fn codec() -> ComponentCodec {
-    let mut registries = BTreeMap::new();
+/// The registries, tags and block properties as the instance reads them.
+pub(crate) fn codec() -> ComponentCodec {
+    let mut builtin = BTreeMap::new();
     for (name, registry) in json("reports/registries.json").as_object().unwrap() {
         let mut entries: Vec<_> = registry["entries"]
             .as_object()
@@ -39,14 +40,35 @@ fn codec() -> ComponentCodec {
             .map(|(entry, v)| (v["protocol_id"].as_u64().unwrap(), entry.clone()))
             .collect();
         entries.sort();
-        registries.insert(name.clone(), entries.into_iter().map(|e| e.1).collect());
+        builtin.insert(name.clone(), entries.into_iter().map(|e| e.1).collect());
     }
-    for (name, entries) in json("network.json")["registries"].as_object().unwrap() {
-        let entries: Vec<String> = serde_json::from_value(entries.clone()).unwrap();
-        registries.insert(name.clone(), entries);
-    }
-    let registries: Vec<(String, Vec<String>)> = registries.into_iter().collect();
-    ComponentCodec::new(&registries)
+    let network = json("network.json");
+    let registries = network["registries"].as_object().unwrap().iter();
+    let tags = network["tags"].as_object().unwrap().iter();
+    let blocks = json("reports/blocks.json");
+    let blocks = blocks.as_object().unwrap().iter();
+    ComponentCodec::new(&RegistrySync {
+        builtin: builtin.into_iter().collect(),
+        registries: registries
+            .map(|(name, e)| (name.clone(), serde_json::from_value(e.clone()).unwrap()))
+            .collect(),
+        tags: tags
+            .map(|(name, tags)| {
+                let tags = tags.as_object().unwrap().keys();
+                (
+                    name.clone(),
+                    tags.map(|t| (t.clone(), Vec::new())).collect(),
+                )
+            })
+            .collect(),
+        block_properties: blocks
+            .map(|(name, block)| {
+                let properties = block["properties"].as_object();
+                let names = properties.into_iter().flat_map(|p| p.keys().cloned());
+                (name.clone(), names.collect())
+            })
+            .collect(),
+    })
 }
 
 fn hex(text: &str) -> Vec<u8> {
