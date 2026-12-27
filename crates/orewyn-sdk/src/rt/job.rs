@@ -17,7 +17,7 @@ pub(super) fn run_if_asked(
     let job = messages
         .iter()
         .find(|m| m.sender == crate::jobs::INPUT_SENDER)?;
-    let result = crate::jobs::answer(inst.job(ctx, &job.payload));
+    let result = crate::jobs::encoded(inst.job(ctx, &job.payload));
     ctx.commands.push(t::Command::Raise(t::RaiseEvent {
         event: crate::jobs::DONE_EVENT.to_string(),
         payload: result,

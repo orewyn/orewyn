@@ -56,6 +56,17 @@ impl Goal<Body> for Attack {
     }
 }
 
+/// Whether a mob of the `size` whose feet are at `feet` reaches a player whose feet are at
+/// `at`.
+pub(super) fn reaches(feet: [f64; 3], size: [f32; 3], at: [f64; 3]) -> bool {
+    let [width, height, _] = size.map(f64::from);
+    let near = width / 2.0 + REACH + PLAYER[0];
+    (at[0] - feet[0]).abs() < near
+        && (at[2] - feet[2]).abs() < near
+        && at[1] < feet[1] + height
+        && feet[1] < at[1] + PLAYER[1]
+}
+
 /// The wait for the next bite of an attacker.
 #[derive(Default)]
 pub(super) struct Jaws {
@@ -66,16 +77,10 @@ impl Jaws {
     /// Whether a mob of the `size` bites in this tick.
     pub(super) fn tick(&mut self, body: &Body, size: [f32; 3]) -> bool {
         self.wait = self.wait.saturating_sub(1);
-        let [width, height, _] = size.map(f64::from);
         let Some(at) = body.target.filter(|_| body.attacking && self.wait == 0) else {
             return false;
         };
-        let near = width / 2.0 + REACH + PLAYER[0];
-        let feet = body.feet;
-        let reaches = (at[0] - feet[0]).abs() < near
-            && (at[2] - feet[2]).abs() < near
-            && at[1] < feet[1] + height
-            && feet[1] < at[1] + PLAYER[1];
+        let reaches = reaches(body.feet, size, at);
         if reaches {
             self.wait = COOLDOWN;
         }

@@ -14,6 +14,7 @@ The cargo subcommand for orewyn plugins. It adds nothing that cargo does not do 
 | `cargo orewyn new <name> [--template plugin\|contract\|provider\|mob]` | Copies a template from `templates/` and sets the plugin ID and crate name |
 | `cargo orewyn build [--release]` | Checks `orewyn.toml`, generates the bindings of the crate's own WIT into `target/orewyn/bindings/`, builds for `wasm32-wasip2`, checks the component's imports against the permissions and writes `target/orewyn/<crate>.wasm` |
 | `cargo orewyn test` | Builds, then runs `cargo test` for each plugin crate with `OREWYN_PACKAGE`, `OREWYN_PACKAGE_DIR` and, where needed, `OREWYN_DATA_DIR` set ([vanilla data](../../../../../docs/guides/sdk/testing.md#vanilla-data)) |
+| `cargo orewyn test <name>` | The same, but runs only the tests whose names contain `<name>`, as `cargo test <name>` does |
 | `cargo orewyn test --replay <file>` | Plays a recording that a failed test saved, through `cargo xtask replay` of the checkout |
 
 Install it from a checkout of orewyn: `cargo install --path crates/orewyn --bin cargo-orewyn --no-default-features --features cargo-orewyn`. It needs `rustup target add wasm32-wasip2`. It uses no network except what cargo does to fetch dependencies, and depends on neither `orewyn::protocol` nor Wasmtime.

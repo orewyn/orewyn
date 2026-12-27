@@ -18,6 +18,16 @@ Scenario::new()
     });
 ```
 
+## Run one test
+
+`cargo orewyn test <name>` builds the package, then runs only the tests whose names contain `<name>`, as `cargo test <name>` does:
+
+```sh
+cargo orewyn test warp_answers
+```
+
+In a workspace it applies the name to every plugin crate, and a crate with no match runs none. A name that matches nothing passes, so look for your test in the output.
+
 ## Vanilla data
 
 The instance of a test needs the vanilla data of an orewyn checkout: run `cargo xtask extract-data` in one, with Java 25. `cargo orewyn test` finds the data of the SDK's checkout, or of the checkout that built `cargo-orewyn`, so a plugin that takes the SDK by git needs nothing more. To use another folder, or to run plain `cargo test`, set `OREWYN_DATA_DIR` to a `data/vanilla` folder ([ADR-0481](../../adr/ADR-0481-the-harness-takes-the-data-folder-from-the-environment.md)).

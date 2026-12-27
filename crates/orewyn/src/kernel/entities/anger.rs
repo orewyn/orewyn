@@ -4,7 +4,7 @@
 //! `ponytail:` kept in memory only, so a restart calms every mob. Upgrade path: vanilla's
 //! `anger_end_time` and `angry_at` of the entity.
 
-use crate::kernel::entities::Role;
+use crate::kernel::entities::{Cube, Role};
 use std::collections::BTreeMap;
 
 use orewyn_shared::world::mobs::{MobPlayer, Monster};
@@ -111,7 +111,8 @@ impl State {
     fn bite_of(&self, id: EntityId) -> Option<f32> {
         let e = self.entities.all.get(&id)?;
         let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
-        mobs.bite(e.kind.info()?.name)
+        let of_type = mobs.bite(e.kind.info()?.name)?;
+        Some(Cube::of(e).map_or(of_type, Cube::damage))
     }
 
     pub(super) fn monster_of(&self, id: EntityId) -> Option<Monster> {
@@ -211,7 +212,8 @@ impl State {
         let (Some(anger), position) = (e.anger, e.position) else {
             return;
         };
-        let Some(damage) = self.bite_of(id) else {
+        // The smallest slime touches without harm.
+        let Some(damage) = self.bite_of(id).filter(|d| *d > 0.0) else {
             return;
         };
         let data = self.player_settings.combat.as_ref();

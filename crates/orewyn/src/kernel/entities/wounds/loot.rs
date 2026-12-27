@@ -2,6 +2,7 @@
 
 use orewyn_shared::world::loot::{EntityLoot, LootStack};
 
+use crate::kernel::entities::Cube;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::appearance::DYES;
@@ -54,6 +55,7 @@ impl State {
             color: sheep
                 .and_then(|bits| DYES.get(usize::from(bits.cast_unsigned() & 0x0f)).copied()),
             sheared: sheep.is_some_and(|bits| bits & 0x10 != 0),
+            size: Cube::of(e).map(|c| i32::from(c.size)),
             on_fire: e.wounds.exposure.burning(),
             killer: slayer.as_deref(),
             tool: held.as_ref(),

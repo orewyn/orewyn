@@ -8,18 +8,31 @@ use crate::kernel::store::EntityId;
 /// The most tags of one entity, as vanilla's.
 const MOST: usize = 1024;
 
+/// The longest tag, in bytes.
+pub(crate) const LONGEST: usize = 1024;
+
+/// Whether the tag is one word, as Brigadier reads it, which `tag=` can name.
+pub(crate) fn is_word(tag: &str) -> bool {
+    tag.bytes()
+        .all(|b| b.is_ascii_alphanumeric() || b"_-.+".contains(&b))
+}
+
 /// The tags of every player and entity that has one.
 #[derive(Debug, Default)]
-pub(crate) struct Tags(BTreeMap<EntityId, BTreeSet<String>>);
+pub(crate) struct Tags {
+    held: BTreeMap<EntityId, BTreeSet<String>>,
+    /// Those whose tags changed since plugins were last shown them.
+    changed: BTreeSet<EntityId>,
+}
 
 impl Tags {
     /// The tags of one, sorted.
     pub(crate) fn of(&self, id: EntityId) -> impl Iterator<Item = &String> {
-        self.0.get(&id).into_iter().flatten()
+        self.held.get(&id).into_iter().flatten()
     }
 
     pub(crate) fn has(&self, id: EntityId, tag: &str) -> bool {
-        self.0.get(&id).is_some_and(|t| t.contains(tag))
+        self.held.get(&id).is_some_and(|t| t.contains(tag))
     }
 
     /// The tags of one as they are saved.
@@ -29,18 +42,25 @@ impl Tags {
 
     /// Whether the tag is new on it and it had room.
     pub(crate) fn add(&mut self, id: EntityId, tag: &str) -> bool {
-        let tags = self.0.entry(id).or_default();
-        tags.len() < MOST && tags.insert(tag.to_owned())
+        let tags = self.held.entry(id).or_default();
+        let new = tags.len() < MOST && tags.insert(tag.to_owned());
+        if new {
+            self.changed.insert(id);
+        }
+        new
     }
 
     /// Whether it had the tag.
     pub(crate) fn remove(&mut self, id: EntityId, tag: &str) -> bool {
-        let Some(tags) = self.0.get_mut(&id) else {
+        let Some(tags) = self.held.get_mut(&id) else {
             return false;
         };
         let had = tags.remove(tag);
         if tags.is_empty() {
-            self.0.remove(&id);
+            self.held.remove(&id);
+        }
+        if had {
+            self.changed.insert(id);
         }
         had
     }
@@ -53,7 +73,19 @@ impl Tags {
     }
 
     pub(crate) fn forget(&mut self, id: EntityId) {
-        self.0.remove(&id);
+        if self.held.remove(&id).is_some() {
+            self.changed.insert(id);
+        }
+    }
+
+    /// Those that changed since the last call; some may be gone.
+    pub(crate) fn take_changed(&mut self) -> BTreeSet<EntityId> {
+        std::mem::take(&mut self.changed)
+    }
+
+    /// Every entity that has a tag.
+    pub(crate) fn tagged(&self) -> impl Iterator<Item = EntityId> {
+        self.held.keys().copied()
     }
 }
 

@@ -1,7 +1,7 @@
 //! Counts visits in the shared database and tells each player their number.
 #![no_std]
 
-use orewyn::db::{Migration, Reply, Statement, Ticket, Value};
+use orewyn::db::{Migration, Output, Statement, Value};
 use orewyn::prelude::*;
 
 /// Tells every player who joins how many have joined, over all instances.
@@ -37,7 +37,7 @@ impl Visits {
     }
 
     #[orewyn::database]
-    fn answered(&mut self, ctx: &mut Ctx, reply: &Reply) {
+    fn answered(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<Output>>) {
         let Some(at) = self.waiting.iter().position(|(t, _)| *t == reply.ticket) else {
             return;
         };
