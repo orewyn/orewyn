@@ -101,7 +101,7 @@ impl State {
     /// Whether a plugin subscribes to an event. An action that nobody
     /// watches costs no event.
     pub(crate) fn watched(&self, event: &str) -> bool {
-        self.routes.heard(&self.catalog, &self.slots, event)
+        self.routes.heard(&self.catalog, event)
     }
 
     /// Takes the queued actions. Moves that nobody watches apply at once, the

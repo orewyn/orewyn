@@ -76,6 +76,10 @@ impl PluginSlot {
         self.send(PluginCall::Stop);
     }
 
+    pub(crate) fn set_paused(&mut self, paused: bool) {
+        self.send(PluginCall::Pause(paused));
+    }
+
     pub(crate) fn save_state(&mut self) -> Result<Option<Vec<u8>>, PluginFault> {
         match self.send(PluginCall::Save) {
             PluginAnswer::Saved(result) => result,

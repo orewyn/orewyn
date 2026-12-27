@@ -21,7 +21,9 @@ pub(super) fn deliver(instance: &mut dyn PluginInstance, call: PluginCall) -> Pl
             PluginAnswer::Claimed { level, done }
         }
         // The mobs are a contract of the plugin: see `deliver_mobs`.
-        PluginCall::Think { .. } | PluginCall::Types { .. } => PluginAnswer::Done,
+        PluginCall::Think { .. } | PluginCall::Types { .. } | PluginCall::Spawns { .. } => {
+            PluginAnswer::Done
+        }
         PluginCall::Ticks => PluginAnswer::Ticks(instance.ticks()),
         PluginCall::TakeTraps => PluginAnswer::Traps(instance.take_traps()),
         PluginCall::ReportTraps(signal) => {
@@ -32,6 +34,10 @@ pub(super) fn deliver(instance: &mut dyn PluginInstance, call: PluginCall) -> Pl
         PluginCall::Memory => PluginAnswer::Memory(instance.memory_bytes()),
         PluginCall::Stop => {
             instance.disabled();
+            PluginAnswer::Done
+        }
+        PluginCall::Pause(paused) => {
+            instance.pause(paused);
             PluginAnswer::Done
         }
         PluginCall::Save => PluginAnswer::Saved(instance.save_state()),
@@ -94,6 +100,7 @@ pub(crate) fn deliver_mobs(api: &dyn MobsApi, call: PluginCall) -> PluginAnswer 
     match call {
         PluginCall::Think { world, batch } => PluginAnswer::Mobs(api.think(world, batch)),
         PluginCall::Types { world } => PluginAnswer::Mobs(api.types(world)),
+        PluginCall::Spawns { world } => PluginAnswer::Mobs(api.spawns(world)),
         _ => PluginAnswer::Done,
     }
 }

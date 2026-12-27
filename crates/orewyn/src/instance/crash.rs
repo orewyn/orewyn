@@ -199,8 +199,11 @@ impl CrashReporter {
             running_now.clone_from(&r.loaded);
         }
         let _ = writeln!(out, "plugins: {}", running_now.join(", "));
-        for (plugin, why) in r.disabled.iter().chain(&r.stats.disabled_plugins()) {
+        for (plugin, why) in &r.disabled {
             let _ = writeln!(out, "disabled: {plugin}: {}", redact::text(why));
+        }
+        for (plugin, why) in r.stats.paused_plugins() {
+            let _ = writeln!(out, "paused: {plugin}: {}", redact::text(&why));
         }
         for (plugin, why) in r.stats.critical_plugins() {
             let _ = writeln!(out, "critical: {plugin}: {}", redact::text(&why));

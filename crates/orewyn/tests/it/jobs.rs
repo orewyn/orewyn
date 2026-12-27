@@ -67,7 +67,7 @@ async fn a_job_runs_beside_the_tick_within_its_limits_and_replays() {
     )
     .await;
 
-    assert!(instance.kernel_stats().disabled_plugins().is_empty());
+    assert!(instance.kernel_stats().paused_plugins().is_empty());
     instance.shutdown().await;
 
     let file = read(&sink.bytes()).unwrap();

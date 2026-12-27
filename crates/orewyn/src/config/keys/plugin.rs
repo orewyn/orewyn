@@ -52,8 +52,8 @@ pub(super) const KEYS: &[Key] = &[
         doc: "A job that a plugin started (`host:jobs`) and that runs for more than this many milliseconds is stopped. It is also the deadline of a call to `generate` of a generator plugin, which no tick waits for. 1 to 60000.",
     },
     Key {
-        name: "plugin-limits.traps-before-disable",
-        doc: "Traps before the host disables the plugin and the plugins that need it.",
+        name: "plugin-limits.traps-before-pause",
+        doc: "Traps within a minute that pause a plugin that no world uses: 1 second at first, double for each further trap, up to 30 seconds. It loses nothing that it made.",
     },
     Key {
         name: "plugin-limits.entities",

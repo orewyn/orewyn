@@ -26,12 +26,35 @@ version = "0.1.0"
 request = ["host:mobs/ground"]
 ```
 
-## The two functions
+## The three functions
 
 - `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, what tames it, whether it can be leashed. A type that you leave out stands still.
+- `spawns(world)` is asked once at load too. Answer `orewyn::mob_provider::spawns` of the [spawn lists](#spawn-lists).
 - `think(world, mobs)` is one call for the mobs of a world in one tick. Hand it to `Minds::think`, which gives each mob its `MobMind` and encodes what each does.
 
 `test/plugins/herd` is a small example.
+
+## Spawn lists
+
+In a world that moves by `vanilla:physics`, the spawn cycle reads your lists instead of those of the vanilla data. An empty answer means that no mob spawns by itself, but for the [spawn rules](mobs.md) of plugins' own mobs.
+
+```rust,ignore
+use orewyn::chunks::mobs::{ListedMob, SpawnList, SpawnPlace};
+use orewyn::chunks::spawning::Category;
+
+let husks = SpawnList {
+    place: SpawnPlace::Biome("minecraft:plains".into()),
+    category: Category::Monster,
+    mobs: vec![ListedMob { kind: "husk".into(), weight: 1, group: (4, 4) }],
+};
+orewyn::mob_provider::spawns(&[husks])
+```
+
+- A biome is `namespace:name` or a tag `#namespace:tag`. Lists of one biome and category add up.
+- A structure list replaces the biome's list for its category inside the structure, also when it is empty. `within_pieces` holds it to the pieces; otherwise it holds in the box around them.
+- The `Creature` list of a biome also gives the herds of its newly generated chunks, with the biome's chance from the data.
+- The core keeps the caps, spawn costs, placement rules and despawning of vanilla. The mobs belong to it, as summoned ones do. A type that the data does not know spawns nothing.
+- At most 1,024 lists and 16,384 mobs; a weight is 1 to 10,000 and a group is 1 to 16. The instance does not start with an answer outside these bounds.
 
 ## Minds
 

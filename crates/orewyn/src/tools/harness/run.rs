@@ -26,8 +26,9 @@ pub struct RunResult {
     pub replay: Vec<u8>,
     /// The config of the instance.
     pub config: String,
-    /// Plugins that the host turned off during the run, with the reason (a trap, a deadline).
-    pub disabled: Vec<(String, String)>,
+    /// Plugins that the host paused during the run for trapping (a bug, a deadline), with
+    /// the reason.
+    pub paused: Vec<(String, String)>,
 }
 
 /// How long a plugin call may take in a test. An instance allows under half a tick of wall-clock
@@ -91,14 +92,14 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
         wait::until("a player to see the end of the run", || abort.is_finished()).await?;
         task.await.map_err(|e| e.to_string())??;
     }
-    let disabled = instance.kernel_stats().disabled_plugins();
+    let paused = instance.kernel_stats().pauses();
     instance.shutdown().await;
     let observed = shared.log.lock().map(|l| l.clone()).unwrap_or_default();
     Ok(RunResult {
         log: ObservationLog::new(observed),
         replay: sink.bytes(),
         config: text,
-        disabled,
+        paused,
     })
 }
 

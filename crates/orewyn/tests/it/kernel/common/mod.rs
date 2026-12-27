@@ -97,15 +97,15 @@ pub struct Running {
     pub worlds: Arc<Worlds>,
 }
 
-pub fn start(slots: Vec<PluginSlot>, traps_before_disable: u32) -> Running {
-    start_in(slots, WorldSet::default(), traps_before_disable)
+pub fn start(slots: Vec<PluginSlot>, traps_before_pause: u32) -> Running {
+    start_in(slots, WorldSet::default(), traps_before_pause)
 }
 
-pub fn start_in(slots: Vec<PluginSlot>, world_set: WorldSet, traps_before_disable: u32) -> Running {
+pub fn start_in(slots: Vec<PluginSlot>, world_set: WorldSet, traps_before_pause: u32) -> Running {
     start_full(
         slots,
         world_set,
-        traps_before_disable,
+        traps_before_pause,
         EventSettings::default(),
     )
 }
@@ -113,10 +113,10 @@ pub fn start_in(slots: Vec<PluginSlot>, world_set: WorldSet, traps_before_disabl
 pub fn start_full(
     slots: Vec<PluginSlot>,
     world_set: WorldSet,
-    traps_before_disable: u32,
+    traps_before_pause: u32,
     events_settings: EventSettings,
 ) -> Running {
-    let (parts, link) = parts_full(slots, world_set, traps_before_disable, events_settings);
+    let (parts, link) = parts_full(slots, world_set, traps_before_pause, events_settings);
     let (handles, registry, worlds) = (
         parts.handles.clone(),
         Arc::clone(&parts.registry),
@@ -136,7 +136,7 @@ pub fn start_full(
 pub fn parts_full(
     slots: Vec<PluginSlot>,
     world_set: WorldSet,
-    traps_before_disable: u32,
+    traps_before_pause: u32,
     events_settings: EventSettings,
 ) -> (KernelParts, EdgeLink) {
     let (link, events) = edge_channel(4096, 64, Duration::from_secs(5));
@@ -169,7 +169,7 @@ pub fn parts_full(
         config: KernelConfig {
             tick: Duration::from_millis(5),
             status_batch: 256,
-            traps_before_disable,
+            traps_before_pause,
             ..KernelConfig::default()
         },
         events_settings,

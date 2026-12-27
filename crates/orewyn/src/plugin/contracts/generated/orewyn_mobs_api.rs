@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: true,
-    functions: &["types", "think"],
+    functions: &["types", "spawns", "think"],
 };
 
 /// The contract `orewyn:mobs/api`.
@@ -33,6 +33,12 @@ pub trait MobsApi: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn types(&self, target: Handle) -> Result<Vec<u8>, ContractError>;
+    /// `spawns`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn spawns(&self, target: Handle) -> Result<Vec<u8>, ContractError>;
     /// `think`.
     ///
     /// # Errors
@@ -54,6 +60,12 @@ impl MobsApi for Guard {
         }
         self.inner.types(target)
     }
+    fn spawns(&self, target: Handle) -> Result<Vec<u8>, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.spawns(target)
+    }
     fn think(&self, target: Handle, mobs: Vec<u8>) -> Result<Vec<u8>, ContractError> {
         if !self.handles.is_valid(target) {
             return Err(ContractError::InvalidHandle(target));
@@ -74,6 +86,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.types(target).map(Value::from)
             }
+            "spawns" => {
+                let mut a = Args::new("spawns", args);
+                let target = a.handle()?;
+                a.done()?;
+                self.0.spawns(target).map(Value::from)
+            }
             "think" => {
                 let mut a = Args::new("think", args);
                 let target = a.handle()?;
@@ -92,6 +110,9 @@ pub struct Proxy(pub Arc<dyn DynContract>);
 impl MobsApi for Proxy {
     fn types(&self, target: Handle) -> Result<Vec<u8>, ContractError> {
         from_value(self.0.call("types", vec![Value::from(target)])?)
+    }
+    fn spawns(&self, target: Handle) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("spawns", vec![Value::from(target)])?)
     }
     fn think(&self, target: Handle, mobs: Vec<u8>) -> Result<Vec<u8>, ContractError> {
         from_value(

@@ -17,7 +17,7 @@ impl State {
     fn command_slot(&self, name: &str) -> Option<usize> {
         self.slots
             .iter()
-            .position(|s| s.on && s.manifest.commands.contains_key(name))
+            .position(|s| s.manifest.commands.contains_key(name))
     }
 
     /// The ID of the plugin that runs the command `name`.
@@ -46,7 +46,9 @@ impl State {
         }
         let gone = || format!("The plugin of {name} does not run now");
         let slot = self.command_slot(name);
-        let slot = slot.ok_or_else(gone)?;
+        let slot = slot
+            .filter(|&i| self.slots.get(i).is_some_and(|s| !s.pause.is_paused()))
+            .ok_or_else(gone)?;
         let Some(call) = self.call_of(by, spec, i)? else {
             return Ok(());
         };

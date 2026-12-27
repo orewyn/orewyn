@@ -26,7 +26,7 @@ pub(super) const FORTRESS: &str = "minecraft:fortress";
 #[derive(Debug)]
 pub(super) struct Override {
     /// Whether it holds within the pieces only, not within the whole bounds.
-    piece: bool,
+    pub piece: bool,
     pub list: Vec<Entry>,
 }
 
@@ -34,8 +34,8 @@ pub(super) struct Override {
 #[derive(Debug)]
 pub(super) struct Structure {
     /// How far the bounds reach past the pieces.
-    reach: i32,
-    categories: BTreeMap<&'static str, Override>,
+    pub reach: i32,
+    pub categories: BTreeMap<&'static str, Override>,
 }
 
 impl Structure {

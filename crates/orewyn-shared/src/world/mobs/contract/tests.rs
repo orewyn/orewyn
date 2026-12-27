@@ -1,13 +1,14 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MobAnswer, MobBatch, MobSense, MobType};
+use super::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 use crate::world::db::{decode, encode};
 use crate::world::mobs::{
     Curl, DoorStrike, Fuse, Graze, Jet, MobAction, MobForage, MobHive, MobPeer, MobPlayer,
     MobSurroundings, Monster,
 };
 use crate::world::physics::Drive;
+use crate::world::spawning::Category;
 
 #[test]
 fn a_batch_round_trips() {
@@ -108,4 +109,29 @@ fn a_type_round_trips() {
         ..MobType::default()
     };
     assert_eq!(decode(&encode(&kind)), Some(kind));
+}
+
+#[test]
+fn spawn_lists_round_trip() {
+    let list = |place, category| SpawnList {
+        place,
+        category,
+        mobs: Vec::from([ListedMob {
+            kind: String::from("cow"),
+            weight: 8,
+            group: (2, 4),
+        }]),
+    };
+    let structure = SpawnPlace::Structure {
+        id: String::from("minecraft:swamp_hut"),
+        within_pieces: true,
+    };
+    let lists = Vec::from([
+        list(
+            SpawnPlace::Biome(String::from("#minecraft:is_forest")),
+            Category::Creature,
+        ),
+        list(structure, Category::WaterAmbient),
+    ]);
+    assert_eq!(decode::<Vec<SpawnList>>(&encode(&lists)), Some(lists));
 }

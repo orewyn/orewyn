@@ -118,6 +118,7 @@ mod tick;
 mod ticking;
 mod ticks;
 mod tracking;
+mod trap_pause;
 mod traps;
 mod vehicle;
 mod virtual_screens;

@@ -72,13 +72,16 @@ impl State {
     }
 
     fn give_answer(&mut self, plugin: &str, message: HostMessage) {
-        let found = self
-            .slots
-            .iter()
-            .position(|s| s.on && s.id().as_str() == plugin);
+        let found = self.slots.iter().position(|s| s.id().as_str() == plugin);
         let Some(slot) = found else {
             return;
         };
+        if self.slots.get(slot).is_some_and(|s| s.pause.is_paused()) {
+            // It waits with the other messages of the plugin.
+            let inbox = self.inboxes.entry(plugin.to_owned()).or_default();
+            inbox.push(message);
+            return;
+        }
         *self.asked.answered.entry(plugin.to_owned()).or_default() += 1;
         if let Ok(out) = self.call_with(slot, PluginCall::Tick, |input| {
             input.messages = vec![message];

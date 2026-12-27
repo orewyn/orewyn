@@ -42,11 +42,7 @@ async fn only_a_plugin_that_is_in_use_stays_on_after_many_traps() {
         let _ = ping(&run.link).await;
     }
     until(|| !stats.failing_plugins().is_empty()).await;
-    let off: Vec<String> = stats
-        .disabled_plugins()
-        .into_iter()
-        .map(|(p, _)| p)
-        .collect();
+    let off: Vec<String> = stats.pauses().into_iter().map(|(p, _)| p).collect();
     assert_eq!(off, ["b:generator"]);
     assert_eq!(
         stats.critical_plugins(),

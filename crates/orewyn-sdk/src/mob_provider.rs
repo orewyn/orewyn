@@ -10,6 +10,15 @@
 //!         Ok(orewyn::mob_provider::types(&[cow]))
 //!     }
 //!
+//!     fn spawns(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
+//!         let cows = SpawnList {
+//!             place: SpawnPlace::Biome("minecraft:plains".into()),
+//!             category: Category::Creature,
+//!             mobs: vec![ListedMob { kind: "cow".into(), weight: 8, group: (4, 4) }],
+//!         };
+//!         Ok(orewyn::mob_provider::spawns(&[cows]))
+//!     }
+//!
 //!     fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
 //!         self.minds.think(world, &mobs, |_kind, seed| Some(Box::new(Wander::new(seed))))
 //!     }
@@ -23,7 +32,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn_shared::world::db::encode;
-use orewyn_shared::world::mobs::{MobMind, MobType};
+use orewyn_shared::world::mobs::{MobMind, MobType, SpawnList};
 #[cfg(orewyn_worlds)]
 use orewyn_shared::world::{
     db::decode,
@@ -39,6 +48,12 @@ const FORGOTTEN_AFTER: u64 = 1_200;
 #[must_use]
 pub fn types(mobs: &[MobType]) -> Vec<u8> {
     encode(&mobs.to_vec())
+}
+
+/// The answer of `spawns`.
+#[must_use]
+pub fn spawns(lists: &[SpawnList]) -> Vec<u8> {
+    encode(&lists.to_vec())
 }
 
 #[cfg(orewyn_worlds)]

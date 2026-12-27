@@ -6,7 +6,7 @@ Preview: this API can still change.
 
 # Provide an engine contract
 
-An engine contract is a contract that the core defines (marked `orewyn:contract engine` in the WIT of orewyn) and calls, and that a plugin provides. A plugin cannot define one. the agent skills milestone has two test engine contracts: `test:engine-motion/api` (exclusive, one provider) and `test:engine-collision/api` (shared, many providers). The only real one for plugins is `orewyn:world-gen/api` (exclusive, routed by world). It carries chunks as bytes in the formats of the `orewyn_shared::world` crate; `test:flat` (`test/plugins/flat`) implements it as WebAssembly; the `orewyn-generator` skill teaches it. A plugin that implements an engine contract builds with `cargo orewyn build`, which makes the bindings of the contract. A world picks its generator with `generator` in its config. `orewyn:mobs/api` (exclusive) runs the mobs of a world that names it in `mobs`; use `orewyn::mob_provider` ([guide](../../docs/guides/sdk/mob-providers.md), `test/plugins/herd`).
+An engine contract is a contract that the core defines (marked `orewyn:contract engine` in the WIT of orewyn) and calls, and that a plugin provides. A plugin cannot define one. the agent skills milestone has two test engine contracts: `test:engine-motion/api` (exclusive, one provider) and `test:engine-collision/api` (shared, many providers). The only real one for plugins is `orewyn:world-gen/api` (exclusive, routed by world). It carries chunks as bytes in the formats of the `orewyn_shared::world` crate; `test:flat` (`test/plugins/flat`) implements it as WebAssembly; the `orewyn-generator` skill teaches it. A plugin that implements an engine contract builds with `cargo orewyn build`, which makes the bindings of the contract. A world picks its generator with `generator` in its config. `orewyn:mobs/api` (exclusive) runs the mobs of a world that names it in `mobs`; use `orewyn::mob_provider`. Its `spawns` function lists which mobs spawn by themselves in each biome and structure, instead of the vanilla lists, so an empty answer means none do ([guide](../../docs/guides/sdk/mob-providers.md), `test/plugins/herd`).
 
 ## Steps
 
@@ -44,7 +44,7 @@ The signature is the WIT's: every function returns `result<_, string>`. A handle
 - A plugin that provides an engine contract may also hear events, add commands and claim blocks.
 - A provider serves every world. Each engine contract keeps its own exclusive or shared mark: two providers of an exclusive one stop the start and the message names both.
 - Disabling the plugin disables all its engine contracts and its hard dependents.
-- While a world uses it, the instance never turns it off: a failed call is tried again with a new copy, and a toggle applies at the next start ([plugins guide](../../docs/guides/plugins.md#plugins-that-a-world-uses)).
+- While a world uses it, the instance never pauses it: a failed call is tried again with a new copy, and a toggle applies at the next start ([plugins guide](../../docs/guides/plugins.md#plugins-that-a-world-uses)).
 - The SDK builds WebAssembly only, because the host loads components. A native plugin is Rust inside the host (`NativePlugin`): it updates only with a restart.
 
 ## One ID or several

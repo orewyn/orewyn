@@ -1,4 +1,4 @@
-# ADR-0663. A handler's error is logged
+# ADR-0665. A handler's error is logged
 
 ## Context
 
