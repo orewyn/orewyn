@@ -14,8 +14,10 @@ mod brewing;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod bundle;
+mod component_rules;
 #[cfg(feature = "instance")]
 pub use bundle::Bundle;
+pub use component_rules::{ComponentRefusal, ComponentRules};
 mod container;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
@@ -40,6 +42,8 @@ mod tool;
 mod trade;
 mod window;
 mod wire;
+#[cfg(feature = "instance")]
+mod written;
 
 pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge, Rename};
 pub use book::{

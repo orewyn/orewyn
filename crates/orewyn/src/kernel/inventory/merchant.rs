@@ -2,6 +2,7 @@
 
 use crate::model::Text;
 use crate::model::item::{ItemStack, MerchantScreen};
+use orewyn_shared::world::physics::Aabb;
 
 use super::click::Trading;
 use super::click::moves::fill;
@@ -10,9 +11,6 @@ use super::layout::{self, Open};
 use super::vehicle::FIRST_WINDOW;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-
-/// The farthest that a player stays from a villager whose screen is open.
-const REACH: f64 = 8.0;
 
 impl State {
     /// Opens the screen of the villager `villager`.
@@ -45,20 +43,18 @@ impl State {
         })
     }
 
-    /// Whether the villager is still there, alive and within reach.
-    pub(crate) fn merchant_in_reach(
+    /// The box of the villager, if it is still there, alive and in the player's world.
+    pub(crate) fn merchant_box(
         &self,
         player: EntityId,
         world: &str,
         villager: EntityId,
-    ) -> bool {
-        let there = self.entities.all.get(&villager);
-        self.members.get(&player).is_some_and(|w| w == world)
-            && there.is_some_and(|e| {
-                e.world() == world
-                    && !e.wounds.is_dying()
-                    && self.reaches_box_within(REACH, player, e.position, 0.6, 1.95)
-            })
+    ) -> Option<Aabb> {
+        let e = self.entities.all.get(&villager)?;
+        let there = self.members.get(&player).is_some_and(|w| w == world)
+            && e.world() == world
+            && !e.wounds.is_dying();
+        there.then(|| Aabb::of_entity(e.position, 0.6, 1.95))
     }
 
     /// The offers of the open screen, if it is a villager's.

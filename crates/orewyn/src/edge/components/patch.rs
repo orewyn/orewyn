@@ -2,6 +2,7 @@
 
 use std::sync::Arc;
 
+use crate::model::item::{ComponentRefusal, ComponentRules};
 use crate::protocol::generated::types::{ComponentPatch, DataComponent};
 use crate::protocol::{Nbt, NbtCompound, Patch, VarInt};
 
@@ -81,5 +82,21 @@ impl ComponentCodec {
             },
         };
         save_patch(&patch, &self.0)
+    }
+}
+
+impl ComponentRules for ComponentCodec {
+    fn read(&self, name: &str, value: &Nbt) -> Result<Nbt, ComponentRefusal> {
+        let known = self.id("data_component_type", name).is_some();
+        if !known || table::NEVER_SAVED.contains(&name) {
+            return Err(ComponentRefusal::Unknown);
+        }
+        // One that the schema has no variant for cannot be checked.
+        if !table::has_form(name) {
+            return Ok(value.clone());
+        }
+        let component = table::load(name, value, &self.0);
+        let stored = component.and_then(|c| table::save(&c, &self.0));
+        stored.map(|(_, v)| v).ok_or(ComponentRefusal::Malformed)
     }
 }

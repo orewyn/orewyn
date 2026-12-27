@@ -114,6 +114,11 @@ pub struct EntityLoot<'a> {
     pub on_fire: bool,
     /// What dealt the last blow. `None` for the surroundings, such as fire or a fall.
     pub killer: Option<Slayer<'a>>,
+    /// The type of the entity that dealt the blow, such as `minecraft:arrow`, when it is not
+    /// the killer itself.
+    pub direct: Option<&'a str>,
+    /// The damage type of the last blow, such as `minecraft:fall`.
+    pub damage: Option<&'a str>,
     /// Whether a player hurt it shortly before it died, whatever dealt the last blow.
     pub by_player: bool,
     /// The table to roll instead of the one of `entity`. An empty name rolls none.

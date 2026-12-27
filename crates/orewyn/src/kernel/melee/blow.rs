@@ -9,6 +9,8 @@ use crate::model::EffectInstance;
 pub(crate) struct Projectile {
     pub attacker: Option<EntityId>,
     pub velocity: [f64; 3],
+    /// The entity type of what flew, when it is not the attacker.
+    pub direct: Option<&'static str>,
     /// The damage type, such as `arrow`.
     pub kind: &'static str,
     pub amount: f32,

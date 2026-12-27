@@ -19,6 +19,7 @@ mod use_cart;
 
 use orewyn_shared::world::CartKind;
 
+use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
 
 use crate::kernel::vehicle::{Fleet, Wobble};
@@ -52,6 +53,7 @@ pub(crate) struct Cart {
     pub yaw: f32,
     pub pitch: f32,
     pub on_ground: bool,
+    gravity: Gravity,
     /// Whether the yaw is turned around, as the cart rides backwards.
     flipped: bool,
     pub wobble: Wobble,
@@ -73,6 +75,7 @@ impl Cart {
             yaw: 0.0,
             pitch: 0.0,
             on_ground: false,
+            gravity: Gravity::Pulls,
             flipped: false,
             wobble: Wobble::default(),
             impact: Impact::default(),
@@ -95,6 +98,7 @@ impl Cart {
         if let CartKind::Furnace { fuel, .. } = self.kind {
             data.push((HAS_FUEL, MetadataValue::Bool(fuel > 0)));
         }
+        data.extend(self.gravity.told());
         data
     }
 }

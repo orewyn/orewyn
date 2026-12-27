@@ -63,7 +63,7 @@ impl Cart {
             physics,
             water,
         };
-        self.velocity[1] -= if water { 0.005 } else { 0.04 };
+        self.velocity[1] -= self.gravity.of(if water { 0.005 } else { 0.04 });
         let pos = rail::under(chunks, self.position);
         match rail::at(chunks, pos) {
             Some(track) => {

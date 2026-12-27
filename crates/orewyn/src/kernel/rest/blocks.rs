@@ -81,6 +81,7 @@ impl State {
             decay,
             owner: None,
             mob: None,
+            entity: None,
             respawn_point: true,
             spares_rails: false,
             to_blocks: ToBlocks::default(),
