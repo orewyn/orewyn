@@ -1,6 +1,6 @@
 # The test plugin of claimed stations: cobblestone smelts into diamonds, water buckets brew into lava
 # buckets with a diamond, an enchanting table offers a stick two things, a smithing table and an
-# anvil make a blaze rod of a stick, and a beacon and a conduit give effects of their own.
+# anvil make a blaze rod of a stick, a grindstone an emerald of an iron sword, and a beacon and a conduit give effects of their own.
 [[plugin]]
 id = "test:stations"
 version = "0.0.1"
@@ -19,5 +19,6 @@ request = ["host:blocks/behaviour", "host:log/write", "host:recipes/read"]
 "minecraft:anvil" = ["forge"]
 "minecraft:chipped_anvil" = ["forge"]
 "minecraft:damaged_anvil" = ["forge"]
+"minecraft:grindstone" = ["grind"]
 "minecraft:beacon" = ["beacon"]
 "minecraft:conduit" = ["conduit"]

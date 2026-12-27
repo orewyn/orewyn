@@ -72,3 +72,19 @@ async fn a_grindstone_takes_only_what_wears_or_is_enchanted() {
     assert_eq!(ann.screen().at(2), None);
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn an_unclaimed_grindstone_without_vanilla_crafting_takes_items_and_makes_nothing() {
+    let off = "[plugins.\"vanilla:crafting\"]\nenabled = false\n";
+    let instance = start(&(world("survival", 0.5, None) + off), "stone").await;
+    let mut ann = ann_with(&instance, &["grindstone", "stone 4", "iron_pickaxe"]).await;
+    place_and_open(&mut ann).await;
+    let window = ann.window();
+    for from in [31, 32] {
+        ann.click(window, from, 0, ContainerInput::QuickMove).await;
+    }
+    ann.wait(400).await;
+    assert_eq!(ann.screen().at(0), some("iron_pickaxe", 1));
+    assert_eq!((ann.screen().at(1), ann.screen().at(2)), (None, None));
+    instance.shutdown().await;
+}

@@ -5,6 +5,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 mod cooking;
+mod grind;
 mod work;
 
 use std::path::Path;
@@ -46,7 +47,8 @@ fn stations_and(others: &[(&str, &[String])]) -> Dir {
          \"minecraft:smithing_table\" = [\"smith\"]\n\
          \"minecraft:anvil\" = [\"forge\"]\n\
          \"minecraft:chipped_anvil\" = [\"forge\"]\n\
-         \"minecraft:damaged_anvil\" = [\"forge\"]\n";
+         \"minecraft:damaged_anvil\" = [\"forge\"]\n\
+         \"minecraft:grindstone\" = [\"grind\"]\n";
     let manifests = [manifest.to_owned()];
     let mut packages: Vec<(&str, &[String])> = vec![("orewyn_test_stations", &manifests)];
     packages.extend_from_slice(others);
@@ -54,7 +56,11 @@ fn stations_and(others: &[(&str, &[String])]) -> Dir {
 }
 
 async fn start_in(dir: &Dir, save: &Path) -> Instance {
-    let config = config(dir, &world("survival", 0.5, Some(save)));
+    start_with(dir, &world("survival", 0.5, Some(save))).await
+}
+
+async fn start_with(dir: &Dir, extra: &str) -> Instance {
+    let config = config(dir, extra);
     Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
         .expect("instance starts")
