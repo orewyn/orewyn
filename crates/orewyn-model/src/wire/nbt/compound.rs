@@ -12,7 +12,32 @@ impl Nbt {
     }
 }
 
+impl Nbt {
+    /// Whether it holds all that `want` names, as in vanilla: every key of a compound of
+    /// `want` matches, every item of a list matches some item, and an empty list matches
+    /// only an empty list.
+    #[must_use]
+    pub fn holds(&self, want: &Self) -> bool {
+        match (self, want) {
+            (Self::Compound(have), Self::Compound(want)) => have.holds(want),
+            (Self::List(have), Self::List(want)) if want.items.is_empty() => have.items.is_empty(),
+            (Self::List(have), Self::List(want)) => want
+                .items
+                .iter()
+                .all(|w| have.items.iter().any(|h| h.holds(w))),
+            _ => self == want,
+        }
+    }
+}
+
 impl NbtCompound {
+    /// Whether it holds all that `want` names ([`Nbt::holds`]).
+    #[must_use]
+    pub fn holds(&self, want: &Self) -> bool {
+        want.iter()
+            .all(|(key, want)| self.get(key).is_some_and(|have| have.holds(want)))
+    }
+
     /// An empty compound.
     #[must_use]
     pub const fn new() -> Self {

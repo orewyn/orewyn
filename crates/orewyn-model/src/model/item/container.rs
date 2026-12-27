@@ -10,7 +10,7 @@ use super::{
     CAMPFIRE_SLOTS, InstrumentRef, ItemReach, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
     PotionContents,
 };
-use crate::model::text::Find;
+use crate::model::text::Reader;
 pub use times::{BrewingTimes, CookingSlot, FurnaceTimes};
 
 /// What a container block entity holds.
@@ -65,6 +65,7 @@ pub trait ContainerFormat:
     + crate::model::AppearanceFormat
     + crate::model::DisplayFormat
     + crate::model::JigsawBlockFormat
+    + super::DataFormat
 {
     /// One stack from its network NBT compound, as an entity keeps it. `None` for no stack
     /// or an item that the table does not have.
@@ -131,7 +132,7 @@ pub trait ContainerFormat:
 
     /// The components of a written book that still has to be resolved, with its pages filled
     /// in and marked as resolved; `None` for any other item.
-    fn resolve_book(&self, components: &[u8], find: &mut Find<'_>) -> Option<Vec<u8>>;
+    fn resolve_book(&self, components: &[u8], reader: &mut dyn Reader) -> Option<Vec<u8>>;
 
     /// How many pages the written book or book and quill of these components has.
     fn pages(&self, components: &[u8]) -> usize;
