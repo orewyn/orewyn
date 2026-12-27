@@ -29,13 +29,7 @@ pub(crate) fn spawn(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.spawn_item(world, ITEMS, [0.0; 3], &diamonds, 200)?;
     ctx.spawn_tnt(world, [12, 63, 12], 40, Some(player))?;
     let arrow = Item::new("arrow");
-    ctx.spawn_projectile(
-        world,
-        [0.5, 68.0, 4.5],
-        [0.0, 0.0, 0.3],
-        &arrow,
-        Some(player),
-    )?;
+    ctx.spawn_projectile(world, [0.5, 68.0, 4.5], [0.0, 0.0, 0.3], &arrow, Some(player))?;
     let sand = ctx.block_state("minecraft:sand")?;
     ctx.spawn_falling_block(world, [2, 70, 6], sand.0)?;
     ctx.spawn_minecart(world, "minecart", CART)?;

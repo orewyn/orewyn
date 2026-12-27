@@ -34,14 +34,12 @@ use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPic
 use super::life::{PlayerDeath, PlayerRespawn};
 use super::menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade};
 use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
-use super::portal::PlayerPortal;
 use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
-use super::resource_pack::PlayerResourcePack;
 use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
 use super::ride::{PlayerDismount, PlayerMount, PlayerVehicleMove};
-use super::status::StatusPing;
-use super::use_item::{PlayerIgnite, PlayerUseBucket};
 use super::{custom_click::PlayerCustomClick, damage::PlayerDamage};
+use super::{portal::PlayerPortal, resource_pack::PlayerResourcePack};
+use super::{status::StatusPing, use_item::PlayerIgnite, use_item::PlayerUseBucket};
 
 /// An event of one of the types that the SDK knows.
 #[derive(Debug, Clone, PartialEq)]

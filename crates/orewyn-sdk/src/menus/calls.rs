@@ -49,12 +49,13 @@ impl Ctx {
     /// spawned in the player's world. The player pays and takes what is bought as
     /// on a villager's screen, and
     /// [`PlayerMenuTrade`](crate::events::PlayerMenuTrade) says what was bought.
-    /// Call it again with the same number and mob to change the offers while the
-    /// screen is open, with the uses that each offer has by then.
+    /// To change the offers of an open screen, call it again with the same number
+    /// and mob. State the uses that each offer has by then.
     /// [`close_menu`](Self::close_menu) closes it.
     ///
-    /// Nothing opens when there is no such mob, it has no hit box, the player is
-    /// too far from it, dead or a spectator, or another player trades with it.
+    /// Nothing opens when there is no such mob or it has no hit box. The same goes
+    /// for a player who is too far from it, dead or a spectator. A mob trades with
+    /// one player at a time.
     ///
     /// # Errors
     ///

@@ -149,9 +149,7 @@ impl State {
         self.apply_slots(player, open, layout, before, &slots, (spill, thrown));
         self.anvil_used(player, open, paid);
         if let (Some(Kind::Merchant(villager)), Some(trade)) = (open.map(|o| o.kind), trade) {
-            if !self.shop_traded(player, &trade.offers, &trade.done) {
-                self.traded(player, villager, trade.offers, &trade.done);
-            }
+            self.took_trade(player, villager, trade.offers, &trade.done);
             self.show_window(player);
         }
     }

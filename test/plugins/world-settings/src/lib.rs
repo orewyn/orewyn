@@ -121,10 +121,7 @@ impl Watch {
     #[orewyn::command("localdifficulty", needs_player)]
     fn local(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<String, Error> {
         let world = ctx.world_of(cmd.player()?)?;
-        Ok(format!(
-            "local {:.6}",
-            ctx.local_difficulty(world, BlockPos::new(0, 0, 0))?
-        ))
+        Ok(format!("local {:.6}", ctx.local_difficulty(world, BlockPos::new(0, 0, 0))?))
     }
 
     #[orewyn::on_world("orewyn:world/settings-changed")]

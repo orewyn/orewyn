@@ -1094,6 +1094,34 @@ fn clicked(ctx: &mut Ctx, click: &PlayerMenuClick) -> Result<(), Error> {
 - A click in the player's own inventory raises no `menu-click`, also when a shift click moves a stack into the menu.
 - An anvil has no open slots, and a dead player gets no menu with them.
 
+### The trade screen of a mob
+
+`ctx.open_trades` shows a player the villager screen on a mob that your plugin spawned, with your own offers. The player pays and takes what is bought as on a villager, and `orewyn:player/menu-trade` says which offer was taken and how often.
+
+```rust
+use orewyn::prelude::*;
+
+fn stall(sold: u32) -> TradeMenu {
+    let bread = Trade::new(MenuItem::new("emerald"), MenuItem::new("bread").count(6));
+    TradeMenu::new(text!("Baker"))
+        .level(1, sold)
+        .trade(bread.uses(sold, 12).xp(1))
+}
+
+fn open(ctx: &mut Ctx, player: PlayerHandle, mob: u32, sold: u32) -> Result<(), Error> {
+    ctx.open_trades(player, 1, mob, &stall(sold))
+}
+# let _ = open;
+```
+
+- Call it on `orewyn:player/interact-entity`, when the target is your plugin's mob.
+- To change the offers while the screen is open, call it again with the same number and mob. State the uses that each offer has by then: an offer with all its uses taken is closed.
+- `Trade::second` adds a second cost, and `Trade::price` moves the first cost by demand and a special price as vanilla does. A screen has 1 to 64 offers.
+- `TradeMenu::level` shows the level bar, level 1 to 5. Without it there is none.
+- The screen closes when the mob is gone or the player walks away, and `orewyn:player/menu-closed` names it. `ctx.close_menu` closes it too. What lies in the payment slots goes back to the player.
+- Nothing opens when the mob has no hit box, the player is too far, dead or a spectator, or another player trades with the mob.
+- A trade gives the player no experience, statistic or advancement. Give those yourself on the event.
+
 ## Stations with no block
 
 `open_station` opens a station that works as a placed one does, with no block: `Crafting`, `Stonecutter`, `CartographyTable`, `Smithing` or `EnderChest` (the player's own). What lies in it goes back to the player when it closes.

@@ -94,8 +94,7 @@ pub enum ClientAction {
     /// `orewyn:player/container-open`: a block's screen is about to open. The kernel raises
     /// this and the three below when a plugin watches them, not the client.
     ContainerOpen([i32; 3]),
-    /// `orewyn:player/container-craft`: a click is about to take what a grid or a station
-    /// made.
+    /// `orewyn:player/container-craft`: a click is about to take what a grid or a station made.
     ContainerCraft(ContainerCraft),
     /// `orewyn:player/container-drag`: a drag is about to put items in several slots.
     ContainerDrag(ContainerDrag),
