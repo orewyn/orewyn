@@ -7,7 +7,7 @@
 
 Purpose: Anvil, the world format of Java Edition. Reads and writes region files (`r.<x>.<z>.mca`) the chunk NBT inside them, and the entity and point of interest files. It is the storage half of `vanilla:anvil` ([overworld milestone](../../docs/milestones/overworld.md), track C).
 
-Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `write_chunks`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`; a dimension keeps at most 64 region files open and closes the one used longest ago), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `orewyn_shared::world` chunk model and back), `SessionLock`, `AnvilStorage` (the `vanilla:anvil` storage) and `RegionFormat`, a value that names the files of a region format and opens one. Anvil's is `RegionFile::FORMAT`; a caller hands the storage another with `AnvilStorage::with_region_format` ([ADR-0714](../../docs/adr/ADR-0714-a-region-format-is-a-value-that-the-caller-hands-over.md)).
+Public API: `RegionFile` (open, `read_chunk`, `read_nbt`, `write_chunk`, `write_chunks`, `delete_chunk`, `chunks`, `timestamp`), `Compression`, `AnvilError`, `WorldFolder` and `Regions` (the vanilla 26.4.1 folder layout, `level.dat`, `world_gen_settings.dat`; a dimension keeps at most 64 region files open and closes the one used longest ago), `read_`/`write_game_rules`, `_weather` and `_world_border` of `WorldFolder` (the saved [world rules](../../docs/design/world-rules.md)), `ChunkCodec` and `Registries` (chunk NBT to the `orewyn_shared::world` chunk model and back), `SessionLock`, `AnvilStorage` (the `vanilla:anvil` storage) and `RegionFormat`, a value that names the files of a region format and opens one. Anvil's is `RegionFile::FORMAT`; a caller hands the storage another with `AnvilStorage::with_region_format` ([ADR-0717](../../docs/adr/ADR-0717-a-region-format-is-a-value-that-the-caller-hands-over.md)).
 
 What it handles:
 
@@ -37,4 +37,4 @@ Player inventories and `VanillaContainers` for the items of block entities ([ADR
 
 `orewyn::storage::anvil` re-exports the crate and adds `LinearRegion`, so its paths stay.
 
-Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-behaviour`, `orewyn-model`, `orewyn-shared` and `orewyn-storage`.
+Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-behaviour`, `orewyn-datapack`, `orewyn-model`, `orewyn-shared` and `orewyn-storage`.

@@ -16,6 +16,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-edge` | Java connection state machine; `orewyn::edge` (features `instance` and `java`) |
 | `crates/orewyn/src/storage` | World formats on disk: Linear region files, Slime and the converter; re-exports `orewyn-anvil` and `orewyn-polar` |
 | `crates/orewyn-storage` | What every world format uses: atomic files, zstd, JSON, whole-world files, the region container trait and the upgrade of old data |
+| `crates/orewyn-datapack` | The data packs of a world: found, ordered, filtered and read within limits |
 | `crates/orewyn-polar` | The Polar world format |
 | `crates/orewyn-anvil` | The Anvil world folder of Java Edition: region files, chunk codec, players, saved data, structure templates |
 | `crates/orewyn-config` | The config file: its keys, its defaults and the import of a vanilla server |

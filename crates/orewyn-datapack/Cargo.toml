@@ -1,0 +1,22 @@
+[package]
+name = "orewyn-datapack"
+description = "The data packs of a world: found, ordered, filtered and read as vanilla does, with limits."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+regex = { workspace = true }
+serde_json = { workspace = true, features = ["std"] }
+tracing = { workspace = true }
+zip = { workspace = true }
+
+[dev-dependencies]
+tempfile = { workspace = true }
+zip = { workspace = true }
+
+[lints]
+workspace = true

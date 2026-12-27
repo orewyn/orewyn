@@ -3,3 +3,5 @@ name = "26.4.1"
 protocol = 779
 # The `DataVersion` of its world files.
 data_version = 5141
+# `pack_version.data_major` and `data_minor` of the release's `version.json`.
+data_pack_format = [129, 0]

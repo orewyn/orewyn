@@ -2206,6 +2206,7 @@ dependencies = [
  "orewyn-behaviour",
  "orewyn-config",
  "orewyn-contracts",
+ "orewyn-datapack",
  "orewyn-edge",
  "orewyn-model",
  "orewyn-net",
@@ -2269,6 +2270,7 @@ version = "0.0.1"
 dependencies = [
  "flate2",
  "orewyn-behaviour",
+ "orewyn-datapack",
  "orewyn-model",
  "orewyn-shared",
  "orewyn-storage",
@@ -2330,6 +2332,17 @@ dependencies = [
  "tracing",
  "tracing-subscriber",
  "wasmparser",
+]
+
+[[package]]
+name = "orewyn-datapack"
+version = "0.0.1"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tempfile",
+ "tracing",
+ "zip",
 ]
 
 [[package]]

@@ -21,9 +21,9 @@ pub const COMMANDS_SECTION: &str = "orewyn:commands";
 /// The line that separates manifests in a section.
 pub const SEPARATOR: &str = "---";
 /// The most manifests in one package.
-const MAX_MANIFESTS: usize = 64;
+const MAX_MANIFESTS: usize = 256;
 /// The longest section, in bytes.
-const MAX_SECTION: usize = 256 * 1024;
+const MAX_SECTION: usize = 1024 * 1024;
 
 /// Reads the manifests out of a WebAssembly component or module.
 ///

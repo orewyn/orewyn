@@ -10,6 +10,7 @@ publish.workspace = true
 
 [dependencies]
 orewyn-behaviour = { path = "../orewyn-behaviour" }
+orewyn-datapack = { path = "../orewyn-datapack" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-storage = { path = "../orewyn-storage" }
