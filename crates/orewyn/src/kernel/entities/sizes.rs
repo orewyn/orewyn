@@ -119,7 +119,7 @@ pub(crate) fn living_size(name: &str) -> Option<(f32, f32, f32)> {
 /// `ponytail:` hanging entities are not listed. Upgrade path: with the report of the sizes.
 pub(crate) fn target_size(kind: &str, entity: &Entity) -> Option<(f64, f64)> {
     if let Some((width, height, _)) = living_size(kind) {
-        let scale = if entity.life.is_baby() { 0.5 } else { 1.0 };
+        let scale = f64::from(entity.scale());
         return Some((f64::from(width) * scale, f64::from(height) * scale));
     }
     if let Some(loose) = &entity.loose {

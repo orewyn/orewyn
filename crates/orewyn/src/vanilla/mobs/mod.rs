@@ -2,8 +2,8 @@
 //! ([ADR-0240](../../../docs/adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)). Each mob has
 //! the ID `vanilla:mobs/<name>`, which `[plugins]` turns off alone, or all with `vanilla:mobs`.
 //!
-//! Fish and squids have minds of their own, [`behaviour::FishMind`] and
-//! [`behaviour::SquidMind`].
+//! Fish, squids, and slimes with magma cubes have minds of their own, [`behaviour::FishMind`],
+//! [`behaviour::SquidMind`] and [`behaviour::CubeMind`].
 //!
 //! Monsters go for players on sight ([`behaviour::Hunter`]).
 //!
@@ -16,6 +16,7 @@ pub mod behaviour;
 mod chicken;
 mod cow;
 mod creeper;
+mod cube;
 mod fish;
 mod goat;
 mod mooshroom;
@@ -28,7 +29,7 @@ mod zombie;
 
 use orewyn_shared::world::mobs::{MobMind, Monster, NativeMobs};
 
-use behaviour::{Animal, FishMind, Hunter, Mind, SquidMind};
+use behaviour::{Animal, CubeMind, FishMind, Hunter, Mind, SquidMind};
 
 /// Every mob that acts: its type name and what it is.
 const MOBS: [(&str, Animal); 11] = [
@@ -55,12 +56,14 @@ pub fn names() -> impl Iterator<Item = &'static str> {
         .map(|(name, _)| *name)
         .chain(fish::FISH)
         .chain(squid::SQUIDS)
+        .chain(cube::CUBES)
         .chain(monsters)
 }
 
 /// The mobs that are on.
 #[derive(Debug)]
 pub struct VanillaMobs {
+    cubes: Vec<&'static str>,
     on: Vec<(&'static str, Animal)>,
     fish: Vec<&'static str>,
     monsters: Vec<(&'static str, Hunter)>,
@@ -74,7 +77,9 @@ impl VanillaMobs {
         let fish = fish::FISH.into_iter().filter(|name| on(name)).collect();
         let squids = squid::SQUIDS.into_iter().filter(|name| on(name)).collect();
         let monsters = MONSTERS.into_iter().filter(|(name, _)| on(name));
+        let cubes = cube::CUBES.into_iter().filter(|name| on(name)).collect();
         Self {
+            cubes,
             fish,
             squids,
             monsters: monsters.collect(),
@@ -101,6 +106,9 @@ impl NativeMobs for VanillaMobs {
         if self.squids.contains(&kind) {
             return Some(Box::new(SquidMind::new(seed)));
         }
+        if self.cubes.contains(&kind) {
+            return Some(Box::new(CubeMind::new(kind == cube::MAGMA, seed)));
+        }
         if let Some(&hunter) = self.hunter(kind) {
             return Some(Box::new(Mind::hunter(hunter, seed)));
         }
@@ -122,6 +130,10 @@ impl NativeMobs for VanillaMobs {
         if let Some(hunter) = self.hunter(kind) {
             return Some(hunter.health);
         }
+        // The kernel reads the size of a cube off it: these are those of the smallest.
+        if self.cubes.contains(&kind) {
+            return Some(cube::HEALTH);
+        }
         let animal = self.animal(kind)?;
         let tamed = animal.fights.filter(|_| tamed);
         tamed.map_or(animal.health, |f| Some(f.tamed_health))
@@ -132,10 +144,16 @@ impl NativeMobs for VanillaMobs {
         let animal = self.animal(kind);
         // A creeper goes for players and never bites them.
         let creeper = animal.and_then(|a| a.hostile).map(|_| 0.0);
+        if self.cubes.contains(&kind) {
+            return Some(cube::DAMAGE);
+        }
         hunts.or(creeper).or_else(|| Some(animal?.fights?.damage))
     }
 
     fn monster(&self, kind: &str) -> Option<Monster> {
+        if self.cubes.contains(&kind) {
+            return Some(cube::MONSTER);
+        }
         let hostile = self.animal(kind).and_then(|a| a.hostile);
         hostile
             .map(|h| h.monster)

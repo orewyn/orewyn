@@ -1,5 +1,7 @@
-//! The hop of a rabbit: how high it jumps, and what a client sees and hears of it.
+//! The hop of a rabbit and the jump of a slime or magma cube: how high it jumps, and what a
+//! client sees and hears of it.
 
+use crate::kernel::entities::Cube;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::SoundCategory;
@@ -15,6 +17,17 @@ impl State {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
+        if let Some(cube) = Cube::of(e) {
+            let (world, at) = (e.world().clone(), e.position);
+            let sound = match (cube.magma, cube.size) {
+                (true, _) => "entity.magma_cube.jump",
+                (false, 1) => "entity.slime.jump_small",
+                (false, _) => "entity.slime.jump",
+            };
+            let volume = 0.4 * f32::from(cube.size);
+            let hostile = SoundCategory::Hostile;
+            return self.sound_near(&world, at, sound, hostile, (volume, PITCH));
+        }
         if let Some(body) = &mut e.living {
             body.build.jump = power;
         }

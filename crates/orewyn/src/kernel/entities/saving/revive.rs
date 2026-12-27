@@ -77,6 +77,7 @@ impl State {
         );
         restore(&mut entity, &saved, loose);
         self.show_stored(&mut entity, &saved);
+        entity.fit_body();
         entity.gear = self.gear_of(&saved.kind, &saved.nbt);
         if let Some((shot, told)) = shot {
             entity.metadata.extend(told);
