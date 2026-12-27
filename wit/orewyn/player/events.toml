@@ -167,6 +167,9 @@ world = true
 [event."orewyn:player/menu-closed"]
 world = true
 
+[event."orewyn:player/menu-trade"]
+world = true
+
 [event."orewyn:player/menu-text"]
 world = true
 

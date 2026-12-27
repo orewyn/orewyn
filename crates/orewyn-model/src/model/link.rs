@@ -3,6 +3,7 @@
 //! The edge never blocks on the kernel: a full queue means the edge answers
 //! with its defaults. The kernel drains the queues once for each tick.
 
+mod barrier;
 mod console;
 mod cookies;
 mod events;
@@ -53,6 +54,7 @@ pub struct EdgeLink {
     pub instruments: Instruments,
     pub(crate) bell: Bell,
     joins: Arc<AtomicU64>,
+    logins: Arc<AtomicU64>,
 }
 
 /// The kernel's end of the channels.
@@ -88,6 +90,7 @@ struct Acts {
     status_full: Quiet,
     login_full: Quiet,
     reader: OnceLock<Thread>,
+    barriers: AtomicU64,
 }
 
 /// Rung by the edge when it queues something, for a reader that does not tick.
@@ -119,6 +122,7 @@ pub fn edge_channel(
         status_full: Quiet::default(),
         login_full: Quiet::default(),
         reader: OnceLock::new(),
+        barriers: AtomicU64::new(0),
     });
     (
         EdgeLink {
@@ -133,6 +137,7 @@ pub fn edge_channel(
             bell: Arc::clone(&bell),
             acts: Arc::clone(&acts),
             joins: Arc::default(),
+            logins: Arc::default(),
         },
         EdgeEvents {
             presence: presence_rx,

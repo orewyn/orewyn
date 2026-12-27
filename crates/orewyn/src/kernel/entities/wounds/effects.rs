@@ -74,7 +74,7 @@ pub(super) fn show(e: &mut Entity, living: &Living) {
 
 impl State {
     /// Writes back what an effect did to a mob, and shows it.
-    fn keep_mob(&mut self, id: EntityId, living: &Living) {
+    pub(crate) fn keep_mob(&mut self, id: EntityId, living: &Living) {
         if let Some(e) = self.entities.all.get_mut(&id) {
             e.wounds.health = Some(living.health);
             e.wounds.effects.clone_from(&living.effects);

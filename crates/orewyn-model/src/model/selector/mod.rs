@@ -2,9 +2,11 @@
 
 mod parse;
 mod range;
+mod readable;
 
 pub use parse::parse;
 pub use range::Range;
+pub use readable::{KnownType, readable};
 
 /// Which of `@p`, `@n`, `@r`, `@a`, `@e` and `@s` was written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -53,6 +55,8 @@ pub enum Filter {
     Yaw(Range),
     /// `tag=`: an empty one holds for an entity without tags.
     Tag(String),
+    /// `scores=`: a score of each objective in its range.
+    Scores(Vec<(String, Range)>),
     /// `team=`: orewyn gives no entity one yet, so this holds only for none.
     Untagged(String),
 }

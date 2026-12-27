@@ -77,7 +77,7 @@ impl Data {
     /// # Errors
     ///
     /// Fails if a report is missing or has another shape.
-    pub fn load(vanilla_dir: &Path) -> Result<Self, LoadError> {
+    pub fn load(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, LoadError> {
         let states = StateRegistry::load(vanilla_dir)?;
         let path = vanilla_dir.join("reports/behaviour.json");
         let bad = |reason: &str| LoadError::File {
@@ -134,9 +134,9 @@ impl Data {
             .map_err(|e| e.to_string())
             .and_then(|text| state_shapes(&text).map_err(|e| e.to_string()))
             .map_err(|reason| LoadError::File { path, reason })?;
-        let blocks = Tags::load(vanilla_dir, "block");
+        let blocks = Tags::of(tags, "block");
         Ok(Self {
-            washable: washable(vanilla_dir),
+            washable: washable(tags),
             light,
             families: ByState::new(&states),
             holds: Holds::new(&states, &blocks),
@@ -144,7 +144,7 @@ impl Data {
             outlines,
             states,
             blocks,
-            fluids: Tags::load(vanilla_dir, "fluid"),
+            fluids: Tags::of(tags, "fluid"),
             rows,
             pushing,
             flammable: flammable(&doc).ok_or_else(|| bad("no `flammable`"))?,
@@ -210,8 +210,8 @@ impl Data {
 }
 
 /// The items of the tag `cauldron_can_remove_dye`.
-fn washable(vanilla_dir: &Path) -> BTreeSet<String> {
-    let tags = Tags::load(vanilla_dir, "item");
+fn washable(all: &orewyn_datapack::Tags) -> BTreeSet<String> {
+    let tags = Tags::of(all, "item");
     let members = tags.members("minecraft:cauldron_can_remove_dye");
     members.into_iter().map(str::to_owned).collect()
 }

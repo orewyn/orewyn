@@ -82,6 +82,9 @@ impl State {
                 let at = self.feet_of(player).unwrap_or(from);
                 let hurt = Projectile {
                     attacker: owner,
+                    // `ponytail:` a lingering cloud reads as the potion. No table tells them
+                    // apart; upgrade path: pass the entity of the effect.
+                    direct: Some("splash_potion"),
                     // The knockback is away from where the potion is.
                     velocity: [at[0] - from[0], 0.0, at[2] - from[2]],
                     kind: "indirect_magic",

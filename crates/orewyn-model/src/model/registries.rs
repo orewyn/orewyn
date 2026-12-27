@@ -1,6 +1,8 @@
 //! The synchronized registries of the vanilla data, which worlds are made from
 //! and the edge sends to clients.
 
+use std::collections::{BTreeMap, BTreeSet};
+
 /// One tag: its name and the IDs of its entries.
 pub type Tag = (String, Vec<i32>);
 
@@ -16,4 +18,6 @@ pub struct RegistrySync {
     pub builtin: Vec<(String, Vec<String>)>,
     /// Each registry with tags, and each tag with its entry IDs.
     pub tags: Vec<(String, Vec<Tag>)>,
+    /// Each block with the names of its properties. Item components name them.
+    pub block_properties: BTreeMap<String, BTreeSet<String>>,
 }

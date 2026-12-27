@@ -4,7 +4,9 @@ use std::sync::Arc;
 
 use orewyn_shared::world::item_stacks::{self, Stack};
 
-use super::{ItemData, ItemStack, MAX_COMPONENT_BYTES, SlotStacks};
+use super::{
+    ItemData, ItemStack, MAX_COMPONENT_BYTES, MAX_COMPONENT_DEPTH, SlotStacks, keeps_components,
+};
 
 /// The most entries of one call: more than any screen has slots.
 const MAX_ENTRIES: usize = 256;
@@ -21,13 +23,14 @@ fn stack(data: &ItemData, sent: Stack<'_>, most: Option<u8>) -> Result<ItemStack
             kind.name, sent.count
         ));
     }
-    if sent.components.len() > MAX_COMPONENT_BYTES {
-        return Err(format!(
-            "an item keeps at most {MAX_COMPONENT_BYTES} bytes of components"
-        ));
-    }
     if let Some(format) = &data.format {
         format.check_components(sent.components)?;
+    }
+    if !keeps_components(sent.components) {
+        return Err(format!(
+            "an item keeps at most {MAX_COMPONENT_BYTES} bytes of components, \
+             nested at most {MAX_COMPONENT_DEPTH} deep"
+        ));
     }
     Ok(ItemStack {
         kind: Arc::clone(kind),

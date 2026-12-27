@@ -85,6 +85,9 @@ impl Kernel {
         let stop = Arc::new(AtomicBool::new(false));
         let stats = Arc::new(KernelStats::default());
         let (worlds, mut st) = (Arc::clone(&parts.worlds), build_state(parts, &stats));
+        if st.cfg.held_start {
+            stats.pace().hold_start();
+        }
         let flag = Arc::clone(&stop);
         let thread = pool::spawn_thread("orewyn-kernel", move || run::run(&mut st, &flag))?;
         Ok(Self {
@@ -174,6 +177,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         blocks: blocks::Blocks::default(),
         inventories: inventories(&parts.players),
         charts: crate::kernel::maps::Charts::default(),
+        command_storage: crate::kernel::nbt_data::CommandStorages::default(),
         player_settings: parts.players,
         play: crate::kernel::pause::PlayState::default(),
         ticking: crate::kernel::ticking::Ticking::default(),

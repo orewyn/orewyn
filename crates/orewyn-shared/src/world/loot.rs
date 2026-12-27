@@ -1,6 +1,9 @@
 //! The loot tables of the instance, as the plugin host sees them. The vanilla
 //! providers implement it ([ADR-0246](../../../docs/adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
 
+mod asked;
+pub use asked::{AskedLoot, AskedMob};
+
 /// Why a call was refused, in words for the plugin author.
 pub type Refused = alloc::string::String;
 
@@ -106,6 +109,8 @@ pub struct EntityLoot<'a> {
     pub entity: &'a str,
     /// The colour of a sheep.
     pub color: Option<&'a str>,
+    /// The variant of a type that has one, such as `warm` for a chicken.
+    pub variant: Option<&'a str>,
     /// Whether a sheep is sheared.
     pub sheared: bool,
     /// The size of a slime or magma cube.
@@ -114,6 +119,11 @@ pub struct EntityLoot<'a> {
     pub on_fire: bool,
     /// What dealt the last blow. `None` for the surroundings, such as fire or a fall.
     pub killer: Option<Slayer<'a>>,
+    /// The type of the entity that dealt the blow, such as `minecraft:arrow`, when it is not
+    /// the killer itself.
+    pub direct: Option<&'a str>,
+    /// The damage type of the last blow, such as `minecraft:fall`.
+    pub damage: Option<&'a str>,
     /// Whether a player hurt it shortly before it died, whatever dealt the last blow.
     pub by_player: bool,
     /// The table to roll instead of the one of `entity`. An empty name rolls none.
@@ -156,6 +166,12 @@ pub trait LootBook:
     /// # Errors
     /// When there is no such table.
     fn roll(&self, table: &str, seed: i64) -> Result<alloc::string::String, Refused>;
+
+    /// The stacks of a roll that a plugin asks for.
+    ///
+    /// # Errors
+    /// When there is no such table.
+    fn roll_with(&self, loot: AskedLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
     /// Rolls the loot of a container and spreads it over its `free` slots as
     /// vanilla does: each stack with its slot.

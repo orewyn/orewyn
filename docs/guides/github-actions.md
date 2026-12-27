@@ -9,19 +9,21 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Gate | Refuses a pull request from a fork, and decides whether the change needs tests: a change to documents that no test reads does not |
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
-| Tests of the change | `cargo xtask check --changed --tests`. On main it only builds the tests and the test plugins, for pull requests to start from |
-| Result | Passes when Lint and Tests of the change passed. It is the only job that can block a merge |
-| Build the tests | Builds the test plugins and every test once. In a pull request it starts after the fast jobs passed |
-| Full suite | Runs what was built, in shards. When the recordings are there, a missing one fails |
-| Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check |
+| Tests of the change | `cargo xtask check --changed --tests`: the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for pull requests to start from |
+| Result | Passes when Lint and Tests of the change passed. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
+| Build the tests | Builds the test plugins and every test once, in the nightly run |
+| Full suite | Runs what was built, in shards, in the nightly run. When the recordings are there, a missing one fails |
+| Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check, in the nightly run |
 
-The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md), [ADR-0629](../adr/ADR-0629-templates-inform-and-main-s-jobs-wait-alone.md)). They show as failed on the pull request when something else broke.
+A merge of documents that no test reads starts no job on main but Gate.
+
+Every test runs once a night on main, and when someone starts the workflow by hand, and not after a change ([ADR-0732](../adr/ADR-0732-the-full-suite-runs-nightly.md)). So a change that breaks a test of a crate that it did not touch shows in the next nightly run.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 
-A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs, so the build for the pull requests stays fresh while a full suite runs. `Result` runs in pull requests only.
+A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs. `Result` runs in pull requests only.
 
-Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state that nothing reads: of the build before the last, and of crates whose dependencies have changed since. Tests of the change builds the test plugins without link-time optimisation, so that they compile again in seconds. The full suite tests them as they are released. Main starts from nothing when its build has grown past 16 GB.
+Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state that nothing reads: of the build before the last, and of crates whose dependencies have changed since. Tests of the change builds the test plugins without link-time optimisation, so that they compile again in seconds. Main starts from nothing when its build has grown past 16 GB. It keeps a build only from a job that passed. Lint builds without the compiler's incremental state, so that both builds fit in the cache. The nightly run restores no build.
 
 GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It is the only job of the check that may write, and it runs no code of the repository. The old and the new builds are over 10 GB together until then, so a job downloads the recordings right before it saves a build, and GitHub drops an older build first ([ADR-0695](../adr/ADR-0695-a-build-is-saved-after-the-recordings-are-used.md)).
 
@@ -38,7 +40,11 @@ These settings are what keeps others from starting a run. A pull request can cha
 GitHub offers some of these only once the repository is public. Set the rest first, and those straight after.
 
 6. Start *Recordings* and *Check* on main once (**Actions**, the workflow, **Run workflow**). They fill the caches that every pull request reads. The recordings take two hours or more, and nothing waits for them.
-7. **Settings, Rules, Rulesets**: for `main`, block deletions and force pushes and require a pull request. To make merges wait for the checks, require the status check `Result` from the source GitHub Actions.
+7. **Settings, Rules, Rulesets**: for `main`, block deletions and force pushes and require a pull request. Require the status check `Result` from the source GitHub Actions, so that a merge waits for the checks. Do not require the branch to be up to date.
+
+## A merge that GitHub refuses
+
+`cargo xtask merge` fails until `Result` passed on the last commit of the pull request. Wait for the run to end, fix what failed, and merge again. A pull request with a merge conflict gets no run: merge main into its branch first. When a failure of main fails the check, the pull request waits for the fix. The pull request that fixes main passes, because it is checked as merged into main.
 
 ## A pull request from a fork
 

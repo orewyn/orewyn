@@ -5,7 +5,7 @@
 
 use std::borrow::Cow;
 
-use crate::model::item::ItemStack;
+use crate::model::item::{ItemStack, Offer};
 use crate::model::text::Text;
 
 /// The most rows of 9 slots that a menu has.
@@ -177,6 +177,34 @@ pub struct MenuId {
     pub plugin: String,
     /// The plugin's number for the menu.
     pub number: u32,
+}
+
+/// The trade screen of a mob of a plugin, with the plugin's offers.
+#[derive(Debug, Clone, PartialEq)]
+pub struct TradeMenu {
+    /// Which menu of which plugin it is.
+    pub id: MenuId,
+    /// The plugin's number for the mob.
+    pub mob: u32,
+    /// The title.
+    pub title: Text,
+    /// The offers, in the order of the list.
+    pub offers: Vec<Offer>,
+    /// The level of the trader, 1 to 5; 0 for no level bar.
+    pub level: u32,
+    /// The experience of the trader, which fills the level bar.
+    pub xp: i32,
+}
+
+/// What a player bought on a trade screen with one click.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MenuTrade {
+    /// Which menu.
+    pub menu: MenuId,
+    /// The offer, 0 first.
+    pub offer: u8,
+    /// How often it was taken: more than 1 for a shift-click.
+    pub times: u16,
 }
 
 /// One item of a menu.

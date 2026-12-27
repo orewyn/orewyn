@@ -204,7 +204,7 @@ impl State {
         if !asked {
             show(e, &mob.living);
         }
-        e.life.love = 0;
+        e.disturbed();
         let before = e.velocity;
         if let Some(velocity) = velocity {
             (e.velocity, e.pushed) = (velocity, true);
@@ -239,10 +239,10 @@ impl State {
             self.squirt(blow.target, velocity);
         }
         if dies && self.watched(MOB_DEATH) {
-            let death = (blow.target, blow.attacker, blow.source.kind);
+            let death = (blow.target, blow.attacker, blow.source);
             self.melee.dying.push(death);
         } else if dies {
-            self.kill_mob(blow.target, blow.attacker, blow.source.kind);
+            self.kill_mob(blow.target, blow.attacker, blow.source);
         } else if let Some(attacker) = blow.attacker {
             self.provoke(blow.target, attacker);
         }

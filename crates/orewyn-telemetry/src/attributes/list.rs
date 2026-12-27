@@ -46,6 +46,10 @@ pub const ALL: &[Attribute] = &[
         "The schema version of a config file.",
     ),
     text(
+        "minecraft.datapack.kinds",
+        "The kinds of files of a data pack that are not read.",
+    ),
+    text(
         "minecraft.entity.component",
         "A component of the entity store.",
     ),
@@ -90,6 +94,7 @@ pub const ALL: &[Attribute] = &[
         "How much a long operation has to do.",
     ),
     text("minecraft.packet.name", "A packet of the Java protocol."),
+    text("minecraft.recipe.id", "A recipe."),
     text(
         "minecraft.storage.operation",
         "A change of the stored worlds.",
@@ -98,6 +103,7 @@ pub const ALL: &[Attribute] = &[
         "minecraft.structure.id",
         "A structure or a pool of structure pieces.",
     ),
+    text("minecraft.tag.id", "A tag, such as `minecraft:logs`."),
     text("minecraft.test.id", "A game test."),
     int(
         "minecraft.tick.number",

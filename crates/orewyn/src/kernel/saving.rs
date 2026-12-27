@@ -78,44 +78,8 @@ impl State {
         let Some(store) = self.player_settings.store.as_ref() else {
             return;
         };
-        let (Some(world), Some(p), Some(client)) = (
-            self.members.get(&entity),
-            self.activity.positions.get(&entity),
-            self.worlds.client_of(entity),
-        ) else {
+        let Some(saved) = self.saved_now(entity) else {
             return;
-        };
-        // A dead player is saved where it died, with no health, and respawns at its next join;
-        // in a hardcore world it joins as the spectator it then becomes.
-        let mut mode = client.mode;
-        if self.deaths.is_dead(entity) && self.is_hardcore(world) {
-            mode = GameMode::Spectator;
-        }
-        let position = self.bedside(entity).unwrap_or_else(|| p.block());
-        let (effects, absorption) = self.saved_effects(entity);
-        let saved = SavedPlayer {
-            dimension: world.clone(),
-            position,
-            rotation: [p.yaw, p.pitch],
-            mode,
-            flying: client.abilities.flying,
-            items: self.saved_items(entity),
-            health: self.saved_health(entity),
-            recipes: self.saved_book(entity),
-            experience: self.experience(entity),
-            statistics: self
-                .statistics
-                .get(&entity)
-                .map(|s| s.lock().clone())
-                .unwrap_or_default(),
-            waypoint: self.waypoint_icon(entity),
-            respawn: self.rest.respawn_point(entity).cloned().map(Box::new),
-            tags: self.entities.tags.saved(entity),
-            last_death: self.deaths.last(entity).cloned().map(Box::new),
-            effects,
-            absorption,
-            food: self.saved_food(entity),
-            exposure: self.saved_exposure(entity),
         };
         let kept = store.save(uuid, &saved);
         if let Err(e) = kept.and_then(|()| self.save_advancements(entity)) {
@@ -156,6 +120,7 @@ impl State {
         failed.extend(self.save_tickets());
         failed.extend(self.save_values());
         failed.extend(self.save_maps());
+        failed.extend(self.save_command_storage());
         failed.extend(self.checkpoint_pregeneration());
         self.watch_saves();
         self.notify(Notice::Saved);

@@ -47,12 +47,17 @@ impl State {
         let Some(e) = self.entities.all.get(&target) else {
             return false;
         };
-        let villager = e.kind.info().is_some_and(|k| k.name == "villager");
+        // A plugin's mob trades as its plugin says, through `host:menus`.
+        let villager = e.owner.is_none() && e.kind.info().is_some_and(|k| k.name == "villager");
         if !villager || e.wounds.is_dying() || self.mode_of(player) == GameMode::Spectator {
             return false;
         }
         let (world, at, baby) = (e.world().clone(), e.position, e.life.is_baby());
-        if !self.merchant_in_reach(player, &world, target) || self.is_trading(player, target) {
+        if !self
+            .merchant_box(player, &world, target)
+            .is_some_and(|hit| self.use_reaches(player, hit))
+            || self.is_trading(player, target)
+        {
             return false;
         }
         let merchant = self.merchant_of(target).filter(Merchant::trades);

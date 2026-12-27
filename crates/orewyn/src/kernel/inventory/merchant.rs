@@ -2,25 +2,30 @@
 
 use crate::model::Text;
 use crate::model::item::{ItemStack, MerchantScreen};
+use orewyn_shared::world::physics::Aabb;
 
 use super::click::Trading;
 use super::click::moves::fill;
 use super::container::Kind;
 use super::layout::{self, Open};
+use super::shop::Shop;
 use super::vehicle::FIRST_WINDOW;
+use crate::kernel::entities::target_size;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-
-/// The farthest that a player stays from a villager whose screen is open.
-const REACH: f64 = 8.0;
 
 impl State {
     /// Opens the screen of the villager `villager`.
     pub(crate) fn open_merchant(&mut self, player: EntityId, villager: EntityId) {
+        self.close_screen(player, false);
+        self.show_merchant(player, villager);
+    }
+
+    /// Opens the trade screen of the mob `villager` for a player with no screen.
+    pub(super) fn show_merchant(&mut self, player: EntityId, villager: EntityId) {
         let Some(world) = self.members.get(&player).cloned() else {
             return;
         };
-        self.close_screen(player, false);
         let inventory = self.inventory(player);
         inventory.windows = (inventory.windows + 1) % 100;
         inventory.open = Some(Open {
@@ -45,29 +50,36 @@ impl State {
         })
     }
 
-    /// Whether the villager is still there, alive and within reach.
-    pub(crate) fn merchant_in_reach(
+    /// The box of the villager, if it is still there, alive and in the player's world.
+    pub(crate) fn merchant_box(
         &self,
         player: EntityId,
         world: &str,
         villager: EntityId,
-    ) -> bool {
-        let there = self.entities.all.get(&villager);
-        self.members.get(&player).is_some_and(|w| w == world)
-            && there.is_some_and(|e| {
-                e.world() == world
-                    && !e.wounds.is_dying()
-                    && self.reaches_box_within(REACH, player, e.position, 0.6, 1.95)
-            })
+    ) -> Option<Aabb> {
+        let e = self.entities.all.get(&villager)?;
+        let there = self.members.get(&player).is_some_and(|w| w == world)
+            && e.world() == world
+            && !e.wounds.is_dying();
+        let (width, height) = target_size(e.kind.info()?.name, e)?;
+        there.then(|| Aabb::of_entity(e.position, width, height))
     }
 
-    /// The offers of the open screen, if it is a villager's.
-    pub(super) fn trading(&self, open: Option<&Open>) -> Option<Trading> {
+    /// The plugin's offers of the player's trade screen.
+    fn shop_of(&self, player: EntityId) -> Option<&Shop> {
+        self.inventories.players.get(&player)?.shop.as_ref()
+    }
+
+    /// The offers of the open screen, if it is a trade screen.
+    pub(super) fn trading(&self, player: EntityId, open: Option<&Open>) -> Option<Trading> {
         let open = open?;
         let Kind::Merchant(villager) = open.kind else {
             return None;
         };
-        let offers = self.merchant_of(villager)?.offers?;
+        let offers = match self.shop_of(player) {
+            Some(shop) => shop.offers().to_vec(),
+            None => self.merchant_of(villager)?.offers?,
+        };
         Some(Trading::new(offers, open.choice.map_or(0, usize::from)))
     }
 
@@ -83,10 +95,17 @@ impl State {
     }
 
     /// The list of a villager's screen.
-    pub(super) fn merchant_screen(&self, open: Option<&Open>) -> Option<MerchantScreen> {
+    pub(super) fn merchant_screen(
+        &self,
+        player: EntityId,
+        open: Option<&Open>,
+    ) -> Option<MerchantScreen> {
         let Kind::Merchant(villager) = open?.kind else {
             return None;
         };
+        if let Some(shop) = self.shop_of(player) {
+            return Some(shop.screen());
+        }
         let merchant = self.merchant_of(villager)?;
         Some(MerchantScreen {
             offers: merchant.offers.unwrap_or_default(),
@@ -104,7 +123,7 @@ impl State {
         if !matches!(open.kind, Kind::Merchant(_)) || !self.still_valid(player, &open) {
             return;
         }
-        let Some(trading) = self.trading(Some(&open)) else {
+        let Some(trading) = self.trading(player, Some(&open)) else {
             return;
         };
         let Some(offer) = usize::try_from(index)

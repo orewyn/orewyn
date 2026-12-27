@@ -7,8 +7,8 @@
 
 mod crowd;
 mod dispenser;
-mod drive;
-mod float;
+pub(crate) mod drive;
+pub(crate) mod float;
 mod ground;
 mod harm;
 mod held;
@@ -22,6 +22,7 @@ mod use_boat;
 use orewyn_shared::world::BoatKind;
 use orewyn_shared::world::behaviour::Pos;
 
+use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
 use crate::kernel::vehicle::{Fleet, Wobble, cargo};
 use crate::model::item::{ContainerData, ItemData};
@@ -47,6 +48,7 @@ pub(crate) struct Boat {
     pub yaw: f32,
     pub pitch: f32,
     pub on_ground: bool,
+    gravity: Gravity,
     pub paddles: [bool; 2],
     pub wobble: Wobble,
     /// Whether the last tick changed what the clients show of the paddles.
@@ -82,6 +84,7 @@ impl Boat {
             yaw,
             pitch: 0.0,
             on_ground: false,
+            gravity: Gravity::Pulls,
             paddles: [false; 2],
             wobble: Wobble::default(),
             paddled: false,
@@ -103,6 +106,7 @@ impl Boat {
             data.push((index, MetadataValue::Bool(paddle)));
         }
         data.push((BUBBLE_TIME, MetadataValue::Int(self.bubble.ticks())));
+        data.extend(self.gravity.told());
         data
     }
 

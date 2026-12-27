@@ -182,6 +182,12 @@ impl State {
         None
     }
 
+    /// Posts the commands that no tick has raised, when the loop ends.
+    pub(crate) fn post_console(&mut self) {
+        let queued = self.console_events();
+        self.post(queued);
+    }
+
     /// The events of the commands queued since the last tick.
     pub(crate) fn console_events(&mut self) -> Vec<New> {
         let mut events = Vec::new();

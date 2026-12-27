@@ -76,6 +76,7 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `minecraft.command.name` | string | A command without its arguments. |
 | `minecraft.config.key` | string | A key of a config file. |
 | `minecraft.config.version` | int | The schema version of a config file. |
+| `minecraft.datapack.kinds` | string | The kinds of files of a data pack that are not read. |
 | `minecraft.entity.component` | string | A component of the entity store. |
 | `minecraft.entity.id` | int | An entity of this instance. |
 | `minecraft.entity.type` | string | An entity type, such as `minecraft:zombie`. |
@@ -91,8 +92,10 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `minecraft.operation.limit` | double | The limit that was reached. A time is in seconds. |
 | `minecraft.operation.total` | int | How much a long operation has to do. |
 | `minecraft.packet.name` | string | A packet of the Java protocol. |
+| `minecraft.recipe.id` | string | A recipe. |
 | `minecraft.storage.operation` | string | A change of the stored worlds. |
 | `minecraft.structure.id` | string | A structure or a pool of structure pieces. |
+| `minecraft.tag.id` | string | A tag, such as `minecraft:logs`. |
 | `minecraft.test.id` | string | A game test. |
 | `minecraft.tick.number` | int | A tick, counted from the start of the instance. |
 | `minecraft.world.chunk.count` | int | Chunks that an operation handled. |

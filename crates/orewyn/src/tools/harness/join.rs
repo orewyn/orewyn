@@ -10,6 +10,7 @@ use tokio::task::JoinHandle;
 use crate::tools::harness::client::{Command, Shared, player};
 use crate::tools::harness::clock::{Grid, JOIN_PHASE};
 use crate::tools::harness::scenario::Plan;
+use crate::tools::harness::steps;
 use crate::tools::harness::wait;
 
 /// The players in the world.
@@ -22,9 +23,12 @@ pub struct Players {
     pub grid: Grid,
 }
 
-/// Logs the players in one after another, holds the tick loop and lets them reach play one after
-/// another. Then it releases the loop, and the next tick takes them all. A join ends only then,
-/// because a client gets nothing of the world before the kernel takes its player.
+/// Lets the players in at the same tick of every run. The instance starts with no tick run. Each
+/// player queues its login, one after another, and only then the loop runs, to tick
+/// [`JOIN_PHASE`], where it holds. The players then reach play one after another, the loop goes
+/// on, and the next tick takes them all. A join ends only then, because a client gets nothing of
+/// the world before the kernel takes its player. The loop then holds before the first step with
+/// a console command or an action ([`steps::hold_before_script`]).
 ///
 /// # Errors
 ///
@@ -51,10 +55,18 @@ pub async fn join(plan: &Plan, instance: &Instance, shared: &Shared) -> Result<P
             gate,
             rx,
         )));
-        count(&shared.logged_in, tasks.len(), "a player to log in").await?;
+        let queued = tasks.len() as u64;
+        wait::until("a player to log in", || instance.logins_queued() >= queued).await?;
     }
+    #[cfg(test)]
+    tokio::time::sleep(plan.lag).await;
     stats.pace().hold_at_multiple(JOIN_PHASE);
-    wait::until("the tick loop to hold", || stats.pace().is_held()).await?;
+    // The loop may still say that it holds from before its first tick.
+    wait::until("the tick loop to hold", || {
+        stats.ticks() >= JOIN_PHASE && stats.pace().is_held()
+    })
+    .await?;
+    count(&shared.logged_in, plan.players.len(), "a player to log in").await?;
     let grid = Grid::new(stats.ticks(), plan.steps);
     let _ = shared.grid.set(grid);
     let before = instance.joins_queued();
@@ -65,7 +77,7 @@ pub async fn join(plan: &Plan, instance: &Instance, shared: &Shared) -> Result<P
         })
         .await?;
     }
-    stats.pace().release();
+    steps::hold_before_script(&stats, plan, grid, 1);
     count(&shared.joined, plan.players.len(), "a player to join").await?;
     Ok(Players {
         senders,

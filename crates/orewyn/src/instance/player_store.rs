@@ -8,9 +8,11 @@ use crate::config::Config;
 use crate::kernel::PlayerSettings;
 use crate::model::item::{ItemData, MapStore};
 use crate::model::statistics::Statistics;
-use crate::model::{GameMode, PlayerStore, SavedPlayer};
+use crate::model::{CommandStore, PlayerStore, SavedPlayer};
 use crate::plugin::{Part, Parts};
-use crate::storage::anvil::{AnvilMaps, PlayerData, WorldFolder};
+use crate::storage::anvil::{
+    AnvilCommandStorage, AnvilMaps, PlayerData, WorldFolder, player_nbt, player_of_nbt,
+};
 use orewyn_shared::world::physics::Physics;
 use uuid::Uuid;
 
@@ -20,16 +22,9 @@ struct AnvilPlayers {
     items: Arc<ItemData>,
 }
 
-const MODES: [GameMode; 4] = [
-    GameMode::Survival,
-    GameMode::Creative,
-    GameMode::Adventure,
-    GameMode::Spectator,
-];
-
 /// The player that a file's `data` holds; `None` for a game type that there is none of.
 pub(super) fn saved_player(d: PlayerData, statistics: Statistics) -> Option<SavedPlayer> {
-    let mode = *MODES.get(usize::try_from(d.game_type).ok()?)?;
+    let mode = *PlayerData::MODES.get(usize::try_from(d.game_type).ok()?)?;
     Some(SavedPlayer {
         dimension: d.dimension,
         position: d.position,
@@ -50,30 +45,6 @@ pub(super) fn saved_player(d: PlayerData, statistics: Statistics) -> Option<Save
         food: d.food,
         exposure: d.exposure,
     })
-}
-
-/// What a file holds of a player.
-pub(super) fn player_data(p: &SavedPlayer) -> PlayerData {
-    let game_type = MODES.iter().position(|m| *m == p.mode).unwrap_or(0);
-    PlayerData {
-        dimension: p.dimension.clone(),
-        position: p.position,
-        rotation: p.rotation,
-        game_type: i32::try_from(game_type).unwrap_or(0),
-        flying: p.flying,
-        items: p.items.clone(),
-        health: p.health,
-        experience: p.experience,
-        recipes: p.recipes.clone(),
-        waypoint: p.waypoint.clone(),
-        respawn: p.respawn.as_deref().cloned(),
-        tags: p.tags.clone(),
-        last_death: p.last_death.as_deref().cloned(),
-        effects: p.effects.clone(),
-        absorption: p.absorption,
-        food: p.food,
-        exposure: p.exposure,
-    }
 }
 
 impl PlayerStore for AnvilPlayers {
@@ -97,8 +68,30 @@ impl PlayerStore for AnvilPlayers {
         kept.map_err(|e| e.to_string())
     }
 
+    fn nbt(&self, uuid: Uuid, p: &SavedPlayer) -> Result<Vec<u8>, String> {
+        let before = self.folder.read_player_bytes(uuid);
+        let before = before.map_err(|e| e.to_string())?;
+        let data = PlayerData::of(p);
+        let nbt = player_nbt(before.as_deref(), uuid, &data, self.data_version);
+        nbt.map_err(|e| e.to_string())
+    }
+
+    fn read_nbt(&self, uuid: Uuid, nbt: &[u8]) -> Result<SavedPlayer, String> {
+        let (_, data) = player_of_nbt(nbt, uuid, &self.items.table).map_err(|e| e.to_string())?;
+        saved_player(data, self.folder.read_statistics(uuid))
+            .ok_or_else(|| "no such game type".to_owned())
+    }
+
+    fn set_nbt(&self, uuid: Uuid, nbt: &[u8]) -> Result<SavedPlayer, String> {
+        let player = self.read_nbt(uuid, nbt)?;
+        let (file, _) = player_of_nbt(nbt, uuid, &self.items.table).map_err(|e| e.to_string())?;
+        let kept = self.folder.write_player_bytes(uuid, &file);
+        kept.map_err(|e| e.to_string())?;
+        Ok(player)
+    }
+
     fn save(&self, uuid: Uuid, p: &SavedPlayer) -> Result<(), String> {
-        let data = player_data(p);
+        let data = PlayerData::of(p);
         self.folder
             .write_player(uuid, &data, self.data_version)
             .and_then(|()| {
@@ -135,6 +128,17 @@ fn maps(config: &Config) -> anyhow::Result<Option<Arc<dyn MapStore>>> {
     Ok(Some(Arc::new(maps)))
 }
 
+/// The command storage of the save.
+fn command_storage(config: &Config) -> anyhow::Result<Arc<dyn CommandStore>> {
+    let version = crate::instance::first_party::data_version(&config.data_dir)?;
+    let world = saved_world(config);
+    let folder = world.map(|w| w.path.clone().into());
+    let read_only = world.is_some_and(|w| w.read_only);
+    Ok(Arc::new(AnvilCommandStorage::new(
+        folder, version, read_only,
+    )))
+}
+
 /// The store of an instance: the folder of the default world. Without one, players are not
 /// kept.
 fn of(config: &Config, items: &Arc<ItemData>) -> anyhow::Result<Option<Arc<dyn PlayerStore>>> {
@@ -161,11 +165,13 @@ pub(crate) fn settings(
     physics: BTreeMap<String, Arc<dyn Physics>>,
     ids: &BTreeMap<String, i32>,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
+    packs: &Arc<orewyn_datapack::Packs>,
+    content: &Arc<orewyn_datapack::Content>,
 ) -> anyhow::Result<PlayerSettings> {
     let crafting = Parts::of(&config.plugins.toggles)?.on(Part::Crafting);
-    let items = crate::instance::item_data::load(&config.data_dir, ids, crafting)?;
+    let items = crate::instance::item_data::load(&config.data_dir, ids, crafting, content)?;
     let version = config.data_dir.join(crate::version::VERSION_NAME);
-    let combat = crate::kernel::combat::CombatData::load(&version)?;
+    let combat = crate::kernel::combat::CombatData::load_with(&version, &content.tags)?;
     Ok(PlayerSettings {
         combat: Some(Arc::new(combat)),
         physics,
@@ -174,8 +180,9 @@ pub(crate) fn settings(
             None => of(config, &items)?,
         },
         maps: maps(config)?,
+        command_storage: Some(command_storage(config)?),
         map_rules: Arc::new(crate::instance::vanilla::map_rules(&config.data_dir)?),
-        tests: crate::instance::game_tests::of(config)?,
+        tests: crate::instance::game_tests::of(config, packs)?,
         items,
         ..crate::instance::settings::player_settings(config)
     })

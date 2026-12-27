@@ -55,7 +55,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR-0114](../adr/ADR-0114-hooks-install-themselves.md), [ADR-0227](../adr/ADR-0227-no-tests-before-a-push.md)) |
 | Workflows | `gh actions-lock --verify`, `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Locked actions, read-only tokens, no untrusted text in a script |
 | Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)) |
-| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, no ADR number that main already uses, checked before the merge and again on the merged commit ([ADR-0622](../adr/ADR-0622-a-record-with-a-clashing-number-is-renumbered.md)), and `xtask` still builds on main afterwards ([ADR-0391](../adr/ADR-0391-the-merge-builds-xtask.md)), and no conflict markers ([ADR-0706](../adr/ADR-0706-no-merge-with-conflict-markers.md)) ([ADR-0197](../adr/ADR-0197-check-what-changed-and-watch-main.md)) |
+| Merges | `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge, no ADR number that main already uses, checked before the merge and again on the merged commit ([ADR-0622](../adr/ADR-0622-a-record-with-a-clashing-number-is-renumbered.md)), and `xtask` still builds on main afterwards ([ADR-0391](../adr/ADR-0391-the-merge-builds-xtask.md)), and no conflict markers ([ADR-0706](../adr/ADR-0706-no-merge-with-conflict-markers.md)) ([ADR-0197](../adr/ADR-0197-check-what-changed-and-watch-main.md)). The ruleset of main refuses it until the `Result` check passed ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
 
 ## Lint exceptions
 
@@ -70,7 +70,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 
 A concern is a crate `orewyn-<concern>` with its topics as nested modules ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)). An edit then compiles that crate and those above it, and its tests need nothing else.
 
-- **`cargo xtask check`**: a crate has a row in `CRATES` of `crates/orewyn/src/bin/xtask/layering/rules.rs` that names the crates it may depend on.
+- **`cargo xtask check`**: a crate has a row in `CRATES` of `crates/orewyn/src/bin/xtask/layering/rules/crates.rs` that names the crates it may depend on.
 - **review**: a new module goes into the crate of its concern. A new crate needs a concern that others build on. Nest modules for the rest.
 - **review**: what leaves for plugins ([core.md](core.md)) gets no crate.
 
@@ -189,7 +189,7 @@ Which signal to use, names, levels, cost and privacy are in [telemetry.md](telem
 - **review**: a test checks behaviour, not a constant or a copy of the implementation.
 - **review**: never skip, ignore or weaken a test to make a check pass. `#[ignore]` is for measurements and carries its reason.
 - Tests may `unwrap`, `expect`, `panic` and print (`clippy.toml`); a test file states that with a reasoned `allow`.
-- **review**: a test writes only to temporary folders and `target/`, never into the checkout. A config default that names a relative file, such as `user-cache-file`, is set by the shared test setup (`tests/it/common`).
+- **review**: a test writes only to temporary folders and `target/`, never into the checkout. A config default that names a relative file, such as `user-cache-file`, is set by the shared test setup (`tests/it/common`). `cargo xtask check` fails, also after the tests, when a crate holds an `ops.json`, `whitelist.json`, `banned-players.json`, `banned-ips.json` or `usercache.json`.
 
 ## Not enforced yet
 

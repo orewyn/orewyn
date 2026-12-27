@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use crate::model::RegistrySync;
+use orewyn_datapack::Packs;
 
 use crate::config::{Cluster, Config, Mode, WorldDef};
 use crate::kernel::CommandEnv;
@@ -13,7 +14,7 @@ use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
 use crate::model::values::SavedValues;
-use crate::model::{GameMode, Setting, Spawns};
+use crate::model::{GameMode, Setting};
 use crate::plugin::{Part, Parts};
 use crate::storage::anvil::{
     AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather, END_CLOCK,
@@ -201,7 +202,12 @@ pub(crate) fn restore_default_game_mode(
 }
 
 /// The command settings of an instance.
-pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
+pub(crate) fn env(
+    config: &Config,
+    access: Arc<Access>,
+    packs: &Packs,
+    tags_of: &orewyn_datapack::Tags,
+) -> CommandEnv {
     let offline: fn(&str) -> uuid::Uuid = crate::net::auth::offline_uuid;
     let mut disabled: BTreeSet<String> = config.commands.disabled.iter().cloned().collect();
     // Only the players of a proxy can be moved, and those are on a game instance. The proxy
@@ -217,13 +223,10 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         disabled.extend(crate::kernel::game_commands());
     }
     CommandEnv {
-        replaying: false,
-        functions: Arc::new(crate::instance::functions::of(config, parts)),
+        functions: Arc::new(crate::instance::functions::of(packs, parts)),
         disabled,
         permissions: config.commands.permissions.clone(),
         access,
-        cluster: None,
-        spawns: Spawns::default(),
         clocks: clocks(config),
         rules: rules(config),
         borders: borders(config),
@@ -233,18 +236,15 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
             config.pregenerate_file.clone(),
         ))),
-        // Set once the database is there.
-        backups: None,
-        block_tags: Arc::new(tags(config, "block")),
-        entity_tags: Arc::new(tags(config, "entity_type")),
-        biomes: Arc::default(),
-        biome_tags: Arc::new(tags(config, "worldgen/biome")),
+        block_tags: Arc::new(tags(tags_of, "block")),
+        entity_tags: Arc::new(tags(tags_of, "entity_type")),
+        biome_tags: Arc::new(tags(tags_of, "worldgen/biome")),
         block_entities: Arc::new(block_entities(config)),
-        dialogs: Arc::default(),
         seeds: BTreeMap::new(),
         broadcast_console: config.broadcast_to_ops.console,
         broadcast_rcon: config.broadcast_to_ops.rcon,
         offline_id: (config.mode == Mode::Offline).then_some(offline),
-        directory: None,
+        // The rest is set where the instance has it.
+        ..CommandEnv::default()
     }
 }

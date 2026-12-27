@@ -13,23 +13,30 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-protocol` | Java types, text, generated packet codecs; `orewyn::protocol` (cargo feature `java`, [ADR-0385](docs/adr/ADR-0385-game-build.md)) |
 | `crates/orewyn-net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
 | `crates/orewyn-net/src/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
-| `crates/orewyn/src/edge` | Java connection state machine |
-| `crates/orewyn/src/storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar and the converter |
+| `crates/orewyn-edge` | Java connection state machine; `orewyn::edge` (features `instance` and `java`) |
+| `crates/orewyn/src/storage` | World formats on disk: the converter; re-exports `orewyn-anvil`, `orewyn-linear`, `orewyn-polar`, `orewyn-schematic` and `orewyn-slime` |
 | `crates/orewyn-storage` | What every world format uses: atomic files, zstd, JSON, whole-world files, the region container trait and the upgrade of old data |
+| `crates/orewyn-datapack` | The data packs of a world: found, ordered, filtered and read within limits |
+| `crates/orewyn-polar` | The Polar world format |
+| `crates/orewyn-schematic` | A box of a stored world as a Sponge schematic |
+| `crates/orewyn-slime` | The Slime world format |
+| `crates/orewyn-anvil` | The Anvil world folder of Java Edition: region files, chunk codec, players, saved data, structure templates |
+| `crates/orewyn-linear` | Linear region files, a region format for the Anvil world folder |
 | `crates/orewyn-config` | The config file: its keys, its defaults and the import of a vanilla server |
 | `crates/orewyn` | The instance and the tools, and what has not moved to a crate of its own yet; integration tests in `tests/` |
 | `crates/orewyn/src/instance` | Start, run and stop one instance; the console and the operators |
 | `crates/orewyn/src/bin` | The binaries `orewyn`, `orewyn-bench`, `cargo-orewyn` and `xtask` |
-| `crates/orewyn/src/tools/testclient` | Client on the generated codecs |
+| `crates/orewyn-testclient` | Client on the generated codecs; `orewyn::tools::testclient` (cargo feature `testclient`) |
 | `crates/orewyn/src/tools/bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
 | `crates/orewyn-model` | What every other crate stands on: neutral types shared by the edge and the kernel (`model`), binary primitives and NBT (`wire`), the game version and the extraction stamp |
 | `crates/orewyn-telemetry` | The names of the attributes of the log, checked by `cargo xtask check` ([telemetry](docs/design/telemetry.md)) |
-| `crates/orewyn/src/vanilla` | The first-party vanilla providers, one module each: `worldgen` (Java-exact random sources, noise, features, jigsaw structures, biome temperature and zoom; terrain comes from plugins), `light`, `blocks`, `physics`, `redstone` (circuit cases and vanilla recordings in `tests/redstone/`), `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
+| `crates/orewyn-behaviour` | The vanilla behaviours that stay in the core: `worldgen` (Java-exact random sources, noise, features, jigsaw structures, biome temperature and zoom; terrain comes from plugins), `light`, `physics`, `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
+| `crates/orewyn/src/vanilla` | The vanilla providers that leave for plugins: `blocks`, `mobs`, `spawning`, `redstone` (circuit cases and vanilla recordings in `tests/vanilla/redstone/`); re-exports `orewyn-behaviour` |
 | `crates/orewyn-shared/src/world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
 | `crates/orewyn/src/kernel` | Store, tick loop, queries, plugin scheduler |
-| `crates/orewyn/src/plugin` | Manifest, IDs, toggles, dependency graph |
+| `crates/orewyn-contracts` | What is known about plugins without running them: manifest, IDs, toggles, dependency graph, log lines (`orewyn::plugin`) |
 | `crates/orewyn/src/plugin/host` | Wasmtime host: load, link, isolate, time-limit; the shared database of the plugins (`db`) |
-| `crates/orewyn/src/plugin/contracts` | Generated contract traits, adapters, proxies; the registry |
+| `crates/orewyn-contracts/src/contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/orewyn-shared/src/ai` | Goal selector and brain of mobs, run by native mobs and plugins alike ([ADR-0273](docs/adr/ADR-0273-goals-and-brains-run-in-the-mob-s-own-code.md)) |
 | `crates/orewyn-shared/src/guest` | Generated guest bindings for test plugins |
 | `crates/orewyn-sdk`, `crates/orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
@@ -100,16 +107,16 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.
 - A new integration test is a module in `tests/it/` of its crate, never a file of its own at the top of `tests/` ([ADR-0189](docs/adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)).
 - Keep files short: split modules early, nest them by topic, and share code through a module or crate instead of copying it.
-- Each concern is a crate `orewyn-<concern>` with nested modules, which `orewyn` re-exports ([ADR-0693](docs/adr/ADR-0693-a-crate-for-each-concern.md)). A new crate needs a row in `crates/orewyn/src/bin/xtask/layering/rules.rs`. Put a new module in the crate of its concern. How to move one: [Crates](docs/design/coding-standards.md#crates).
+- Each concern is a crate `orewyn-<concern>` with nested modules, which `orewyn` re-exports ([ADR-0693](docs/adr/ADR-0693-a-crate-for-each-concern.md)). A new crate needs a row in `crates/orewyn/src/bin/xtask/layering/rules/crates.rs`. Put a new module in the crate of its concern. How to move one: [Crates](docs/design/coding-standards.md#crates).
 - Fix a bug only after a regression test that fails because of it ([ADR-0016](docs/adr/ADR-0016-regression-test-before-fix.md)).
-- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. Nothing runs tests before a push or a merge: the thread that watches main runs them ([ADR-0227](docs/adr/ADR-0227-no-tests-before-a-push.md)). Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation or templates alone needs no checks. Never use `--no-verify`.
+- Conventional commits on a branch, then a pull request, squash merged with `cargo xtask merge`. Each commit passes `cargo xtask check --changed --fast`, which the pre-commit hook runs. No hook runs tests. GitHub Actions runs the lints and the tests of the change on each pull request, and the merge is refused until its `Result` check passed ([ADR-0728](docs/adr/ADR-0728-a-merge-waits-for-the-result-check.md), [guide](docs/guides/github-actions.md#a-merge-that-github-refuses)). The thread that watches main runs the full check. Run only the tests you wrote in this change, by name: never the tests of the files you changed, the full check, the workspace or a whole crate ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). A change to documentation or templates alone needs no local checks. Never use `--no-verify`.
 - A merge conflict in generated files (`crates/orewyn-shared/src/guest/generated/`, `docs/reference/`) or in the fingerprints of a `sources.toml`: do not merge it by hand. Keep either side, then run the generator again (`cargo xtask contracts`, `cargo xtask docs`, `cargo xtask skills --accept <name>`).
 - Ask the owner before you change scope, acceptance criteria, the workspace layout or the schema approach.
 - Fail fast: if an approach does not work, stop, report the evidence and propose options.
 
 ## Definition of done
 
-1. `cargo xtask check --changed --fast` passes, and the pull request is merged with `cargo xtask merge`.
+1. `cargo xtask check --changed --fast` passes, `Result` passed, and the pull request is merged with `cargo xtask merge`.
 2. Behaviour changes have an integration test that asserts what a client observes.
 3. Docs change in the same commit as the behaviour.
 4. Each decision has an ADR.
@@ -121,7 +128,7 @@ One thread watches main; every other thread checks only what it changed ([ADR-01
 
 - The watching thread runs `OREWYN_FULL_CHECK=1 cargo xtask check` on the latest `origin/main`, and again when main has moved. It runs nothing older than the latest main.
 - When it fails, open a Bug issue that says what fails and at which commit, and have another thread fix it.
-- A failing main does not pause merges ([ADR-0243](docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)): merge as usual, and the fix follows.
+- A failing main does not pause merges ([ADR-0243](docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)): merge as usual, and the fix follows. A pull request whose `Result` check fails because of main waits for that fix.
 
 ## Template
 

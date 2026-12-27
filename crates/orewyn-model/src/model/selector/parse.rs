@@ -64,12 +64,14 @@ fn unquoted(text: &str) -> String {
     }
 }
 
+// Without recursion: a text of many `#` would overflow the stack.
 fn full_type(value: &str) -> String {
-    match value.strip_prefix('#') {
-        Some(tag) => format!("#{}", full_type(tag)),
-        None if value.contains(':') => value.to_owned(),
-        None => format!("minecraft:{value}"),
-    }
+    let (tag, name) = match value.strip_prefix('#') {
+        Some(name) => ("#", name),
+        None => ("", value),
+    };
+    let namespace = if name.contains(':') { "" } else { "minecraft:" };
+    format!("{tag}{namespace}{name}")
 }
 
 /// The condition that `key=value` writes.
@@ -89,11 +91,26 @@ fn filter(key: &str, value: &str) -> Result<Filter, String> {
         "y_rotation" => Filter::Yaw(range()?),
         "tag" => Filter::Tag(value.to_owned()),
         "team" => Filter::Untagged(value.to_owned()),
-        "scores" | "advancements" | "nbt" | "predicate" => {
+        "scores" => Filter::Scores(scores(value)?),
+        "advancements" | "nbt" | "predicate" => {
             return Err(format!("orewyn does not support the option '{key}' yet"));
         }
         _ => return Err(format!("Unknown option '{key}'")),
     })
+}
+
+/// The ranges of `{kills=1..,deaths=0}`, which are whole numbers.
+fn scores(value: &str) -> Result<Vec<(String, Range)>, String> {
+    let inside = value.strip_prefix('{').and_then(|v| v.strip_suffix('}'));
+    let inside = inside.ok_or_else(|| format!("Expected scores in braces, not '{value}'"))?;
+    let entry = |entry: &str| {
+        let (name, range) = entry.split_once('=')?;
+        let whole = |v: Option<f64>| v.is_none_or(|v| v.fract() == 0.0);
+        let range = Range::parse(range.trim()).filter(|r| whole(r.min) && whole(r.max))?;
+        Some((name.trim().to_owned(), range))
+    };
+    let read = |e| entry(e).ok_or_else(|| format!("Invalid score '{}'", e.trim()));
+    options(inside).into_iter().map(read).collect()
 }
 
 fn inapplicable(key: &str) -> String {
@@ -118,6 +135,7 @@ fn written(s: &Selector, key: &str, not: bool) -> bool {
         "level" => has(|f| matches!(f, Filter::Level(_))),
         "x_rotation" => has(|f| matches!(f, Filter::Pitch(_))),
         "y_rotation" => has(|f| matches!(f, Filter::Yaw(_))),
+        "scores" => has(|f| matches!(f, Filter::Scores(_))),
         _ => false,
     }
 }
@@ -133,7 +151,7 @@ fn set(s: &mut Selector, key: &str, value: &str) -> Result<(), String> {
         None => (false, value),
     };
     let axis = |key: &str| ["x", "y", "z"].iter().position(|a| *a == key);
-    if written(s, key, not) {
+    if written(s, key, not) || (not && key == "scores") {
         return Err(inapplicable(key));
     }
     match key {
@@ -205,33 +223,4 @@ pub fn parse(word: &str) -> Result<Selector, String> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn options_are_read_and_refused_where_vanilla_refuses_them() {
-        let read = parse("@e[type=item, distance=..5,limit=2,name=\"a, b\"]").map(|s| {
-            let what = (s.in_one_world(), s.many(), s.includes_entities());
-            (s.limit, s.checks.len(), what)
-        });
-        assert_eq!(read, Ok((Some(2), 2, (true, true, true))));
-        for bad in [
-            "@q",
-            "@a[type=item]",
-            "@s[limit=1]",
-            "@a[distance=-1]",
-            "@a[nbt={}]",
-            "@a[x=1",
-            "@e[distance=..1,distance=..9]",
-            "@a[name=a,name=b]",
-        ] {
-            assert!(parse(bad).is_err(), "{bad}");
-        }
-    }
-
-    #[test]
-    fn a_range_of_angles_goes_over_the_back() {
-        let back = Range::parse("170..-170");
-        assert!(back.is_some_and(|r| r.holds_angle(180.0) && !r.holds_angle(0.0)));
-    }
-}
+mod tests;

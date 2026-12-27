@@ -11,6 +11,11 @@ use serde_json::Value;
 use super::facts;
 use crate::version::VERSION_NAME;
 
+fn content() -> Arc<orewyn_datapack::Content> {
+    let version = data_dir().join(VERSION_NAME);
+    Arc::new(orewyn_datapack::Content::vanilla(&version).unwrap())
+}
+
 fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla")
 }
@@ -27,9 +32,9 @@ fn lines(text: &str) -> BTreeMap<&str, &str> {
 
 fn vanilla() -> Arc<dyn orewyn_shared::world::facts::Facts> {
     let ids = crate::instance::vanilla::items(&data_dir()).unwrap();
-    let items = crate::instance::item_data::load(&data_dir(), &ids, true).unwrap();
+    let items = crate::instance::item_data::load_vanilla(&data_dir(), &ids).unwrap();
     let sync = crate::instance::vanilla::load(&data_dir()).unwrap();
-    facts(&data_dir(), &items, &sync)
+    facts(&data_dir(), &items, &sync, &content())
 }
 
 #[test]

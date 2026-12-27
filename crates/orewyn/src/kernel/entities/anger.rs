@@ -148,13 +148,8 @@ impl State {
                 left,
                 chosen: false,
             });
-            // A hurt animal stands up.
-            if let Some(tame) = e.tame.filter(|t| t.sitting) {
-                e.tamed(orewyn_shared::world::mobs::Tame {
-                    sitting: false,
-                    ..tame
-                });
-            }
+            // An angry animal does not sit, also one that was only called.
+            e.stand_up();
             let shown = if monster {
                 (MOB_FLAGS, MetadataValue::Byte(AGGRESSIVE))
             } else {

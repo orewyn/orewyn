@@ -71,6 +71,7 @@ pub mod manifest;
 pub mod menus;
 pub mod mob_provider;
 pub mod mobs;
+pub mod nbt_data;
 pub mod npcs;
 #[cfg(orewyn_worlds)]
 pub mod old_chunks;
@@ -95,6 +96,7 @@ mod rotation;
 pub mod rt;
 pub mod saved_worlds;
 pub mod schedule;
+pub mod scoreboard;
 pub mod sensors;
 pub mod settings;
 pub mod storage;

@@ -6,7 +6,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::effects::show;
 use crate::kernel::blocks::asked::decided_experience;
-use crate::kernel::combat::DamageKind;
+use crate::kernel::combat::Source;
 use crate::kernel::entities::{Cube, event_entity};
 use crate::kernel::entity_acts::totals;
 use crate::kernel::events::chain::{Applied, New};
@@ -38,13 +38,13 @@ struct Spoils {
 pub(crate) struct Fallen {
     id: EntityId,
     killer: Option<EntityId>,
-    kind: DamageKind,
+    last: Source,
     spoils: Spoils,
 }
 
 impl State {
     /// What the mob leaves when it dies now.
-    fn spoils(&mut self, id: EntityId, killer: Option<EntityId>) -> Spoils {
+    fn spoils(&mut self, id: EntityId, killer: Option<EntityId>, last: Source) -> Spoils {
         let mut spoils = Spoils::default();
         let Some(e) = self.entities.all.get(&id) else {
             return spoils;
@@ -63,7 +63,7 @@ impl State {
         if baby && monster.is_none() {
             return spoils;
         }
-        spoils.drops.extend(self.mob_loot(&world, id, killer));
+        spoils.drops.extend(self.mob_loot(&world, id, killer, last));
         let cube = self.entities.all.get(&id).and_then(Cube::of);
         if let Some(cube) = cube.filter(|_| credited) {
             spoils.experience = u32::from(cube.size);
@@ -78,20 +78,14 @@ impl State {
     }
 
     /// The death of a mob that no plugin watches.
-    pub(super) fn kill_mob(&mut self, id: EntityId, killer: Option<EntityId>, kind: DamageKind) {
-        let spoils = self.spoils(id, killer);
-        self.end_mob(id, killer, kind, spoils);
+    pub(super) fn kill_mob(&mut self, id: EntityId, killer: Option<EntityId>, last: Source) {
+        let spoils = self.spoils(id, killer, last);
+        self.end_mob(id, killer, last, spoils);
     }
 
     /// The animation of a death starts, the lead comes off and the spoils drop.
-    fn end_mob(
-        &mut self,
-        id: EntityId,
-        killer: Option<EntityId>,
-        cause: DamageKind,
-        spoils: Spoils,
-    ) {
-        self.mourn(id, cause, killer);
+    fn end_mob(&mut self, id: EntityId, killer: Option<EntityId>, last: Source, spoils: Spoils) {
+        self.mourn(id, last.kind, killer);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
@@ -128,13 +122,13 @@ impl State {
     pub(crate) fn mob_death_events(&mut self) -> Vec<New> {
         std::mem::take(&mut self.melee.dying)
             .into_iter()
-            .filter_map(|(id, killer, kind)| {
+            .filter_map(|(id, killer, last)| {
                 let e = self.entities.all.get(&id)?;
                 let (world, entity) = (e.world().clone(), event_entity(e)?);
                 let data = self.player_settings.combat.as_ref();
-                let damage = data.and_then(|d| d.damage_type(kind));
+                let damage = data.and_then(|d| d.damage_type(last.kind));
                 let named = damage.map_or_else(String::new, |t| format!("minecraft:{}", t.name));
-                let spoils = self.spoils(id, killer);
+                let spoils = self.spoils(id, killer, last);
                 let seq = self.melee.numbered.take();
                 let call = MobDeathCall {
                     entity,
@@ -149,7 +143,7 @@ impl State {
                 let fallen = Fallen {
                     id,
                     killer,
-                    kind,
+                    last,
                     spoils,
                 };
                 self.melee.fallen.insert(seq, fallen);
@@ -173,7 +167,7 @@ impl State {
             experience: decided_experience(fallen.spoils.experience, res),
             gear: fallen.spoils.gear,
         };
-        self.end_mob(fallen.id, fallen.killer, fallen.kind, spoils);
+        self.end_mob(fallen.id, fallen.killer, fallen.last, spoils);
         Applied::Ok(Vec::new())
     }
 

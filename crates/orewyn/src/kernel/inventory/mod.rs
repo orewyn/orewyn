@@ -45,6 +45,7 @@ mod place;
 mod plugin_menu;
 mod record;
 mod screen;
+mod shop;
 mod show;
 pub(crate) mod signal;
 mod spots;
@@ -89,6 +90,8 @@ pub(crate) struct Inventory {
     pub open: Option<Open>,
     pub drag: click::Drag,
     pub menu: Option<plugin_menu::PluginMenu>,
+    /// The offers of the open trade screen, if a plugin opened it.
+    pub shop: Option<shop::Shop>,
     /// The number of the last container window.
     pub windows: i32,
     pub experience: Experience,
@@ -115,6 +118,7 @@ impl Default for Inventory {
             open: None,
             drag: click::Drag::default(),
             menu: None,
+            shop: None,
             windows: 0,
             experience: Experience::default(),
             book: RecipeBook::default(),
@@ -147,7 +151,7 @@ impl Inventory {
         }
     }
 
-    fn restore(&mut self, saved: &SavedItems) {
+    pub(crate) fn restore(&mut self, saved: &SavedItems) {
         for (slot, stack) in &saved.inventory {
             if let Some(s) = self.own.get_mut(usize::from(*slot)) {
                 *s = Some(stack.clone());

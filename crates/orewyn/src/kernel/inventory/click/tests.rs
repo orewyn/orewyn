@@ -58,6 +58,7 @@ impl Screen {
                 grid: None,
                 anvil: None,
                 smithed: None,
+                ground: None,
                 trade: None,
                 targets: &targets,
                 creative: false,

@@ -28,9 +28,12 @@ fn kernel() -> (Stepper, EdgeLink) {
 }
 
 /// [`kernel`] with these settings of players.
-fn kernel_with(players: PlayerSettings) -> (Stepper, EdgeLink) {
+fn kernel_with(mut players: PlayerSettings) -> (Stepper, EdgeLink) {
     let worlds = WorldSet::default();
     let id = worlds.default.clone();
+    // A spawn is otherwise spread across chunks that generate beside the ticks, and the
+    // player could be teleported into the queue before it is full.
+    players.pinned_spawns.insert(id.clone());
     let (mut parts, link) = parts_full(Vec::new(), worlds, 3, EventSettings::default());
     let mut chunks = world(false);
     // As an instance does, so that the recording says which chunk steps each tick ran.

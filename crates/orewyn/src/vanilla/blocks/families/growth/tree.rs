@@ -17,8 +17,11 @@ pub(crate) struct Trees(pub(crate) Arc<Library>);
 
 impl Trees {
     /// The library of the data directory, which world generation shares.
-    pub(crate) fn load(vanilla_dir: &Path) -> Result<Self, DataError> {
-        crate::vanilla::worldgen::features::library_of(vanilla_dir).map(Self)
+    pub(crate) fn load(
+        vanilla_dir: &Path,
+        tags: &orewyn_datapack::Tags,
+    ) -> Result<Self, DataError> {
+        crate::vanilla::worldgen::features::library_of(vanilla_dir, tags).map(Self)
     }
 }
 

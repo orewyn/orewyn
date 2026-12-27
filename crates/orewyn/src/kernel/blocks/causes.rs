@@ -1,9 +1,10 @@
 //! Carries out what plugins cause. An explosion, a bolt, bone meal and a tree go the way of
 //! their vanilla causes, so they raise the same events.
 
-use orewyn_shared::world::behaviour::{BlockView, Growing, Pos};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Growing, Pos};
 use orewyn_shared::world::ticks::TickRandom;
 
+use super::effects::Cue;
 use super::react::Reactor;
 use super::write::Editor;
 use crate::kernel::entities::EntityDeed;
@@ -40,6 +41,15 @@ pub enum Deed {
     BoneMeal([i32; 3]),
     /// The tree of a sapling, at once.
     GrowTree([i32; 3]),
+    /// A vanilla level event: a sound or particles.
+    LevelEvent {
+        /// The block where it happens.
+        pos: [i32; 3],
+        /// The number that the client knows it by.
+        event: i32,
+        /// What the event takes.
+        data: i32,
+    },
     /// Something of `host:entities/write` that the core runs.
     Entity(EntityDeed),
 }
@@ -85,6 +95,7 @@ impl State {
                     decay: false,
                     owner: None,
                     mob: None,
+                    entity: None,
                     respawn_point: false,
                     spares_rails: false,
                     to_blocks: ToBlocks {
@@ -101,7 +112,19 @@ impl State {
             Deed::Break(pos) => self.break_into_drops(world, pos),
             Deed::BoneMeal(pos) => self.grow_now(world, pos, Growing::BoneMeal),
             Deed::GrowTree(pos) => self.grow_now(world, pos, Growing::Tree),
+            Deed::LevelEvent { pos, event, data } => {
+                self.level_event(world, pos, event, data);
+            }
             Deed::Entity(deed) => self.entity_deed(world, deed),
+        }
+    }
+
+    fn level_event(&mut self, world: &str, pos: Pos, event: i32, data: i32) {
+        let loaded = self.chunks.get(world).and_then(|c| c.state(pos));
+        if loaded.is_some() {
+            let changed = self.blocks.changed.entry(world.to_owned()).or_default();
+            let effect = Effect::Level { event, data };
+            changed.cues.push(Cue::new(pos, effect));
         }
     }
 

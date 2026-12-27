@@ -51,6 +51,11 @@ pub enum Question {
         /// What the player typed.
         name: String,
     },
+    /// What a grindstone makes.
+    Grind {
+        /// The slots that hold something, each with its count.
+        items: Vec<u8>,
+    },
     /// What an active beacon gives.
     Beacon {
         /// The layers of its pyramid.
@@ -108,6 +113,8 @@ pub enum Answer {
     Smithed(Option<Vec<u8>>),
     /// To [`Question::Forge`].
     Forged(Option<Reforged>),
+    /// To [`Question::Grind`].
+    Ground(Option<Reground>),
     /// To [`Question::Beacon`] and [`Question::Conduit`].
     Given(Vec<Gift>),
 }
@@ -121,6 +128,15 @@ pub struct Reforged {
     pub levels: u32,
     /// The items of the second slot that a take uses up.
     pub used: u8,
+}
+
+/// What a grindstone makes.
+#[derive(Debug)]
+pub struct Reground {
+    /// The result.
+    pub becomes: Vec<u8>,
+    /// The points of experience that taking it drops.
+    pub experience: u32,
 }
 
 /// What a furnace makes.
@@ -167,8 +183,8 @@ impl State {
     /// Whether a plugin runs a station with a screen of slots at `pos`: a furnace, a stand or
     /// a table.
     pub(crate) fn claimed_station(&self, world: &str, pos: Pos) -> bool {
-        use BlockHook::{Brew, Enchant, Forge, Smelt, Smith};
-        [Smelt, Brew, Enchant, Smith, Forge]
+        use BlockHook::{Brew, Enchant, Forge, Grind, Smelt, Smith};
+        [Smelt, Brew, Enchant, Smith, Forge, Grind]
             .into_iter()
             .any(|hook| self.station(world, pos, hook).is_some())
     }

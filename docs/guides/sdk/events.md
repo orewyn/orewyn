@@ -111,7 +111,29 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, LootLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
-`ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads vanilla's, and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls the tables of containers when they are first opened, and of broken blocks.
+`ctx.set_loot_table(table, json)` adds or replaces a table, `ctx.vanilla_loot_table(table)` reads the table under your edits (that of the [data packs](../worlds.md#data-packs), else vanilla's), and `ctx.roll_loot(table, seed)` rolls one without a tool, entity or place. The server keeps each plugin's edits apart: two plugins that add pools both keep theirs, and of two that replace one table, the plugin whose ID sorts last wins. A reload drops the edits of the plugin. The game itself rolls the tables of containers when they are first opened, and of broken blocks.
+
+`ctx.roll_loot_with(world, table, &context)` rolls with vanilla's loot context. `LootContext` holds the broken `block`, the `tool`, the dead `mob` (`LootMob`), its `killer`, `direct` and `damage`, the place `at` (for its biome), `by_player`, `luck`, `explosion_radius` and `seed`. A condition that asks for a fact you leave out is false. The seed 0 draws from random sequences of your plugin, apart from those of the game. The answer is the stacks and nothing appears in the world, so drop them with `ctx.spawn_item` or hand them out. The host does not read the block entity or the mob in the world: you give the facts.
+
+```rust
+use orewyn::prelude::*;
+
+/// Drops what stone gives to a pickaxe.
+fn mine(ctx: &mut Ctx, world: WorldHandle, at: Vec3) -> Result<(), Error> {
+    let pickaxe = Item::new("iron_pickaxe");
+    let context = LootContext {
+        block: Some(ctx.block_state("minecraft:stone")?),
+        tool: Some(&pickaxe),
+        by_player: true,
+        ..LootContext::default()
+    };
+    for stack in ctx.roll_loot_with(world, "minecraft:blocks/stone", &context)? {
+        ctx.spawn_item(world, at, [0.0, 0.2, 0.0], &stack, 10)?;
+    }
+    Ok(())
+}
+# let _ = mine;
+```
 
 ## Recipes
 
@@ -130,6 +152,21 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 # let _ = load;
 ```
 
+While `vanilla:crafting` is off, the instance has only the recipes that plugins add. A plugin with `host:recipes/write` turns on vanilla's `crafting` recipes (every type of the crafting grid, dyeing and repairing included) or `stonecutting` recipes:
+
+```rust
+use orewyn::events::{Reaction, RecipeLoad};
+use orewyn::prelude::*;
+
+fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
+    ctx.turn_on_vanilla_recipes("crafting")?;
+    ctx.turn_on_vanilla_recipes("stonecutting")
+}
+# let _ = load;
+```
+
+They stay vanilla's recipes: `ctx.remove_recipe` of any plugin hides one, and a recipe added under the same ID replaces it. A kind is on while at least one plugin has it on. With `vanilla:crafting` on, the call changes nothing. Cooking, smithing and brewing recipes cannot be turned on; the plugin that claims the station holds them ([stations](blocks.md)).
+
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
 A plugin with `host:recipes/read` asks what these recipes make of one item:
@@ -144,7 +181,7 @@ fn cooks(ctx: &mut Ctx) -> Result<bool, Error> {
 # let _ = cooks;
 ```
 
-The answer has the recipes of all plugins, and vanilla's when `vanilla:crafting` is on, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
+The answer has the recipes of all plugins, and vanilla's cooking recipes when `vanilla:crafting` is on, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
 
 ## Advancements
 
@@ -1093,6 +1130,34 @@ fn clicked(ctx: &mut Ctx, click: &PlayerMenuClick) -> Result<(), Error> {
 - Opening the same number again keeps what lies in the slots that stay open and gives back the rest.
 - A click in the player's own inventory raises no `menu-click`, also when a shift click moves a stack into the menu.
 - An anvil has no open slots, and a dead player gets no menu with them.
+
+### The trade screen of a mob
+
+`ctx.open_trades` shows a player the villager screen on a mob that your plugin spawned, with your own offers. The player pays and takes what is bought as on a villager, and `orewyn:player/menu-trade` says which offer was taken and how often.
+
+```rust
+use orewyn::prelude::*;
+
+fn stall(sold: u32) -> TradeMenu {
+    let bread = Trade::new(MenuItem::new("emerald"), MenuItem::new("bread").count(6));
+    TradeMenu::new(text!("Baker"))
+        .level(1, sold)
+        .trade(bread.uses(sold, 12).xp(1))
+}
+
+fn open(ctx: &mut Ctx, player: PlayerHandle, mob: u32, sold: u32) -> Result<(), Error> {
+    ctx.open_trades(player, 1, mob, &stall(sold))
+}
+# let _ = open;
+```
+
+- Call it on `orewyn:player/interact-entity`, when the target is your plugin's mob.
+- To change the offers while the screen is open, call it again with the same number and mob. State the uses that each offer has by then: an offer with all its uses taken is closed.
+- `Trade::second` adds a second cost, and `Trade::price` moves the first cost by demand and a special price as vanilla does. A screen has 1 to 64 offers.
+- `TradeMenu::level` shows the level bar, level 1 to 5. Without it there is none.
+- The screen closes when the mob is gone or the player walks away, and `orewyn:player/menu-closed` names it. `ctx.close_menu` closes it too. What lies in the payment slots goes back to the player.
+- Nothing opens when the mob has no hit box, the player is too far, dead or a spectator, or another player trades with the mob.
+- A trade gives the player no experience, statistic or advancement. Give those yourself on the event.
 
 ## Stations with no block
 

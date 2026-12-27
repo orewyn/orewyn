@@ -6,6 +6,8 @@ The module `orewyn::vanilla::loot` is the vanilla loot table engine. It has no p
 
 The tables, predicates, tags, enchantments, smelting recipes and item defaults come from `data/vanilla/<version>/`, read once. Loading is strict: an unknown type of entry, condition, function or number provider, and any unused key, is an error that names it. So a new Minecraft version cannot silently change what drops.
 
+The `loot_table`, `predicate` and `item_modifier` files of the [data packs](../guides/worlds.md#data-packs) lie on top. A condition or a `modifier` can name one of them by its ID. A pack's file that fails the same strict reading is left out instead of stopping the load, and nothing is under its name ([ADR-0733](../adr/ADR-0733-a-broken-loot-file-leaves-nothing.md)).
+
 ## A roll
 
 A roll takes a table, a context and a random source, and appends stacks to a list. It follows `LootTable.getRandomItems`:
@@ -39,7 +41,7 @@ A stack is an item ID, a count and the components that differ from the item's de
 
 ## Plugin edits
 
-A plugin reacts to `orewyn:loot/load`, raised in the first tick and after each reload, and edits tables with `host:loot/tables`: it adds or replaces a table, or appends a named pool. The host keeps each plugin's edits apart, so the order in which plugins run does not matter, and a reload drops the edits of the plugins that changed ([ADR-0246](../adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)). `orewyn::vanilla::loot::Book` holds the tables and the edits; the plugin host sees it as `orewyn_shared::world::loot::LootBook`.
+A plugin reacts to `orewyn:loot/load`, raised in the first tick and after each reload, and edits tables with `host:loot/tables`: it adds or replaces a table, or appends a named pool. Its edits lie on the table of the data packs, else on vanilla's, and `vanilla` gives that table. The host keeps each plugin's edits apart, so the order in which plugins run does not matter, and a reload drops the edits of the plugins that changed ([ADR-0246](../adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)). `orewyn::vanilla::loot::Book` holds the tables and the edits; the plugin host sees it as `orewyn_shared::world::loot::LootBook`.
 
 The instance reads the tables before the first tick, so that no tick waits for them ([ADR-0430](../adr/ADR-0430-loot-tables-are-read-before-the-first-tick.md)).
 
@@ -63,7 +65,7 @@ A catch on a fishing rod rolls `gameplay/fishing` with the rod, the luck, the bi
 
 ## Mobs
 
-A mob that dies rolls `entities/<type>`, or the table that its body names. The player or mob that dealt the killing blow is the attacker; fire, a fall and other surroundings leave none. A player attacker holds the item in the main hand, so Looting on it adds to the drops and to the chance of a rare one ([`tests/it/looting.rs`](../../crates/orewyn/tests/it/looting.rs)). `killed_by_player` holds when a player hurt the mob in the last 100 ticks, whatever dealt the last blow, as in vanilla ([`tests/it/mobs_hurt/credit.rs`](../../crates/orewyn/tests/it/mobs_hurt/credit.rs)). Looting also adds 1% for each level to the chance that a mob drops a piece of its gear. Not built: a table always sees the damage type of a player's swing ([#2205](https://github.com/orewyn/orewyn/issues/2205)).
+A mob that dies rolls `entities/<type>`, or the table that its body names. The player or mob that dealt the killing blow is the attacker; fire, a fall and other surroundings leave none. A player attacker holds the item in the main hand, so Looting on it adds to the drops and to the chance of a rare one ([`tests/it/looting.rs`](../../crates/orewyn/tests/it/looting.rs)). `killed_by_player` holds when a player hurt the mob in the last 100 ticks, whatever dealt the last blow, as in vanilla ([`tests/it/mobs_hurt/credit.rs`](../../crates/orewyn/tests/it/mobs_hurt/credit.rs)). Looting also adds 1% for each level to the chance that a mob drops a piece of its gear. A table also sees the damage type of the last blow and the entity that hit: an arrow or a lit TNT is the direct attacker, not the player behind it, so what that player holds cooks no meat then ([`tests/it/mobs_hurt/credit.rs`](../../crates/orewyn/tests/it/mobs_hurt/credit.rs)).
 
 ## Verification
 

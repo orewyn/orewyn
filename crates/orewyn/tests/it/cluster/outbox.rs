@@ -76,14 +76,15 @@ async fn open_database(dir: &Path) -> SqliteConnection {
     SqliteConnection::connect_with(&options).await.unwrap()
 }
 
-/// Notes every value that the service stores, in order.
+/// Notes every value of a player's key that the service stores, in order: the
+/// game instance writes keys of its own over the same link.
 async fn log_writes(database: &mut SqliteConnection) {
     for statement in [
         "CREATE TABLE log (n INTEGER PRIMARY KEY, value BLOB NOT NULL)",
         "CREATE TRIGGER added AFTER INSERT ON storage \
-         BEGIN INSERT INTO log (value) VALUES (new.value); END",
+         WHEN new.key LIKE 'player-%' BEGIN INSERT INTO log (value) VALUES (new.value); END",
         "CREATE TRIGGER changed AFTER UPDATE ON storage \
-         BEGIN INSERT INTO log (value) VALUES (new.value); END",
+         WHEN new.key LIKE 'player-%' BEGIN INSERT INTO log (value) VALUES (new.value); END",
     ] {
         sqlx::query(statement)
             .execute(&mut *database)

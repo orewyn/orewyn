@@ -43,6 +43,7 @@ impl State {
         if let Some(target) = target {
             let blow = Projectile {
                 attacker: shot.owner,
+                direct: Some(shot.kind.entity()),
                 velocity: shot.flight.velocity,
                 kind: if shot.owner.is_some() {
                     "fireball"

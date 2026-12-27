@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use crate::config::{Config, FLAT_GENERATOR};
 use crate::flat::FlatGenerator;
-use crate::storage::anvil::RegionFormat;
+use crate::storage::anvil::{LinearRegion, RegionFile, RegionFormat};
 use anyhow::Context as _;
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Dimension};
 
@@ -27,11 +27,12 @@ pub(crate) fn add(
     config: &Config,
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
+    tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     storages(p, config, blocks, biomes)?;
-    p.blocks
-        .push(Arc::new(block_behaviour::vanilla(config, blocks, biomes)?));
+    let behaviour = block_behaviour::vanilla(config, blocks, biomes, tags)?;
+    p.blocks.push(Arc::new(behaviour));
     physics(p, config, blocks)?;
     worldgen(p, blocks, biomes);
     let wants = config
@@ -126,7 +127,7 @@ pub(crate) fn storage(
             Arc::new(crate::storage::WholeWorld::new(polar))
         }
         _ => {
-            let format = folder_format(id).unwrap_or_default();
+            let format = folder_format(id).unwrap_or(RegionFile::FORMAT);
             let anvil =
                 anvil_storage(data_dir, blocks, biomes, keep_upgrade_backup, allowed_links)?;
             Arc::new(anvil.with_region_format(format))
@@ -137,8 +138,8 @@ pub(crate) fn storage(
 /// The region format of a storage that keeps a world as a vanilla folder, or `None`.
 pub(crate) fn folder_format(id: &str) -> Option<RegionFormat> {
     match id {
-        ANVIL => Some(RegionFormat::Anvil),
-        LINEAR => Some(RegionFormat::Linear),
+        ANVIL => Some(RegionFile::FORMAT),
+        LINEAR => Some(LinearRegion::FORMAT),
         _ => None,
     }
 }

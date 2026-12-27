@@ -25,7 +25,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `title <players> title|subtitle|actionbar <component>`, `title <players> times <fade in> <stay> <fade out>`, `title <players> clear|reset` | 2 | Shows [titles](#text-components) and the line above the hotbar. A subtitle shows with the next title; `reset` also restores the default times |
 | `playsound <sound> [<source> [<players> [<x y z> [<volume> [<pitch> [<min volume>]]]]]]` | 2 | Plays a [sound](#sounds) |
 | `stopsound <players> [<source or *> [<sound>]]` | 2 | Stops [sounds](#sounds) |
-| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
+| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet. The item may have [components](#item-components) |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position. An x or z without a decimal point is the centre of the block |
@@ -74,6 +74,10 @@ It lasts, because it is written to the ops file. As an operator you also have th
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
 
+## Item components
+
+`give` takes the components of an item as vanilla writes them: `give @s diamond_sword[enchantments={sharpness:5},damage=7]`. `name=value` sets a component, with the value in SNBT, and `!name` takes a default of the item away. A component that does not exist, that is written twice or whose value is not one of it is refused. A component that clients are not sent yet is stored as written and not checked. A text in a component, such as a custom name or a line of lore, must be one that vanilla reads: `custom_name={nonsense:1}` is refused.
+
 ## Text components
 
 `tellraw` and `title` take a component written as in vanilla: a word or a quoted string, a list, or a compound such as `{text:"Hello",color:"gold",bold:true}`. JSON works too.
@@ -86,13 +90,17 @@ Read: `text`, `translate` with `with`, `keybind`, `extra`, `color`, `bold`, `ita
 
 ## Written books
 
-A written book from a data pack, a loot table or a vanilla world can hold `selector` and `score` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
+A written book from a data pack, a loot table or a vanilla world can hold `selector`, `score` and `nbt` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
 
 - `@s` is the reader. A lectern fills in the book when a player puts it there: `@s` is that player, and distances count from the lectern.
 - A selector in a used book needs level 2, as in a command. Without it the page stays as written, and the book is marked as `resolved`, as in vanilla. A lectern fills in selectors for every player.
 - A score shows nothing, as the instance has no scoreboard objectives.
-- A lectern that gets its book from block data or from a saved world does not fill it in yet.
-- `nbt` components are not filled in yet. A book that has one is not marked as `resolved`.
+- A lectern also fills in a book that it gets from block data, a structure, an item or a plugin. It has no `@s` then.
+- A lectern of a saved world keeps its book as it is, as in vanilla.
+- An `nbt` component shows the values that its path leads to in the data of the entities of `entity`, or of the block entity at `block`, as in vanilla: coloured SNBT, without colours with `plain`, or read as a text component with `interpret`. It needs level 2 only for a selector.
+  - A player's data is what its player file holds, and `UUID` and `SelectedItem`.
+  - The keys of a compound are in the order that the instance holds them, which can differ from vanilla's.
+  - `storage` reads as empty, as the instance has no command storage.
 - A page whose filled text is over 32,767 characters of JSON leaves the whole book as written.
 
 ## Sounds
@@ -116,11 +124,11 @@ Unlike vanilla, Tab does not complete sound names, and the source of `stopsound`
 | `@a` | Every player |
 | `@e` | Every entity |
 
-As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag` and `team`. Once a place or a distance is asked for, only the world of the command is searched.
+As in vanilla, `@e` and `@n` find no dead player, and the others do. A selector needs level 2. It takes vanilla's options in brackets, such as `@e[type=item,distance=..5,limit=2]`: `x`, `y`, `z`, `dx`, `dy`, `dz`, `distance`, `limit`, `sort`, `type` (also `#tag`), `name`, `gamemode`, `level`, `x_rotation`, `y_rotation`, `tag`, `team` and `scores` (`scores={kills=1..,deaths=0}`, on the [scoreboard](sdk/data.md#the-scoreboard) of the instance). Once a place or a distance is asked for, only the world of the command is searched.
 
 Where orewyn differs:
 
-- `scores`, `advancements`, `nbt` and `predicate` are refused.
+- `advancements`, `nbt` and `predicate` are refused.
 - No entity has a team yet, so `team=` matches everything and a named team nothing.
 - Falling blocks and the NPCs of plugins are not found.
 - An entity that is no player is named after its type, such as `Item`.
@@ -147,7 +155,7 @@ As in vanilla, once `as`, `at` or another step with targets has run, failures ar
 
 ## Functions
 
-A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in the folder of the default world; a pack is a folder or a zip file. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
+A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in a [data pack](worlds.md#data-packs) of the default world. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
 
 A file is written as in vanilla: one command a line without `/`, `#` starts a comment, a line that ends in `\` goes on with the next. A function runs as who called it, at least at operator level 2, and what its commands answer is told to nobody; `say` and `tellraw` still speak. A tick function and a load function run as the server at the world spawn.
 
@@ -275,7 +283,7 @@ The management protocol asks nobody: it knows the players who are online or on a
 
 ## Commands of plugins
 
-A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin guide](sdk/events.md#commands). A click on a [sign](run.md) can run one, at operator level 2; what the command returns is not shown then. Two plugins that add one name stop the start. Standard input and RCON run them too, at operator level 4, and show what the command says. A command that its plugin declares with `needs_player` is refused there with `The command <name> needs a player`, and Tab does not offer it.
+A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin guide](sdk/events.md#commands). A click on a [sign](run.md) can run one, at operator level 2; what the command returns is not shown then. Two plugins that add one name stop the start. Standard input and RCON run them too, at operator level 4, and show what the command says. A command typed before `stop` still runs, and can be heard after `Stopping the server`. A command that its plugin declares with `needs_player` is refused there with `The command <name> needs a player`, and Tab does not offer it.
 
 [`/execute`](#execute) and [functions](#functions) run plugin commands too, as the entity, at the place and in the world that they set, and `return run` reads their result ([ADR-0565](../adr/ADR-0565-plugin-commands-run-where-they-stand.md)).
 

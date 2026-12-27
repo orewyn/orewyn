@@ -9,6 +9,7 @@ request = [
     "host:blocks/write",
     "host:display/write",
     "host:players/message",
+    "host:schedule/timers",
     "host:worlds/read",
 ]
 

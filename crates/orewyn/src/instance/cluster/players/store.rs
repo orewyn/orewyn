@@ -13,8 +13,8 @@ use crate::model::item::ItemData;
 use crate::model::statistics::Statistics;
 use crate::model::{PlayerStore, SavedPlayer};
 use crate::storage::anvil::{
-    ProgressFile, WorldFolder, decode_player, encode_player, player_values, with_player_values,
-    with_progress_text,
+    PlayerData, ProgressFile, WorldFolder, decode_player, encode_player, player_nbt, player_of_nbt,
+    player_values, with_player_values, with_progress_text,
 };
 
 const NOT_HELD: &str = "the player is not held by this instance";
@@ -109,7 +109,7 @@ impl PlayerStore for ClusterPlayers {
     }
 
     fn save(&self, uuid: Uuid, player: &SavedPlayer) -> Result<(), String> {
-        let data = crate::instance::player_store::player_data(player);
+        let data = PlayerData::of(player);
         let statistics = player.statistics.to_json(self.data_version);
         self.holds.replace(uuid, |before| {
             let file = encode_player(before, uuid, &data, self.data_version);
@@ -118,6 +118,23 @@ impl PlayerStore for ClusterPlayers {
             })
             .map_err(|e| e.to_string())
         })
+    }
+
+    fn nbt(&self, uuid: Uuid, player: &SavedPlayer) -> Result<Vec<u8>, String> {
+        let data = PlayerData::of(player);
+        let before = self.holds.held(uuid)?;
+        let nbt = player_nbt(before.as_deref(), uuid, &data, self.data_version);
+        nbt.map_err(|e| e.to_string())
+    }
+
+    fn set_nbt(&self, uuid: Uuid, nbt: &[u8]) -> Result<SavedPlayer, String> {
+        let (file, data) =
+            player_of_nbt(nbt, uuid, &self.items.table).map_err(|e| e.to_string())?;
+        let statistics = progress::statistics(Some(&file), uuid);
+        let saved = crate::instance::player_store::saved_player(data, statistics)
+            .ok_or("no such game type")?;
+        self.holds.replace(uuid, |_| Ok(file))?;
+        Ok(saved)
     }
 
     fn left(&self, uuid: Uuid) {

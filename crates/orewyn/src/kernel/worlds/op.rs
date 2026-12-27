@@ -1,10 +1,7 @@
 //! The changes that plugins ask for.
 
-use crate::model::item::{InventoryOp, SlotWrite};
-use crate::model::{GameMode, Text};
-
-use super::ClientOp;
-use crate::kernel::{chunks::CopyRequest, store::EntityId};
+use crate::kernel::{chunks::CopyRequest, store::EntityId, worlds::ClientOp};
+use crate::model::{GameMode, Text, item::InventoryOp, item::SlotWrite};
 
 mod fakes;
 mod fetch;
@@ -13,6 +10,8 @@ pub use fetch::{Fetch, FindPoints};
 /// A change that a plugin asked for, applied after the plugin calls of a tick, in order.
 #[derive(Debug)]
 pub enum Op {
+    /// A change of the scoreboard of the instance, from `host:scoreboard/write`.
+    Scoreboard(Box<crate::model::scoreboard::ScoreChange>),
     /// The tick rate, a freeze, a step or a sprint.
     Ticks(crate::kernel::ticking::TickChange),
     /// The completions that a plugin has for an argument of its command.
@@ -112,6 +111,8 @@ pub enum Op {
     Fetch(Fetch),
     /// A search of points of interest, from `host:blocks/read.find-points`.
     FindPoints(FindPoints),
+    /// A call of `host:nbt`.
+    Nbt(Box<crate::kernel::nbt_data::NbtCall>),
     /// Put a copy back to its template.
     Reset {
         /// The world ID.

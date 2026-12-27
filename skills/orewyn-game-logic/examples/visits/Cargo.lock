@@ -29,6 +29,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "aho-corasick"
+version = "1.1.5"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba"
+dependencies = [
+ "memchr",
+]
+
+[[package]]
 name = "allocator-api2"
 version = "0.2.22"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1912,7 +1921,6 @@ dependencies = [
  "flate2",
  "futures-util",
  "getrandom 0.4.4",
- "hmac",
  "http-body-util",
  "hyper",
  "hyper-util",
@@ -1924,13 +1932,23 @@ dependencies = [
  "opentelemetry-otlp",
  "opentelemetry-prometheus",
  "opentelemetry_sdk",
+ "orewyn-anvil",
+ "orewyn-behaviour",
  "orewyn-config",
+ "orewyn-contracts",
+ "orewyn-datapack",
+ "orewyn-edge",
+ "orewyn-linear",
  "orewyn-model",
  "orewyn-net",
+ "orewyn-polar",
  "orewyn-protocol",
+ "orewyn-schematic",
  "orewyn-shared",
+ "orewyn-slime",
  "orewyn-storage",
  "orewyn-telemetry",
+ "orewyn-testclient",
  "png",
  "prometheus",
  "rayon",
@@ -1965,6 +1983,40 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-anvil"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "orewyn-behaviour",
+ "orewyn-datapack",
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+ "rustix",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-behaviour"
+version = "0.0.1"
+dependencies = [
+ "imbl",
+ "md-5",
+ "orewyn-datapack",
+ "orewyn-model",
+ "orewyn-shared",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
 name = "orewyn-config"
 version = "0.0.1"
 dependencies = [
@@ -1977,6 +2029,64 @@ dependencies = [
  "toml",
  "toml_edit",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-contracts"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-shared",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "toml",
+ "tracing",
+ "wasmparser",
+]
+
+[[package]]
+name = "orewyn-datapack"
+version = "0.0.1"
+dependencies = [
+ "regex",
+ "serde_json",
+ "tracing",
+ "zip",
+]
+
+[[package]]
+name = "orewyn-edge"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "getrandom 0.4.4",
+ "hmac",
+ "orewyn-model",
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-shared",
+ "orewyn-telemetry",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-linear"
+version = "0.0.1"
+dependencies = [
+ "orewyn-storage",
+ "tracing",
+ "xxhash-rust",
 ]
 
 [[package]]
@@ -2042,6 +2152,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-polar"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+]
+
+[[package]]
 name = "orewyn-protocol"
 version = "0.0.1"
 dependencies = [
@@ -2049,6 +2168,16 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-schematic"
+version = "0.0.1"
+dependencies = [
+ "orewyn-anvil",
+ "orewyn-model",
+ "orewyn-shared",
+ "thiserror",
 ]
 
 [[package]]
@@ -2075,10 +2204,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-slime"
+version = "0.0.1"
+dependencies = [
+ "orewyn-anvil",
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+]
+
+[[package]]
 name = "orewyn-storage"
 version = "0.0.1"
 dependencies = [
  "flate2",
+ "libdeflater",
  "lz4_flex",
  "orewyn-model",
  "orewyn-shared",
@@ -2099,6 +2239,19 @@ dependencies = [
  "opentelemetry_sdk",
  "tracing",
  "tracing-opentelemetry",
+]
+
+[[package]]
+name = "orewyn-testclient"
+version = "0.0.1"
+dependencies = [
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-shared",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]
@@ -2529,6 +2682,35 @@ dependencies = [
  "serde",
  "smallvec",
 ]
+
+[[package]]
+name = "regex"
+version = "1.13.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "9807af0e638c12e753aa1b4e601791bf2a8f71274023c8bbeec12fc149950857"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-automata",
+ "regex-syntax",
+]
+
+[[package]]
+name = "regex-automata"
+version = "0.4.19"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "41d60ef07df457506a0a1a2073112eb4aae5733dbd2813c3da77d1b0fd441158"
+dependencies = [
+ "aho-corasick",
+ "memchr",
+ "regex-syntax",
+]
+
+[[package]]
+name = "regex-syntax"
+version = "0.8.12"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "d902046e6a28a1e4c3cab97258a0ce11e994903f01c2d97a9447a0b3df85f4f6"
 
 [[package]]
 name = "reqwest"

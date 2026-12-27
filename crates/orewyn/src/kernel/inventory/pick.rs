@@ -2,7 +2,7 @@
 //! from the inventory, or in creative mode added to it, as vanilla does.
 
 use crate::kernel::item_flow::Cause;
-use crate::model::item::{ItemStack, MAX_COMPONENT_BYTES};
+use crate::model::item::{ItemStack, keeps_components};
 use crate::model::{GameMode, PlayerCommand};
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
@@ -52,7 +52,7 @@ impl State {
         if let Some(format) = &items.format {
             let components = format.picked(&items.table, nbt, &keeps, data);
             // What is too much for a stack is left out, and the plain item is picked.
-            if components.len() <= MAX_COMPONENT_BYTES {
+            if keeps_components(&components) {
                 stack.components = components.into();
             }
         }

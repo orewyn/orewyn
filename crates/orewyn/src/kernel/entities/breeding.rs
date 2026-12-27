@@ -77,6 +77,7 @@ impl State {
             && !self.trade_with(player, EntityId(target), hand)
             && !self.use_placed(player, EntityId(target), hand, queued)
             && !self.use_boat(player, target)
+            && !self.ride_mob(player, EntityId(target), hand, queued)
             && !self.mount_body(player, EntityId(target), hand, queued)
         {
             self.use_cart(player, target, hand, queued);
@@ -99,12 +100,16 @@ impl State {
             return false;
         };
         let mode = self.mode_of(player);
+        let love = self
+            .mob_rules(&used.world, used.kind)
+            .breeding
+            .map(|b| b.love);
         let Some(e) = self.entities.all.get_mut(&target) else {
             return false;
         };
         let mut life = e.life;
         // A rolled up armadillo eats nothing.
-        if e.is_curled() || !life.feed() {
+        if e.is_curled() || !life.feed(love) {
             return false;
         }
         e.life = life;
@@ -154,6 +159,12 @@ impl State {
         if parent == mate || first.kind != second.kind || !ready(first) || !ready(second) {
             return;
         }
+        let Some(name) = first.kind.info().map(|k| k.name) else {
+            return;
+        };
+        let Some(rules) = self.mob_rules(first.world(), name).breeding else {
+            return;
+        };
         let mut random = TickRandom::new(&[self.tick, SALT, parent.0]);
         let like = if random.next_below(2) == 0 {
             first
@@ -185,18 +196,20 @@ impl State {
         baby.metadata = metadata;
         baby.born_tamed(tame);
         baby.new_kid(&mut random);
-        baby.grown_to(Life::newborn());
+        baby.grown_to(Life::born(rules.growth));
         self.entities.add(id, baby);
         self.raise_entity(SPAWNED, id);
         for parent in [parent, mate] {
             if let Some(e) = self.entities.all.get_mut(&parent) {
-                e.life.bred();
+                e.life.bred(rules.rest);
                 e.lover = None;
                 self.tracking.status(world.clone(), parent, HEARTS);
             }
         }
         if self.rules_of(&world).bool(MOB_DROPS) {
-            self.award_experience(&world, position, 1 + random.next_below(7));
+            let [least, most] = rules.experience;
+            let experience = least + random.next_below(most - least + 1);
+            self.award_experience(&world, position, experience);
         }
         if let (Some(player), Some(kind)) = (lover, kind.info()) {
             self.custom(player, "minecraft:animals_bred", 1);

@@ -26,7 +26,7 @@ impl State {
         ) {
             self.screen_action(player, &action);
         } else if let ClientAction::VehicleMove(m) = action {
-            self.steer_boat(player, m.to);
+            self.steer_vehicle(player, m.to);
         } else if let ClientAction::Move(m) = action {
             let checked = self.physics_of(player).is_some()
                 || m.position.is_some_and(|to| self.leaves_border(player, to));

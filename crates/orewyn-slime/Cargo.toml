@@ -1,0 +1,22 @@
+[package]
+name = "orewyn-slime"
+description = "The Slime world format of the Paper minigame tools, one file for a whole world."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-anvil = { path = "../orewyn-anvil" }
+orewyn-model = { path = "../orewyn-model" }
+orewyn-shared = { path = "../orewyn-shared" }
+orewyn-storage = { path = "../orewyn-storage" }
+
+[dev-dependencies]
+proptest = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

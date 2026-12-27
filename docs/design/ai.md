@@ -215,6 +215,10 @@ Not as in vanilla: trades that run a loot function (enchanted books and gear, dy
 
 A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
+The provider also gives the rules of their bodies: how each type breeds, is tamed and sheared, grazes and lays ([ADR-0730](../adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md), [guide](../guides/sdk/mob-providers.md#rules-of-the-body)). Elsewhere the rules are vanilla's. The numbers of [vanilla mobs](#vanilla-mobs) below are those rules.
+
+The provider also says how its mobs are ridden, and can throw their riders off ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [riding](riding.md#mounts-of-a-plugins-mobs)).
+
 The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world.
 
 | Part | Plugin | Core |
@@ -223,6 +227,7 @@ The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-pr
 | Senses | | Who hit the mob, and up to 8 living mobs of other types near it |
 | Hit | Damage, effects, and when | Difficulty, armour, knockback, the death message |
 | Shot | Arrow, snowball or small fireball, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
+| Looks | Variant, colour, pose and state that change ([ADR-0726](../adr/ADR-0726-the-provider-of-mobs-sets-how-they-look.md)) | Checks them against the type, shows them to every client and saves them |
 
 ## Vanilla mobs
 
@@ -258,7 +263,7 @@ The swing of a player runs through the stages of [`kernel::combat`](../../crates
 
 **Squids** and glow squids have a mind of their own too (`SquidMind`, [ADR-0510](../adr/ADR-0510-squids-move-by-jets.md)), as `Squid` of 26.4.1. Their tentacles beat once every 31 to 63 ticks, and the clients hear of each new stroke. In the first half of a stroke the squid pushes off the way that it wants, which it changes about one tick in 50, and in the second half it glides and slows by a tenth each tick. `vanilla:physics` only moves it (`Mover::drifts`): no drag, no current and, in water, no gravity. A squid that a player hurts squirts 30 particles of ink and swims from that player while they are within 10 blocks, and a glow squid goes dark for 100 ticks. Out of water it sinks, holds its breath for 15 seconds and then takes 2 damage a second. A squid has 10 health and drops what its loot table gives. There are no baby squids, and squids cannot be led.
 
-A mob with `NoGravity` keeps its height, as in vanilla: gravity does not pull it, in the air or in a fluid. The flag is the one that the clients are told of, so a mob from a world file, a bucket or a summon has it alike.
+A mob with `NoGravity` keeps its height, as in vanilla: gravity does not pull it, in the air or in a fluid. The flag is the one that the clients are told of, so a mob from a world file, a bucket or a summon has it alike. Dropped items, experience orbs, falling blocks, primed TNT, boats, minecarts, arrows, tridents and thrown things keep their height too. A fishing bobber falls all the same, as in vanilla. As in vanilla, water still lifts an item or a boat without gravity, and flowing water above a boat still sinks it.
 
 The surroundings hurt them as they hurt players, by the same code ([ADR-0493](../adr/ADR-0493-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
@@ -278,7 +283,7 @@ A player who leads animals and uses a fence ties them to a knot on it. Using a k
 
 ### Taming
 
-A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR-0477](../adr/ADR-0477-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which item tames a type is the mob's; taming, sitting and following are shared. As in vanilla, the baby of a tamed parent has its owner and is born standing. Vanilla's wolves cannot be fed yet, so only wolves that a vanilla world or a plugin brought in love have one.
+A player tames a wolf with bones: one bone in three does it, with hearts, and the others show smoke. A tamed wolf sits at once. Its owner, and nobody else, tells it to stand or sit by using it with the main hand. As in vanilla, a sitting one that anything hurts stands up; the kernel does this, also in a world whose mobs are a plugin's. It saves its owner and whether it sits as vanilla's `Owner` and `Sitting`, never despawns and earns the `tame_animal` advancement trigger ([ADR-0477](../adr/ADR-0477-a-tamed-animal-keeps-its-owner-and-its-order.md)). Which item tames a type, and how often, is a rule of the mob; sitting and following are shared. As in vanilla, the baby of a tamed parent has its owner and is born standing. Vanilla's wolves cannot be fed yet, so only wolves that a vanilla world or a plugin brought in love have one.
 
 ### Anger
 

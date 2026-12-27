@@ -8,9 +8,12 @@ mod combat;
 mod contract;
 mod fuse;
 mod life;
+mod looks;
 mod monster;
+mod mount;
 mod native;
 mod provider;
+mod rules;
 mod tame;
 mod wire;
 
@@ -21,12 +24,15 @@ pub use combat::{
 pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 pub use fuse::Fuse;
 pub use life::Life;
+pub use looks::MobLooks;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
+pub use mount::Mount;
 pub use native::{
     Curl, Graze, Jet, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses,
     MobSurroundings, MobWorld,
 };
 pub use provider::{NativeMobs, RemoteMobs};
+pub use rules::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
 pub use tame::Tame;
 
 /// The largest size of `side`, `ahead`, `speed` and `flight` of a [`Drive`] that a plugin sends.

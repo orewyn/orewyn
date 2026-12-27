@@ -2,7 +2,9 @@
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::is_full_tick;
-use orewyn_shared::world::mobs::{MobAction, MobAttack, MobMind, MobSenses, MobTarget, MobWorld};
+use orewyn_shared::world::mobs::{
+    MobAction, MobAttack, MobLooks, MobMind, MobSenses, MobTarget, MobWorld,
+};
 use orewyn_shared::world::physics::Drive;
 
 use super::anger::Jaws;
@@ -167,6 +169,8 @@ impl MobMind for Mind {
             jet: None,
             curl,
             fuse,
+            looks: MobLooks::default(),
+            throws: false,
         }
     }
 }

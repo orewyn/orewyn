@@ -1,7 +1,8 @@
-# The checks of a pull request, and of main after each merge. Two jobs answer
-# within minutes and decide whether a pull request can merge: Lint and Tests of
-# the change. The full suite follows them and only informs. Who can start a run,
-# and why the workflow is built as it is: docs/guides/github-actions.md.
+# The checks of a pull request, and of main after each merge. Lint and Tests of
+# the change decide whether a pull request can merge. Every test runs once a
+# night, and when someone starts the workflow by hand.
+# Who can start a run, and why the workflow is built as it is:
+# docs/guides/github-actions.md.
 name: Check
 
 on:
@@ -11,6 +12,9 @@ on:
     types: [opened, synchronize, reopened, closed]
   push:
     branches: [main]
+  # Every test, once a night.
+  schedule:
+    - cron: "13 1 * * *"
   workflow_dispatch:
 
 # Each job asks for what it needs. None but `prune`, which runs no code of the
@@ -20,8 +24,7 @@ permissions: {}
 concurrency:
   # A push to a pull request ends its older run, and so does its merge. On main
   # each job has a group of its own: the running one ends first, and of those
-  # that wait only the latest runs. So the full suite of one commit does not
-  # hold back the build that a later one keeps for the pull requests.
+  # that wait only the latest runs.
   group: check-${{ github.event.pull_request.number || github.run_id }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
@@ -34,10 +37,6 @@ env:
     ~/.cargo/git/db
     target
     test/plugins/target
-  # What rust-cache keeps the built dependencies of, for the full suite.
-  RUST_WORKSPACES: |
-    .
-    test/plugins
   # Mojang's data, for the jobs that run tests.
   DATA_PATHS: |
     data/vanilla
@@ -79,10 +78,13 @@ jobs:
         id: paths
         run: |
           tests=true
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-            # The checked out commit is the pull request merged into main.
+          case "$GITHUB_EVENT_NAME" in
+          pull_request | push)
+            # The checked out commit is the pull request merged into main, or
+            # the one commit of a squash merge.
             tests=$(git diff --name-only --no-renames HEAD^1 HEAD | .github/scripts/needs-tests.sh)
-          fi
+            ;;
+          esac
           echo "tests=$tests" | tee -a "$GITHUB_OUTPUT"
       - id: key
         run: echo "key=$(.github/scripts/data-key.sh)" >> "$GITHUB_OUTPUT"
@@ -100,6 +102,9 @@ jobs:
   lint:
     name: Lint
     needs: gate
+    # Every pull request, for its title and documents. Otherwise only for a
+    # change that needs tests.
+    if: needs.gate.outputs.tests == 'true' || github.event_name == 'pull_request'
     concurrency: lint-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
@@ -107,6 +112,8 @@ jobs:
       contents: read
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      # The builds of Lint and of the tests must fit in the 10 GB of caches together.
+      CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -123,8 +130,10 @@ jobs:
       - run: rustup toolchain install
       # From the newest build of main, also after a change of Cargo.lock: cargo
       # compiles only what that touches, and keep-built.sh limits what is left over.
+      # The nightly run builds from nothing.
       - uses: actions/cache/restore@v6.1.0
         id: built
+        if: github.event_name != 'schedule'
         with:
           key: lint-${{ github.sha }}
           restore-keys: lint-
@@ -157,18 +166,18 @@ jobs:
           git reset --quiet --soft HEAD^1
           cargo xtask commit-msg "$RUNNER_TEMP/title"
       - run: .github/scripts/trim-built.sh
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       # GitHub drops the least recently used cache when over 10 GB, and the old
       # and new builds of main are over it together. So the recordings are used
       # last: an older build goes first.
       - name: Use the recordings, so that an older build is dropped first
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/restore@v6.1.0
         with:
           key: ${{ needs.gate.outputs.key }}
           path: ${{ env.DATA_PATHS }}
       - name: Keep the build for the pull requests
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0
         with:
           key: ${{ steps.built.outputs.cache-primary-key }}
@@ -199,15 +208,14 @@ jobs:
           key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
 
-  # The tests written in or beside the changed files, as `cargo xtask check
-  # --changed` picks them. On main it only builds, for the pull requests to start
+  # The tests of the change, as `cargo xtask check --changed` picks them. On main it only builds, for the pull requests to start
   # from.
   changed:
     name: Tests of the change
     needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
-      needs.data.result != 'failure'
+      needs.data.result != 'failure' && github.event_name != 'schedule'
     concurrency: changed-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
@@ -216,8 +224,7 @@ jobs:
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
       # Plugins as they are tested here compile again in seconds: without link-time
-      # optimisation, and from the state of the last build. The full suite tests
-      # them as they are released.
+      # optimisation, and from the state of the last build.
       CARGO_INCREMENTAL: "1"
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_PROFILE_RELEASE_LTO: "off"
@@ -250,25 +257,32 @@ jobs:
           path: ${{ env.BUILT_PATHS }}
       - run: .github/scripts/keep-built.sh
       - if: github.event_name == 'pull_request'
-        run: cargo xtask check --changed --tests
+        env:
+          # What this job restored, not what the gate saw: GitHub can drop the
+          # recordings between the two, and the prefix then matches the data alone.
+          RECORDED: ${{ needs.gate.outputs.recorded == 'true' && steps.data.outputs.cache-matched-key == needs.gate.outputs.data }}
+        run: |
+          # A test whose recording is missing then fails instead of passing.
+          if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
+          cargo xtask check --changed --tests
       - name: Build what the tests of a change need
         if: github.event_name != 'pull_request'
         run: |
           cargo xtask plugins
           cargo nextest run --no-run --workspace --all-features
       - run: .github/scripts/trim-built.sh
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       # GitHub drops the least recently used cache when over 10 GB, and the old
       # and new builds of main are over it together. So the recordings are used
       # last: an older build goes first.
       - name: Use the recordings, so that an older build is dropped first
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/restore@v6.1.0
         with:
           key: ${{ needs.gate.outputs.key }}
           path: ${{ env.DATA_PATHS }}
       - name: Keep the build for the pull requests
-        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0
         with:
           key: ${{ steps.built.outputs.cache-primary-key }}
@@ -296,17 +310,14 @@ jobs:
               xargs --no-run-if-empty -n 1 gh cache delete
           done
 
-  # Builds every test once. The shards run what this job made. It starts after
-  # the fast jobs, so that the full suite of one pull request does not take the
-  # runners from the fast jobs of another.
+  # Builds every test once, for the shards of the nightly run.
   build:
     name: Build the tests
-    needs: [gate, lint, changed]
+    needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
-      (github.event_name != 'pull_request' ||
-       needs.lint.result == 'success' && needs.changed.result == 'success')
-    concurrency: build-${{ github.event_name == 'push' && 'main' || github.run_id }}
+      needs.data.result != 'failure' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -319,12 +330,6 @@ jobs:
           persist-credentials: false
       - run: .github/scripts/install-tool.sh nextest
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2.9.3
-        with:
-          shared-key: tests
-          workspaces: ${{ env.RUST_WORKSPACES }}
-          cache-bin: "false"
-          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Build the plugins that the tests load
         run: cargo xtask plugins
       - name: Build the tests
@@ -348,7 +353,6 @@ jobs:
     name: Full suite (${{ matrix.shard }} of 4)
     needs: [gate, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
-    concurrency: test-${{ matrix.shard }}-${{ github.event_name == 'push' && 'main' || github.run_id }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -397,12 +401,11 @@ jobs:
   # What the full check runs beside the tests.
   examples:
     name: ${{ matrix.name }}
-    needs: [gate, lint, changed]
+    needs: [gate, data]
     if: >-
       !cancelled() && needs.gate.outputs.tests == 'true' &&
-      (github.event_name != 'pull_request' ||
-       needs.lint.result == 'success' && needs.changed.result == 'success')
-    concurrency: examples-${{ matrix.name }}-${{ github.event_name == 'push' && 'main' || github.run_id }}
+      needs.data.result != 'failure' &&
+      (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     permissions:
@@ -426,12 +429,6 @@ jobs:
         with:
           persist-credentials: false
       - run: rustup toolchain install
-      - uses: Swatinem/rust-cache@v2.9.3
-        with:
-          shared-key: tests
-          workspaces: ${{ env.RUST_WORKSPACES }}
-          cache-bin: "false"
-          save-if: "false"
       - uses: actions/cache/restore@v6.1.0
         id: data
         with:
@@ -453,9 +450,10 @@ jobs:
   # The one result that a ruleset requires. It does not wait for the full suite.
   # It runs even when the gate refused the run, because GitHub counts a skipped
   # job as passed. Main has none: a later commit ends jobs of an earlier one that wait.
+  # It also runs when someone cancels the run, and fails then, for the same reason.
   result:
     name: Result
-    if: ${{ !cancelled() && !github.event.repository.private && github.event_name != 'push' && github.event.action != 'closed' }}
+    if: ${{ always() && !github.event.repository.private && github.event_name != 'push' && github.event_name != 'schedule' && github.event.action != 'closed' }}
     needs: [gate, lint, changed]
     runs-on: ubuntu-slim
     timeout-minutes: 5

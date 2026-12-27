@@ -282,7 +282,7 @@ A call of a plugin holds the tick and traps after some milliseconds. `ctx.start_
 
 The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log and the [telemetry](telemetry.md) traps. The instance log gets the lines that the job writes with `ctx.info`, `ctx.warn` and the other log methods. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
 
-A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR-0355](../../adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
+A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. It also counts as a trap of the plugin: it fails a [test](testing.md#a-trapping-plugin), and three in a minute [pause the plugin](../../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md). A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR-0355](../../adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -349,6 +349,23 @@ let line = ctx.fill_placeholders(player, LINE);
 ```
 
 `ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [cooper](https://github.com/orewyn/cooper/blob/main/docs/guides/cooper.md#values-of-other-plugins): the value cannot add a tag.
+
+## The scoreboard
+
+The instance has one scoreboard that every player, every selector and every plugin share. Change it with `host:scoreboard/write`, read it with `host:scoreboard/read`:
+
+```rust,ignore
+// test/plugins/scoreboard/src/lib.rs
+ctx.set_objective("kills", &Objective::new("Kills"))?;
+ctx.add_score("Ann", "kills", 2)?;
+ctx.set_score_display(&DisplaySlot::Sidebar, "kills")?;
+```
+
+A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` finds the players. A change applies after this tick's calls, so a read in the same call does not see it. One that cannot apply, such as for an objective that is not there, is logged and dropped.
+
+A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
+
+`ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is not saved: set it up again at start.
 
 ## Serve HTTP
 
@@ -464,6 +481,7 @@ With the permission `host:blocks/write` a plugin also causes what the game would
 | `ctx.break_naturally(world, pos)` | The block breaks into what its loot table gives without a tool, and drops what it holds |
 | `ctx.bone_meal(world, pos)` | One dose of bone meal, with its chance to fail |
 | `ctx.grow_tree(world, pos)` | The tree of the sapling, propagule, azalea or mushroom there grows at once, where it has room. Set the sapling with `ctx.set_blocks` first to grow one anywhere |
+| `ctx.play_level_event(world, pos, event, data)` | Those near see and hear a vanilla level event, such as 2003 for an eye of ender that shatters. It changes nothing and raises no event |
 
 Explosions, lightning, bone meal and trees raise the [events](events.md) that vanilla's own causes raise, such as `orewyn:block/explode` and `orewyn:block/grow`, also to the plugin that asked, so a handler that causes the same again must end somewhere. `break_naturally` raises none, as a block that loses its support does. Nothing happens in a chunk that is not loaded. A plugin causes at most 16 explosions and 256 of the other calls in one tick.
 
@@ -693,6 +711,35 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 ```
 
 `move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
+
+## NBT of entities, players and storage
+
+What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
+
+```rust
+use orewyn::nbt_data::{DataTarget, Tag};
+use orewyn::prelude::*;
+
+fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
+    ctx.merge_data(DataTarget::Entity(uuid), "", "{Health:20f}")?;
+    ctx.set_data(DataTarget::Storage("acme:arena"), "round", Tag::Int(1))?;
+    ctx.remove_data(DataTarget::Entity(uuid), "Tags")?;
+    ctx.fetch_data(DataTarget::Entity(uuid), "Pos")?;
+    Ok(())
+}
+```
+
+| Method | What it does |
+|---|---|
+| `fetch_data` | Returns a ticket. The answer arrives at `#[orewyn::data_read]` as `Answer<Vec<Tag>>`, every match; empty when nothing matches. |
+| `merge_data`, `merge_data_tag` | Deep-merges a compound into every compound at the path. `merge_data` takes SNBT and needs `host:registry/read` too. |
+| `set_data` | Puts a value in every place at the path. |
+| `remove_data` | Takes away what the path selects. |
+
+- A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
+- An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
+- A player's changes are also written to the player file. Keys that orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
+- Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 
 ## Any entity
 

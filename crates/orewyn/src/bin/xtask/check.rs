@@ -57,6 +57,8 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
     if !fast {
         // Only the full check on main needs the parity recordings.
         suite::run(&root, &scope, !changed)?;
+        // Again, for what the tests wrote.
+        crate::instance_files::check(&root)?;
     }
     eprintln!("all checks passed");
     Ok(())
@@ -67,6 +69,7 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     cargo(root, "format", &["fmt", "--all", "--check"])?;
     // These read the files and build nothing, so they fail first.
     crate::layering::run()?;
+    crate::instance_files::check(root)?;
     standards::check(root, members, full)?;
     // These two take tens of seconds, so they run only after a change to their
     // inputs, their output or their generator, and beside the lints.
@@ -102,7 +105,12 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
 fn lints(root: &Path, scope: &Selection) -> Result<()> {
     thread::scope(|threads| {
         let game = threads.spawn(|| {
-            if scope.touches(&["crates/orewyn/", "crates/orewyn-shared/", "Cargo."]) {
+            if scope.touches(&[
+                "crates/orewyn/",
+                "crates/orewyn-behaviour/",
+                "crates/orewyn-shared/",
+                "Cargo.",
+            ]) {
                 game::check(root)?;
             }
             anyhow::Ok(())

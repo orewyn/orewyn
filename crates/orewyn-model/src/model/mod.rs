@@ -51,6 +51,7 @@ pub mod map;
 mod marks;
 mod menu;
 mod movement;
+mod nbt_data;
 mod npc;
 pub mod particles;
 mod player_data;
@@ -59,6 +60,7 @@ pub mod window;
 
 pub use appearance::{AppearanceFormat, Bucketed};
 pub use cluster_said::{ClusterSaid, Whisper};
+pub use nbt_data::{Applied, CommandStore, DataAction, NbtPath, compound, overlay, without};
 pub use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
@@ -72,6 +74,7 @@ mod registries;
 mod reply;
 mod ride;
 pub mod rules;
+pub mod scoreboard;
 mod screen;
 mod screens;
 pub mod selector;
@@ -131,6 +134,7 @@ pub use earned::{
 pub use effect::WorldEffect;
 pub use entity::{
     EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry, pack_degrees,
+    stored_without_gravity,
 };
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
@@ -156,10 +160,10 @@ pub use management::{
     ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, RuleData, RuleState,
     SystemMessage,
 };
-pub use marks::{marked_tick, tick_mark};
+pub use marks::{SCRIPT_BARRIER, marked_tick, tick_mark};
 pub use menu::{
-    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, OpenSlots,
-    Station,
+    MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, MenuTrade,
+    OpenSlots, Station, TradeMenu,
 };
 pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
@@ -199,8 +203,8 @@ pub use testing::{
     TestProgress, TestWeather,
 };
 pub use text::{
-    Click, Content, Extra, Filled, Find, Hover, KnownItem, MAX_PAGE, MessageClick, PluginClick,
-    Shown, Span, Style, Text, fill,
+    Click, Content, DataSource, Extra, Filled, Hover, KnownItem, MAX_PAGE, MessageClick,
+    PluginClick, Reader, Shown, Span, Style, Text, fill,
 };
 pub use title::TitlePart;
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};

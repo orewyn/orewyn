@@ -156,7 +156,7 @@ impl NpcForm {
         self.number("size", size)
     }
 
-    /// A charged `creeper`.
+    /// A charged `creeper`, `blaze` or `ghast`.
     #[must_use]
     pub fn charged(self) -> Self {
         self.flag("charged", true)

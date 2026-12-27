@@ -7,7 +7,7 @@
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal, GoalSelector, is_full_tick};
-use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobTarget, MobWorld};
+use orewyn_shared::world::mobs::{MobAction, MobLooks, MobMind, MobSenses, MobTarget, MobWorld};
 use orewyn_shared::world::paths::{PathMode, PathQuery};
 use orewyn_shared::world::physics::{BUOYANCY, Drive};
 use orewyn_shared::world::ticks::TickRandom;
@@ -202,6 +202,8 @@ impl MobMind for FishMind {
             jet: None,
             curl: None,
             fuse: None,
+            looks: MobLooks::default(),
+            throws: false,
         }
     }
 }

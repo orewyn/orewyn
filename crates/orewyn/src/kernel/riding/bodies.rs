@@ -8,15 +8,19 @@ use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{DismountReason, GameMode, Hand};
+use orewyn_shared::world::physics::Aabb;
 
 /// Where a rider's feet are below the top of the mob.
 const SEAT_DROP: f64 = 0.6;
 
 impl State {
-    /// The box of a mob with a body that a plugin spawned.
-    fn hull_of(&self, mob: EntityId) -> Option<Hull> {
+    /// The box of a mob that players ride: one with a body that a plugin spawned, or a mount of
+    /// the provider of mobs.
+    pub(crate) fn hull_of(&self, mob: EntityId) -> Option<Hull> {
         let e = self.entities.all.get(&mob)?;
-        e.body.as_ref().filter(|_| !e.wounds.is_dying())?;
+        if e.wounds.is_dying() || (e.body.is_none() && self.mount_of(mob).is_none()) {
+            return None;
+        }
         let (width, height, _) = living_size(e.kind.info()?.name)?;
         let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
         Some(Hull {
@@ -34,7 +38,8 @@ impl State {
         hand: Hand,
         queued: Option<u8>,
     ) -> bool {
-        let Some(hull) = self.hull_of(mob) else {
+        // A mount of the provider is got on by its own rules, with its saddle.
+        let Some(hull) = self.hull_of(mob).filter(|_| self.mount_of(mob).is_none()) else {
             return false;
         };
         let same = self
@@ -47,16 +52,30 @@ impl State {
             && self.mode_of(player) != GameMode::Spectator
             && !self.body(player).stance.sneaking
             && self.used_item(player, hand, queued).is_none()
-            && self.reaches_box(player, hull.position, hull.width, hull.height)
-            && self.entities.riding.mount(player, mob, 1);
-        if may {
+            && self.use_reaches(
+                player,
+                Aabb::of_entity(hull.position, hull.width, hull.height),
+            );
+        may && self.sit_on(player, mob, hull, 1)
+    }
+
+    /// Seats a player on a mob of `seats` places. Returns whether it had room.
+    pub(crate) fn sit_on(
+        &mut self,
+        player: EntityId,
+        mob: EntityId,
+        hull: Hull,
+        seats: usize,
+    ) -> bool {
+        let sat = self.entities.riding.mount(player, mob, seats);
+        if sat {
             self.entities.riding.moored(mob, hull);
             self.forget_fall(player);
             if let Some(ride) = self.ride_of(player) {
                 self.report(player, Change::Mount(ride));
             }
         }
-        may
+        sat
     }
 
     /// Takes the players who ride mobs along, and off those that can not carry them.

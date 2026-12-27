@@ -69,7 +69,8 @@ impl State {
         let unlocked = self.unlocked_only(player);
         let anvil = self.anvil_forge(player, open.as_ref());
         let smithed = self.claimed_smithing(player, open.as_ref());
-        let trade = self.trading(open.as_ref());
+        let ground = self.claimed_grinding(player, open.as_ref());
+        let trade = self.trading(player, open.as_ref());
         let mut board = Board {
             slots: std::mem::take(&mut slots),
             cursor: None,
@@ -78,6 +79,7 @@ impl State {
             grid: layout.grid.clone(),
             anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
             smithed,
+            ground,
             trade,
             targets: &targets,
             creative: false,
@@ -97,7 +99,7 @@ impl State {
         board.refresh();
         let repair_cost = board.anvil.as_ref().map(|a| a.forged.cost);
         let (menu, title, plugin_menu) = self.heading(player, open.as_ref());
-        let merchant = self.merchant_screen(open.as_ref());
+        let merchant = self.merchant_screen(player, open.as_ref());
         let timers = open.as_ref().and_then(|o| self.screen_timers(o));
         let stonecutter = open
             .as_ref()

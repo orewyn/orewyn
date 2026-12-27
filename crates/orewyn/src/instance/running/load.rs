@@ -70,18 +70,24 @@ pub(super) fn load(
         outbox,
         chat,
     } = start;
-    let registries = vanilla::load(&config.data_dir)?;
+    let read = vanilla::read(config)?;
+    let (registries, packs, content) = (read.registries, read.packs, read.content);
     let items = Arc::new(vanilla::items(&config.data_dir)?);
-    let chunked = world_providers::chunked(config, &registries, providers, None)?;
+    let chunked = world_providers::chunked(config, &registries, providers, None, &content.tags)?;
     let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
     hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
-    let mut commands = commands::env(config, access);
+    let mut commands = commands::env(config, access, &packs, &content.tags);
     let game_mode = commands::restore_default_game_mode(&commands, &worlds.default)?;
     let recording = recording.map(|r| replay::record::with_saved(r, &chunked.seeds, game_mode));
     let names = crate::instance::directory::of(config)?;
     commands.directory = names.for_commands();
     commands.seeds = chunked.seeds;
     commands.dialogs = commands::dialogs(&registries);
+    #[cfg(feature = "java")]
+    {
+        let codec = crate::edge::ComponentCodec::new(&registries);
+        commands.components = Some(Arc::new(codec));
+    }
     let biomes = world_providers::biome_registry(&registries);
     commands.biomes = (0..u32::try_from(biomes.len()).unwrap_or(0))
         .filter_map(|id| biomes.name(id).map(str::to_owned))
@@ -92,12 +98,14 @@ pub(super) fn load(
     let database = services.database.database();
     commands.backups = Some(crate::instance::backup::store(config, database));
     let holds = outbox.map(PlayerHolds::new);
-    let mut players = player_store::settings(config, chunked.physics, &items, holds.as_ref())?;
+    let shared = holds.as_ref();
+    let mut players =
+        player_store::settings(config, chunked.physics, &items, shared, &packs, &content)?;
     let biomes = world_providers::biome_registry(&registries);
     players.hardcore.clone_from(&worlds.hardcore);
-    players.advancements = advancements::of(config, &players.items, biomes, holds.as_ref());
+    players.advancements = advancements::of(config, &players.items, biomes, shared, &content.tags);
     players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
-    let facts = facts::facts(&config.data_dir, &players.items, &registries);
+    let facts = facts::facts(&config.data_dir, &players.items, &registries, &content);
     let host = Host::start(
         &config.plugins,
         config.plugin_limits,
@@ -117,7 +125,7 @@ pub(super) fn load(
             mobs: chunked.mobs,
             commands,
             players,
-            loot: Some(vanilla::loot(&config.data_dir)),
+            loot: Some(vanilla::loot(&config.data_dir, &content)),
             path_report: vanilla::path_report(&config.data_dir),
             facts: Some(facts),
             services,

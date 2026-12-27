@@ -71,6 +71,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::sensed]` | with what mobs see | `reply: &Answer<Vec<SenseAnswer>>` |
 /// | `#[orewyn::heard]` | with what the listeners heard | `heard: &[Heard]` |
 /// | `#[orewyn::points_found]` | with the points of interest | `reply: &Answer<Vec<BlockPos>>` |
+/// | `#[orewyn::data_read]` | with the data that the plugin asked for | `reply: &Answer<Vec<Tag>>` |
 /// | `#[orewyn::fetched]` | when the chunks of a fetch can be read | `reply: &Answer<Vec<bool>>` |
 /// | `#[orewyn::save]` | to keep the state before a reload | `-> Result<Vec<u8>, Error>` |
 /// | `#[orewyn::restore]` | to take the state after a reload | `from: &str, state: Vec<u8>` `-> Result<(), Error>` |
@@ -96,6 +97,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::enchant_offers]` | to ask for the buttons of an enchanting table | `player: PlayerHandle, item: &Item, seed: u32` `-> [Option<EnchantOffer>; 3]` |
 /// | `#[orewyn::smith]` | to ask what a smithing table makes | `items: &[Option<Item>; 3]` `-> Option<Item>` |
 /// | `#[orewyn::forge]` | to ask what an anvil makes | `forging: &Forging` `-> Option<Forged>` |
+/// | `#[orewyn::grind]` | to ask what a grindstone makes | `items: &[Option<Item>; 2]` `-> Option<Ground>` |
 /// | `#[orewyn::beacon]` | to ask what a beacon gives | `beacon: &Beacon, near: &[Nearby]` `-> Vec<Gift>` |
 /// | `#[orewyn::conduit]` | to ask what a conduit gives | `frame: u8, near: &[Nearby]` `-> Vec<Gift>` |
 #[proc_macro_attribute]

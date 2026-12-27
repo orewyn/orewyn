@@ -6,9 +6,9 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
-use super::LeashHolder;
 use super::combat::Hurt;
 use super::waypoint::WaypointChange;
+use super::{AttributeState, LeashHolder};
 
 use crate::model::entity::{EntitySpawn, EntityUpdate, Metadata, MetadataValue, Pose};
 use crate::model::interaction::Hand;
@@ -199,6 +199,8 @@ pub enum Tracked {
         /// The slots.
         slots: Vec<Equipped>,
     },
+    /// The attributes of an entity in view, by its ID, that its client needs.
+    Attributes(u64, Vec<AttributeState>),
     /// An entity in view turns its head, as only this client is shown it.
     Turn {
         /// The entity.

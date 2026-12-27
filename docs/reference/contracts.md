@@ -43,6 +43,7 @@ Version 0.2.0; implemented by the host.
 - `spawn-falling-block(target: Handle, x: i32, y: i32, z: i32, state: u32) -> ()`
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
+- `level-event(target: Handle, x: i32, y: i32, z: i32, event: i32, data: i32) -> ()`
 
 ## `host:cache/shared`
 
@@ -338,6 +339,7 @@ Version 0.1.0; implemented by the host.
 - `set(table: String, json: String) -> ()`
 - `add-pool(table: String, name: String, json: String) -> ()`
 - `roll(table: String, seed: i64) -> String`
+- `roll-with(target: Handle, table: String, context: context, seed: i64) -> Vec<u8>`
 - `roll-fishing(target: Handle, table: String, tool: Vec<u8>, luck: i32, open_water: bool, x: f64, y: f64, z: f64) -> Vec<u8>`
 
 ## `host:menus/write`
@@ -349,6 +351,7 @@ Version 0.2.0; implemented by the host.
 - `open-with-slots(player: Handle, menu: u32, screen: String, title: Vec<u8>, items: Vec<u8>, open_slots: Vec<u8>) -> ()`
 - `slot-items(player: Handle, menu: u32) -> Vec<u8>`
 - `open-station(player: Handle, station: String) -> ()`
+- `open-trades(player: Handle, menu: u32, mob: u32, title: Vec<u8>, items: Vec<u8>, offers: Vec<u8>, level: u8, xp: u32) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
 
 ## `host:mobs/ground`
@@ -357,6 +360,20 @@ Version 0.1.0; implemented by the host.
 
 - `find-path(target: Handle, query: Vec<u8>) -> Vec<u8>`
 - `block(target: Handle, x: i32, y: i32, z: i32) -> u8`
+
+## `host:nbt/read`
+
+Version 0.1.0; implemented by the host.
+
+- `get(storage: bool, target: String, path: String) -> u64`
+
+## `host:nbt/write`
+
+Version 0.1.0; implemented by the host.
+
+- `merge(storage: bool, target: String, path: String, value: Vec<u8>) -> ()`
+- `set(storage: bool, target: String, path: String, value: Vec<u8>) -> ()`
+- `remove(storage: bool, target: String, path: String) -> ()`
 
 ## `host:npcs/write`
 
@@ -485,6 +502,7 @@ Version 0.1.0; implemented by the host.
 
 - `add(recipe: String, json: String) -> ()`
 - `remove(recipe: String) -> ()`
+- `turn-on-vanilla(kind: String) -> ()`
 
 ## `host:recipes/read`
 
@@ -537,6 +555,27 @@ Version 0.1.0; implemented by the host.
 - `every(name: String, ticks: u32) -> ()`
 - `after-applied(name: String) -> ()`
 - `cancel(name: String) -> bool`
+
+## `host:scoreboard/read`
+
+Version 0.1.0; implemented by the host.
+
+- `objectives() -> Vec<u8>`
+- `score(holder: String, objective: String) -> Vec<u8>`
+- `scores(objective: String) -> Vec<u8>`
+- `display(slot: String) -> String`
+
+## `host:scoreboard/write`
+
+Version 0.1.0; implemented by the host.
+
+- `set-objective(name: String, title: Vec<u8>, hearts: bool, trigger: bool) -> ()`
+- `remove-objective(name: String) -> ()`
+- `set-score(holder: String, objective: String, value: i32, add: bool) -> ()`
+- `remove-score(holder: String, objective: String) -> ()`
+- `set-trigger(holder: String, objective: String, enabled: bool) -> ()`
+- `take-trigger(holder: String, objective: String, value: i32, add: bool) -> ()`
+- `set-display(slot: String, objective: String) -> ()`
 
 ## `host:sensors/query`
 

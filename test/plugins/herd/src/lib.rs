@@ -1,13 +1,16 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
-//! the block below it is solid. The mind of a sheep traps while a player holds a stick. Only
-//! husks spawn by themselves, at night in the plains. A skeleton does what the item in the
-//! player's hand says: see [`Hunter`].
+//! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
+//! husks spawn by themselves, at night in the plains. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
+//! another mount throws off a rider who holds a stick. A skeleton does what the item in the
+//! player's hand says: see [`Hunter`]. Cats, creepers, foxes and pigs change their looks:
+//! see [`Dresser`].
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+mod dresser;
 mod hunter;
 
 use alloc::boxed::Box;
@@ -15,7 +18,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ListedMob, MobAction, MobMind, MobSenses, MobType, MobWorld, SpawnList, SpawnPlace,
+    ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount, Shearing,
+    SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -23,12 +27,15 @@ use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
+use dresser::Dresser;
 use hunter::Hunter;
 
 #[derive(Debug)]
 struct Walker {
     /// A sheep, whose mind a stick breaks.
     fragile: bool,
+    /// A mount, which stays where it is.
+    still: bool,
 }
 
 impl MobMind for Walker {
@@ -36,19 +43,64 @@ impl MobMind for Walker {
         let stick = Some("minecraft:stick");
         let shown = senses.players.iter().any(|p| p.held[0].as_deref() == stick);
         assert!(!(self.fragile && shown), "the sheep saw a stick");
+        let bucks = (senses.players.iter())
+            .any(|p| p.held[0].as_deref() == stick && senses.riders.contains(&p.id));
         let [x, y, z] = senses.feet;
         let below = [floor(x), floor(y) - 1, floor(z)];
         MobAction {
             drive: Drive {
                 side: 0.0,
-                ahead: if world.solid(below) { 0.25 } else { 0.0 },
+                ahead: if !self.still && !senses.sitting && world.solid(below) {
+                    0.25
+                } else {
+                    0.0
+                },
                 speed: 0.2,
                 jump: false,
                 floats: false,
                 flight: None,
             },
+            throws: bucks,
             ..MobAction::facing(0.0)
         }
+    }
+}
+
+/// A wolf that one bone always tames, and a sheep that gives a pumpkin to shears.
+fn rules(kind: &str) -> MobRules {
+    MobRules {
+        taming: (kind == "wolf").then(|| Taming {
+            item: "minecraft:bone".to_string(),
+            one_in: 1,
+        }),
+        shearing: (kind == "sheep").then(|| Shearing {
+            table: "minecraft:shearing/snow_golem".to_string(),
+            becomes: None,
+        }),
+        ..MobRules::default()
+    }
+}
+
+/// A horse for two, a strider that a fungus steers, and a happy ghast that flies.
+fn mount(kind: &str) -> Option<Mount> {
+    let ridden = |seats, saddle: &str| Mount {
+        seats,
+        saddle: Some(saddle.to_string()),
+        speed: 0.2,
+        jump: 0.7,
+        ..Mount::default()
+    };
+    match kind {
+        "horse" => Some(ridden(2, "minecraft:saddle")),
+        "strider" => Some(Mount {
+            steer: Some("minecraft:warped_fungus_on_a_stick".to_string()),
+            ..ridden(1, "minecraft:saddle")
+        }),
+        "happy_ghast" => Some(Mount {
+            flight: Some(0.05),
+            ..ridden(4, "minecraft:green_harness")
+        }),
+        _ => None,
     }
 }
 
@@ -83,9 +135,24 @@ impl Herd {
             kind: name.to_string(),
             health: Some((10.0, 10.0)),
             leashes: true,
+            rules: rules(name),
+            mount: mount(name),
             ..MobType::default()
         };
-        Ok(types(&[kind("cow"), kind("sheep"), kind("skeleton")]))
+        let kinds = [
+            "cow",
+            "sheep",
+            "skeleton",
+            "wolf",
+            "creeper",
+            "fox",
+            "cat",
+            "pig",
+            "horse",
+            "strider",
+            "happy_ghast",
+        ];
+        Ok(types(&kinds.map(kind)))
     }
 
     fn spawns(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
@@ -102,10 +169,14 @@ impl Herd {
 
     fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
         self.minds.think(world, &mobs, |kind, _seed| {
+            if let Some(dresser) = Dresser::new(kind) {
+                return Some(Box::new(dresser) as Box<dyn MobMind>);
+            }
             Some(match kind {
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
+                    still: mount(kind).is_some(),
                 }),
             })
         })

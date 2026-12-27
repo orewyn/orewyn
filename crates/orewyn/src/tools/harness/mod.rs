@@ -35,6 +35,8 @@ mod compare;
 mod config;
 mod data;
 mod describe;
+#[cfg(test)]
+mod determinism;
 mod join;
 mod observe;
 mod package;
@@ -44,6 +46,7 @@ mod scenario;
 mod scenario_api;
 mod scenario_arena;
 mod scenario_people;
+mod script;
 mod sighting;
 mod steps;
 mod verdict;

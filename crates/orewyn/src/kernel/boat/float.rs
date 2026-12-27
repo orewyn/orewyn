@@ -158,7 +158,9 @@ impl Sea<'_> {
             boat.water.status = Status::InWater;
             return;
         }
-        let (mut fall, mut lift) = (-GRAVITY, 0.0);
+        // As vanilla, the lift of the water stays without gravity, and so does the sinking
+        // in flowing water.
+        let (mut fall, mut lift) = (-boat.gravity.of(GRAVITY), 0.0);
         let keep;
         match water.status {
             Status::InWater => {

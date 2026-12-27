@@ -64,6 +64,8 @@ pub trait Instance: Any + BlockInstance {
     fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<bool>>);
     /// See [`Handlers::points_found`].
     fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>);
+    /// See [`Handlers::data_read`].
+    fn data_read(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::nbt_data::Tag>>);
     /// See [`Handlers::tick`].
     fn tick(&mut self, ctx: &mut Ctx);
     /// See [`StateHooks::save`].
@@ -145,6 +147,9 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
     }
     fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>) {
         Handlers::points_found(self, ctx, reply);
+    }
+    fn data_read(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::nbt_data::Tag>>) {
+        Handlers::data_read(self, ctx, reply);
     }
     fn tick(&mut self, ctx: &mut Ctx) {
         Handlers::tick(self, ctx);

@@ -73,15 +73,15 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 
-The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `beacon` and `conduit` are the [station blocks](#station-blocks).
+The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `beacon` and `conduit` are the [station blocks](#station-blocks).
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
-Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot.
+Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
 
 ## Station blocks
 
-A plugin can run the work of a furnace, a brewing stand, an enchanting table, a smithing table or an anvil ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md), [ADR-0675](../../adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md)), and the effects of a beacon or a conduit ([ADR-0669](../../adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
+A plugin can run the work of a furnace, a brewing stand, an enchanting table, a smithing table, an anvil or a grindstone ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md), [ADR-0675](../../adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md), [ADR-0717](../../adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)), and the effects of a beacon or a conduit ([ADR-0669](../../adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
 
 | Claim in `[plugin.blocks]` | Block | Attribute | The plugin returns |
 |---|---|---|---|
@@ -90,6 +90,7 @@ A plugin can run the work of a furnace, a brewing stand, an enchanting table, a 
 | `enchant` | enchanting table | `#[orewyn::enchant_offers]` | `[Option<EnchantOffer>; 3]`: the level, the price and the result of each button |
 | `smith` | smithing table | `#[orewyn::smith]` | `Option<Item>`: the result |
 | `forge` | anvil, chipped anvil, damaged anvil (claim each) | `#[orewyn::forge]` | `Option<Forged>`: the result, the levels and how many of the addition are used up |
+| `grind` | grindstone | `#[orewyn::grind]` | `Option<Ground>`: the result and the experience |
 | `beacon` | beacon | `#[orewyn::beacon]` | `Vec<Gift>`: the effects and who gets them |
 | `conduit` | conduit | `#[orewyn::conduit]` | `Vec<Gift>`: the same |
 
@@ -146,6 +147,21 @@ fn forge(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, forging: &Forgi
 }
 ```
 
+The `grind` handler has the argument `items: &[Option<Item>; 2]` after `at`: the top and the bottom slot, each with its count.
+
+```rust,ignore
+#[orewyn::grind]
+fn grind(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, items: &[Option<Item>; 2]) -> Option<Ground> {
+    let [Some(top), None] = items else {
+        return None;
+    };
+    (top.id() == "minecraft:iron_sword").then(|| Ground {
+        becomes: Item::new("emerald"),
+        experience: 7,
+    })
+}
+```
+
 A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says, and `vanilla:crafting` does not have to be on.
 
 To claim a campfire, claim `"minecraft:campfire"` or `"minecraft:soul_campfire"` with `smelt`.
@@ -161,6 +177,9 @@ For the recipes of the instance, those of other plugins included, request `host:
 - The smithing table and the anvil ask at each click and each change of their screen. Give the same answer for the same arguments, or the player gets nothing for the click.
 - A take from a claimed smithing table uses up one of each item. A shift click repeats while the items stay the same.
 - A take from a claimed anvil uses up the whole input, the levels and `used` of the addition; `used: 0` keeps it. The anvil wears as usual. The levels are at least 1, and a creative player pays none. A client says "Too Expensive!" from 40 levels on, but lets the player take the result.
+- The grindstone asks at each click and each change of its screen. Give the same result for the same stacks. The experience can differ each time, for example from a random draw: a take drops the experience of the answer for that click.
+- A grindstone takes only items that wear or have an enchantment. A take uses up both slots whole and drops the experience as orbs at the block, at most 1000 points. A shift click takes the result once.
+- A grindstone that no plugin claims makes nothing while `vanilla:crafting` is off.
 - A smithing table or anvil that a plugin opens with no block keeps the rules of the instance.
 - The client lets a player press button 1, 2 or 3 only with that many lapis lazuli and the level `needs`, even if the press takes less. The button names the first enchantment of the result.
 

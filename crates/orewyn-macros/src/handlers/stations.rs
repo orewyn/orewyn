@@ -21,6 +21,9 @@ pub(super) fn station(role: &str, name: &syn::Ident) -> TokenStream {
         "forge" => {
             quote! { fn forge(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, forging: &::orewyn::blocks::Forging) -> ::core::option::Option<::orewyn::blocks::Forged> { self.#name(ctx, level, at, forging) } }
         }
+        "grind" => {
+            quote! { fn grind(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, items: &[::core::option::Option<::orewyn::items::Item>; 2]) -> ::core::option::Option<::orewyn::blocks::Ground> { self.#name(ctx, level, at, items) } }
+        }
         "beacon" => {
             quote! { fn beacon(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, beacon: &::orewyn::blocks::Beacon, near: &[::orewyn::blocks::Nearby]) -> ::orewyn::__private::Vec<::orewyn::blocks::Gift> { self.#name(ctx, level, at, beacon, near) } }
         }

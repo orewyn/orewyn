@@ -116,6 +116,15 @@ impl WasmMobs {
         };
         let types: Vec<MobType> = asked(api.as_ref(), || PluginCall::Types { world: handle })
             .map_err(|e| cannot("what its mobs are", e))?;
+        if let Some(wrong) = types.iter().find(|t| !t.rules.is_valid()) {
+            let why = format!("the rules of `{}` are out of bounds", wrong.kind);
+            return Err(cannot("what its mobs are", why));
+        }
+        let mounts = |t: &&MobType| t.mount.as_ref().is_some_and(|m| !m.is_valid());
+        if let Some(wrong) = types.iter().find(mounts) {
+            let why = format!("the mount of `{}` is out of bounds", wrong.kind);
+            return Err(cannot("what its mobs are", why));
+        }
         let types = types.into_iter().map(|t| (t.kind.clone(), t)).collect();
         let spawns = asked(api.as_ref(), || PluginCall::Spawns { world: handle })
             .and_then(lists::checked)

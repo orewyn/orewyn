@@ -51,12 +51,61 @@ fn told(ctx: &mut Ctx, table: &str) -> String {
     }
 }
 
+/// Drops what coal ore gives to a pickaxe, what a cobweb gives to shears and what a burning
+/// cow gives.
+fn drop_rolled(ctx: &mut Ctx, world: WorldHandle, at: Vec3) -> Result<(), Error> {
+    let (pickaxe, shears) = (Item::new("iron_pickaxe"), Item::new("shears"));
+    let broken = |block, tool| LootContext {
+        block: Some(block),
+        tool: Some(tool),
+        by_player: true,
+        ..LootContext::default()
+    };
+    let cow = LootContext {
+        mob: Some(LootMob {
+            kind: "minecraft:cow",
+            on_fire: true,
+            ..LootMob::default()
+        }),
+        ..LootContext::default()
+    };
+    let coal = broken(ctx.block_state("minecraft:coal_ore")?, &pickaxe);
+    let web = broken(ctx.block_state("minecraft:cobweb")?, &shears);
+    let rolls = [
+        ("minecraft:blocks/coal_ore", coal),
+        ("minecraft:blocks/cobweb", web),
+        ("minecraft:entities/cow", cow),
+    ];
+    for (table, context) in rolls {
+        for stack in ctx.roll_loot_with(world, table, &context)? {
+            ctx.spawn_item(world, at, [0.0; 3], &stack, 32_000)?;
+        }
+    }
+    Ok(())
+}
+
 #[orewyn::plugin(id = "test:loot-viewer")]
 #[derive(Default)]
 struct Viewer;
 
 #[orewyn::handlers(id = "test:loot-viewer")]
 impl Viewer {
+    #[orewyn::command("droploot", needs_player)]
+    fn drop_loot(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<Text, Error> {
+        let world = ctx.world_of(cmd.player()?)?;
+        drop_rolled(ctx, world, cmd.position())?;
+        Ok(text!("dropped"))
+    }
+
+    #[orewyn::command("dropped", needs_player)]
+    fn dropped(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<Text, Error> {
+        let world = ctx.world_of(cmd.player()?)?;
+        let loose = ctx.loose_items(world, cmd.position(), 8.0)?;
+        let mut items: Vec<_> = loose.iter().map(|l| l.item.id().to_string()).collect();
+        items.sort();
+        Ok(text!("loose: {}", items.join(" ")))
+    }
+
     #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         let tables = [

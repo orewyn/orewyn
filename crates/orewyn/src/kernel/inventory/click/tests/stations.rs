@@ -48,6 +48,7 @@ fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
             off_hand: 9,
             anvil: None,
             smithed: None,
+            ground: None,
             trade: None,
             grid: Some(Grid {
                 result: 6,

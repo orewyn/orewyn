@@ -28,11 +28,82 @@ request = ["host:mobs/ground"]
 
 ## The three functions
 
-- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, what tames it, whether it can be leashed. A type that you leave out stands still.
+- `types(world)` is asked once at load. Answer `orewyn::mob_provider::types` of one `MobType` for each type that you run: its health, food, whether it can be leashed, and its [rules](#rules-of-the-body). A type that you leave out stands still and has no rules.
 - `spawns(world)` is asked once at load too. Answer `orewyn::mob_provider::spawns` of the [spawn lists](#spawn-lists).
 - `think(world, mobs)` is one call for the mobs of a world in one tick. Hand it to `Minds::think`, which gives each mob its `MobMind` and encodes what each does.
 
 `test/plugins/herd` is a small example.
+
+## Rules of the body
+
+The instance keeps the bodies, and your rules say what happens to them. In a world that you run, vanilla's rules do not apply. Without a rule, a type does not do it.
+
+```rust,ignore
+use orewyn::chunks::mobs::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
+
+// A sheep as in vanilla.
+let sheep = MobType {
+    kind: "sheep".into(),
+    eats: vec!["minecraft:wheat".into()],
+    rules: MobRules {
+        breeding: Some(Breeding { love: 600, rest: 6_000, growth: 24_000, experience: [1, 7] }),
+        shearing: Some(Shearing { table: "minecraft:shearing/sheep".into(), becomes: None }),
+        grazing: Some(Grazing { plants: true, turf: true, growth: 60, regrows: true }),
+        ..MobRules::default()
+    },
+    ..MobType::default()
+};
+```
+
+| Rule | What it says | What your mind does |
+|---|---|---|
+| `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience | Name the `mate` |
+| `taming` | The item, and one use in how many tames | |
+| `shearing` | The loot table, and the type that the mob turns into | |
+| `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
+| `laying` | The loot table and the sound | Set `lays` |
+
+- A baby takes its looks from a parent. Food makes it grow faster.
+- A sheep, a snow golem and a bogged show that they are shorn and give no more. Another type gives each time. A baby gives nothing.
+- A table is one of vanilla or of a data pack. It is rolled for the mob, so it can ask for the variant and the colour of a sheep.
+- In vanilla, a mooshroom becomes a `cow`, one bone or item in three tames, a chicken lays from `minecraft:gameplay/chicken_lay` and an armadillo from `minecraft:gameplay/armadillo_shed`.
+- A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0 or a name of over 256 bytes stops the instance at start.
+
+## Mounts
+
+A type with a `mount` can be ridden. Without one, players cannot ride it.
+
+```rust,ignore
+use orewyn::chunks::mobs::Mount;
+
+// A horse for two riders.
+let horse = MobType {
+    kind: "horse".into(),
+    mount: Some(Mount {
+        seats: 2,
+        saddle: Some("minecraft:saddle".into()),
+        speed: 0.2,
+        jump: 0.7,
+        ..Mount::default()
+    }),
+    ..MobType::default()
+};
+```
+
+| Field | What it says |
+|---|---|
+| `seats` | How many riders, 1 to 4. The first one steers |
+| `saddle` | The item that saddles it. A player gets on only when it has it. `None` needs no saddle |
+| `steer` | The item that the rider who steers must hold |
+| `speed` | Its `movement_speed` |
+| `jump` | Its `jump_strength` |
+| `flight` | Its `flying_speed`, for a mount that flies |
+
+- A player saddles a grown one with the saddle item, and gets on with an empty hand or with the `steer` item.
+- The client of the rider who steers moves the mount. The instance checks each move against the blocks, the speed, the jump and the flight, and puts the client back.
+- The vanilla client steers only some types: a saddled horse, donkey, mule, skeleton horse, zombie horse or camel, a saddled pig with `minecraft:carrot_on_a_stick`, a saddled strider with `minecraft:warped_fungus_on_a_stick` and a happy ghast with a harness. Riders of another type only sit.
+- Your mind gets the players who ride the mob in `senses.riders`, the one who steers first. Set `throws` to throw them all off.
+- A speed, jump or flight that is not from 0 to 2, seats that are not from 1 to 4 or a name of over 256 bytes stops the instance at start.
 
 ## Fight
 
@@ -49,6 +120,8 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 | `Shoot` | An arrow, snowball or small fireball from the eyes of the mob to the point `at`, at most one in 5 ticks |
 
 A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on.
+
+A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 
 The instance does not check reach. Check the distance to the target before a hit. An arrow falls, so aim above a far target.
 
@@ -82,6 +155,38 @@ let shot = MobAttack::Shoot(MobShot {
 | `hurt_by` | The ID of the player or mob that hit this mob in the last 5 seconds |
 | `target` | The feet of whom the mob goes for |
 | `sees_target` | Whether the mob sees them |
+
+## Looks
+
+`looks` of a `MobAction` changes what clients see of the mob. Set only what changes: a key that you leave out keeps its value. A client that joins later sees the same, and the looks are saved with the mob. A new mob has vanilla's looks for its place until your mind changes them.
+
+```rust,ignore
+use orewyn::chunks::mobs::{MobAction, MobLooks};
+
+let looks = MobLooks::default()
+    .name("variant", "ashen")
+    .name("collar_color", "blue")
+    .flag("tamed", true)
+    .flag("sitting", true);
+let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
+```
+
+| Key | Set with | Types and values |
+|---|---|---|
+| `variant` | `name` | `cat`, `wolf`, `cow`, `pig`, `chicken`, `frog`, `zombie_nautilus`, `axolotl`, `fox`, `llama`, `mooshroom`, `parrot`, `rabbit`, `salmon` |
+| `color` | `name` | A dye colour of a `sheep` or `shulker`, or the colour of a `horse` |
+| `markings` | `name` | `horse` |
+| `collar_color` | `name` | A dye colour, for a `wolf` or `cat` that is `tamed` |
+| `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
+| `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling` |
+| `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`; `fox` |
+| `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
+| `sheared` | `flag` | `sheep`, `bogged` |
+| `charged` | `flag` | `creeper`, `blaze`, `ghast` |
+| `pumpkin` | `flag` | `snow_golem` |
+| `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
+
+`baby` and `size` are refused, because they change the body. When a type does not have a key, or a key does not take its value, the instance logs it and changes none of the looks of that answer. The rest of the answer applies.
 
 ## Spawn lists
 

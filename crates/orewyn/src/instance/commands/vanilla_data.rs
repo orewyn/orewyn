@@ -3,14 +3,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::config::Config;
-use crate::vanilla::worldgen::features::Tags;
 
-/// The members of each tag of a registry, such as `block`; empty without the vanilla data.
-pub(super) fn tags(config: &Config, registry: &str) -> BTreeMap<String, BTreeSet<String>> {
-    let dir = config.data_dir.join(crate::version::VERSION_NAME);
-    Tags::load(&dir, registry)
-        .all()
-        .map(|(tag, members)| (format!("minecraft:{tag}"), members.clone()))
+/// The members of each tag of a registry, such as `block`.
+pub(super) fn tags(
+    all: &orewyn_datapack::Tags,
+    registry: &str,
+) -> BTreeMap<String, BTreeSet<String>> {
+    all.of(registry)
+        .map(|(tag, members)| (tag.to_owned(), members.iter().cloned().collect()))
         .collect()
 }
 
