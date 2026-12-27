@@ -75,7 +75,7 @@ impl Shot {
 
 impl Thrown {
     /// The kind that flies as an entity of this type.
-    fn of_entity(name: &str) -> Option<Self> {
+    pub(crate) fn of_entity(name: &str) -> Option<Self> {
         [
             Self::Arrow,
             Self::Trident,

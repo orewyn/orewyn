@@ -71,3 +71,19 @@ fn a_provider_runs_the_mobs_of_the_arena() {
             assert!(went, "{cows:?}");
         });
 }
+
+#[test]
+fn a_scenario_turns_off_a_plugin_of_its_own_packages() {
+    let mobs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test/plugins/target/packages/orewyn_test_mobs.wasm");
+    walled()
+        .plugin(mobs)
+        .without("test:mobs")
+        // The command of the plugin makes its mob, so it makes none now.
+        .console(3, "worm 8 64 0")
+        .steps(10)
+        .assert(|view| {
+            let seen = view.entities("alice");
+            assert!(seen.is_empty(), "{seen:?}");
+        });
+}
