@@ -436,6 +436,16 @@ A named world wins over the shared folder, and its portals lead back to the over
 - A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
 - An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
 
+## End gateways
+
+A player or a thrown ender pearl that enters an end gateway with an exit comes out there, in the same world. A command makes one:
+
+```
+setblock 0 64 0 end_gateway{exit_portal:[100,70,100],ExactTeleport:1b}
+```
+
+With `ExactTeleport` the player comes out at that block. Without it, the player comes out on the highest block within 5 blocks of it. A gateway without `exit_portal` leads nowhere ([how gateways work](../design/worlds.md#end-gateways-adr-0677)).
+
 ## Keeping chunks loaded
 
 [`/forceload`](commands.md#force-loading) keeps chunks loaded and ticking without a player, for farms and chunk loaders. Each dimension of a save keeps them in its `chunk_tickets.dat`, which vanilla reads too. A world without storage keeps them until the instance stops.
@@ -464,7 +474,7 @@ path     = "maps/arena.slime"
 spawn    = [0.5, 64.0, 0.5]
 ```
 
-- orewyn reads Slime versions 12 and 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps from AdvancedSlimePaper builds for 26.3, and the version 12 maps of its builds for 1.21. Maps in Slime versions 9 to 11, from older tools, are refused.
+- orewyn reads Slime versions 9 to 13 and writes 13. Worlds from before 1.18 are refused. A world of an older Minecraft version than orewyn's (26.4.1), back to 1.18, is upgraded as it is read. This includes maps of SlimeWorldManager and AdvancedSlimePaper from 1.18 to 1.21 and of builds for 26.3 ([ADR-0682](../adr/ADR-0682-slime-versions-9-to-11.md)). A version 9 map does not record its exact release: one from 1.19 is upgraded as 1.18.2, except one from 1.19.1. The next save writes version 13, which the old server cannot read, so keep the original.
 - The file does not keep the seed or spawn point, so set `spawn`.
 - The whole world is in memory and every save rewrites the file: use it for small maps.
 - Files are checked in both directions against the library of AdvancedSlimePaper ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)). That tool saves points of interest and scheduled ticks only of a world whose `savePOI`, `saveBlockTicks` and `saveFluidTicks` properties are true, so a map from it may have none; orewyn always writes them.

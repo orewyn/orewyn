@@ -54,6 +54,7 @@ impl State {
                 Op::Unload { id } => self.unload_world(&id),
                 Op::Move { entity, world, at } => self.move_asked(entity, &world, at),
                 op @ (Op::SetBlocks(..)
+                | Op::SetBiomes(..)
                 | Op::SetBlockEntities(..)
                 | Op::Cause(..)
                 | Op::RestoreEntities { .. }

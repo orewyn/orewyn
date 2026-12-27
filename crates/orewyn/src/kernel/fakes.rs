@@ -164,6 +164,7 @@ impl State {
                     entities: positions,
                     sky_light: 0,
                     block_light: 0,
+                    biomes: false,
                 })
             })
             .collect()

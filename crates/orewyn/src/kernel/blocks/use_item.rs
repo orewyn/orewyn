@@ -38,6 +38,7 @@ impl State {
             || self.throw(player, used.hand, hotbar, used.rotation)
             || self.place_boat(player, used.hand, hotbar, used.rotation)
             || self.egg_on_fluid(player, used.hand, hotbar, used.rotation)
+            || self.read_held_book(player, used.hand, hotbar)
         {
             return Ok(());
         }

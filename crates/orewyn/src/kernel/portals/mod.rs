@@ -1,4 +1,4 @@
-//! Nether and end portals: a fire lights a frame, a player who stays in a portal travels to the
+//! Nether portals, end portals and end gateways: a fire lights a frame, a player who stays in a portal travels to the
 //! linked world, and the Nether portal that leads back is found or built there
 //! ([ADR-0228](../../../docs/adr/ADR-0228-portals-travel-in-the-kernel.md)).
 
@@ -20,8 +20,11 @@ use crate::kernel::tick::State;
 mod arrive;
 mod ask;
 mod forcer;
+mod gateway;
 pub(crate) mod light;
 mod travel;
+
+pub(crate) use gateway::{Gate, exit_position};
 
 /// The ticks outside a portal before a player that travelled can travel again.
 const COOLDOWN: u32 = 10;
@@ -76,34 +79,39 @@ impl Portals {
         self.visits.entry(player).or_default().cooldown = COOLDOWN;
     }
 
+    fn resting(&self, player: EntityId) -> bool {
+        self.visits.get(&player).is_some_and(|v| v.cooldown > 0)
+    }
+
     /// The chunks that travellers wait for, which are loaded as if a player stood there.
     pub(crate) fn awaited(&self) -> impl Iterator<Item = (&str, ChunkPos)> {
         self.travels.values().map(travel::Travel::awaited)
     }
 }
 
-/// The portal that a player at `at` touches, and the block of it.
-fn touched(chunks: &WorldChunks, at: Position) -> Option<(Kind, Pos)> {
+/// The blocks that a standing player at `at` is in.
+fn within(at: Position) -> impl Iterator<Item = Pos> {
     #[allow(clippy::cast_possible_truncation, reason = "positions are bounded")]
     let block = |v: f64| v.floor().clamp(-30_000_000.0, 30_000_000.0) as i32;
-    let span = |low: f64, high: f64| block(low + 1.0e-5)..=block(high - 1.0e-5);
-    for y in span(at.y, at.y + HEIGHT) {
-        for z in span(at.z - HALF_WIDTH, at.z + HALF_WIDTH) {
-            for x in span(at.x - HALF_WIDTH, at.x + HALF_WIDTH) {
-                match chunks.block_name_at([x, y, z]) {
-                    Some(NETHER_PORTAL) => return Some((Kind::Nether, [x, y, z])),
-                    // An end portal fills only a slab, from 6 to 12 sixteenths.
-                    Some("minecraft:end_portal")
-                        if at.y < f64::from(y) + 0.75 && at.y + HEIGHT > f64::from(y) + 0.375 =>
-                    {
-                        return Some((Kind::End, [x, y, z]));
-                    }
-                    _ => {}
-                }
-            }
+    let span = move |low: f64, high: f64| block(low + 1.0e-5)..=block(high - 1.0e-5);
+    span(at.y, at.y + HEIGHT).flat_map(move |y| {
+        span(at.z - HALF_WIDTH, at.z + HALF_WIDTH)
+            .flat_map(move |z| span(at.x - HALF_WIDTH, at.x + HALF_WIDTH).map(move |x| [x, y, z]))
+    })
+}
+
+/// The portal that a player at `at` touches, and the block of it.
+fn touched(chunks: &WorldChunks, at: Position) -> Option<(Kind, Pos)> {
+    within(at).find_map(|[x, y, z]| match chunks.block_name_at([x, y, z]) {
+        Some(NETHER_PORTAL) => Some((Kind::Nether, [x, y, z])),
+        // An end portal fills only a slab, from 6 to 12 sixteenths.
+        Some("minecraft:end_portal")
+            if at.y < f64::from(y) + 0.75 && at.y + HEIGHT > f64::from(y) + 0.375 =>
+        {
+            Some((Kind::End, [x, y, z]))
         }
-    }
-    None
+        _ => None,
+    })
 }
 
 impl State {
@@ -113,6 +121,7 @@ impl State {
         if self.chunks.is_empty() {
             return;
         }
+        self.enter_gateways();
         let touching: Vec<(EntityId, Option<(Kind, Pos)>)> = self
             .members
             .iter()

@@ -359,6 +359,14 @@ A plugin with `host:players/change` puts a bite on a line, and one with `host:lo
 - **review**: there is no config key; `vanilla:fishing` stays on by default.
 - **review**: nothing about a player is logged.
 
+### Eyes of ender of plugins
+
+A plugin with `host:progress/write` tells a player's advancements of an eye of ender ([ADR-0681](../adr/ADR-0681-plugins-tell-advancements-of-an-eye-of-ender.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: it takes a live player handle and two 32-bit numbers, and nothing of a size that the plugin picks.
+- **review**: only a plugin that the owner approved for the permission can call it, and a decide handler cannot, as for every change of progress. It can earn a player no more than `grant` of the same permission.
+- **review**: it waits on no peer, adds no listener or config key, and logs nothing.
+
 ### Test instances of data packs
 
 A test instance block reads the data packs of the default world and saves structures ([ADR-0431](../adr/ADR-0431-block-based-tests-are-read-from-the-world-folder.md)). The [six questions](#before-you-merge-a-change):
@@ -526,3 +534,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-26 | `host:worlds/manage.set-default-game-mode`, a new host import | It needs `host:worlds/manage`, takes one of four words and queues one change, applied as `/defaultgamemode` applies it; no queue of its own, listener, file reader or config key; nothing about a player is logged. |
 | 2026-12-26 | The low findings of the review ([#1828](https://github.com/orewyn/orewyn/issues/1828)) | A spectator's click moves nothing; a start warns of a readable cluster key and of a `ca.key` on an instance; compound names from a file are indexed; a data pack file over its limit counts against the total; a test environment and the command answers of a plugin are bounded; stored data is upgraded under the budget of stored NBT. One new queue, the answers that wait, which holds at most 65,536 answers of each plugin; no new reader, listener or config key ([ADR-0638](../adr/ADR-0638-command-answers-over-a-share-wait.md)). |
 | 2026-12-26 | The gaps beside #1828 ([#1944](https://github.com/orewyn/orewyn/issues/1944)) | A spectator swaps no hands and uses no button, trade, beacon or crafter slot of a screen; the plugin commands that a plugin's lines run are bounded in a tick. No new queue, reader, listener or config key; the warning names the plugin and is logged once a tick for each ([ADR-0640](../adr/ADR-0640-plugin-commands-of-lines-have-a-share.md)). |
+| 2026-12-27 | `host:blocks/write.set-biomes`, a new host import ([#1744](https://github.com/orewyn/orewyn/issues/1744)) | It needs `host:blocks/write` and a live world handle. A call holds at most 65,536 entries, and biomes count towards the 32,768 blocks of a plugin and tick; an unknown biome fails the call. It uses the existing queues for writes and for writes that wait for the generator, both bounded; a changed chunk is sent once a tick to each viewer. No new listener, file reader or config key; nothing about a player is logged ([ADR-0678](../adr/ADR-0678-plugins-set-the-biomes-of-blocks.md)). |
