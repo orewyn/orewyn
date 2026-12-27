@@ -2,12 +2,10 @@
 //! ([ADR-0715](../../../docs/adr/ADR-0715-plugins-read-and-change-data-as-nbt.md)).
 
 use crate::kernel::{NbtTarget, Sender, Worlds};
-use crate::model::{DataAction, value};
+use crate::model::{DataAction, NbtPath};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_entities::any::uuid;
-use crate::wire::Nbt;
-use crate::wire::nbt::path::NbtPath;
 
 /// The longest value, path and storage ID of a call, in bytes.
 const LONGEST_VALUE: usize = 64 * 1024;
@@ -21,7 +19,13 @@ pub(crate) fn call(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    let [Value::Bool(storage), Value::Str(name), Value::Str(path), rest @ ..] = args else {
+    let [
+        Value::Bool(storage),
+        Value::Str(name),
+        Value::Str(path),
+        rest @ ..,
+    ] = args
+    else {
         return Err(bad(function));
     };
     let target = if *storage {
@@ -36,11 +40,8 @@ pub(crate) fn call(
     let action = match (function, rest) {
         ("get", []) => DataAction::Get,
         ("remove", []) => DataAction::Remove,
-        ("merge", [Value::Bytes(bytes)]) => match read(bytes)? {
-            Nbt::Compound(c) => DataAction::Merge(c),
-            _ => return Err(failed("`merge` takes a compound".to_owned())),
-        },
-        ("set", [Value::Bytes(bytes)]) => DataAction::Set(Box::new(read(bytes)?)),
+        ("merge", [Value::Bytes(bytes)]) => DataAction::merge(sized(bytes)?).map_err(failed)?,
+        ("set", [Value::Bytes(bytes)]) => DataAction::set(sized(bytes)?).map_err(failed)?,
         _ => return Err(bad(function)),
     };
     let ticket = worlds.queue_nbt(by, target, path, action).map_err(failed)?;
@@ -51,11 +52,11 @@ pub(crate) fn call(
     })
 }
 
-fn read(bytes: &[u8]) -> Result<Nbt, ContractError> {
+fn sized(bytes: &[u8]) -> Result<&[u8], ContractError> {
     if bytes.len() > LONGEST_VALUE {
         return Err(failed(format!("a value is at most {LONGEST_VALUE} bytes")));
     }
-    value(bytes).map_err(failed)
+    Ok(bytes)
 }
 
 /// The storage that `id` names; the namespace is `minecraft` without one. It becomes a

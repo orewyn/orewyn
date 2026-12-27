@@ -60,8 +60,8 @@ pub mod window;
 
 pub use appearance::{AppearanceFormat, Bucketed};
 pub use cluster_said::{ClusterSaid, Whisper};
+pub use nbt_data::{Applied, CommandStore, DataAction, NbtPath, compound, overlay, without};
 pub use player_data::full_health;
-pub use nbt_data::{CommandStore, DataAction, EntityNbtFormat, MAX_DATA_BYTES, compound, value};
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;
 mod jigsaw_block;
@@ -133,6 +133,7 @@ pub use earned::{
 pub use effect::WorldEffect;
 pub use entity::{
     EntitySpawn, EntityUpdate, Metadata, MetadataValue, Moved, Pose, VariantRegistry, pack_degrees,
+    stored_without_gravity,
 };
 pub use environment::{EnvironmentChange, PlayerBorder, PlayerTime, Weather};
 pub use experience::{Experience, points_for_next_level};
@@ -201,8 +202,8 @@ pub use testing::{
     TestProgress, TestWeather,
 };
 pub use text::{
-    Click, Content, Extra, Filled, Find, Hover, KnownItem, MAX_PAGE, MessageClick, PluginClick,
-    Shown, Span, Style, Text, fill,
+    Click, Content, DataSource, Extra, Filled, Hover, KnownItem, MAX_PAGE, MessageClick,
+    PluginClick, Reader, Shown, Span, Style, Text, fill,
 };
 pub use title::TitlePart;
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};

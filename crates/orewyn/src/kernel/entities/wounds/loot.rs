@@ -2,6 +2,7 @@
 
 use orewyn_shared::world::loot::{EntityLoot, LootStack, Slayer};
 
+use crate::kernel::combat::Source;
 use crate::kernel::entities::Cube;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -18,6 +19,7 @@ impl State {
         world: &str,
         id: EntityId,
         killer: Option<EntityId>,
+        last: Source,
     ) -> Vec<ItemStack> {
         let data = &self.inventories.data;
         let (Some(format), Some(book), Some(chunks), Some(e)) = (
@@ -52,6 +54,11 @@ impl State {
         let slayer = player
             .map(|_| Slayer::Player(held.as_ref()))
             .or_else(|| mob.as_deref().map(Slayer::Mob));
+        let combat = self.player_settings.combat.as_ref();
+        let damage = combat
+            .and_then(|d| d.damage_type(last.kind))
+            .map(|t| format!("minecraft:{}", t.name));
+        let direct = last.direct.map(|d| format!("minecraft:{d}"));
         let loot = EntityLoot {
             world,
             world_seed: chunks.seed(),
@@ -62,6 +69,8 @@ impl State {
             size: Cube::of(e).map(|c| i32::from(c.size)),
             on_fire: e.wounds.exposure.burning(),
             killer: slayer,
+            direct: direct.as_deref(),
+            damage: damage.as_deref(),
             by_player: e.wounds.hurt_by().is_some(),
             table: e.body.as_ref().map(|b| b.loot.as_str()),
         };

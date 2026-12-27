@@ -91,6 +91,10 @@ const PROGRESS_DATA: [&str; 1] = ["advancement"];
 /// tables, the predicates they name and the smelting recipes.
 const LOOT_DATA: [&str; 3] = ["loot_table", "predicate", "recipe"];
 
+/// What trial spawners send, relative to `data/minecraft`: no client gets it, and a plugin
+/// that runs them reads it through `host:vanilla-data`.
+const SPAWNER_DATA: [&str; 1] = ["trial_spawner"];
+
 /// What villagers offer, relative to `data/minecraft`. Their tags belong to a registry that
 /// is not synchronized, so they are named too.
 const TRADE_DATA: [&str; 3] = ["trade_set", "villager_trade", "tags/villager_trade"];
@@ -142,6 +146,7 @@ fn write_output(root: &Path, jar: &Path, generated: &Path, out: &Path) -> Result
         .chain(LOOT_DATA)
         .chain(PROGRESS_DATA)
         .chain(TRADE_DATA)
+        .chain(SPAWNER_DATA)
     {
         if data.join(path).exists() {
             copy_dir(&data.join(path), &out.join("data/minecraft").join(path))?;

@@ -2,7 +2,7 @@
 //! changes it (`host:nbt`). Reading needs `host:nbt/read` and changing `host:nbt/write`.
 //!
 //! A read is answered later, at `#[orewyn::data_read]`, with every value that the path
-//! selects; none means that nothing matches, as `execute if data` asks. A change applies
+//! selects. None means that nothing matches, as `execute if data` asks. A change applies
 //! after this tick's calls, in the order asked, and before a read that was asked after it. One
 //! that cannot apply, such as for an entity that is gone, is logged and dropped.
 //!
@@ -12,8 +12,8 @@
 //!
 //! fn mark(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 //!     let target = DataTarget::Entity(uuid);
-//!     ctx.data_merge(target, "", "{Tags:['seen']}")?;
-//!     ctx.data_get(target, "Pos[1]")?;
+//!     ctx.merge_data(target, "", "{Tags:['seen']}")?;
+//!     ctx.fetch_data(target, "Pos[1]")?;
 //!     Ok(())
 //! }
 //! # let _ = mark;
@@ -31,6 +31,7 @@ use crate::error::Error;
 pub(crate) const SENDER: &str = "host:nbt";
 
 /// Whose data a call reads or changes.
+// closed: vanilla's third source, a block, has calls of its own
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DataTarget<'a> {
     /// The entity or online player with this UUID, as a selector gives it.

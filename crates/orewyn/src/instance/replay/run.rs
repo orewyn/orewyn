@@ -138,6 +138,9 @@ fn start(
     players.hardcore.clone_from(&worlds.hardcore);
     players.store = players.store.map(super::detached::players);
     players.maps = players.maps.map(super::detached::maps);
+    players.command_storage = players
+        .command_storage
+        .map(super::detached::command_storage);
     super::detached::progress(config, &mut players, &registries);
     let facts = crate::instance::facts::facts(&config.data_dir, &players.items, &registries);
     let access = super::detached::access(config, &file.header).map_err(ReplayRunError::Lists)?;

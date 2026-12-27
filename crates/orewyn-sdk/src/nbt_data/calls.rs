@@ -28,13 +28,13 @@ fn packed(value: Tag) -> Vec<u8> {
 }
 
 impl Ctx {
-    /// Asks for what `path`, a vanilla NBT path such as `Inventory[0].id`, selects; an empty
+    /// Asks for what `path`, a vanilla NBT path such as `Inventory[0].id`, selects. An empty
     /// path is the whole compound. The answer arrives at `#[orewyn::data_read]`.
     ///
     /// # Errors
     ///
     /// The target or the path cannot be read, or the permission is missing.
-    pub fn data_get(&mut self, target: DataTarget<'_>, path: &str) -> Result<Ticket, Error> {
+    pub fn fetch_data(&mut self, target: DataTarget<'_>, path: &str) -> Result<Ticket, Error> {
         let (storage, name) = target.named();
         let ticket = read::get(storage, name, path).map_err(Error::new)?;
         Ok(Ticket(ticket))
@@ -42,28 +42,28 @@ impl Ctx {
 
     /// Deep-merges the compound that `snbt` writes, such as `{Health:5f}`, into every
     /// compound that `path` selects, as `/data merge` does. It needs `host:registry/read`
-    /// too; [`Ctx::data_merge_tag`](Self::data_merge_tag) takes a value you built.
+    /// too. [`Ctx::merge_data_tag`](Self::merge_data_tag) takes a value you built.
     ///
     /// # Errors
     ///
     /// The text is no SNBT, the target or the path cannot be read, the value is over 64 KiB
     /// or a permission is missing.
-    pub fn data_merge(
+    pub fn merge_data(
         &mut self,
         target: DataTarget<'_>,
         path: &str,
         snbt: &str,
     ) -> Result<(), Error> {
         let value = self.parse_snbt(snbt)?;
-        self.data_merge_tag(target, path, value)
+        self.merge_data_tag(target, path, value)
     }
 
-    /// As [`Ctx::data_merge`](Self::data_merge), with a value.
+    /// As [`Ctx::merge_data`](Self::merge_data), with a value.
     ///
     /// # Errors
     ///
-    /// See [`Ctx::data_merge`](Self::data_merge).
-    pub fn data_merge_tag(
+    /// See [`Ctx::merge_data`](Self::merge_data).
+    pub fn merge_data_tag(
         &mut self,
         target: DataTarget<'_>,
         path: &str,
@@ -77,8 +77,8 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// See [`Ctx::data_merge`](Self::data_merge).
-    pub fn data_set(
+    /// See [`Ctx::merge_data`](Self::merge_data).
+    pub fn set_data(
         &mut self,
         target: DataTarget<'_>,
         path: &str,
@@ -92,8 +92,8 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// See [`Ctx::data_merge`](Self::data_merge).
-    pub fn data_remove(&mut self, target: DataTarget<'_>, path: &str) -> Result<(), Error> {
+    /// See [`Ctx::merge_data`](Self::merge_data).
+    pub fn remove_data(&mut self, target: DataTarget<'_>, path: &str) -> Result<(), Error> {
         let (storage, name) = target.named();
         write::remove(storage, name, path).map_err(Error::new)
     }

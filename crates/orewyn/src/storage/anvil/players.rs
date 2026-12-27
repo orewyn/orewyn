@@ -10,7 +10,6 @@ use crate::model::{
     BlockPlace, EffectInstance, Experience, RespawnPoint, SavedExposure, SavedFood, SavedItems,
     WaypointIcon,
 };
-use crate::storage::file::{MAX_DAT, read_within};
 use crate::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
@@ -65,6 +64,7 @@ pub struct PlayerData {
 
 #[cfg(feature = "instance")]
 mod bytes;
+mod from_saved;
 mod inventory;
 mod last_death;
 mod plugin_data;
@@ -73,8 +73,8 @@ mod tags;
 
 #[cfg(feature = "instance")]
 pub(crate) use bytes::{
-    ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values, progress_text, with_player_values,
-    with_progress_text,
+    ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values,
+    progress_text, with_player_values, with_progress_text,
 };
 use inventory::{read_items, write_items};
 use tags::{read_tags, write_tags};
@@ -188,29 +188,15 @@ impl WorldFolder {
         write(&mut root, data, data_version);
         write_gzip_nbt(&path, &root)
     }
+}
 
-    /// Replaces a player's file.
-    ///
-    /// # Errors
-    ///
-    /// The file cannot be written.
-    pub(crate) fn write_player_bytes(&self, uuid: Uuid, bytes: &[u8]) -> Result<(), AnvilError> {
-        let path = self.player_dat(uuid);
-        orewyn_storage::file::write_atomic(&path, bytes).map_err(|e| AnvilError::io(&path, e))
-    }
-
-    /// The bytes of a player's file, or `None` if the world has none.
-    ///
-    /// # Errors
-    ///
-    /// The file exists but cannot be read.
-    pub fn read_player_bytes(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, AnvilError> {
-        let path = self.player_dat(uuid);
-        match read_within(&path, MAX_DAT) {
-            Ok(bytes) => Ok(Some(bytes)),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(AnvilError::io(&path, e)),
-        }
+impl PlayerData {
+    /// The keys of a player's compound, without what only a file has.
+    pub(crate) fn to_nbt(&self) -> NbtCompound {
+        let mut root = NbtCompound::new();
+        write(&mut root, self, 0);
+        root.remove("DataVersion");
+        root
     }
 }
 

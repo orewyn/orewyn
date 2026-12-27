@@ -2,7 +2,7 @@
 
 use super::node::Node;
 use super::{NbtPath, PathError, Reason};
-use crate::wire::nbt::snbt::{ParseError, parse_prefix};
+use crate::wire::nbt::snbt::{ParseError, parse_start};
 use crate::wire::nbt::{MAX_DEPTH, NbtCompound};
 
 impl NbtPath {
@@ -21,6 +21,10 @@ impl NbtPath {
             nodes.push(parser.node(nodes.is_empty())?);
             if !(parser.rest.is_empty() || parser.rest.starts_with(['[', '{'])) {
                 parser.expect('.')?;
+                // A dot has a node after it.
+                if parser.rest.is_empty() {
+                    return Err(parser.error());
+                }
             }
         }
         Ok(Self { nodes })
@@ -92,7 +96,7 @@ impl Parser<'_> {
 
     fn compound(&mut self) -> Result<NbtCompound, PathError> {
         let start = self.text.len() - self.rest.len();
-        let (compound, rest) = parse_prefix(self.rest).map_err(|e| match e {
+        let (compound, rest) = parse_start(self.rest).map_err(|e| match e {
             ParseError::Syntax(at) => Reason::Syntax(start + at),
             ParseError::TooDeep => Reason::TooDeep,
         })?;

@@ -5,8 +5,7 @@ mod read;
 mod tests;
 mod write;
 
-pub(crate) use read::parse_prefix;
-pub use read::{ParseError, parse};
+pub use read::{ParseError, parse, parse_start};
 pub use write::write;
 
 /// Whether a character needs no quotes.

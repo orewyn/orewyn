@@ -204,6 +204,15 @@ pub trait PlayerStore: Send + Sync {
         Err("this store keeps no player data".to_owned())
     }
 
+    /// The player that the compound of a player holds.
+    ///
+    /// # Errors
+    ///
+    /// No player can be read from it.
+    fn read_nbt(&self, _uuid: Uuid, _nbt: &[u8]) -> Result<SavedPlayer, String> {
+        Err("this store keeps no player data".to_owned())
+    }
+
     /// Keeps the whole compound of a player and answers what it holds.
     ///
     /// # Errors

@@ -703,20 +703,20 @@ use orewyn::nbt_data::{DataTarget, Tag};
 use orewyn::prelude::*;
 
 fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
-    ctx.data_merge(DataTarget::Entity(uuid), "", "{Health:20f}")?;
-    ctx.data_set(DataTarget::Storage("acme:arena"), "round", Tag::Int(1))?;
-    ctx.data_remove(DataTarget::Entity(uuid), "Tags")?;
-    ctx.data_get(DataTarget::Entity(uuid), "Pos")?;
+    ctx.merge_data(DataTarget::Entity(uuid), "", "{Health:20f}")?;
+    ctx.set_data(DataTarget::Storage("acme:arena"), "round", Tag::Int(1))?;
+    ctx.remove_data(DataTarget::Entity(uuid), "Tags")?;
+    ctx.fetch_data(DataTarget::Entity(uuid), "Pos")?;
     Ok(())
 }
 ```
 
 | Method | What it does |
 |---|---|
-| `data_get` | Returns a ticket. The answer arrives at `#[orewyn::data_read]` as `Answer<Vec<Tag>>`, every match; empty when nothing matches. |
-| `data_merge`, `data_merge_tag` | Deep-merges a compound into every compound at the path. `data_merge` takes SNBT and needs `host:registry/read` too. |
-| `data_set` | Puts a value in every place at the path. |
-| `data_remove` | Takes away what the path selects. |
+| `fetch_data` | Returns a ticket. The answer arrives at `#[orewyn::data_read]` as `Answer<Vec<Tag>>`, every match; empty when nothing matches. |
+| `merge_data`, `merge_data_tag` | Deep-merges a compound into every compound at the path. `merge_data` takes SNBT and needs `host:registry/read` too. |
+| `set_data` | Puts a value in every place at the path. |
+| `remove_data` | Takes away what the path selects. |
 
 - A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.

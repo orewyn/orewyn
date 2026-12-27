@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use crate::model::item::ItemStack;
 use crate::model::{EntityLook, Hooked, Text};
+use crate::wire::{Nbt, NbtCompound};
 
 /// An angle in degrees as the protocol's byte.
 #[allow(
@@ -15,6 +16,13 @@ use crate::model::{EntityLook, Hooked, Text};
 #[must_use]
 pub fn pack_degrees(degrees: f32) -> u8 {
     ((degrees * 256.0 / 360.0).floor() as i32).to_le_bytes()[0]
+}
+
+/// Whether the stored NBT of an entity turns its gravity off, as vanilla's `NoGravity`.
+#[must_use]
+pub fn stored_without_gravity(mut nbt: &[u8]) -> bool {
+    NbtCompound::decode_stored(&mut nbt)
+        .is_ok_and(|c| matches!(c.get("NoGravity"), Some(Nbt::Byte(v)) if *v != 0))
 }
 
 /// A pose of an entity, as far as orewyn sets one.

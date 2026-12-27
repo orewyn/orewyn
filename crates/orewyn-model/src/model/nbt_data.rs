@@ -3,9 +3,7 @@
 
 use std::collections::BTreeMap;
 
-use orewyn_shared::world::SavedEntity;
-
-use crate::wire::nbt::path::NbtPath;
+pub use crate::wire::nbt::path::NbtPath;
 use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec};
 
 /// The most bytes that one target may hold after a change.
@@ -24,36 +22,104 @@ pub enum DataAction {
     Remove,
 }
 
-impl DataAction {
-    /// The answer of [`DataAction::Get`]: a `0`, the number of matches and each as a
-    /// little-endian `u32` length and the network NBT of `{v: match}`.
-    #[must_use]
-    pub fn answer(data: &NbtCompound, path: &NbtPath) -> Vec<u8> {
-        let found = path.get(data);
-        let mut out = vec![0];
-        out.extend_from_slice(&len32(found.len()).to_le_bytes());
-        for value in found {
-            let one = encode_to_vec(&NbtCompound::new().with("v", value));
-            out.extend_from_slice(&len32(one.len()).to_le_bytes());
-            out.extend(one);
-        }
-        out
-    }
+/// What a call did.
+#[derive(Debug, Clone, PartialEq)]
+pub enum Applied {
+    /// The answer of a read: a `0`, the number of matches and each as a little-endian
+    /// `u32` length and the network NBT of `{v: match}`.
+    Answer(Vec<u8>),
+    /// The data as it is now.
+    Changed(Vec<u8>),
+    /// A change that changed nothing.
+    Unchanged,
+}
 
-    /// Changes `data` at `path`; returns whether anything changed.
+impl DataAction {
+    /// [`DataAction::Merge`] of the compound `v` of the network NBT of `{v: value}`.
     ///
     /// # Errors
     ///
-    /// The path does not fit the data.
-    pub fn change(&self, data: &mut NbtCompound, path: &NbtPath) -> Result<bool, String> {
-        let changed = match self {
-            Self::Get => Ok(0),
-            Self::Merge(value) => path.merge(data, value),
-            Self::Set(value) => path.set(data, value),
-            Self::Remove => Ok(path.remove(data)),
-        };
-        changed.map(|n| n > 0).map_err(|e| e.to_string())
+    /// The bytes hold no value, or one that is no compound.
+    pub fn merge(bytes: &[u8]) -> Result<Self, String> {
+        match value(bytes)? {
+            Nbt::Compound(c) => Ok(Self::Merge(c)),
+            _ => Err("`merge` takes a compound".to_owned()),
+        }
     }
+
+    /// [`DataAction::Set`] of the value `v` of the network NBT of `{v: value}`.
+    ///
+    /// # Errors
+    ///
+    /// The bytes hold no value.
+    pub fn set(bytes: &[u8]) -> Result<Self, String> {
+        Ok(Self::Set(Box::new(value(bytes)?)))
+    }
+
+    /// Runs the action at `path` of `data`, a compound of network NBT that is empty for none.
+    /// Keys that only orewyn keeps are not seen, and neither they nor those in `fixed`
+    /// change.
+    ///
+    /// # Errors
+    ///
+    /// The bytes are no compound, the path does not fit the data, or a change leaves more
+    /// than [`MAX_DATA_BYTES`].
+    pub fn apply(&self, path: &NbtPath, data: &[u8], fixed: &[&str]) -> Result<Applied, String> {
+        let data = compound(data)?;
+        let mut seen = data.clone();
+        for key in data.iter().map(|(k, _)| k).filter(|k| is_own(k)) {
+            seen.remove(key);
+        }
+        // A value goes into every match: refuse before that many copies are made.
+        let value = match self {
+            Self::Merge(value) => encode_to_vec(value).len(),
+            Self::Set(value) => {
+                encode_to_vec(&NbtCompound::new().with("v", (**value).clone())).len()
+            }
+            Self::Get | Self::Remove => 0,
+        };
+        if value > 0 && path.get(&seen).len().saturating_mul(value) > MAX_DATA_BYTES {
+            return Err(format!("data holds at most {MAX_DATA_BYTES} bytes"));
+        }
+        let changed = match self {
+            Self::Get => return Ok(Applied::Answer(answer(&path.get(&seen)))),
+            Self::Merge(value) => path.merge(&mut seen, value),
+            Self::Set(value) => path.set(&mut seen, value),
+            Self::Remove => Ok(path.remove(&mut seen)),
+        };
+        if changed.map_err(|e| e.to_string())? == 0 {
+            return Ok(Applied::Unchanged);
+        }
+        for key in data.iter().map(|(k, _)| k).chain(fixed.iter().copied()) {
+            if is_own(key) || fixed.contains(&key) {
+                seen.remove(key);
+                if let Some(kept) = data.get(key) {
+                    seen.insert(key, kept.clone());
+                }
+            }
+        }
+        let new = encode_to_vec(&seen);
+        if new.len() > MAX_DATA_BYTES {
+            return Err(format!("data holds at most {MAX_DATA_BYTES} bytes"));
+        }
+        Ok(Applied::Changed(new))
+    }
+}
+
+/// Whether a key at the root is orewyn's own: what plugins stored, and what only orewyn keeps.
+fn is_own(key: &str) -> bool {
+    key == "orewyn" || key.starts_with("orewyn:")
+}
+
+fn answer(found: &[Nbt]) -> Vec<u8> {
+    let mut out = vec![0];
+    out.extend_from_slice(&len32(found.len()).to_le_bytes());
+    for value in found {
+        let one = encode_to_vec(&NbtCompound::new().with("v", value.clone()));
+        out.extend_from_slice(&len32(one.len()).to_le_bytes());
+        out.extend(one);
+    }
+    out
 }
 
 /// A length on the wire; what is longer than `u32` is refused long before.
@@ -73,27 +139,37 @@ pub fn compound(mut bytes: &[u8]) -> Result<NbtCompound, String> {
     NbtCompound::decode(&mut bytes).map_err(|e| e.to_string())
 }
 
-/// The value `v` of the network NBT of `{v: value}`, which is how a plugin passes one.
+/// The compound `base` with each of `keys` as `over` has it.
 ///
 /// # Errors
 ///
-/// The bytes are no compound with a `v`.
-pub fn value(bytes: &[u8]) -> Result<Nbt, String> {
-    let mut held = compound(bytes)?;
-    held.remove("v").ok_or_else(|| "no value".to_owned())
+/// One of them is no compound.
+pub fn overlay(base: &[u8], over: &[u8], keys: &[&str]) -> Result<Vec<u8>, String> {
+    let mut out = compound(base)?;
+    let over = compound(over)?;
+    for &key in keys {
+        if let Some(value) = over.get(key) {
+            out.insert(key, value.clone());
+        }
+    }
+    Ok(encode_to_vec(&out))
 }
 
-/// An entity as its saved compound, and back.
-pub trait EntityNbtFormat {
-    /// The compound that a chunk would save, as network NBT.
-    ///
-    /// # Errors
-    ///
-    /// The stored data of the entity cannot be read.
-    fn entity_nbt(&self, saved: &SavedEntity) -> Result<Vec<u8>, String>;
+/// The compound `data` without `key`.
+///
+/// # Errors
+///
+/// The bytes are no compound.
+pub fn without(data: &[u8], key: &str) -> Result<Vec<u8>, String> {
+    let mut out = compound(data)?;
+    out.remove(key);
+    Ok(encode_to_vec(&out))
+}
 
-    /// The entity of such a compound; `None` when it lacks a type, a UUID or a position.
-    fn entity_of_nbt(&self, nbt: &[u8]) -> Option<SavedEntity>;
+/// The value `v` of the network NBT of `{v: value}`, which is how a plugin passes one.
+fn value(bytes: &[u8]) -> Result<Nbt, String> {
+    let mut held = compound(bytes)?;
+    held.remove("v").ok_or_else(|| "no value".to_owned())
 }
 
 /// Where command storage is kept: for each namespace, the network NBT of each ID's path.

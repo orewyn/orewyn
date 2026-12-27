@@ -3,7 +3,7 @@
 use proptest::prelude::*;
 
 use super::NbtPath;
-use crate::wire::nbt::snbt::parse;
+use crate::wire::nbt::snbt::{parse, write};
 use crate::wire::nbt::{MAX_DEPTH, Nbt, NbtCompound, NbtList};
 
 fn nbt(text: &str) -> NbtCompound {
@@ -148,5 +148,33 @@ proptest! {
             let _ = path.merge(&mut data, &NbtCompound::new());
             path.remove(&mut data);
         }
+    }
+}
+
+fn found(path: &str) -> Vec<String> {
+    let root =
+        parse(r#"{Health:20.0f,"a b":1,Items:[{Slot:0b,id:"x"},{Slot:1b,id:"y"}],Pos:[I;1,2,3]}"#);
+    let found = NbtPath::parse(path).unwrap().get(&root.unwrap());
+    found.iter().map(write).collect()
+}
+
+#[test]
+fn a_path_leads_to_what_it_names() {
+    assert_eq!(found("Health"), ["20.0f"]);
+    assert_eq!(found("\"a b\""), ["1"]);
+    assert_eq!(found("Items[].id"), ["\"x\"", "\"y\""]);
+    assert_eq!(found("Items[-1].id"), ["\"y\""]);
+    assert_eq!(found("Items[{Slot:1b}].id"), ["\"y\""]);
+    assert_eq!(found("Pos[0]"), ["1"]);
+    assert_eq!(found("{Health:20.0f}.Pos[2]"), ["3"]);
+    assert!(found("{Health:1.0f}").is_empty());
+    assert!(found("Items[2]").is_empty());
+    assert!(found("Missing.deeper").is_empty());
+}
+
+#[test]
+fn what_is_no_path_is_refused() {
+    for text in ["a.", ".a", "a b", "a[", "a[x]", "a.{b:1}", "\"a"] {
+        assert!(NbtPath::parse(text).is_err(), "{text}");
     }
 }

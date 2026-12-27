@@ -2,10 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use super::{Applied, NbtCall, apply};
+use super::NbtCall;
 use crate::kernel::tick::State;
-use crate::model::{MAX_DATA_BYTES, compound};
-use crate::wire::encode_to_vec;
+use crate::model::Applied;
 
 /// The most storages that one namespace holds.
 const MOST_STORAGES: usize = 4096;
@@ -37,19 +36,17 @@ impl State {
             .loaded
             .entry(namespace.to_owned())
             .or_default();
-        let data = compound(all.get(path).map_or(&[], Vec::as_slice))?;
-        match apply(&data, call, &[])? {
+        let data = all.get(path).map_or(&[][..], Vec::as_slice);
+        match call.action.apply(&call.path, data, &[])? {
             Applied::Answer(answer) => return Ok(Some(answer)),
             Applied::Unchanged => {}
             Applied::Changed(new) => {
-                let bytes = encode_to_vec(&new);
-                if bytes.len() > MAX_DATA_BYTES {
-                    return Err(format!("a storage holds at most {MAX_DATA_BYTES} bytes"));
-                }
                 if all.len() >= MOST_STORAGES && !all.contains_key(path) {
-                    return Err(format!("a namespace holds at most {MOST_STORAGES} storages"));
+                    return Err(format!(
+                        "a namespace holds at most {MOST_STORAGES} storages"
+                    ));
                 }
-                all.insert(path.to_owned(), bytes);
+                all.insert(path.to_owned(), new);
                 self.command_storage.changed.insert(namespace.to_owned());
             }
         }

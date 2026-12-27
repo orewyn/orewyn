@@ -11,6 +11,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::{Faller, block_of, chunk_at};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::entities::Gravity;
 
 /// The width and height of a falling block.
 pub(super) const SIZE: f64 = 0.98;
@@ -46,7 +47,7 @@ impl Faller {
     /// Gravity and the move of one tick. Returns what the provider needs for the landing.
     fn fly(&mut self, chunks: &WorldChunks, physics: &dyn Physics) -> Fall {
         self.time = self.time.saturating_add(1);
-        self.velocity[1] -= GRAVITY;
+        self.velocity[1] -= self.gravity.of(GRAVITY);
         let [x, mut motion, z] = self.velocity;
         if let Some(kept) = self.slowed.take() {
             motion *= kept;
@@ -124,6 +125,7 @@ impl Editor<'_> {
             velocity: [0.0; 3],
             fuse: None,
             owner: None,
+            gravity: Gravity::Pulls,
             time: 0,
             column,
             distance: 0.0,

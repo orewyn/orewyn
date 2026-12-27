@@ -6,7 +6,6 @@
 mod boat;
 mod container;
 pub(in crate::storage::anvil) mod entities;
-pub(in crate::storage::anvil) use entities::compound as entity_compound;
 mod equipment;
 mod extras;
 mod falling;

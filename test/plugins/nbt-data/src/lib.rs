@@ -29,7 +29,7 @@ impl Data {
         target: DataTarget<'_>,
         path: &str,
     ) -> Result<(), Error> {
-        let ticket = ctx.data_get(target, path)?;
+        let ticket = ctx.fetch_data(target, path)?;
         self.asked.push((ticket, cmd.player()?, path.into()));
         Ok(())
     }
@@ -62,7 +62,7 @@ impl Data {
         who: &[Entity],
         value: &str,
     ) -> Result<(), Error> {
-        ctx.data_merge(DataTarget::Entity(one(who)?), "", value)
+        ctx.merge_data(DataTarget::Entity(one(who)?), "", value)
     }
 
     #[orewyn::command("nbt-set <who:entities> <path:string> <value:text>")]
@@ -75,7 +75,7 @@ impl Data {
         value: &str,
     ) -> Result<(), Error> {
         let value = ctx.parse_snbt(value)?;
-        ctx.data_set(DataTarget::Entity(one(who)?), path, value)
+        ctx.set_data(DataTarget::Entity(one(who)?), path, value)
     }
 
     #[orewyn::command("nbt-remove <who:entities> <path:string>")]
@@ -86,7 +86,7 @@ impl Data {
         who: &[Entity],
         path: &str,
     ) -> Result<(), Error> {
-        ctx.data_remove(DataTarget::Entity(one(who)?), path)
+        ctx.remove_data(DataTarget::Entity(one(who)?), path)
     }
 
     #[orewyn::command("nbt-box-get <path:string>")]
@@ -96,12 +96,12 @@ impl Data {
 
     #[orewyn::command("nbt-box-merge <value:text>")]
     fn box_merge(&mut self, ctx: &mut Ctx, _cmd: &Command, value: &str) -> Result<(), Error> {
-        ctx.data_merge(DataTarget::Storage("test:box"), "", value)
+        ctx.merge_data(DataTarget::Storage("test:box"), "", value)
     }
 
     #[orewyn::command("nbt-box-remove <path:string>")]
     fn box_remove(&mut self, ctx: &mut Ctx, _cmd: &Command, path: &str) -> Result<(), Error> {
-        ctx.data_remove(DataTarget::Storage("test:box"), path)
+        ctx.remove_data(DataTarget::Storage("test:box"), path)
     }
 
     #[orewyn::data_read]

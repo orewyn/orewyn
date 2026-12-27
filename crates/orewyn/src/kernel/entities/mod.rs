@@ -7,7 +7,7 @@
 //!
 //! All are saved with their chunk (module `saving`). `ponytail:` the caller moves the others.
 
-mod act;
+pub(crate) mod act;
 mod anger;
 mod apply;
 mod body;
@@ -21,6 +21,7 @@ mod dispensed;
 mod eggs;
 mod gear;
 mod goats;
+mod gravity;
 mod grazing;
 mod grids;
 mod handwork;
@@ -60,6 +61,7 @@ use std::sync::Mutex;
 pub use act::{Act, Origin};
 pub(crate) use cubes::Cube;
 pub use deeds::EntityDeed;
+pub(crate) use gravity::Gravity;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;

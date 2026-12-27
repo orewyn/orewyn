@@ -1,8 +1,10 @@
 //! A live player takes up what a change of its data changed.
 
+use crate::kernel::ClientOp;
+use crate::kernel::combat::Effects;
+use crate::kernel::entities::act::killed;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::kernel::ClientOp;
 use crate::model::{GameMode, PlayerCommand, SavedPlayer};
 
 impl State {
@@ -39,14 +41,20 @@ impl State {
     }
 
     fn load_player_body(&mut self, entity: EntityId, old: &SavedPlayer, new: &SavedPlayer) {
-        let effects = new.effects != old.effects || new.absorption != old.absorption;
+        // Any other value than the one that was read is a change.
+        let differs = |a: f32, b: f32| a.to_bits() != b.to_bits();
+        let effects = new.effects != old.effects || differs(new.absorption, old.absorption);
         if effects {
-            self.living(entity).effects = Default::default();
+            self.living(entity).effects = Effects::default();
             self.restore_effects(entity, &new.effects, new.absorption);
         }
-        if effects || new.health != old.health {
-            self.restore_health(entity, new.health);
-            self.send_vitals(entity);
+        if effects || differs(new.health, old.health) {
+            if new.health <= 0.0 {
+                self.change_body(entity, killed());
+            } else {
+                self.restore_health(entity, new.health);
+                self.send_vitals(entity);
+            }
         }
         if new.food != old.food {
             self.join_hunger(entity, Some(new.food));
@@ -58,7 +66,8 @@ impl State {
 
     fn load_player_items(&mut self, entity: EntityId, new: &SavedPlayer) {
         let inventory = self.inventory(entity);
-        inventory.own.fill(None);
+        // The crafting grid, the first five slots, is not saved and stays.
+        inventory.own.iter_mut().skip(5).for_each(|s| *s = None);
         inventory.ender.fill(None);
         inventory.restore(&new.items);
         let selected = inventory.selected;
@@ -67,8 +76,8 @@ impl State {
     }
 
     fn load_player_place(&mut self, entity: EntityId, old: &SavedPlayer, new: &SavedPlayer) {
-        let moved = new.position != old.position
-            || new.rotation != old.rotation
+        let moved = new.position.map(f64::to_bits) != old.position.map(f64::to_bits)
+            || new.rotation.map(f32::to_bits) != old.rotation.map(f32::to_bits)
             || new.dimension != old.dimension;
         if moved {
             let to = Some(new.dimension.clone());

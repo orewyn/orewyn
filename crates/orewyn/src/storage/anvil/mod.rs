@@ -63,8 +63,8 @@ pub use orewyn_storage::region::{
 pub use players::PlayerData;
 #[cfg(feature = "instance")]
 pub(crate) use players::{
-    ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values, progress_text, with_player_values,
-    with_progress_text,
+    ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values,
+    progress_text, with_player_values, with_progress_text,
 };
 pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};
 pub use saved::{

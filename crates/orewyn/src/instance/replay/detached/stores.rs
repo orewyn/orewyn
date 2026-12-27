@@ -1,0 +1,70 @@
+//! The stores of players and command storage that read as the save does and write nothing.
+
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use uuid::Uuid;
+
+use crate::model::statistics::Statistics;
+use crate::model::{CommandStore, PlayerStore, SavedPlayer};
+
+/// A player store that drops what it is told to keep.
+struct DetachedPlayers(Arc<dyn PlayerStore>);
+
+impl PlayerStore for DetachedPlayers {
+    fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String> {
+        self.0.load(uuid)
+    }
+
+    fn statistics(&self, uuid: Uuid) -> Statistics {
+        self.0.statistics(uuid)
+    }
+
+    fn save(&self, _uuid: Uuid, _player: &SavedPlayer) -> Result<(), String> {
+        Ok(())
+    }
+
+    fn nbt(&self, uuid: Uuid, player: &SavedPlayer) -> Result<Vec<u8>, String> {
+        self.0.nbt(uuid, player)
+    }
+
+    fn read_nbt(&self, uuid: Uuid, nbt: &[u8]) -> Result<SavedPlayer, String> {
+        self.0.read_nbt(uuid, nbt)
+    }
+
+    fn set_nbt(&self, uuid: Uuid, nbt: &[u8]) -> Result<SavedPlayer, String> {
+        self.0.read_nbt(uuid, nbt)
+    }
+
+    fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
+        self.0.plugin_data(uuid)
+    }
+
+    fn set_plugin_data(&self, _uuid: Uuid, _data: &[u8]) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// `inner`, writing nothing.
+pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
+    Arc::new(DetachedPlayers(inner))
+}
+
+/// Command storage that reads as the save does, and writes nothing.
+#[derive(Debug)]
+struct DetachedStorage(Arc<dyn CommandStore>);
+
+impl CommandStore for DetachedStorage {
+    fn load(&self, namespace: &str) -> Result<BTreeMap<String, Vec<u8>>, String> {
+        self.0.load(namespace)
+    }
+
+    fn save(&self, _namespace: &str, _storages: &BTreeMap<String, Vec<u8>>) -> Result<(), String> {
+        Ok(())
+    }
+}
+
+/// `inner`, writing nothing.
+pub(crate) fn command_storage(inner: Arc<dyn CommandStore>) -> Arc<dyn CommandStore> {
+    Arc::new(DetachedStorage(inner))
+}

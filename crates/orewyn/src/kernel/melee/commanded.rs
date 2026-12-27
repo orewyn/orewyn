@@ -22,16 +22,19 @@ impl State {
         let Some(kind) = data.and_then(|d| d.kind(kind)) else {
             return;
         };
-        let (position, attacker) = match origin {
-            Origin::At(position) => (position, None),
+        let (position, attacker, direct) = match origin {
+            Origin::At(position) => (position, None, None),
             Origin::By { by, cause } => {
-                let at = self
-                    .any_by_uuid(by)
-                    .and_then(|id| self.knocks_from(id, target));
+                let by = self.any_by_uuid(by);
+                let at = by.and_then(|id| self.knocks_from(id, target));
                 let Some((position, cause)) = at.zip(self.any_by_uuid(cause)) else {
                     return;
                 };
-                (position, Some(cause))
+                let direct = by.filter(|id| *id != cause).and_then(|id| {
+                    let entity = self.entities.all.get(&id)?;
+                    Some(entity.kind.info()?.name)
+                });
+                (position, Some(cause), direct)
             }
         };
         let cause = match attacker {
@@ -42,6 +45,7 @@ impl State {
         let source = Source {
             cause,
             position: Some(position),
+            direct,
             ..Source::environment(kind)
         };
         let mut blow = Blow::new(target, source, amount);

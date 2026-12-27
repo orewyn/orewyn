@@ -10,10 +10,8 @@ mod storage;
 use uuid::Uuid;
 
 use crate::kernel::tick::State;
-use crate::model::{DataAction, HostReply};
+use crate::model::{DataAction, HostReply, NbtPath};
 use crate::plugin::logs::{self, Quote};
-use crate::wire::NbtCompound;
-use crate::wire::nbt::path::NbtPath;
 
 pub(crate) use storage::CommandStorages;
 
@@ -100,46 +98,4 @@ impl State {
         };
         self.host_reply(SENDER, reply);
     }
-}
-
-/// Whether a key at the root is orewyn's own: what plugins stored, and what only orewyn keeps.
-fn is_own(key: &str) -> bool {
-    key == "orewyn" || key.starts_with("orewyn:")
-}
-
-/// What a plugin sees of `data`: everything but orewyn's own keys.
-fn visible(data: &NbtCompound) -> NbtCompound {
-    let mut out = data.clone();
-    for key in data.iter().map(|(k, _)| k).filter(|k| is_own(k)) {
-        out.remove(key);
-    }
-    out
-}
-
-/// `call` on `data`: the answer of a read, or the changed compound with orewyn's keys and the
-/// keys in `fixed` as they were; neither when a change changes nothing.
-fn apply(data: &NbtCompound, call: &NbtCall, fixed: &[&str]) -> Result<Applied, String> {
-    let mut seen = visible(data);
-    if call.action == DataAction::Get {
-        return Ok(Applied::Answer(DataAction::answer(&seen, &call.path)));
-    }
-    if !call.action.change(&mut seen, &call.path)? {
-        return Ok(Applied::Unchanged);
-    }
-    for key in data.iter().map(|(k, _)| k) {
-        if is_own(key) || fixed.contains(&key) {
-            seen.remove(key);
-            if let Some(kept) = data.get(key) {
-                seen.insert(key, kept.clone());
-            }
-        }
-    }
-    Ok(Applied::Changed(seen))
-}
-
-/// What [`apply`] did.
-enum Applied {
-    Answer(Vec<u8>),
-    Changed(NbtCompound),
-    Unchanged,
 }

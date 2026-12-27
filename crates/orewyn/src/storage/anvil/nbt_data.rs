@@ -1,28 +1,12 @@
-//! What `host:nbt` reads and changes, in vanilla's files: the compound of an entity, and
-//! `data/<namespace>/command_storage.dat`.
+//! `data/<namespace>/command_storage.dat`, which `host:nbt` reads and changes.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-use orewyn_shared::world::SavedEntity;
-
-use super::convert::entity_compound;
-use super::items::VanillaContainers;
 use super::level::write_gzip_nbt;
 use super::world::read_gzip_nbt;
-use crate::model::{CommandStore, EntityNbtFormat};
+use crate::model::CommandStore;
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
-
-impl EntityNbtFormat for VanillaContainers {
-    fn entity_nbt(&self, saved: &SavedEntity) -> Result<Vec<u8>, String> {
-        let nbt = entity_compound::write(saved, "an entity").map_err(|e| e.to_string())?;
-        Ok(encode_to_vec(&nbt))
-    }
-
-    fn entity_of_nbt(&self, nbt: &[u8]) -> Option<SavedEntity> {
-        entity_compound::read(&crate::model::compound(nbt).ok()?)
-    }
-}
 
 /// The command storage in a world folder.
 #[derive(Debug)]
@@ -57,7 +41,9 @@ impl CommandStore for AnvilCommandStorage {
         };
         let root = read_gzip_nbt(&path).map_err(|e| e.to_string())?;
         let data = root.get("data").and_then(Nbt::as_compound);
-        let contents = data.and_then(|d| d.get("contents")).and_then(Nbt::as_compound);
+        let contents = data
+            .and_then(|d| d.get("contents"))
+            .and_then(Nbt::as_compound);
         let each = contents.into_iter().flat_map(NbtCompound::iter);
         Ok(each
             .filter_map(|(id, held)| Some((id.to_owned(), encode_to_vec(held.as_compound()?))))

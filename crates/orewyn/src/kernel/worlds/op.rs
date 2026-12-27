@@ -1,10 +1,9 @@
 //! The changes that plugins ask for.
 
-use crate::model::item::{InventoryOp, SlotWrite};
-use crate::model::{GameMode, Text};
-
 use super::ClientOp;
 use crate::kernel::{chunks::CopyRequest, store::EntityId};
+use crate::model::item::{InventoryOp, SlotWrite};
+use crate::model::{GameMode, Text};
 
 mod fakes;
 mod fetch;

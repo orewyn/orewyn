@@ -14,9 +14,10 @@ use crate::common::building::{joined, providers};
 use crate::common::plugins;
 
 fn config(dir: &plugins::Dir, world: &Path) -> orewyn::config::Config {
+    let path = world.display().to_string();
     let extra = format!(
         "gamemode = \"creative\"\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
-         storage = \"vanilla:anvil\"\npath = {world:?}\nspawn = [0.5, 63.0, 0.5]\n"
+         storage = \"vanilla:anvil\"\npath = {path:?}\nspawn = [0.5, 63.0, 0.5]\n"
     );
     plugins::config(dir, &extra)
 }
@@ -59,16 +60,36 @@ async fn a_plugin_reads_merges_and_removes_the_data_of_an_entity_a_player_and_a_
 
     // An entity.
     instance.command("summon cow 3.5 63 0.5");
-    read(&mut ann, "nbt-get @e[type=cow] Pos[0]", "Pos[0]: [Double(3.5)]").await;
+    read(
+        &mut ann,
+        "nbt-get @e[type=cow] Pos[0]",
+        "Pos[0]: [Double(3.5)]",
+    )
+    .await;
     ann.command("nbt-merge @e[type=cow] {Health:5f,note:'kept'}")
         .await
         .unwrap();
-    read(&mut ann, "nbt-get @e[type=cow] Health", "Health: [Float(5.0)]").await;
-    read(&mut ann, "nbt-get @e[type=cow] note", r#"note: [String("kept")]"#).await;
+    read(
+        &mut ann,
+        "nbt-get @e[type=cow] Health",
+        "Health: [Float(5.0)]",
+    )
+    .await;
+    read(
+        &mut ann,
+        "nbt-get @e[type=cow] note",
+        r#"note: [String("kept")]"#,
+    )
+    .await;
     ann.command("nbt-set @e[type=cow] Pos[0] 8.5d")
         .await
         .unwrap();
-    read(&mut ann, "nbt-get @e[type=cow] Pos[0]", "Pos[0]: [Double(8.5)]").await;
+    read(
+        &mut ann,
+        "nbt-get @e[type=cow] Pos[0]",
+        "Pos[0]: [Double(8.5)]",
+    )
+    .await;
     ann.command("nbt-remove @e[type=cow] note").await.unwrap();
     read(&mut ann, "nbt-get @e[type=cow] note", "note: []").await;
 
@@ -87,7 +108,9 @@ async fn a_plugin_reads_merges_and_removes_the_data_of_an_entity_a_player_and_a_
     read(&mut ann, "nbt-get Ann Inventory[0].id", id).await;
 
     // A command storage.
-    ann.command("nbt-box-merge {round:3,old:true}").await.unwrap();
+    ann.command("nbt-box-merge {round:3,old:true}")
+        .await
+        .unwrap();
     read(&mut ann, "nbt-box-get round", "round: [Int(3)]").await;
     ann.command("nbt-box-remove old").await.unwrap();
     read(&mut ann, "nbt-box-get old", "old: []").await;

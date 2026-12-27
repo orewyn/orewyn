@@ -5,9 +5,7 @@
 //! falling.
 #![no_std]
 
-use orewyn::blocks::{
-    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted,
-};
+use orewyn::blocks::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted};
 use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::prelude::*;
 use orewyn::recipe::Cooker;

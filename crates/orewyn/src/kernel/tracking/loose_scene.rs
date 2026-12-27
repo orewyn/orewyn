@@ -21,7 +21,7 @@ impl State {
                 let id = id.unwrap_or_else(|| self.store.reserve());
                 kept.insert(key, id);
                 let uuid = Fallers::uuid(world, number);
-                let (kind, source) = Source::in_the_air(uuid, f.state, f.fuse);
+                let (kind, source) = Source::in_the_air(uuid, f);
                 let mut i = input(id, kind, f.position);
                 i.velocity = f.velocity;
                 scenes.entry(world.clone()).or_default().add(i, source);
