@@ -54,6 +54,8 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     // A test asserts what players see, not how long a reload takes (ADR-0700). The config
     // refuses a budget of a tick or more, so it is set here.
     config.reload.budget = Duration::MAX;
+    // Only the join runs ticks, so that each run lets the players in at the same tick.
+    config.regions.held_start = true;
     let sink = MemorySink::new();
     let mut header = crate::instance::replay::header(&config);
     header.full = true;
