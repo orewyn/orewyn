@@ -7,18 +7,21 @@ pub mod anvil;
 #[cfg(feature = "instance")]
 pub mod backup;
 mod convert;
-pub(crate) mod file;
-mod json;
 mod polar;
 mod schem;
 mod slime;
-pub mod upgrade;
-mod whole;
-pub mod zstd;
 
 pub use convert::{ConvertError, ConvertReport, Progress, convert};
-pub use file::{read_within, write_atomic};
+pub use orewyn_storage::{
+    WholeWorld, WorldFile, WorldImage, read_within, upgrade, write_atomic, zstd,
+};
+pub(crate) use orewyn_storage::{file, json};
 pub use polar::{Polar, VERSION as POLAR_VERSION};
 pub use schem::{SchemError, schematic};
 pub use slime::Slime;
-pub use whole::{WholeWorld, WorldFile, WorldImage};
+// The path that the formats here know the whole-world files by.
+mod whole {
+    #[cfg(test)]
+    pub(super) use orewyn_storage::WholeWorld;
+    pub(super) use orewyn_storage::{WorldFile, WorldImage};
+}
