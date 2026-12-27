@@ -138,6 +138,10 @@ impl State {
                 figures.entry(player).or_default().add(&sample);
                 continue;
             }
+            // Whatever follows a move starts from where it led, also within one tick.
+            if !matches!(a.action, ClientAction::Move(_)) {
+                self.catch_up(&mut last, player);
+            }
             a.action = self.sign_answer(player, a.action);
             let tick = self.tick;
             self.actions.clicked(player, &a.action, tick);
@@ -150,10 +154,10 @@ impl State {
             {
                 continue;
             }
-            if self.spectator_action(player, &mut last, &a.action) {
+            if self.spectator_action(player, &a.action) {
                 continue;
             }
-            if self.after_moves(player, &mut last, &a.action) {
+            if self.after_moves(player, &a.action) {
                 continue;
             }
             let mut action = a.action;
@@ -167,12 +171,12 @@ impl State {
                 _ => true,
             };
             if self.actions.queues(seen && named, player, &action, tick) {
-                self.queue_watched(player, action, &mut last);
+                self.queue_watched(player, action);
             } else {
                 self.apply_unwatched(player, action, &mut last);
             }
         }
-        self.queue_figures(figures, &mut last);
+        self.queue_figures(figures);
         self.all_taken(last);
     }
 
