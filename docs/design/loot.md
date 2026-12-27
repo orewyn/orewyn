@@ -59,11 +59,11 @@ A block that a player breaks in survival mode rolls `blocks/<name>` with its sta
 
 Ores, sculk, a monster spawner and a natural creaking heart also give experience orbs when a player breaks them or blows them up, and, but for the heart, when a command destroys them; silk touch takes the orbs of ores and sculk, and `block_drops false` all of them. Vanilla states the points in the code of its blocks, so `orewyn::vanilla::loot` holds them as a table ([ADR-0425](../adr/ADR-0425-block-experience-is-a-table-in-the-loot-book.md)).
 
-Mobs roll nothing yet. A catch on a fishing rod rolls `gameplay/fishing` with the rod, the luck, the biome and whether the water is open, from the random sequence of the table in the bobber's world. A plugin that rolls a catch draws from sequences of its own ([ADR-0674](../adr/ADR-0674-what-the-tick-changes-is-read-from-the-view.md)).
+A catch on a fishing rod rolls `gameplay/fishing` with the rod, the luck, the biome and whether the water is open, from the random sequence of the table in the bobber's world. A plugin that rolls a catch draws from sequences of its own ([ADR-0674](../adr/ADR-0674-what-the-tick-changes-is-read-from-the-view.md)).
 
 ## Mobs
 
-A mob that dies rolls `entities/<type>`, or the table that its body names. A player who dealt the killing blow is the attacker, with the item in the main hand, so Looting on it adds to the drops and to the chance of a rare one ([`tests/it/looting.rs`](../../crates/orewyn/tests/it/looting.rs)). Looting also adds 1% for each level to the chance that a mob drops a piece of its gear.
+A mob that dies rolls `entities/<type>`, or the table that its body names. The player or mob that dealt the killing blow is the attacker; fire, a fall and other surroundings leave none. A player attacker holds the item in the main hand, so Looting on it adds to the drops and to the chance of a rare one ([`tests/it/looting.rs`](../../crates/orewyn/tests/it/looting.rs)). `killed_by_player` holds when a player hurt the mob in the last 100 ticks, whatever dealt the last blow, as in vanilla ([`tests/it/mobs_hurt/credit.rs`](../../crates/orewyn/tests/it/mobs_hurt/credit.rs)). Looting also adds 1% for each level to the chance that a mob drops a piece of its gear. Not built: a table always sees the damage type of a player's swing ([#2205](https://github.com/orewyn/orewyn/issues/2205)).
 
 ## Verification
 
