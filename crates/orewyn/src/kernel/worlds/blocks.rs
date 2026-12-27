@@ -197,8 +197,12 @@ impl Worlds {
         updates: bool,
     ) -> Result<(), String> {
         let world = self.known(world)?;
-        for (_, state) in &blocks {
-            self.state_name(*state)?;
+        // Not `state_name`, which writes each name: a full batch took a plugin past its time.
+        let registry = self
+            .block_registry()
+            .ok_or("this instance has no block registry")?;
+        if let Some((_, id)) = blocks.iter().find(|(_, id)| registry.state(*id).is_none()) {
+            return Err(format!("no block state {id}"));
         }
         let count = blocks.len();
         self.push_write(by, count, Op::SetBlocks(world, blocks, updates))

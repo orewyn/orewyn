@@ -8,6 +8,7 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::blocks::{read, write};
+use orewyn_shared::world::BlockPos;
 
 /// The answer of the host for a position that has none.
 const NONE: u32 = u32::MAX;
@@ -187,11 +188,11 @@ impl Ctx {
     pub fn set_biomes(
         &mut self,
         world: WorldHandle,
-        biomes: &[([i32; 3], BiomeId)],
+        biomes: &[(BlockPos, BiomeId)],
     ) -> Result<(), Error> {
         let bytes: Vec<u8> = biomes
             .iter()
-            .flat_map(|([x, y, z], b)| [*x, *y, *z, b.0.cast_signed()].map(i32::to_le_bytes))
+            .flat_map(|(at, b)| [at.x, at.y, at.z, b.0.cast_signed()].map(i32::to_le_bytes))
             .flatten()
             .collect();
         Ok(write::set_biomes(world.to_wit(), &bytes)?)

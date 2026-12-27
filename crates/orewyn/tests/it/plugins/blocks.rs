@@ -10,7 +10,6 @@ use orewyn_shared::world::provider::OldChunks;
 use common::clients::only;
 use common::plugins;
 use common::worlds::{join, seen};
-use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::{
@@ -110,8 +109,9 @@ async fn messages_until(client: &mut TestClient, last: &str) -> Vec<String> {
 async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
     let dir = only("test:blocks");
     let saved = tempfile::tempdir().unwrap();
-    let text = plugins::config_text(&dir, &worlds(saved.path()));
-    let config = Config::from_toml(&text).expect("test config");
+    // Not `config_text`: it leaves the 20 ms of an instance, which the full batch passes on a
+    // busy machine.
+    let config = plugins::config(&dir, &worlds(saved.path()));
     let providers = WorldProviders::default()
         .generator("test:flat", common::flat::flat())
         .storage("test:far", Arc::new(Far));

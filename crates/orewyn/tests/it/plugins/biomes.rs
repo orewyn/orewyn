@@ -13,10 +13,9 @@ use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
 use std::time::{Duration, Instant};
 
-async fn start(text: &str) -> Instance {
-    let config = Config::from_toml(text).expect("test config");
+async fn start(config: &Config) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    Instance::start_full(&config, Vec::new(), None, &providers)
+    Instance::start_full(config, Vec::new(), None, &providers)
         .await
         .expect("instance starts")
 }
@@ -41,9 +40,9 @@ async fn a_plugin_sets_the_biomes_of_a_box_and_they_are_saved() {
          generator = \"test:flat\"\nstorage = \"vanilla:anvil\"\npath = {:?}\n",
         saved.path().display()
     );
-    let text = plugins::config_text(&dir, &worlds);
+    let config = plugins::config(&dir, &worlds);
 
-    let instance = start(&text).await;
+    let instance = start(&config).await;
     let (mut client, _) = join(&instance, "Ann").await;
     until(&mut client, |c| c.biome_at(5, 62, 5).is_some()).await;
     let before = client.biome_at(5, 62, 5);
@@ -66,7 +65,7 @@ async fn a_plugin_sets_the_biomes_of_a_box_and_they_are_saved() {
     );
     instance.shutdown().await;
 
-    let instance = start(&text).await;
+    let instance = start(&config).await;
     let (mut client, _) = join(&instance, "Ann").await;
     until(&mut client, |c| c.biome_at(5, 62, 5).is_some()).await;
     assert_eq!(client.biome_at(5, 62, 5), desert);

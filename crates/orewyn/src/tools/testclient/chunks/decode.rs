@@ -98,21 +98,27 @@ pub(super) fn light(data: &LightData, sections: usize, open_above: bool) -> Chun
     }
 }
 
+/// The chunk of a packed position: x in the low half, z in the high half.
+pub(super) fn position(packed: i64) -> ChunkPos {
+    let bytes = packed.to_le_bytes();
+    let (halves, _) = bytes.as_chunks::<4>();
+    let half = |i: usize| i32::from_le_bytes(halves.get(i).copied().unwrap_or_default());
+    ChunkPos {
+        x: half(0),
+        z: half(1),
+    }
+}
+
 /// Puts the biomes of a `chunks_biomes` packet into the chunks that the client holds.
 pub(super) fn biomes(p: &ChunksBiomes, view: &mut View) -> Result<(), ClientError> {
     let strategy = Strategy::Biomes {
         global_bits: view.format.biome_bits,
     };
     for data in p.chunks.iter() {
-        let low = data.pos.to_le_bytes();
-        let at = ChunkPos {
-            x: i32::from_le_bytes([low[0], low[1], low[2], low[3]]),
-            z: i32::from_le_bytes([low[4], low[5], low[6], low[7]]),
-        };
-        let Some(chunk) = view.chunks.get_mut(&at) else {
+        let Some(chunk) = view.chunks.get_mut(&position(data.pos)) else {
             continue;
         };
-        let mut input = &data.buffer[..];
+        let mut input = &*data.buffer;
         for section in &mut chunk.sections {
             section.biomes = container(&mut input, strategy)?;
         }
