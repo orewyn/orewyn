@@ -9,6 +9,7 @@ use orewyn_shared::world::physics::BlockReader;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, HeightmapKind};
 
 use super::collide::Published;
+use super::share::Limit;
 use super::{Op, Sender, Worlds};
 
 mod causes;
@@ -200,21 +201,14 @@ impl Worlds {
             self.state_name(*state)?;
         }
         let mut q = self.queue.lock().map_err(|_| super::lock_err())?;
-        let waiting: usize = q
-            .ops
-            .iter()
-            .filter(|(k, _)| k.0 == by.plugin)
-            .map(|(_, op)| match op {
-                Op::SetBlocks(_, blocks, _) => blocks.len(),
-                _ => 0,
-            })
-            .sum();
-        if waiting + blocks.len() > MAX_WRITE {
+        let (written, _) = q.share.used(by.plugin, Limit::Blocks);
+        if written + blocks.len() > MAX_WRITE {
             return Err(format!(
-                "a plugin writes at most {MAX_WRITE} blocks in one tick; {waiting} wait and {} more were asked",
+                "a plugin writes at most {MAX_WRITE} blocks in one tick; {written} so far and {} more asked",
                 blocks.len()
             ));
         }
+        q.share.record(by.plugin, Limit::Blocks, blocks.len(), 0);
         Self::push_locked(&mut q, by, Op::SetBlocks(world, blocks, updates));
         Ok(())
     }

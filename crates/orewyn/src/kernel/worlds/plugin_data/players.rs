@@ -7,6 +7,8 @@ use std::sync::Arc;
 use orewyn_shared::world::plugin_data;
 use uuid::Uuid;
 
+use super::super::flight::Owner;
+use super::super::share::Limit;
 use super::super::{Op, Sender, Worlds, lock_err};
 use crate::model::PlayerStore;
 
@@ -75,7 +77,8 @@ impl Worlds {
     ///
     /// Players are not kept, or the data of the player cannot be read.
     pub fn player_plugin_data(&self, player: Uuid) -> Result<Vec<u8>, String> {
-        Ok(self.player_values(player)?.0)
+        let saved = self.player_values(player)?.0;
+        Ok(self.flight.newest().over(&Owner::Player(player), saved))
     }
 
     /// Asks to set or remove one key of a player at the end of the tick.
@@ -96,12 +99,14 @@ impl Worlds {
             return Err("no player with this UUID has been here".to_owned());
         }
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let used = q.data.spend(by.plugin, entry.len())?;
-        let now = q.data.players.get(&player).unwrap_or(&saved);
+        q.share.write_room(by.plugin, entry.len())?;
+        let flight = self.flight.newest();
+        let now = q.data.players.get(&player).cloned();
+        let now = &now.unwrap_or_else(|| flight.over(&Owner::Player(player), saved));
         let value = plugin_data::checked(now, by.plugin, key, entry)?;
         let next = plugin_data::with(now, key, value)?;
         q.data.players.insert(player, next);
-        q.data.record(by.plugin, used);
+        q.share.record(by.plugin, Limit::Data, 1, entry.len());
         let write = PlayerWrite {
             player,
             plugin: by.plugin.to_owned(),
