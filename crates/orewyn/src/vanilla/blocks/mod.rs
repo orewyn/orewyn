@@ -174,7 +174,7 @@ impl BlockBehaviour for VanillaBlocks {
     ) -> Used {
         match dispensed.item {
             "minecraft:bone_meal" => self.bone_meal(view, &dispense::on_front(dispensed), random),
-            _ => dispense::dispense(&self.world(view), dispensed),
+            _ => dispense::dispense(&self.world(view), dispensed, !self.left_out.hives),
         }
     }
 

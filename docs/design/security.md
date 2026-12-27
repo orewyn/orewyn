@@ -368,6 +368,17 @@ A plugin with `host:players/change` puts a bite on a line, and one with `host:lo
 - **review**: there is no config key; `vanilla:fishing` stays on by default.
 - **review**: nothing about a player is logged.
 
+### Hives run by a plugin
+
+A plugin with `host:entities/write` moves the bees of a hive ([ADR-0737](../adr/ADR-0737-a-plugin-moves-the-bees-of-a-hive.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: a hive takes 64 entities from a plugin at most, and the calls count with the 256 causes of a tick. A UUID that is no UUID and a place that is not finite are refused.
+- **review**: only a plugin that the owner approved for the permission reaches a hive. A player is never taken in.
+- **review**: nothing waits on a peer.
+- **test**: what comes out is read by the reader of the world format, which refuses what it cannot read.
+- **review**: there is no config key; `vanilla:hives` stays on by default.
+- **review**: nothing about a player is logged.
+
 ### Loot rolled with a context
 
 A plugin with `host:loot/write` rolls a table with the facts that it gives ([ADR-0721](../adr/ADR-0721-a-plugin-gives-the-facts-of-a-loot-roll.md)). The [six questions](#before-you-merge-a-change):

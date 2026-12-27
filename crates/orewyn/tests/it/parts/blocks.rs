@@ -104,3 +104,22 @@ async fn without_loot_a_chest_of_a_structure_is_empty() {
     assert!((0..27).all(|slot| ann.screen().at(slot).is_none()));
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn without_hives_shears_take_no_honeycomb() {
+    let config = format!(
+        "{}{}",
+        world("creative", 0.5, None),
+        off(&["vanilla:hives"])
+    );
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setblock 2 63 0 beehive[honey_level=5]");
+    seen(&mut ann, 500).await;
+    ann.set_creative_slot(HOTBAR, item("shears")).await.unwrap();
+    ann.use_item_on([2, 63, 0], BlockFace::Up, 1).await.unwrap();
+    seen(&mut ann, 1_500).await;
+    let full = state_of("beehive[facing=north,honey_level=5]");
+    assert_blocks(&ann, &[([2, 63, 0], full)]);
+    instance.shutdown().await;
+}

@@ -40,6 +40,8 @@ pub enum Part {
     Loot,
     /// What fishing brings.
     Fishing,
+    /// Bees that go into hives and come out by themselves, and the harvest of a full hive.
+    Hives,
     /// Vanilla commands that change a game, functions and command blocks.
     Commands,
 }
@@ -64,6 +66,7 @@ impl Part {
             Self::Portals => "vanilla:portals",
             Self::Loot => "vanilla:loot",
             Self::Fishing => "vanilla:fishing",
+            Self::Hives => "vanilla:hives",
             Self::Commands => "vanilla:commands",
         }
     }
@@ -72,7 +75,7 @@ impl Part {
         1 << (self as u32)
     }
 
-    const ALL: [Self; 16] = [
+    const ALL: [Self; 17] = [
         Self::Mobs,
         Self::Redstone,
         Self::Growth,
@@ -88,6 +91,7 @@ impl Part {
         Self::Portals,
         Self::Loot,
         Self::Fishing,
+        Self::Hives,
         Self::Commands,
     ];
 }

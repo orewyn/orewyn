@@ -1,0 +1,7 @@
+# A plugin that runs a hive by itself, with `vanilla:hives` off (issue #2361).
+[[plugin]]
+id = "test:hives"
+version = "0.5.0"
+
+[plugin.permissions]
+request = ["host:entities/write", "host:worlds/read"]

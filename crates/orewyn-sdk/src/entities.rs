@@ -28,6 +28,8 @@ mod choices;
 #[cfg(orewyn_worlds)]
 mod data;
 #[cfg(orewyn_worlds)]
+mod hive;
+#[cfg(orewyn_worlds)]
 mod loose;
 #[cfg(orewyn_worlds)]
 pub use loose::{LooseItem, Minecart};

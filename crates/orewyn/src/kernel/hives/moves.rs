@@ -2,12 +2,14 @@
 
 use orewyn_shared::world::SavedEntity;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
+use uuid::Uuid;
 
-use super::{FULL, ROOM, WITH_NECTAR, WITHOUT, door};
+use super::{FULL, PLUGIN_ROOM, ROOM, WITH_NECTAR, WITHOUT, door};
 use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::Occupant;
+use crate::plugin::Part;
 
 impl State {
     /// Lets a bee out of the hive at `pos`. With `orderly`, it needs a free entrance and
@@ -36,28 +38,38 @@ impl State {
         } else {
             pos
         };
-        let Some(format) = self.inventories.data.format.as_ref() else {
-            return false;
-        };
         let [x, y, z] = out.map(f64::from);
-        let uuid = uuid::Uuid::from_u64_pair(
-            self.tick.rotate_left(17) ^ crate::model::hash_bytes(&bee.bee),
-            u64::from(bee.ticks) ^ u64::from_le_bytes(x.to_le_bytes()),
-        );
-        let at = [x + 0.5, y + 0.2, z + 0.5];
-        let Some((saved, nectar)) = format.unstow_bee(&bee.bee, at, uuid.into_bytes()) else {
-            tracing::warn!("a hive holds a bee that cannot be read");
+        let Some(nectar) = self.revive_bee(world, bee, [x + 0.5, y + 0.2, z + 0.5], !orderly)
+        else {
             return false;
         };
-        let delivers = orderly && nectar;
-        if !self.let_out(world, saved, nectar && !delivers) {
-            return false;
-        }
-        if delivers {
+        if orderly && nectar {
             self.add_honey(world, pos);
         }
         self.hive_sound(world, pos, "exit");
         true
+    }
+
+    /// Brings the bee back at `at`, with its nectar if it `keeps` it. Returns whether it
+    /// went in with nectar; `None` when it did not come back.
+    fn revive_bee(
+        &mut self,
+        world: &str,
+        bee: &Occupant,
+        at: [f64; 3],
+        keeps: bool,
+    ) -> Option<bool> {
+        let format = self.inventories.data.format.as_ref()?;
+        let uuid = Uuid::from_u64_pair(
+            self.tick.rotate_left(17) ^ crate::model::hash_bytes(&bee.bee),
+            u64::from(bee.ticks) ^ u64::from_le_bytes(at[0].to_le_bytes()),
+        );
+        let Some((saved, nectar)) = format.unstow_bee(&bee.bee, at, uuid.into_bytes()) else {
+            tracing::warn!("a hive holds a bee that cannot be read");
+            return None;
+        };
+        self.let_out(world, saved, nectar && keeps)
+            .then_some(nectar)
     }
 
     fn let_out(&mut self, world: &str, saved: SavedEntity, nectar: bool) -> bool {
@@ -80,10 +92,58 @@ impl State {
         self.tell_comparators(world, pos);
     }
 
-    /// Takes the bee `id` into the hive at `pos`, if it has room.
+    /// Takes the bee `id` into the hive at `pos`, if it has room, unless
+    /// `vanilla:hives` is off.
     pub(crate) fn enter_hive(&mut self, world: &str, pos: Pos, id: EntityId) {
+        if !self.cfg.parts.on(Part::Hives) {
+            return;
+        }
+        let nectar = self.entities.all.get(&id).is_some_and(Entity::has_nectar);
+        let min_ticks = if nectar { WITH_NECTAR } else { WITHOUT };
+        self.stow_bee(world, pos, id, min_ticks, ROOM);
+    }
+
+    /// A plugin takes the living entity with `uuid` into the hive at `pos`. Nothing
+    /// happens to one that carries another.
+    pub(crate) fn plugin_enter_hive(&mut self, world: &str, pos: Pos, uuid: Uuid, min_ticks: u32) {
+        let Some(id) = self.any_by_uuid(uuid) else {
+            return;
+        };
+        let free = self.entities.all.get(&id);
+        if free.is_some_and(|e| e.world() == world && e.riders.is_empty()) && self.is_living(id) {
+            self.stow_bee(world, pos, id, min_ticks, PLUGIN_ROOM);
+        }
+    }
+
+    /// A plugin lets the bee at `index` of the hive at `pos` out at `at`. With
+    /// `delivered`, it comes out without its nectar.
+    pub(crate) fn plugin_leave_hive(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        index: usize,
+        at: [f64; 3],
+        delivered: bool,
+    ) {
         let mut inside = self.occupants(world, pos);
-        if inside.len() >= ROOM || self.hive_facing(world, pos).is_none() {
+        if self.hive_facing(world, pos).is_none() {
+            return;
+        }
+        let Some(bee) = inside.get(index) else {
+            return;
+        };
+        let bee = bee.clone();
+        if self.revive_bee(world, &bee, at, !delivered).is_none() {
+            return;
+        }
+        inside.remove(index);
+        self.set_occupants(world, pos, &inside);
+        self.hive_sound(world, pos, "exit");
+    }
+
+    fn stow_bee(&mut self, world: &str, pos: Pos, id: EntityId, min_ticks: u32, room: usize) {
+        let mut inside = self.occupants(world, pos);
+        if inside.len() >= room || self.hive_facing(world, pos).is_none() {
             return;
         }
         // Its lead stays outside.
@@ -99,7 +159,7 @@ impl State {
         inside.push(Occupant {
             bee,
             ticks: 0,
-            min_ticks: if nectar { WITH_NECTAR } else { WITHOUT },
+            min_ticks,
         });
         self.remove_with_riders(id);
         self.set_occupants(world, pos, &inside);
