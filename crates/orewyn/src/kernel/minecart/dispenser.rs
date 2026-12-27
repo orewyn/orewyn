@@ -40,10 +40,11 @@ impl WorldChunks {
     }
 
     /// A new cart of `kind` at rest at `position`.
-    pub(super) fn add_cart(&mut self, position: [f64; 3], kind: CartKind) {
+    pub(crate) fn add_cart(&mut self, position: [f64; 3], kind: CartKind) -> u64 {
         let mut cart = Cart::at(position);
         cart.kind = kind;
-        self.carts.add(cart);
+        let number = self.carts.add(cart);
         self.touch(super::chunk_at(position));
+        number
     }
 }

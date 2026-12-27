@@ -173,6 +173,36 @@ fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
+## Hear vibrations
+
+`ctx.set_listeners(world, &listeners)` puts ears in a world, as vanilla's sculk sensor, shrieker, warden and allay have them (permission `host:vibrations/read`, [ADR-0694](../../adr/ADR-0694-a-kernel-service-for-vibrations.md)). `Listener::block(id, position)` hears from a block's centre, 8 blocks far; `Listener::mob(id, number)` hears from the head of an entity that the plugin spawned, 16 blocks far. Set `range` to 1 to 32. A plugin has at most 4,096 listeners; a number in use replaces that listener, and `ctx.remove_listeners(&ids)` takes them away. What they hear arrives at `#[orewyn::heard]`, one tick later for each block of distance, while clients see the particle fly. Each `Heard` has the listener, the `Vibration` with vanilla's `frequency()`, where it was made, how far that is and who caused it.
+
+```rust
+use orewyn::prelude::*;
+use orewyn::vibrations::{Heard, Listener, Vibration};
+
+fn listen(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.set_listeners(world, &[Listener::block(1, BlockPos::new(0, 64, 0))])
+}
+
+fn heard(heard: &[Heard]) -> usize {
+    let placed = |h: &&Heard| h.vibration == Vibration::BlockPlace;
+    heard.iter().filter(placed).count()
+}
+```
+
+| Vibration | Frequency | Made by |
+|---|---|---|
+| `Step` | 1 | A player or a mob that physics moves, walking on the ground |
+| `HitGround` | 2 | The same, landing |
+| `ProjectileLand` | 2 | A projectile that hits something |
+| `ProjectileShoot` | 3 | A projectile that a player throws or shoots |
+| `ContainerOpen` | 10 | A player who opens a chest, barrel, shulker box or ender chest |
+| `BlockDestroy` | 12 | A block that a player breaks |
+| `BlockPlace` | 13 | A block that a player places |
+
+Whoever sneaks makes no `Step`, `HitGround` or `ProjectileShoot`, and a spectator makes nothing. A block of the tag `dampens_vibrations` (wool and carpets) under the walker, placed, broken or hit keeps it quiet, and one of `occludes_vibration_signals` (wool) between stops it. While a vibration travels to a listener, it hears no other. Listeners stay through a trap and a reload that replaces the code, go with their world, and are set again after a restart.
+
 ## Find paths
 
 `ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR-0272](../../adr/ADR-0272-plugins-ask-for-paths.md)).
@@ -621,7 +651,48 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
-`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed.
+`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed through these calls.
+
+## TNT, items, projectiles, falling blocks and minecarts
+
+A plugin makes the things that the core runs. Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world, except a firework rocket, and has no number of your plugin.
+
+```rust
+use orewyn::prelude::*;
+
+fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    // TNT in a block, with vanilla's fuse of 80 ticks.
+    ctx.spawn_tnt(world, [0, 64, 0], 80, None)?;
+    // A snowball that flies east.
+    let snowball = Item::new("snowball");
+    ctx.spawn_projectile(world, [0.5, 66.0, 0.5], [1.0, 0.1, 0.0], &snowball, None)?;
+    // An emerald that players can pick up after half a second.
+    let emerald = Item::new("emerald");
+    ctx.spawn_item(world, [0.5, 65.0, 0.5], [0.0, 0.2, 0.0], &emerald, 10)
+}
+```
+
+`spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
+
+## Loose items and minecarts
+
+`ctx.loose_items(world, center, radius)` and `ctx.minecarts(world, center, radius)` (permission `host:entities/read`) list those near a point, nearest first, as the last tick left them. The first read after the plugin loads is empty until the next tick.
+
+```rust
+use orewyn::prelude::*;
+
+fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    for loose in ctx.loose_items(world, [0.5, 64.5, 0.5], 1.0)? {
+        ctx.move_item_into(world, &loose, [0, 63, 0])?;
+    }
+    for cart in ctx.minecarts(world, [8.5, 64.0, 0.5], 0.5)? {
+        ctx.push_cart(world, &cart, [0.4, 0.0, 0.0])?;
+    }
+    Ok(())
+}
+```
+
+`move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
 
 ## Any entity
 

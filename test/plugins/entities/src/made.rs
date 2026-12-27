@@ -1,0 +1,83 @@
+//! What the test makes of the things that the core runs, and what it does with them.
+
+use alloc::format;
+
+use orewyn::chunks::BlockPos;
+use orewyn::prelude::*;
+
+/// Where the loose diamonds lie, and the chest that they are moved into.
+const ITEMS: [f64; 3] = [3.5, 63.0, 3.5];
+const CHEST: [i32; 3] = [5, 63, 3];
+/// Where the minecart starts, on a rail that runs south.
+const CART: [f64; 3] = [-2.5, 63.0, 0.5];
+
+/// A rail and a chest.
+pub(crate) fn build(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    let rail = ctx.block_state("minecraft:rail")?;
+    let chest = ctx.block_state("minecraft:chest")?;
+    let mut blocks = alloc::vec![(CHEST, chest)];
+    blocks.extend((-2..10).map(|z| ([-3, 63, z], rail)));
+    ctx.set_blocks(world, &blocks, false)?;
+    ctx.tell(player, "built")
+}
+
+/// One of each, and the calls that the host refuses.
+pub(crate) fn spawn(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    let diamonds = Item::new("diamond").count(3);
+    ctx.spawn_item(world, ITEMS, [0.0; 3], &diamonds, 200)?;
+    ctx.spawn_tnt(world, [12, 63, 12], 40, Some(player))?;
+    let arrow = Item::new("arrow");
+    ctx.spawn_projectile(world, [0.5, 68.0, 4.5], [0.0, 0.0, 0.3], &arrow, Some(player))?;
+    let sand = ctx.block_state("minecraft:sand")?;
+    ctx.spawn_falling_block(world, [2, 70, 6], sand.0)?;
+    ctx.spawn_minecart(world, "minecart", CART)?;
+    let stick = Item::new("stick");
+    let refused = [
+        ctx.spawn_projectile(world, ITEMS, [0.0; 3], &stick, None)
+            .is_err(),
+        ctx.spawn_minecart(world, "oak_boat", CART).is_err(),
+        ctx.spawn_item(world, ITEMS, [10.0, 0.0, 0.0], &stick, 0)
+            .is_err(),
+    ];
+    ctx.tell(player, &format!("spawned, refused {refused:?}"))
+}
+
+/// What lies near the items and what rides near the rail.
+pub(crate) fn found(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    for loose in ctx.loose_items(world, ITEMS, 1.0)? {
+        let line = format!("item {} {}", loose.item.id(), loose.item.amount());
+        ctx.tell(player, &line)?;
+    }
+    for cart in ctx.minecarts(world, CART, 32.0)? {
+        let line = format!(
+            "cart {} moved={}",
+            cart.kind,
+            cart.position.z > CART[2] + 0.5
+        );
+        ctx.tell(player, &line)?;
+    }
+    let held = ctx.container(world, BlockPos::new(CHEST[0], CHEST[1], CHEST[2]))?;
+    for (_, item) in &held.slots {
+        let line = format!("chest {} {}", item.id(), item.amount());
+        ctx.tell(player, &line)?;
+    }
+    let sand = ctx.block(world, [2, 63, 6])?;
+    let fell = sand == Some(ctx.block_state("minecraft:sand")?);
+    ctx.tell(player, &format!("done, fell={fell}"))
+}
+
+/// Takes one diamond, moves the rest into the chest and pushes the cart.
+pub(crate) fn act(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    for loose in ctx.loose_items(world, ITEMS, 1.0)? {
+        ctx.take_item(world, &loose, 1)?;
+        ctx.move_item_into(world, &loose, CHEST)?;
+    }
+    for cart in ctx.minecarts(world, CART, 32.0)? {
+        ctx.push_cart(world, &cart, [0.0, 0.0, 0.4])?;
+    }
+    ctx.tell(player, "acted")
+}

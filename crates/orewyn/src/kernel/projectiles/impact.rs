@@ -3,6 +3,7 @@
 //! ([ADR-0581](../../../../../docs/adr/ADR-0581-acts-on-entities-and-projectiles-are-held-back.md)).
 
 use orewyn_shared::world::normal;
+use orewyn_shared::world::vibrations::Vibration;
 
 use super::{Hit, Shot, Struck, Thrown};
 use crate::kernel::entity_acts::{Asking, Intent, PROJECTILE_HIT};
@@ -143,6 +144,15 @@ impl State {
             met,
             before,
         } = impacted;
+        let at = self.entities.all.get(&id).map(|e| e.position);
+        if let Some(at) = at {
+            let block = match met {
+                Met::Block(struck) => Some(struck.block),
+                Met::Entity(_) => None,
+            };
+            let through = block.as_slice();
+            self.vibrate(&world, Vibration::ProjectileLand, at, shot.owner, through);
+        }
         let target = match met {
             Met::Entity(target) => Some(target),
             Met::Block(struck) => {

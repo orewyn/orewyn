@@ -92,6 +92,8 @@ pub(crate) struct State {
     pub bodies: BTreeMap<EntityId, crate::kernel::tracking::Body>,
     /// What each client knows about the other players.
     pub tracking: crate::kernel::tracking::Tracking,
+    /// The listeners of plugins and the vibrations on their way to them.
+    pub(crate) vibrations: crate::kernel::vibrations::Vibrations,
     /// The spectators that view through an entity.
     pub cameras: crate::kernel::spectate::Cameras,
     /// The other entities.

@@ -16,6 +16,7 @@ mod bucket;
 mod clicks;
 mod cubes;
 mod curling;
+mod deeds;
 mod dispensed;
 mod eggs;
 mod gear;
@@ -58,6 +59,7 @@ use std::sync::Mutex;
 
 pub use act::{Act, Origin};
 pub(crate) use cubes::Cube;
+pub use deeds::EntityDeed;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;

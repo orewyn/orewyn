@@ -53,6 +53,7 @@ mod wind;
 
 pub(crate) use ammo::is_arrow;
 pub(crate) use bow::Draw;
+pub(crate) use dispensed::is_projectile;
 pub use flight::Flight;
 pub(crate) use impact::Impacted;
 pub(crate) use step::Blocks;
