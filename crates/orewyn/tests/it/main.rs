@@ -126,6 +126,7 @@ mod login_places;
 mod lookup;
 mod loot_chests;
 mod management;
+mod maps;
 mod management_access;
 mod management_lists;
 mod management_schema;

@@ -46,6 +46,7 @@ mod live_world;
 mod login;
 mod look;
 mod management;
+pub mod map;
 mod marks;
 mod menu;
 mod movement;

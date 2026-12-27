@@ -126,7 +126,10 @@ fn inspector(parts: &KernelParts, stats: &KernelStats) -> Arc<Inspector> {
 fn inventories(players: &crate::kernel::PlayerSettings) -> crate::kernel::inventory::Inventories {
     crate::kernel::inventory::Inventories {
         data: Arc::clone(&players.items),
-        maps: players.maps.clone(),
+        maps: players
+            .maps
+            .clone()
+            .map(|store| Arc::new(crate::kernel::maps::MapShelf::new(store))),
         ..Default::default()
     }
 }
@@ -173,6 +176,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         projectiles: crate::kernel::projectiles::Projectiles::default(),
         blocks: blocks::Blocks::default(),
         inventories: inventories(&parts.players),
+        charts: crate::kernel::maps::Charts::default(),
         player_settings: parts.players,
         play: crate::kernel::pause::PlayState::default(),
         ticking: crate::kernel::ticking::Ticking::default(),

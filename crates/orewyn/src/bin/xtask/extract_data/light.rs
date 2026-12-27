@@ -69,6 +69,13 @@ pub fn run(java: &str, cache: &Path, id: &str, out: &Path) -> Result<()> {
         "SpawnReport",
         &[out.join("reports/spawn.json").as_os_str()],
     )?;
+    eprintln!("dumping what maps show of the blocks");
+    run_java(
+        java,
+        &classpath,
+        "MapColorReport",
+        &[out.join("reports/map_colors.json").as_os_str()],
+    )?;
     eprintln!("lighting random worlds with the vanilla engine");
     let scenes = out.join("light-oracle");
     run_java(

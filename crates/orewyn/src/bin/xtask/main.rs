@@ -21,6 +21,7 @@ mod guides;
 mod hooks;
 mod layering;
 mod locate;
+mod map_record;
 mod merge;
 mod plugins;
 mod provider_fixture;
@@ -108,6 +109,7 @@ fn main() -> Result<()> {
         "docs" => docs::run(rest),
         "extract-data" => extract_data::run(rest),
         "locate-record" => locate::run(rest),
+        "map-record" => map_record::run(rest),
         "query-record" => query::run(rest),
         "selector-record" => selector::run(rest),
         "capture" => capture::run(rest),

@@ -21,7 +21,7 @@ macro_rules! sources {
 }
 
 /// Every file that decides what `extract-data` writes; a test holds the list complete.
-const SOURCES: [(&str, &str); 17] = sources![
+const SOURCES: [(&str, &str); 18] = sources![
     "bin/xtask/extract_data/copy.rs",
     "bin/xtask/extract_data/generator.rs",
     "bin/xtask/extract_data/light.rs",
@@ -36,6 +36,7 @@ const SOURCES: [(&str, &str); 17] = sources![
     "../java/CollisionReport.java",
     "../java/LightOracle.java",
     "../java/LightReport.java",
+    "../java/MapColorReport.java",
     "../java/PathReport.java",
     "../java/SpawnReport.java",
     "../../../schema/java/registries.toml",

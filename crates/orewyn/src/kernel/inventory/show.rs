@@ -1,5 +1,6 @@
 //! Sending a client the screen it has open, and the other viewers of a block theirs.
 
+use crate::model::item::Maps;
 use crate::model::PlayerCommand;
 use crate::model::item::{BeaconData, ItemStack, Stonecutter, Window};
 use orewyn_shared::world::behaviour::Pos;
@@ -67,7 +68,7 @@ impl State {
             creative: false,
             recipes: &data.recipes,
             items: &data.table,
-            maps: self.working_maps().map(|m| &**m),
+            maps: self.working_maps().map(|m| -> &dyn Maps { &**m }),
             unlocked,
             charted: Vec::new(),
             spill: Vec::new(),

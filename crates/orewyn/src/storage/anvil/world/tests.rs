@@ -109,7 +109,7 @@ proptest::proptest! {
 
 /// Every reader of the world at `root`.
 fn read_world(root: &Path) {
-    use crate::model::item::{ItemTable, MapChange, Maps as _, NewMap};
+    use crate::model::item::{ItemTable, MapStore as _};
     use crate::model::time::SavedClock as _;
     use crate::model::values::SavedValues as _;
     use crate::storage::anvil::{AnvilClock, AnvilMaps, AnvilValues, OVERWORLD_CLOCK};
@@ -139,11 +139,7 @@ fn read_world(root: &Path) {
         read_only: true,
     };
     let _ = values.read();
-    // Scaling map 0 reads it and the last ID.
-    let scale = NewMap {
-        id: 1,
-        from: 0,
-        change: MapChange::Scale,
-    };
-    let _ = AnvilMaps::new(root, 0).save(&[scale]);
+    let maps = AnvilMaps::new(root, 0).read_only(true);
+    let _ = maps.read(0);
+    let _ = maps.last_id();
 }

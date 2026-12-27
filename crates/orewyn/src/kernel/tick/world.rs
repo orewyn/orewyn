@@ -129,6 +129,7 @@ impl State {
         ("rest", Self::tick_rest, Goes),
         ("spread", Self::tick_spread, Goes),
         ("compasses", Self::tick_compasses, Goes),
+        ("maps", Self::tick_maps, Goes),
         ("advancements", Self::tick_advancements, Goes),
     ];
 

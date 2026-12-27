@@ -119,6 +119,8 @@ pub(crate) struct State {
     pub projectiles: crate::kernel::projectiles::Projectiles,
     /// What players carry, their open screens and the furnaces that burn.
     pub inventories: crate::kernel::inventory::Inventories,
+    /// Who has which filled map.
+    pub charts: crate::kernel::maps::Charts,
     /// The answers of host services and the due timers that wait for each plugin.
     pub inboxes: BTreeMap<String, Vec<HostMessage>>,
     /// The path searches of `host:paths`.

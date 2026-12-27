@@ -85,6 +85,8 @@ pub enum Seen {
     BossBarRemoved,
     /// A waypoint of the locator bar started, moved or went away.
     Waypoint(Box<crate::protocol::generated::play::clientbound::Waypoint>),
+    /// What is new of a filled map.
+    MapData(Box<crate::protocol::generated::play::clientbound::MapItemData>),
     /// The sidebar's title, as markup: when it appears or changes.
     Sidebar(String),
     /// A sidebar line, as markup, with its score: the highest is at the top.

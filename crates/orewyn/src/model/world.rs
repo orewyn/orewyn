@@ -178,6 +178,8 @@ pub enum PlayerCommand {
     Board(Box<crate::model::board::BoardCommand>),
     /// Outlines the entity with this kernel ID, or ends it.
     Outline(u64, Option<crate::model::Outline>),
+    /// What is new of a filled map.
+    Map(Box<crate::model::map::MapUpdate>),
     /// Open a menu, or change the one that is open.
     OpenMenu(Box<crate::model::menu::Menu>),
     /// Close this menu, if it is open.

@@ -229,6 +229,7 @@ impl Control {
                 particles::show(io, c).await
             }
             PlayerCommand::Board(c) => self.board.run(io, *c).await,
+            PlayerCommand::Map(update) => super::maps::send(io, *update).await,
             PlayerCommand::RecipeBook(update) => recipe_book::send(io, *update).await,
             c @ (PlayerCommand::Window(_)
             | PlayerCommand::CloseWindow(_)
