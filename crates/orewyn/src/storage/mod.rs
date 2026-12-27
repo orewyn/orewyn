@@ -7,12 +7,12 @@ pub mod anvil;
 #[cfg(feature = "instance")]
 pub mod backup;
 mod convert;
-mod linear;
 mod schem;
 mod slime;
 
 pub use convert::{ConvertError, ConvertReport, Progress, convert};
 pub use orewyn_polar::{Polar, VERSION as POLAR_VERSION};
+#[cfg(feature = "instance")]
 pub(crate) use orewyn_storage::file;
 pub use orewyn_storage::{
     WholeWorld, WorldFile, WorldImage, read_within, upgrade, write_atomic, zstd,

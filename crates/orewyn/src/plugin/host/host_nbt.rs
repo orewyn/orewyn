@@ -1,5 +1,5 @@
 //! The host contracts `host:nbt/read` and `write`
-//! ([ADR-0721](../../../docs/adr/ADR-0721-plugins-read-and-change-data-as-nbt.md)).
+//! ([ADR-0724](../../../docs/adr/ADR-0724-plugins-read-and-change-data-as-nbt.md)).
 
 use crate::kernel::{NbtTarget, Sender, Worlds};
 use crate::model::{DataAction, NbtPath};

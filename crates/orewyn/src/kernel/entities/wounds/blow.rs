@@ -204,7 +204,7 @@ impl State {
         if !asked {
             show(e, &mob.living);
         }
-        e.life.love = 0;
+        e.disturbed();
         let before = e.velocity;
         if let Some(velocity) = velocity {
             (e.velocity, e.pushed) = (velocity, true);

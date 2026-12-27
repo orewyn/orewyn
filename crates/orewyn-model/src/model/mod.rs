@@ -160,7 +160,7 @@ pub use management::{
     ManagementReply, Message, Notice, OperatorEdit, OperatorRecord, PlayerRef, RuleData, RuleState,
     SystemMessage,
 };
-pub use marks::{marked_tick, tick_mark};
+pub use marks::{SCRIPT_BARRIER, marked_tick, tick_mark};
 pub use menu::{
     MENU_ROWS, MENU_TEXT, Menu, MenuClick, MenuId, MenuItem, MenuScreen, MenuText, OpenSlots,
     Station,

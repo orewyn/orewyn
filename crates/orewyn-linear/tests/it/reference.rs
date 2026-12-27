@@ -1,17 +1,18 @@
 //! Files that the tools of Linear's author wrote, one of each layout, load.
-//! `tests/storage/fixtures/linear/make.py` wrote them.
+//! `tests/fixtures/make.py` wrote them.
 
 use std::path::Path;
 
-use orewyn::protocol::Nbt;
-use orewyn::storage::anvil::{LinearRegion, RegionContainer};
+use orewyn_linear::LinearRegion;
+use orewyn_model::wire::Nbt;
+use orewyn_storage::region::RegionContainer;
 
 #[test]
 fn a_file_of_the_reference_tools_loads() {
     let stored = [(0, 0), (1, 0), (0, 1), (17, 9), (31, 31)];
     for version in ["v1", "v3"] {
         let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-            .join("tests/storage/fixtures/linear")
+            .join("tests/fixtures")
             .join(version)
             .join("r.0.0.linear");
         let mut file = LinearRegion::open(&path, false).unwrap();

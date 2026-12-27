@@ -133,6 +133,8 @@ pub(crate) fn settings(sh: &Shared<'_>, dimension: &DimensionType) -> anyhow::Re
         save_interval: u64::from(worlds.save_interval),
         read_only: false,
         lights_portals: Parts::of(&sh.config.plugins.toggles)?.on(Part::Portals),
-        beside_ticks: true,
+        // The test harness holds the loop at its ticks, so it needs the chunks of a tick to
+        // be the same on any machine (ADR-0723).
+        beside_ticks: !sh.config.regions.held_start,
     })
 }

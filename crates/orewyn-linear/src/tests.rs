@@ -78,7 +78,7 @@ fn another_file_name_or_position_is_refused() {
 
 #[test]
 fn a_bucket_of_zeros_is_refused_by_its_size() {
-    let zeros = crate::storage::zstd::compress(&vec![0; 1 << 20]).unwrap();
+    let zeros = orewyn_storage::zstd::compress(&vec![0; 1 << 20]).unwrap();
     let err = bucket::unpack(&zeros, 16, &mut 0).unwrap_err();
     assert!(err.contains("more than its chunks"), "{err}");
 }

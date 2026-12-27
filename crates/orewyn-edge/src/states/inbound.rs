@@ -9,7 +9,7 @@ use std::time::Instant;
 
 use crate::edge::states::health::Refused;
 use crate::model::Meter;
-use crate::model::{Acted, ClientAction, ClientChange, ClientInfo, Movement};
+use crate::model::{Acted, ClientAction, ClientChange, ClientInfo, Movement, SCRIPT_BARRIER};
 use crate::net::auth::session::Profile;
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::types::MoveFlags;
@@ -95,6 +95,7 @@ pub(super) fn incoming(
         | Serverbound::ContainerClose(_)
         | Serverbound::CustomClickAction(_)) => screen(ctx, profile, control, p),
         Serverbound::ChunkBatchReceived(b) => control.chunks.acked(b.chunks_per_tick),
+        Serverbound::Pong(p) if p.id == SCRIPT_BARRIER => ctx.link.barrier(),
         Serverbound::Pong(p) => {
             acted(ctx, profile, ClientAction::Pong(p.id));
         }

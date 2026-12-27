@@ -51,13 +51,15 @@ The default world is flat, in `worlds/world` ([the flat world](worlds.md#the-fla
 
 ## Memory
 
-An instance with one vanilla overworld uses about 30 MB before a player joins, and about 90 MB with a few players at view distance 8. Most of the difference is not the chunks (30 KB each) but memory that chunk generation frees and the system allocator keeps. On Linux with glibc, start the instance with
+An instance with one vanilla overworld uses about 30 MB before a player joins, and about 90 MB with a few players at view distance 8. Most of the difference is not the chunks (30 KB each) but memory that chunk generation frees and the system allocator keeps.
+
+On Linux with glibc the `orewyn` binary caps glibc's arenas at half of the cores, and two at the least, unless `MALLOC_ARENA_MAX` or `GLIBC_TUNABLES` sets them ([ADR-0721](../adr/ADR-0721-glibc-arenas-are-capped.md)). To give more memory back, start the instance with
 
 ```sh
 MALLOC_ARENA_MAX=2 MALLOC_TRIM_THRESHOLD_=131072 ./target/release/orewyn
 ```
 
-to give that memory back: about half the resident size, for about a tenth more CPU while new terrain generates ([measurements](../design/performance.md#memory)).
+which makes the resident size about half, for about a tenth more CPU while new terrain generates ([measurements](../design/performance.md#memory)).
 
 ## Plugins
 

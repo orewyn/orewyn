@@ -9,5 +9,12 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["vanilla", "set", "add-pool", "roll", "roll-fishing"],
+    functions: &[
+        "vanilla",
+        "set",
+        "add-pool",
+        "roll",
+        "roll-with",
+        "roll-fishing",
+    ],
 };
