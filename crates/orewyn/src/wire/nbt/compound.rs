@@ -2,6 +2,16 @@
 
 use super::{Nbt, NbtCompound};
 
+impl Nbt {
+    fn sort(&mut self) {
+        match self {
+            Self::Compound(compound) => compound.sort(),
+            Self::List(list) => list.items.iter_mut().for_each(Self::sort),
+            _ => {}
+        }
+    }
+}
+
 impl NbtCompound {
     /// An empty compound.
     #[must_use]
@@ -41,6 +51,15 @@ impl NbtCompound {
     pub fn remove(&mut self, name: &str) -> Option<Nbt> {
         let at = self.0.iter().position(|(n, _)| n == name)?;
         Some(self.0.remove(at).1)
+    }
+
+    /// Puts the entries, and those of every compound inside, in the order of their names. Two
+    /// compounds that differ only in order are then equal.
+    pub fn sort(&mut self) {
+        self.0.sort_by(|a, b| a.0.cmp(&b.0));
+        for (_, value) in &mut self.0 {
+            value.sort();
+        }
     }
 
     /// The entries in order.

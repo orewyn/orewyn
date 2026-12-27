@@ -1,4 +1,4 @@
-# ADR-0700. A plugin gives a gateway its exit
+# ADR-0702. A plugin gives a gateway its exit
 
 ## Context
 

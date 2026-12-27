@@ -59,7 +59,7 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
             );
         }
     }
-    out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\nbudget-ms = 49\n");
+    out.push_str("[plugin-reload]\npoll-ms = 100\ndebounce-ms = 50\n");
     let _ = write!(
         out,
         "[plugins]\ndir = {:?}\ncache-dir = \"\"\napprove-all-permissions = true\n",

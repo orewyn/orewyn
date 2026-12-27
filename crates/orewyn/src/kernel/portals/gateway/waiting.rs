@@ -1,7 +1,7 @@
 //! What entered a gateway that has no exit. Plugins hear of the gateway once
 //! (`orewyn:world/gateway`), and what entered waits until the gateway has an exit, which a plugin
 //! sets in the block entity
-//! ([ADR-0700](../../../../../docs/adr/ADR-0700-a-plugin-gives-a-gateway-its-exit.md)).
+//! ([ADR-0702](../../../../../docs/adr/ADR-0702-a-plugin-gives-a-gateway-its-exit.md)).
 
 use std::collections::BTreeSet;
 
