@@ -72,6 +72,7 @@ impl LootTables {
         let parser = Parser {
             predicates: Predicates::new(&self.library, &self.data),
             tables: std::mem::take(&mut self.index),
+            charged: false,
         };
         debug_assert_eq!(parser.tables.get(name), Some(&at));
         let table = parser.table(name, json);

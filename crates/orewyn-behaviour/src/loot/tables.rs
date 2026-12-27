@@ -79,14 +79,22 @@ impl LootTables {
         // A table that is left out keeps its place while the others are read, empty, so
         // that what names it gets nothing from it.
         let index = all.keys().map(Id::clone).zip(0..).collect();
-        let parser = Parser {
+        let mut parser = Parser {
             predicates: Predicates::new(&library, &data),
             tables: index,
+            charged: false,
         };
         let mut gone = BTreeSet::new();
         let mut tables = Vec::with_capacity(all.len());
         for (name, file) in &all {
-            let parsed = file.as_ref().map(|file| parser.table(name, file));
+            parser.charged = changed.contains_key(name);
+            let parsed = file.as_ref().map(|file| {
+                if parser.charged {
+                    let cost = data.tags.cost(file);
+                    parser.predicates.opening.budget.charge(cost, name)?;
+                }
+                parser.table(name, file)
+            });
             tables.push(match parsed {
                 Some(Ok(table)) => table,
                 Some(Err(why)) if !changed.contains_key(name) => return Err(why),
@@ -141,6 +149,7 @@ impl LootTables {
 /// Parses every named file of the packs, so that a broken one is named in the log whether
 /// a table names it or not.
 fn check_named(data: &LootData, library: &mut Library) -> Result<(), LootError> {
+    // One budget for all of them, so that the time that this takes is bounded too.
     let parser = Predicates::new(library, data);
     for (what, name) in library.of_packs() {
         match what {

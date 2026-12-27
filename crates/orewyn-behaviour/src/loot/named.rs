@@ -1,19 +1,18 @@
 //! The named predicates and item modifiers, parsed where a table names them and copied into it.
 
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_datapack::Changes;
 use serde_json::Value;
 
+use crate::vanilla::loot::budget::Budget;
+use crate::vanilla::loot::data::Tags;
 use crate::vanilla::loot::error::LootError;
 use crate::vanilla::loot::item::Id;
 
 /// The most names that are open inside each other.
 const MAX_DEPTH: usize = 32;
-/// The most bytes of files of packs that one load copies into tables, so that files that
-/// name each other twice cannot fill the memory (CWE-400).
-const MAX_COPIED: usize = 8 << 20;
 
 /// What a name stands for.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord)]
@@ -95,21 +94,11 @@ pub(crate) fn left_out(folder: &str, name: &str, why: &LootError) {
 }
 
 /// The names that are being parsed.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub(crate) struct Opening {
     open: RefCell<Vec<(What, Id)>>,
     broken: RefCell<BTreeSet<(What, Id)>>,
-    copied: Cell<usize>,
-}
-
-impl Default for Opening {
-    fn default() -> Self {
-        Self {
-            open: RefCell::default(),
-            broken: RefCell::default(),
-            copied: Cell::new(MAX_COPIED),
-        }
-    }
+    pub(crate) budget: Budget,
 }
 
 impl Opening {
@@ -120,6 +109,7 @@ impl Opening {
         what: What,
         name: &Id,
         at: &str,
+        tags: &Tags,
         parse: impl FnOnce(&Value) -> Result<T, LootError>,
     ) -> Result<Option<T>, LootError> {
         let key = (what, Id::clone(name));
@@ -141,12 +131,12 @@ impl Opening {
             return Err(invalid(format!("`{name}` is nested too deep")));
         }
         if file.pack {
-            let Some(left) = self.copied.get().checked_sub(file.len) else {
-                left_out(what.folder(), name, &invalid("too much is copied".into()));
+            let cost = file.len.saturating_add(tags.cost(json));
+            if let Err(why) = self.budget.charge(cost, name) {
+                left_out(what.folder(), name, &why);
                 self.broken.borrow_mut().insert(key);
                 return Ok(None);
-            };
-            self.copied.set(left);
+            }
         }
         self.open.borrow_mut().push(key.clone());
         let parsed = parse(json);

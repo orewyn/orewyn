@@ -28,9 +28,14 @@ impl Predicates<'_> {
     /// The item modifier `name`; one that is left out changes nothing.
     pub(crate) fn modifier(&self, name: &Id, at: &str) -> Result<Function, LootError> {
         let parse = |file: &Value| self.function(file, name);
-        let found = self
-            .opening
-            .file(self.library, What::Modifier, name, at, parse)?;
+        let found = self.opening.file(
+            self.library,
+            What::Modifier,
+            name,
+            at,
+            &self.data.tags,
+            parse,
+        )?;
         Ok(found.unwrap_or_else(|| Function {
             condition: None,
             op: Op::Sequence(Vec::new()),
@@ -41,6 +46,12 @@ impl Predicates<'_> {
         if let Some(name) = value.as_str() {
             return self.modifier(&id(name), at);
         }
+        self.opening
+            .budget
+            .nested(at, || self.typed_function(value, at))
+    }
+
+    fn typed_function(&self, value: &Value, at: &str) -> Result<Function, LootError> {
         if value.is_array() {
             return Ok(Function {
                 condition: None,

@@ -18,6 +18,9 @@ const MAX_POOL_ROLLS: u32 = 4096;
 /// The most tables inside each other. A table of a pack can name itself.
 pub(crate) const MAX_NESTING: usize = 64;
 
+/// The most stacks that one roll of a table gives, many times what a container holds.
+const MAX_STACKS: usize = 4096;
+
 /// The most items that one produced stack is split from.
 pub(crate) const MAX_STACK_COUNT: i32 = 4096;
 
@@ -175,6 +178,9 @@ impl<'t> Roller<'t> {
         match (&chosen.leaf.kind, chosen.item) {
             (_, Some(item)) | (Kind::Item(item), None) => emit(one(item), env, &chain, sink),
             (Kind::Tag(items, _), None) => {
+                // A big tag makes as many stacks as that many rolls.
+                let extra = u32::try_from(items.len().saturating_sub(1)).unwrap_or(u32::MAX);
+                self.left = self.left.saturating_sub(extra);
                 for item in items {
                     emit(one(item), env, &chain, sink);
                 }
@@ -224,13 +230,13 @@ fn split(mut stack: ItemStack, data: &LootData, out: &mut Vec<ItemStack>) {
         1
     };
     stack.count = stack.count.min(MAX_STACK_COUNT);
-    while stack.count > max {
+    while stack.count > max && out.len() < MAX_STACKS {
         let mut part = stack.clone();
         part.count = max;
         stack.count -= max;
         out.push(part);
     }
-    if !stack.is_empty() {
+    if !stack.is_empty() && out.len() < MAX_STACKS {
         out.push(stack);
     }
 }

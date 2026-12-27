@@ -6,6 +6,7 @@
 //! about plugins, the kernel or the protocol.
 
 mod book;
+mod budget;
 mod condition;
 mod context;
 mod data;

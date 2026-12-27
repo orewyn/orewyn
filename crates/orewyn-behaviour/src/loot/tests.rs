@@ -129,3 +129,21 @@ fn packs_cannot_make_a_table_cost_without_end() {
         .roll(table, &LootContext::default(), &mut random, &mut out);
     assert!(out.is_empty());
 }
+
+#[test]
+fn a_roll_gives_a_bounded_number_of_stacks() {
+    let many = json!({ "type": "item", "name": "diamond_sword",
+        "modifier": { "type": "set_count", "count": 4096 } });
+    let table = json!({ "pools": [{ "rolls": 4096, "entries": [many] }] });
+    let Some(result) = load(&[("a", table)]) else {
+        return;
+    };
+    let loaded = result.expect("the table loads");
+    let table = loaded.get("minecraft:a").expect("a is a table");
+    let mut out = Vec::new();
+    let mut random = LegacyRandom::new(1);
+    loaded
+        .roller()
+        .roll(table, &LootContext::default(), &mut random, &mut out);
+    assert_eq!(out.len(), 4096);
+}

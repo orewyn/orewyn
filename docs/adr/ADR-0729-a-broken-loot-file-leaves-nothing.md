@@ -6,7 +6,7 @@
 
 ## Decision
 
-A pack's file is read as strictly as vanilla's, but one that fails is named in the log and left out. As in vanilla, the vanilla file that it replaces does not come back, nor does one that a filter hides. What names such a table gets no items from it, a condition of such a predicate is never true, and such an item modifier changes nothing. A table of a pack that names itself is loaded with a warning, and a roll stops at 64 tables inside each other. The predicates and modifiers of packs are copied into tables up to 8 MiB in all and 32 names deep.
+A pack's file is read as strictly as vanilla's, but one that fails is named in the log and left out. As in vanilla, the vanilla file that it replaces does not come back, nor does one that a filter hides. What names such a table gets no items from it, a condition of such a predicate is never true, and such an item modifier changes nothing. A table of a pack that names itself is loaded with a warning, and a roll stops at 64 tables inside each other. What the files of packs copy into tables and list from tags is at most 16 MiB, names go 32 deep, and conditions and functions 96.
 
 ## Consequences
 

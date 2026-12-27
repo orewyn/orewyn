@@ -6,7 +6,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Dropped, Seen, TestClient};
 use orewyn::vanilla::loot::Book;
 use orewyn_datapack::{Content, Lists, Packs};
@@ -15,7 +15,7 @@ use serde_json::{Value, json};
 
 use crate::common;
 use crate::loot_chests::{open, start_with};
-use common::building::{dig, item, joined, seen_until_ack};
+use common::building::{item, joined};
 use common::folders::pack_meta;
 use common::logs;
 use common::worlds::seen;
@@ -74,13 +74,12 @@ fn pack(folder: &Path) {
     put(folder, "t/loot_table/lore.json", &table(&lore));
 }
 
-/// The items that drop when the block that `block` puts on the floor is dug by hand.
-async fn mine(ann: &mut TestClient, sequence: i32) -> Vec<i32> {
-    let at = [2, 63, 0];
-    dig(ann, PlayerActionKind::StartDestroyBlock, at, sequence).await;
-    let mut got = seen(ann, 3_000).await;
-    dig(ann, PlayerActionKind::StopDestroyBlock, at, sequence + 1).await;
-    got.extend(seen_until_ack(ann, sequence + 1).await);
+/// The items that drop when `block`, put on the floor, is broken with its drops.
+async fn broken(instance: &Instance, watcher: &mut TestClient, block: &str) -> Vec<i32> {
+    instance.command(&format!("setblock 2 63 0 {block}"));
+    seen(watcher, 300).await;
+    instance.command("setblock 2 63 0 air destroy");
+    let got = seen(watcher, 1_000).await;
     let items = got.iter().filter_map(|s| match s {
         Seen::Dropped(Dropped::Item(_, stack)) => Some(stack.item),
         _ => None,
@@ -102,13 +101,8 @@ async fn a_broken_block_and_a_chest_give_what_the_pack_says() {
     drop(ann);
 
     let mut bob = joined(&instance, "Bob").await;
-    bob.move_to(0.5, 63.0, 0.5).await.unwrap();
-    instance.command("setblock 2 63 0 dirt");
-    seen(&mut bob, 300).await;
-    assert_eq!(mine(&mut bob, 1).await, [item("diamond")]);
-    instance.command("setblock 2 63 0 sand");
-    seen(&mut bob, 300).await;
-    assert_eq!(mine(&mut bob, 3).await, Vec::<i32>::new());
+    assert_eq!(broken(&instance, &mut bob, "dirt").await, [item("diamond")]);
+    assert_eq!(broken(&instance, &mut bob, "sand").await, Vec::<i32>::new());
 
     for named in [
         "data/t/predicate/torn.json",

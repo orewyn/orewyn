@@ -33,19 +33,26 @@ impl<'a> Predicates<'a> {
         if let Some(name) = value.as_str() {
             return self.named(&id(name), at);
         }
-        let mut fields = Fields::new(value, at)?;
-        let kind = fields.id("type")?;
-        let condition = self.typed(&kind, &mut fields)?;
-        fields.finish()?;
-        Ok(condition)
+        self.opening.budget.nested(at, || {
+            let mut fields = Fields::new(value, at)?;
+            let kind = fields.id("type")?;
+            let condition = self.typed(&kind, &mut fields)?;
+            fields.finish()?;
+            Ok(condition)
+        })
     }
 
     /// The predicate `name`; one that is left out is never true.
     pub(crate) fn named(&self, name: &Id, at: &str) -> Result<Condition, LootError> {
         let parse = |file: &Value| self.condition(file, name);
-        let found = self
-            .opening
-            .file(self.library, What::Predicate, name, at, parse)?;
+        let found = self.opening.file(
+            self.library,
+            What::Predicate,
+            name,
+            at,
+            &self.data.tags,
+            parse,
+        )?;
         Ok(found.unwrap_or_else(|| Condition::AnyOf(Vec::new())))
     }
 
