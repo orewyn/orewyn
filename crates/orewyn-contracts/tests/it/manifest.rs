@@ -114,6 +114,32 @@ fn one_section_holds_many_manifests_and_the_same_id_twice_is_refused() {
     ));
 }
 
+/// The text of `count` manifests, each with permissions of about `bytes` bytes.
+fn section_of(count: usize, bytes: usize) -> String {
+    let request = "\"host:blocks/read\", ".repeat(bytes / 20);
+    let docs: Vec<String> = (0..count)
+        .map(|n| {
+            format!("id = \"a:p{n}\"\nversion = \"1\"\n[permissions]\nrequest = [{request}]\n")
+        })
+        .collect();
+    docs.join("---\n")
+}
+
+#[test]
+fn a_package_holds_at_most_256_manifests() {
+    // A manifest of a large package repeats the permissions of all its plugins.
+    let text = section_of(256, 2048);
+    assert_eq!(manifests_from_section(text.as_bytes()).unwrap().len(), 256);
+    let why = manifests_from_section(section_of(257, 0).as_bytes()).unwrap_err();
+    assert!(why.to_string().contains("the limit is 256"), "{why}");
+}
+
+#[test]
+fn a_manifest_section_is_at_most_1_mib() {
+    let why = manifests_from_section(&vec![b'#'; (1 << 20) + 1]).unwrap_err();
+    assert!(why.to_string().contains("the limit is 1048576"), "{why}");
+}
+
 /// A WebAssembly module with one custom section.
 fn wasm_with(name: &str, data: &[u8]) -> Vec<u8> {
     let mut body = vec![u8::try_from(name.len()).unwrap()];
