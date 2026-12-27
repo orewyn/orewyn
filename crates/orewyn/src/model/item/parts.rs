@@ -28,6 +28,15 @@ pub struct LoadedProjectile {
     pub components: Arc<[u8]>,
 }
 
+/// The changed `instrument` component of one item.
+#[derive(Debug, Clone, PartialEq)]
+pub enum InstrumentRef {
+    /// An entry of the registry, such as `minecraft:sing_goat_horn`.
+    Named(String),
+    /// One that the item holds itself.
+    Inline(super::Instrument),
+}
+
 /// The changed potion components of one item.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct PotionContents {

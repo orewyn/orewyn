@@ -225,6 +225,7 @@ impl Control {
                 sounds::play(io, ctx, &self.others, from, sound).await
             }
             PlayerCommand::StopSound { name, category } => sounds::stop(io, name, category).await,
+            PlayerCommand::Cooldown { group, ticks } => sounds::cooldown(io, &group, ticks).await,
             c @ (PlayerCommand::Particles(_) | PlayerCommand::Particle { .. }) => {
                 particles::show(io, c).await
             }

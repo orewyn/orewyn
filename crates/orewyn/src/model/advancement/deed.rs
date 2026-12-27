@@ -54,6 +54,8 @@ pub enum BlockDeed {
 /// Something that a player did or that happened to them.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Deed {
+    /// One tick of holding the use of an item, such as a spyglass.
+    UsingItem(DeedItem),
     /// One second online: vanilla's `tick` and `location`.
     Second,
     /// A stack of the inventory changed.

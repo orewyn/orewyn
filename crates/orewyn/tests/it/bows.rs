@@ -1,5 +1,6 @@
 //! Players shoot arrows from bows and throw tridents, hit each other and pick them up again
-//! (issues #643, #644 and #675 for crossbows).
+//! (issues #643, #644 and #675 for crossbows). The submodule holds the other items that
+//! are used over time.
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -12,6 +13,8 @@ use orewyn::tools::testclient::{Dropped, Fought, Other, Seen, TestClient};
 use crate::common;
 use common::building::{joined, start, world};
 use common::worlds::seen;
+
+mod held_uses;
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;

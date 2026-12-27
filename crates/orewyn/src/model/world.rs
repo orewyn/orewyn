@@ -206,6 +206,13 @@ pub enum PlayerCommand {
     Others(Vec<crate::model::tracking::Tracked>),
     /// Plays a sound that a plugin asked for.
     Sound(crate::model::SoundFrom, crate::model::NamedSound),
+    /// Shows that the items of a group cannot be used for some ticks.
+    Cooldown {
+        /// The group, which is the item's name unless a component says otherwise.
+        group: String,
+        /// For how long.
+        ticks: u32,
+    },
     /// Stops sounds: those of a name, of a category, both or all.
     StopSound {
         /// The sound, or every one.

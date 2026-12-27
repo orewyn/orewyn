@@ -96,6 +96,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Advancements(_)
         | C::Others(_)
         | C::StopSound { .. }
+        | C::Cooldown { .. }
         | C::OpenBook(_) => return IfFull::Keep,
     })
 }

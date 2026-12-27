@@ -169,6 +169,7 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(crossbow)),
         Deed::UsedTotem(totem) => one(Trigger::UsedTotem, "item", item(totem)),
+        Deed::UsingItem(used) => one(Trigger::UsingItem, "item", item(used)),
         Deed::Inventory {
             changed,
             items,

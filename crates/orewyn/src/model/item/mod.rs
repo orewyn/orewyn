@@ -46,10 +46,10 @@ pub use food::Food;
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
-pub use kind::{Equip, ItemKind, Song};
+pub use kind::{Equip, Instrument, ItemKind, Song};
 pub use maps::{MapChange, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
-pub use parts::{LoadedProjectile, PlacedBlock, PotionContents};
+pub use parts::{InstrumentRef, LoadedProjectile, PlacedBlock, PotionContents};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
@@ -221,6 +221,8 @@ pub struct ItemData {
     pub picks: BTreeMap<String, Pick>,
     /// What villagers offer.
     pub trades: TradeBook,
+    /// The `instrument` registry, by name.
+    pub instruments: BTreeMap<String, Instrument>,
 }
 
 /// What the pick key gives for one block: as in vanilla.

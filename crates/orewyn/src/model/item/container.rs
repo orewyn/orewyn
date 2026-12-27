@@ -6,7 +6,10 @@ use std::collections::BTreeMap;
 
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
-use super::{CAMPFIRE_SLOTS, ItemStack, ItemTable, LoadedProjectile, PlacedBlock, PotionContents};
+use super::{
+    CAMPFIRE_SLOTS, InstrumentRef, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
+    PotionContents,
+};
 pub use times::{BrewingTimes, CookingSlot, FurnaceTimes};
 
 /// What a container block entity holds.
@@ -201,6 +204,9 @@ pub trait ContainerFormat:
 
     /// The potion components of an item with these components.
     fn potion(&self, components: &[u8]) -> PotionContents;
+
+    /// The `instrument` component of an item with these components, if it has its own.
+    fn instrument(&self, components: &[u8]) -> Option<InstrumentRef>;
 
     /// Whether an item with these components carries a map: it has a `map_id`.
     fn mapped(&self, components: &[u8]) -> bool;

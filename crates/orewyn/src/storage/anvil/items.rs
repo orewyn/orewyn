@@ -4,8 +4,8 @@
 
 use super::{block_data, convert::dress_stand, convert::fill_frame};
 use crate::model::item::{
-    ContainerData, ContainerFormat, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
-    PotionContents,
+    ContainerData, ContainerFormat, InstrumentRef, ItemStack, ItemTable, LoadedProjectile,
+    PlacedBlock, PotionContents,
 };
 use crate::wire::NbtCompound;
 pub(crate) use components::decode;
@@ -27,6 +27,7 @@ use stack::int;
 mod display;
 mod held;
 mod hive;
+mod instrument;
 mod jigsaw_block;
 mod loot;
 mod nested;
@@ -184,6 +185,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn potion(&self, components: &[u8]) -> PotionContents {
         potion::potion(components)
+    }
+
+    fn instrument(&self, components: &[u8]) -> Option<InstrumentRef> {
+        instrument::instrument(components)
     }
 
     fn mapped(&self, components: &[u8]) -> bool {

@@ -10,7 +10,7 @@ use crate::kernel::entity_acts::Intent;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
-use crate::model::{EquipmentSlot, GameMode, Hand, MetadataValue, SoundCategory};
+use crate::model::{GameMode, Hand, MetadataValue, SoundCategory};
 
 /// The metadata index and the bit of the flag of an arrow that does more damage.
 pub(super) const FLAGS: u8 = 8;
@@ -74,15 +74,7 @@ impl State {
         let Some(draw) = self.projectiles.draws.get(&player) else {
             return false;
         };
-        let held = match draw.hand {
-            Hand::Off => self.item_in(player, EquipmentSlot::OffHand),
-            Hand::Main => self
-                .inventories
-                .players
-                .get(&player)
-                .filter(|inventory| inventory.selected == draw.hotbar)
-                .and_then(|_| self.item_in(player, EquipmentSlot::MainHand)),
-        };
+        let held = self.still_held(player, draw.hand, draw.hotbar);
         let held = held
             .as_deref()
             .map(|item| item.trim_start_matches("minecraft:"));
@@ -93,6 +85,7 @@ impl State {
     pub(crate) fn release_item(&mut self, player: EntityId) {
         self.lower_shield(player);
         self.release_food(player);
+        self.release_held_use(player);
         let Some(draw) = self.projectiles.draws.remove(&player) else {
             return;
         };
