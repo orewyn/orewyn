@@ -59,7 +59,7 @@ fn screen(seen: Seen, items: &ItemNames) -> (&'static str, String) {
         Seen::RegistryDialog(id) => ("dialog", id.to_string()),
         Seen::DialogCleared => ("dialog-cleared", String::new()),
         Seen::WrittenBook(pages) => ("book", pages.join("\n")),
-        Seen::ScreenOpened { window, menu } => ("screen", format!("{window} {menu}")),
+        Seen::ScreenOpened(window, menu) => ("screen", format!("{window} {menu}")),
         Seen::Screen(s) => ("inventory", format!("{} {:?}", s.window, s.slots)),
         Seen::ScreenData(property, value) => ("screen-data", format!("{property} {value}")),
         Seen::HeldSlot(slot) => ("held-slot", slot.to_string()),
@@ -155,7 +155,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::Dialog(_)
         | Seen::RegistryDialog(_)
         | Seen::DialogCleared
-        | Seen::ScreenOpened { .. }
+        | Seen::ScreenOpened(..)
         | Seen::Screen(_)
         | Seen::ScreenData(..)
         | Seen::HeldSlot(_)
@@ -186,6 +186,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         | Seen::ListScoresRemoved
         | Seen::Score(..)
         | Seen::ScoreRemoved(..)
+        | Seen::Scoreboard(_)
         | Seen::Team { .. }
         | Seen::TeamJoined(..)
         | Seen::TeamLeft(..)

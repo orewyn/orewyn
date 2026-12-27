@@ -104,7 +104,7 @@ async fn a_plugin_cancels_a_hit_and_a_use_of_an_entity() {
         .unwrap();
     let got = seen(&mut ann, 700).await;
     assert!(
-        !got.iter().any(|s| matches!(s, Seen::ScreenOpened { .. })),
+        !got.iter().any(|s| matches!(s, Seen::ScreenOpened(..))),
         "{got:?}"
     );
     instance.shutdown().await;

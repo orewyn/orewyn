@@ -1,0 +1,50 @@
+//! The scoreboard of the instance as plugins and the kernel reach it.
+
+use std::sync::RwLockReadGuard;
+
+use crate::model::scoreboard::{ScoreChange, Scoreboard, ScoreboardUpdate};
+use crate::model::selector::Range;
+
+use super::{Op, Sender, Worlds, lock_err};
+
+impl Worlds {
+    /// The scoreboard, as the last changes left it.
+    ///
+    /// # Errors
+    ///
+    /// A poisoned lock.
+    pub(crate) fn scoreboard(&self) -> Result<RwLockReadGuard<'_, Scoreboard>, String> {
+        self.scoreboard.read().map_err(|_| lock_err())
+    }
+
+    /// Queues a change for the end of the plugin calls.
+    ///
+    /// # Errors
+    ///
+    /// The queue of this tick cannot take it.
+    pub(crate) fn queue_scoreboard(
+        &self,
+        by: &Sender<'_>,
+        change: ScoreChange,
+    ) -> Result<(), String> {
+        self.push(by, Op::Scoreboard(Box::new(change)))
+    }
+
+    /// Applies a change and says what the clients must be told.
+    pub(in crate::kernel) fn change_scoreboard(
+        &self,
+        change: ScoreChange,
+    ) -> Result<Vec<ScoreboardUpdate>, String> {
+        let mut held = self.scoreboard.write().map_err(|_| lock_err())?;
+        held.apply(change)
+    }
+
+    pub(in crate::kernel) fn scoreboard_snapshot(&self) -> Vec<ScoreboardUpdate> {
+        self.scoreboard().map(|s| s.snapshot()).unwrap_or_default()
+    }
+
+    /// Whether a holder has a score in every range.
+    pub(in crate::kernel) fn has_scores(&self, holder: &str, ranges: &[(String, Range)]) -> bool {
+        self.scoreboard().is_ok_and(|s| s.matches(holder, ranges))
+    }
+}

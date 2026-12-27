@@ -5,6 +5,7 @@ use super::share::Share;
 use super::{Op, Queue, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 use crate::model::InstanceFacts;
+use std::sync::Arc;
 
 /// By sender, then in the order that sender asked, whatever thread ran first.
 fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
@@ -13,8 +14,21 @@ fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
 }
 
 impl Worlds {
+    /// Gives the loot tables that `host:loot` answers with.
+    pub fn set_loot_book(&self, book: Arc<dyn orewyn_shared::world::loot::LootBook>) {
+        if let Ok(mut loot) = self.loot.write() {
+            *loot = Some(book);
+        }
+    }
+
+    /// The loot tables, when this instance has them.
+    #[must_use]
+    pub fn loot_book(&self) -> Option<Arc<dyn orewyn_shared::world::loot::LootBook>> {
+        self.loot.read().ok().and_then(|l| (**l).clone())
+    }
+
     /// Gives the facts of blocks and items that `host:registry` answers with.
-    pub fn set_facts(&self, facts: std::sync::Arc<dyn orewyn_shared::world::facts::Facts>) {
+    pub fn set_facts(&self, facts: Arc<dyn orewyn_shared::world::facts::Facts>) {
         if let Ok(mut held) = self.facts.write() {
             *held = Some(facts);
         }
@@ -22,7 +36,7 @@ impl Worlds {
 
     /// The facts of blocks and items, when this instance has them.
     #[must_use]
-    pub fn facts(&self) -> Option<std::sync::Arc<dyn orewyn_shared::world::facts::Facts>> {
+    pub fn facts(&self) -> Option<Arc<dyn orewyn_shared::world::facts::Facts>> {
         self.facts.read().ok().and_then(|f| (**f).clone())
     }
 
@@ -40,7 +54,7 @@ impl Worlds {
     }
 
     /// What plugins read about the running instance.
-    pub(crate) fn instance_facts(&self) -> std::sync::Arc<InstanceFacts> {
+    pub(crate) fn instance_facts(&self) -> Arc<InstanceFacts> {
         self.instance.share()
     }
 

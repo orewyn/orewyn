@@ -1,0 +1,13 @@
+# Changes and reads the scoreboard of the instance, for the integration tests of
+# `host:scoreboard`.
+[[plugin]]
+id = "test:scoreboard"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:players/message",
+    "host:scoreboard/read",
+    "host:scoreboard/write",
+]

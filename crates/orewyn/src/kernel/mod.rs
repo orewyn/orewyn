@@ -102,6 +102,7 @@ mod save_health;
 mod saved_now;
 mod saved_ops;
 mod saving;
+mod scoreboard;
 mod sensors;
 pub mod sim;
 mod sim_carts;
