@@ -1,13 +1,15 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
 //! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
 //! husks spawn by themselves, at night in the plains. A skeleton does what the item in the
-//! player's hand says: see [`Hunter`].
+//! player's hand says: see [`Hunter`]. Cats, creepers, foxes and pigs change their looks:
+//! see [`Dresser`].
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+mod dresser;
 mod hunter;
 
 use alloc::boxed::Box;
@@ -24,6 +26,7 @@ use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
+use dresser::Dresser;
 use hunter::Hunter;
 
 #[derive(Debug)]
@@ -106,7 +109,9 @@ impl Herd {
             rules: rules(name),
             ..MobType::default()
         };
-        let kinds = ["cow", "sheep", "skeleton", "wolf"];
+        let kinds = [
+            "cow", "sheep", "skeleton", "wolf", "creeper", "fox", "cat", "pig",
+        ];
         Ok(types(&kinds.map(kind)))
     }
 
@@ -124,6 +129,9 @@ impl Herd {
 
     fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
         self.minds.think(world, &mobs, |kind, _seed| {
+            if let Some(dresser) = Dresser::new(kind) {
+                return Some(Box::new(dresser) as Box<dyn MobMind>);
+            }
             Some(match kind {
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
                 _ => Box::new(Walker {

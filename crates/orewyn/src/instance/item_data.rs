@@ -20,13 +20,14 @@ mod tests;
 mod trades;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::Arc;
 
 use crate::model::item::{ContainerFormat, ItemData, Pick};
 use crate::storage::anvil::VanillaContainers;
 use crate::version::VERSION_NAME;
 use anyhow::Context as _;
+use orewyn_datapack::Content;
 use serde_json::Value;
 
 fn json(path: &Path) -> anyhow::Result<Value> {
@@ -35,26 +36,17 @@ fn json(path: &Path) -> anyhow::Result<Value> {
     serde_json::from_str(&text).with_context(|| path.display().to_string())
 }
 
-/// The tags of one registry, expanded on demand.
-struct Tags {
-    dir: PathBuf,
+/// The tags of one registry.
+struct Tags<'a> {
+    all: &'a orewyn_datapack::Tags,
+    registry: &'static str,
 }
 
-impl Tags {
-    fn add(&self, entry: &str, out: &mut BTreeSet<String>, depth: u8) -> anyhow::Result<()> {
-        let Some(tag) = entry.strip_prefix('#') else {
-            out.insert(entry.to_owned());
-            return Ok(());
-        };
-        anyhow::ensure!(depth < 16, "the tag {entry} includes itself");
-        let name = tag.split_once(':').map_or(tag, |t| t.1);
-        let file = json(&self.dir.join(format!("{name}.json")))?;
-        let values = file.get("values").and_then(Value::as_array);
-        for value in values.context("a tag has no values")? {
-            let id = value.as_str().or_else(|| value.get("id")?.as_str());
-            self.add(id.context("a tag entry has no ID")?, out, depth + 1)?;
-        }
-        Ok(())
+impl Tags<'_> {
+    /// The names of a tag, in the order of its files.
+    fn members(&self, tag: &str) -> anyhow::Result<&[String]> {
+        let members = self.all.members(self.registry, tag);
+        members.with_context(|| format!("there is no {} tag {tag}", self.registry))
     }
 
     /// The names that an ID, a `#tag` or a list of those means.
@@ -65,10 +57,24 @@ impl Tags {
             .map_or_else(|| vec![value], |a| a.iter().collect());
         for entry in entries {
             let entry = entry.as_str().context("an entry of a set is no string")?;
-            self.add(entry, &mut out, 0)?;
+            if entry.starts_with('#') {
+                out.extend(self.members(entry)?.iter().cloned());
+            } else {
+                out.insert(entry.to_owned());
+            }
         }
         Ok(out)
     }
+}
+
+/// The items with vanilla's recipes and no data pack.
+#[cfg(test)]
+pub(crate) fn load_vanilla(
+    data_dir: &Path,
+    ids: &BTreeMap<String, i32>,
+) -> anyhow::Result<Arc<ItemData>> {
+    let content = Content::vanilla(&data_dir.join(VERSION_NAME))?;
+    load(data_dir, ids, true, &Arc::new(content))
 }
 
 /// Reads the items and recipes. `ids` is the item registry; `vanilla` is whether
@@ -81,10 +87,12 @@ pub(crate) fn load(
     data_dir: &Path,
     ids: &BTreeMap<String, i32>,
     vanilla: bool,
+    content: &Arc<Content>,
 ) -> anyhow::Result<Arc<ItemData>> {
     let version = data_dir.join(VERSION_NAME);
-    let tags = |registry: &str| Tags {
-        dir: version.join("data/minecraft/tags").join(registry),
+    let tags = |registry: &'static str| Tags {
+        all: &content.tags,
+        registry,
     };
     let table = items::load(&version, ids, &tags("block"), &tags("item"))?;
     let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
@@ -92,12 +100,12 @@ pub(crate) fn load(
         vanilla,
         &version,
         &table,
-        &tags("item"),
+        content,
         &format,
         &edits::Changes::default(),
     )?;
-    let edits = edits::Editor::new(vanilla, version.clone(), table.clone());
-    let trades = trades::load(&version, &table, &*format)?;
+    let edits = edits::Editor::new(vanilla, version.clone(), table.clone(), Arc::clone(content));
+    let trades = trades::load(&version, &table, &content.tags, &*format)?;
     Ok(Arc::new(ItemData {
         edits: Some(edits),
         table,

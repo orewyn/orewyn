@@ -35,9 +35,23 @@ impl VanillaBlocks {
     ///
     /// Fails if a report is missing or has another shape.
     pub fn load(vanilla_dir: &Path) -> Result<Self, LoadError> {
+        let content = orewyn_datapack::Content::vanilla(vanilla_dir);
+        let content = content.map_err(|e| LoadError::File {
+            path: vanilla_dir.to_path_buf(),
+            reason: e.to_string(),
+        })?;
+        Self::load_with(vanilla_dir, &content.tags)
+    }
+
+    /// Like [`load`](Self::load), with the tags of `tags`.
+    ///
+    /// # Errors
+    ///
+    /// As [`load`](Self::load).
+    pub fn load_with(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, LoadError> {
         Ok(Self {
-            data: Data::load(vanilla_dir)?,
-            trees: Trees::load(vanilla_dir)?,
+            data: Data::load(vanilla_dir, tags)?,
+            trees: Trees::load(vanilla_dir, tags)?,
             data_dir: vanilla_dir.to_path_buf(),
             live: None,
             left_out: LeftOut::default(),

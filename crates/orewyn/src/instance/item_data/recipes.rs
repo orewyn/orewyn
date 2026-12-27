@@ -21,17 +21,20 @@ const LATER: [(&str, &str); 1] = [
 
 pub(super) struct Reader<'a> {
     pub(super) items: &'a ItemTable,
-    pub(super) tags: &'a Tags,
+    pub(super) tags: &'a Tags<'a>,
     pub(super) format: &'a dyn ContainerFormat,
 }
 
 impl Reader<'_> {
     pub(super) fn ingredient(&self, value: &Value) -> anyhow::Result<Ingredient> {
         let names = self.tags.expand(value)?;
-        Ok(names
+        names
             .iter()
-            .filter_map(|n| Some(self.items.get(n)?.id))
-            .collect())
+            .map(|n| {
+                let item = self.items.get(n);
+                Ok(item.with_context(|| format!("unknown item `{n}`"))?.id)
+            })
+            .collect()
     }
 
     pub(super) fn result(&self, recipe: &Value) -> anyhow::Result<(i32, u8)> {

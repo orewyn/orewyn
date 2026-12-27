@@ -120,6 +120,38 @@ let shot = MobAttack::Shoot(MobShot {
 | `target` | The feet of whom the mob goes for |
 | `sees_target` | Whether the mob sees them |
 
+## Looks
+
+`looks` of a `MobAction` changes what clients see of the mob. Set only what changes: a key that you leave out keeps its value. A client that joins later sees the same, and the looks are saved with the mob. A new mob has vanilla's looks for its place until your mind changes them.
+
+```rust,ignore
+use orewyn::chunks::mobs::{MobAction, MobLooks};
+
+let looks = MobLooks::default()
+    .name("variant", "ashen")
+    .name("collar_color", "blue")
+    .flag("tamed", true)
+    .flag("sitting", true);
+let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
+```
+
+| Key | Set with | Types and values |
+|---|---|---|
+| `variant` | `name` | `cat`, `wolf`, `cow`, `pig`, `chicken`, `frog`, `zombie_nautilus`, `axolotl`, `fox`, `llama`, `mooshroom`, `parrot`, `rabbit`, `salmon` |
+| `color` | `name` | A dye colour of a `sheep` or `shulker`, or the colour of a `horse` |
+| `markings` | `name` | `horse` |
+| `collar_color` | `name` | A dye colour, for a `wolf` or `cat` that is `tamed` |
+| `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
+| `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling` |
+| `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`; `fox` |
+| `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
+| `sheared` | `flag` | `sheep`, `bogged` |
+| `charged` | `flag` | `creeper`, `blaze`, `ghast` |
+| `pumpkin` | `flag` | `snow_golem` |
+| `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
+
+`baby` and `size` are refused, because they change the body. When a type does not have a key, or a key does not take its value, the instance logs it and changes none of the looks of that answer. The rest of the answer applies.
+
 ## Spawn lists
 
 In a world that moves by `vanilla:physics`, the spawn cycle reads your lists instead of those of the vanilla data. An empty answer means that no mob spawns by itself, but for the [spawn rules](mobs.md) of plugins' own mobs.

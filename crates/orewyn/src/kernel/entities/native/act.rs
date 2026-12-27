@@ -33,6 +33,9 @@ impl State {
             body.drive = Some(action.drive);
         }
         self.choose_target(id, action.target);
+        if !action.looks.is_empty() {
+            self.dress(id, &action.looks);
+        }
         if let Some(mate) = action.mate {
             self.breed(id, mate);
         }

@@ -1,6 +1,6 @@
 //! What a mob does when it breeds, is tamed, is sheared, eats grass or lays. The core keeps
 //! the body; in a world whose mobs are a plugin's, these are the rules of that plugin
-//! ([ADR-0725](../../../../../docs/adr/ADR-0725-the-provider-of-mobs-gives-the-rules-of-their-bodies.md)).
+//! ([ADR-0727](../../../../../docs/adr/ADR-0727-the-provider-of-mobs-gives-the-rules-of-their-bodies.md)).
 
 use alloc::string::String;
 

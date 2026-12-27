@@ -5,11 +5,15 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
+pub use content::{Content, Document};
 pub use source::{Found, read_file};
+pub use tags::Tags;
 
+mod content;
 mod meta;
 mod pack;
 mod source;
+mod tags;
 
 use pack::Pack;
 use source::Source;
@@ -151,14 +155,19 @@ impl Packs {
         }
     }
 
-    /// Warns once for each pack that holds a kind of file that is not in `read`.
+    /// Warns once for each pack that holds a kind of file that is not in `read`. A kind of
+    /// `read` that ends in `/` stands for every kind under it.
     pub fn warn_unread(&self, read: &[&str]) {
         for pack in &self.packs {
             let files = pack.files();
             let kinds: BTreeSet<String> = files
                 .keys()
                 .filter_map(|f| kind(f))
-                .filter(|k| !read.contains(&k.as_str()))
+                .filter(|k| {
+                    !read
+                        .iter()
+                        .any(|r| k == r || (r.ends_with('/') && k.starts_with(r)))
+                })
                 .collect();
             if kinds.is_empty() {
                 continue;
