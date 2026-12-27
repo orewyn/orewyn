@@ -295,6 +295,8 @@ Plugins answer what claimed furnaces, brewing stands and enchanting tables make 
 - **review**: an answer is read as other item lists of plugins are (at most 256 entries, the item and its components checked); a bad one is dropped with a warning. Experience is at most 1000 points for an item, and a time at least 1 tick.
 - **review**: only a plugin with `host:blocks/behaviour` can claim a station. It is asked under the deadline of a block hook, and at most once for each change of the items of a furnace or a stand, or of the screen of a table. It adds no listener, key or config.
 - **review**: a player pays what the offer says at the press, so a stale screen cannot take less than the offer.
+- **review**: a campfire asks once when an item is put on it and once when it is done, and after a failed call again after 100 ticks ([ADR-0665](../adr/ADR-0665-the-smelt-hook-runs-campfires.md)).
+- **review**: `host:recipes/read` ([ADR-0666](../adr/ADR-0666-plugins-ask-what-recipes-make.md)) has a permission of its own, takes a fixed kind and an item that must exist, costs one lookup and tells nothing about players or worlds.
 
 ### The tab list
 

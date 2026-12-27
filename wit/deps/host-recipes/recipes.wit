@@ -16,3 +16,25 @@ interface edit {
   /// Removes the vanilla recipe `recipe`, such as `minecraft:oak_door`.
   remove: func(recipe: string) -> result<_, string>;
 }
+
+/// What the recipes of the instance make, those that plugins added included. A plugin that
+/// claims a station has no vanilla recipes there and asks here for the ones that are left to
+/// it. Needs the permission `host:recipes/read`.
+///
+/// orewyn:contract host
+interface read {
+  /// What a cooking station makes of one item.
+  record cooked {
+    /// One entry, packed as in `host:inventory/read`: what the item becomes.
+    becomes: list<u8>,
+    /// The ticks that it cooks, at least 1.
+    time: u16,
+    /// The experience of the recipe.
+    experience: f32,
+  }
+
+  /// What the recipes of the kind `kind` (`smelting`, `blasting`, `smoking` or
+  /// `campfire_cooking`) make of the item `item`, such as `minecraft:potato`; `none` if no
+  /// recipe takes it. Edits of the last tick and before are in.
+  cooking: func(kind: string, item: string) -> result<option<cooked>, string>;
+}

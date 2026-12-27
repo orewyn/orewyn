@@ -8,6 +8,7 @@ mod entities_any;
 mod instance;
 mod loot;
 mod players;
+mod recipes;
 mod rest;
 mod worlds;
 
@@ -115,6 +116,7 @@ pub(crate) fn link(
         }
         "host:blocks/write" => worlds::blocks(import),
         "host:loot/tables" => loot::link(import),
+        "host:recipes/read" => recipes::link(import),
         "host:display/write" => display::link(import),
         "host:entities/read" | "host:entities/write" => entities::entities(import),
         "host:entities/any" => entities_any::any(import),
