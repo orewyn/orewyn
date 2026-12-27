@@ -88,8 +88,7 @@ impl State {
         self.mob_at(id)?;
         let e = self.entities.all.get(&id)?;
         let (width, height) = mob_size(e)?;
-        let eyes = f64::from(living_size(e.kind.info()?.name)?.2);
-        let eyes = if e.life.is_baby() { eyes / 2.0 } else { eyes };
+        let eyes = f64::from(living_size(e.kind.info()?.name)?.2 * e.scale());
         let chunks = self.chunks.get(e.world())?;
         let registry = chunks.registry()?;
         let cells = Cells { chunks, registry };

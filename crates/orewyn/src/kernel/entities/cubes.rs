@@ -121,12 +121,16 @@ impl State {
             let side = |right: bool| if right { spread } else { -spread };
             let at = [x + side(n % 2 == 1), y + 0.5, z + side(n / 2 == 1)];
             let yaw = f32::from(u16::try_from(random.next_below(360)).unwrap_or_default());
+            let name = self.entities.all.get(&id).map(Entity::name_taken);
             let Some(child) = self.egg_mob(&world, kind, at, yaw) else {
                 return;
             };
             if let Some(child) = self.entities.all.get_mut(&child) {
                 let half = i32::from(cube.size / 2);
                 child.describe(vec![(SIZE, MetadataValue::Int(half))]);
+                if let Some(name) = name {
+                    child.take_name(name);
+                }
                 if stays {
                     child.natural = None;
                 }

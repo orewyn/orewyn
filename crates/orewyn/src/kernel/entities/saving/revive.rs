@@ -77,6 +77,7 @@ impl State {
         );
         restore(&mut entity, &saved, loose);
         self.show_stored(&mut entity, &saved);
+        entity.fit_body();
         entity.gear = self.gear_of(&saved.kind, &saved.nbt);
         if let Some((shot, told)) = shot {
             entity.metadata.extend(told);
@@ -214,7 +215,6 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
         entity.metadata.push((CONTENT, value));
     }
     entity.loose = loose;
-    entity.fit_body();
     if saved.life.is_baby() {
         // Its box and what clients see follow its age.
         entity.grown_to(saved.life);

@@ -16,6 +16,8 @@ use crate::mobs_hurt::{config, hunt, next, spawned};
 
 /// The metadata of the size of a slime or magma cube.
 const SIZE: u8 = 18;
+/// The metadata of a custom name.
+const NAME: u8 = 2;
 
 /// Ann in survival on normal, in a world with the `extra` config where nothing else spawns.
 async fn pit(extra: &str) -> (Instance, TestClient) {
@@ -61,6 +63,14 @@ fn size_of(seen: &[Other], mob: i32) -> Option<i32> {
     })
 }
 
+/// Whether `mob` shows a custom name.
+fn named(seen: &[Other], mob: i32) -> bool {
+    seen.iter().any(|o| {
+        matches!(o, Other::Described { id, values } if *id == mob
+            && values.iter().any(|(i, _)| *i == NAME))
+    })
+}
+
 fn removed(seen: &[Other], mob: i32) -> bool {
     seen.iter()
         .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&mob)))
@@ -100,7 +110,14 @@ async fn the_smallest_slime_touches_without_harm() {
 async fn a_dead_slime_splits_into_slimes_of_half_its_size() {
     let (instance, mut ann) = pit("").await;
     instance.command("gamemode creative Ann");
-    let (seen, big) = summon(&instance, &mut ann, "slime", "3.5 63 0.5", "{Size:3}").await;
+    let (seen, big) = summon(
+        &instance,
+        &mut ann,
+        "slime",
+        "3.5 63 0.5",
+        "{Size:3,CustomName:\"Bob\"}",
+    )
+    .await;
     assert_eq!(size_of(&seen, big), Some(4), "{seen:#?}");
 
     instance.command("give Ann netherite_sword");
@@ -110,6 +127,8 @@ async fn a_dead_slime_splits_into_slimes_of_half_its_size() {
     assert!((2..=4).contains(&children.len()), "{seen:#?}");
     for child in children {
         assert_eq!(size_of(&seen, child), Some(2), "{seen:#?}");
+        // The name goes on to each of them.
+        assert!(named(&seen, child), "{seen:#?}");
     }
     instance.shutdown().await;
 }

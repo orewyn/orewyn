@@ -111,7 +111,7 @@ Each entry says whether the mob sees it (`visible`) and may attack it (`attackab
 - A spectator and an invisible armour stand are never seen, and a creative player is never attackable.
 - A dead player is not among the living entities, and in `players` is neither seen nor attackable.
 
-Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a player invisible, NPCs are not sensed, shapes that depend on who looks (scaffolding, powder snow, bamboo) are those at the origin, and mobs have their adult size. Teams and the species rules of `canAttack` are the mob's own.
+Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a player invisible, NPCs are not sensed, and shapes that depend on who looks (scaffolding, powder snow, bamboo) are those at the origin. Teams and the species rules of `canAttack` are the mob's own.
 
 ## Spawning
 
