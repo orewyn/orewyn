@@ -11,7 +11,6 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Path | What it is |
 |---|---|
 | `crates/orewyn/src/protocol` | Java types, text, generated packet codecs (cargo feature `java`, [ADR-0385](docs/adr/ADR-0385-game-build.md)) |
-| `crates/orewyn/src/wire` | Binary primitives and NBT, shared by storage and the codecs |
 | `crates/orewyn/src/net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
 | `crates/orewyn/src/net/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
 | `crates/orewyn/src/edge` | Java connection state machine |
@@ -22,7 +21,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn/src/bin` | The binaries `orewyn`, `orewyn-bench`, `cargo-orewyn` and `xtask` |
 | `crates/orewyn/src/tools/testclient` | Client on the generated codecs |
 | `crates/orewyn/src/tools/bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
-| `crates/orewyn/src/model` | Neutral types shared by the edge and the kernel |
+| `crates/orewyn-model` | What every other crate stands on: neutral types shared by the edge and the kernel (`model`), binary primitives and NBT (`wire`), the game version and the extraction stamp |
 | `crates/orewyn-telemetry` | The names of the attributes of the log, checked by `cargo xtask check` ([telemetry](docs/design/telemetry.md)) |
 | `crates/orewyn/src/vanilla` | The first-party vanilla providers, one module each: `worldgen` (Java-exact random sources, noise, features, jigsaw structures, biome temperature and zoom; terrain comes from plugins), `light`, `blocks`, `physics`, `redstone` (circuit cases and vanilla recordings in `tests/redstone/`), `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
 | `crates/orewyn-shared/src/world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
@@ -94,7 +93,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - An ADR on main is immutable: never edit, rename or delete one, write a new ADR that links it ([rules](docs/adr/README.md), [ADR-0605](docs/adr/ADR-0605-adrs-are-immutable.md)). `cargo xtask check` refuses it.
 - An `#[allow]` needs `reason = "..."`. A new lint goes into `[workspace.lints]` of the root `Cargo.toml` and into the coding standards in the same commit; a crate never states its own lint table ([ADR-0097](docs/adr/ADR-0097-coding-standards-and-their-guardrails.md)).
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
-- Never edit `crates/orewyn/src/protocol/generated/`, `crates/orewyn/src/version.rs` or `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
+- Never edit `crates/orewyn/src/protocol/generated/`, `crates/orewyn-model/src/version.rs` or `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
 - Only `orewyn::protocol` and `orewyn::edge` know Java packet types ([ADR-0005](docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 - A dependency is stated in `[workspace.dependencies]`; a crate takes it with `workspace = true`.
 - A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.

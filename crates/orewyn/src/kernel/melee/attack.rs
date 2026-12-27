@@ -7,7 +7,7 @@ use crate::model::{EquipmentSlot, GameMode};
 use crate::kernel::combat::{
     self, AttackState, Cause, CombatData, Source, Swing, in_sweep_range, sweep_damage,
 };
-use crate::kernel::combat::{Attribute, Living};
+use crate::kernel::combat::{Attribute, Living, Modify};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
