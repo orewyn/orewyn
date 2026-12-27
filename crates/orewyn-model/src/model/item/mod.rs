@@ -11,6 +11,7 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 mod anvil;
 mod book;
 mod brewing;
+mod limits;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod bundle;
@@ -61,6 +62,7 @@ pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, in
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;
 pub use kind::{Equip, Instrument, ItemKind, Song};
+pub use limits::keeps_components;
 pub use maps::{MapChange, MapStore, MapTarget, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use parts::{InstrumentRef, LoadedProjectile, PlacedBlock, PotionContents};
@@ -83,6 +85,11 @@ pub const CAMPFIRE_SLOTS: usize = 4;
 
 /// The most bytes of component data that one stack keeps.
 pub const MAX_COMPONENT_BYTES: usize = 32 * 1024;
+
+/// The most compounds and lists inside one another in the components of a stack that comes from
+/// a client, a plugin or a command. Saving a stack wraps it in more, and what is saved is read
+/// back only within [`NBT_MAX_DEPTH`](crate::wire::NBT_MAX_DEPTH), so this leaves half of it.
+pub const MAX_COMPONENT_DEPTH: usize = 256;
 
 /// Some items. An empty slot is `None`, never a stack of 0.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
