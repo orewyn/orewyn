@@ -14,7 +14,7 @@ pub(super) type Figures = BTreeMap<EntityId, ConnectionHealth>;
 
 impl State {
     /// The figures of the connections, while a plugin watches them.
-    pub(super) fn connection_figures(&mut self) -> Vec<Acted> {
+    pub(crate) fn connection_figures(&mut self) -> Vec<Acted> {
         let watched = self.watched("orewyn:player/connection");
         let was = std::mem::replace(&mut self.actions.metering, watched);
         if !watched {

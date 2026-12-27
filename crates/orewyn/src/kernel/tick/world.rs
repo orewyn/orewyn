@@ -109,6 +109,7 @@ impl State {
         ("life", Self::tick_life, Goes),
         ("living", Self::tick_living, Goes),
         ("riders", Self::carry_on_bodies, Goes),
+        ("crowding", Self::tick_crowding, Stands),
         ("drops", Self::tick_drops, Goes),
         ("mob_pickup", Self::tick_mob_pickup, Goes),
         ("lightning", Self::tick_lightning, Goes),

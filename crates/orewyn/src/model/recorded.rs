@@ -14,17 +14,19 @@ use crate::model::reply::HostReply;
 use crate::model::status::{StatusDecision, StatusRequest};
 use crate::model::world::PlayerCommand;
 
+mod flat;
+
 /// One input that the kernel took from the edge.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case", rename_all_fields = "kebab-case")]
 pub enum Input {
-    /// Client actions that were taken between two ticks, at `point` 0, or between two steps
-    /// of a tick.
+    /// What was taken in between two ticks, at `point` 0, or between two steps of a tick:
+    /// client actions and player events, in the order they were applied.
     Taken {
         /// The place in the tick.
         point: u32,
-        /// The actions, in order.
-        acts: Vec<Acted>,
+        /// The inputs, in order.
+        inputs: Vec<Input>,
     },
     /// A player entered play.
     Joined {
@@ -170,7 +172,8 @@ impl EdgeLink {
                 self.placed(ticket);
                 Fed::Nothing
             }
-            // The kernel of a replay takes these at the point they name.
+            // Whoever replays feeds what `Input::flat` gives; the kernel of a replay
+            // takes the actions at the point they name.
             Input::Taken { .. } => Fed::Nothing,
             Input::Acted(acted) => {
                 self.queue_action(acted);

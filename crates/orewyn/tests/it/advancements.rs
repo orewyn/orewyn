@@ -3,6 +3,10 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod creatures;
+mod deeds;
+mod falls;
+
 use std::path::Path;
 use std::time::Duration;
 

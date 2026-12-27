@@ -73,6 +73,8 @@ pub enum Op {
     DefaultGameMode(GameMode),
     /// Blocks to set, from `host:blocks/write`: positions with states, and neighbour updates.
     SetBlocks(String, Vec<([i32; 3], u32)>, bool),
+    /// Biomes to set, from `host:blocks/write`: the world, positions with biome IDs.
+    SetBiomes(String, Vec<([i32; 3], u32)>),
     /// Something to cause in a world, from `host:blocks/write`: the world and what.
     Cause(String, crate::kernel::Deed),
     /// Block entities to set, from `host:blocks/write`: the world, positions with NBT.

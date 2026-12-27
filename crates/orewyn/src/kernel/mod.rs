@@ -31,6 +31,7 @@ mod component_defs;
 mod config;
 mod copy_ops;
 mod critical;
+mod crowding;
 mod crystal;
 mod death;
 mod difficulty;

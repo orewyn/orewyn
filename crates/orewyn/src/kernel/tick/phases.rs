@@ -19,6 +19,7 @@ use crate::kernel::plugin_input::HostMessage;
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::tick::intake::Step;
 
 /// The sender of the message of a due timer.
 const TIMERS: &str = "host:schedule/timers";
@@ -26,12 +27,21 @@ const TIMERS: &str = "host:schedule/timers";
 impl State {
     /// Prepare: presence, movements, then the active sections.
     pub(crate) fn prepare(&mut self) {
-        self.apply_presence();
+        self.settle_presence();
+        // Player events that no action came before, then the rest in their order.
+        let mut steps = self.tick_steps();
+        let first = steps.iter().position(|s| matches!(s, Step::Acts(_)));
+        let rest = steps.split_off(first.unwrap_or(steps.len()));
+        for step in steps {
+            self.apply_step(step);
+        }
         self.recheck_access();
         self.moves.clear();
         self.tick_melee();
         self.sync_attributes();
-        self.apply_actions();
+        for step in rest {
+            self.apply_step(step);
+        }
         self.publish_stances();
         self.publish_inventories();
         self.update_active();

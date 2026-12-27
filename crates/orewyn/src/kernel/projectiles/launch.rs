@@ -5,6 +5,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::vibrations::Vibration;
 use uuid::Uuid;
 
+use super::gateway::Passage;
 use super::{Arrow, Shot, Thrown};
 use crate::kernel::combat::{cos, sin};
 use crate::kernel::entities::{Entity, SPAWNED};
@@ -210,6 +211,7 @@ impl State {
             owner: Some(player),
             thrower: self.uuid_of(player),
             left_owner: false,
+            gateway: Passage::default(),
             arrow: launch.arrow,
             rocket: launch.rocket,
             potion: launch.potion,

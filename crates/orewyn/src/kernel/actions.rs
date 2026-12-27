@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 use std::time::Instant;
 
 use crate::kernel::statistics::movement::Step;
-use crate::model::{Acted, ClientAction, Hand, Input, Movement};
+use crate::model::{Acted, ClientAction, Hand, Movement};
 
 use crate::kernel::events::wire::Change;
 use crate::kernel::store::EntityId;
@@ -104,18 +104,9 @@ impl State {
         self.routes.heard(&self.catalog, event)
     }
 
-    /// Takes the queued actions. Moves that nobody watches apply at once, the
-    /// last position of a player in a tick wins, and what a packet leaves out
-    /// stays. Watched actions raise events in this tick.
-    pub(crate) fn apply_actions(&mut self) {
-        let acts = self.arrivals();
-        for a in &acts {
-            self.note(|| Input::Acted(a.clone()));
-        }
-        self.apply_acts(acts);
-    }
-
-    /// The same for actions that are at hand.
+    /// Takes actions in. Moves that nobody watches apply at once, the last position of a
+    /// player among them wins, and what a packet leaves out stays. Watched actions raise
+    /// events.
     pub(crate) fn apply_acts(&mut self, acts: Vec<Acted>) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
