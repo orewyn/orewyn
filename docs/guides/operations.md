@@ -38,7 +38,7 @@ level = "info" # off, error, warn, info, debug or trace
 log-level = "warn" # this plugin only, and the IDs under it
 ```
 
-`log-level` is for the lines a plugin writes itself, and can be quieter or louder than `log.level`. `RUST_LOG` (a list such as `info,orewyn::net=debug`) wins over `log.level`, not over `log-level`. These keys are read at start. `upgrade`, `replay`, `convert` and `--check-plugins` write no files. Two instances that run at once need two directories. If the directory cannot be written, the instance warns and runs with standard output only.
+`log-level` is for the lines a plugin writes itself, and can be quieter or louder than `log.level`. `RUST_LOG` (a list such as `info,orewyn_net=debug`) wins over `log.level`, not over `log-level`. These keys are read at start. `upgrade`, `replay`, `convert` and `--check-plugins` write no files. Two instances that run at once need two directories. If the directory cannot be written, the instance warns and runs with standard output only.
 
 ## Files with secrets
 

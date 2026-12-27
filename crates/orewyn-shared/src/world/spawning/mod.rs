@@ -173,6 +173,9 @@ pub trait Spawning: Send + Sync {
     /// says about structures. The kernel keeps the answer for [`SpawnView::structures_at`].
     fn structures(&self, opaque: &[u8]) -> ChunkBounds;
 
+    /// Whether `structure` has lists of its own, so that the cycle has to know where it is.
+    fn lists_for(&self, structure: &str) -> bool;
+
     /// The mobs that appear in this tick, in the order in which they appear.
     fn cycle(&self, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Vec<NewMob>;
 

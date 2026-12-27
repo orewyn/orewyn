@@ -55,7 +55,8 @@ impl State {
         else {
             return false;
         };
-        let item = book.kind.name.clone();
+        let (item, book) = (book.kind.name.clone(), book.clone());
+        self.resolve_held_book(player, (hand, hotbar), &book);
         self.send_command(player, PlayerCommand::ReadBook(hand));
         self.count(player, StatType::Used, &item, 1);
         true
