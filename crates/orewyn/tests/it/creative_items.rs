@@ -7,7 +7,7 @@ use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreati
 use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, DataComponent, UntrustedItemStack,
 };
-use orewyn::tools::testclient::protocol::{Nbt, NbtCompound};
+use orewyn::tools::testclient::protocol::{Nbt, NbtCompound, TextComponent};
 
 use crate::common::building::{HOTBAR, item, start, world};
 use crate::common::inventory::Player;
@@ -149,5 +149,36 @@ async fn a_value_that_a_client_cannot_read_is_not_kept() {
     let (_, told) = ann.own.components.first().unwrap();
     assert!(told.contains("ContainerLoot"), "{told}");
     assert!(!told.contains("Lock"), "{told}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_text_that_a_client_cannot_decode_is_left_out_of_an_item() {
+    let save = tempfile::tempdir().unwrap();
+    let config = world("creative", 0.5, Some(&save.path().join("world")));
+    let instance = start(&config, "stone").await;
+    let nonsense = Nbt::Compound(NbtCompound::new().with("nonsense", Nbt::Int(1)));
+    let components = vec![
+        DataComponent::CustomName {
+            value: TextComponent::from_nbt(nonsense).unwrap(),
+        },
+        DataComponent::ItemName {
+            value: TextComponent::plain("Sword"),
+        },
+    ];
+    ann(&instance)
+        .await
+        .client
+        .set_creative_stack(HOTBAR, item("stick"), 1, components)
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let ann = ann(&instance).await;
+    let (_, told) = ann.own.components.first().unwrap();
+    assert!(told.contains("Sword"), "{told}");
+    assert!(!told.contains("nonsense"), "{told}");
     instance.shutdown().await;
 }
