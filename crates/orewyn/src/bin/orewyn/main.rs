@@ -4,6 +4,7 @@
 #![deny(missing_docs)]
 
 mod alloc_stats;
+mod arenas;
 mod args;
 mod cluster_certs;
 mod console;
@@ -32,6 +33,7 @@ const DEFAULT_CONFIG: &str = "orewyn.toml";
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    arenas::cap();
     let mut words = std::env::args().skip(1);
     match words.next().as_deref() {
         Some("certs") => return cluster_certs::run(words),
