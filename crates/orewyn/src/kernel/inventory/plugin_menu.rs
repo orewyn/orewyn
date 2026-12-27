@@ -10,6 +10,7 @@ use crate::model::{ClientAction, Menu, MenuClick, MenuId, PlayerCommand, Text};
 use super::Inventory;
 use super::container::Kind;
 use super::layout::{self, Open};
+use super::shop;
 use super::vehicle::FIRST_WINDOW;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -45,6 +46,9 @@ pub(super) fn take(menu: &mut Option<PluginMenu>) -> (Vec<ItemStack>, Option<Men
 
 /// Lets the menu close with no `menu-closed`.
 pub(super) fn hush(inventory: &mut Inventory) -> &mut Inventory {
+    if let Some(shop) = &mut inventory.shop {
+        shop.hush();
+    }
     if let Some(menu) = &mut inventory.menu {
         menu.quiet = true;
     }
@@ -77,9 +81,11 @@ impl State {
         Some(command)
     }
 
-    fn menu_id(&self, player: EntityId) -> Option<&MenuId> {
+    /// The number of the open menu, with open slots or with offers.
+    pub(super) fn menu_id(&self, player: EntityId) -> Option<&MenuId> {
         let inventory = self.inventories.players.get(&player)?;
-        inventory.menu.as_ref().map(|m| &m.menu.id)
+        let menu = inventory.menu.as_ref().map(|m| &m.menu.id);
+        menu.or_else(|| inventory.shop.as_ref().map(shop::Shop::id))
     }
 
     /// Closes the screen of a menu, if the player has one open.
@@ -103,8 +109,15 @@ impl State {
         if self.deaths.is_dead(player) {
             return;
         }
-        let same = self.menu_id(player) == Some(&menu.id);
+        let held = self.inventories.players.get(&player);
+        let same = held
+            .and_then(|i| i.menu.as_ref())
+            .is_some_and(|m| m.menu.id == menu.id);
         if !same {
+            // A trade screen with this number gives way with no `menu-closed`.
+            if self.menu_id(player) == Some(&menu.id) {
+                hush(self.inventory(player));
+            }
             self.close_screen(player, false);
         }
         let inventory = self.inventory(player);
@@ -166,10 +179,16 @@ impl State {
             ),
             (Some(open), _) => {
                 let (name, mut title) = layout::menu(open);
+                let mut id = None;
                 if let Kind::Merchant(villager) = open.kind {
-                    title = self.merchant_title(villager).unwrap_or(title);
+                    let shop = inventory.and_then(|i| i.shop.as_ref());
+                    id = shop.map(|s| s.id().clone());
+                    let named = shop.map(|s| s.title().clone());
+                    title = named
+                        .or_else(|| self.merchant_title(villager))
+                        .unwrap_or(title);
                 }
-                (Some(Cow::Borrowed(name)), title, None)
+                (Some(Cow::Borrowed(name)), title, id)
             }
             (None, _) => (None, Text::default(), None),
         }
