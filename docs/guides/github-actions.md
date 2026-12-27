@@ -10,12 +10,10 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
 | Tests of the change | `cargo xtask check --changed --tests`. On main it only builds the tests and the test plugins, for pull requests to start from |
-| Result | Passes when Lint and Tests of the change passed. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
+| Result | Passes when Gate passed and every other job of the pull request passed or was skipped. The ruleset of main requires it, and no other ([ADR-0730](../adr/ADR-0730-result-waits-for-every-job.md)) |
 | Build the tests | Builds the test plugins and every test once. In a pull request it starts after the fast jobs passed |
 | Full suite | Runs what was built, in shards. When the recordings are there, a missing one fails |
 | Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check |
-
-The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md), [ADR-0629](../adr/ADR-0629-templates-inform-and-main-s-jobs-wait-alone.md)). They show as failed on the pull request when something else broke.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 
@@ -42,7 +40,7 @@ GitHub offers some of these only once the repository is public. Set the rest fir
 
 ## A merge that GitHub refuses
 
-`cargo xtask merge` fails until `Result` passed on the last commit of the pull request. Wait for the run to end, fix what failed, and merge again. A pull request with a merge conflict gets no run: merge main into its branch first. When a failure of main fails the check, the pull request waits for the fix. The pull request that fixes main passes, because it is checked as merged into main.
+`cargo xtask merge` fails until `Result` passed on the last commit of the pull request. Wait for the run to end, which includes the full suite, fix what failed, and merge again. A pull request with a merge conflict gets no run: merge main into its branch first. When a failure of main fails the check, the pull request waits for the fix. The pull request that fixes main passes, because it is checked as merged into main.
 
 ## A pull request from a fork
 

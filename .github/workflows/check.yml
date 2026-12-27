@@ -1,6 +1,6 @@
-# The checks of a pull request, and of main after each merge. Two jobs answer
-# within minutes and decide whether a pull request can merge: Lint and Tests of
-# the change. The full suite follows them and only informs. Who can start a run,
+# The checks of a pull request, and of main after each merge. Lint and Tests of
+# the change answer first, and the full suite follows them. A pull request merges
+# only when `Result`, which waits for all of them, passed. Who can start a run,
 # and why the workflow is built as it is: docs/guides/github-actions.md.
 name: Check
 
@@ -120,6 +120,9 @@ jobs:
         run: |
           actionlint
           zizmor --offline --persona pedantic .github
+          # A job that Result does not wait for would not block a merge.
+          diff <(yq -r '.jobs | keys | .[]' .github/workflows/check.yml | grep -vxE 'prune|result' | sort) \
+            <(yq -r '.jobs.result.needs[]' .github/workflows/check.yml | sort)
       - run: rustup toolchain install
       # From the newest build of main, also after a change of Cargo.lock: cargo
       # compiles only what that touches, and keep-built.sh limits what is left over.
@@ -450,26 +453,26 @@ jobs:
           COMMAND: ${{ matrix.command }}
         run: $COMMAND
 
-  # The one result that a ruleset requires. It does not wait for the full suite.
+  # The one result that a ruleset requires. It waits for every job of a pull
+  # request, and Lint fails when one is missing here. A job that was skipped
+  # passes, but the gate must run.
   # It runs even when the gate refused the run, because GitHub counts a skipped
   # job as passed. Main has none: a later commit ends jobs of an earlier one that wait.
   # It also runs when someone cancels the run, and fails then, for the same reason.
   result:
     name: Result
     if: ${{ always() && !github.event.repository.private && github.event_name != 'push' && github.event.action != 'closed' }}
-    needs: [gate, lint, changed]
+    needs: [gate, lint, data, changed, build, test, examples]
     runs-on: ubuntu-slim
     timeout-minutes: 5
     permissions: {}
     steps:
-      - name: Every job that had to run passed
+      - name: Every job passed or was skipped
         env:
           NEEDS: ${{ toJSON(needs) }}
         run: |
           jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<< "$NEEDS"
           jq -e '
-            .gate.outputs.tests as $tests
-            | with_entries(.value |= .result)
-            | .gate == "success" and .lint == "success"
-              and (.changed == "success" or $tests == "false")
-          ' <<< "$NEEDS" || { echo "::error::A job failed, or the gate refused the run (docs/guides/github-actions.md)"; exit 1; }
+            .gate.result == "success"
+              and all(.[]; .result == "success" or .result == "skipped")
+          ' <<< "$NEEDS" || { echo "::error::A job failed or was cancelled, or the gate refused the run (docs/guides/github-actions.md)"; exit 1; }
