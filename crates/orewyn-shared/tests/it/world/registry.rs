@@ -11,11 +11,13 @@ fn a_status_plan_is_checked() {
             status: Status::Noise,
             radius: 0,
             needs: Status::Empty,
+            writes: false,
         },
         Step {
             status: Status::Features,
             radius: 1,
             needs: Status::Carvers,
+            writes: false,
         },
     ])
     .ok();
@@ -30,11 +32,13 @@ fn a_status_plan_is_checked() {
             status: Status::Noise,
             radius: 0,
             needs: Status::Empty,
+            writes: false,
         },
         Step {
             status: Status::Biomes,
             radius: 0,
             needs: Status::Empty,
+            writes: false,
         },
     ];
     assert!(StatusPlan::new(falling).is_err());
@@ -42,6 +46,7 @@ fn a_status_plan_is_checked() {
         status: Status::Noise,
         radius: 1,
         needs: Status::Noise,
+        writes: false,
     }];
     assert!(StatusPlan::new(needs_itself).is_err());
     assert_eq!(StatusPlan::single(Status::Features).steps().len(), 1);
@@ -132,4 +137,21 @@ fn air_and_fluid_match_the_vanilla_block_flags() {
         assert_eq!(registry.is_air(id), flags & 1 != 0, "{name:?}");
         assert_eq!(registry.is_fluid(id), flags & (1 << 10) != 0, "{name:?}");
     }
+}
+
+#[test]
+fn a_step_that_writes_its_neighbours_keeps_the_mark_and_needs_some() {
+    let writing = |status, radius, needs| {
+        StatusPlan::new(vec![Step {
+            status,
+            radius,
+            needs,
+            writes: true,
+        }])
+    };
+    let plan = writing(Status::Features, 1, Status::Carvers).expect("a plan");
+    assert_eq!(StatusPlan::decode(&plan.encode()).expect("decodes"), plan);
+    assert!(writing(Status::Features, 0, Status::Carvers).is_err());
+    assert!(writing(Status::Features, 1, Status::Empty).is_err());
+    assert!(writing(Status::Full, 1, Status::Features).is_err());
 }

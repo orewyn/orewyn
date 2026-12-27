@@ -49,6 +49,7 @@ mod tests;
 mod tickets;
 mod weather;
 mod world;
+mod writes;
 
 pub use export::{ExportFormat, ExportJob, Exporter, Region};
 pub use factory::{CopyRequest, TemplateWorlds};
