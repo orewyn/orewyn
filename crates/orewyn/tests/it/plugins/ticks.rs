@@ -4,7 +4,10 @@
 
 use std::time::Duration;
 
+use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
+
 use crate::common;
+use crate::log_files::spawn;
 
 use common::plugins;
 use common::worlds::join;
@@ -127,4 +130,35 @@ async fn a_plugin_unfreezes_a_game_that_sprints() {
     assert_ne!(left, "0", "the unfreeze ended the sprint");
     ann.command("dash 0").await.unwrap();
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_command_typed_before_stop_runs_before_the_next_tick_is_due() {
+    let dir = tempfile::tempdir().unwrap();
+    let plugins = plugins::package_of("orewyn_test_ticks");
+    let toml = plugins::config_text(&plugins, "[plugin-limits]\nhard-deadline-ms = 250\n");
+    let mut child = spawn(dir.path(), &toml);
+    let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
+    let mut console = child.stdin.take().unwrap();
+    // One tick a second, so that what is typed next arrives between two ticks.
+    console.write_all(b"pace 1\n").await.unwrap();
+    let mut printed = String::new();
+    tokio::time::timeout(Duration::from_mins(1), async {
+        while !printed.contains("paced") {
+            let line = lines.next_line().await.unwrap().expect("it runs");
+            printed.push_str(&line);
+            printed.push('\n');
+        }
+        // The tick that was due at the old rate has run.
+        tokio::time::sleep(Duration::from_millis(200)).await;
+        console.write_all(b"pace 20\nstop\n").await.unwrap();
+        while let Some(line) = lines.next_line().await.unwrap() {
+            printed.push_str(&line);
+            printed.push('\n');
+        }
+        assert!(child.wait().await.unwrap().success(), "{printed}");
+    })
+    .await
+    .expect("the instance stops");
+    assert_eq!(printed.matches("paced").count(), 2, "{printed}");
 }

@@ -142,7 +142,12 @@ impl State {
     /// Posts to plugins what has been raised since the last post, and applies what they ask
     /// for in answer.
     pub(crate) fn post_raised(&mut self) {
-        let raised: Vec<New> = self.raised_events();
+        let raised = self.raised_events();
+        self.post(raised);
+    }
+
+    /// Posts `raised` to plugins and applies what they ask for in answer.
+    pub(crate) fn post(&mut self, raised: Vec<New>) {
         if raised.is_empty() {
             return;
         }
