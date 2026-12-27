@@ -72,6 +72,7 @@ pub mod host_worlds_read;
 pub mod orewyn_mobs_api;
 pub mod orewyn_world_gen_api;
 pub mod orewyn_world_gen_structures;
+pub mod orewyn_world_gen_tiles;
 pub mod test_engine_collision_api;
 pub mod test_engine_motion_api;
 pub mod test_greeter_api;
@@ -146,6 +147,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     orewyn_mobs_api::INFO,
     orewyn_world_gen_api::INFO,
     orewyn_world_gen_structures::INFO,
+    orewyn_world_gen_tiles::INFO,
     test_engine_collision_api::INFO,
     test_engine_motion_api::INFO,
     test_greeter_api::INFO,
@@ -224,6 +226,7 @@ pub fn provide_dynamic(
         "orewyn:world-gen/structures" => {
             orewyn_world_gen_structures::provide_dynamic(reg, plugin, provider)
         }
+        "orewyn:world-gen/tiles" => orewyn_world_gen_tiles::provide_dynamic(reg, plugin, provider),
         "test:engine-collision/api" => {
             test_engine_collision_api::provide_dynamic(reg, plugin, provider)
         }

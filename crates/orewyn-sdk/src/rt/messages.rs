@@ -71,10 +71,12 @@ fn commands(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     }
 }
 
-/// The answers of `host:blocks/read`: a search for points, or a fetch.
+/// The answers of `host:blocks`: a search for points, a claim of one, or a fetch.
 fn blocks(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     if m.sender == crate::blocks::POINTS {
         inst.points_found(ctx, &crate::blocks::points(m.seq, &m.payload));
+    } else if m.sender == crate::blocks::CLAIMS {
+        inst.point_claimed(ctx, &crate::blocks::claimed(m.seq, &m.payload));
     } else {
         inst.fetched(ctx, &crate::blocks::reply(m.seq, &m.payload));
     }

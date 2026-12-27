@@ -5,6 +5,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::behaviour::Pos;
 
 use super::tickets::Shape;
 use super::world::WorldChunks;
@@ -18,6 +19,8 @@ use crate::model::tickets::{Ticket, TicketKind};
 pub(crate) struct Kept {
     /// The ticks left of each ticket; 0 for a kind with no timeout.
     all: BTreeMap<(ChunkPos, TicketKind), u64>,
+    /// How many requests for chunks there were, which orders the steps that write neighbours.
+    pub(super) requests: u64,
     /// Whether the save was asked for its tickets.
     pub(crate) read: bool,
     /// Whether the save lacks a change.
@@ -29,6 +32,10 @@ pub(crate) struct Kept {
     pub(crate) moved: bool,
     /// The chunks that load for the entities that are in them.
     pub(super) strays: BTreeSet<ChunkPos>,
+    /// The points that get a ticket back once their chunk has loaded.
+    pub(super) owed: BTreeMap<ChunkPos, Vec<Pos>>,
+    /// The claimed points whose block went, until the mobs that held them forget them.
+    pub(super) lost: Vec<Pos>,
     /// The chunks that load for the structure starts that they hold.
     pub(super) starts: BTreeSet<ChunkPos>,
 }

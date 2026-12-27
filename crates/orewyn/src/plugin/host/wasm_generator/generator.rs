@@ -3,11 +3,13 @@
 use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::behaviour::{BlockView, Built, Snapshot};
 use orewyn_shared::world::codec::{
-    Neighbour, decode_chunk, decode_chunks, decode_spawn, encode_chunk, encode_neighbours,
-    encode_world,
+    Neighbour, decode_chunk, decode_chunks, decode_spawn, encode_chunk, encode_chunks,
+    encode_neighbours, encode_positions, encode_world,
 };
-use orewyn_shared::world::provider::{Found, NeighbourRef, Sought, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan};
+use orewyn_shared::world::provider::{
+    Found, NeighbourRef, Sought, WorldCtx, WorldGenerator, one_by_one,
+};
+use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan, Step};
 
 use super::WasmGenerator;
 
@@ -45,6 +47,20 @@ impl WasmGenerator {
         self.call(world, |api, h| {
             api.generate(h, about.clone(), bytes.clone(), status as u8, near.clone())
         })
+    }
+}
+
+impl WasmGenerator {
+    /// The chunks that a writing step answered with, of those that it was handed.
+    fn taken(&self, answer: &[u8], handed: &[&Chunk]) -> Result<Vec<Chunk>, String> {
+        let mut made = decode_chunks(answer).map_err(|e| e.to_string())?;
+        for after in &mut made {
+            let before = handed.iter().find(|b| b.pos == after.pos);
+            let before = before.ok_or("the step gave a chunk that it was not handed")?;
+            keep_unsent((*before).clone(), after);
+            (self.take_entities)(after);
+        }
+        Ok(made)
     }
 }
 
@@ -90,15 +106,28 @@ impl WorldGenerator for WasmGenerator {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<Vec<Chunk>, String> {
         let out = self.step(world, &chunk, status, neighbours)?;
-        let mut made = decode_chunks(&out).map_err(|e| e.to_string())?;
-        for after in &mut made {
-            let beside = neighbours.iter().map(|n| n.chunk);
-            let before = beside.chain([&chunk]).find(|b| b.pos == after.pos);
-            let before = before.ok_or("the step gave a chunk that it was not handed")?;
-            keep_unsent(before.clone(), after);
-            (self.take_entities)(after);
-        }
-        Ok(made)
+        let handed: Vec<&Chunk> = neighbours.iter().map(|n| n.chunk).chain([&chunk]).collect();
+        self.taken(&out, &handed)
+    }
+
+    fn generate_tile(
+        &self,
+        world: &WorldCtx,
+        region: &[&Chunk],
+        centres: &[ChunkPos],
+        step: Step,
+    ) -> Result<Vec<Chunk>, String> {
+        let Some(tiles) = self.bound.get().and_then(|b| b.tiles.clone()) else {
+            return one_by_one(self, world, region, centres, step);
+        };
+        let about = encode_world(world);
+        let bytes = encode_chunks(region.iter().copied());
+        let to = encode_positions(centres);
+        let status = step.status as u8;
+        let out = self.call(world, |_, h| {
+            tiles.generate_tile(h, about.clone(), bytes.clone(), status, to.clone())
+        })?;
+        self.taken(&out, region)
     }
 
     fn animals(&self, world: &WorldCtx) -> bool {

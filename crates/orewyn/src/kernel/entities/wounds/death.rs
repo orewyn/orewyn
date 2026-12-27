@@ -105,6 +105,7 @@ impl State {
             self.deed(killer, || Deed::Killed(kind));
         }
         self.release(id);
+        self.free_points(id);
         // A body is not saved, so nothing may stay on it.
         for rider in riders {
             self.entities.get_off(rider);

@@ -101,7 +101,7 @@ impl State {
             ticks: 0,
             min_ticks: if nectar { WITH_NECTAR } else { WITHOUT },
         });
-        self.remove_with_riders(id);
+        self.unload_with_riders(id);
         self.set_occupants(world, pos, &inside);
         self.hive_sound(world, pos, "enter");
     }

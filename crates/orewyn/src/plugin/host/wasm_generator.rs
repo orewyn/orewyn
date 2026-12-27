@@ -18,12 +18,14 @@ use std::time::Duration;
 use crate::kernel::SharedHandles;
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
 use crate::plugin::contracts::generated::orewyn_world_gen_structures as structures_api;
+use crate::plugin::contracts::generated::orewyn_world_gen_tiles as tiles_api;
 use crate::plugin::contracts::{ContractError, Handle, Registry};
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::provider::{WorldCtx, WorldGenerator, check_dimension};
 
 use crate::plugin::host::BootError;
 use structures_api::WorldGenStructures;
+use tiles_api::WorldGenTiles;
 use world_gen_api::WorldGenApi;
 
 mod binding;
@@ -39,6 +41,7 @@ struct Bound {
     api: Arc<dyn WorldGenApi>,
     handles: SharedHandles,
     structures: Option<Arc<dyn WorldGenStructures>>,
+    tiles: Option<Arc<dyn WorldGenTiles>>,
 }
 
 /// Moves the entities of a generated chunk out of its opaque part.
@@ -111,11 +114,12 @@ impl WasmGenerator {
                 provider.map_or_else(String::new, |p| format!(" (`{p}` does)")),
             )));
         };
-        let ours = registry.provider_of(structures_api::INFO.id).as_deref() == Some(&self.plugin);
+        let ours = |id| registry.provider_of(id).as_deref() == Some(&self.plugin);
         let _ = self.bound.set(Bound {
             api,
             handles: handles.clone(),
-            structures: structures_api::get(registry).filter(|_| ours),
+            structures: structures_api::get(registry).filter(|_| ours(structures_api::INFO.id)),
+            tiles: tiles_api::get(registry).filter(|_| ours(tiles_api::INFO.id)),
         });
         let worlds = self
             .worlds

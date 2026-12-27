@@ -12,12 +12,15 @@ use crate::model::pregen::Run;
 mod missing;
 use missing::Missing;
 
+/// The chunks of a run in one request: 8 columns of a band. The order of their steps depends on
+/// what one request holds, so it must not depend on how fast chunks are done.
+const UNIT: u64 = 128;
 /// The chunks of a run that are asked for at once: enough for every worker to have steps to
 /// take far from those of the others, and few enough to stay small beside the views of the
 /// players.
 // ponytail: a fixed number, so a machine with many more than 4 threads is not used in full.
 // Upgrade path: a number that follows the number of threads.
-const AT_ONCE: u64 = 256;
+const AT_ONCE: u64 = 3 * UNIT;
 /// Ticks between the lines that the log gets.
 const LOG_EVERY: u64 = 600;
 /// Ticks with no chunk done, after which a run that failed chunks hold up is paused.
@@ -53,6 +56,10 @@ impl Active {
 
     pub(crate) fn finished(&self) -> bool {
         self.done >= self.run.area.count()
+    }
+
+    fn asked_all(&self) -> bool {
+        self.asked >= self.run.area.count()
     }
 
     /// Where the run stands, in words.
@@ -103,12 +110,16 @@ impl Active {
             self.done += 1;
             self.idle = 0;
         }
-        while self.asked < self.done.saturating_add(AT_ONCE) {
-            let Some(chunk) = self.run.area.chunk(self.asked) else {
+        while !self.asked_all() {
+            // A run that goes on in the middle of a unit asks for the rest of it.
+            let end = (self.asked / UNIT + 1) * UNIT;
+            if end > self.done.saturating_add(AT_ONCE) {
                 break;
-            };
-            chunks.request(chunk);
-            self.asked += 1;
+            }
+            let unit = self.asked..end.min(self.run.area.count());
+            let unit: Vec<_> = unit.filter_map(|i| self.run.area.chunk(i)).collect();
+            chunks.request(&unit);
+            self.asked = end.min(self.run.area.count());
         }
     }
 }
