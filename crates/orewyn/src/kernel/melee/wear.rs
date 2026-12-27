@@ -1,7 +1,7 @@
 //! What a hit costs the weapon of the attacker, and the shield and the armour of the one it lands
 //! on, as vanilla does.
 
-use crate::model::{EquipmentSlot, GameMode, Hand};
+use crate::model::{EquipmentSlot, GameMode};
 
 use crate::kernel::combat::{self, CombatData, DamageTag, PendingHit};
 use crate::kernel::inventory::HOTBAR;
@@ -18,7 +18,7 @@ impl State {
     /// The tick since which a shield is up. One that broke or left the hand blocks nothing.
     pub(super) fn raised_shield(&mut self, player: EntityId) -> Option<u64> {
         let (since, hand) = self.fighter(player).raised?;
-        let item = self.item_in(player, slot_of(hand));
+        let item = self.item_in(player, hand.slot());
         (item.as_deref() == Some("minecraft:shield")).then_some(since)
     }
 
@@ -56,7 +56,7 @@ impl State {
         if let Some(cost) = hit.shield.map(|s| s.item_damage).filter(|c| *c > 0)
             && let Some((_, hand)) = self.fighter(player).raised
         {
-            self.wear_worn(player, slot_of(hand), cost);
+            self.wear_worn(player, hand.slot(), cost);
         }
         let Some(kind) = data.damage_type(blow.source.kind) else {
             return;
@@ -98,13 +98,6 @@ impl State {
         if self.inventory(player).own.get(at).cloned() != before {
             self.show_window(player);
         }
-    }
-}
-
-fn slot_of(hand: Hand) -> EquipmentSlot {
-    match hand {
-        Hand::Main => EquipmentSlot::MainHand,
-        Hand::Off => EquipmentSlot::OffHand,
     }
 }
 

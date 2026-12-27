@@ -34,7 +34,7 @@ impl State {
             _ => return false,
         };
         // One whose item was switched away since the last tick is over.
-        if !self.uses_held(player) {
+        if self.held_use_hand(player).is_none() {
             self.end_held_use(player);
         }
         let tick = self.tick;
@@ -57,7 +57,6 @@ impl State {
                 item,
                 until: tick + ticks,
             });
-            self.body(player).stance.hand = Some(hand);
         }
         true
     }
@@ -108,19 +107,17 @@ impl State {
         self.sound_near_but(Some(player), &world, at, name, category, (1.0, 1.0));
     }
 
-    /// Whether the player uses a goat horn or spyglass that it still holds.
-    pub(crate) fn uses_held(&self, player: EntityId) -> bool {
-        let fighter = self.melee.fighters.get(&player);
-        let held_use = fighter.and_then(|f| f.held_use);
-        held_use.is_some_and(|u| {
-            let held = self.still_held(player, u.hand, u.hotbar);
-            held.is_some_and(|item| item == u.item)
-        })
+    /// The hand of the goat horn or spyglass that the player uses and still holds.
+    pub(crate) fn held_use_hand(&self, player: EntityId) -> Option<Hand> {
+        let used = self.melee.fighters.get(&player)?.held_use?;
+        let held = self.still_held(player, used.hand, used.hotbar);
+        held.is_some_and(|item| item == used.item)
+            .then_some(used.hand)
     }
 
     /// The client let go: the use ends as when its time is up.
     pub(crate) fn release_held_use(&mut self, player: EntityId) {
-        if self.uses_held(player) {
+        if self.held_use_hand(player).is_some() {
             let used = self.fighter(player).held_use;
             if used.is_some_and(|u| u.item == SPYGLASS) {
                 self.spyglass_sound(player, "item.spyglass.stop_using");
@@ -131,9 +128,7 @@ impl State {
 
     /// The player no longer uses the item.
     pub(crate) fn end_held_use(&mut self, player: EntityId) {
-        if self.fighter(player).held_use.take().is_some() {
-            self.body(player).stance.hand = None;
-        }
+        self.fighter(player).held_use = None;
     }
 
     /// One tick of every held use: a switch to another item ends it, and so does its time.
@@ -144,7 +139,7 @@ impl State {
             .filter_map(|&p| Some((p, self.melee.fighters.get(&p)?.held_use?)))
             .collect();
         for (player, used) in users {
-            if !self.uses_held(player) {
+            if self.held_use_hand(player).is_none() {
                 self.end_held_use(player);
             } else if self.tick >= used.until {
                 self.release_held_use(player);

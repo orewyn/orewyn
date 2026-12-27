@@ -201,7 +201,7 @@ pub(super) fn client(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                         sprinting: s.sprinting,
                         swimming: s.swimming,
                         gliding: s.gliding,
-                        using_item: s.using_item,
+                        using_item: s.hand.is_some(),
                     }
                 })
                 .map_err(failed)

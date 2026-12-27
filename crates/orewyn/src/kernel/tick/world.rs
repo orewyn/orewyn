@@ -122,6 +122,8 @@ impl State {
         ("status_effects", Self::tick_status_effects, Goes),
         ("hunger", Self::tick_hunger, Goes),
         ("held_uses", Self::tick_held_uses, Goes),
+        // After every step that starts or ends a use.
+        ("used_hands", Self::show_used_hands, Goes),
         ("flight", Self::tick_flight, Goes),
     ];
 
