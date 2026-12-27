@@ -5,7 +5,7 @@ use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Instant;
 
-use crate::kernel::{PluginFault, TickInput, TickOutput};
+use crate::kernel::{PluginFault, TickInput, TickOutput, Worlds};
 use wasmtime::component::Instance;
 use wasmtime::{Store, UpdateDeadline};
 
@@ -37,13 +37,22 @@ impl Copy {
     /// A reason for the log: instantiation failed, `init` failed or trapped,
     /// or the plugin uses more than its manifest declares.
     pub fn new(shared: &Arc<Shared>) -> Result<Self, String> {
-        let mut copy = Self::unstarted(shared)?;
-        copy.start()?;
+        Self::born(shared, None)
+    }
+
+    /// As [`Copy::new`], for a plugin that is not on yet: `init` and `start` read `born`.
+    pub(crate) fn born(shared: &Arc<Shared>, born: Option<&Arc<Worlds>>) -> Result<Self, String> {
+        let mut copy = Self::initialised(shared, born)?;
+        copy.start(born)?;
         Ok(copy)
     }
 
     /// A copy that ran `init` only: what a job runs, so that no start hook calls the host.
     pub(crate) fn unstarted(shared: &Arc<Shared>) -> Result<Self, String> {
+        Self::initialised(shared, None)
+    }
+
+    fn initialised(shared: &Arc<Shared>, born: Option<&Arc<Worlds>>) -> Result<Self, String> {
         let limits = shared.limits;
         let mut store = Store::new(
             &shared.engine,
@@ -85,7 +94,7 @@ impl Copy {
             Ok(UpdateDeadline::Continue(extra.max(1)))
         });
         let mut copy = Self::arm_new(shared, store)?;
-        copy.init()?;
+        copy.init(born)?;
         Ok(copy)
     }
 
@@ -105,8 +114,9 @@ impl Copy {
         })
     }
 
-    fn init(&mut self) -> Result<(), String> {
+    fn init(&mut self, born: Option<&Arc<Worlds>>) -> Result<(), String> {
         let _running = arm(&mut self.store, &self.shared);
+        self.give_view(born);
         let id = self.shared.manifest.id.to_string();
         let req = self
             .entry
@@ -134,8 +144,16 @@ impl Copy {
         Ok(())
     }
 
-    fn start(&mut self) -> Result<(), String> {
+    /// Makes the call that runs read `born`, when there is one.
+    fn give_view(&self, born: Option<&Arc<Worlds>>) {
+        if let Some(view) = born {
+            self.store.data().reading.give(Arc::clone(view));
+        }
+    }
+
+    fn start(&mut self, born: Option<&Arc<Worlds>>) -> Result<(), String> {
         let _running = arm(&mut self.store, &self.shared);
+        self.give_view(born);
         self.entry
             .orewyn_plugin_entry()
             .call_start(&mut self.store)

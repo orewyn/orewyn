@@ -71,6 +71,7 @@ pub fn load(
         raised: src.raised,
         registry,
         worlds: &src.worlds,
+        born: None,
         state_max: src.state_max,
         services: &src.services,
     };
