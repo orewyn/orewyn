@@ -1,4 +1,4 @@
-# ADR-0689. What plugins make of the core's things belongs to the core
+# ADR-0690. What plugins make of the core's things belongs to the core
 
 ## Context
 
