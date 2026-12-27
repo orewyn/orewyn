@@ -1,5 +1,6 @@
 //! `/pack-run <line>` runs a command line and tells what it returned, as `ran <result>`.
 //! `/pack-list <folder>` and `/pack-read <path>` tell what the data packs hold.
+//! `/pack-test <predicate>`, `/pack-modify <modifier>` and `/pack-dialog <dialog>` use one.
 #![no_std]
 
 extern crate alloc;
@@ -11,6 +12,7 @@ use alloc::vec::Vec;
 use orewyn::cmd::Ran;
 use orewyn::data_packs;
 use orewyn::events::CommandSource;
+use orewyn::loot::LootContext;
 use orewyn::prelude::*;
 
 #[orewyn::plugin]
@@ -62,5 +64,39 @@ impl Packs {
         }
         let top = top.unwrap_or_else(|| "none".into());
         ctx.tell(cmd.player()?, &format!("read {top} of {}", all.join(",")))
+    }
+
+    #[orewyn::command("pack-test <predicate:text>")]
+    fn test(&mut self, ctx: &mut Ctx, cmd: &Command, predicate: &str) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let world = ctx.world_of(player)?;
+        let context = LootContext {
+            at: Some(cmd.position()),
+            ..LootContext::default()
+        };
+        let told = match ctx.test_predicate(world, predicate, &context) {
+            Ok(held) => format!("predicate {held}"),
+            Err(e) => e.message().into(),
+        };
+        ctx.tell(player, &told)
+    }
+
+    #[orewyn::command("pack-modify <modifier:text>")]
+    fn modify(&mut self, ctx: &mut Ctx, cmd: &Command, modifier: &str) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let world = ctx.world_of(player)?;
+        let item = Item::new("stick");
+        let changed = ctx.modify_item(world, modifier, &item, &LootContext::default())?;
+        let told = changed.map_or_else(
+            || "nothing".into(),
+            |item| format!("{} x{}", item.id(), item.amount()),
+        );
+        ctx.tell(player, &told)
+    }
+
+    #[orewyn::command("pack-dialog <dialog:text>")]
+    fn dialog(&mut self, ctx: &mut Ctx, cmd: &Command, dialog: &str) -> Result<(), Error> {
+        let player = cmd.player()?;
+        ctx.show_named_dialog(player, dialog).or_else(|e| ctx.tell(player, e.message()))
     }
 }

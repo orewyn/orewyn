@@ -86,28 +86,90 @@ impl Ctx {
         table: &str,
         context: &LootContext<'_>,
     ) -> Result<Vec<Item>, Error> {
-        let tool = context.tool.map_or(&[][..], core::slice::from_ref);
-        let mob = context.mob.map(|m| tables::Mob {
-            kind: m.kind.to_string(),
-            on_fire: m.on_fire,
-            sheared: m.sheared,
-            color: m.color.map(ToString::to_string),
-            size: m.size,
-        });
-        let asked = tables::Context {
-            at: context.at.map(|Vec3 { x, y, z }| (x, y, z)),
-            block: context.block.map(|b| b.0),
-            tool: crate::inventory::packed_from(tool)?,
-            mob,
-            killer: context.killer.map(ToString::to_string),
-            direct: context.direct.map(ToString::to_string),
-            damage: context.damage.map(ToString::to_string),
-            by_player: context.by_player,
-            luck: context.luck,
-            explosion_radius: context.explosion_radius,
-        };
+        let asked = wit(context)?;
         let rolled = tables::roll_with(world.to_wit(), table, &asked, context.seed)?;
         let items = crate::items::unpack(&rolled)?;
         Ok(items.into_iter().map(|(_, item)| item).collect())
     }
+
+    /// Whether the predicate `predicate` of vanilla or a data pack holds for `context`, as
+    /// `execute if predicate` tests it. A condition on a block reads it from `world`
+    /// around [`LootContext::at`].
+    ///
+    /// ```
+    /// use orewyn::loot::LootContext;
+    /// use orewyn::prelude::*;
+    ///
+    /// fn wet(ctx: &Ctx, world: WorldHandle, at: Vec3) -> Result<bool, Error> {
+    ///     let context = LootContext {
+    ///         at: Some(at),
+    ///         ..LootContext::default()
+    ///     };
+    ///     ctx.test_predicate(world, "acme:is_wet", &context)
+    /// }
+    /// # let _ = wet;
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// When there is no such predicate or block state, the world handle is stale or the
+    /// permission is missing.
+    pub fn test_predicate(
+        &self,
+        world: WorldHandle,
+        predicate: &str,
+        context: &LootContext<'_>,
+    ) -> Result<bool, Error> {
+        let asked = wit(context)?;
+        Ok(tables::test(
+            world.to_wit(),
+            predicate,
+            &asked,
+            context.seed,
+        )?)
+    }
+
+    /// What the item modifier `modifier` of vanilla or a data pack makes of `item`, as
+    /// `item modify` does, or `None` if nothing is left. It puts nothing in the world.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::test_predicate`], and when there is no such item modifier.
+    pub fn modify_item(
+        &self,
+        world: WorldHandle,
+        modifier: &str,
+        item: &Item,
+        context: &LootContext<'_>,
+    ) -> Result<Option<Item>, Error> {
+        let asked = wit(context)?;
+        let stacks = crate::inventory::packed_from(core::slice::from_ref(item))?;
+        let changed = tables::modify(world.to_wit(), modifier, &stacks, &asked, context.seed)?;
+        let changed = crate::items::unpack(&changed)?;
+        Ok(changed.into_iter().next().map(|(_, item)| item))
+    }
+}
+
+/// The context as the host takes it.
+fn wit(context: &LootContext<'_>) -> Result<tables::Context, Error> {
+    let tool = context.tool.map_or(&[][..], core::slice::from_ref);
+    let mob = context.mob.map(|m| tables::Mob {
+        kind: m.kind.to_string(),
+        on_fire: m.on_fire,
+        sheared: m.sheared,
+        color: m.color.map(ToString::to_string),
+        size: m.size,
+    });
+    Ok(tables::Context {
+        at: context.at.map(|Vec3 { x, y, z }| (x, y, z)),
+        block: context.block.map(|b| b.0),
+        tool: crate::inventory::packed_from(tool)?,
+        mob,
+        killer: context.killer.map(ToString::to_string),
+        direct: context.direct.map(ToString::to_string),
+        damage: context.damage.map(ToString::to_string),
+        by_player: context.by_player,
+        luck: context.luck,
+        explosion_radius: context.explosion_radius,
+    })
 }

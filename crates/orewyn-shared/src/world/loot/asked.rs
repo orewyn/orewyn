@@ -2,6 +2,26 @@
 
 use super::LootStack;
 
+/// A file of vanilla or a data pack that a plugin names.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Named {
+    /// A predicate.
+    Predicate,
+    /// An item modifier.
+    Modifier,
+}
+
+/// A block near where a roll happens.
+#[derive(Debug, Clone)]
+pub struct AskedBlock<'a> {
+    /// Its offset in blocks.
+    pub offset: [i32; 3],
+    /// The block, such as `minecraft:wheat`.
+    pub block: &'a str,
+    /// Its properties.
+    pub properties: alloc::vec::Vec<(&'a str, &'a str)>,
+}
+
 /// A mob that a plugin names for a roll.
 #[derive(Debug, Clone, Copy)]
 pub struct AskedMob<'a> {
@@ -50,4 +70,6 @@ pub struct AskedLoot<'a> {
     pub explosion_radius: Option<f32>,
     /// The biome where the loot comes from.
     pub biome: Option<&'a str>,
+    /// The blocks that the roll can ask about, by their offset from where it happens.
+    pub around: &'a [AskedBlock<'a>],
 }

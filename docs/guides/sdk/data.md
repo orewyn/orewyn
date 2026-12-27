@@ -110,6 +110,18 @@ With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-
 
 The functions need no `ctx`, so a world generator and a job call them too, and decide may. A file is at most 16 MiB. A link that leaves its pack is an error.
 
+A plugin also uses what some of these files say ([ADR-0744](../../adr/ADR-0744-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla:
+
+| Call | Does | Permission |
+|---|---|---|
+| `ctx.test_predicate(world, id, &context)` | whether the predicate holds | `host:loot/write` |
+| `ctx.modify_item(world, id, &item, &context)` | what the item modifier makes of the item, or `None` | `host:loot/write` |
+| `ctx.show_named_dialog(player, id)` | shows the dialog | `host:dialogs/write` |
+
+The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. Neither call changes the world.
+
+A dialog of a pack is sent with each dialog of a pack that it names in it. So dialogs that lead back to each other are refused, and so is a tag that a pack adds. A file is at most 256 KiB and holds at most 32 dialogs, 4 deep. The server checks only that it has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
+
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
 
 ## Settings

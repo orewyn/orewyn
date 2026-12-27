@@ -58,6 +58,8 @@ pub struct Worlds {
     registry: Table<Option<Arc<orewyn_shared::world::BlockRegistry>>>,
     /// The loot tables that plugins edit and roll.
     loot: Table<Option<Arc<dyn orewyn_shared::world::loot::LootBook>>>,
+    /// The dialogs that plugins show by their ID.
+    dialogs: Table<Option<DialogIds>>,
     /// The storage of each world that has one, for `host:old-chunks`.
     old_chunks: Arc<old_chunks::Storages>,
     /// The advancements and statistics that plugins reach.
@@ -148,6 +150,7 @@ mod clients;
 mod collide;
 mod copies;
 mod critical;
+mod dialogs;
 mod entities;
 mod http;
 mod new;
@@ -164,6 +167,7 @@ mod timers;
 pub(crate) mod vibrations;
 mod view;
 pub use copies::{Catalog, check_template_path};
+pub use dialogs::DialogIds;
 pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op, PointHold, PointsOp};
 pub(crate) use published::{Seen, SeenCart, SeenItem, Spot};
 pub(crate) use rays::{Crowd, Target};

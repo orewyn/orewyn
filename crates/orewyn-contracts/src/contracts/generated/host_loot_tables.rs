@@ -15,6 +15,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "add-pool",
         "roll",
         "roll-with",
+        "test",
+        "modify",
         "roll-fishing",
     ],
 };

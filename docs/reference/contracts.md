@@ -137,6 +137,7 @@ Version 0.1.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `show(player: Handle, dialog: u32, definition: Vec<u8>) -> ()`
+- `show-named(player: Handle, dialog: String) -> ()`
 - `close(player: Handle, dialog: u32) -> ()`
 - `open-book(player: Handle, pages: Vec<u8>) -> ()`
 - `open-sign-editor(player: Handle, editor: u32, lines: Vec<u8>) -> ()`
@@ -350,6 +351,8 @@ Version 0.1.0; implemented by the host.
 - `add-pool(table: String, name: String, json: String) -> ()`
 - `roll(table: String, seed: i64) -> String`
 - `roll-with(target: Handle, table: String, context: context, seed: i64) -> Vec<u8>`
+- `test(target: Handle, predicate: String, context: context, seed: i64) -> bool`
+- `modify(target: Handle, modifier: String, stacks: Vec<u8>, context: context, seed: i64) -> Vec<u8>`
 - `roll-fishing(target: Handle, table: String, tool: Vec<u8>, luck: i32, open_water: bool, x: f64, y: f64, z: f64) -> Vec<u8>`
 
 ## `host:menus/write`

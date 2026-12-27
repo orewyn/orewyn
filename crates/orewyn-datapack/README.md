@@ -12,6 +12,7 @@ Public API:
 - `Packs::open`: the packs of a `datapacks` folder, ordered by the `Lists` of `level.dat`.
 - `Packs::find`: the file of the highest pack that has it. `Packs::hides`: whether a `filter` hides the vanilla file too.
 - `Packs::list`, `Packs::copies` and `Packs::read_copy`: every file by its path, for a reader that wants the file of each pack. A link that leaves its pack is not followed.
+- `Packs::dialog`: a dialog of the packs with the dialogs of the packs that it names put in it.
 - `Packs::each`: every file that a reader wants, lowest pack first, within one limit on all bytes.
 - `Packs::warn_unread`: one warning for each pack that holds kinds that nothing reads.
 - `read_file`: one bounded file beside the packs.
