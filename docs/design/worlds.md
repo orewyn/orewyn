@@ -163,7 +163,7 @@ A world's `generator` is a native provider linked into the server, or else a plu
 
 ## Saving and exporting from plugins ([ADR-0230](../adr/ADR-0230-exporting-and-writing-worlds.md))
 
-`host:storage/write` lets a plugin save a persistent world now, set blocks in stored chunks that are not loaded, and export a world as `anvil`, `polar`, `slime` or `schem`. An export reads the stored chunks with the loaded ones over them and runs beside the tick.
+`host:storage/write` lets a plugin save a persistent world now, set blocks in stored chunks that are not loaded, and export a world as `anvil`, `polar`, `slime` or `schem`. An export reads the stored chunks with the loaded ones over them and runs beside the tick. The crate [`orewyn-schematic`](../../crates/orewyn-schematic/README.md) makes a `schem` export.
 
 ## Templates and copies
 

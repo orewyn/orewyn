@@ -68,7 +68,7 @@ async fn the_packs_are_those_of_level_dat_in_its_order() {
     }
     // No `pack.mcmeta`: no pack.
     files(path, "bare");
-    put(path, "c/data/t/loot_table/r.json", "{}");
+    put(path, "c/data/t/advancement/r.json", "{}");
     level(path, &["vanilla", "file/b", "file/a"], &["file/off"]);
     let lists = Lists::new("data-packs");
     lists.write("ops.json", "[]");
@@ -98,7 +98,7 @@ async fn the_packs_are_those_of_level_dat_in_its_order() {
     assert!(logs::has_line(&[
         "holds kinds that are not read",
         "datapacks/c",
-        "loot_table"
+        "advancement"
     ]));
     instance.shutdown().await;
 }

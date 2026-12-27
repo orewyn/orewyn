@@ -10,8 +10,11 @@ use crate::config::Config;
 use crate::storage::anvil::WorldFolder;
 
 /// The kinds of files that the core reads.
-const READ: [&str; 8] = [
+const READ: [&str; 11] = [
     "function",
+    "item_modifier",
+    "loot_table",
+    "predicate",
     "recipe",
     "structure",
     "tags/",

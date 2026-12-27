@@ -2,6 +2,10 @@
 //! ([ADR-0240](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 //! The instance implements [`MobWorld`]. The mobs implement the two other traits.
 
+mod steps;
+
+pub use steps::{Curl, Graze, Jet};
+
 use alloc::string::String;
 
 use super::{DoorStrike, Fuse, MobAttack, MobLooks, MobNear, MobTarget};
@@ -126,6 +130,9 @@ pub struct MobSenses<'a> {
     /// The player or mob that hit it in the last seconds. Only the mobs of a plugin are
     /// told.
     pub hurt_by: Option<u128>,
+    /// The players who ride it, the one who steers first. Only the mobs of a plugin are
+    /// told.
+    pub riders: &'a [u128],
 }
 
 /// The blocks and paths that a mob can ask for.
@@ -141,41 +148,6 @@ pub trait MobWorld {
     /// Whether a mob whose feet are in the block finds grass to eat. The grass is a plant of the
     /// tag `edible_for_sheep` in it, or a grass block below it.
     fn grazeable(&self, block: [i32; 3]) -> bool;
-}
-
-/// A step of a mob that eats grass, as vanilla does.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Graze {
-    /// It lowers its head.
-    Starts,
-    /// It takes the bite.
-    Bites,
-}
-
-/// A step of a squid's stroke, as vanilla does.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub enum Jet {
-    /// Its tentacles start a new stroke, which its clients must hear of.
-    Starts,
-    /// It pushes off with this velocity.
-    Push([f64; 3]),
-    /// It glides and slows down.
-    Glide,
-}
-
-/// A change of a mob that rolls up, as the states of `Armadillo` of 26.4.1.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Curl {
-    /// It starts to roll up.
-    Rolls,
-    /// It is rolled up.
-    Hides,
-    /// It puts its head out for a moment.
-    Peeks,
-    /// It starts to unroll.
-    Unrolls,
-    /// It stands again.
-    Stands,
 }
 
 /// How a mob moves and looks until its next tick.
@@ -215,6 +187,8 @@ pub struct MobAction {
     pub fuse: Option<Fuse>,
     /// What changes of how it looks. Only a plugin's mind sets it.
     pub looks: MobLooks,
+    /// It throws off the players who ride it. Only a plugin's mind sets it.
+    pub throws: bool,
 }
 
 impl MobAction {
@@ -239,6 +213,7 @@ impl MobAction {
             curl: None,
             fuse: None,
             looks: MobLooks::default(),
+            throws: false,
         }
     }
 }

@@ -5,9 +5,9 @@ use std::collections::BTreeMap;
 use orewyn_shared::schematic::Entity;
 use orewyn_shared::world::{BlockRegistry, Chunk, ChunkPos, PlacedBody};
 
-use crate::model::StructureThing;
-use crate::storage::anvil::structure_compound;
-use crate::wire::{Nbt, encode_to_vec};
+use orewyn_anvil::structure_compound;
+use orewyn_model::model::StructureThing;
+use orewyn_model::wire::{Nbt, encode_to_vec};
 
 /// Those in a block of the box, at their places from `min`, with their riders in them. A
 /// hanging entity is in the block that it occupies.

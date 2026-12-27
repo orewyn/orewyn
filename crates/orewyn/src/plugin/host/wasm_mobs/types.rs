@@ -1,6 +1,8 @@
 //! What the mobs of the plugin are, as the core asks.
 
-use orewyn_shared::world::mobs::{MobMind, MobRules, Monster, NativeMobs, RemoteMobs, SpawnList};
+use orewyn_shared::world::mobs::{
+    MobMind, MobRules, Monster, Mount, NativeMobs, RemoteMobs, SpawnList,
+};
 
 use super::WasmMobs;
 
@@ -46,6 +48,10 @@ impl NativeMobs for WasmMobs {
     fn tamed_by(&self, kind: &str) -> Option<&str> {
         let taming = self.kind(kind)?.rules.taming.as_ref()?;
         Some(&taming.item)
+    }
+
+    fn mount(&self, kind: &str) -> Option<Mount> {
+        self.kind(kind)?.mount.clone()
     }
 
     fn rules(&self, kind: &str) -> Option<MobRules> {

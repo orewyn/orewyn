@@ -8,7 +8,7 @@ use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, KEPT_CHANCE, Mount, index_of, slot_for};
 use crate::model::{EquipmentSlot, SoundCategory};
 
-mod rules;
+pub(super) mod rules;
 
 /// What the rules need to know of one mob.
 #[derive(Clone, Copy)]

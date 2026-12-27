@@ -87,6 +87,7 @@ fn alone() -> MobSenses<'static> {
         sees_target: false,
         ignited: false,
         feared: &[],
+        riders: &[],
         leash: None,
         hurt: false,
         attacked: false,

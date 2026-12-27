@@ -1,7 +1,4 @@
-//! Reading conditions, and the named ones of `data/minecraft/predicate/`.
-
-use std::cell::RefCell;
-use std::collections::BTreeMap;
+//! Reading conditions, and the named ones of `predicate/`.
 
 use serde_json::Value;
 
@@ -10,24 +7,25 @@ use crate::vanilla::loot::data::LootData;
 use crate::vanilla::loot::error::LootError;
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::json::{self, Fields};
+use crate::vanilla::loot::named::{Library, Opening, What};
 use crate::vanilla::loot::number::{Float, LevelValue};
 use crate::vanilla::loot::predicate::{
     BlockPredicate, Damage, EntityPredicate, ItemPredicate, LocationPredicate,
 };
 
-/// The named predicates, parsed on first use and copied into each table.
+/// Reads conditions and functions, with the files that they name.
 pub(crate) struct Predicates<'a> {
-    files: BTreeMap<Id, Value>,
+    pub(crate) library: &'a Library,
     pub(crate) data: &'a LootData,
-    open: RefCell<Vec<Id>>,
+    pub(crate) opening: Opening,
 }
 
 impl<'a> Predicates<'a> {
-    pub(crate) fn new(files: BTreeMap<Id, Value>, data: &'a LootData) -> Self {
+    pub(crate) fn new(library: &'a Library, data: &'a LootData) -> Self {
         Self {
-            files,
+            library,
             data,
-            open: RefCell::default(),
+            opening: Opening::default(),
         }
     }
 
@@ -35,25 +33,27 @@ impl<'a> Predicates<'a> {
         if let Some(name) = value.as_str() {
             return self.named(&id(name), at);
         }
-        let mut fields = Fields::new(value, at)?;
-        let kind = fields.id("type")?;
-        let condition = self.typed(&kind, &mut fields)?;
-        fields.finish()?;
-        Ok(condition)
+        self.opening.budget.nested(at, || {
+            let mut fields = Fields::new(value, at)?;
+            let kind = fields.id("type")?;
+            let condition = self.typed(&kind, &mut fields)?;
+            fields.finish()?;
+            Ok(condition)
+        })
     }
 
-    fn named(&self, name: &Id, at: &str) -> Result<Condition, LootError> {
-        let file = self
-            .files
-            .get(name)
-            .ok_or_else(|| LootError::invalid(at, format!("unknown predicate `{name}`")))?;
-        if self.open.borrow().contains(name) {
-            return Err(LootError::invalid(at, format!("`{name}` contains itself")));
-        }
-        self.open.borrow_mut().push(Id::clone(name));
-        let condition = self.condition(file, name);
-        self.open.borrow_mut().pop();
-        condition
+    /// The predicate `name`; one that is left out is never true.
+    pub(crate) fn named(&self, name: &Id, at: &str) -> Result<Condition, LootError> {
+        let parse = |file: &Value| self.condition(file, name);
+        let found = self.opening.file(
+            self.library,
+            What::Predicate,
+            name,
+            at,
+            &self.data.tags,
+            parse,
+        )?;
+        Ok(found.unwrap_or_else(|| Condition::AnyOf(Vec::new())))
     }
 
     fn typed(&self, kind: &str, fields: &mut Fields<'_>) -> Result<Condition, LootError> {

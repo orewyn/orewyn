@@ -10,6 +10,7 @@ mod fuse;
 mod life;
 mod looks;
 mod monster;
+mod mount;
 mod native;
 mod provider;
 mod rules;
@@ -25,6 +26,7 @@ pub use fuse::Fuse;
 pub use life::Life;
 pub use looks::MobLooks;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
+pub use mount::Mount;
 pub use native::{
     Curl, Graze, Jet, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses,
     MobSurroundings, MobWorld,

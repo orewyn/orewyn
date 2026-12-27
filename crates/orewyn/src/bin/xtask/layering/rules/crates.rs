@@ -52,6 +52,10 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
     ),
     // Its tests name the crate itself, to turn on the `Arbitrary` packets.
     ("orewyn-protocol", &["orewyn-model", "orewyn-protocol"]),
+    (
+        "orewyn-schematic",
+        &["orewyn-anvil", "orewyn-model", "orewyn-shared"],
+    ),
     // Its tests name the crate itself, to use its public API.
     (
         "orewyn-slime",

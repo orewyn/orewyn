@@ -222,6 +222,10 @@ impl Physics for VanillaPhysics {
         self.traits_of(Some(state)).fluid.is_some_and(|f| !f.lava)
     }
 
+    fn is_lava(&self, state: u32) -> bool {
+        self.traits_of(Some(state)).fluid.is_some_and(|f| f.lava)
+    }
+
     fn climbable(&self, state: u32) -> bool {
         self.traits_of(Some(state)).climbable
     }

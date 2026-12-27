@@ -150,6 +150,10 @@ impl State {
             let slots = self.slots_seen(id, source);
             for &client in report.appeared(entry) {
                 out.then(client, Tracked::Spawn(Box::new(spawn.clone())));
+                let states = self.mount_states(id);
+                if !states.is_empty() {
+                    out.then(client, Tracked::Attributes(id.0, states));
+                }
                 if !slots.is_empty() {
                     let slots = slots.clone();
                     out.then(client, Tracked::Equipment { id: id.0, slots });
