@@ -10,12 +10,12 @@ use crate::kernel::tick::State;
 use crate::model::{Deed, GameMode, Hand, MetadataValue};
 
 /// The metadata of `TamableAnimal`: its flags and its owner.
-const FLAGS: u8 = 18;
+pub(super) const FLAGS: u8 = 18;
 const OWNER: u8 = 19;
 const SITS: i8 = 0x01;
 const TAMED: i8 = 0x04;
 /// That of `AbstractHorse`, in the same flags.
-const HORSE_TAMED: i8 = 0x02;
+pub(super) const HORSE_TAMED: i8 = 0x02;
 /// The entity events that show smoke and hearts.
 const SMOKE: i8 = 6;
 const HEARTS: i8 = 7;
@@ -129,8 +129,8 @@ impl State {
         let Some(uuid) = self.player_uuid(player) else {
             return false;
         };
-        // A mount is ridden, not told to sit.
-        let ridden = self.mount_of_grown(target).is_some();
+        // A mount or a horse is ridden, not told to sit.
+        let ridden = self.mount_of_grown(target).is_some() || is_horse_kin(used.kind);
         let Some(e) = self.entities.all.get_mut(&target) else {
             return false;
         };
@@ -171,7 +171,7 @@ impl State {
             if let Some(e) = self.entities.all.get_mut(&target) {
                 e.tamed(Tame {
                     owner,
-                    sitting: true,
+                    sitting: !ridden,
                 });
                 e.natural = None;
                 // It has the health of a tamed one, all of it.

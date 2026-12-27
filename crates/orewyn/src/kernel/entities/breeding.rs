@@ -8,11 +8,12 @@
 
 use crate::kernel::entities::Role;
 use orewyn_shared::world::game_rules::MOB_DROPS;
-use orewyn_shared::world::mobs::Life;
+use orewyn_shared::world::mobs::{Life, is_horse_kin};
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::shearing::SHORN;
+use super::taming::{FLAGS, HORSE_TAMED};
 use super::{Entity, SPAWNED};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -42,12 +43,22 @@ impl Entity {
 
 /// What a baby takes from the parent that it is like.
 pub(super) fn inherited(like: &Entity) -> Vec<Metadata> {
-    let sheep = like.kind.info().is_some_and(|k| k.name == "sheep");
+    let kind = like.kind.info().map_or("", |k| k.name);
+    let sheep = kind == "sheep";
     let mut metadata = like.metadata.clone();
     metadata.retain(|(index, _)| *index >= OWN && *index != BABY);
     for (index, value) in &mut metadata {
         if let (true, MetadataValue::Byte(bits)) = (sheep && *index == SHORN.0, value) {
             *bits &= !SHORN.1;
+        }
+    }
+    // A foal is born wild.
+    for (index, value) in &mut metadata {
+        if let MetadataValue::Byte(bits) = value
+            && *index == FLAGS
+            && is_horse_kin(kind)
+        {
+            *bits &= !HORSE_TAMED;
         }
     }
     metadata

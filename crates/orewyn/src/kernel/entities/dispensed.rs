@@ -38,7 +38,8 @@ impl State {
             let mob = self.entities.all.get(id);
             mob.is_some_and(|e| {
                 let free = e.gear.as_ref().is_none_or(|g| g.get(slot).is_none());
-                free && self.wearer(e).is_some_and(|w| rules::takes(w, slot, item))
+                let wild = slot == EquipmentSlot::Saddle && self.breaks_in_wild(*id);
+                free && !wild && self.wearer(e).is_some_and(|w| rules::takes(w, slot, item))
             })
         });
         let Some(id) = found else {

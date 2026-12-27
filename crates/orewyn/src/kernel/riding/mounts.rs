@@ -8,7 +8,7 @@ use orewyn_shared::world::physics::{Aabb, Physics};
 use super::reins::Reins;
 use crate::kernel::boat::drive::{TOO_FAST, WRONG, squared};
 use crate::kernel::boat::float::Sea;
-use crate::kernel::entities::worn_slot;
+use crate::kernel::entities::{Entity, worn_slot};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{AttributeState, DismountReason, PlayerCommand, Steering};
@@ -73,6 +73,13 @@ impl State {
             .iter()
             .filter_map(|&slot| inventory.own.get(slot)?.as_ref())
             .any(|held| held.kind.name == item)
+    }
+
+    /// Whether `mob` is tamed by riding and not yet, so that it takes no saddle.
+    pub(crate) fn breaks_in_wild(&self, mob: EntityId) -> bool {
+        let wild = |e: &Entity| e.tame.is_none();
+        self.entities.all.get(&mob).is_some_and(wild)
+            && self.mount_of_grown(mob).is_some_and(|m| m.breaks_in)
     }
 
     /// Whether `mob` wears what saddles it, if it needs anything.

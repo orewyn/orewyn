@@ -29,7 +29,7 @@ impl State {
                 return false;
             };
             let free = held == Some(saddle)
-                && (!mount.breaks_in || e.tame.is_some())
+                && !self.breaks_in_wild(target)
                 && e.gear
                     .as_deref()
                     .and_then(|g| g.get(worn_slot(saddle)))

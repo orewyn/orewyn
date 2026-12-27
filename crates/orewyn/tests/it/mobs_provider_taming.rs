@@ -146,6 +146,12 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
 
     tame(&mut ann, donkey).await;
     saddle(&mut ann, donkey).await;
+    // East of the line, so that a mind that had lost its values would give it others.
+    let (mut bob, _) = join(&instance, "Bob").await;
+    appears(&mut bob, donkey).await;
+    let east = (5.0, SLOW.1, SLOW.2);
+    ann.move_vehicle(east, -90.0).await.unwrap();
+    seen_at(&mut bob, donkey, east).await;
     instance.shutdown().await;
 
     let (instance, mut ann) = start(&dir, Some(&world)).await;
@@ -186,9 +192,15 @@ async fn each_donkey_is_as_fast_as_its_plugin_made_it() {
 
     tame(&mut ann, fast).await;
     saddle(&mut ann, fast).await;
-    let there = (FAST.0, FAST.1, FAST.2 + 6.0);
+    // Further than the 0.2 of the type allows, and not than its own 0.3.
+    let there = (FAST.0, FAST.1, FAST.2 + 8.0);
     ann.move_vehicle(there, -90.0).await.unwrap();
-    seen_at(&mut bob, fast, there).await;
+    until_seen(&mut bob, |got| {
+        got.iter().any(|o| {
+            matches!(o, Other::Moved { id, position, .. } if *id == fast && (position.2 - there.2).abs() < 0.01)
+        })
+    })
+    .await;
     instance.shutdown().await;
 }
 
