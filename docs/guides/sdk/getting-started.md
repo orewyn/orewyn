@@ -10,6 +10,8 @@ This guide takes you from nothing to a plugin that runs in an instance and a tes
 cargo install --path crates/orewyn --bin cargo-orewyn --no-default-features --features cargo-orewyn
 ```
 
+Keep the checkout: `cargo orewyn new` takes its templates and skills from it ([ADR-0694](../../adr/ADR-0694-cargo-orewyn-takes-the-templates-from-its-checkout.md)).
+
 ## 2. Make a plugin
 
 ```sh

@@ -1,9 +1,9 @@
 //! `cargo orewyn new`: copy a template.
 
 use std::fs;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 
 use crate::project;
 
@@ -51,23 +51,20 @@ pub fn run(args: &[String]) -> Result<()> {
     Ok(())
 }
 
-/// The `templates/` folder of the orewyn checkout that `orewyn-sdk` comes from.
-fn templates_root() -> Result<std::path::PathBuf> {
+/// The `templates/` folder: `OREWYN_TEMPLATES`, or the one of the checkout
+/// that built this binary, because `cargo install` moves only the binary
+/// ([ADR-0694](../../../../docs/adr/ADR-0694-cargo-orewyn-takes-the-templates-from-its-checkout.md)).
+fn templates_root() -> Result<PathBuf> {
     if let Some(dir) = std::env::var_os("OREWYN_TEMPLATES") {
         return Ok(dir.into());
     }
-    let exe = std::env::current_exe()?;
-    // cargo-orewyn installed from the checkout (`cargo install --path crates/orewyn/src/bin/cargo-orewyn`)
-    // or run from its target folder: look upwards for `templates/`.
-    for dir in exe.ancestors() {
-        if dir.join("templates/plugin").exists() {
-            return Ok(dir.join("templates"));
-        }
-    }
-    let _ = project::find;
-    bail!(
-        "cannot find the templates; set OREWYN_TEMPLATES to the templates/ folder of an orewyn checkout"
-    )
+    let dir = project::own_checkout().join("templates");
+    ensure!(
+        dir.is_dir(),
+        "cannot find the templates at {}; set OREWYN_TEMPLATES to the templates/ folder of an orewyn checkout",
+        dir.display()
+    );
+    Ok(dir)
 }
 
 fn copy(from: &Path, to: &Path, rules: &[(&str, &str)]) -> Result<()> {
