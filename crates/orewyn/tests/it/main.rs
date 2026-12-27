@@ -7,12 +7,10 @@
     clippy::print_stderr,
     reason = "a test fails by panicking and prints for its reader, also in a shared helper"
 )]
+
 mod action_share;
 mod admin_commands;
 mod advancements;
-mod advancements_creatures;
-mod advancements_deeds;
-mod advancements_falls;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;

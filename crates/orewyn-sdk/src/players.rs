@@ -27,6 +27,7 @@ use crate::error::Error;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use crate::Vec3;
 use crate::handles::PlayerHandle;
 use crate::world::host::players::{change, state};
 
@@ -193,13 +194,18 @@ impl Ctx {
         Ok(change::damage(player.to_wit(), kind, amount)?)
     }
 
-    /// Launches a player with `[x, y, z]` blocks per tick, each from -3.9 to
-    /// 3.9.
+    /// Launches a player at `velocity`, in blocks per tick, each part from -3.9
+    /// to 3.9.
     ///
     /// # Errors
     ///
     /// When the handle is stale or a value is out of range.
-    pub fn set_velocity(&mut self, player: PlayerHandle, [x, y, z]: [f64; 3]) -> Result<(), Error> {
+    pub fn set_velocity(
+        &mut self,
+        player: PlayerHandle,
+        velocity: impl Into<Vec3>,
+    ) -> Result<(), Error> {
+        let Vec3 { x, y, z } = velocity.into();
         Ok(change::set_velocity(player.to_wit(), x, y, z)?)
     }
 }

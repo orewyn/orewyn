@@ -71,7 +71,8 @@ impl Templates {
         let path = ctx
             .setting("export-file")
             .unwrap_or_else(|| format!("{dir}/spawn.schem"));
-        let region = Some(Self::region(ctx));
+        let (from, to) = Self::region(ctx);
+        let region = Some((from.into(), to.into()));
         ctx.export_world(lobby, ExportFormat::Schem, &path, region)
     }
 

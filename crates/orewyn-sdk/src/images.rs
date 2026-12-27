@@ -32,6 +32,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::images::{MAX_DISTANCE, Projection, decode_rendered};
 
+use crate::Vec3;
 use crate::answer::Answer;
 use crate::error::Error;
 
@@ -42,9 +43,9 @@ pub(crate) const SENDER: &str = "host:images";
 pub struct View(orewyn_shared::world::images::View);
 
 impl View {
-    fn new(position: [f64; 3], projection: Projection) -> Self {
+    fn new(position: Vec3, projection: Projection) -> Self {
         Self(orewyn_shared::world::images::View {
-            position,
+            position: position.into(),
             yaw: 0.0,
             pitch: 0.0,
             projection,
@@ -59,14 +60,16 @@ impl View {
     /// degrees, 10 to 120. It looks south and level until [`View::looking`], and draws 256 by
     /// 256 pixels until [`View::size`].
     #[must_use]
-    pub fn perspective(position: [f64; 3], fov: f32) -> Self {
+    pub fn perspective(position: impl Into<Vec3>, fov: f32) -> Self {
+        let position: Vec3 = position.into();
         Self::new(position, Projection::Perspective(fov))
     }
 
     /// A camera without perspective, as for a map or an isometric view: the picture is
     /// `height` blocks high, 1 to 512, around `position`.
     #[must_use]
-    pub fn orthographic(position: [f64; 3], height: f32) -> Self {
+    pub fn orthographic(position: impl Into<Vec3>, height: f32) -> Self {
+        let position: Vec3 = position.into();
         Self::new(position, Projection::Orthographic(height))
     }
 

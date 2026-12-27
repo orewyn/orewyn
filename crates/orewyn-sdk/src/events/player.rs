@@ -7,6 +7,7 @@ use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
 use super::{Decisions, Event, Raised, Step};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
+use crate::{Rotation, Vec3};
 
 /// `orewyn:player/login`: raised after the session check and before login success.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -63,10 +64,10 @@ pub struct PlayerMove {
     pub player: PlayerHandle,
     /// Orders this against other client events, such as pongs.
     pub seq: u64,
-    /// `[x, y, z]`, when the packet moves.
-    pub position: Option<[f64; 3]>,
-    /// `[yaw, pitch]`, when the packet turns.
-    pub rotation: Option<[f32; 2]>,
+    /// Where the player is, when the packet moves.
+    pub position: Option<Vec3>,
+    /// Where the player looks, when the packet turns.
+    pub rotation: Option<Rotation>,
     /// The client says it stands on the ground.
     pub on_ground: bool,
     /// The client says it pushes against a wall.
@@ -189,8 +190,8 @@ pub(super) fn moved(player: PlayerHandle, seq: u64, m: &pe::Movement) -> Raised 
     Raised::PlayerMove(PlayerMove {
         player,
         seq,
-        position: m.position.map(|p| [p.x, p.y, p.z]),
-        rotation: m.rotation.map(|r| [r.yaw, r.pitch]),
+        position: m.position.map(|p| [p.x, p.y, p.z]).map(Into::into),
+        rotation: m.rotation.map(|r| [r.yaw, r.pitch]).map(Into::into),
         on_ground: m.on_ground,
         horizontal_collision: m.horizontal_collision,
     })

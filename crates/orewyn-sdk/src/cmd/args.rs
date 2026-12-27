@@ -4,6 +4,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 pub use core::time::Duration;
 
+use crate::Vec3;
 use crate::handles::PlayerHandle;
 
 /// The value of one argument, as the instance sent it.
@@ -18,13 +19,13 @@ pub enum Arg {
     /// The players meant, at least one.
     Players(Vec<PlayerHandle>),
     /// A point.
-    Position([f64; 3]),
+    Position(Vec3),
     /// A number with a fraction.
     Decimal(f64),
     /// A time, in whole ticks.
     Duration(Duration),
     /// Yaw and pitch.
-    Rotation([f32; 2]),
+    Rotation(crate::Rotation),
     /// Two coordinates, `x z`.
     Pair([f64; 2]),
     /// The two ends of a range.
@@ -62,7 +63,7 @@ pub struct Entity {
     /// Its type, such as `minecraft:zombie`.
     pub kind: String,
     /// Where it stood.
-    pub position: [f64; 3],
+    pub position: Vec3,
     /// Its handle, when it is a player.
     pub player: Option<PlayerHandle>,
 }
@@ -131,16 +132,16 @@ from_arg!(Int, i64, Arg::Int(i) => i64::from(*i));
 from_arg!(Bool, bool, Arg::Bool(b) => *b);
 from_arg!(Players, &'a [PlayerHandle], Arg::Players(p) => p);
 from_arg!(Players, Vec<PlayerHandle>, Arg::Players(p) => p.clone());
-from_arg!(Position, [f64; 3], Arg::Position(p) => *p);
+from_arg!(Position, Vec3, Arg::Position(p) => *p);
 from_arg!(Decimal, f64, Arg::Decimal(d) => *d);
 from_arg!(Duration, Duration, Arg::Duration(d) => *d);
 from_arg!(Entities, &'a [Entity], Arg::Entities(e) => e);
 from_arg!(Entities, Vec<Entity>, Arg::Entities(e) => e.clone());
 from_arg!(Profile, Profile, Arg::Profile(p) => p.clone());
-from_arg!(Rotation, [f32; 2], Arg::Rotation(r) => *r);
+from_arg!(Rotation, crate::Rotation, Arg::Rotation(r) => *r);
 from_arg!(Vec2, [f64; 2], Arg::Pair(p) => *p);
 from_arg!(Range, Range, Arg::Range(r) => *r);
-from_arg!(BlockPos, [i32; 3], Arg::Position(p) => p.map(whole));
+from_arg!(BlockPos, crate::BlockPos, Arg::Position(p) => <[f64; 3]>::from(*p).map(whole).into());
 from_arg!(Column, [i32; 2], Arg::Pair(p) => p.map(whole));
 
 impl<'a> FromArg<'a, kind::Entity> for Entity {

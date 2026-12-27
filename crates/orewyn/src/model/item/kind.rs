@@ -1,6 +1,4 @@
-//! One item of the vanilla registry and where it can be worn, and one painting variant.
-
-use std::sync::Arc;
+//! One item of the vanilla registry and where it can be worn.
 
 use serde::{Deserialize, Serialize};
 
@@ -117,15 +115,4 @@ impl From<Equip> for crate::model::EquipmentSlot {
             Equip::OffHand => Self::OffHand,
         }
     }
-}
-
-/// A painting variant.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct PaintingKind {
-    /// Its name, such as `minecraft:kebab`.
-    pub name: Arc<str>,
-    /// In blocks.
-    pub width: u8,
-    /// In blocks.
-    pub height: u8,
 }

@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::drops::{Droppable, Experienced};
 use super::{Event, Raised};
+use crate::BlockPos;
 use crate::blocks::BlockState;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -15,7 +16,7 @@ use crate::world::orewyn::player::events as pe;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct BlockUpdate {
     /// Where.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// The state that it has.
     pub from: BlockState,
     /// The state that it gets.
@@ -47,7 +48,7 @@ pub struct PlayerBreakBlock {
     /// The player.
     pub player: PlayerHandle,
     /// The block that the player dug.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// Every block that breaks, the dug one first: a door or a bed has both halves.
     pub updates: Vec<BlockUpdate>,
     /// The ID of the held item, if the hand is not empty.
@@ -65,7 +66,7 @@ pub struct PlayerPlaceBlock {
     /// The player.
     pub player: PlayerHandle,
     /// The block that the player clicked.
-    pub against: [i32; 3],
+    pub against: BlockPos,
     /// Every block that is placed: a door or a bed has both halves.
     pub updates: Vec<BlockUpdate>,
     /// The ID of the held item.
@@ -128,7 +129,7 @@ impl Experienced for PlayerBreakBlock {}
 pub(super) fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {
     u.into_iter()
         .map(|u| BlockUpdate {
-            block: [u.block.x, u.block.y, u.block.z],
+            block: [u.block.x, u.block.y, u.block.z].into(),
             from: BlockState(u.from),
             to: BlockState(u.to),
         })
@@ -138,7 +139,7 @@ pub(super) fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {
 pub(super) fn break_block(r: pe::BreakRequest) -> Raised {
     Raised::PlayerBreakBlock(PlayerBreakBlock {
         player: PlayerHandle::from_wit(r.player),
-        block: [r.block.x, r.block.y, r.block.z],
+        block: [r.block.x, r.block.y, r.block.z].into(),
         updates: updates(r.updates),
         tool: r.tool,
         drops: r
@@ -153,7 +154,7 @@ pub(super) fn break_block(r: pe::BreakRequest) -> Raised {
 pub(super) fn place_block(r: pe::PlaceRequest) -> Raised {
     Raised::PlayerPlaceBlock(PlayerPlaceBlock {
         player: PlayerHandle::from_wit(r.player),
-        against: [r.against.x, r.against.y, r.against.z],
+        against: [r.against.x, r.against.y, r.against.z].into(),
         updates: updates(r.updates),
         item: r.item,
     })

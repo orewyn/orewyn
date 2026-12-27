@@ -40,7 +40,8 @@ fn read(ctx: &mut Ctx, world: WorldHandle) -> String {
     let mark = ctx.entity_component(world, 1, "test:mark");
     match (state, mark) {
         (Ok(Some(s)), Ok(mark)) => {
-            format!("read {} {:?} {:?} {mark:?}", s.kind, s.position, s.rotation)
+            let (position, rotation) = (<[f64; 3]>::from(s.position), <[f32; 2]>::from(s.rotation));
+            format!("read {} {position:?} {rotation:?} {mark:?}", s.kind)
         }
         (Ok(None), Ok(mark)) => format!("read nothing {mark:?}"),
         other => format!("read failed {other:?}"),
@@ -80,7 +81,7 @@ impl Stand {
             e.kind,
             e.plugin,
             e.number,
-            e.position
+            <[f64; 3]>::from(e.position)
         );
         let _ = ctx.tell(player, &line);
     }
@@ -130,9 +131,10 @@ impl Stand {
     fn kept(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         let player = cmd.player()?;
         let world = ctx.world("orewyn:world")?;
-        let state = ctx
-            .entity(world, 7)?
-            .map(|s| (s.kind, s.position, s.rotation));
+        let state = ctx.entity(world, 7)?.map(|s| {
+            let position = <[f64; 3]>::from(s.position);
+            (s.kind, position, <[f32; 2]>::from(s.rotation))
+        });
         let mark = ctx.entity_component(world, 7, "test:mark")?;
         ctx.tell(player, &format!("kept {state:?} {mark:?}"))
     }
