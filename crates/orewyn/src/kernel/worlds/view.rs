@@ -222,11 +222,12 @@ impl plugin_data::NamedEntities {
         Self {
             wanted: AtomicBool::new(self.wanted.load(Ordering::Relaxed)),
             values: self.values.freeze(),
+            tags: self.tags.freeze(),
         }
     }
 
     fn same(&self, view: &Self) -> bool {
-        self.values.same(&view.values)
+        self.values.same(&view.values) && self.tags.same(&view.tags)
     }
 }
 

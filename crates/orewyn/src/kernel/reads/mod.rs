@@ -8,6 +8,7 @@
 //! so a change that goes past them fails the tests.
 
 mod named;
+mod tags;
 mod targets;
 mod views;
 
@@ -20,6 +21,7 @@ pub(crate) struct Reads {
     views: views::Views,
     named: named::Named,
     targets: targets::Targets,
+    tags: tags::Tagged,
 }
 
 impl State {
@@ -30,6 +32,7 @@ impl State {
         self.publish_named_entities(&changed);
         self.publish_targets(&changed);
         self.publish_placed();
+        self.publish_tags();
     }
 
     /// The entities that changed since the last tick, each once. Some may be gone, and some
