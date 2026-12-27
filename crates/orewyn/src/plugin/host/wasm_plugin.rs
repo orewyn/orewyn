@@ -42,6 +42,10 @@ impl PluginInstance for WasmPlugin {
         self.traps.take()
     }
 
+    fn first_trap(&self) -> Option<String> {
+        self.traps.first().map(str::to_owned)
+    }
+
     fn report_traps(&mut self, signal: &TrapSignal) {
         self.traps.report_to(signal);
     }

@@ -129,6 +129,16 @@ impl Scenario {
         self
     }
 
+    /// One world of the scenario has this dimension type, such as `minecraft:the_end`, and not
+    /// the overworld. Name it in [`Scenario::worlds`] too, or name `orewyn:world`. An
+    /// [`Scenario::arena`] floor is made for an overworld, so give the world no arena.
+    #[must_use]
+    pub fn dimension(mut self, world: &str, dimension: &str) -> Self {
+        let id = world_ids(&[world.to_owned()]).concat();
+        self.plan.dimensions.push((id, dimension.to_owned()));
+        self
+    }
+
     /// A player reads the block at a position, as its client holds it, at the start of a step.
     /// The log gets a `block` observation, `x,y,z name[properties]`, or `unloaded`.
     #[must_use]

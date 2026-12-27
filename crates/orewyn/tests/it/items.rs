@@ -83,7 +83,7 @@ async fn clear_with_a_count_of_zero_counts_and_takes_nothing() {
 }
 
 #[tokio::test]
-async fn clear_fails_when_nothing_matches_and_sums_up_several_players() {
+async fn give_and_clear_sum_up_several_players() {
     let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
     let config = format!("{}{rcon}", world("survival", 0.5, None));
     let instance = start(&config, "stone").await;
@@ -98,6 +98,7 @@ async fn clear_fails_when_nothing_matches_and_sums_up_several_players() {
         ("give Ann stone 3", "Gave 3 minecraft:stone to Ann"),
         ("clear @a stone 0", "Found 3 matching item(s) on 2 players"),
         ("clear @a", "Removed 3 item(s) from 2 players"),
+        ("give @a stone 2", "Gave 2 minecraft:stone to 2 players"),
     ];
     for (command, answer) in said {
         assert_eq!(admin.run(command).await, answer, "{command}");
