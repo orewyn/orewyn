@@ -128,6 +128,7 @@ pub struct Ground {
 ///     (beside.id() == "minecraft:paper").then_some(Charted::Scale)
 /// }
 /// ```
+// closed: the three things that a cartography table does with a map.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Charted {
     /// Two of the map.

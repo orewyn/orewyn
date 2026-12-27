@@ -3,6 +3,7 @@
 //! call them.
 
 mod blocks;
+mod stations;
 
 /// Writes the exports of the hooks that this world has: state save and restore for `stateful-world-plugin`, nothing for the other worlds.
 #[cfg(orewyn_stateful)]

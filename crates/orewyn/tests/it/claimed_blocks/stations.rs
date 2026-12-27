@@ -1,4 +1,4 @@
-//! Stations that a plugin runs: a furnace, a brewing stand and an enchanting table of
+//! Stations that a plugin runs: the stations of
 //! `test:stations` in front of a client
 //! ([ADR-0563](../../../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)).
 

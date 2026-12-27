@@ -55,6 +55,7 @@ struct WitGround {
 #[derive(ComponentType, Lift, Clone, Copy)]
 #[component(enum)]
 #[repr(u8)]
+#[allow(dead_code, reason = "the plugin makes them")]
 enum WitCharted {
     #[component(name = "copy")]
     Copy,
@@ -145,29 +146,47 @@ impl Cell {
                 copy.with_level::<_, Answered<Option<WitForged>>>(level, STATIONS, name, params)
                     .map(|(r,)| r.map(|f| Answer::Forged(f.map(reforged))))
             }),
-            Question::Grind { items } => self.claim_call(|copy| {
+            Question::Grind { .. } | Question::Weave { .. } | Question::Chart { .. } => {
+                self.shaping(level, seed, at, question)
+            }
+            Question::Beacon { .. } | Question::Conduit { .. } => {
+                self.giving(level, seed, at, question)
+            }
+        }
+    }
+}
+
+impl Cell {
+    /// The questions of a grindstone, a loom and a cartography table.
+    fn shaping(
+        &mut self,
+        level: &mut Option<Box<Level>>,
+        seed: u64,
+        at: u64,
+        question: &Question,
+    ) -> Result<Answer, PluginFault> {
+        self.claim_call(|copy| match question {
+            Question::Grind { items } => {
                 let params = |world: WitWorld| (world, seed, at, items.as_slice());
                 let name = BlockHook::Grind.export();
                 copy.with_level::<_, Answered<Option<WitGround>>>(level, STATIONS, name, params)
                     .map(|(r,)| r.map(|g| Answer::Ground(g.map(reground))))
-            }),
-            Question::Weave { items, pattern } => self.claim_call(|copy| {
+            }
+            Question::Weave { items, pattern } => {
                 let params =
                     |world: WitWorld| (world, seed, at, items.as_slice(), pattern.as_str());
                 let name = BlockHook::Weave.export();
                 copy.with_level::<_, Answered<Option<Vec<u8>>>>(level, STATIONS, name, params)
                     .map(|(r,)| r.map(Answer::Woven))
-            }),
-            Question::Chart { items } => self.claim_call(|copy| {
+            }
+            Question::Chart { items } => {
                 let params = |world: WitWorld| (world, seed, at, items.as_slice());
                 let name = BlockHook::Chart.export();
                 copy.with_level::<_, Answered<Option<WitCharted>>>(level, STATIONS, name, params)
                     .map(|(r,)| r.map(|c| Answer::Charted(c.map(charted))))
-            }),
-            Question::Beacon { .. } | Question::Conduit { .. } => {
-                self.giving(level, seed, at, question)
             }
-        }
+            _ => Err(PluginFault::Failed("not a question of a result".to_owned())),
+        })
     }
 }
 
