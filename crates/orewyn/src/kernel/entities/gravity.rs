@@ -3,7 +3,7 @@
 
 use crate::kernel::entities::naming::FLOATS;
 use crate::model::Metadata;
-use crate::wire::{Nbt, NbtCompound};
+use orewyn_model::wire::{Nbt, NbtCompound};
 
 /// Vanilla's `NoGravity`, which the kernel reads and never changes.
 #[derive(Debug, Clone, Copy, Default)]

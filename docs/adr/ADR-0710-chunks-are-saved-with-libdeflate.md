@@ -1,4 +1,4 @@
-# ADR-0707. Chunks are saved with libdeflate
+# ADR-0710. Chunks are saved with libdeflate
 
 ## Context
 
