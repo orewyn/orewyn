@@ -1,4 +1,4 @@
-# ADR-0713. The instance keeps one scoreboard, and plugins change it
+# ADR-0714. The instance keeps one scoreboard, and plugins change it
 
 ## Context
 
