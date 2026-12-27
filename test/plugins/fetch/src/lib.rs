@@ -2,7 +2,7 @@
 //! `/toobig <url>` sends a body over the limit.
 #![no_std]
 
-use orewyn::http::{MAX_SENT_BODY, Outgoing, Reply, Ticket};
+use orewyn::http::{MAX_SENT_BODY, Outgoing, Response};
 use orewyn::prelude::*;
 
 #[orewyn::plugin]
@@ -32,7 +32,7 @@ impl Fetch {
     }
 
     #[orewyn::http_reply]
-    fn answered(&mut self, ctx: &mut Ctx, reply: &Reply) {
+    fn answered(&mut self, ctx: &mut Ctx, reply: &Answer<Response>) {
         let Some(at) = self.open.iter().position(|(t, _)| *t == reply.ticket) else {
             return;
         };
@@ -43,7 +43,7 @@ impl Fetch {
                 r.status,
                 core::str::from_utf8(&r.body).unwrap_or("?")
             ),
-            Err(why) => why.clone(),
+            Err(why) => why.message().into(),
         };
         if let Err(e) = ctx.tell(player, &said) {
             ctx.warn(e.message());
