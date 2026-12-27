@@ -14,7 +14,15 @@ pub fn build(root: &Path) -> Result<()> {
         .args(["--features", "cargo-orewyn", "--bin", "cargo-orewyn"])
         .status()?;
     ensure!(status.success(), "building cargo-orewyn failed");
+    fs::create_dir_all(target_dir(root))?;
+    fs::copy(root.join("target/debug/cargo-orewyn"), path(root)).context("copying cargo-orewyn")?;
     Ok(())
+}
+
+/// The `cargo orewyn` that [`build`] made. It is a copy: a build of the workspace
+/// beside this one puts its own in place of `target/debug/cargo-orewyn`.
+pub fn path(root: &Path) -> PathBuf {
+    target_dir(root).join("cargo-orewyn")
 }
 
 /// Makes any compiler warning fail the plugin build that `command` starts, so
@@ -34,13 +42,15 @@ pub fn target_dir(root: &Path) -> PathBuf {
 /// Points the build that `command` starts at [`target_dir`], without debug info
 /// and incremental state: nobody debugs these builds, and together they are the
 /// largest part of the disk the check needs. Every nested build must use the
-/// same settings, or each set of settings compiles the engine once more.
+/// same settings, or each set of settings compiles the engine once more. A
+/// `CARGO_INCREMENTAL` of the caller stays: a fresh runner keeps the state on purpose.
 pub fn nested<'a>(root: &Path, command: &'a mut Command) -> &'a mut Command {
+    let incremental = std::env::var_os("CARGO_INCREMENTAL").unwrap_or_else(|| "0".into());
     command
         .env("CARGO_TARGET_DIR", target_dir(root))
         .env("CARGO_PROFILE_DEV_DEBUG", "0")
         .env("CARGO_PROFILE_TEST_DEBUG", "0")
-        .env("CARGO_INCREMENTAL", "0")
+        .env("CARGO_INCREMENTAL", incremental)
 }
 
 /// Gives the crate in `dir` the versions of the workspace's lock file. Cargo
@@ -54,15 +64,12 @@ pub fn lock_like_workspace(root: &Path, dir: &Path) -> Result<()> {
 
 /// `cargo orewyn <args>` in `dir`, as a [`nested`] build.
 pub fn run(root: &Path, dir: &Path, args: &[&str]) -> Result<Output> {
-    deny_warnings(nested(
-        root,
-        &mut Command::new(root.join("target/debug/cargo-orewyn")),
-    ))
-    .current_dir(dir)
-    .arg("orewyn")
-    .args(args)
-    .output()
-    .with_context(|| format!("running cargo orewyn {}", args.join(" ")))
+    deny_warnings(nested(root, &mut Command::new(path(root))))
+        .current_dir(dir)
+        .arg("orewyn")
+        .args(args)
+        .output()
+        .with_context(|| format!("running cargo orewyn {}", args.join(" ")))
 }
 
 /// What a run printed.

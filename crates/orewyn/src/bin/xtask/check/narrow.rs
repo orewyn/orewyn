@@ -60,7 +60,7 @@ pub(super) struct Tests {
     /// Nextest filter expressions, one of which a test must match.
     pub(super) filters: BTreeSet<String>,
     /// Source files whose doc tests run.
-    pub(super) docs: BTreeSet<(String, String)>,
+    pub(super) docs: BTreeSet<String>,
 }
 
 /// The tests of `changed`, paths relative to the root.
@@ -75,7 +75,7 @@ pub(super) fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Test
             if let Some(rest) = inside.strip_prefix("src/") {
                 source(&mut tests, name, member.lib, rest);
                 if member.lib && !rest.starts_with("bin/") && has_doc_test(&files.text(path)) {
-                    tests.docs.insert((name.clone(), (*path).to_owned()));
+                    tests.docs.insert((*path).to_owned());
                 }
             } else if let Some(rest) = inside.strip_prefix("tests/") {
                 integration(&mut tests, name, &member.dir, rest, files);
