@@ -98,7 +98,7 @@ pub fn call(
         ("host:worlds/read", f, [Value::Handle(h)]) => host_world_read::read(worlds, f, *h),
         (c, f, a) if changes_worlds(c) => host_worlds::call(worlds, &by, contract, f, a),
         ("host:storage/write", f, args) => host_storage::call(worlds, &by, f, args),
-        ("host:paths/query" | "host:sensors/query" | "host:rays/query", f, args) => {
+        (c, f, args) if host_queued::QUERIES.contains(&c) => {
             host_queued::query(worlds, &by, contract, f, args)
         }
         ("host:mobs/ground", f, args) => host_queued::ground(worlds, f, args),

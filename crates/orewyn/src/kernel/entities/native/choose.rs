@@ -7,7 +7,7 @@ use uuid::Uuid;
 
 use crate::kernel::combat::{Cause, Difficulty, Source};
 use crate::kernel::entities::anger::{AGGRESSIVE, Anger, MOB_FLAGS};
-use crate::kernel::melee::Blow;
+use crate::kernel::melee::{Blow, OnHit};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance, GameMode, MetadataValue};
@@ -103,13 +103,6 @@ impl State {
         let Some(kind) = data.and_then(|d| d.kind("mob_attack")) else {
             return;
         };
-        let source = Source::melee(kind, Cause::Mob, position);
-        let mut blow = Blow::new(anger.at, source, hit.damage);
-        blow.attacker = Some(id);
-        // A hit that does no damage only gives its effects.
-        if hit.damage > 0.0 && !self.strike_if_hurts(blow) {
-            return;
-        }
         let effects = hit.effects.into_iter().take(MAX_HIT_EFFECTS);
         let effects: Vec<EffectInstance> = effects
             .filter_map(|given| {
@@ -125,6 +118,18 @@ impl State {
                 })
             })
             .collect();
-        self.affect_all(anger.at, Some(id), position, effects);
+        // A hit that does no damage only gives its effects.
+        if hit.damage <= 0.0 {
+            return self.affect_all(anger.at, Some(id), position, effects);
+        }
+        let source = Source::melee(kind, Cause::Mob, position);
+        let mut blow = Blow::new(anger.at, source, hit.damage);
+        blow.attacker = Some(id);
+        blow.on_hit = OnHit {
+            effects,
+            from: position,
+            ..OnHit::default()
+        };
+        self.strike(blow);
     }
 }

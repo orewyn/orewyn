@@ -258,6 +258,8 @@ The swing of a player runs through the stages of [`kernel::combat`](../../crates
 
 **Squids** and glow squids have a mind of their own too (`SquidMind`, [ADR-0510](../adr/ADR-0510-squids-move-by-jets.md)), as `Squid` of 26.4.1. Their tentacles beat once every 31 to 63 ticks, and the clients hear of each new stroke. In the first half of a stroke the squid pushes off the way that it wants, which it changes about one tick in 50, and in the second half it glides and slows by a tenth each tick. `vanilla:physics` only moves it (`Mover::drifts`): no drag, no current and, in water, no gravity. A squid that a player hurts squirts 30 particles of ink and swims from that player while they are within 10 blocks, and a glow squid goes dark for 100 ticks. Out of water it sinks, holds its breath for 15 seconds and then takes 2 damage a second. A squid has 10 health and drops what its loot table gives. There are no baby squids, and squids cannot be led.
 
+A mob with `NoGravity` keeps its height, as in vanilla: gravity does not pull it, in the air or in a fluid. The flag is the one that the clients are told of, so a mob from a world file, a bucket or a summon has it alike.
+
 The surroundings hurt them as they hurt players, by the same code ([ADR-0493](../adr/ADR-0493-mobs-share-the-exposure-of-players.md)): fire, lava, campfires, magma, cactus, powder snow, water over the head, a block around the eyes, the void and long falls (bees and chickens take nothing from a fall). A burning animal shows flames and leaves cooked meat. The world border hurts only players, as in vanilla.
 
 Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning one does not look for water or melt powder snow, sweet berry bushes do not scratch it, a sweep passes animals over, and no kill is counted. A plugin hears of each blow and death and can change or cancel them, with `orewyn:world/entity-damage` and `entity-death` ([ADR-0516](../adr/ADR-0516-plugins-hear-the-damage-of-mobs.md)).
@@ -307,7 +309,7 @@ The size is what clients see of it, so the kernel reads everything that follows 
 
 A new one of the spawn cycle, a spawn egg or `/summon` without data has size 1, 2 or 4. When the body of one larger than 1 goes, 2 to 4 of half its size take its place. Slime balls and magma cream come from the loot tables, which ask for the size. A magma cube takes no harm from fire, lava, magma blocks or falls. Where slimes appear (slime chunks, and swamps by the moon) is a [spawn rule](#spawning). `[plugins]` turns each off with `vanilla:mobs/slime` or `vanilla:mobs/magma_cube`.
 
-Not yet as in vanilla: difficulty makes no larger one likelier ([#1278](https://github.com/orewyn/orewyn/issues/1278)), one does not give up a target after 15 seconds, a magma cube jumps no higher in lava, a plugin's cube does not split, and a size is saved for orewyn, not as `Size` for vanilla.
+Not yet as in vanilla: local difficulty makes no larger one likelier ([#2147](https://github.com/orewyn/orewyn/issues/2147)), one does not give up a target after 15 seconds, a magma cube jumps no higher in lava, a plugin's cube does not split, and a size is saved for orewyn, not as `Size` for vanilla.
 
 ### Creepers
 

@@ -69,7 +69,15 @@ In a thunderstorm the sky is as dark to monsters as at night, riptide and condui
 
 A plugin hears of a strike before it happens and can cancel it (`orewyn:world/lightning-strike`, [ADR-0433](../adr/ADR-0433-plugins-decide-lightning-strikes.md)). A villager that a bolt spares without fire, within sight of a player, earns that player `lightning_rod_with_villager_no_fire`, and a channeled bolt on a villager earns its thrower `very_very_frightening`.
 
-Not built yet: bolts and traps are not saved, the helmets and bows of the skeletons of a trap are never enchanted, and local difficulty does not count how long a chunk was inhabited. The ice and snow of the weather raise no plugin event.
+Not built yet: bolts and traps are not saved, and the helmets and bows of the skeletons of a trap are never enchanted. The ice and snow of the weather raise no plugin event.
+
+## Local difficulty
+
+The difficulty of a place, vanilla's `DifficultyInstance`, is `orewyn_shared::world::weather::effective_difficulty`: 0 on peaceful, else 0.75 to 6.75. It grows with the difficulty of the world, the days that the world has run (from day 3 to day 63), the moon and the inhabited time of the chunk (full after 3,600,000 ticks). Cases of it are recorded from vanilla.
+
+The inhabited time is vanilla's `InhabitedTime`: it grows while a player who is no spectator is within 128 blocks of the middle of a chunk that is simulated. The kernel counts it once a second, in steps of 20 ticks, and not while the ticks are frozen ([ADR-0698](../adr/ADR-0698-the-kernel-counts-inhabited-time.md)). It is saved in the chunk when the chunk unloads and at a flush, such as `/save-all` and a stop; an autosave writes it only for a chunk that changed otherwise. A crash loses what was counted since. Slime worlds keep it, Polar worlds do not.
+
+It decides the skeleton traps of [lightning](#weather) and how often [phantoms](#phantoms) come. A plugin reads it with `ctx.local_difficulty` (`host:worlds/read.local-difficulty`), for loaded chunks. What it does to the gear and ranks of monsters is a plugin's ([#2107](https://github.com/orewyn/orewyn/issues/2107)).
 
 ## Sleeping
 
@@ -93,7 +101,7 @@ In the Nether and the End a bed explodes when used, as does a charged anchor out
 
 ## Phantoms
 
-Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
+Every 1200 to 2400 ticks of a dark world, phantoms may appear (at most one more than the difficulty's number, none on peaceful) 20 to 34 blocks above each player who is under the open sky at sea level or higher and has not slept for three days (`time_since_rest`). The longer without sleep, and the higher the [local difficulty](#local-difficulty) of the player's chunk, the likelier. They despawn as other mobs do, and `spawn_mobs` and `spawn_monsters` stop them too.
 
 Where orewyn differs: the link in the death message of such an explosion does not open the bug report. Phantoms hover where they appear (their flight comes with the mob AI).
 

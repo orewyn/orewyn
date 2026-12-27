@@ -106,9 +106,9 @@ impl Step<'_> {
         self.body.velocity = [x * across, y * f64::from(drag(down)), z * across];
     }
 
-    /// The pull of a fluid on a body that does not sprint.
+    /// The pull of a fluid on a body that does not sprint and that gravity pulls.
     fn settle(&mut self, falling: bool, gravity: f64) {
-        if self.body.sprinting {
+        if self.body.sprinting || gravity == 0.0 {
             return;
         }
         let y = &mut self.body.velocity[1];

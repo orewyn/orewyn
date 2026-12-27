@@ -39,7 +39,9 @@ impl Step<'_> {
 
     /// The gravity of a body whose vertical speed is `rise`.
     pub(super) fn gravity(&self, rise: f64) -> f64 {
-        if rise <= 0.0 && self.body.effects.slow_falling {
+        if self.body.no_gravity {
+            0.0
+        } else if rise <= 0.0 && self.body.effects.slow_falling {
             GRAVITY.min(0.01)
         } else {
             GRAVITY

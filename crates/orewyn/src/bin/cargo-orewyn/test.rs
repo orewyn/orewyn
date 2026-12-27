@@ -33,7 +33,7 @@ pub fn run(args: &[String]) -> Result<()> {
         ];
         let sdk = krate.platform_wit.as_deref().and_then(Path::parent);
         let named = std::env::var_os(data::VARIABLE).map(PathBuf::from);
-        if let Some(found) = data::folder(named, sdk, &own_checkout())? {
+        if let Some(found) = data::folder(named, sdk, &project::own_checkout())? {
             env.push((data::VARIABLE, found.display().to_string()));
         }
         // A crate with its own WIT needs the same bindings for the host build of its tests.
@@ -46,11 +46,6 @@ pub fn run(args: &[String]) -> Result<()> {
         run::cargo(&krate.dir, &test, &env)?;
     }
     Ok(())
-}
-
-/// The checkout of orewyn that built this binary.
-fn own_checkout() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR")).join("../..")
 }
 
 /// Plays a recording that a failed test saved, with the config saved next to it

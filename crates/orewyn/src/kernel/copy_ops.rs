@@ -52,6 +52,7 @@ impl State {
         self.worlds.remove_world(id);
         self.worlds.forget_values(id);
         self.npcs.unload(id);
+        self.drop_listeners_in(id);
         self.worlds.drop_chunk_tickets(|_, w| w == id);
         self.tracking.unload(id);
         self.drop_entities(id);

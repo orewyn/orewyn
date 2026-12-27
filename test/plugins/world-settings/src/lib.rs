@@ -117,6 +117,13 @@ impl Watch {
         self.first.get_or_insert(event.player);
     }
 
+    /// Says the local difficulty of the spawn chunk of the sender's world.
+    #[orewyn::command("localdifficulty", needs_player)]
+    fn local(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<String, Error> {
+        let world = ctx.world_of(cmd.player()?)?;
+        Ok(format!("local {:.6}", ctx.local_difficulty(world, BlockPos::new(0, 0, 0))?))
+    }
+
     #[orewyn::on_world("orewyn:world/settings-changed")]
     fn changed(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if let (Some(player), Some(setting)) = (self.first, event.setting()) {

@@ -22,6 +22,13 @@ pub struct Crate {
     pub stateful: bool,
 }
 
+/// The checkout of orewyn that built this binary.
+pub fn own_checkout() -> PathBuf {
+    let krate = Path::new(env!("CARGO_MANIFEST_DIR"));
+    // Without `..`, because `cargo orewyn new` writes this path into the new crate.
+    krate.ancestors().nth(2).unwrap_or(krate).to_path_buf()
+}
+
 /// Whether a package asks `orewyn-sdk` for the world with save and restore hooks.
 fn stateful(package: &Value) -> bool {
     package["dependencies"]
