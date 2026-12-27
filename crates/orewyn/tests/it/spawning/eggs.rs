@@ -13,7 +13,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{HOTBAR, item, joined, start, world};
 use crate::common::worlds::entity_kind;
-use crate::dispensed_data::named_bella;
+use crate::dispensers::data::named_bella;
 use crate::saved_looks::described;
 
 async fn arena(mode: &str) -> (Instance, TestClient) {

@@ -6,7 +6,7 @@ The chunk model is the crate `orewyn_shared::world` ([ADR-0084](../adr/ADR-0084-
 
 - A chunk is a column of chunk sections between the lowest and the highest block of a dimension (the overworld: -64 and 320). A chunk section has 4096 block states and 4096 biomes (one for each block, as vanilla 26.4.1 stores and sends them) in paletted containers with vanilla's palette rules, so the edge copies them to the wire without repacking.
 - A block state ID is the ID in the vanilla block report, which the Java client also uses ([ADR-0085](../adr/ADR-0085-the-neutral-block-state-id.md)). A biome ID is the position in the biome registry that the edge sends.
-- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that orewyn writes back unchanged.
+- A chunk also has the six heightmaps, sky and block light (with "not lit yet" kept apart from "all zero"), block entities as data, scheduled ticks, and an opaque part that orewyn writes back unchanged. A chunk at `full` always has the four heightmaps that the client reads: the kernel makes the ones that a generator or storage did not give, from its blocks, so a void world answers heights too.
 - A chunk has a status: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. Anvil saves them by vanilla's names ([ADR-0108](../adr/ADR-0108-vanilla-chunk-status-names-in-anvil.md)). A generator gives a plan of steps, each with the neighbours it reads; the kernel loads those neighbours.
 
 ## Dimension types ([ADR-0106](../adr/ADR-0106-dimension-types-in-the-world-config.md))
@@ -253,7 +253,7 @@ The storages call the upgrade through the typed trait `WorldUpgrader` ([ADR-0109
 
 ## Blending with old chunks ([ADR-0328](../adr/ADR-0328-blending-with-old-chunks.md))
 
-The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. A generator plugin reads those chunks through `OldChunks::old_chunk` to blend new terrain with them. Old chunks are never generated again, and the surface heights of old chunks are saved in their `blending_data` ([ADR-0328](../adr/ADR-0328-blending-with-old-chunks.md)).
+The upgrade marks each chunk that an older version generated with vanilla's `blending_data`. A generator plugin reads those chunks through `OldChunks::old_chunk` to blend new terrain with them. Old chunks are never generated again, and the surface heights of old chunks are saved in their `blending_data` ([ADR-0328](../adr/ADR-0328-blending-with-old-chunks.md)). A read of an old chunk waits for no save in a region that can hold none: one that had no region file when the world was opened, and that no old chunk was saved into since ([ADR-0703](../adr/ADR-0703-old-chunk-reads-skip-new-regions.md)).
 
 Planned build order: the chunk model, generation contract, storage and lighting, the vanilla overworld and Anvil in [overworld](../milestones/overworld.md); the Nether in [nether](../milestones/nether.md); the End in [the end](../milestones/the-end.md); templates and copy-on-write temporary worlds in [temporary worlds](../milestones/temporary-worlds.md); world upgrades, from 1.18 on, in [world upgrades](../milestones/world-upgrades.md); structures in [structures](../milestones/structures.md).
 

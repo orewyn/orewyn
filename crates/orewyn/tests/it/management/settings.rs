@@ -13,8 +13,8 @@ use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::{Value, json};
 
 use crate::common;
+use crate::management::state::until;
 use crate::management::{start, table};
-use crate::management_state::until;
 use common::management::{Client, connect};
 
 const WORLD: &str = "online-mode = false\n[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n";

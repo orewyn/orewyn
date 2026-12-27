@@ -32,7 +32,8 @@ pub(super) fn give(st: &mut State, by: &Source, i: &Invocation) {
         return st.reply(by, &format!("Unknown item '{name}'"));
     };
     let count = i.arg("count").parse::<u32>().unwrap_or(1);
-    for player in who(st, by, i) {
+    let players = who(st, by, i);
+    for &player in &players {
         let mut left = count;
         while left > 0 {
             let take = u8::try_from(left).unwrap_or(u8::MAX).min(kind.max_stack);
@@ -46,9 +47,13 @@ pub(super) fn give(st: &mut State, by: &Source, i: &Invocation) {
             left -= u32::from(take);
         }
         st.show_window(player);
-        let to = st.player_name(player);
-        st.success(by, &format!("Gave {count} {} to {to}", kind.name));
     }
+    let to = match players[..] {
+        [] => return,
+        [player] => st.player_name(player),
+        _ => format!("{} players", players.len()),
+    };
+    st.success(by, &format!("Gave {count} {} to {to}", kind.name));
 }
 
 pub(super) fn clear(st: &mut State, by: &Source, i: &Invocation) {
