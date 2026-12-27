@@ -66,3 +66,6 @@ pub(crate) fn data_version(nbt: &NbtCompound) -> Option<i32> {
         _ => None,
     }
 }
+
+#[cfg(test)]
+mod tests;

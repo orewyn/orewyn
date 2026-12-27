@@ -1,5 +1,3 @@
-use std::sync::Arc;
-
 use super::*;
 use crate::model::world_upgrade::UPGRADE_BLOCK_ENTITY;
 use crate::wire::Decode;
@@ -153,16 +151,6 @@ fn a_falling_blocks_data_without_an_id_stays() {
     ]);
     let falling = upgraded_entity(OLDEST, falling);
     assert_eq!(falling.get("TileEntityData"), Some(&data));
-}
-
-/// A stored chunk has the budget of stored NBT, not the 2 MiB of the network.
-#[test]
-fn a_chunk_over_the_network_budget_is_upgraded() {
-    let data = chunk().with("mod:big", Nbt::LongArray(vec![0; 300_000]));
-    let upgrade = crate::storage::anvil::Upgrade::new(Arc::new(VanillaUpgrade::new(5000)), false);
-    let out = upgrade.apply("a chunk", UPGRADE_CHUNK, OLDEST, &data);
-    let out = out.unwrap();
-    assert_eq!(out.get("mod:big"), data.get("mod:big"));
 }
 
 proptest::proptest! {

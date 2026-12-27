@@ -80,13 +80,13 @@ proptest = ["java", "dep:proptest"]
 [dependencies]
 orewyn-model = { path = "../orewyn-model" }
 orewyn-shared = { path = "../orewyn-shared" }
+orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 anyhow = { workspace = true }
 bytes = { workspace = true }
 flate2 = { workspace = true }
 zip = { workspace = true }
 getrandom = { workspace = true }
-lz4_flex = { workspace = true, features = ["safe-encode", "safe-decode"] }
 md-5 = { workspace = true }
 opentelemetry = { workspace = true, features = ["logs", "metrics", "trace"] }
 opentelemetry-http = { workspace = true, features = ["reqwest"], optional = true }
