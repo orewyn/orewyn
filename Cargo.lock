@@ -2208,6 +2208,7 @@ dependencies = [
  "opentelemetry-proto",
  "opentelemetry_sdk",
  "orewyn",
+ "orewyn-config",
  "orewyn-contracts",
  "orewyn-model",
  "orewyn-shared",
@@ -2244,7 +2245,6 @@ dependencies = [
  "tokio-tungstenite",
  "tokio-util",
  "toml",
- "toml_edit",
  "tonic",
  "tracing",
  "tracing-opentelemetry",
@@ -2264,6 +2264,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-config"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-shared",
+ "proptest",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "toml",
+ "toml_edit",
+ "uuid",
+]
+
+[[package]]
 name = "orewyn-contracts"
 version = "0.0.1"
 dependencies = [
@@ -2274,7 +2290,6 @@ dependencies = [
  "semver",
  "serde",
  "serde_json",
- "tempfile",
  "thiserror",
  "toml",
  "tracing",

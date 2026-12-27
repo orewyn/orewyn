@@ -8,7 +8,8 @@ use std::process::Command;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 
-const FRESH: &str = include_str!("../fixtures/vanilla-server/server.properties");
+const FRESH: &str =
+    include_str!("../../../orewyn-config/tests/fixtures/vanilla-server/server.properties");
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
 
 fn import(server: &Path, config: &Path) -> std::process::Output {

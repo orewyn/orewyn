@@ -110,6 +110,11 @@ pub trait PluginInstance: Send {
     /// instance has a new copy, so the kernel sends every column again.
     fn take_traps(&mut self) -> u32;
 
+    /// Why the plugin trapped first, for the test harness.
+    fn first_trap(&self) -> Option<String> {
+        None
+    }
+
     /// Starts a copy where one did not start before. `true` when a copy started late, so the
     /// kernel sends every column again.
     fn revive(&mut self) -> bool {

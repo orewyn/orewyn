@@ -8,6 +8,13 @@
     reason = "tests fail loudly"
 )]
 
+mod access;
+mod lists;
+mod schema;
+mod settings;
+mod start;
+pub mod state;
+
 use std::net::SocketAddr;
 use std::time::Duration;
 

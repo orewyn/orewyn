@@ -19,8 +19,11 @@ use crate::storage::anvil::world::{Regions, WorldFolder};
 
 mod kept;
 mod old;
+mod old_regions;
 mod opening;
 mod saving;
+#[cfg(test)]
+mod tests;
 mod upgrading;
 
 struct Open {
@@ -34,6 +37,8 @@ struct Open {
     seed: Option<i64>,
     /// The blending data to save with old chunks.
     blending: kept::KeptBlending,
+    /// Shared with [`AnvilStorage::worlds`], which reads it without the lock of the world.
+    old_regions: old_regions::OldRegions,
     /// `None` for a world opened read-only, which also refuses writes.
     lock: Option<Arc<SessionLock>>,
 }
@@ -44,12 +49,19 @@ pub struct AnvilStorage {
     codec: ChunkCodec,
     upgrade: Option<Upgrade>,
     format: RegionFormat,
-    worlds: Mutex<BTreeMap<String, Arc<Mutex<Open>>>>,
+    worlds: Mutex<BTreeMap<String, World>>,
     /// One session lock for each folder: the dimensions of one save share it
     /// ([ADR-0107](../../../docs/adr/ADR-0107-worlds-share-a-vanilla-save-folder.md)).
     locks: Mutex<BTreeMap<PathBuf, Weak<SessionLock>>>,
     /// The folders outside a world that its linked folders may lead into.
     allowed_links: Vec<PathBuf>,
+}
+
+/// One open world.
+#[derive(Clone)]
+struct World {
+    old_regions: old_regions::OldRegions,
+    open: Arc<Mutex<Open>>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -72,6 +84,10 @@ impl AnvilStorage {
     }
 
     fn world(&self, id: &str) -> Result<Arc<Mutex<Open>>, String> {
+        self.entry(id).map(|world| world.open)
+    }
+
+    fn entry(&self, id: &str) -> Result<World, String> {
         lock(&self.worlds)
             .get(id)
             .cloned()
@@ -86,7 +102,10 @@ impl OldChunks for AnvilStorage {
     }
 
     fn old_chunk(&self, world: &str, pos: ChunkPos) -> Result<Option<OldChunk>, String> {
-        let open = self.world(world)?;
+        let World { old_regions, open } = self.entry(world)?;
+        if !old_regions.may_hold(pos) {
+            return Ok(None);
+        }
         let mut open = lock(&open);
         open.old_chunk(self.upgrade.as_ref(), pos)
             .map_err(|e| e.to_string())
