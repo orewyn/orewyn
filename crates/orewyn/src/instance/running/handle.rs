@@ -45,6 +45,12 @@ impl Instance {
         self.console.joins_queued()
     }
 
+    /// How many scripted actions the players have said are queued.
+    #[cfg(feature = "harness")]
+    pub(crate) fn barriers_queued(&self) -> u64 {
+        self.console.barriers_queued()
+    }
+
     /// How many logins the edge has queued for the kernel.
     #[cfg(feature = "harness")]
     pub(crate) fn logins_queued(&self) -> u64 {

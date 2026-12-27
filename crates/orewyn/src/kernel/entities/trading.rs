@@ -47,7 +47,8 @@ impl State {
         let Some(e) = self.entities.all.get(&target) else {
             return false;
         };
-        let villager = e.kind.info().is_some_and(|k| k.name == "villager");
+        // A plugin's mob trades as its plugin says, through `host:menus`.
+        let villager = e.owner.is_none() && e.kind.info().is_some_and(|k| k.name == "villager");
         if !villager || e.wounds.is_dying() || self.mode_of(player) == GameMode::Spectator {
             return false;
         }

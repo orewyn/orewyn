@@ -4,7 +4,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::time::Duration;
 
-use crate::model::marked_tick;
+use crate::model::{SCRIPT_BARRIER, marked_tick};
 use crate::tools::testclient::{Seen, TestClient};
 use orewyn_shared::world::BlockRegistry;
 use tokio::sync::{mpsc, oneshot};
@@ -14,6 +14,7 @@ use crate::tools::harness::clock::Grid;
 use crate::tools::harness::describe::{ItemNames, block_text, describe};
 use crate::tools::harness::observe::Observation;
 use crate::tools::harness::scenario::{Action, Persona};
+use crate::tools::harness::script::Scripted;
 use crate::tools::harness::sighting;
 
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
@@ -130,15 +131,21 @@ pub async fn player(
     // The last tick that is over: what arrives now is of the tick after it.
     let mut over = 0;
     let watches = shared.persona.watches_entities;
+    let mut script = Scripted::default();
     loop {
-        while let Ok((step, action)) = commands.try_recv() {
+        if let Some((step, action)) = script.due(&mut commands, shared.grid.get(), over) {
             act(&mut client, step, action, &mut pending).await?;
+            client
+                .pong(SCRIPT_BARRIER)
+                .await
+                .map_err(|e| e.to_string())?;
         }
         observe(&client, &shared.blocks, &shared.log, &name, &mut pending);
         let next = client
             .next_seen(Duration::from_millis(30))
             .await
             .map_err(|e| e.to_string())?;
+        script.heard(next.is_some());
         let Some(grid) = shared.grid.get() else {
             // Joining is not part of the scenario, but a player who is kicked in it is gone
             // for the rest of the run.

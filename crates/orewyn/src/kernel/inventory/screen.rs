@@ -11,6 +11,7 @@ use super::container::Kind;
 use super::layout::Open;
 use super::payment::PAYMENT;
 use super::plugin_menu;
+use super::shop;
 use super::vehicle::FIRST_WINDOW;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -144,7 +145,7 @@ impl State {
         inventory.table.fill(None);
         let (in_menu, closed) = plugin_menu::take(&mut inventory.menu);
         left.extend(in_menu);
-        if let Some(id) = closed {
+        if let Some(id) = closed.or_else(|| shop::take(&mut inventory.shop)) {
             self.raise_screen(player, ClientAction::MenuClosed(id));
         }
         if let Some(open) = &open {

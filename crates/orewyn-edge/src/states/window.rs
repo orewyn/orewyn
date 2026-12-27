@@ -148,7 +148,9 @@ impl Screens {
             beacon::send(io, window.id, beacon).await?;
         }
         if let Some(screen) = &window.merchant {
-            merchant::send(io, codec, window.id, screen).await?;
+            // Only a villager restocks: a plugin's offers say nothing of it.
+            let restocks = window.plugin_menu.is_none();
+            merchant::send(io, codec, window.id, screen, restocks).await?;
         }
         if let Some(screen) = window.enchanting {
             enchanting::send(io, window.id, screen).await?;

@@ -86,7 +86,8 @@ pub(super) fn client(c: pe::ClientEvent) -> Raised {
         | pe::ClientAction::ContainerClose(_)) => screen::raised(player, c.seq, a),
         a @ (pe::ClientAction::MenuClick(_)
         | pe::ClientAction::MenuClosed(_)
-        | pe::ClientAction::MenuText(_)) => menu::raised(player, c.seq, a),
+        | pe::ClientAction::MenuText(_)
+        | pe::ClientAction::MenuTrade(_)) => menu::raised(player, c.seq, a),
         pe::ClientAction::DialogAnswer(a) => dialog(player, c.seq, a),
         pe::ClientAction::SignAnswer(a) => sign(player, c.seq, a),
         pe::ClientAction::MessageClick(a) => message_click::raised(player, c.seq, a),
