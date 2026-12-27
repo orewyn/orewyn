@@ -29267,7 +29267,7 @@ pub mod exports {
             /// `smelt`, `brew`, `enchant`, `smith`,
             /// `forge`, `beacon` and `conduit`
             /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
-            /// [ADR-0671](../../../docs/adr/ADR-0671-plugins-run-smithing-tables-and-anvils.md),
+            /// [ADR-0672](../../../docs/adr/ADR-0672-plugins-run-smithing-tables-and-anvils.md),
             /// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
             /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
             /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,

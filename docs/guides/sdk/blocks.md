@@ -81,7 +81,7 @@ Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level
 
 ## Station blocks
 
-A plugin can run the work of a furnace, a brewing stand, an enchanting table, a smithing table or an anvil ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md), [ADR-0671](../../adr/ADR-0671-plugins-run-smithing-tables-and-anvils.md)), and the effects of a beacon or a conduit ([ADR-0669](../../adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
+A plugin can run the work of a furnace, a brewing stand, an enchanting table, a smithing table or an anvil ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md), [ADR-0672](../../adr/ADR-0672-plugins-run-smithing-tables-and-anvils.md)), and the effects of a beacon or a conduit ([ADR-0669](../../adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
 
 | Claim in `[plugin.blocks]` | Block | Attribute | The plugin returns |
 |---|---|---|---|
