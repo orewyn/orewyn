@@ -2,6 +2,9 @@
 //! the instance. The plugin keeps the minds, and this module keeps them for it. The plugin
 //! needs the permission `host:mobs/ground`.
 //!
+//! Each `MobType` carries its `MobRules`: how it breeds, is tamed and sheared, grazes and
+//! lays. A type without a rule does not do it.
+//!
 //! ```rust,ignore
 //! #[orewyn::provides("orewyn:mobs/api@0.1")]
 //! impl Herd {

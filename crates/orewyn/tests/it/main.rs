@@ -137,6 +137,7 @@ mod mobs_hurt;
 mod mobs_leash;
 mod mobs_provider;
 mod mobs_provider_fight;
+mod mobs_provider_rules;
 mod mobs_shot;
 mod mobs_surroundings;
 mod mobs_taming;

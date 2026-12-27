@@ -54,7 +54,7 @@ impl State {
             self.hop(id, power);
         }
         if action.lays {
-            self.lay_egg(id);
+            self.lay(id);
         }
         if let Some(fuse) = action.fuse {
             self.fuse(id, fuse);

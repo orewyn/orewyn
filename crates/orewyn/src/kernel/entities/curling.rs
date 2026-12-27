@@ -1,6 +1,5 @@
 //! What clients see and hear of an armadillo that rolls up, as `Armadillo` of 26.4.1.
 
-use orewyn_shared::world::game_rules::MOB_DROPS;
 use orewyn_shared::world::mobs::Curl;
 
 use super::Entity;
@@ -68,23 +67,5 @@ impl State {
             let neutral = SoundCategory::Neutral;
             self.sound_near(&world, at, &name, neutral, (1.0, 1.0));
         }
-    }
-}
-
-impl State {
-    /// An armadillo drops a scute on its own, as vanilla does.
-    pub(super) fn shed_scute(&mut self, world: &str, at: [f64; 3]) {
-        if !self.rules_of(world).bool(MOB_DROPS) {
-            return;
-        }
-        self.drop_off(world, at, 0.0, "minecraft:armadillo_scute");
-        let neutral = SoundCategory::Neutral;
-        self.sound_near(
-            world,
-            at,
-            "entity.armadillo.scute_drop",
-            neutral,
-            (1.0, 1.0),
-        );
     }
 }

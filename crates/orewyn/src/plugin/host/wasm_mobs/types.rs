@@ -1,6 +1,6 @@
 //! What the mobs of the plugin are, as the core asks.
 
-use orewyn_shared::world::mobs::{MobMind, Monster, NativeMobs, RemoteMobs, SpawnList};
+use orewyn_shared::world::mobs::{MobMind, MobRules, Monster, NativeMobs, RemoteMobs, SpawnList};
 
 use super::WasmMobs;
 
@@ -44,7 +44,13 @@ impl NativeMobs for WasmMobs {
     }
 
     fn tamed_by(&self, kind: &str) -> Option<&str> {
-        self.kind(kind)?.tamed_by.as_deref()
+        let taming = self.kind(kind)?.rules.taming.as_ref()?;
+        Some(&taming.item)
+    }
+
+    fn rules(&self, kind: &str) -> Option<MobRules> {
+        // A type that the plugin does not list has none, and so does no rule of vanilla.
+        Some(self.kind(kind).map(|t| t.rules.clone()).unwrap_or_default())
     }
 
     fn leashes(&self, kind: &str) -> bool {

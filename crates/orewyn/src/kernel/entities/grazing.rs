@@ -5,7 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
 use orewyn_shared::world::game_rules::MOB_GRIEFING;
-use orewyn_shared::world::mobs::Graze;
+use orewyn_shared::world::mobs::{Graze, Grazing};
 
 use super::shearing::SHORN;
 use crate::kernel::blocks::effects::Cue;
@@ -20,8 +20,6 @@ use crate::model::MetadataValue;
 const EATS: i8 = 10;
 /// The level event of a block that breaks, with the state that it had.
 const BROKEN: i32 = 2001;
-/// The seconds that a bite takes off the growing of a baby.
-const GROWTH: i32 = 60;
 
 /// What there is to eat for a mob with its feet in a block.
 pub(super) enum Food {
@@ -56,24 +54,35 @@ impl State {
             return;
         };
         let (world, pos) = (e.world().clone(), block_of(e.position));
+        let Some(rules) = e
+            .kind
+            .info()
+            .and_then(|k| self.mob_rules(&world, k.name).grazing)
+        else {
+            return;
+        };
         match step {
             Graze::Starts => self.tracking.status(world, id, EATS),
             Graze::Bites => {
-                if self.take_grass(&world, pos) {
-                    self.fed_on_grass(id);
+                if self.take_grass(&world, pos, rules) {
+                    self.fed_on_grass(id, rules);
                 }
             }
         }
     }
 
     /// Takes the grass at `pos`. Returns whether there was any.
-    fn take_grass(&mut self, world: &str, pos: Pos) -> bool {
+    fn take_grass(&mut self, world: &str, pos: Pos, rules: Grazing) -> bool {
         let griefs = self.rules_of(world).bool(MOB_GRIEFING);
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let Some(chunks) = self.chunks.get_mut(world) else {
             return false;
         };
-        let Some(food) = food(chunks, &self.commands.block_tags, pos) else {
+        let food = food(chunks, &self.commands.block_tags, pos).filter(|food| match food {
+            Food::Plant => rules.plants,
+            Food::Turf(_) => rules.turf,
+        });
+        let Some(food) = food else {
             return false;
         };
         if !griefs {
@@ -101,13 +110,15 @@ impl State {
     }
 
     /// A shorn sheep has its wool again, and a lamb is nearer to being grown.
-    fn fed_on_grass(&mut self, id: EntityId) {
+    fn fed_on_grass(&mut self, id: EntityId, rules: Grazing) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
-        e.life.age_up(GROWTH);
+        e.life
+            .age_up(i32::try_from(rules.growth).unwrap_or(i32::MAX));
         let worn = e.metadata.iter().find(|(i, _)| *i == SHORN.0);
-        if let Some((_, MetadataValue::Byte(wool))) = worn
+        if rules.regrows
+            && let Some((_, MetadataValue::Byte(wool))) = worn
             && wool & SHORN.1 != 0
         {
             let wool = MetadataValue::Byte(wool & !SHORN.1);

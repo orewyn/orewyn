@@ -15,7 +15,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ListedMob, MobAction, MobMind, MobSenses, MobType, MobWorld, SpawnList, SpawnPlace,
+    ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Shearing, SpawnList,
+    SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -56,6 +57,21 @@ impl MobMind for Walker {
     }
 }
 
+/// A wolf that one bone always tames, and a sheep that gives a pumpkin to shears.
+fn rules(kind: &str) -> MobRules {
+    MobRules {
+        taming: (kind == "wolf").then(|| Taming {
+            item: "minecraft:bone".to_string(),
+            one_in: 1,
+        }),
+        shearing: (kind == "sheep").then(|| Shearing {
+            table: "minecraft:shearing/snow_golem".to_string(),
+            becomes: None,
+        }),
+        ..MobRules::default()
+    }
+}
+
 /// `f64::floor`, which `no_std` has not.
 #[allow(clippy::cast_possible_truncation)]
 fn floor(v: f64) -> i32 {
@@ -87,7 +103,7 @@ impl Herd {
             kind: name.to_string(),
             health: Some((10.0, 10.0)),
             leashes: true,
-            tamed_by: (name == "wolf").then(|| "minecraft:bone".to_string()),
+            rules: rules(name),
             ..MobType::default()
         };
         let kinds = ["cow", "sheep", "skeleton", "wolf"];
