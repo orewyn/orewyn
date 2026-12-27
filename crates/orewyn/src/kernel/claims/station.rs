@@ -33,6 +33,48 @@ pub enum Question {
         /// The player's enchantment seed.
         seed: u32,
     },
+    /// What an active beacon gives.
+    Beacon {
+        /// The layers of its pyramid.
+        layers: u8,
+        /// The power that a player paid for first, without `minecraft:`.
+        primary: Option<&'static str>,
+        /// The second one.
+        secondary: Option<&'static str>,
+        /// The players near it.
+        players: Vec<Nearby>,
+    },
+    /// What an active conduit gives.
+    Conduit {
+        /// The blocks of its frame.
+        frame: u8,
+        /// The players near it.
+        players: Vec<Nearby>,
+    },
+}
+
+/// A player near a beacon or conduit.
+#[derive(Debug, Clone, Copy)]
+pub struct Nearby {
+    /// Who.
+    pub player: Handle,
+    /// Where the player's feet are.
+    pub at: [f64; 3],
+    /// Whether the player is in water or rain.
+    pub wet: bool,
+}
+
+/// One effect for one player, as the plugin named it.
+#[derive(Debug)]
+pub struct Gift {
+    /// Who.
+    pub player: Handle,
+    /// The name of the effect.
+    pub effect: String,
+    /// The level minus one.
+    pub amplifier: u8,
+    /// The ticks.
+    pub duration: i32,
 }
 
 /// The answer, as the plugin gave it.
@@ -44,6 +86,8 @@ pub enum Answer {
     Brewed(Option<Brewed>),
     /// To [`Question::Offers`].
     Offers(Vec<Option<Offered>>),
+    /// To [`Question::Beacon`] and [`Question::Conduit`].
+    Given(Vec<Gift>),
 }
 
 /// What a furnace makes.
@@ -87,7 +131,8 @@ impl State {
         chunks.ticks.claimed.owner(state, hook)
     }
 
-    /// Whether a plugin runs any station hook of the block at `pos`.
+    /// Whether a plugin runs a station with a screen of slots at `pos`: a furnace, a stand or
+    /// a table.
     pub(crate) fn claimed_station(&self, world: &str, pos: Pos) -> bool {
         [BlockHook::Smelt, BlockHook::Brew, BlockHook::Enchant]
             .into_iter()

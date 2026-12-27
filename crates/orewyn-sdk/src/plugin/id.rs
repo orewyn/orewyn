@@ -12,6 +12,7 @@
 ///     const ID: &'static str = "acme:quiet";
 /// }
 /// impl Handlers for Quiet {}
+/// impl orewyn::plugin::StationHandlers for Quiet {}
 /// impl StateHooks for Quiet {}
 /// assert_eq!(Quiet::ID, "acme:quiet");
 /// ```

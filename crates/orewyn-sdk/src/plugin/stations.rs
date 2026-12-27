@@ -1,0 +1,84 @@
+//! What a plugin answers for the station blocks that it claims. `#[orewyn::handlers]` writes
+//! this trait next to [`Handlers`](super::Handlers).
+
+#[cfg(orewyn_blocks)]
+use alloc::vec::Vec;
+
+#[cfg(orewyn_blocks)]
+use crate::BlockPos;
+#[cfg(orewyn_blocks)]
+use crate::blocks::{Beacon, Brewed, EnchantOffer, Gift, Level, Nearby, Smelted};
+#[cfg(orewyn_blocks)]
+use crate::ctx::Ctx;
+#[cfg(orewyn_blocks)]
+use crate::handles::PlayerHandle;
+#[cfg(orewyn_blocks)]
+use crate::items::Item;
+
+/// The station hooks of a plugin. Every method has a default that answers nothing.
+pub trait StationHandlers {
+    /// What a claimed furnace makes of one input (`#[orewyn::smelt]`).
+    #[cfg(orewyn_blocks)]
+    fn smelt(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _input: &Item,
+    ) -> Option<Smelted> {
+        None
+    }
+
+    /// What a claimed brewing stand makes of its bottles (`#[orewyn::brew]`).
+    #[cfg(orewyn_blocks)]
+    fn brew(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _ingredient: &Item,
+        _bottles: &[Option<Item>; 3],
+    ) -> Option<Brewed> {
+        None
+    }
+
+    /// The buttons of a claimed enchanting table, top first (`#[orewyn::enchant_offers]`).
+    #[cfg(orewyn_blocks)]
+    fn enchant_offers(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _player: PlayerHandle,
+        _item: &Item,
+        _seed: u32,
+    ) -> [Option<EnchantOffer>; 3] {
+        [None, None, None]
+    }
+
+    /// What a claimed beacon gives to whom (`#[orewyn::beacon]`).
+    #[cfg(orewyn_blocks)]
+    fn beacon(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _beacon: &Beacon,
+        _near: &[Nearby],
+    ) -> Vec<Gift> {
+        Vec::new()
+    }
+
+    /// What a claimed conduit with `frame` blocks gives to whom (`#[orewyn::conduit]`).
+    #[cfg(orewyn_blocks)]
+    fn conduit(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _frame: u8,
+        _near: &[Nearby],
+    ) -> Vec<Gift> {
+        Vec::new()
+    }
+}

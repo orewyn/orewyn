@@ -29129,10 +29129,12 @@ pub mod exports {
             }
 
             /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
-            /// `smelt`, `brew` and `enchant`
-            /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)). The core keeps the
-            /// screen, the slots, the hoppers, the fuel and the saved progress; the plugin decides what
-            /// is made, how long it takes and what it costs. Items are packed as in
+            /// `smelt`, `brew`, `enchant`, `beacon` and `conduit`
+            /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
+            /// [ADR-0660](../../../docs/adr/ADR-0660-plugins-give-the-effects-of-beacons-and-conduits.md)).
+            /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
+            /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
+            /// what it costs, and what a beacon or conduit gives to whom. Items are packed as in
             /// `host:inventory/read`. A plugin reads and writes blocks in these calls as in
             /// `orewyn:block/behaviour`.
             ///
@@ -29204,6 +29206,51 @@ pub mod exports {
                             .field("levels", &self.levels)
                             .field("lapis", &self.lapis)
                             .field("becomes", &self.becomes)
+                            .finish()
+                    }
+                }
+                /// A living player near a beacon or conduit who is not a spectator.
+                #[repr(C)]
+                #[derive(Clone, Copy)]
+                pub struct Nearby {
+                    pub player: PlayerHandle,
+                    /// Where the player's feet are.
+                    pub x: f64,
+                    pub y: f64,
+                    pub z: f64,
+                    /// Whether the player is in water or rain.
+                    pub wet: bool,
+                }
+                impl ::core::fmt::Debug for Nearby {
+                    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                        f.debug_struct("Nearby")
+                            .field("player", &self.player)
+                            .field("x", &self.x)
+                            .field("y", &self.y)
+                            .field("z", &self.z)
+                            .field("wet", &self.wet)
+                            .finish()
+                    }
+                }
+                /// One effect for one player.
+                #[derive(Clone)]
+                pub struct Gift {
+                    /// One of the players of the question; a gift for another player is dropped.
+                    pub player: PlayerHandle,
+                    /// The effect, such as `speed`, with or without `minecraft:`.
+                    pub effect: _rt::String,
+                    /// The level minus one.
+                    pub amplifier: u8,
+                    /// The ticks that it lasts, 1 to 12,000. An instant effect acts once.
+                    pub duration: i32,
+                }
+                impl ::core::fmt::Debug for Gift {
+                    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                        f.debug_struct("Gift")
+                            .field("player", &self.player)
+                            .field("effect", &self.effect)
+                            .field("amplifier", &self.amplifier)
+                            .field("duration", &self.duration)
                             .finish()
                     }
                 }
@@ -29637,6 +29684,372 @@ pub mod exports {
                         }
                     }
                 }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_beacon_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: i64,
+                    arg4: i32,
+                    arg5: i32,
+                    arg6: *mut u8,
+                    arg7: usize,
+                    arg8: i32,
+                    arg9: *mut u8,
+                    arg10: usize,
+                    arg11: *mut u8,
+                    arg12: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result9 = {
+                            let base8 = arg11;
+                            let len8 = arg12;
+                            let mut result8 = _rt::Vec::with_capacity(len8);
+                            for i in 0..len8 {
+                                let base = base8.add(i * 40);
+                                let e8 = {
+                                    let l2 = *base.add(0).cast::<i32>();
+                                    let l3 = *base.add(4).cast::<i32>();
+                                    let l4 = *base.add(8).cast::<f64>();
+                                    let l5 = *base.add(16).cast::<f64>();
+                                    let l6 = *base.add(24).cast::<f64>();
+                                    let l7 = i32::from(*base.add(32).cast::<u8>());
+
+                                    Nearby{
+          player: super::super::super::super::host::types::handles::PlayerHandle{
+            slot: l2 as u32,
+            generation: l3 as u32,
+          },
+          x: l4,
+          y: l5,
+          z: l6,
+          wet: _rt::bool_lift(l7 as u8),
+        }
+                                };
+                                result8.push(e8);
+                            }
+                            _rt::cabi_dealloc(base8, len8 * 40, 8);
+                            T_::beacon(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                arg3 as u64,
+                                arg4 as u8,
+                                match arg5 {
+                                    0 => None,
+                                    1 => {
+                                        let e = {
+                                            let len0 = arg7;
+                                            let bytes0 =
+                                                _rt::Vec::from_raw_parts(arg6.cast(), len0, len0);
+
+                                            _rt::string_lift(bytes0)
+                                        };
+                                        Some(e)
+                                    }
+                                    _ => _rt::invalid_enum_discriminant(),
+                                },
+                                match arg8 {
+                                    0 => None,
+                                    1 => {
+                                        let e = {
+                                            let len1 = arg10;
+                                            let bytes1 =
+                                                _rt::Vec::from_raw_parts(arg9.cast(), len1, len1);
+
+                                            _rt::string_lift(bytes1)
+                                        };
+                                        Some(e)
+                                    }
+                                    _ => _rt::invalid_enum_discriminant(),
+                                },
+                                result8,
+                            )
+                        };
+                        let ptr10 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result9 {
+                            Ok(e) => {
+                                *ptr10.add(0).cast::<u8>() = (0i32) as u8;
+                                let vec14 = e;
+                                let len14 = vec14.len();
+                                let layout14 = _rt::alloc::Layout::from_size_align(
+                                    vec14.len() * (16 + 2 * ::core::mem::size_of::<*const u8>()),
+                                    ::core::mem::size_of::<*const u8>(),
+                                )
+                                .unwrap();
+                                let (result14, _cleanup14) =
+                                    wit_bindgen::rt::Cleanup::new(layout14);
+                                if let Some(cleanup) = _cleanup14 {
+                                    cleanup.forget();
+                                }
+                                for (i, e) in vec14.into_iter().enumerate() {
+                                    let base = result14
+                                        .add(i * (16 + 2 * ::core::mem::size_of::<*const u8>()));
+                                    {
+                                        let Gift {
+                                            player: player11,
+                                            effect: effect11,
+                                            amplifier: amplifier11,
+                                            duration: duration11,
+                                        } = e;
+                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot12, generation:generation12, } = player11;
+                                        *base.add(0).cast::<i32>() = _rt::as_i32(slot12);
+                                        *base.add(4).cast::<i32>() = _rt::as_i32(generation12);
+                                        let vec13 = (effect11.into_bytes()).into_boxed_slice();
+                                        let ptr13 = vec13.as_ptr().cast::<u8>();
+                                        let len13 = vec13.len();
+                                        ::core::mem::forget(vec13);
+                                        *base
+                                            .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>() = len13;
+                                        *base.add(8).cast::<*mut u8>() = ptr13.cast_mut();
+                                        *base
+                                            .add(8 + 2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (_rt::as_i32(amplifier11)) as u8;
+                                        *base
+                                            .add(12 + 2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<i32>() = _rt::as_i32(duration11);
+                                    }
+                                }
+                                *ptr10
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len14;
+                                *ptr10
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = result14;
+                            }
+                            Err(e) => {
+                                *ptr10.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec15 = (e.into_bytes()).into_boxed_slice();
+                                let ptr15 = vec15.as_ptr().cast::<u8>();
+                                let len15 = vec15.len();
+                                ::core::mem::forget(vec15);
+                                *ptr10
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len15;
+                                *ptr10
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr15.cast_mut();
+                            }
+                        };
+                        ptr10
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_beacon<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let base5 = l1;
+                                let len5 = l2;
+                                for i in 0..len5 {
+                                    let base = base5
+                                        .add(i * (16 + 2 * ::core::mem::size_of::<*const u8>()));
+                                    {
+                                        let l3 = *base.add(8).cast::<*mut u8>();
+                                        let l4 = *base
+                                            .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>();
+                                        _rt::cabi_dealloc(l3, l4, 1);
+                                    }
+                                }
+                                _rt::cabi_dealloc(
+                                    base5,
+                                    len5 * (16 + 2 * ::core::mem::size_of::<*const u8>()),
+                                    ::core::mem::size_of::<*const u8>(),
+                                );
+                            }
+                            _ => {
+                                let l6 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l6, l7, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_conduit_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: i64,
+                    arg4: i32,
+                    arg5: *mut u8,
+                    arg6: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result7 = {
+                            let base6 = arg5;
+                            let len6 = arg6;
+                            let mut result6 = _rt::Vec::with_capacity(len6);
+                            for i in 0..len6 {
+                                let base = base6.add(i * 40);
+                                let e6 = {
+                                    let l0 = *base.add(0).cast::<i32>();
+                                    let l1 = *base.add(4).cast::<i32>();
+                                    let l2 = *base.add(8).cast::<f64>();
+                                    let l3 = *base.add(16).cast::<f64>();
+                                    let l4 = *base.add(24).cast::<f64>();
+                                    let l5 = i32::from(*base.add(32).cast::<u8>());
+
+                                    Nearby{
+        player: super::super::super::super::host::types::handles::PlayerHandle{
+          slot: l0 as u32,
+          generation: l1 as u32,
+        },
+        x: l2,
+        y: l3,
+        z: l4,
+        wet: _rt::bool_lift(l5 as u8),
+      }
+                                };
+                                result6.push(e6);
+                            }
+                            _rt::cabi_dealloc(base6, len6 * 40, 8);
+                            T_::conduit(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                arg3 as u64,
+                                arg4 as u8,
+                                result6,
+                            )
+                        };
+                        let ptr8 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result7 {
+                            Ok(e) => {
+                                *ptr8.add(0).cast::<u8>() = (0i32) as u8;
+                                let vec12 = e;
+                                let len12 = vec12.len();
+                                let layout12 = _rt::alloc::Layout::from_size_align(
+                                    vec12.len() * (16 + 2 * ::core::mem::size_of::<*const u8>()),
+                                    ::core::mem::size_of::<*const u8>(),
+                                )
+                                .unwrap();
+                                let (result12, _cleanup12) =
+                                    wit_bindgen::rt::Cleanup::new(layout12);
+                                if let Some(cleanup) = _cleanup12 {
+                                    cleanup.forget();
+                                }
+                                for (i, e) in vec12.into_iter().enumerate() {
+                                    let base = result12
+                                        .add(i * (16 + 2 * ::core::mem::size_of::<*const u8>()));
+                                    {
+                                        let Gift {
+                                            player: player9,
+                                            effect: effect9,
+                                            amplifier: amplifier9,
+                                            duration: duration9,
+                                        } = e;
+                                        let super::super::super::super::host::types::handles::PlayerHandle{ slot:slot10, generation:generation10, } = player9;
+                                        *base.add(0).cast::<i32>() = _rt::as_i32(slot10);
+                                        *base.add(4).cast::<i32>() = _rt::as_i32(generation10);
+                                        let vec11 = (effect9.into_bytes()).into_boxed_slice();
+                                        let ptr11 = vec11.as_ptr().cast::<u8>();
+                                        let len11 = vec11.len();
+                                        ::core::mem::forget(vec11);
+                                        *base
+                                            .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>() = len11;
+                                        *base.add(8).cast::<*mut u8>() = ptr11.cast_mut();
+                                        *base
+                                            .add(8 + 2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (_rt::as_i32(amplifier9)) as u8;
+                                        *base
+                                            .add(12 + 2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<i32>() = _rt::as_i32(duration9);
+                                    }
+                                }
+                                *ptr8
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len12;
+                                *ptr8
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = result12;
+                            }
+                            Err(e) => {
+                                *ptr8.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec13 = (e.into_bytes()).into_boxed_slice();
+                                let ptr13 = vec13.as_ptr().cast::<u8>();
+                                let len13 = vec13.len();
+                                ::core::mem::forget(vec13);
+                                *ptr8
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len13;
+                                *ptr8
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr13.cast_mut();
+                            }
+                        };
+                        ptr8
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_conduit<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let base5 = l1;
+                                let len5 = l2;
+                                for i in 0..len5 {
+                                    let base = base5
+                                        .add(i * (16 + 2 * ::core::mem::size_of::<*const u8>()));
+                                    {
+                                        let l3 = *base.add(8).cast::<*mut u8>();
+                                        let l4 = *base
+                                            .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>();
+                                        _rt::cabi_dealloc(l3, l4, 1);
+                                    }
+                                }
+                                _rt::cabi_dealloc(
+                                    base5,
+                                    len5 * (16 + 2 * ::core::mem::size_of::<*const u8>()),
+                                    ::core::mem::size_of::<*const u8>(),
+                                );
+                            }
+                            _ => {
+                                let l6 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l7 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l6, l7, 1);
+                            }
+                        }
+                    }
+                }
                 pub trait Guest {
                     /// Asked when a furnace, blast furnace or smoker at `at` holds an input, one entry with
                     /// its count. `none` if the input does not cook. The answer is kept until a slot is
@@ -29672,44 +30085,87 @@ pub mod exports {
                         item: _rt::Vec<u8>,
                         enchanting: u32,
                     ) -> ::core::result::Result<_rt::Vec<::core::option::Option<Offer>>, _rt::String>;
+                    /// Asked every 80 ticks while the beacon at `at` has a clear beam and at least one layer of
+                    /// its pyramid. `primary` and `secondary` are the powers that a player paid for, such as
+                    /// `speed`. `players` are those within 128 blocks in x and z, at any height.
+                    #[allow(async_fn_in_trait)]
+                    fn beacon(
+                        target: WorldHandle,
+                        seed: u64,
+                        at: u64,
+                        layers: u8,
+                        primary: ::core::option::Option<_rt::String>,
+                        secondary: ::core::option::Option<_rt::String>,
+                        players: _rt::Vec<Nearby>,
+                    ) -> ::core::result::Result<_rt::Vec<Gift>, _rt::String>;
+                    /// Asked every 40 ticks while the conduit at `at` stands in water with `frame` blocks, at
+                    /// least 16, of its frame. `players` as for `beacon`.
+                    #[allow(async_fn_in_trait)]
+                    fn conduit(
+                        target: WorldHandle,
+                        seed: u64,
+                        at: u64,
+                        frame: u8,
+                        players: _rt::Vec<Nearby>,
+                    ) -> ::core::result::Result<_rt::Vec<Gift>, _rt::String>;
                 }
                 #[doc(hidden)]
                 #[macro_export]
                 macro_rules! __export_orewyn_block_station_0_1_0_cabi{
-    ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
+  ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
 
-      #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#smelt"))]
-      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23smelt"))]
-      unsafe extern "C" fn export_smelt(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: *mut u8,arg5: usize,) -> *mut u8 {
-        unsafe { $($path_to_types)*::_export_smelt_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5) }
-      }
-      #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#smelt"))]
-      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23smelt"))]
-      unsafe extern "C" fn _post_return_smelt(arg0: *mut u8,) {
-        unsafe { $($path_to_types)*::__post_return_smelt::<$ty>(arg0) }
-      }
-      #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#brew"))]
-      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23brew"))]
-      unsafe extern "C" fn export_brew(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: *mut u8,arg5: usize,arg6: *mut u8,arg7: usize,) -> *mut u8 {
-        unsafe { $($path_to_types)*::_export_brew_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7) }
-      }
-      #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#brew"))]
-      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23brew"))]
-      unsafe extern "C" fn _post_return_brew(arg0: *mut u8,) {
-        unsafe { $($path_to_types)*::__post_return_brew::<$ty>(arg0) }
-      }
-      #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#offers"))]
-      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23offers"))]
-      unsafe extern "C" fn export_offers(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: i32,arg5: i32,arg6: *mut u8,arg7: usize,arg8: i32,) -> *mut u8 {
-        unsafe { $($path_to_types)*::_export_offers_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) }
-      }
-      #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#offers"))]
-      #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23offers"))]
-      unsafe extern "C" fn _post_return_offers(arg0: *mut u8,) {
-        unsafe { $($path_to_types)*::__post_return_offers::<$ty>(arg0) }
-      }
-    };);
-  }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#smelt"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23smelt"))]
+    unsafe extern "C" fn export_smelt(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: *mut u8,arg5: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_smelt_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#smelt"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23smelt"))]
+    unsafe extern "C" fn _post_return_smelt(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_smelt::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#brew"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23brew"))]
+    unsafe extern "C" fn export_brew(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: *mut u8,arg5: usize,arg6: *mut u8,arg7: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_brew_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#brew"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23brew"))]
+    unsafe extern "C" fn _post_return_brew(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_brew::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#offers"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23offers"))]
+    unsafe extern "C" fn export_offers(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: i32,arg5: i32,arg6: *mut u8,arg7: usize,arg8: i32,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_offers_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#offers"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23offers"))]
+    unsafe extern "C" fn _post_return_offers(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_offers::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#beacon"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23beacon"))]
+    unsafe extern "C" fn export_beacon(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: i32,arg5: i32,arg6: *mut u8,arg7: usize,arg8: i32,arg9: *mut u8,arg10: usize,arg11: *mut u8,arg12: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_beacon_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9, arg10, arg11, arg12) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#beacon"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23beacon"))]
+    unsafe extern "C" fn _post_return_beacon(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_beacon::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#conduit"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23conduit"))]
+    unsafe extern "C" fn export_conduit(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: i32,arg5: *mut u8,arg6: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_conduit_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#conduit"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23conduit"))]
+    unsafe extern "C" fn _post_return_conduit(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_conduit::<$ty>(arg0) }
+    }
+  };);
+}
                 #[doc(hidden)]
                 pub use __export_orewyn_block_station_0_1_0_cabi;
 
@@ -47143,8 +47599,8 @@ macro_rules! __export_block_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27195] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb7\xd3\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27419] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x97\xd5\x01\x01A\x02\
 \x01A\xa9\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -47746,24 +48202,29 @@ eduled-ticks\x01\x07\x04\0\x11neighbour-changes\x01\x07\x04\0\x06shapes\x01\x07\
 \0\x08placings\x01\x07\x04\0\x09removings\x01\x07\x04\0\x0cblock-events\x01\x07\x04\
 \0\x0fentity-contacts\x01\x07\x01j\x01\x7f\x01s\x01@\x07\x06target\x03\x04seedw\x02\
 atw\x06player\x01\x04face}\x08off-hand\x7f\x04items\0\x08\x04\0\x09use-block\x01\
-\x09\x04\0\x1corewyn:block/behaviour@0.1.0\x05b\x01B\x18\x02\x03\x02\x01\x03\x04\
-\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01\
-p}\x01r\x03\x07becomes\x04\x04time{\x0aexperiencev\x04\0\x07smelted\x03\0\x05\x01\
-r\x02\x07bottles\x04\x04time{\x04\0\x06brewed\x03\0\x07\x01r\x04\x05needsy\x06le\
-velsy\x05lapis}\x07becomes\x04\x04\0\x05offer\x03\0\x09\x01k\x06\x01j\x01\x0b\x01\
-s\x01@\x04\x06target\x03\x04seedw\x02atw\x05input\x04\0\x0c\x04\0\x05smelt\x01\x0d\
-\x01k\x08\x01j\x01\x0e\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0aingredient\
-\x04\x07bottles\x04\0\x0f\x04\0\x04brew\x01\x10\x01k\x0a\x01p\x11\x01j\x01\x12\x01\
-s\x01@\x06\x06target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0aenchanting\
-y\0\x13\x04\0\x06offers\x01\x14\x04\0\x1aorewyn:block/station@0.1.0\x05c\x02\x03\
-\0=\x0crequirements\x02\x03\0=\x0atick-input\x02\x03\0=\x0btick-output\x01B\x0f\x02\
-\x03\x02\x01d\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01e\x04\0\x0atick-input\
-\x03\0\x02\x02\x03\x02\x01f\x04\0\x0btick-output\x03\0\x04\x01j\x01\x01\x01s\x01\
-@\x01\x02ids\0\x06\x04\0\x04init\x01\x07\x01j\0\x01s\x01@\0\0\x08\x04\0\x05start\
-\x01\x09\x01j\x01\x05\x01s\x01@\x01\x05input\x03\0\x0a\x04\0\x04tick\x01\x0b\x04\
-\0\x19orewyn:plugin/entry@0.4.0\x05g\x04\0\x20orewyn:plugin/block-plugin@0.4.0\x04\
-\0\x0b\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\
-\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
+\x09\x04\0\x1corewyn:block/behaviour@0.1.0\x05b\x01B$\x02\x03\x02\x01\x03\x04\0\x0d\
+player-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\x02\x01p}\x01\
+r\x03\x07becomes\x04\x04time{\x0aexperiencev\x04\0\x07smelted\x03\0\x05\x01r\x02\
+\x07bottles\x04\x04time{\x04\0\x06brewed\x03\0\x07\x01r\x04\x05needsy\x06levelsy\
+\x05lapis}\x07becomes\x04\x04\0\x05offer\x03\0\x09\x01r\x05\x06player\x01\x01xu\x01\
+yu\x01zu\x03wet\x7f\x04\0\x06nearby\x03\0\x0b\x01r\x04\x06player\x01\x06effects\x09\
+amplifier}\x08durationz\x04\0\x04gift\x03\0\x0d\x01k\x06\x01j\x01\x0f\x01s\x01@\x04\
+\x06target\x03\x04seedw\x02atw\x05input\x04\0\x10\x04\0\x05smelt\x01\x11\x01k\x08\
+\x01j\x01\x12\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0aingredient\x04\x07b\
+ottles\x04\0\x13\x04\0\x04brew\x01\x14\x01k\x0a\x01p\x15\x01j\x01\x16\x01s\x01@\x06\
+\x06target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0aenchantingy\0\x17\x04\
+\0\x06offers\x01\x18\x01ks\x01p\x0c\x01p\x0e\x01j\x01\x1b\x01s\x01@\x07\x06targe\
+t\x03\x04seedw\x02atw\x06layers}\x07primary\x19\x09secondary\x19\x07players\x1a\0\
+\x1c\x04\0\x06beacon\x01\x1d\x01@\x05\x06target\x03\x04seedw\x02atw\x05frame}\x07\
+players\x1a\0\x1c\x04\0\x07conduit\x01\x1e\x04\0\x1aorewyn:block/station@0.1.0\x05\
+c\x02\x03\0=\x0crequirements\x02\x03\0=\x0atick-input\x02\x03\0=\x0btick-output\x01\
+B\x0f\x02\x03\x02\x01d\x04\0\x0crequirements\x03\0\0\x02\x03\x02\x01e\x04\0\x0at\
+ick-input\x03\0\x02\x02\x03\x02\x01f\x04\0\x0btick-output\x03\0\x04\x01j\x01\x01\
+\x01s\x01@\x01\x02ids\0\x06\x04\0\x04init\x01\x07\x01j\0\x01s\x01@\0\0\x08\x04\0\
+\x05start\x01\x09\x01j\x01\x05\x01s\x01@\x01\x05input\x03\0\x0a\x04\0\x04tick\x01\
+\x0b\x04\0\x19orewyn:plugin/entry@0.4.0\x05g\x04\0\x20orewyn:plugin/block-plugin\
+@0.4.0\x04\0\x0b\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09producers\x01\x0cproces\
+sed-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
             #[cfg(not(target_family = "wasm"))]
             const _: () = {
