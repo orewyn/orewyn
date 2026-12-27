@@ -44,10 +44,16 @@ impl Flat {
 
 A tree or an ore that crosses a chunk border is written into the neighbour, as vanilla does. A `Step` with `writes: true` may change the chunks it reads: its `generate` returns `encode_chunks` of the chunk and each neighbour that it changed, not `encode_chunk`. A neighbour keeps its status. Such a step needs a radius of at least 1 and stays below `full`.
 
-- Each chunk takes the step once. A chunk before another in x then z order, whose writes overlap, takes it first, so the same request gives the same chunks.
+- Each chunk takes the step once. Overlapping steps run one after the other, in an order that follows from the requests alone, so the same requests give the same chunks. The chunks of one request take it in tiles of 2 by 2 ([ADR-0739](../../adr/ADR-0739-writing-steps-run-in-tiles.md)).
 - A chunk is served only when the chunks around it have taken the step. What a step writes into a chunk at `full` is dropped.
 - An unfinished chunk keeps what was written into it, also over unload and restart. Keep what a later step needs in the chunk itself, in `opaque`.
 - A plan may end with a step to `full`. It runs for a chunk that is about to be served, before it is lit, reads its neighbours at the status of the step before, and is where marked blocks take their shape.
+
+A tile of up to 4 chunks reads 16 chunks, and most of them for more than one of the 4. Provide `orewyn:world-gen/tiles` beside the generator, with `#[orewyn::provides("orewyn:world-gen/tiles@0.2")]` and a second line under `[plugin.provides]`, to read them once. `test/plugins/spill` is an example.
+
+- `generate_tile(world, about, region, status, centres)` takes each chunk of `centres` (`decode_positions`) to `status`, in that order. `region` (`decode_chunks`) holds them and the chunks around them. Each chunk reads what those before it wrote.
+- Return `encode_chunks` of the centres and of each other chunk that changed. A chunk that is not a centre keeps its status.
+- Without this contract the kernel calls `generate` for one chunk after the other, with the same result.
 
 ## Share values between the copies
 

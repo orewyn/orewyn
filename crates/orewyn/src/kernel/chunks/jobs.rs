@@ -1,16 +1,18 @@
-//! The generation steps and the lighting of a chunk: what each reads, does and changes. When and
-//! where they run is in [`flights`](super::flights).
+//! The generation steps and the lighting of a chunk: what each does and changes. Which one a chunk
+//! can take is in [`ready`](super::ready), and when and where they run in
+//! [`flights`](super::flights).
 
+use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{
-    Chunk, ChunkLight, ChunkPos, Dimension, SectionLight, Status, StatusPlan, Step,
-};
+use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension, SectionLight, Status, Step};
 
 use super::Providers;
+use super::tiles::Tile;
 use super::world::WorldChunks;
+use super::writes::lit_beside;
 use crate::model::lighting::Lighting;
 
 #[derive(Clone, Copy)]
@@ -30,9 +32,17 @@ pub(super) struct Job {
     /// The chunk as the step found it.
     pub center: Arc<Chunk>,
     pub(super) nbrs: Vec<(i8, i8, Arc<Chunk>)>,
-    /// The neighbours that a writing step changed.
-    also: Vec<Chunk>,
-    result: Option<Result<Chunk, String>>,
+    /// The chunks that take a writing step, `pos` first. Empty for any other step.
+    centres: Vec<ChunkPos>,
+    result: Option<Result<Made, String>>,
+}
+
+/// What a step made.
+enum Made {
+    /// The chunk of the step, and the chunks around it to light again.
+    One(Arc<Chunk>, BTreeSet<ChunkPos>),
+    /// The centres of a writing step, and the chunks around them that it changed.
+    Tile(Vec<Chunk>),
 }
 
 /// Full sky light (none where the dimension has no sky) and no block light: what a world with
@@ -64,19 +74,26 @@ impl Engines {
 }
 
 impl Job {
+    pub(super) fn new(action: Action, pos: ChunkPos, center: Arc<Chunk>, tile: Tile) -> Self {
+        Self {
+            pos,
+            action,
+            center,
+            nbrs: tile.nbrs,
+            centres: tile.centres,
+            result: None,
+        }
+    }
+
     /// Runs the step. A panic in a provider is a step that failed: it ends neither the thread
     /// nor the instance.
     pub(super) fn run(&mut self, engines: &Engines) {
         let made = catch_unwind(AssertUnwindSafe(|| self.make(engines)));
         let made = made.unwrap_or_else(|_| Err("the step panicked".to_owned()));
-        self.result = Some(made.map(|(chunk, also)| {
-            self.also = also;
-            chunk
-        }));
+        self.result = Some(made);
     }
 
-    /// The chunk as the job leaves it, and the neighbours that it changed.
-    fn make(&self, engines: &Engines) -> Result<(Chunk, Vec<Chunk>), String> {
+    fn make(&self, engines: &Engines) -> Result<Made, String> {
         // ponytail: a step copies its chunk. Upgrade path: move the chunk out of the map when no
         // other job of the tick reads it.
         let mut chunk = (*self.center).clone();
@@ -95,19 +112,15 @@ impl Job {
         match self.action {
             Action::Step(s) => {
                 let g = generator.ok_or_else(missing)?;
-                let mut also = if s.writes {
-                    g.generate_around(ctx, chunk, s.status, &refs)?
-                } else {
-                    vec![g.generate(ctx, chunk, s.status, &refs)?]
-                };
-                let own = also.iter().position(|c| c.pos == self.pos);
-                let mut chunk = also.remove(own.ok_or("the step did not give its chunk")?);
+                if s.writes {
+                    return self.make_tile(g, ctx, s);
+                }
+                let mut chunk = g.generate(ctx, chunk, s.status, &refs)?;
                 chunk.status = s.status;
                 // Whatever the generator left in the palettes, the chunk is kept, copied, lit,
                 // saved and sent in its smallest form.
                 chunk.pack();
-                also.iter_mut().for_each(Chunk::pack);
-                Ok((chunk, also))
+                Ok(Made::One(Arc::new(chunk), BTreeSet::new()))
             }
             Action::Light(last) | Action::Finish(last) => {
                 if let Some(s) = last {
@@ -125,94 +138,32 @@ impl Job {
                     .check(chunk.sections.len())
                     .map_err(|e| e.to_string())?;
                 chunk.status = Status::Full;
-                Ok((chunk, Vec::new()))
+                let lighting = engines.lighting.as_deref().filter(|_| last.is_some());
+                let beside = lighting.map(|l| lit_beside(l, &self.center, &chunk));
+                Ok(Made::One(Arc::new(chunk), beside.unwrap_or_default()))
             }
         }
+    }
+
+    fn make_tile(
+        &self,
+        generator: &dyn WorldGenerator,
+        ctx: &WorldCtx,
+        step: Step,
+    ) -> Result<Made, String> {
+        let near = self.nbrs.iter().map(|(_, _, c)| c.as_ref());
+        let region: Vec<&Chunk> = std::iter::once(self.center.as_ref()).chain(near).collect();
+        let mut made = generator.generate_tile(ctx, &region, &self.centres, step)?;
+        let gave = |centre: &ChunkPos| made.iter().any(|c| c.pos == *centre);
+        if !self.centres.iter().all(gave) {
+            return Err("the step did not give its chunk".to_owned());
+        }
+        made.iter_mut().for_each(Chunk::pack);
+        Ok(Made::Tile(made))
     }
 }
 
 impl WorldChunks {
-    fn action(&self, status: Status) -> Action {
-        let plan = self.pipeline.plan.as_ref();
-        let step = plan.and_then(|p| {
-            let below = p.steps().iter().filter(|s| s.status < Status::Full);
-            below.copied().find(|s| s.status > status)
-        });
-        let finishing = plan.and_then(StatusPlan::finishing);
-        match step {
-            Some(s) => Action::Step(s),
-            None if self.pipeline.lighting => Action::Light(finishing),
-            None => Action::Finish(finishing),
-        }
-    }
-
-    /// How far a job reads around its chunk, and the status that those chunks must have.
-    fn reads(&self, action: Action) -> (u8, Status) {
-        let shared = self.pipeline.generated();
-        let last = |s: Option<Step>| s.map_or((0, Status::Empty), |s| (s.radius, s.needs));
-        match action {
-            Action::Step(s) => (s.radius, s.needs),
-            Action::Light(s) => (last(s).0.max(1), shared),
-            Action::Finish(s) if self.pipeline.writes() => (last(s).0.max(1), shared),
-            Action::Finish(s) => last(s),
-        }
-    }
-
-    /// The chunks around `pos`, if all are there at `needs` or higher.
-    pub(super) fn neighbours(
-        &self,
-        pos: ChunkPos,
-        radius: u8,
-        needs: Status,
-    ) -> Option<Vec<(i8, i8, Arc<Chunk>)>> {
-        let mut out = Vec::new();
-        if needs == Status::Empty {
-            return Some(out);
-        }
-        let r = i8::try_from(radius).ok()?;
-        for dz in -r..=r {
-            for dx in -r..=r {
-                if (dx, dz) == (0, 0) {
-                    continue;
-                }
-                let q = ChunkPos {
-                    x: pos.x + i32::from(dx),
-                    z: pos.z + i32::from(dz),
-                };
-                let c = self.entries.get(&q)?.chunk.as_ref()?;
-                if c.status < needs {
-                    return None;
-                }
-                out.push((dx, dz, Arc::clone(c)));
-            }
-        }
-        Some(out)
-    }
-
-    /// The step that the chunk at `pos` can take now, if its neighbours are there.
-    pub(super) fn job(&self, pos: ChunkPos) -> Option<Job> {
-        if self.waits(pos) {
-            return None;
-        }
-        let center = self.entries.get(&pos)?.chunk.as_ref()?;
-        let action = self.action(center.status);
-        let (radius, needs) = self.reads(action);
-        if let Action::Step(step) = action
-            && step.writes
-            && self.earlier_writer_waits(pos, step)
-        {
-            return None;
-        }
-        Some(Job {
-            pos,
-            action,
-            nbrs: self.neighbours(pos, radius, needs)?,
-            center: Arc::clone(center),
-            also: Vec::new(),
-            result: None,
-        })
-    }
-
     /// Puts the result of a step in its chunk.
     pub(super) fn apply(&mut self, job: Job) {
         // A step before this one in the same tick may have written what this one read.
@@ -220,14 +171,13 @@ impl WorldChunks {
             self.changed(job.pos);
             return;
         }
-        let result = job
-            .result
-            .map(|made| made.map(|c| self.with_heights(Arc::new(c))));
-        let Some(e) = self.entries.get_mut(&job.pos) else {
-            return;
-        };
-        match result {
-            Some(Ok(chunk)) => {
+        match job.result {
+            Some(Ok(Made::Tile(made))) => {
+                if let Action::Step(step) = job.action {
+                    self.write_tile(&job.centres, step.status, made);
+                }
+            }
+            Some(Ok(Made::One(chunk, beside))) => {
                 // From `light` on, vanilla's spawn step has run for the chunk.
                 let new = job.center.status < Status::Light && chunk.status == Status::Full;
                 if new {
@@ -236,10 +186,9 @@ impl WorldChunks {
                         self.generated.insert(job.pos);
                     }
                 }
-                e.chunk = Some(chunk);
-                e.version += 1;
+                self.put(job.pos, chunk);
                 self.step_done(job.pos);
-                self.write_around(job.also);
+                self.light_again(beside.into_iter());
             }
             Some(Err(why)) => self.step_failed(job.pos, &why),
             None => {}

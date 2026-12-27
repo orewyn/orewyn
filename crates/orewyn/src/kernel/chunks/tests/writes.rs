@@ -1,9 +1,9 @@
 //! Steps that write the chunks around their own, and the step that finishes a chunk.
 
-use std::collections::BTreeMap;
+use std::collections::BTreeSet;
 use std::sync::Mutex;
 
-use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
+use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator, one_by_one};
 use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan, Step};
 
 use super::super::{Providers, WorldChunks};
@@ -16,8 +16,12 @@ const TICKS: usize = 80;
 /// Its `features` step marks the chunk and the 8 around it with where it wrote from, and its
 /// last step marks the chunk that it finishes.
 #[derive(Default)]
-struct Spill {
-    writers: Mutex<Vec<ChunkPos>>,
+pub(super) struct Spill {
+    pub writers: Mutex<Vec<ChunkPos>>,
+    /// The centres of each tile.
+    pub tiles: Mutex<Vec<Vec<ChunkPos>>>,
+    /// A chunk whose writing step fails.
+    pub bad: Option<ChunkPos>,
 }
 
 /// The block that the writer at `from` sets in the chunk at `to`.
@@ -70,6 +74,9 @@ impl WorldGenerator for Spill {
         neighbours: &[NeighbourRef<'_>],
     ) -> Result<Vec<Chunk>, String> {
         let from = chunk.pos;
+        if self.bad == Some(from) {
+            return Err("bad chunk".to_owned());
+        }
         self.writers.lock().unwrap().push(from);
         let around = neighbours.iter().map(|n| n.chunk.clone());
         Ok(around
@@ -82,20 +89,47 @@ impl WorldGenerator for Spill {
             .collect())
     }
 
+    fn generate_tile(
+        &self,
+        ctx: &WorldCtx,
+        region: &[&Chunk],
+        centres: &[ChunkPos],
+        step: Step,
+    ) -> Result<Vec<Chunk>, String> {
+        self.tiles.lock().unwrap().push(centres.to_vec());
+        one_by_one(self, ctx, region, centres, step)
+    }
+
     fn spawn(&self, _: &WorldCtx) -> Option<(i32, i32, i32)> {
         None
     }
 }
 
-fn spilling(generator: &Arc<Spill>, mem: &Arc<Memory>, view: u8, lit: bool) -> WorldChunks {
+pub(super) fn spilling(
+    generator: &Arc<Spill>,
+    mem: &Arc<Memory>,
+    view: u8,
+    lit: bool,
+) -> WorldChunks {
+    lit_by(
+        generator,
+        mem,
+        view,
+        lit.then(|| -> Arc<dyn Lighting> { Arc::new(Dark) }),
+    )
+}
+
+pub(super) fn lit_by(
+    generator: &Arc<Spill>,
+    mem: &Arc<Memory>,
+    view: u8,
+    lighting: Option<Arc<dyn Lighting>>,
+) -> WorldChunks {
     let providers = Providers {
-        spawning: None,
-        mobs: None,
         generator: Some(Arc::<Spill>::clone(generator)),
-        blocks: Vec::new(),
         storage: Some(Arc::<Memory>::clone(mem)),
-        lighting: lit.then(|| -> Arc<dyn Lighting> { Arc::new(Dark) }),
-        physics: None,
+        lighting,
+        ..Providers::default()
     };
     let mut s = settings();
     s.view_distance = view.into();
@@ -103,7 +137,7 @@ fn spilling(generator: &Arc<Spill>, mem: &Arc<Memory>, view: u8, lit: bool) -> W
 }
 
 /// A full chunk holds what all 9 writers around it wrote, and was finished.
-fn whole(w: &WorldChunks, pos: ChunkPos) {
+pub(super) fn whole(w: &WorldChunks, pos: ChunkPos) {
     let chunk = w.full(pos).unwrap();
     for dx in -1..=1 {
         for dz in -1..=1 {
@@ -124,14 +158,34 @@ fn square(radius: i32) -> Vec<ChunkPos> {
         .collect()
 }
 
+/// Each two writers that overlap, the one that wrote first in front.
+pub(super) fn overlaps(generator: &Spill) -> BTreeSet<(ChunkPos, ChunkPos)> {
+    let writers = generator.writers.lock().unwrap();
+    let pairs = writers.iter().enumerate().flat_map(|(at, a)| {
+        let later = writers.iter().skip(at + 1);
+        later.map(move |b| (*a, *b))
+    });
+    pairs
+        .filter(|(a, b)| a.x.abs_diff(b.x) <= 2 && a.z.abs_diff(b.z) <= 2)
+        .collect()
+}
+
 #[test]
-fn a_chunk_asked_alone_is_written_by_the_nine_around_it_in_order() {
+fn a_chunk_asked_alone_is_written_by_the_nine_around_it_in_four_tiles() {
     for lit in [true, false] {
         let generator = Arc::new(Spill::default());
         let mut w = spilling(&generator, &Arc::default(), 0, lit);
         run(&mut w, &Pool::single(), &origin(), TICKS);
         whole(&w, ChunkPos { x: 0, z: 0 });
-        assert_eq!(*generator.writers.lock().unwrap(), square(1), "lit: {lit}");
+        let at = |x, z| ChunkPos { x, z };
+        let tiles = [
+            vec![at(-1, -1), at(-1, 0), at(0, -1), at(0, 0)],
+            vec![at(-1, 1), at(0, 1)],
+            vec![at(1, -1), at(1, 0)],
+            vec![at(1, 1)],
+        ];
+        assert_eq!(*generator.tiles.lock().unwrap(), tiles, "lit: {lit}");
+        assert_eq!(*generator.writers.lock().unwrap(), tiles.concat());
     }
 }
 
@@ -145,25 +199,13 @@ fn overlapping_writers_run_in_one_order_on_one_worker_and_four() {
         for pos in square(2) {
             whole(&w, pos);
         }
-        let order: BTreeMap<ChunkPos, usize> = generator
-            .writers
-            .lock()
-            .unwrap()
-            .iter()
-            .enumerate()
-            .map(|(at, pos)| (*pos, at))
-            .collect();
-        for (a, at) in &order {
-            for (b, later) in order.range(*a..).skip(1) {
-                if (a.x - b.x).abs() <= 2 && (a.z - b.z).abs() <= 2 {
-                    assert!(at < later, "{a:?} before {b:?}");
-                }
-            }
-        }
-        w.entries
+        let order = overlaps(&generator);
+        let chunks = w
+            .entries
             .iter()
             .map(|(p, e)| (*p, e.chunk.as_ref().map(|c| (**c).clone())))
-            .collect::<Vec<_>>()
+            .collect::<Vec<_>>();
+        (order, chunks)
     };
     assert_eq!(build(1), build(4));
 }
