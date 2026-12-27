@@ -6,6 +6,7 @@ mod bundles;
 mod chests;
 pub(crate) mod enchanting;
 mod experience;
+mod maps;
 mod menu_slots;
 mod plugins;
 mod safety;

@@ -39,6 +39,7 @@ mod jigsaw_block;
 mod kick;
 mod links;
 pub(crate) mod login;
+mod maps;
 pub(crate) mod menu;
 pub(crate) mod message_clicks;
 mod npcs;

@@ -41,7 +41,7 @@ pub(in crate::storage::anvil) fn with(
 }
 
 /// A list of one type; the callers never mix.
-pub(super) fn list(items: Vec<Nbt>) -> Nbt {
+pub(in crate::storage::anvil) fn list(items: Vec<Nbt>) -> Nbt {
     Nbt::List(NbtList::new(items).unwrap_or_default())
 }
 
