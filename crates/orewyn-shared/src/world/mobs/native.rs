@@ -4,7 +4,7 @@
 
 use alloc::string::String;
 
-use super::{DoorStrike, Fuse, MobAttack, MobNear, MobTarget};
+use super::{DoorStrike, Fuse, MobAttack, MobLooks, MobNear, MobTarget};
 use crate::world::paths::{FoundPath, PathQuery};
 use crate::world::physics::Drive;
 
@@ -213,6 +213,8 @@ pub struct MobAction {
     pub curl: Option<Curl>,
     /// What its fuse does now.
     pub fuse: Option<Fuse>,
+    /// What changes of how it looks. Only a plugin's mind sets it.
+    pub looks: MobLooks,
 }
 
 impl MobAction {
@@ -236,6 +238,7 @@ impl MobAction {
             jet: None,
             curl: None,
             fuse: None,
+            looks: MobLooks::default(),
         }
     }
 }
