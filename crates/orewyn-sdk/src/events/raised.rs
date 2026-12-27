@@ -32,7 +32,7 @@ use super::interaction::{
 };
 use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
 use super::life::{PlayerDeath, PlayerRespawn};
-use super::menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};
+use super::menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade};
 use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
 use super::portal::PlayerPortal;
 use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
@@ -108,6 +108,8 @@ pub enum Raised {
     PlayerMenuClick(PlayerMenuClick),
     /// `orewyn:player/menu-closed`.
     PlayerMenuClosed(PlayerMenuClosed),
+    /// `orewyn:player/menu-trade`.
+    PlayerMenuTrade(PlayerMenuTrade),
     /// `orewyn:player/menu-text`.
     PlayerMenuText(PlayerMenuText),
     /// `orewyn:player/dialog-answer`.

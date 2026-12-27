@@ -20,7 +20,7 @@ use crate::model::PackAnswer;
 use crate::model::dialog::DialogAnswer;
 use crate::model::interaction::{Dig, Hand, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
-use crate::model::menu::{MenuClick, MenuId, MenuText};
+use crate::model::menu::{MenuClick, MenuId, MenuText, MenuTrade};
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 use crate::model::text::MessageClick;
 
@@ -207,6 +207,8 @@ pub enum ClientAction {
     MenuText(MenuText),
     /// `orewyn:player/menu-closed`: the client's menu closed.
     MenuClosed(MenuId),
+    /// `orewyn:player/menu-trade`: the player took an offer of a plugin's trade screen.
+    MenuTrade(MenuTrade),
     /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.
     DialogAnswer(DialogAnswer),
     /// `orewyn:player/message-click`: a click in a plugin's message.

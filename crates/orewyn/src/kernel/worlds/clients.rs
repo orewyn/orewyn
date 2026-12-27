@@ -79,6 +79,8 @@ pub enum ClientOp {
     Station(Station),
     /// Open a written book with these pages.
     Book(Vec<Text>),
+    /// Open the trade screen of a mob of the plugin, or change its offers.
+    Trades(Box<crate::model::TradeMenu>),
     /// Open a sign editor with no sign in the world.
     SignEditor {
         /// The plugin that hears the answer.

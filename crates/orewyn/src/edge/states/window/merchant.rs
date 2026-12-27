@@ -15,6 +15,7 @@ pub(super) async fn send(
     codec: &ComponentCodec,
     id: i32,
     screen: &MerchantScreen,
+    restocks: bool,
 ) -> Result<(), EdgeError> {
     let offers = screen.offers.iter().map(|o| offer(codec, o)).collect();
     let too_long = |_| EdgeError::Setup("merchant offers".into());
@@ -23,8 +24,9 @@ pub(super) async fn send(
         offers: PrefixedVec::new(offers).map_err(too_long)?,
         villager_level: VarInt(i32::try_from(screen.level).unwrap_or(1)),
         villager_xp: VarInt(screen.xp),
-        show_progress: true,
-        can_restock: true,
+        // A trader of level 0 has no level bar.
+        show_progress: screen.level > 0,
+        can_restock: restocks,
     })
     .await
 }

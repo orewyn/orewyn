@@ -40,6 +40,24 @@ interface write {
   /// own. What lies in it goes back to the player when it closes.
   open-station: func(player: player-handle, station: string) -> result<_, string>;
 
+  /// Opens the trade screen of a mob of this plugin, in the player's world, with
+  /// these offers. Call it again with the same number and mob to change the offers
+  /// while the screen is open. The call does nothing when there is no such mob,
+  /// it has no hit box, the player is too far from it, dead or a spectator, or
+  /// another player trades with it. The screen closes when the mob is gone or the
+  /// player walks away.
+  ///
+  /// `items` holds three entries for each offer, as `host:inventory` packs them:
+  /// the first cost, the second cost (a count of 0 for none) and what is bought.
+  /// `offers` holds 24 bytes for each offer, little-endian: the uses (`u32`), the
+  /// most uses (`u32`), the experience of the mob for one trade (`u32`), the
+  /// demand (`s32`), the special price (`s32`) and the price multiplier (`f32`),
+  /// with which vanilla works out the price from the first cost. An offer with
+  /// no use left is closed. The core counts the uses while the screen is open,
+  /// and each call states them again. A screen has 1 to 64 offers. `level` is 1
+  /// to 5, or 0 for no level bar, and `xp` fills the bar.
+  open-trades: func(player: player-handle, menu: u32, mob: u32, title: list<u8>, items: list<u8>, offers: list<u8>, level: u8, xp: u32) -> result<_, string>;
+
   /// Closes the menu with this number, if the player has it open.
   close: func(player: player-handle, menu: u32) -> result<_, string>;
 }

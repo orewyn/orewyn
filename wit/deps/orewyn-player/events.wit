@@ -188,6 +188,17 @@ interface events {
     menu: u32,
   }
 
+  /// An offer of a trade screen of `host:menus` that the player took. The items
+  /// have moved already. One event says all that one click took of one offer.
+  record menu-trade {
+    plugin: string,
+    menu: u32,
+    /// The offer, 0 first.
+    offer: u8,
+    /// How often it was taken: more than 1 for a shift-click.
+    times: u16,
+  }
+
   /// What one input of a dialog held.
   variant dialog-value {
     /// Of a text input, or the ID of the chosen option.
@@ -729,6 +740,8 @@ interface events {
     menu-text(menu-text),
     /// `orewyn:player/menu-closed`.
     menu-closed(menu-closed),
+    /// `orewyn:player/menu-trade`.
+    menu-trade(menu-trade),
     /// `orewyn:player/dialog-answer`.
     dialog-answer(dialog-answer),
     /// `orewyn:player/message-click`.
