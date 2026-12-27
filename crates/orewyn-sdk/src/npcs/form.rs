@@ -168,6 +168,12 @@ impl NpcForm {
         self.flag("pumpkin", on)
     }
 
+    /// A `polar_bear` that rears up.
+    #[must_use]
+    pub fn standing(self) -> Self {
+        self.flag("standing", true)
+    }
+
     /// A small `armor_stand`.
     #[must_use]
     pub fn small(self) -> Self {

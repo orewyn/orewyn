@@ -1,5 +1,6 @@
 //! Command storage: compounds by ID, kept for the instance.
 
+use std::borrow::Cow;
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::NbtCall;
@@ -12,12 +13,27 @@ const MOST_STORAGES: usize = 4096;
 /// The command storages that were read or changed, by namespace and path.
 #[derive(Debug, Default)]
 pub(crate) struct CommandStorages {
-    loaded: BTreeMap<String, BTreeMap<String, Vec<u8>>>,
+    loaded: BTreeMap<String, Storages>,
     /// The namespaces to save.
     changed: BTreeSet<String>,
 }
 
+/// The storages of one namespace, by path.
+pub(crate) type Storages = BTreeMap<String, Vec<u8>>;
+
 impl State {
+    /// The storages of a namespace as they are now: those in memory, else the saved ones.
+    pub(crate) fn command_storages(&self, namespace: &str) -> Result<Cow<'_, Storages>, String> {
+        if let Some(held) = self.command_storage.loaded.get(namespace) {
+            return Ok(Cow::Borrowed(held));
+        }
+        let store = self.player_settings.command_storage.as_deref();
+        let saved = store.map_or_else(|| Ok(BTreeMap::new()), |s| s.load(namespace));
+        saved.map(Cow::Owned).inspect_err(|e| {
+            tracing::error!(exception.message = %e, "cannot read the command storage");
+        })
+    }
+
     pub(super) fn storage_data(
         &mut self,
         namespace: &str,
@@ -25,8 +41,7 @@ impl State {
         call: &NbtCall,
     ) -> Result<Option<Vec<u8>>, String> {
         if !self.command_storage.loaded.contains_key(namespace) {
-            let store = self.player_settings.command_storage.as_deref();
-            let held = store.map_or_else(|| Ok(BTreeMap::new()), |s| s.load(namespace))?;
+            let held = self.command_storages(namespace)?.into_owned();
             self.command_storage
                 .loaded
                 .insert(namespace.to_owned(), held);

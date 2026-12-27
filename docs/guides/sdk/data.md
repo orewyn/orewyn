@@ -866,6 +866,7 @@ fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `profession`, `villager_type`, `level` | villager and zombie villager |
 | `size` | slime, magma cube, sulfur cube, phantom |
 | `charged`, `pumpkin` | creeper, snow golem |
+| `standing` | polar bear |
 | `small`, `arms`, `no_base_plate` | armor stand |
 | `block`, `display` | falling block; display, interaction and item entities |
 
