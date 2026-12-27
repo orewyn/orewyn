@@ -86,7 +86,7 @@ impl State {
             recipes: &data.recipes,
             items: &data.table,
             bundles: None,
-            maps: self.inventories.maps.as_deref().map(|m| -> &dyn Maps { m }),
+            maps: self.working_maps().map(|m| -> &dyn Maps { &**m }),
             unlocked,
             charted: Vec::new(),
             spill: Vec::new(),

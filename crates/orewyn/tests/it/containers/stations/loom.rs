@@ -10,12 +10,7 @@ use crate::common::worlds::seen;
 
 #[tokio::test]
 async fn a_loom_weaves_the_chosen_pattern_and_that_of_a_pattern_item() {
-    weaves(&world("survival", 0.5, None)).await;
-}
-
-/// Weaves at a loom of an instance with the config `config`.
-pub(super) async fn weaves(config: &str) {
-    let instance = start(config, "stone").await;
+    let instance = start(&world("survival", 0.5, None), "stone").await;
     let items = [
         "loom",
         "white_banner 2",

@@ -93,7 +93,7 @@ impl Anvil {
     }
 }
 
-/// Opens a station when the player selects hotbar slot 1, 2, 3 or 5, and the menu of
+/// Opens a station when the player selects hotbar slot 1, 2 or 3, and the menu of
 /// [`open_slots`] on slot 4.
 #[orewyn::plugin(id = "test:station")]
 pub struct Stations;
@@ -110,7 +110,6 @@ impl Stations {
                 let _ = ctx.open_menu(r.event.player, 1, &open_slots::menu(true));
                 return;
             }
-            5 => Station::CartographyTable,
             _ => return,
         };
         let _ = ctx.open_station(r.event.player, station);
