@@ -16,6 +16,7 @@ use orewyn_shared::world::behaviour::Pos;
 use crate::kernel::{chunks::Write, store::EntityId, tick::State};
 
 pub(crate) mod asked;
+mod biomes;
 pub(crate) mod cauldron;
 pub mod causes;
 mod click_block;

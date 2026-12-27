@@ -338,6 +338,10 @@ Read one block after another, as path finding, fluids and circuits do. The first
 
 The host call below `ctx.block` is `host:blocks/read.section`. It gives each section a version that goes up when its blocks change, and answers nothing to a caller that holds the current one ([ADR-0575](../../adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)).
 
+## Set biomes
+
+`ctx.set_biomes(world, &[(BlockPos, biome)])` (permission `host:blocks/write`) sets the biome of single blocks at the end of the tick, so a box is each of its blocks. Clients see it and the chunk is saved. Biomes and blocks share the limit of 32768 a tick, and chunks that are not loaded are treated as for blocks ([ADR-0678](../../adr/ADR-0678-plugins-set-the-biomes-of-blocks.md)).
+
 ## Read chunks that are not loaded
 
 `ctx.block`, `blocks`, `biomes`, `height`, `light` and `block_entities` answer for loaded chunks. `ctx.fetch_chunks(world, &[[cx, cz]])` (permission `host:blocks/read`, chunk positions, at most 64 a tick) makes other chunks readable: in the next tick `#[orewyn::fetched]` says which of them are stored, and the reads see them during that tick only, so copy what you need. A fetch reads the template or storage, never generates a chunk and never changes the world ([ADR-0231](../../adr/ADR-0231-plugins-fetch-unloaded-chunks.md)).

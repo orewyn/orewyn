@@ -14,4 +14,6 @@ pub struct ChunkChange {
     pub sky_light: u64,
     /// The same for block light.
     pub block_light: u64,
+    /// Whether biomes changed; `chunk` holds them.
+    pub biomes: bool,
 }

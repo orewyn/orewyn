@@ -10,7 +10,7 @@ use crate::protocol::generated::play::clientbound::{
 use crate::protocol::{Position, PrefixedVec, VarInt, VarLong, marker};
 use orewyn_shared::world::{BlockRegistry, ChunkLight, SectionLight};
 
-use crate::edge::chunk_wire::{block_entity_update as update, light_data};
+use crate::edge::chunk_wire::{block_entity_update as update, chunk_biomes, light_data};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
@@ -45,12 +45,15 @@ fn section_pos(x: i32, y: i32, z: i32) -> i64 {
     (part(x, 22) << 42) | (part(z, 22) << 20) | part(y, 20)
 }
 
-/// The changes of a chunk that the client has: blocks by chunk section, then light.
+/// The changes of a chunk that the client has: biomes, blocks by chunk section, then light.
 pub(crate) async fn changes(
     io: &mut Io<marker::Play>,
     change: &ChunkChange,
     reg: Option<&BlockRegistry>,
 ) -> Result<(), EdgeError> {
+    if change.biomes {
+        io.send(&chunk_biomes(&change.chunk)?).await?;
+    }
     let mut sections: BTreeMap<i32, Vec<Block>> = BTreeMap::new();
     for b in &change.blocks {
         sections.entry(b.0[1] >> 4).or_default().push(*b);

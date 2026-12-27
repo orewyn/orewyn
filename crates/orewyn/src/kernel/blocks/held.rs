@@ -56,6 +56,9 @@ impl State {
                     Write::Block(pos, state, flags) => {
                         self.write_flagged(&world, &[(pos, state)], flags);
                     }
+                    Write::Biome(pos, biome) => {
+                        self.write_biomes(&world, &[(pos, biome)]);
+                    }
                     Write::Entity(pos, nbt) => {
                         self.write_block_entities(&world, vec![(pos, nbt)]);
                     }

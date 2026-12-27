@@ -187,6 +187,32 @@ impl Ctx {
             .collect())
     }
 
+    /// Sets the biome of blocks at the end of the tick (`host:blocks/write`). Clients see it
+    /// and the chunk is saved. To set the biome of a box, name each of its blocks. The biomes
+    /// count towards the 32768 blocks that a plugin writes in one tick.
+    ///
+    /// Chunks that are not loaded are treated as [`Self::set_blocks`] treats them.
+    ///
+    /// # Errors
+    ///
+    /// When the world handle is stale, a biome does not exist, the limit is passed or the
+    /// permission is missing.
+    pub fn set_biomes(
+        &mut self,
+        world: WorldHandle,
+        biomes: &[(impl Into<BlockPos> + Copy, BiomeId)],
+    ) -> Result<(), Error> {
+        let bytes: Vec<u8> = biomes
+            .iter()
+            .flat_map(|&(at, b)| {
+                let BlockPos { x, y, z } = at.into();
+                [x, y, z, b.0.cast_signed()].map(i32::to_le_bytes)
+            })
+            .flatten()
+            .collect();
+        Ok(write::set_biomes(world.to_wit(), &bytes)?)
+    }
+
     /// The y of the first free block above the top block of the column of `at`, whose `y`
     /// does not count. It is `None` if the chunk is not loaded.
     ///
