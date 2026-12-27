@@ -51,6 +51,7 @@ instance = [
     "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
     "dep:wasmtime",
+    "orewyn-behaviour/instance",
     "orewyn-model/instance",
     "orewyn-telemetry/propagation",
 ]
@@ -65,7 +66,7 @@ net = [
     "dep:x25519-dalek",
 ]
 testclient = ["java"]
-bench = ["testclient", "dep:rlimit", "dep:sysinfo"]
+bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-behaviour/bench"]
 # The plugin test harness, `orewyn::test` in the SDK.
 harness = ["instance", "testclient", "dep:tempfile", "orewyn-model/harness"]
 # The contract generator.
@@ -78,6 +79,7 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest"]
 
 [dependencies]
+orewyn-behaviour = { path = "../orewyn-behaviour" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
