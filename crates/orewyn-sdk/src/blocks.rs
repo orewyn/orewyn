@@ -15,7 +15,6 @@
 //! during that tick only. A fetch never generates a chunk and never changes the world.
 //!
 //! ```
-//! use orewyn::blocks::Fetched;
 //! use orewyn::prelude::*;
 //!
 //! fn ask(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
@@ -23,7 +22,7 @@
 //!     Ok(())
 //! }
 //!
-//! fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Fetched) -> Result<(), Error> {
+//! fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Answer<Vec<bool>>) -> Result<(), Error> {
 //!     if let Ok(stored) = &reply.result
 //!         && stored.first() == Some(&true)
 //!     {
@@ -52,12 +51,12 @@ pub mod level;
 mod station;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
-pub use fetch::{BlockEntity, Fetched, Light, Points};
+pub use fetch::{BlockEntity, Light};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
 #[cfg(orewyn_worlds)]
-pub use station::{Beacon, Brewed, EnchantOffer, Gift, Nearby, Smelted};
+pub use station::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Nearby, Smelted};
 
 /// A right click on a claimed block, for `#[orewyn::use_block]`.
 #[cfg(orewyn_blocks)]

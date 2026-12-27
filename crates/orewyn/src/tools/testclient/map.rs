@@ -60,11 +60,4 @@ impl MapPicture {
             }
         }
     }
-
-    /// One line of hexadecimal for each row of pixels.
-    #[must_use]
-    pub fn to_text(&self) -> String {
-        let row = |row: &[u8]| row.iter().map(|c| format!("{c:02x}")).collect::<String>();
-        self.colors.chunks(SIDE).map(|r| row(r) + "\n").collect()
-    }
 }

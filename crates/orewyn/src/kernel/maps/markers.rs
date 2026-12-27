@@ -25,7 +25,10 @@ pub(super) struct Spot {
 fn offset(map: &MapData, spot: Spot) -> [f32; 2] {
     let size = f32::from(1_u8 << map.scale);
     let [x, z] = map.center;
-    #[allow(clippy::cast_possible_truncation, reason = "vanilla computes in floats")]
+    #[allow(
+        clippy::cast_possible_truncation,
+        reason = "vanilla computes in floats"
+    )]
     let along = |at: f64, middle: i32| (at - f64::from(middle)) as f32 / size;
     [along(spot.x, x), along(spot.z, z)]
 }

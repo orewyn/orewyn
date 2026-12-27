@@ -19,6 +19,7 @@ use crate::kernel::blocks::effects::Cue;
 use crate::kernel::events::wire::ExperienceCause;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::plugin::BlockHook;
 
 /// The longest name, as vanilla counts it.
 const MAX_NAME: usize = 50;
@@ -29,25 +30,31 @@ const BROKEN: i32 = 1029;
 const USED: i32 = 1030;
 
 /// What an anvil asks of the game to work a stack.
-pub(super) type Forge = Box<dyn Fn(&ItemStack, Option<&ItemStack>) -> Forged>;
+pub(in crate::kernel::inventory) type Forge = Box<dyn Fn(&ItemStack, Option<&ItemStack>) -> Forged>;
 
 impl State {
-    /// The rules of the anvil that `open` shows, if it is one, with the level of the player.
+    /// The anvil that `open` shows, if it is one, with the level of the player: the plugin's
+    /// if the block is claimed, else that of the rules.
     pub(super) fn anvil_forge(
         &mut self,
         player: EntityId,
         open: Option<&Open>,
     ) -> Option<(Forge, u32)> {
-        open.filter(|o| o.kind == Kind::Anvil)?;
-        if !self.cfg.parts.on(crate::plugin::Part::Crafting) {
-            return None;
-        }
-        let level = self.spendable_levels(player);
+        let open = open.filter(|o| o.kind == Kind::Anvil)?;
+        let forge = match self.works(open, BlockHook::Forge) {
+            Some(owner) => self.claimed_forge(player, open, owner),
+            None if self.cfg.parts.on(crate::plugin::Part::Crafting) => self.ruled_forge(player),
+            None => return None,
+        };
+        Some((forge, self.spendable_levels(player)))
+    }
+
+    fn ruled_forge(&mut self, player: EntityId) -> Forge {
         let creative = self.game_mode(player) == GameMode::Creative;
         let name = self.inventory(player).anvil_name.clone();
         let data = std::sync::Arc::clone(&self.inventories.data);
         let book = self.worlds.loot_book();
-        let forge: Forge = Box::new(move |input, addition| {
+        Box::new(move |input, addition| {
             let Some(format) = data.format.as_deref() else {
                 return Forged::default();
             };
@@ -58,8 +65,7 @@ impl State {
                 creative,
             };
             forge(format, book.as_deref().map(|b| -> &dyn AnvilBook { b }), on)
-        });
-        Some((forge, level))
+        })
     }
 
     /// The player typed in the name field of an anvil.

@@ -28,7 +28,7 @@ pub struct PlayerSettings {
     pub store: Option<Arc<dyn PlayerStore>>,
     /// Where filled maps are kept; `None` where none are.
     pub maps: Option<Arc<dyn crate::model::item::MapStore>>,
-    /// The vanilla data that maps are drawn from.
+    /// The vanilla data that maps are shown with.
     pub map_rules: Arc<crate::model::map::MapRules>,
     /// The test instances of the data packs; `None` where no folder holds any.
     pub tests: Option<Arc<dyn crate::model::GameTests>>,

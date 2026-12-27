@@ -82,16 +82,12 @@ mod statistics;
 
 pub(crate) use statistics::statistic_keys;
 
-/// What filled maps are drawn from: `reports/map_colors.json` and the map decoration types.
+/// The ID of each map decoration type, which the markers of filled maps name.
 ///
 /// # Errors
-/// Fails if a file is missing or not in the expected shape.
+/// Fails if the registry report is missing or not in the expected shape.
 pub(crate) fn map_rules(data_dir: &Path) -> anyhow::Result<crate::model::map::MapRules> {
-    let path = data_dir.join(VERSION_NAME).join("reports/map_colors.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
     Ok(crate::model::map::MapRules {
-        blocks: serde_json::from_str(&text).with_context(|| path.display().to_string())?,
         markers: registry_ids(data_dir, "minecraft:map_decoration_type")?,
     })
 }

@@ -73,6 +73,9 @@ pub struct FishingLoot<'a> {
     pub world: &'a str,
     /// The seed of that world, which seeds the table's random sequence.
     pub world_seed: i64,
+    /// The plugin that asks, which draws from random sequences of its own. It is `None`
+    /// for the game's own catch.
+    pub plugin: Option<&'a str>,
     /// The rod.
     pub tool: &'a LootStack,
     /// The luck of the rod's enchantment and of the player.
@@ -96,6 +99,8 @@ pub struct EntityLoot<'a> {
     pub color: Option<&'a str>,
     /// Whether a sheep is sheared.
     pub sheared: bool,
+    /// The size of a slime or magma cube.
+    pub size: Option<i32>,
     /// Whether it burns, which cooks its meat.
     pub on_fire: bool,
     /// The type of the mob that killed it, such as `minecraft:skeleton`. `None` is for a player.

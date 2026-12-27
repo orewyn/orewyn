@@ -48,7 +48,10 @@ pub(super) fn decode(path: &Path, data: &NbtCompound) -> Result<MapData, AnvilEr
         locked: flag(data, "locked", false),
         colors: colors.iter().map(|c| c.cast_unsigned()).collect(),
         frames,
-        banners: data.get("banners").cloned(),
+        banners: data
+            .get("banners")
+            .filter(|b| **b != list(Vec::new()))
+            .cloned(),
     })
 }
 

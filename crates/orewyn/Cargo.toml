@@ -282,11 +282,6 @@ path = "examples/testclient/dump_capture.rs"
 required-features = ["testclient"]
 
 [[example]]
-name = "hold_map"
-path = "examples/testclient/hold_map.rs"
-required-features = ["testclient"]
-
-[[example]]
 name = "selector_players"
 path = "examples/testclient/selector_players.rs"
 required-features = ["testclient"]

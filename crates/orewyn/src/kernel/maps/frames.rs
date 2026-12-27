@@ -27,26 +27,26 @@ const fn turned(facing: u8) -> i32 {
 impl State {
     /// Keeps the markers of the frames in step with the loaded frames, and returns who sees
     /// which framed map.
-    pub(super) fn tick_framed_maps(&mut self, shelf: &MapShelf) -> BTreeSet<(i32, EntityId)> {
+    pub(super) fn tick_framed_maps(&mut self, atlas: &MapShelf) -> BTreeSet<(i32, EntityId)> {
         if !self.tick.is_multiple_of(PACE) {
             // Between two looks, the holders that frames made stay.
             return self.charts.holders.keys().copied().collect();
         }
-        let framed = self.framed_maps(shelf);
+        let framed = self.framed_maps(atlas);
         let mut seen = BTreeSet::new();
         for ((world, id), frames) in &framed {
             for (&player, _) in self.members.iter().filter(|(_, w)| *w == world) {
                 self.charts.holders.entry((*id, player)).or_default();
                 seen.insert((*id, player));
             }
-            self.hang_map(shelf, world, *id, frames);
+            Self::hang_map(atlas, world, *id, frames);
         }
-        self.unhang_maps(shelf, &framed);
+        self.unhang_maps(atlas, &framed);
         seen
     }
 
     /// The loaded frames that hold a map, by world and map.
-    fn framed_maps(&self, shelf: &MapShelf) -> BTreeMap<(String, i32), Vec<MapFrame>> {
+    fn framed_maps(&self, atlas: &MapShelf) -> BTreeMap<(String, i32), Vec<MapFrame>> {
         let mut found: BTreeMap<(String, i32), Vec<MapFrame>> = BTreeMap::new();
         let items = &self.player_settings.items;
         let Some(format) = items.format.as_ref() else {
@@ -63,7 +63,7 @@ impl State {
                         continue;
                     }
                     let stack = format.read_stack(&items.table, &frame.item);
-                    let Some(id) = stack.and_then(|s| shelf.store.map_id(&s)) else {
+                    let Some(id) = stack.and_then(|s| atlas.store.map_id(&s)) else {
                         continue;
                     };
                     let entity = self.placed_number(world, placed.uuid);
@@ -80,8 +80,8 @@ impl State {
         found
     }
 
-    fn hang_map(&mut self, shelf: &MapShelf, world: &str, id: i32, frames: &[MapFrame]) {
-        let Some(mut map) = shelf.get(id) else { return };
+    fn hang_map(atlas: &MapShelf, world: &str, id: i32, frames: &[MapFrame]) {
+        let Some(mut map) = atlas.get(id) else { return };
         if !map.tracking || map.dimension != world {
             return;
         }
@@ -93,14 +93,16 @@ impl State {
         let kept = &mut Arc::make_mut(&mut map).frames;
         kept.retain(|old| new.iter().all(|f| f.pos != old.pos));
         kept.extend(new);
-        shelf.put(id, map);
+        atlas.put(id, map);
     }
 
     /// Drops the markers of frames that no longer hold their map.
-    fn unhang_maps(&mut self, shelf: &MapShelf, framed: &BTreeMap<(String, i32), Vec<MapFrame>>) {
+    fn unhang_maps(&mut self, atlas: &MapShelf, framed: &BTreeMap<(String, i32), Vec<MapFrame>>) {
         let ids: BTreeSet<i32> = self.charts.holders.keys().map(|k| k.0).collect();
         for id in ids {
-            let Some(mut map) = shelf.get(id) else { continue };
+            let Some(mut map) = atlas.get(id) else {
+                continue;
+            };
             let Some(chunks) = self.chunks.get(&map.dimension) else {
                 continue;
             };
@@ -118,7 +120,7 @@ impl State {
             }
             let kept: Vec<MapFrame> = map.frames.iter().filter(|f| !gone(f)).copied().collect();
             Arc::make_mut(&mut map).frames = kept;
-            shelf.put(id, map);
+            atlas.put(id, map);
         }
     }
 }

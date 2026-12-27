@@ -17,9 +17,9 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     } else if m.sender == crate::structures::SENDER {
         inst.located(ctx, &crate::structures::reply(m.seq, &m.payload));
     } else if m.sender == crate::paths::SENDER {
-        pathed(inst, ctx, m);
+        inst.pathed(ctx, &crate::paths::reply(m.seq, &m.payload));
     } else if m.sender == crate::sensors::SENDER {
-        sensed(inst, ctx, m);
+        inst.sensed(ctx, &crate::sensors::reply(m.seq, &m.payload));
     } else if m.sender == crate::settings::SENDER {
         inst.settings_changed(ctx, &crate::settings::changed(&m.payload));
     } else if m.sender == crate::profiles::SENDER {
@@ -54,18 +54,6 @@ fn commands(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
         }
     } else if let Some(ran) = crate::cmd::Ran::read(&m.payload) {
         inst.command_ran(ctx, &ran);
-    }
-}
-
-fn pathed(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
-    if let Some(reply) = crate::paths::reply(m.seq, &m.payload) {
-        inst.pathed(ctx, &reply);
-    }
-}
-
-fn sensed(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
-    if let Some(reply) = crate::sensors::reply(m.seq, &m.payload) {
-        inst.sensed(ctx, &reply);
     }
 }
 

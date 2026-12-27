@@ -1,4 +1,4 @@
-//! An empty map that a player uses becomes a map of where they stand.
+//! An empty map that a player uses becomes a new, blank map of where they stand.
 
 use super::MapShelf;
 use crate::kernel::store::EntityId;
@@ -15,14 +15,15 @@ impl State {
     /// Uses the empty map in a hand. Returns whether the hand held one and a map was made.
     pub(crate) fn fill_map(&mut self, player: EntityId, hand: Hand, hotbar: u8) -> bool {
         let empty = self.held_in(player, hand, hotbar);
-        if empty.is_none_or(|s| s.kind.name != EMPTY) || self.game_mode(player) == GameMode::Spectator
+        if empty.is_none_or(|s| s.kind.name != EMPTY)
+            || self.game_mode(player) == GameMode::Spectator
         {
             return false;
         }
-        let Some(shelf) = self.inventories.maps.clone() else {
+        let Some(atlas) = self.inventories.maps.clone() else {
             return false;
         };
-        let Some(filled) = self.new_map(player, &shelf) else {
+        let Some(filled) = self.new_map(player, &atlas) else {
             return false;
         };
         if self.game_mode(player) != GameMode::Creative {
@@ -51,14 +52,17 @@ impl State {
     }
 
     /// A filled map of the player's surroundings at the closest scale.
-    fn new_map(&mut self, player: EntityId, shelf: &MapShelf) -> Option<ItemStack> {
+    fn new_map(&mut self, player: EntityId, atlas: &MapShelf) -> Option<ItemStack> {
         let world = self.members.get(&player)?.clone();
         let at = self.activity.positions.get(&player)?;
-        #[allow(clippy::cast_possible_truncation, reason = "a block coordinate; saturates")]
+        #[allow(
+            clippy::cast_possible_truncation,
+            reason = "a block coordinate; saturates"
+        )]
         let at = [at.x, at.z].map(|v| v.floor() as i32);
         let kind = std::sync::Arc::clone(self.inventories.data.table.get(FILLED)?);
         let base = ItemStack::new(&kind, 1)?;
-        let id = shelf.create(MapData::fresh(&world, at, 0))?;
-        shelf.store.stamped(&kind, 1, &base, id, None)
+        let id = atlas.create(MapData::fresh(&world, at, 0))?;
+        atlas.store.stamped(&kind, 1, &base, id, None)
     }
 }

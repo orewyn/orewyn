@@ -180,8 +180,7 @@ pub enum Seen {
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
     /// asks (`crate::model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
-    /// What a test instance block says of the typed test, as markup, and the size of its
-    /// structure.
+    /// A test instance block's words on the typed test, as markup, and its structure's size.
     TestStatus(String, Option<[i32; 3]>),
     /// The instance answered a dig or a use with this sequence number.
     BlockAck(i32),
@@ -224,8 +223,7 @@ pub enum Seen {
     Dropped(crate::tools::testclient::inventory::Dropped),
     /// A change of the recipe book.
     Book(crate::tools::testclient::book::BookSeen),
-    /// Attributes of the player itself: each registry ID with the amounts that
-    /// modify it.
+    /// Attributes of the player itself: each registry ID and the amounts that modify it.
     Attributes(Vec<(i32, Vec<f64>)>),
     /// The experience bar.
     Experience {

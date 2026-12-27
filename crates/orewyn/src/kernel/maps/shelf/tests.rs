@@ -102,3 +102,24 @@ fn what_vanilla_does_not_change_is_not_offered() {
     missing.damage = 99;
     assert_eq!(maps.offer(&missing, MapChange::Lock), None);
 }
+
+#[test]
+fn painting_reports_only_what_changed() {
+    let (maps, _) = shelf("minecraft:filled_map", 0, 0, false);
+    let patch = MapPatch {
+        x: 10,
+        z: 20,
+        width: 3,
+        height: 2,
+        colors: vec![0, 4, 4, 0, 0, 4],
+    };
+    maps.paint(0, &patch);
+    assert_eq!(maps.take_painted(), BTreeMap::from([(0, [11, 20, 12, 21])]));
+    assert_eq!(maps.get(0).unwrap().colors[20 * SIDE + 11], 4);
+    // The same pixels again change nothing, and a locked map takes none.
+    maps.paint(0, &patch);
+    assert!(maps.take_painted().is_empty());
+    let (locked, _) = shelf("minecraft:filled_map", 0, 0, true);
+    locked.paint(0, &patch);
+    assert!(locked.take_painted().is_empty());
+}

@@ -45,6 +45,7 @@ impl State {
             living: true,
             components: &components,
             sheared: Some(loot.sheared),
+            size: loot.size,
             on_fire: loot.on_fire,
             ..Entity::default()
         };

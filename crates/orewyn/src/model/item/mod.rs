@@ -11,6 +11,11 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 mod anvil;
 mod book;
 mod brewing;
+// Only the kernel reads it.
+#[cfg(feature = "instance")]
+mod bundle;
+#[cfg(feature = "instance")]
+pub(crate) use bundle::Bundle;
 mod container;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
@@ -25,6 +30,7 @@ mod kind;
 mod maps;
 mod ops;
 mod parts;
+mod pick;
 mod recipe;
 mod spawner;
 mod station;
@@ -50,6 +56,7 @@ pub use kind::{Equip, ItemKind, Song};
 pub use maps::{MapChange, MapStore, MapTarget, Maps, NewMap};
 pub use ops::{Carried, InventoryOp, SlotStacks, SlotWrite};
 pub use parts::{LoadedProjectile, PlacedBlock, PotionContents};
+pub use pick::Pick;
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
@@ -179,6 +186,12 @@ impl ItemTable {
         }
     }
 
+    /// The registry IDs of all the items.
+    #[cfg(feature = "instance")]
+    pub(crate) fn ids(&self) -> impl Iterator<Item = i32> + '_ {
+        self.by_id.keys().copied()
+    }
+
     /// The item with a registry ID.
     #[must_use]
     pub fn by_id(&self, id: i32) -> Option<&Arc<ItemKind>> {
@@ -221,16 +234,6 @@ pub struct ItemData {
     pub picks: BTreeMap<String, Pick>,
     /// What villagers offer.
     pub trades: TradeBook,
-}
-
-/// What the pick key gives for one block: as in vanilla.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Pick {
-    /// The item, such as `minecraft:wheat_seeds` for wheat.
-    pub item: String,
-    /// The properties of the block state that the item keeps in its `block_state` component,
-    /// each with the value that a plain item has.
-    pub keeps: Vec<(String, String)>,
 }
 
 impl std::fmt::Debug for ItemData {

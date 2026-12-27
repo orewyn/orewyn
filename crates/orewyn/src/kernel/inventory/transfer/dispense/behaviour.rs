@@ -100,7 +100,7 @@ pub(super) fn of(item: &str) -> Option<Behaviour> {
         "shears" => Behaviour::Shears,
         "tnt" => Behaviour::Tnt,
         // ponytail: a command block minecart is thrown out, and a cart takes no name or data
-        // from its item. Upgrade path: the other kinds of minecart (#680).
+        // from its item. Upgrade paths: the command block cart with #1363, the name and data with #2105.
         name if name.ends_with("minecart") => Behaviour::Minecart,
         name if wearable(name) => Behaviour::Equipment,
         name if name.ends_with("shulker_box") => Behaviour::ShulkerBox,

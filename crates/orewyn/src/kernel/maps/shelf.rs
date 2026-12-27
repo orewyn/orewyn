@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::model::item::{ItemStack, MapChange, MapStore, Maps, NewMap};
-use crate::model::map::{MAX_SCALE, MapData};
+use crate::model::map::{MAX_SCALE, MapData, MapPatch, SIDE};
 
 #[derive(Debug, Default)]
 struct Shelved {
@@ -13,6 +13,40 @@ struct Shelved {
     maps: BTreeMap<i32, Arc<MapData>>,
     /// Those that the save does not have as they are.
     changed: BTreeSet<i32>,
+    /// The pixels painted since the tick last told the holders.
+    painted: BTreeMap<i32, Area>,
+}
+
+/// A rectangle of pixels: `[west, north, east, south]`, all inclusive.
+pub(super) type Area = [u8; 4];
+
+/// The smallest rectangle that holds both.
+pub(super) fn join(a: Option<Area>, b: Area) -> Area {
+    let [x0, z0, x1, z1] = a.unwrap_or(b);
+    let [a0, b0, a1, b1] = b;
+    [x0.min(a0), z0.min(b0), x1.max(a1), z1.max(b1)]
+}
+
+/// Writes `patch` into the drawing. Returns what changed, `None` if nothing did or the
+/// patch does not fit the map.
+fn apply(colors: &mut [u8], patch: &MapPatch) -> Option<Area> {
+    let [x, z, width, height] = [patch.x, patch.z, patch.width, patch.height].map(usize::from);
+    let fits = width > 0 && x + width <= SIDE && z + height <= SIDE;
+    if !fits || patch.colors.len() != width * height {
+        return None;
+    }
+    let mut changed = None;
+    for (dz, row) in patch.colors.chunks(width).enumerate() {
+        for (dx, &color) in row.iter().enumerate() {
+            let pixel = colors.get_mut((z + dz) * SIDE + x + dx)?;
+            if *pixel != color {
+                *pixel = color;
+                let at = [u8::try_from(x + dx).ok()?, u8::try_from(z + dz).ok()?];
+                changed = Some(join(changed, [at[0], at[1], at[0], at[1]]));
+            }
+        }
+    }
+    changed
 }
 
 /// The maps of the save, shared by the tick and the screens of the cartography tables.
@@ -55,6 +89,29 @@ impl MapShelf {
         let mut shelved = self.shelved();
         shelved.maps.insert(id, map);
         shelved.changed.insert(id);
+    }
+
+    /// Paints a rectangle of an unlocked map, which its holders are sent at the next tick.
+    #[cfg_attr(
+        not(test),
+        expect(dead_code, reason = "orewyn#533 opens drawing to plugins")
+    )]
+    pub(super) fn paint(&self, id: i32, patch: &MapPatch) {
+        let Some(mut map) = self.get(id).filter(|m| !m.locked) else {
+            return;
+        };
+        let Some(area) = apply(&mut Arc::make_mut(&mut map).colors, patch) else {
+            return;
+        };
+        self.put(id, map);
+        let mut shelved = self.shelved();
+        let before = shelved.painted.get(&id).copied();
+        shelved.painted.insert(id, join(before, area));
+    }
+
+    /// What was painted since the last call, by map.
+    pub(super) fn take_painted(&self) -> BTreeMap<i32, Area> {
+        std::mem::take(&mut self.shelved().painted)
     }
 
     /// The ID that the next new map takes, `ahead` maps after the next.
@@ -108,7 +165,9 @@ impl MapShelf {
 
 impl Maps for MapShelf {
     fn saved(&self, map: &ItemStack) -> bool {
-        self.store.map_id(map).is_some_and(|id| self.get(id).is_some())
+        self.store
+            .map_id(map)
+            .is_some_and(|id| self.get(id).is_some())
     }
 
     fn offer(&self, map: &ItemStack, change: MapChange) -> Option<ItemStack> {

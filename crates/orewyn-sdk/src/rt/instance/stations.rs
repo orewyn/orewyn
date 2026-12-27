@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 #[cfg(orewyn_blocks)]
 use crate::BlockPos;
 #[cfg(orewyn_blocks)]
-use crate::blocks::{Beacon, Brewed, EnchantOffer, Gift, Level, Nearby, Smelted};
+use crate::blocks::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted};
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
 #[cfg(orewyn_blocks)]
@@ -47,6 +47,24 @@ pub trait StationInstance {
         item: &Item,
         seed: u32,
     ) -> [Option<EnchantOffer>; 3];
+    /// See [`StationHandlers::smith`].
+    #[cfg(orewyn_blocks)]
+    fn smith(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        items: &[Option<Item>; 3],
+    ) -> Option<Item>;
+    /// See [`StationHandlers::forge`].
+    #[cfg(orewyn_blocks)]
+    fn forge(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        forging: &Forging,
+    ) -> Option<Forged>;
     /// See [`StationHandlers::beacon`].
     #[cfg(orewyn_blocks)]
     fn beacon(
@@ -102,6 +120,26 @@ impl<P: StationHandlers> StationInstance for P {
         seed: u32,
     ) -> [Option<EnchantOffer>; 3] {
         StationHandlers::enchant_offers(self, ctx, level, at, player, item, seed)
+    }
+    #[cfg(orewyn_blocks)]
+    fn smith(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        items: &[Option<Item>; 3],
+    ) -> Option<Item> {
+        StationHandlers::smith(self, ctx, level, at, items)
+    }
+    #[cfg(orewyn_blocks)]
+    fn forge(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        forging: &Forging,
+    ) -> Option<Forged> {
+        StationHandlers::forge(self, ctx, level, at, forging)
     }
     #[cfg(orewyn_blocks)]
     fn beacon(

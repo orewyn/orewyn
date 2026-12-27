@@ -33,6 +33,8 @@ pub(crate) enum DropFrom {
     Click(SlotClick),
     /// An item that a creative client threw out of nothing.
     Creative(ItemStack),
+    /// Using a bundle, which puts its contents out from this slot.
+    Bundle { slot: usize },
 }
 
 /// What waits for the plugins.

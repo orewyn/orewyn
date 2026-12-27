@@ -118,7 +118,6 @@ pub(crate) fn services(
     Ok(Arc::new(HostServices {
         offline_mode: config.offline_mode(),
         instance_name: config.instance_name.clone(),
-        facts: Arc::default(),
         setting_read: Some(crate::instance::redact::protect_setting),
         database: database(config, link.clone())?,
         structures: Locator::new(link.clone())?,

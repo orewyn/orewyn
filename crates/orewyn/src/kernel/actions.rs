@@ -116,7 +116,6 @@ impl State {
     }
 
     /// The same for actions that are at hand.
-    // complexity: 22, from before the limit (#1446)
     pub(crate) fn apply_acts(&mut self, acts: Vec<Acted>) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
@@ -138,26 +137,18 @@ impl State {
                 figures.entry(player).or_default().add(&sample);
                 continue;
             }
-            // Whatever follows a move starts from where it led, also within one tick.
-            if !matches!(a.action, ClientAction::Move(_)) {
-                self.catch_up(&mut last, player);
-            }
+            self.catch_up_before(&mut last, player, &a.action);
             a.action = self.sign_answer(player, a.action);
             let tick = self.tick;
             self.actions.clicked(player, &a.action, tick);
-            if self.gated(player, &a.action) {
-                continue;
-            }
-            if self.item_action(player, &a.action)
+            // The first of these that takes the action ends it.
+            if self.gated(player, &a.action)
+                || self.item_action(player, &a.action)
                 || self.test_action(player, &a.action)
                 || self.building_block_action(player, &a.action)
+                || self.spectator_action(player, &a.action)
+                || self.after_moves(player, &a.action)
             {
-                continue;
-            }
-            if self.spectator_action(player, &a.action) {
-                continue;
-            }
-            if self.after_moves(player, &a.action) {
                 continue;
             }
             let mut action = a.action;

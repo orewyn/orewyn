@@ -132,12 +132,9 @@ pub struct MapUpdate {
     pub patch: Option<MapPatch>,
 }
 
-/// The vanilla data that maps are drawn from.
+/// The vanilla data that maps are shown with.
 #[derive(Debug, Clone, Default)]
 pub struct MapRules {
-    /// For each block state ID: the map colour, the colour at the top of a fluid column in
-    /// bits 8 to 15, and in bit 16 whether it holds a fluid (`reports/map_colors.json`).
-    pub blocks: Vec<u32>,
     /// The ID of each map decoration type.
     pub markers: BTreeMap<String, i32>,
 }

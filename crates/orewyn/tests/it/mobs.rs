@@ -5,6 +5,7 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 mod creepers;
+mod cubes;
 mod curl;
 mod fly;
 mod gear;

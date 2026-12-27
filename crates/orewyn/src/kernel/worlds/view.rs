@@ -51,7 +51,7 @@ struct Readers {
 macro_rules! tables {
     ($($table:ident),+) => {
         /// A copy that holds what the tables hold now.
-        fn freeze(&self, number: u64) -> Worlds {
+        pub(super) fn freeze(&self, number: u64) -> Worlds {
             Worlds {
                 $($table: self.$table.freeze(),)+
                 named: self.named.freeze(),
@@ -111,7 +111,9 @@ impl Worlds {
         values,
         placeholders,
         components,
-        progressed
+        progressed,
+        folder_files,
+        instance
     );
 
     /// The number of this view; a later view has a higher one.
@@ -220,11 +222,12 @@ impl plugin_data::NamedEntities {
         Self {
             wanted: AtomicBool::new(self.wanted.load(Ordering::Relaxed)),
             values: self.values.freeze(),
+            tags: self.tags.freeze(),
         }
     }
 
     fn same(&self, view: &Self) -> bool {
-        self.values.same(&view.values)
+        self.values.same(&view.values) && self.tags.same(&view.tags)
     }
 }
 
