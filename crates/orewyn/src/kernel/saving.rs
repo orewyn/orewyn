@@ -121,6 +121,7 @@ impl State {
         failed.extend(self.save_values());
         failed.extend(self.save_maps());
         failed.extend(self.save_command_storage());
+        failed.extend(self.save_scoreboard());
         failed.extend(self.checkpoint_pregeneration());
         self.watch_saves();
         self.notify(Notice::Saved);

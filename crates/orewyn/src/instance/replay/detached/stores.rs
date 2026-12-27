@@ -75,4 +75,6 @@ pub(crate) fn stores(settings: &mut PlayerSettings) {
     settings.store = settings.store.take().map(players);
     settings.maps = settings.maps.take().map(super::maps);
     settings.command_storage = settings.command_storage.take().map(command_storage);
+    // A replay starts with the scoreboard of the save and keeps none.
+    settings.scoreboard = None;
 }
