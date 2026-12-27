@@ -26,8 +26,10 @@ pub struct PlayerSettings {
     pub physics: BTreeMap<String, Arc<dyn Physics>>,
     /// Where players are kept between visits.
     pub store: Option<Arc<dyn PlayerStore>>,
-    /// The maps that a cartography table scales and locks; `None` where none are kept.
-    pub maps: Option<Arc<dyn crate::model::item::Maps>>,
+    /// Where filled maps are kept; `None` where none are.
+    pub maps: Option<Arc<dyn crate::model::item::MapStore>>,
+    /// The vanilla data that maps are shown with.
+    pub map_rules: Arc<crate::model::map::MapRules>,
     /// The test instances of the data packs; `None` where no folder holds any.
     pub tests: Option<Arc<dyn crate::model::GameTests>>,
     /// The advancements, if the data has any.
@@ -51,6 +53,7 @@ impl Default for PlayerSettings {
             physics: BTreeMap::new(),
             store: None,
             maps: None,
+            map_rules: Arc::default(),
             tests: None,
             advancements: None,
             statistic_keys: None,

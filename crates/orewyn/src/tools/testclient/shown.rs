@@ -26,6 +26,7 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
             s.size.as_ref().map(|v| [v.x.0, v.y.0, v.z.0]),
         ),
         Clientbound::Waypoint(w) => Seen::Waypoint(Box::new(w.clone())),
+        Clientbound::MapItemData(m) => Seen::MapData(Box::new(m.clone())),
         Clientbound::LowDiskSpaceWarning(_) => Seen::LowDiskSpace,
         Clientbound::OpenSignEditor(o) => {
             Seen::SignEditor([o.pos.x(), o.pos.y(), o.pos.z()], o.slot.0 == 1)

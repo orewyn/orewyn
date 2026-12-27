@@ -86,7 +86,7 @@ impl State {
             recipes: &data.recipes,
             items: &data.table,
             bundles: format.map(|format| Bundles { format, picked }),
-            maps: maps.as_deref(),
+            maps: maps.as_deref().map(|m| -> &dyn Maps { m }),
             unlocked,
             charted: Vec::new(),
             spill: Vec::new(),
@@ -108,7 +108,7 @@ impl State {
             }
             return;
         }
-        if !save_maps(maps.as_deref(), &board.charted) {
+        if !save_maps(maps.as_deref().map(|m| -> &dyn Maps { m }), &board.charted) {
             self.inventory(player).cursor = cursor;
             return self.show_window(player);
         }

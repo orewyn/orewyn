@@ -1,4 +1,4 @@
-# ADR-0687. A generator step may write the chunks around it
+# ADR-0690. A generator step may write the chunks around it
 
 ## Context
 
