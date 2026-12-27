@@ -35,6 +35,9 @@ impl Open {
             for chunk in batch {
                 let mut nbt = self.codec.encode(chunk).map_err(|e| e.to_string())?;
                 self.blending.add_to(chunk.pos, &mut nbt);
+                if nbt.get("blending_data").is_some() {
+                    self.old_regions.add(chunk.pos);
+                }
                 let version = self.codec.data_version;
                 let points = points_in(chunk, &self.codec.registries.blocks, |_| true);
                 self.sidecars
