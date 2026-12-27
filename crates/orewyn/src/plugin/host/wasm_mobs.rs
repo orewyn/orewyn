@@ -9,8 +9,8 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
-use orewyn_shared::world::db::{decode, encode};
-use orewyn_shared::world::mobs::{MobAnswer, MobBatch, MobSense, MobType, RemoteMobs};
+use orewyn_shared::world::db::{Wire, decode, encode};
+use orewyn_shared::world::mobs::{MobAnswer, MobBatch, MobSense, MobType, RemoteMobs, SpawnList};
 
 use crate::kernel::SharedHandles;
 use crate::plugin::contracts::generated::orewyn_mobs_api as mobs_api;
@@ -19,6 +19,7 @@ use crate::plugin::host::BootError;
 
 mod broken;
 mod isolate;
+mod lists;
 mod types;
 
 use broken::{Broken, Turn};
@@ -31,6 +32,7 @@ struct Bound {
     api: Arc<dyn MobsApi>,
     handles: SharedHandles,
     types: BTreeMap<String, MobType>,
+    spawns: Vec<SpawnList>,
 }
 
 /// The mobs that a plugin of the instance runs.
@@ -46,6 +48,13 @@ impl std::fmt::Debug for WasmMobs {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_tuple("WasmMobs").field(&self.plugin).finish()
     }
+}
+
+/// One answer that the plugin gives at load, decoded.
+fn asked<T: Wire>(call: impl Fn() -> Result<Vec<u8>, ContractError>) -> Result<T, String> {
+    patiently(call)
+        .map_err(|e| e.to_string())
+        .and_then(|bytes| decode(&bytes).ok_or_else(|| "they are not valid".to_owned()))
 }
 
 /// Calls the plugin, and waits for a copy that is busy with a tick.
@@ -94,22 +103,20 @@ impl WasmMobs {
             )));
         };
         let handle = handles.ensure_world(world);
-        let types = patiently(|| api.types(handle))
-            .map_err(|e| e.to_string())
-            .and_then(|bytes| {
-                decode::<Vec<MobType>>(&bytes).ok_or_else(|| "they are not valid".to_owned())
-            })
-            .map_err(|e| {
-                BootError::Kernel(format!(
-                    "`{}` cannot say what its mobs are: {e}",
-                    self.plugin
-                ))
-            })?;
+        let cannot = |what: &str, e: String| {
+            BootError::Kernel(format!("`{}` cannot say {what}: {e}", self.plugin))
+        };
+        let types: Vec<MobType> =
+            asked(|| api.types(handle)).map_err(|e| cannot("what its mobs are", e))?;
         let types = types.into_iter().map(|t| (t.kind.clone(), t)).collect();
+        let spawns = asked(|| api.spawns(handle))
+            .and_then(lists::checked)
+            .map_err(|e| cannot("where its mobs spawn", e))?;
         let _ = self.bound.set(Bound {
             api,
             handles: handles.clone(),
             types,
+            spawns,
         });
         Ok(())
     }

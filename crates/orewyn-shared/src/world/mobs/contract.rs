@@ -9,10 +9,12 @@ use super::{MobForage, MobPeer, MobPlayer, Monster};
 mod action;
 mod parts;
 mod senses;
+mod spawns;
 mod types;
 
 pub use action::MobAnswer;
 pub use senses::{MobBatch, MobSense};
+pub use spawns::{ListedMob, SpawnList, SpawnPlace};
 
 /// What a provider answers for one type of mob that it runs.
 #[derive(Debug, Clone, PartialEq, Default)]

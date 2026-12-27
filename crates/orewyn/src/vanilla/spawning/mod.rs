@@ -13,6 +13,7 @@ mod error;
 mod generation;
 mod kinds;
 mod light;
+mod listed;
 mod looks;
 mod pick;
 mod place;
@@ -30,6 +31,7 @@ mod variants;
 use std::path::Path;
 use std::sync::Arc;
 
+use orewyn_shared::world::mobs::NativeMobs;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::spawning::{
     ChunkBounds, Cycle, Fate, Group, Looks, NewMob, SpawnView, Spawning, Watched,
@@ -47,7 +49,9 @@ const NO_DESPAWN_DISTANCE: u16 = 32;
 
 /// The spawn cycle of vanilla.
 pub struct VanillaSpawning {
-    data: Data,
+    data: Arc<Data>,
+    /// The lists of a plugin's mobs, which replace those of the data.
+    listed: Option<listed::Listed>,
     blocks: Arc<BlockRegistry>,
     physics: Arc<dyn Physics>,
     /// Whether vanilla's own lists spawn, or only the rules of plugins.
@@ -68,7 +72,8 @@ impl VanillaSpawning {
         physics: Arc<dyn Physics>,
     ) -> Result<Self, SpawnDataError> {
         Ok(Self {
-            data: Data::load(dir, &blocks, biomes)?,
+            data: Arc::new(Data::load(dir, &blocks, biomes)?),
+            listed: None,
             blocks,
             physics,
             natural: true,
@@ -80,6 +85,19 @@ impl VanillaSpawning {
     pub fn only_rules(mut self) -> Self {
         self.natural = false;
         self
+    }
+
+    /// The same cycle with the spawn lists of `mobs` in place of those of the data, which
+    /// it asks for at its first use after `mobs` has them.
+    #[must_use]
+    pub fn listed_by(&self, mobs: Arc<dyn NativeMobs>) -> Self {
+        Self {
+            data: Arc::clone(&self.data),
+            listed: Some(listed::Listed::new(mobs)),
+            blocks: Arc::clone(&self.blocks),
+            physics: Arc::clone(&self.physics),
+            natural: true,
+        }
     }
 
     /// The category of a type that spawns by itself, by its name without `minecraft:`.

@@ -53,12 +53,12 @@ impl<'a> Run<'a> {
             ));
         }
         let id = self.view.biome(pos)?;
-        let biome = data.biomes.get(id as usize)?;
-        let own = biome
-            .lists
-            .get(category.name())
-            .filter(|_| natural)
-            .map_or(&[][..], Vec::as_slice);
+        data.biomes.get(id as usize)?;
+        let own = if natural {
+            self.spawning.biome_list(id, category)
+        } else {
+            &[]
+        };
         // A structure without a list of its own for the category has the rules that name it
         // within its pieces.
         let inside = if rules.iter().any(|r| !r.structures.is_empty()) {
@@ -85,17 +85,17 @@ impl<'a> Run<'a> {
 
     fn structure_list(&self, category: Category, pos: [i32; 3]) -> Option<(&'a str, &'a Override)> {
         let starts = self.view.structures_at(ChunkPos::of_block(pos[0], pos[2]));
-        let data = &self.spawning.data;
+        let structures = self.spawning.structures();
         let on_bricks = category == Category::Monster
             && self.place(pos).below().named("minecraft:nether_bricks");
         let fortress = starts.iter().filter(|_| on_bricks).find_map(|start| {
-            let (id, structure) = data.structures.get_key_value(FORTRESS)?;
+            let (id, structure) = structures.get_key_value(FORTRESS)?;
             (start.id == FORTRESS && structure.bounds_hold(start, pos))
                 .then(|| Some((id.as_str(), structure.of(category)?)))?
         });
         fortress.or_else(|| {
             starts.iter().find_map(|start| {
-                let (id, structure) = data.structures.get_key_value(&start.id)?;
+                let (id, structure) = structures.get_key_value(&start.id)?;
                 let over = structure.of(category)?;
                 structure
                     .covers(over, start, pos)
