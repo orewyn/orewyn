@@ -29,6 +29,8 @@ pub(crate) struct Kept {
     pub(crate) moved: bool,
     /// The chunks that load for the entities that are in them.
     pub(super) strays: BTreeSet<ChunkPos>,
+    /// The chunks that load for the structure starts that they hold.
+    pub(super) starts: BTreeSet<ChunkPos>,
 }
 
 impl Kept {
@@ -131,6 +133,7 @@ impl WorldChunks {
     /// Counts the chunks of every ticket again, after the chunks were dropped.
     pub(super) fn recount_tickets(&mut self) {
         self.kept.strays.clear();
+        self.kept.starts.clear();
         for ticket in self.kept.tickets() {
             let shape = Shape::new(&self.pipeline, ticket.kind.loaded_radius().into());
             self.add_shape(ticket.chunk, &shape);
