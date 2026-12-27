@@ -50,78 +50,80 @@ impl State {
         }
     }
 
-    /// Applies the joins and leaves that the edge queued since the last tick.
-    pub(crate) fn apply_presence(&mut self) {
+    /// What a tick does for presence before it takes the queued events.
+    pub(crate) fn settle_presence(&mut self) {
         for uuid in std::mem::take(&mut self.places.unanswered) {
             self.abandon_login(uuid);
         }
         self.poll_lookups();
-        for event in self.events.drain_presence() {
-            match event {
-                EdgeEvent::Joined {
-                    profile,
-                    connection,
-                    saved,
-                    commands,
-                } => {
-                    let uuid = profile.uuid;
-                    self.join(profile, &connection, saved.map(|s| *s), commands);
-                    self.turn_away(uuid);
-                }
-                EdgeEvent::Console { line, answer } => self.console_event(&line, answer),
-                EdgeEvent::Said(said) => self.hear_cluster(said),
-                EdgeEvent::Looked { ticket, found } => self.looked(ticket, found),
-                EdgeEvent::Placed { ticket } => self.placing_step(ticket),
-                EdgeEvent::Manage { call, answer } => {
-                    self.note(|| Input::Management(call.clone()));
-                    // The client that asked may have gone.
-                    let _ = answer.send(self.manage(call));
-                }
-                EdgeEvent::Complete { line, answer } => {
-                    // The console that asked may have gone.
-                    let _ = answer.send(self.complete_console(&line));
-                }
-                EdgeEvent::Client { uuid, change } => {
-                    self.note(|| Input::Client {
-                        uuid,
-                        change: change.clone(),
-                    });
-                    if let Some(entity) = self.players.get(&uuid).copied() {
-                        self.apply_change(entity, change);
-                    }
-                }
-                EdgeEvent::Database(reply) => {
-                    self.note(|| Input::Database(reply.clone()));
-                    self.host_reply(crate::kernel::DATABASE_SENDER, *reply);
-                }
-                EdgeEvent::Located(reply) => {
-                    let sender = crate::kernel::STRUCTURES_SENDER;
-                    self.job_reply(Input::Located, Job::Search, sender, reply);
-                }
-                EdgeEvent::Rendered(reply) => {
-                    let sender = crate::kernel::IMAGES_SENDER;
-                    self.job_reply(Input::Rendered, Job::Render, sender, reply);
-                }
-                EdgeEvent::Computed(reply) => {
-                    let sender = crate::kernel::JOBS_SENDER;
-                    self.job_reply(Input::Computed, Job::Compute, sender, reply);
-                }
-                EdgeEvent::Cluster(reply) => {
-                    self.job_reply(Input::Cluster, Job::Cluster, CLUSTER_SENDER, reply);
-                }
-                EdgeEvent::Profiled(reply) => {
-                    let sender = crate::kernel::PROFILES_SENDER;
-                    self.job_reply(Input::Profiled, Job::Profile, sender, reply);
-                }
-                EdgeEvent::Fetched(reply) => {
-                    let sender = crate::kernel::FETCH_SENDER;
-                    self.job_reply(Input::Fetched, Job::Fetch, sender, reply);
-                }
-                EdgeEvent::Folder(change) => self.folder_changed(*change),
-                EdgeEvent::Http(call) => self.http_request(*call),
-                EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
-                EdgeEvent::Left { uuid } => self.quit(uuid),
+    }
+
+    /// Applies one event of the presence queue.
+    pub(crate) fn take_event(&mut self, event: EdgeEvent) {
+        match event {
+            EdgeEvent::Joined {
+                profile,
+                connection,
+                saved,
+                commands,
+            } => {
+                let uuid = profile.uuid;
+                self.join(profile, &connection, saved.map(|s| *s), commands);
+                self.turn_away(uuid);
             }
+            EdgeEvent::Console { line, answer } => self.console_event(&line, answer),
+            EdgeEvent::Said(said) => self.hear_cluster(said),
+            EdgeEvent::Looked { ticket, found } => self.looked(ticket, found),
+            EdgeEvent::Placed { ticket } => self.placing_step(ticket),
+            EdgeEvent::Manage { call, answer } => {
+                self.note(|| Input::Management(call.clone()));
+                // The client that asked may have gone.
+                let _ = answer.send(self.manage(call));
+            }
+            EdgeEvent::Complete { line, answer } => {
+                // The console that asked may have gone.
+                let _ = answer.send(self.complete_console(&line));
+            }
+            EdgeEvent::Client { uuid, change } => {
+                self.note(|| Input::Client {
+                    uuid,
+                    change: change.clone(),
+                });
+                if let Some(entity) = self.players.get(&uuid).copied() {
+                    self.apply_change(entity, change);
+                }
+            }
+            EdgeEvent::Database(reply) => {
+                self.note(|| Input::Database(reply.clone()));
+                self.host_reply(crate::kernel::DATABASE_SENDER, *reply);
+            }
+            EdgeEvent::Located(reply) => {
+                let sender = crate::kernel::STRUCTURES_SENDER;
+                self.job_reply(Input::Located, Job::Search, sender, reply);
+            }
+            EdgeEvent::Rendered(reply) => {
+                let sender = crate::kernel::IMAGES_SENDER;
+                self.job_reply(Input::Rendered, Job::Render, sender, reply);
+            }
+            EdgeEvent::Computed(reply) => {
+                let sender = crate::kernel::JOBS_SENDER;
+                self.job_reply(Input::Computed, Job::Compute, sender, reply);
+            }
+            EdgeEvent::Cluster(reply) => {
+                self.job_reply(Input::Cluster, Job::Cluster, CLUSTER_SENDER, reply);
+            }
+            EdgeEvent::Profiled(reply) => {
+                let sender = crate::kernel::PROFILES_SENDER;
+                self.job_reply(Input::Profiled, Job::Profile, sender, reply);
+            }
+            EdgeEvent::Fetched(reply) => {
+                let sender = crate::kernel::FETCH_SENDER;
+                self.job_reply(Input::Fetched, Job::Fetch, sender, reply);
+            }
+            EdgeEvent::Folder(change) => self.folder_changed(*change),
+            EdgeEvent::Http(call) => self.http_request(*call),
+            EdgeEvent::LoginAbandoned { uuid } => self.abandon_login(uuid),
+            EdgeEvent::Left { uuid } => self.quit(uuid),
         }
     }
 

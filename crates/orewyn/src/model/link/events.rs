@@ -51,7 +51,13 @@ impl EdgeEvents {
     /// Every player event queued since the last call, in order.
     #[must_use]
     pub fn drain_presence(&self) -> Vec<EdgeEvent> {
-        let events = drain(&self.presence, usize::MAX);
+        self.drain_some_presence(usize::MAX)
+    }
+
+    /// Up to `max` player events, in order. The rest wait in the queue.
+    #[must_use]
+    pub(crate) fn drain_some_presence(&self, max: usize) -> Vec<EdgeEvent> {
+        let events = drain(&self.presence, max);
         let taken = u64::try_from(events.len()).unwrap_or(u64::MAX);
         self.acts.presence.fetch_sub(taken, Ordering::Release);
         self.acts
@@ -66,16 +72,20 @@ impl EdgeEvents {
     /// Every client action queued since the last call, in order.
     #[must_use]
     pub fn drain_actions(&self) -> Vec<Acted> {
-        self.drain_some_actions(usize::MAX)
+        let taken = self.drain_some_actions(usize::MAX);
+        taken.into_iter().map(|(_, acted)| acted).collect()
     }
 
-    /// Up to `max` client actions, in order. The rest wait, and still count as waiting.
+    /// Up to `max` client actions, in order, each with the number of player events that
+    /// were queued before it. The rest wait, and still count as waiting.
     #[must_use]
-    pub(crate) fn drain_some_actions(&self, max: usize) -> Vec<Acted> {
+    pub(crate) fn drain_some_actions(&self, max: usize) -> Vec<(u64, Acted)> {
         // Read before the drain: what arrives during it is fresh again.
         let queued = self.acts.queued.load(Ordering::Acquire);
         let taken = drain(&self.actions, max);
-        self.acts.shares.give_back(taken.iter().map(|a| a.uuid));
+        self.acts
+            .shares
+            .give_back(taken.iter().map(|(_, a)| a.uuid));
         if taken.len() < max {
             self.acts.seen.store(queued, Ordering::Relaxed);
         }
@@ -90,7 +100,7 @@ impl EdgeEvents {
     }
 
     #[cfg(feature = "instance")]
-    /// Whether player events wait, which only a tick takes in.
+    /// Whether player events or replies wait in the queue.
     #[must_use]
     pub(crate) fn has_presence(&self) -> bool {
         self.acts.presence.load(Ordering::Acquire) != 0

@@ -1,5 +1,6 @@
 //! Joins, leaves and what clients say of themselves, which share the presence queue.
 
+use std::sync::PoisonError;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::TrySendError;
 
@@ -34,18 +35,38 @@ impl EdgeLink {
         self.presence_event(EdgeEvent::Left { uuid });
     }
 
-    /// Whether the queue took the event.
+    /// Whether the queue took the event, which the kernel needs for its player list.
     pub(super) fn presence_event(&self, event: EdgeEvent) -> bool {
-        // Counted first: an action sent after this event must find it counted.
-        self.acts.presence.fetch_add(1, Ordering::Release);
-        let sent = self.presence.try_send(event);
-        if sent.is_err() {
-            self.acts.presence.fetch_sub(1, Ordering::Release);
-        }
-        if matches!(sent, Err(TrySendError::Full(_))) && self.acts.changes.tell_full() {
+        let sent = self.queue_event(event);
+        if matches!(&sent, Err(e) if matches!(**e, TrySendError::Full(_)))
+            && self.acts.changes.tell_full()
+        {
             tracing::error!("the kernel did not take a player event; the player list may be wrong");
         }
-        self.bell.notify_one();
         sent.is_ok()
+    }
+
+    /// The one way into the presence queue: the kernel tells the order of events and
+    /// actions by the count of what was queued here.
+    pub(in crate::model) fn queue_event(
+        &self,
+        event: EdgeEvent,
+    ) -> Result<(), Box<TrySendError<EdgeEvent>>> {
+        let order = self.acts.order.lock();
+        let order = order.unwrap_or_else(PoisonError::into_inner);
+        // Counted first: a drain must not take an event that is not counted.
+        self.acts.presence.fetch_add(1, Ordering::Release);
+        let sent = self.presence.try_send(event);
+        if sent.is_ok() {
+            self.acts.sent.fetch_add(1, Ordering::Release);
+        } else {
+            self.acts.presence.fetch_sub(1, Ordering::Release);
+        }
+        drop(order);
+        self.bell.notify_one();
+        if let Some(reader) = self.acts.reader.get() {
+            reader.unpark();
+        }
+        sent.map_err(Box::new)
     }
 }
