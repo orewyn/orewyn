@@ -3,12 +3,15 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use orewyn::tools::testclient::{Seen, SeenScoreboard};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Seen, SeenScoreboard, TestClient};
 
 use crate::common;
+use crate::mobs_hurt::{config, spawned};
+use common::building::{joined, providers};
 use common::lists::run;
 use common::rcon::Rcon;
-use common::worlds::{join, message, seen};
+use common::worlds::{join, message, others_until, seen, until};
 
 fn score(holder: &str, value: i32) -> Seen {
     let score = SeenScoreboard::Score("kills".into(), holder.into(), value);
@@ -72,5 +75,45 @@ async fn a_plugin_scores_a_player_that_selectors_find_and_the_sidebar_shows() {
         console.run("tag @a[scores={kills=3}] add gone").await,
         "No entity was found"
     );
+    instance.shutdown().await;
+}
+
+async fn see(client: &mut TestClient, done: impl Fn(&[Seen]) -> bool) -> Vec<Seen> {
+    let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+    let got = until(client, read, &done).await;
+    assert!(done(&got), "{got:#?}");
+    got
+}
+
+/// The holder of the first score of 7, which `mark` gives.
+fn marked(seen: &[Seen]) -> Option<String> {
+    seen.iter().find_map(|s| match s {
+        Seen::Scoreboard(SeenScoreboard::Score(_, holder, 7)) => Some(holder.clone()),
+        _ => None,
+    })
+}
+
+#[tokio::test]
+async fn the_scores_and_team_of_an_entity_end_when_it_dies_or_is_removed() {
+    let dir = common::packages::packages_of(&["orewyn_test_entities", "orewyn_test_scoreboard"]);
+    let config = common::plugins::config(&dir, &config(None));
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
+    let instance = instance.await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("setup");
+    see(&mut ann, |s| s.contains(&score("Ann", 3))).await;
+
+    // `kill` lets a mob die; `remove` discards it.
+    for end in ["kill", "remove"] {
+        instance.command("summon cow 3.5 63 0.5");
+        others_until(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
+        instance.command("mark @e[type=cow]");
+        let holder = marked(&see(&mut ann, |s| marked(s).is_some()).await).unwrap();
+        instance.command(&format!("any {end} @e[type=cow]"));
+        let left = Seen::TeamLeft("team_marked".into(), vec![holder.clone()]);
+        let gone = Seen::Scoreboard(SeenScoreboard::ScoreRemoved("kills".into(), holder));
+        see(&mut ann, |s| s.contains(&left) && s.contains(&gone)).await;
+    }
     instance.shutdown().await;
 }
