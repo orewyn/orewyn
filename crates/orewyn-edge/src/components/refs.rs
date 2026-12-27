@@ -30,7 +30,9 @@ impl Form<IdSet> for Set {
         let id = |n: &Nbt| regs.id(self.0, n.as_str()?);
         match nbt {
             Nbt::String(s) => match s.strip_prefix('#') {
-                Some(tag) => Identifier::new(tag).ok().map(IdSet::Tag),
+                Some(tag) => regs
+                    .has_tag(self.0, tag)
+                    .then(|| Identifier::new(tag).ok().map(IdSet::Tag))?,
                 None => Some(IdSet::Ids(vec![id(nbt)?])),
             },
             _ => entries(nbt)?
@@ -47,7 +49,9 @@ impl Form<IdSet> for Set {
             Some(Nbt::String(name.to_owned()))
         };
         match set {
-            IdSet::Tag(tag) => Some(Nbt::String(format!("#{}", tag.as_str()))),
+            IdSet::Tag(tag) => regs
+                .has_tag(self.0, tag.as_str())
+                .then(|| Nbt::String(format!("#{}", tag.as_str()))),
             IdSet::Ids(ids) => {
                 if let [one] = ids.as_slice() {
                     name(one)
