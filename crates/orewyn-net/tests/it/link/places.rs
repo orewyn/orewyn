@@ -5,7 +5,7 @@
 use std::net::SocketAddr;
 use std::time::Duration;
 
-use orewyn::net::link::{Limits, Role, connect};
+use orewyn_net::link::{Limits, Role, connect};
 use tokio::io::AsyncReadExt as _;
 use tokio::net::{TcpSocket, TcpStream};
 

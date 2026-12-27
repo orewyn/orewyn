@@ -9,7 +9,7 @@
 use crate::link::common;
 
 use common::{Cluster, listener, open, range, speaking};
-use orewyn::net::link::{Limits, Link, LinkError, Role, Version, Versions};
+use orewyn_net::link::{Limits, Link, LinkError, Role, Version, Versions};
 
 #[derive(Debug, PartialEq)]
 struct Hello {

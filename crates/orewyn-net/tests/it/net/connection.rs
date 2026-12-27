@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, reason = "test helpers fail loudly")]
 
-use orewyn::net::{Connection, ConnectionConfig, NetError, StreamKey, StreamKeys};
+use orewyn_net::{Connection, ConnectionConfig, NetError, StreamKey, StreamKeys};
 use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};
 
@@ -119,7 +119,7 @@ async fn queued_frames_leave_in_order_with_one_flush() {
     a.enable_encryption(&ka);
     b.enable_encryption(&kb);
     // A frame built once, as for a packet that many clients get.
-    let shared = orewyn::net::frame::encode(&[0x55; 500], Some(64));
+    let shared = orewyn_net::frame::encode(&[0x55; 500], Some(64));
     for p in payloads() {
         a.queue_frame(&p);
         a.queue_encoded(&shared);

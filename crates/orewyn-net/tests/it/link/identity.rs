@@ -7,12 +7,12 @@ use crate::link::common;
 use std::time::{Duration, SystemTime};
 
 use common::{Cluster, listener, open, speaking};
-use orewyn::net::link::token::{ReplayGuard, TokenError, Window};
-use orewyn::net::link::{Limits, Link, Role};
+use orewyn_net::link::token::{ReplayGuard, TokenError, Window};
+use orewyn_net::link::{Limits, Link, Role};
 
 const PLAYER: &[u8] = b"Ada 069a79f4-44e9-4726-a5be-fca90e38aaf5";
 
-async fn send(from: Link, to: Link, token: Vec<u8>) -> (orewyn::net::link::Peer, Vec<u8>) {
+async fn send(from: Link, to: Link, token: Vec<u8>) -> (orewyn_net::link::Peer, Vec<u8>) {
     let peer = to.peer().clone();
     let ((tx, _), (_, mut rx)) = (from.split(), to.split());
     tx.send(token).await.unwrap();

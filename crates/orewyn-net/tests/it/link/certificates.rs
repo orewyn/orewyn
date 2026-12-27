@@ -7,7 +7,7 @@ use crate::link::common;
 use std::sync::Arc;
 
 use common::{Cluster, listener, open, speaking};
-use orewyn::net::link::{Identity, InstanceName, Limits, LinkError, Listener, Role, certs};
+use orewyn_net::link::{Identity, InstanceName, Limits, LinkError, Listener, Role, certs};
 use rcgen::{BasicConstraints, CertificateParams, ExtendedKeyUsagePurpose, IsCa, Issuer, KeyPair};
 use rustls::pki_types::pem::PemObject as _;
 use rustls::pki_types::{CertificateDer, ServerName};

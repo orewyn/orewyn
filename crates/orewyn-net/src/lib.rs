@@ -17,11 +17,16 @@ pub mod jsonrpc;
 #[cfg(feature = "instance")]
 pub mod link;
 mod listener;
-pub(crate) mod places;
+pub mod places;
 pub mod proxy_protocol;
 pub mod query;
 mod varint;
 mod zlib;
+
+use orewyn_model::secret;
+use orewyn_telemetry as telemetry;
+// The files keep the paths they had as a module of `orewyn` (ADR-0693).
+use crate as net;
 
 pub use cipher::{StreamKey, StreamKeys};
 pub use connection::{Connection, ConnectionConfig};
