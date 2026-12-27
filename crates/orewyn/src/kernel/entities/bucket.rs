@@ -1,6 +1,7 @@
 //! Scooping a mob up with a water bucket and letting it out again, as in vanilla.
 
 use orewyn_shared::world::mobs::Life;
+use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::Released;
 
 use super::sizes::living_size;
@@ -64,7 +65,10 @@ impl State {
             return false;
         };
         let (world, position) = (e.world().clone(), e.position);
-        if !self.reaches_box(player, position, width.into(), height.into()) {
+        if !self.use_reaches(
+            player,
+            Aabb::of_entity(position, width.into(), height.into()),
+        ) {
             // The client has filled its bucket already.
             self.show_window(player);
             return false;

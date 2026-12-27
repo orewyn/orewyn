@@ -10,6 +10,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{GameMode, Hand, SoundCategory};
+use orewyn_shared::world::physics::Aabb;
 
 /// The box of a leash knot, and of a standing player.
 const KNOT: (f64, f64) = (0.375, 0.5);
@@ -63,7 +64,7 @@ impl State {
             ([at.x, at.y, at.z], PLAYER.0, PLAYER.1)
         };
         let pos = crate::kernel::drops::block_of(at);
-        if !self.reaches_mob(player, at, width, height) {
+        if !self.use_reaches(player, Aabb::of_entity(at, width, height)) {
             return false;
         }
         let watched = self.watched(UNLEASH);
