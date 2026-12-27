@@ -1133,7 +1133,7 @@ fn clicked(ctx: &mut Ctx, click: &PlayerMenuClick) -> Result<(), Error> {
 
 ### The trade screen of a mob
 
-`ctx.open_trades` shows a player the villager screen on a mob that your plugin spawned, with your own offers. The player pays and takes what is bought as on a villager, and `orewyn:player/menu-trade` says which offer was taken and how often.
+`ctx.open_trades` shows a player the villager screen on a mob, with your own offers. Name the mob by your number for one that your plugin spawned, or by `EntityName::Uuid` for any entity. The player pays and takes what is bought as on a villager, and `orewyn:player/menu-trade` says which offer was taken and how often.
 
 ```rust
 use orewyn::prelude::*;
@@ -1158,6 +1158,14 @@ fn open(ctx: &mut Ctx, player: PlayerHandle, mob: u32, sold: u32) -> Result<(), 
 - The screen closes when the mob is gone or the player walks away, and `orewyn:player/menu-closed` names it. `ctx.close_menu` closes it too. What lies in the payment slots goes back to the player.
 - Nothing opens when the mob has no hit box, the player is too far, dead or a spectator, or another player trades with the mob.
 - A trade gives the player no experience, statistic or advancement. Give those yourself on the event.
+
+To run the trade of the villagers of a world, set `"vanilla:trading" = false` in `[plugins]`. Then:
+
+1. React to `orewyn:player/interact-entity` with a villager, and read its data with `ctx.fetch_data` (permission `host:nbt/read`).
+2. At `#[orewyn::data_read]`, build the offers from `Offers`, `VillagerData` and `Xp`, and open the screen with `EntityName::Uuid`. A villager with no offers yet draws them from the files `trade_set` and `villager_trade` of `host:vanilla-data`.
+3. At `orewyn:player/menu-trade`, write the uses, the experience and the level back with `ctx.merge_data` (permission `host:nbt/write`).
+
+The test plugin [`trades`](../../../test/plugins/trades/src/lib.rs) does this.
 
 ## Stations with no block
 

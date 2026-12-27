@@ -116,7 +116,7 @@ pub(crate) fn call(
         ("slot-items", [Value::U32(number)]) => {
             return slots::items_of(worlds, player, &id(*number));
         }
-        ("open-trades", arguments) => trades::op(worlds, by.plugin, arguments)?,
+        ("open-trades" | "open-trades-on", arguments) => trades::op(worlds, by.plugin, arguments)?,
         ("close", [Value::U32(number)]) => ClientOp::Show(PlayerCommand::CloseMenu(id(*number))),
         ("open-station", [Value::Str(name)]) => ClientOp::Station(
             Station::of(name).ok_or_else(|| failed(format!("no station `{name}`")))?,

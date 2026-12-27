@@ -1,10 +1,11 @@
-//! `open-trades`: reads the offers of a trade screen.
+//! `open-trades` and `open-trades-on`: read the offers of a trade screen.
 
 use super::failed;
 use crate::kernel::{ClientOp, Worlds};
 use crate::model::item::{ItemData, ItemStack, Offer};
-use crate::model::{MenuId, TradeMenu};
+use crate::model::{MenuId, TradeMenu, Trader};
 use crate::plugin::contracts::{ContractError, Value};
+use crate::plugin::host::host_entities::any::uuid;
 use crate::plugin::host::host_items;
 
 /// The most offers of one screen.
@@ -14,7 +15,7 @@ const NUMBERS: usize = 24;
 /// The highest level of a trader.
 const MAX_LEVEL: u8 = 5;
 
-/// The change that `open-trades` asks for.
+/// The change that `open-trades` and `open-trades-on` ask for.
 pub(super) fn op(
     worlds: &Worlds,
     plugin: &str,
@@ -22,7 +23,7 @@ pub(super) fn op(
 ) -> Result<ClientOp, ContractError> {
     let [
         Value::U32(number),
-        Value::U32(mob),
+        mob,
         Value::Bytes(title),
         Value::Bytes(items),
         Value::Bytes(numbers),
@@ -30,9 +31,12 @@ pub(super) fn op(
         Value::U32(xp),
     ] = arguments
     else {
-        return Err(ContractError::BadCall(
-            "open-trades: the arguments do not match the contract".into(),
-        ));
+        return Err(bad_call());
+    };
+    let mob = match mob {
+        Value::U32(number) => Trader::Own(*number),
+        Value::Str(name) => Trader::Any(uuid(name)?),
+        _ => return Err(bad_call()),
     };
     let (level, xp) = (*level, *xp);
     if level > MAX_LEVEL {
@@ -44,12 +48,16 @@ pub(super) fn op(
             plugin: plugin.to_owned(),
             number: *number,
         },
-        mob: *mob,
+        mob,
         title: host_items::text(&data.table, title)?,
         offers: offers(&data, items, numbers)?,
         level: level.into(),
         xp: i32::try_from(xp).unwrap_or(i32::MAX),
     })))
+}
+
+fn bad_call() -> ContractError {
+    ContractError::BadCall("open-trades: the arguments do not match the contract".into())
 }
 
 fn offers(data: &ItemData, items: &[u8], numbers: &[u8]) -> Result<Vec<Offer>, ContractError> {

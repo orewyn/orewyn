@@ -1,9 +1,9 @@
-//! The trade screen that a plugin opens on one of its mobs. The kernel holds the offers,
+//! The trade screen that a plugin opens on a mob. The kernel holds the offers,
 //! moves the items as on a villager's screen, counts the uses and tells the plugin what
 //! the player took ([ADR-0724](../../../../docs/adr/ADR-0724-plugins-open-the-trade-screen-of-a-mob.md)).
 
 use crate::model::item::{MerchantScreen, Offer};
-use crate::model::{ClientAction, GameMode, MenuId, MenuTrade, Text, TradeMenu};
+use crate::model::{ClientAction, GameMode, MenuId, MenuTrade, Text, TradeMenu, Trader};
 
 use super::container::Kind;
 use crate::kernel::store::EntityId;
@@ -50,18 +50,28 @@ pub(super) fn take(shop: &mut Option<Shop>) -> Option<MenuId> {
 }
 
 impl State {
-    /// Opens the trade screen of a mob of the plugin, or changes the offers of the one that
+    /// The entity that `menu` is opened on.
+    fn trader(&self, menu: &TradeMenu, world: &str) -> Option<EntityId> {
+        match menu.mob {
+            Trader::Own(number) => {
+                let key = EntityKey {
+                    plugin: menu.id.plugin.clone(),
+                    world: world.to_owned(),
+                    number,
+                };
+                self.entities.owned.get(&key).copied()
+            }
+            Trader::Any(uuid) => self.any_by_uuid(uuid),
+        }
+    }
+
+    /// Opens the trade screen of a mob, or changes the offers of the one that
     /// is open. Nothing happens when the mob cannot be traded with.
     pub(crate) fn open_shop(&mut self, player: EntityId, menu: TradeMenu) {
         let Some(world) = self.members.get(&player).cloned() else {
             return;
         };
-        let key = EntityKey {
-            plugin: menu.id.plugin.clone(),
-            world: world.clone(),
-            number: menu.mob,
-        };
-        let Some(&mob) = self.entities.owned.get(&key) else {
+        let Some(mob) = self.trader(&menu, &world) else {
             return;
         };
         if self.deaths.is_dead(player)
