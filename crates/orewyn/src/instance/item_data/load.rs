@@ -10,7 +10,7 @@ use serde_json::Value;
 
 use super::Tags;
 use super::book::Groups;
-use super::edits::Changes;
+use super::edits::{Changes, Kind};
 use super::recipes::Reader;
 
 /// What a reader has read so far.
@@ -31,7 +31,8 @@ impl Built {
 }
 
 /// Reads the recipes of the data and the packs with the `changes` of plugins. Without
-/// `vanilla` there are no recipes of vanilla, and no grindstone or loom.
+/// `vanilla` there are no recipes of vanilla but those of the kinds that plugins turned on,
+/// and no grindstone or loom.
 pub(super) fn recipes(
     vanilla: bool,
     version: &Path,
@@ -52,7 +53,11 @@ pub(super) fn recipes(
     let mut built = Built::default();
     // In the order of the IDs, so that two recipes of one pattern always give the same one.
     let kept = content.recipes.iter().filter(|(id, document)| {
-        (vanilla || document.pack)
+        let turned_on = || {
+            let kind = Kind::of(&document.json);
+            kind.is_some_and(|k| changes.kinds.contains(&k))
+        };
+        (vanilla || document.pack || turned_on())
             && !changes.removed.contains(*id)
             && !changes.added.contains_key(*id)
     });

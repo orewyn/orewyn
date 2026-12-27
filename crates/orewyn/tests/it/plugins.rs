@@ -78,6 +78,7 @@ mod status;
 mod tab_list;
 mod ticks;
 mod travel;
+mod vanilla_recipes;
 mod vanish;
 mod views;
 mod wasm_events;

@@ -26,6 +26,7 @@ fn the_motd_counts_pings() {
 - `plugin_under_test()` loads the package that `cargo orewyn test` built (`OREWYN_PACKAGE`); `plugin(path)` loads another package.
 - The vanilla data is read from `OREWYN_DATA_DIR`, else from `data/vanilla` beside these sources ([ADR-0481](../../../../../docs/adr/ADR-0481-the-harness-takes-the-data-folder-from-the-environment.md)).
 - A scenario holds inputs only: seed, worlds, players, what they do, other plugins, steps and reloads. A step lasts three server ticks. All players join in one tick, step 1 starts 12 ticks later, and an observation is filed under the step of the tick that sent it ([ADR-0105](../../../../../docs/adr/ADR-0105-the-harness-files-observations-by-tick.md)).
+- The loop holds before each step with a console command or an action, and chunks are made inside the tick, so both take effect in the same tick on any machine ([ADR-0723](../../../../../docs/adr/ADR-0723-the-harness-runs-in-lockstep.md)).
 - `generator("vendor:id")` gives every world of the run a generator, and `observe_block(step, player, x, y, z)` records the block that a player's client holds (`x,y,z name[properties]`, or `unloaded`), for tests of generators and of plugins that change blocks.
 - `dimension(world, "minecraft:the_end")` makes a world of the run a Nether or an End.
 - Each run has its own SQLite database in a temporary folder: it starts empty, and no `orewyn.db` stays behind.

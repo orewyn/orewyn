@@ -118,3 +118,36 @@ async fn a_stack_with_too_much_data_to_keep_cannot_be_moved() {
     assert_eq!(held.item, item("stick"));
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_value_that_a_client_cannot_read_is_not_kept() {
+    let save = tempfile::tempdir().unwrap();
+    let config = world("creative", 0.5, Some(&save.path().join("world")));
+    let instance = start(&config, "stone").await;
+    let compound = |key: &str, value: &str| {
+        Nbt::Compound(NbtCompound::new().with(key, Nbt::String(value.to_owned())))
+    };
+    let components = vec![
+        DataComponent::Lock {
+            value: compound("items", "#minecraft:nothing"),
+        },
+        DataComponent::ContainerLoot {
+            value: compound("loot_table", "minecraft:chests/simple_dungeon"),
+        },
+    ];
+    ann(&instance)
+        .await
+        .client
+        .set_creative_stack(HOTBAR, item("chest"), 1, components)
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    instance.shutdown().await;
+
+    let instance = start(&config, "stone").await;
+    let ann = ann(&instance).await;
+    let (_, told) = ann.own.components.first().unwrap();
+    assert!(told.contains("ContainerLoot"), "{told}");
+    assert!(!told.contains("Lock"), "{told}");
+    instance.shutdown().await;
+}

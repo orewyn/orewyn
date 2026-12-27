@@ -2,4 +2,4 @@
 
 pub use orewyn_anvil::*;
 
-pub use super::linear::LinearRegion;
+pub use orewyn_linear::LinearRegion;

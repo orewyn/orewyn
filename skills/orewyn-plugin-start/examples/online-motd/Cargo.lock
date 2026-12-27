@@ -1945,6 +1945,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-edge",
+ "orewyn-linear",
  "orewyn-model",
  "orewyn-net",
  "orewyn-polar",
@@ -2082,6 +2083,15 @@ dependencies = [
  "tokio-util",
  "tracing",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-linear"
+version = "0.0.1"
+dependencies = [
+ "orewyn-storage",
+ "tracing",
+ "xxhash-rust",
 ]
 
 [[package]]

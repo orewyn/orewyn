@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["add", "remove"],
+    functions: &["add", "remove", "turn-on-vanilla"],
 };
 
 /// The contract `host:recipes/edit`.
@@ -39,6 +39,12 @@ pub trait RecipesEdit: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn remove(&self, recipe: String) -> Result<(), ContractError>;
+    /// `turn-on-vanilla`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn turn_on_vanilla(&self, kind: String) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -53,6 +59,9 @@ impl RecipesEdit for Guard {
     }
     fn remove(&self, recipe: String) -> Result<(), ContractError> {
         self.inner.remove(recipe)
+    }
+    fn turn_on_vanilla(&self, kind: String) -> Result<(), ContractError> {
+        self.inner.turn_on_vanilla(kind)
     }
 }
 
@@ -75,6 +84,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.remove(recipe).map(Value::from)
             }
+            "turn-on-vanilla" => {
+                let mut a = Args::new("turn-on-vanilla", args);
+                let kind = a.string()?;
+                a.done()?;
+                self.0.turn_on_vanilla(kind).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -92,6 +107,9 @@ impl RecipesEdit for Proxy {
     }
     fn remove(&self, recipe: String) -> Result<(), ContractError> {
         from_value(self.0.call("remove", vec![Value::from(recipe)])?)
+    }
+    fn turn_on_vanilla(&self, kind: String) -> Result<(), ContractError> {
+        from_value(self.0.call("turn-on-vanilla", vec![Value::from(kind)])?)
     }
 }
 

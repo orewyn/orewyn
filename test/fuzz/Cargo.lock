@@ -1950,6 +1950,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-edge",
+ "orewyn-linear",
  "orewyn-model",
  "orewyn-net",
  "orewyn-polar",
@@ -2100,6 +2101,15 @@ dependencies = [
  "orewyn-shared",
  "serde_json",
  "uuid",
+ "xxhash-rust",
+]
+
+[[package]]
+name = "orewyn-linear"
+version = "0.0.1"
+dependencies = [
+ "orewyn-storage",
+ "tracing",
  "xxhash-rust",
 ]
 

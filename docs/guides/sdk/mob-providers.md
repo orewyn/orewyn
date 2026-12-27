@@ -50,6 +50,8 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 
 A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on.
 
+A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
+
 The instance does not check reach. Check the distance to the target before a hit. An arrow falls, so aim above a far target.
 
 ```rust,ignore

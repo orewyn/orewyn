@@ -20,7 +20,7 @@ const DIES: i8 = 3;
 /// The flags of a tamed animal, and their bits.
 const FLAGS: u8 = 18;
 const SITS: i8 = 0x01;
-const TAMED: i8 = 0x04;
+pub(crate) const TAMED: i8 = 0x04;
 
 fn config(dir: Option<&Path>) -> String {
     world("survival", 0.5, dir).replace(
@@ -47,7 +47,7 @@ fn wolf_in(seen: &[Other]) -> Option<i32> {
 }
 
 /// The flags of the wolf, as they were last told.
-fn flags(seen: &[Other], wolf: i32) -> Option<i8> {
+pub(crate) fn flags(seen: &[Other], wolf: i32) -> Option<i8> {
     seen.iter().rev().find_map(|o| match o {
         Other::Described { id, values } if *id == wolf => {
             values.iter().find_map(|value| match value {
@@ -91,10 +91,16 @@ pub(crate) async fn tamed(config: &str) -> (Instance, TestClient, i32) {
 async fn tamed_as(config: &str, data: &str) -> (Instance, TestClient, i32) {
     let instance = start(config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
+    let wolf = tame(&instance, &mut ann, data).await;
+    (instance, ann, wolf)
+}
+
+/// Summons a wolf with `data` for Ann to tame; it sits.
+pub(crate) async fn tame(instance: &Instance, ann: &mut TestClient, data: &str) -> i32 {
     instance.command("give Ann bone 64");
     instance.command(&format!("summon wolf 1.5 63 0.5 {data}"));
     let mut seen = Vec::new();
-    until(&mut ann, &mut seen, |s| wolf_in(s).is_some()).await;
+    until(ann, &mut seen, |s| wolf_in(s).is_some()).await;
     let wolf = wolf_in(&seen).unwrap();
     let hearts = Other::Signalled(wolf, HEARTS);
     // One bone in three tames it.
@@ -105,14 +111,14 @@ async fn tamed_as(config: &str, data: &str) -> (Instance, TestClient, i32) {
         // It may have strolled off.
         instance.command("tp Ann @e[type=wolf,limit=1]");
         seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
-        click(&mut ann, wolf).await;
+        click(ann, wolf).await;
         seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
     }
-    until(&mut ann, &mut seen, |s| {
+    until(ann, &mut seen, |s| {
         s.contains(&hearts) && flags(s, wolf) == Some(TAMED | SITS)
     })
     .await;
-    (instance, ann, wolf)
+    wolf
 }
 
 #[tokio::test]

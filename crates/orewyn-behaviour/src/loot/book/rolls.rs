@@ -1,5 +1,6 @@
 //! Rolling the tables of a book: the plugin's test roll and the fill of a container.
 
+use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::sync::Arc;
 
@@ -22,10 +23,10 @@ pub(super) fn player<'a>() -> Entity<'a> {
     }
 }
 
-/// The world around a bobber, of which the tables ask the biome.
-struct Water<'a>(Option<&'a str>);
+/// The world of a roll that a plugin or a bobber makes, of which the tables ask the biome.
+pub(super) struct Biome<'a>(pub(super) Option<&'a str>);
 
-impl LootWorld for Water<'_> {
+impl LootWorld for Biome<'_> {
     fn biome(&self, _: [i32; 3]) -> Option<&str> {
         self.0
     }
@@ -58,6 +59,17 @@ pub(super) fn neutral(stack: &ItemStack) -> LootStack {
         count: stack.count,
         components: Value::Object(components.collect::<Map<_, _>>()).to_string(),
     }
+}
+
+/// The random sequences of a plugin in a world.
+pub(super) fn asked<'a>(
+    all: &'a mut BTreeMap<(String, String), RandomSequences>,
+    plugin: &str,
+    world: &str,
+    world_seed: i64,
+) -> &'a mut RandomSequences {
+    all.entry((plugin.to_owned(), world.to_owned()))
+        .or_insert_with(|| RandomSequences::new(world_seed))
 }
 
 impl State {
@@ -121,14 +133,12 @@ impl State {
             .tables
             .get(&name)
             .ok_or_else(|| format!("there is no loot table `{name}`"))?;
-        let fresh = || RandomSequences::new(loot.world_seed);
-        let world = loot.world.to_owned();
         let sequences = match loot.plugin {
-            Some(plugin) => {
-                let asked = self.asked.entry((plugin.to_owned(), world));
-                asked.or_insert_with(fresh)
-            }
-            None => self.sequences.entry(world).or_insert_with(fresh),
+            Some(plugin) => asked(&mut self.asked, plugin, loot.world, loot.world_seed),
+            None => self
+                .sequences
+                .entry(loot.world.to_owned())
+                .or_insert_with(|| RandomSequences::new(loot.world_seed)),
         };
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
         let rod = tool(loot.tool);
@@ -137,7 +147,7 @@ impl State {
             in_open_water: Some(loot.open_water),
             ..Entity::default()
         };
-        let water = Water(loot.biome);
+        let water = Biome(loot.biome);
         let context = LootContext {
             luck: loot.luck,
             tool: Some(&rod),

@@ -1,14 +1,16 @@
 //! `host:loot`: a plugin changes loot tables in `orewyn:loot/load`, and a client is told what
-//! a roll gives.
+//! a roll gives. It also drops what it rolls with a tool and for a mob.
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use crate::common;
 
+use common::building::{joined, providers, world};
 use common::plugins;
 use common::reload;
 use common::worlds::{join, seen};
-use orewyn::tools::testclient::Seen;
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 const EDITOR: &str = "test:loot";
 
@@ -66,4 +68,34 @@ async fn a_plugin_changes_tables_and_its_removal_undoes_them() {
     let (mut cara, _) = join(&running.instance, "Cara").await;
     assert_tells(&seen(&mut cara, 1000).await, CHANGED);
     running.shutdown().await;
+}
+
+/// Runs `command` and returns the messages that answer it.
+async fn answer(player: &mut TestClient, command: &str) -> String {
+    player.command(command).await.unwrap();
+    format!("{:?}", seen(player, 1000).await)
+}
+
+#[tokio::test]
+async fn a_plugin_drops_what_a_block_gives_to_a_tool_and_what_a_mob_gives() {
+    let dir = plugins::package_of("orewyn_test_loot");
+    let config = plugins::config(&dir, &world("creative", 0.5, None));
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
+    let instance = instance.await.unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+
+    let said = answer(&mut ann, "droploot").await;
+    assert!(said.contains("dropped"), "{said}");
+    let loose = answer(&mut ann, "dropped").await;
+    // The shears keep the cobweb whole and the fire cooks the beef.
+    for item in [
+        "minecraft:coal",
+        "minecraft:cobweb",
+        "minecraft:cooked_beef",
+    ] {
+        assert!(loose.contains(item), "{item}: {loose}");
+    }
+    assert!(!loose.contains("minecraft:string"), "{loose}");
+    instance.shutdown().await;
 }

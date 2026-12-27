@@ -6,8 +6,8 @@ use std::sync::{Arc, Mutex, PoisonError};
 
 use orewyn_datapack::Content;
 use orewyn_shared::world::loot::{
-    BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot, LootBook, LootStack,
-    Refused,
+    AskedLoot, BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot, LootBook,
+    LootStack, Refused,
 };
 use serde_json::Value;
 
@@ -16,6 +16,7 @@ use crate::vanilla::loot::random::RandomSequences;
 use crate::vanilla::loot::tables::LootTables;
 
 mod anvil;
+mod asked;
 mod entity;
 mod parse;
 mod rebuild;
@@ -197,6 +198,10 @@ impl LootBook for Book {
 
     fn roll(&self, table: &str, seed: i64) -> Result<String, Refused> {
         self.with(|state| state.lines(table, seed))
+    }
+
+    fn roll_with(&self, loot: AskedLoot<'_>) -> Result<Vec<LootStack>, Refused> {
+        self.with(|state| state.roll_with(loot))
     }
 
     fn fill(

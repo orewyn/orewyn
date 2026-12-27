@@ -15051,6 +15051,70 @@ pub mod host {
 
             use super::super::super::_rt;
             pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
+            /// A mob whose drops are rolled: what the tables of mobs ask about it.
+            #[derive(Clone)]
+            pub struct Mob {
+                /// Its type, such as `minecraft:sheep`.
+                pub kind: _rt::String,
+                pub on_fire: bool,
+                pub sheared: bool,
+                /// The wool colour of a sheep, such as `red`.
+                pub color: ::core::option::Option<_rt::String>,
+                /// The size of a slime or magma cube.
+                pub size: ::core::option::Option<i32>,
+            }
+            impl ::core::fmt::Debug for Mob {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    f.debug_struct("Mob")
+                        .field("kind", &self.kind)
+                        .field("on-fire", &self.on_fire)
+                        .field("sheared", &self.sheared)
+                        .field("color", &self.color)
+                        .field("size", &self.size)
+                        .finish()
+                }
+            }
+            /// The facts of one roll, as far as the caller knows them. A condition that asks for a
+            /// fact that is absent is false, as in vanilla.
+            #[derive(Clone)]
+            pub struct Context {
+                /// Where the loot comes from. Its biome is what the table sees.
+                pub at: ::core::option::Option<(f64, f64, f64)>,
+                /// The broken block, as a block state.
+                pub block: ::core::option::Option<u32>,
+                /// The tool, packed as for `host:inventory` with one entry or none.
+                pub tool: _rt::Vec<u8>,
+                /// The mob that died.
+                pub mob: ::core::option::Option<Mob>,
+                /// The type of the entity that killed `mob`. `minecraft:player` holds `tool`.
+                pub killer: ::core::option::Option<_rt::String>,
+                /// The type of what hit, such as `minecraft:arrow`, when it is not the killer.
+                pub direct: ::core::option::Option<_rt::String>,
+                /// The damage type of the last blow, such as `minecraft:fall`.
+                pub damage: ::core::option::Option<_rt::String>,
+                /// Whether a player broke the block, killed or recently hurt the mob, or opened the loot.
+                pub by_player: bool,
+                /// The looter's luck.
+                pub luck: f32,
+                /// The radius of the explosion that took the block, which loses some of the drops.
+                pub explosion_radius: ::core::option::Option<f32>,
+            }
+            impl ::core::fmt::Debug for Context {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    f.debug_struct("Context")
+                        .field("at", &self.at)
+                        .field("block", &self.block)
+                        .field("tool", &self.tool)
+                        .field("mob", &self.mob)
+                        .field("killer", &self.killer)
+                        .field("direct", &self.direct)
+                        .field("damage", &self.damage)
+                        .field("by-player", &self.by_player)
+                        .field("luck", &self.luck)
+                        .field("explosion-radius", &self.explosion_radius)
+                        .finish()
+                }
+            }
             #[allow(unused_unsafe, clippy::all)]
             /// The vanilla table `table`, such as `minecraft:blocks/stone`, as JSON and
             /// without any edit.
@@ -15305,6 +15369,315 @@ pub mod host {
                         _ => _rt::invalid_enum_discriminant(),
                     };
                     result10
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// One roll of `table` with what `context` says, as vanilla rolls a broken block, a dead
+            /// mob or a command. The seed 0 draws from the random sequence of the table, which each
+            /// plugin has of its own for each world. The answer is the stacks, packed as for
+            /// `host:inventory`, with slots from 0. It puts nothing in the world.
+            #[allow(async_fn_in_trait)]
+            pub fn roll_with(
+                target: WorldHandle,
+                table: &str,
+                context: &Context,
+                seed: i64,
+            ) -> ::core::result::Result<_rt::Vec<u8>, _rt::String> {
+                unsafe {
+                    #[repr(align(8))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>;
+                            80 + 20 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            80 + 20 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let ptr0 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = target;
+                    *ptr0.add(0).cast::<i32>() = _rt::as_i32(slot1);
+                    *ptr0.add(4).cast::<i32>() = _rt::as_i32(generation1);
+                    let vec2 = table;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    *ptr0
+                        .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                        .cast::<usize>() = len2;
+                    *ptr0.add(8).cast::<*mut u8>() = ptr2.cast_mut();
+                    let Context {
+                        at: at3,
+                        block: block3,
+                        tool: tool3,
+                        mob: mob3,
+                        killer: killer3,
+                        direct: direct3,
+                        damage: damage3,
+                        by_player: by_player3,
+                        luck: luck3,
+                        explosion_radius: explosion_radius3,
+                    } = context;
+                    match at3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(8 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let (t4_0, t4_1, t4_2) = e;
+                            *ptr0
+                                .add(16 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<f64>() = _rt::as_f64(t4_0);
+                            *ptr0
+                                .add(24 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<f64>() = _rt::as_f64(t4_1);
+                            *ptr0
+                                .add(32 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<f64>() = _rt::as_f64(t4_2);
+                        }
+                        None => {
+                            *ptr0
+                                .add(8 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    match block3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(40 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            *ptr0
+                                .add(44 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<i32>() = _rt::as_i32(e);
+                        }
+                        None => {
+                            *ptr0
+                                .add(40 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    let vec5 = tool3;
+                    let ptr5 = vec5.as_ptr().cast::<u8>();
+                    let len5 = vec5.len();
+                    *ptr0
+                        .add(48 + 3 * ::core::mem::size_of::<*const u8>())
+                        .cast::<usize>() = len5;
+                    *ptr0
+                        .add(48 + 2 * ::core::mem::size_of::<*const u8>())
+                        .cast::<*mut u8>() = ptr5.cast_mut();
+                    match mob3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(48 + 4 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let Mob {
+                                kind: kind6,
+                                on_fire: on_fire6,
+                                sheared: sheared6,
+                                color: color6,
+                                size: size6,
+                            } = e;
+                            let vec7 = kind6;
+                            let ptr7 = vec7.as_ptr().cast::<u8>();
+                            let len7 = vec7.len();
+                            *ptr0
+                                .add(48 + 6 * ::core::mem::size_of::<*const u8>())
+                                .cast::<usize>() = len7;
+                            *ptr0
+                                .add(48 + 5 * ::core::mem::size_of::<*const u8>())
+                                .cast::<*mut u8>() = ptr7.cast_mut();
+                            *ptr0
+                                .add(48 + 7 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (match on_fire6 {
+                                true => 1,
+                                false => 0,
+                            }) as u8;
+                            *ptr0
+                                .add(49 + 7 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (match sheared6 {
+                                true => 1,
+                                false => 0,
+                            }) as u8;
+                            match color6 {
+                                Some(e) => {
+                                    *ptr0
+                                        .add(48 + 8 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>() = (1i32) as u8;
+                                    let vec8 = e;
+                                    let ptr8 = vec8.as_ptr().cast::<u8>();
+                                    let len8 = vec8.len();
+                                    *ptr0
+                                        .add(48 + 10 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<usize>() = len8;
+                                    *ptr0
+                                        .add(48 + 9 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<*mut u8>() = ptr8.cast_mut();
+                                }
+                                None => {
+                                    *ptr0
+                                        .add(48 + 8 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>() = (0i32) as u8;
+                                }
+                            };
+                            match size6 {
+                                Some(e) => {
+                                    *ptr0
+                                        .add(48 + 11 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>() = (1i32) as u8;
+                                    *ptr0
+                                        .add(52 + 11 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<i32>() = _rt::as_i32(e);
+                                }
+                                None => {
+                                    *ptr0
+                                        .add(48 + 11 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>() = (0i32) as u8;
+                                }
+                            };
+                        }
+                        None => {
+                            *ptr0
+                                .add(48 + 4 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    match killer3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(56 + 11 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let vec9 = e;
+                            let ptr9 = vec9.as_ptr().cast::<u8>();
+                            let len9 = vec9.len();
+                            *ptr0
+                                .add(56 + 13 * ::core::mem::size_of::<*const u8>())
+                                .cast::<usize>() = len9;
+                            *ptr0
+                                .add(56 + 12 * ::core::mem::size_of::<*const u8>())
+                                .cast::<*mut u8>() = ptr9.cast_mut();
+                        }
+                        None => {
+                            *ptr0
+                                .add(56 + 11 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    match direct3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(56 + 14 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let vec10 = e;
+                            let ptr10 = vec10.as_ptr().cast::<u8>();
+                            let len10 = vec10.len();
+                            *ptr0
+                                .add(56 + 16 * ::core::mem::size_of::<*const u8>())
+                                .cast::<usize>() = len10;
+                            *ptr0
+                                .add(56 + 15 * ::core::mem::size_of::<*const u8>())
+                                .cast::<*mut u8>() = ptr10.cast_mut();
+                        }
+                        None => {
+                            *ptr0
+                                .add(56 + 14 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    match damage3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(56 + 17 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let vec11 = e;
+                            let ptr11 = vec11.as_ptr().cast::<u8>();
+                            let len11 = vec11.len();
+                            *ptr0
+                                .add(56 + 19 * ::core::mem::size_of::<*const u8>())
+                                .cast::<usize>() = len11;
+                            *ptr0
+                                .add(56 + 18 * ::core::mem::size_of::<*const u8>())
+                                .cast::<*mut u8>() = ptr11.cast_mut();
+                        }
+                        None => {
+                            *ptr0
+                                .add(56 + 17 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    *ptr0
+                        .add(56 + 20 * ::core::mem::size_of::<*const u8>())
+                        .cast::<u8>() = (match by_player3 {
+                        true => 1,
+                        false => 0,
+                    }) as u8;
+                    *ptr0
+                        .add(60 + 20 * ::core::mem::size_of::<*const u8>())
+                        .cast::<f32>() = _rt::as_f32(luck3);
+                    match explosion_radius3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(64 + 20 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            *ptr0
+                                .add(68 + 20 * ::core::mem::size_of::<*const u8>())
+                                .cast::<f32>() = _rt::as_f32(e);
+                        }
+                        None => {
+                            *ptr0
+                                .add(64 + 20 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    *ptr0
+                        .add(72 + 20 * ::core::mem::size_of::<*const u8>())
+                        .cast::<i64>() = _rt::as_i64(&seed);
+                    let ptr12 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:loot/tables@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "roll-with"]
+                        fn wit_import13(arg0: *mut u8, arg1: *mut u8, );
+                      }
+                    }
+                    wit_import13(ptr0, ptr12);
+                    let l14 = i32::from(*ptr12.add(0).cast::<u8>());
+                    let result21 = match l14 {
+                        0 => {
+                            let e = {
+                                let l15 = *ptr12
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l16 = *ptr12
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len17 = l16;
+
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    l15.cast(),
+                                    len17,
+                                    len17,
+                                ))
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l18 = *ptr12
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l19 = *ptr12
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len20 = l19;
+                                let bytes20 = _rt::Vec::from_raw_parts(l18.cast(), len20, len20);
+
+                                _rt::string_lift(bytes20)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result21
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
@@ -20672,6 +21045,61 @@ pub mod host {
                       #[link(wasm_import_module = "host:recipes/edit@0.1.0")]
                       unsafe extern "C" {
                         #[link_name = "remove"]
+                        fn wit_import2(arg0: *mut u8, arg1: usize, arg2: *mut u8, );
+                      }
+                    }
+                    wit_import2(ptr0.cast_mut(), len0, ptr1);
+                    let l3 = i32::from(*ptr1.add(0).cast::<u8>());
+                    let result7 = match l3 {
+                        0 => {
+                            let e = ();
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l4 = *ptr1
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l5 = *ptr1
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len6 = l5;
+                                let bytes6 = _rt::Vec::from_raw_parts(l4.cast(), len6, len6);
+
+                                _rt::string_lift(bytes6)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result7
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// Turns on the vanilla recipes of the kind `kind`, which the instance reads from its data:
+            /// `crafting`, every type of the crafting grid, or `stonecutting`. They stay vanilla's, so
+            /// `remove` hides one and `add` under its ID replaces it. A kind is on while at least one
+            /// plugin has it on, or `vanilla:crafting` is on.
+            #[allow(async_fn_in_trait)]
+            pub fn turn_on_vanilla(kind: &str) -> ::core::result::Result<(), _rt::String> {
+                unsafe {
+                    #[cfg_attr(target_pointer_width = "64", repr(align(8)))]
+                    #[cfg_attr(target_pointer_width = "32", repr(align(4)))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>; 3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            3 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let vec0 = kind;
+                    let ptr0 = vec0.as_ptr().cast::<u8>();
+                    let len0 = vec0.len();
+                    let ptr1 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:recipes/edit@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "turn-on-vanilla"]
                         fn wit_import2(arg0: *mut u8, arg1: usize, arg2: *mut u8, );
                       }
                     }
@@ -50656,8 +51084,8 @@ macro_rules! __export_block_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29196] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x88\xe3\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 29446] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x82\xe5\x01\x01A\x02\
 \x01A\xb2\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -50944,47 +51372,53 @@ lightning\x01\x0b\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fbreak-
 naturally\x01\x0c\x01k\x01\x01@\x06\x06target\x03\x01xz\x01yz\x01zz\x04fuse{\x02\
 by\x0d\0\x05\x04\0\x09spawn-tnt\x01\x0e\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\
 \x05statey\0\x05\x04\0\x13spawn-falling-block\x01\x0f\x04\0\x09bone-meal\x01\x0c\
-\x04\0\x09grow-tree\x01\x0c\x03\0\x17host:blocks/write@0.2.0\x05\x1a\x01B\x10\x02\
-\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x01\x05tables\
-\0\x02\x04\0\x07vanilla\x01\x03\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x04\x04\
-\0\x03set\x01\x05\x01@\x03\x05tables\x04names\x04jsons\0\x04\x04\0\x08add-pool\x01\
-\x06\x01@\x02\x05tables\x04seedx\0\x02\x04\0\x04roll\x01\x07\x01p}\x01j\x01\x08\x01\
-s\x01@\x08\x06target\x01\x05tables\x04tool\x08\x04luckz\x0aopen-water\x7f\x01xu\x01\
-yu\x01zu\0\x09\x04\0\x0croll-fishing\x01\x0a\x03\0\x16host:loot/tables@0.1.0\x05\
-\x1b\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01\
-@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\
-\x1c\x01B\x07\x01p}\x01r\x03\x07becomes\0\x04time{\x0aexperiencev\x04\0\x06cooke\
-d\x03\0\x01\x01k\x02\x01j\x01\x03\x01s\x01@\x02\x04kinds\x04items\0\x04\x04\0\x07\
-cooking\x01\x05\x03\0\x17host:recipes/read@0.1.0\x05\x1d\x01B\x03\x01j\0\x01s\x01\
-@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree\
-@0.1.0\x05\x1e\x01B\x08\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01\
-s\x01s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01\
-z\x01s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\
-\0\x18host:progress/read@0.1.0\x05\x1f\x01B\x0e\x02\x03\x02\x01\x03\x04\0\x0dpla\
-yer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\
-\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03\
-keys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04ki\
-nds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06player\x01\
-\x01xz\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\x04ico\
-ns\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progress/write\
-@0.1.0\x05\x20\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04s\
-nbt\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\
-\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03\
-tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\
-\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\
-\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwit\
-h-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05\
-biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18\
-host:registry/read@0.1.0\x05!\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03\
-key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\
-\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\
-\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05\"\x01B\x0a\x01j\
-\x01s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\
-\x04paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06\
-offsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05#\x01\
-B\x09\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01\
-@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06\
-target\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
+\x04\0\x09grow-tree\x01\x0c\x03\0\x17host:blocks/write@0.2.0\x05\x1a\x01B\x1d\x02\
+\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01ks\x01kz\x01r\x05\x04kinds\x07\
+on-fire\x7f\x07sheared\x7f\x05color\x02\x04size\x03\x04\0\x03mob\x03\0\x04\x01o\x03\
+uuu\x01k\x06\x01ky\x01p}\x01k\x05\x01kv\x01r\x0a\x02at\x07\x05block\x08\x04tool\x09\
+\x03mob\x0a\x06killer\x02\x06direct\x02\x06damage\x02\x09by-player\x7f\x04luckv\x10\
+explosion-radius\x0b\x04\0\x07context\x03\0\x0c\x01j\x01s\x01s\x01@\x01\x05table\
+s\0\x0e\x04\0\x07vanilla\x01\x0f\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x10\x04\
+\0\x03set\x01\x11\x01@\x03\x05tables\x04names\x04jsons\0\x10\x04\0\x08add-pool\x01\
+\x12\x01@\x02\x05tables\x04seedx\0\x0e\x04\0\x04roll\x01\x13\x01j\x01\x09\x01s\x01\
+@\x04\x06target\x01\x05tables\x07context\x0d\x04seedx\0\x14\x04\0\x09roll-with\x01\
+\x15\x01@\x08\x06target\x01\x05tables\x04tool\x09\x04luckz\x0aopen-water\x7f\x01\
+xu\x01yu\x01zu\0\x14\x04\0\x0croll-fishing\x01\x16\x03\0\x16host:loot/tables@0.1\
+.0\x05\x1b\x01B\x07\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\
+\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x01@\x01\x04kinds\0\0\x04\0\
+\x0fturn-on-vanilla\x01\x03\x03\0\x17host:recipes/edit@0.1.0\x05\x1c\x01B\x07\x01\
+p}\x01r\x03\x07becomes\0\x04time{\x0aexperiencev\x04\0\x06cooked\x03\0\x01\x01k\x02\
+\x01j\x01\x03\x01s\x01@\x02\x04kinds\x04items\0\x04\x04\0\x07cooking\x01\x05\x03\
+\0\x17host:recipes/read@0.1.0\x05\x1d\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04\
+jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1e\x01\
+B\x08\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\
+\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01@\x03\
+\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18host:p\
+rogress/read@0.1.0\x05\x1f\x01B\x0e\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
+\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\0\x05gr\
+ant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05v\
+aluez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03ke\
+ys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06player\x01\x01xz\x01\
+zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\x04icons\x05titl\
+es\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progress/write@0.1.0\x05\
+\x20\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04snbt\x01\x02\
+\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\x04name\
+s\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03tag\x01\
+\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\0\x06t\
+agged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\x09\x01\
+j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwith-proper\
+ty\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05biomey\0\
+\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18host:re\
+gistry/read@0.1.0\x05!\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03key\0\
+\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\x05c\
+laim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\0\x06\
+\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05\"\x01B\x0a\x01j\x01s\x01\
+s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04paths\
+\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06offset\
+w\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05#\x01B\x09\
+\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x03\
+\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06ta\
+rget\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
 host:old-chunks/read@0.1.0\x05$\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0cworld-hand\
 le\x03\0\0\x01j\0\x01s\x01@\x03\x06target\x01\x0dtemplate-names\x04paths\0\x02\x04\
 \0\x0dsave-template\x01\x03\x03\0\x1ahost:templates/write@0.1.0\x05%\x01B\x0f\x02\
@@ -51352,8 +51786,8 @@ pub use __export_block_plugin_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27912] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xe4\xd8\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 28162] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xde\xda\x01\x01A\x02\
 \x01A\xa9\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -51640,47 +52074,53 @@ lightning\x01\x0b\x01@\x04\x06target\x03\x01xz\x01yz\x01zz\0\x05\x04\0\x0fbreak-
 naturally\x01\x0c\x01k\x01\x01@\x06\x06target\x03\x01xz\x01yz\x01zz\x04fuse{\x02\
 by\x0d\0\x05\x04\0\x09spawn-tnt\x01\x0e\x01@\x05\x06target\x03\x01xz\x01yz\x01zz\
 \x05statey\0\x05\x04\0\x13spawn-falling-block\x01\x0f\x04\0\x09bone-meal\x01\x0c\
-\x04\0\x09grow-tree\x01\x0c\x03\0\x17host:blocks/write@0.2.0\x05\x1a\x01B\x10\x02\
-\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01j\x01s\x01s\x01@\x01\x05tables\
-\0\x02\x04\0\x07vanilla\x01\x03\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x04\x04\
-\0\x03set\x01\x05\x01@\x03\x05tables\x04names\x04jsons\0\x04\x04\0\x08add-pool\x01\
-\x06\x01@\x02\x05tables\x04seedx\0\x02\x04\0\x04roll\x01\x07\x01p}\x01j\x01\x08\x01\
-s\x01@\x08\x06target\x01\x05tables\x04tool\x08\x04luckz\x0aopen-water\x7f\x01xu\x01\
-yu\x01zu\0\x09\x04\0\x0croll-fishing\x01\x0a\x03\0\x16host:loot/tables@0.1.0\x05\
-\x1b\x01B\x05\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01\
-@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\
-\x1c\x01B\x07\x01p}\x01r\x03\x07becomes\0\x04time{\x0aexperiencev\x04\0\x06cooke\
-d\x03\0\x01\x01k\x02\x01j\x01\x03\x01s\x01@\x02\x04kinds\x04items\0\x04\x04\0\x07\
-cooking\x01\x05\x03\0\x17host:recipes/read@0.1.0\x05\x1d\x01B\x03\x01j\0\x01s\x01\
-@\x02\x04names\x04jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree\
-@0.1.0\x05\x1e\x01B\x08\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01\
-s\x01s\x01@\x02\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01\
-z\x01s\x01@\x03\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\
-\0\x18host:progress/read@0.1.0\x05\x1f\x01B\x0e\x02\x03\x02\x01\x03\x04\0\x0dpla\
-yer-handle\x03\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\
-\x04\0\x05grant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03\
-keys\x05valuez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04ki\
-nds\x03keys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06player\x01\
-\x01xz\x01zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\x04ico\
-ns\x05titles\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progress/write\
-@0.1.0\x05\x20\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04s\
-nbt\x01\x02\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\
-\x04names\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03\
-tag\x01\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\
-\0\x06tagged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\
-\x09\x01j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwit\
-h-property\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05\
-biomey\0\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18\
-host:registry/read@0.1.0\x05!\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03\
-key\0\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\
-\x05claim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\
-\0\x06\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05\"\x01B\x0a\x01j\
-\x01s\x01s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\
-\x04paths\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06\
-offsetw\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05#\x01\
-B\x09\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01\
-@\x03\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06\
-target\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
+\x04\0\x09grow-tree\x01\x0c\x03\0\x17host:blocks/write@0.2.0\x05\x1a\x01B\x1d\x02\
+\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01ks\x01kz\x01r\x05\x04kinds\x07\
+on-fire\x7f\x07sheared\x7f\x05color\x02\x04size\x03\x04\0\x03mob\x03\0\x04\x01o\x03\
+uuu\x01k\x06\x01ky\x01p}\x01k\x05\x01kv\x01r\x0a\x02at\x07\x05block\x08\x04tool\x09\
+\x03mob\x0a\x06killer\x02\x06direct\x02\x06damage\x02\x09by-player\x7f\x04luckv\x10\
+explosion-radius\x0b\x04\0\x07context\x03\0\x0c\x01j\x01s\x01s\x01@\x01\x05table\
+s\0\x0e\x04\0\x07vanilla\x01\x0f\x01j\0\x01s\x01@\x02\x05tables\x04jsons\0\x10\x04\
+\0\x03set\x01\x11\x01@\x03\x05tables\x04names\x04jsons\0\x10\x04\0\x08add-pool\x01\
+\x12\x01@\x02\x05tables\x04seedx\0\x0e\x04\0\x04roll\x01\x13\x01j\x01\x09\x01s\x01\
+@\x04\x06target\x01\x05tables\x07context\x0d\x04seedx\0\x14\x04\0\x09roll-with\x01\
+\x15\x01@\x08\x06target\x01\x05tables\x04tool\x09\x04luckz\x0aopen-water\x7f\x01\
+xu\x01yu\x01zu\0\x14\x04\0\x0croll-fishing\x01\x16\x03\0\x16host:loot/tables@0.1\
+.0\x05\x1b\x01B\x07\x01j\0\x01s\x01@\x02\x06recipes\x04jsons\0\0\x04\0\x03add\x01\
+\x01\x01@\x01\x06recipes\0\0\x04\0\x06remove\x01\x02\x01@\x01\x04kinds\0\0\x04\0\
+\x0fturn-on-vanilla\x01\x03\x03\0\x17host:recipes/edit@0.1.0\x05\x1c\x01B\x07\x01\
+p}\x01r\x03\x07becomes\0\x04time{\x0aexperiencev\x04\0\x06cooked\x03\0\x01\x01k\x02\
+\x01j\x01\x03\x01s\x01@\x02\x04kinds\x04items\0\x04\x04\0\x07cooking\x01\x05\x03\
+\0\x17host:recipes/read@0.1.0\x05\x1d\x01B\x03\x01j\0\x01s\x01@\x02\x04names\x04\
+jsons\0\0\x04\0\x03add\x01\x01\x03\0\x1chost:advancements/tree@0.1.0\x05\x1e\x01\
+B\x08\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x01j\x01s\x01s\x01@\x02\
+\x06player\x01\x04names\0\x02\x04\0\x0badvancement\x01\x03\x01j\x01z\x01s\x01@\x03\
+\x06player\x01\x04kinds\x03keys\0\x04\x04\0\x09statistic\x01\x05\x03\0\x18host:p\
+rogress/read@0.1.0\x05\x1f\x01B\x0e\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\
+\0\0\x01j\0\x01s\x01@\x03\x06player\x01\x04names\x09criterions\0\x02\x04\0\x05gr\
+ant\x01\x03\x04\0\x06revoke\x01\x03\x01@\x04\x06player\x01\x04kinds\x03keys\x05v\
+aluez\0\x02\x04\0\x0dset-statistic\x01\x04\x01@\x04\x06player\x01\x04kinds\x03ke\
+ys\x06amountz\0\x02\x04\0\x0dadd-statistic\x01\x05\x01@\x03\x06player\x01\x01xz\x01\
+zz\0\x02\x04\0\x0eused-ender-eye\x01\x06\x01@\x04\x06player\x01\x04icons\x05titl\
+es\x05frames\0\x02\x04\0\x05toast\x01\x07\x03\0\x19host:progress/write@0.1.0\x05\
+\x20\x01B\x18\x01p}\x01j\x01\0\x01s\x01@\x01\x04texts\0\x01\x04\0\x04snbt\x01\x02\
+\x01j\x01s\x01s\x01@\x01\x05statey\0\x03\x04\0\x05block\x01\x04\x01@\x01\x04name\
+s\0\x03\x04\0\x04item\x01\x05\x01@\x02\x08registrys\x03tags\0\x03\x04\0\x03tag\x01\
+\x06\x01j\x01\x7f\x01s\x01@\x03\x08registrys\x03tags\x06members\0\x07\x04\0\x06t\
+agged\x01\x08\x01@\x02\x04items\x05statey\0\x07\x04\0\x0ccorrect-tool\x01\x09\x01\
+j\x01y\x01s\x01@\x03\x05statey\x08propertys\x05values\0\x0a\x04\0\x0dwith-proper\
+ty\x01\x0b\x01@\x01\x04names\0\x0a\x04\0\x08biome-id\x01\x0c\x01@\x01\x05biomey\0\
+\x03\x04\0\x0abiome-name\x01\x0d\x04\0\x0dbiome-climate\x01\x0d\x03\0\x18host:re\
+gistry/read@0.1.0\x05!\x01B\x0c\x01p}\x01k\0\x01j\x01\x01\x01s\x01@\x01\x03key\0\
+\0\x02\x04\0\x03get\x01\x03\x01j\x01\x7f\x01s\x01@\x01\x03key\0\0\x04\x04\0\x05c\
+laim\x01\x05\x04\0\x04wait\x01\x03\x01j\0\x01s\x01@\x02\x03key\0\x05value\0\0\x06\
+\x04\0\x03put\x01\x07\x03\0\x17host:cache/shared@0.1.0\x05\"\x01B\x0a\x01j\x01s\x01\
+s\x01@\x01\x06folders\0\0\x04\0\x04list\x01\x01\x01j\x01w\x01s\x01@\x01\x04paths\
+\0\x02\x04\0\x04size\x01\x03\x01p}\x01j\x01\x04\x01s\x01@\x02\x04paths\x06offset\
+w\0\x05\x04\0\x04read\x01\x06\x03\0\x1dhost:vanilla-data/files@0.1.0\x05#\x01B\x09\
+\x02\x03\x02\x01\x01\x04\0\x0cworld-handle\x03\0\0\x01p}\x01j\x01\x02\x01s\x01@\x03\
+\x06target\x01\x01xz\x01zz\0\x03\x04\0\x03old\x01\x04\x01j\0\x01s\x01@\x04\x06ta\
+rget\x01\x01xz\x01zz\x07heights\x02\0\x05\x04\0\x0ckeep-heights\x01\x06\x03\0\x1a\
 host:old-chunks/read@0.1.0\x05$\x01B\x05\x02\x03\x02\x01\x01\x04\0\x0cworld-hand\
 le\x03\0\0\x01j\0\x01s\x01@\x03\x06target\x01\x0dtemplate-names\x04paths\0\x02\x04\
 \0\x0dsave-template\x01\x03\x03\0\x1ahost:templates/write@0.1.0\x05%\x01B\x0f\x02\

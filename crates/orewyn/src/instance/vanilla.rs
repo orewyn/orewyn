@@ -1,6 +1,6 @@
 //! Reads the vanilla data that `cargo xtask extract-data` writes.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
@@ -48,6 +48,7 @@ pub(crate) fn load(data_dir: &Path) -> anyhow::Result<RegistrySync> {
         registries,
         builtin: builtin(data_dir)?,
         tags,
+        block_properties: block_properties(data_dir)?,
     })
 }
 
@@ -68,6 +69,20 @@ fn builtin(data_dir: &Path) -> anyhow::Result<Vec<(String, Vec<String>)>> {
             ))
         })
         .collect()
+}
+
+/// The property names of each block of the block report.
+fn block_properties(data_dir: &Path) -> anyhow::Result<BTreeMap<String, BTreeSet<String>>> {
+    let blocks = read_blocks(data_dir)?;
+    let mut out = BTreeMap::<String, BTreeSet<String>>::new();
+    for id in 0..u32::try_from(blocks.state_count())? {
+        let (Some(name), Some(state)) = (blocks.block_name(id), blocks.state(id)) else {
+            continue;
+        };
+        let names = out.entry(name.to_owned()).or_default();
+        names.extend(state.pairs().map(|(key, _)| key.to_owned()));
+    }
+    Ok(out)
 }
 
 /// Reads the item registry of `<data_dir>/<version>/reports/registries.json`:

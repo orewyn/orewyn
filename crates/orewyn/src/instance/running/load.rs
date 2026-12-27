@@ -85,8 +85,7 @@ pub(super) fn load(
     commands.dialogs = commands::dialogs(&registries);
     #[cfg(feature = "java")]
     {
-        let every = registries.builtin.iter().chain(&registries.registries);
-        let codec = crate::edge::ComponentCodec::new(every);
+        let codec = crate::edge::ComponentCodec::new(&registries);
         commands.components = Some(Arc::new(codec));
     }
     let biomes = world_providers::biome_registry(&registries);
