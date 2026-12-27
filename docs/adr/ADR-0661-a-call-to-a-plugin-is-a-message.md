@@ -1,4 +1,4 @@
-# ADR-0659. A call to a plugin is a message with an answer, numbered in the plugin
+# ADR-0661. A call to a plugin is a message with an answer, numbered in the plugin
 
 ## Context
 

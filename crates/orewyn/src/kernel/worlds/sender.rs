@@ -10,3 +10,11 @@ pub struct Sender<'a> {
     /// outside a call.
     pub call: u64,
 }
+
+impl<'a> Sender<'a> {
+    /// A request that no call of a plugin asked for.
+    #[must_use]
+    pub const fn outside_a_call(plugin: &'a str) -> Self {
+        Self { plugin, call: 0 }
+    }
+}

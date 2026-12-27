@@ -7,7 +7,7 @@ use super::table::Table;
 
 use crate::kernel::handles::SharedHandles;
 
-use super::{WorldLimits, Worlds, rays, view};
+use super::{WorldLimits, Worlds, flight, rays, view};
 
 impl Worlds {
     /// An empty directory.
@@ -53,6 +53,7 @@ impl Worlds {
             storage: Arc::default(),
             number: 0,
             books: view::Books::default(),
+            flight: flight::Layer::default(),
         }
     }
 }

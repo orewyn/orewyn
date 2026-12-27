@@ -34,10 +34,7 @@ impl Worlds {
 
     /// Asks for a change of an entity, at the end of the tick.
     pub(crate) fn entity(&self, op: crate::kernel::entities::EntityOp) {
-        let by = Sender {
-            plugin: "",
-            call: 0,
-        };
+        let by = Sender::outside_a_call("");
         if let Ok(mut q) = self.queue.lock() {
             Self::push_locked(&mut q, &by, Op::Entity(op));
         }

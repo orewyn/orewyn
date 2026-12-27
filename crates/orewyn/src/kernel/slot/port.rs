@@ -1,6 +1,6 @@
 //! Every call that the kernel makes to a plugin, as a message with an answer
 //! ([ADR-0590](../../../../../docs/adr/ADR-0590-plugin-threads-come-before-held-acts.md),
-//! [ADR-0659](../../../../../docs/adr/ADR-0659-a-call-to-a-plugin-is-a-message.md)).
+//! [ADR-0661](../../../../../docs/adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 
 use crate::kernel::claims::{Answer as StationAnswer, Level, Question};
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput, TrapSignal};

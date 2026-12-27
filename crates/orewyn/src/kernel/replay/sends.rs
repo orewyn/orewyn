@@ -21,24 +21,42 @@ pub(crate) struct Sends {
 
 impl State {
     /// [`Self::send_unrecorded`] for a command that a replay sends too: notes a full queue in
-    /// the recording, and in a replay finds it full where the recording did.
+    /// the recording, and in a replay finds it full where the recording did. Whether the
+    /// client gets the command.
     pub(crate) fn send_noted(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
-        if self.tap.is_none() || !self.clients.contains_key(&entity) {
-            return self.send_unrecorded(entity, command);
+        if !self.clients.contains_key(&entity) {
+            return false;
+        }
+        // Nothing overtakes what is kept for a client that is behind.
+        let refused = if self.play.behind.contains_key(&entity) {
+            Some(command)
+        } else {
+            self.offer_noted(entity, command)
+        };
+        refused.is_none_or(|command| self.hold_back(entity, command))
+    }
+
+    /// Queues a command and notes for the recording if it did not fit, when it comes back.
+    pub(crate) fn offer_noted(
+        &mut self,
+        entity: EntityId,
+        command: PlayerCommand,
+    ) -> Option<PlayerCommand> {
+        if self.tap.is_none() {
+            return self.offer(entity, command);
         }
         let sends = self.sends.entry(entity).or_default();
         let nth = sends.made;
         sends.made += 1;
-        let sent = if sends.refused.contains(&nth) {
-            self.owe_dropped(entity, &command);
-            false
+        let refused = if sends.refused.contains(&nth) {
+            Some(command)
         } else {
-            self.send_unrecorded(entity, command)
+            self.offer(entity, command)
         };
-        if !sent {
+        if refused.is_some() {
             self.sends.entry(entity).or_default().full.push(nth);
         }
-        sent
+        refused
     }
 
     /// Takes from `record` which sends of the next tick find a queue full.

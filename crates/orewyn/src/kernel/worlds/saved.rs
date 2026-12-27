@@ -79,13 +79,13 @@ impl Worlds {
         let dir = self.dir.read().map_err(|_| lock_err())?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         let taken = catalog.saved.contains(id)
-            || q.saving.contains(id)
+            || q.is_saving(id)
             || dir.worlds.contains_key(id)
-            || q.pending.contains_key(id);
+            || q.coming(id).is_some();
         if taken {
             return Err(format!("world `{id}` exists"));
         }
-        if catalog.saved.len() + q.saving.len() >= catalog.max_saved {
+        if catalog.saved.len() + q.saving_beside(&catalog.saved) >= catalog.max_saved {
             return Err(format!(
                 "too many saved worlds: `worlds.max-saved` is {}",
                 catalog.max_saved
@@ -99,10 +99,10 @@ impl Worlds {
     fn load_slot(&self, id: &str) -> Result<(), String> {
         let dir = self.dir.read().map_err(|_| lock_err())?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        if dir.worlds.contains_key(id) || q.pending.contains_key(id) {
+        if dir.worlds.contains_key(id) || q.coming(id).is_some() {
             return Err(format!("world `{id}` is loaded"));
         }
-        if dir.worlds.len() + q.pending.len() >= self.limits.max_worlds {
+        if dir.worlds.len() + q.coming_beside(&dir.worlds) >= self.limits.max_worlds {
             return Err(format!(
                 "too many worlds: `worlds.max` is {}",
                 self.limits.max_worlds

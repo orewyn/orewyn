@@ -16,6 +16,7 @@ use crate::kernel::circuit_regions::world;
 use crate::kernel::common::{join_rx, parts_full};
 
 mod held;
+mod kept;
 mod settings;
 
 /// More than a player's command queue holds.
