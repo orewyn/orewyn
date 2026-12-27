@@ -9,6 +9,7 @@ use orewyn::instance::Instance;
 
 use crate::common::building::{joined, providers};
 use crate::common::folders::pack_meta;
+use crate::common::lists::Lists;
 use crate::common::plugins;
 use crate::common::worlds::{message, seen};
 
@@ -48,12 +49,14 @@ async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
     let world = dir.path.join("world");
     std::fs::create_dir_all(&world).unwrap();
     packs(&world);
+    let lists = Lists::new("pack-plugin");
+    lists.write("ops.json", "[]");
     let path = world.display().to_string();
-    let extra = format!(
+    let worlds = format!(
         "gamemode = \"creative\"\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
          storage = \"vanilla:anvil\"\npath = {path:?}\nspawn = [0.5, 63.0, 0.5]\n"
     );
-    let config = plugins::config(&dir, &extra);
+    let config = plugins::config(&dir, &(lists.toml() + &worlds));
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat)
         .await
