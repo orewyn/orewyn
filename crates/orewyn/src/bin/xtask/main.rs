@@ -19,6 +19,7 @@ mod files;
 mod fuzz;
 mod guides;
 mod hooks;
+mod instance_files;
 mod layering;
 mod locate;
 mod markers;

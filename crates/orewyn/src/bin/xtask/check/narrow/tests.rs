@@ -29,16 +29,21 @@ fn run(changed: &[&str]) -> Tests {
         };
         (name.to_owned(), member)
     };
-    let graph = Graph::from([member("core", true), member("server", false)]);
+    let graph = Graph::from([
+        member("orewyn", true),
+        member("server", false),
+        member("orewyn-sdk", true),
+        member("orewyn-macros", false),
+    ]);
     let files = Checkout(BTreeMap::from([
-        ("crates/core/src/a/b.rs", "/// ```\n/// ```\nfn b() {}"),
-        ("crates/core/tests/it/main.rs", "mod chat; mod common;"),
+        ("crates/orewyn/src/a/b.rs", "/// ```\n/// ```\nfn b() {}"),
+        ("crates/orewyn/tests/it/main.rs", "mod chat; mod common;"),
         (
-            "crates/core/tests/it/chat.rs",
+            "crates/orewyn/tests/it/chat.rs",
             "#[test] fn t() { common::join(\"echo\") }",
         ),
-        ("crates/core/tests/it/world.rs", "#[test] fn t() {}"),
-        ("crates/core/tests/it/common.rs", "pub fn join() {}"),
+        ("crates/orewyn/tests/it/world.rs", "#[test] fn t() {}"),
+        ("crates/orewyn/tests/it/common.rs", "pub fn join() {}"),
     ]));
     select(changed, &graph, &files)
 }
@@ -49,10 +54,10 @@ fn filters(changed: &[&str]) -> Vec<String> {
 
 #[test]
 fn a_source_file_selects_only_its_module() {
-    let tests = run(&["crates/core/src/a/b.rs"]);
+    let tests = run(&["crates/orewyn/src/a/b.rs"]);
     assert_eq!(
-        filters(&["crates/core/src/a/b.rs"]),
-        [r"(package(core) & kind(lib) & test(/^a::b::(\w*tests\w*::|[^:]+$)/))"]
+        filters(&["crates/orewyn/src/a/b.rs"]),
+        [r"(package(orewyn) & kind(lib) & test(/^a::b::(\w*tests\w*::|[^:]+$)/))"]
     );
     assert_eq!(tests.targets, BTreeSet::from(["--lib".to_owned()]));
     assert_eq!(tests.docs.len(), 1);
@@ -61,30 +66,47 @@ fn a_source_file_selects_only_its_module() {
 #[test]
 fn a_root_file_does_not_select_the_whole_crate() {
     assert_eq!(
-        filters(&["crates/core/src/lib.rs"]),
-        [r"(package(core) & kind(lib) & test(/^(\w*tests\w*::|[^:]+$)/))"]
+        filters(&["crates/orewyn/src/lib.rs"]),
+        [r"(package(orewyn) & kind(lib) & test(/^(\w*tests\w*::|[^:]+$)/))"]
     );
 }
 
 #[test]
 fn a_test_file_selects_its_module() {
     assert_eq!(
-        filters(&["crates/core/tests/it/world.rs"]),
-        ["(package(core) & binary(it) & test(/^world::/))"]
+        filters(&["crates/orewyn/tests/it/world.rs"]),
+        ["(package(orewyn) & binary(it) & test(/^world::/))"]
     );
 }
 
 #[test]
 fn a_helper_and_a_plugin_select_the_modules_that_use_them() {
-    let chat = ["(package(core) & binary(it) & test(/^chat::/))"];
-    assert_eq!(filters(&["crates/core/tests/it/common.rs"]), chat);
+    let chat = ["(package(orewyn) & binary(it) & test(/^chat::/))"];
+    assert_eq!(filters(&["crates/orewyn/tests/it/common.rs"]), chat);
     assert_eq!(filters(&["test/plugins/echo/src/lib.rs"]), chat);
 }
 
 #[test]
-fn a_crate_without_a_library_tests_its_binary() {
-    let tests = run(&["crates/server/src/main.rs"]);
-    assert_eq!(tests.targets, BTreeSet::from(["--bin=server".to_owned()]));
+fn another_crate_runs_its_whole_suite() {
+    let tests = run(&["crates/server/Cargo.toml"]);
+    let targets = ["--bins", "--tests"].map(str::to_owned);
+    assert_eq!(tests.targets, BTreeSet::from(targets));
+    assert_eq!(
+        filters(&["crates/server/src/main.rs"]),
+        ["(package(server) & all())"]
+    );
+    assert_eq!(run(&["crates/server/README.md"]), Tests::default());
+}
+
+#[test]
+fn a_change_to_the_macros_runs_the_suite_of_the_sdk_too() {
+    assert_eq!(
+        filters(&["crates/orewyn-macros/src/lib.rs"]),
+        [
+            "(package(orewyn-macros) & all())",
+            "(package(orewyn-sdk) & all())"
+        ]
+    );
 }
 
 #[test]
@@ -92,7 +114,7 @@ fn manifests_lock_files_and_documents_select_no_test() {
     let changed = [
         "Cargo.lock",
         "Cargo.toml",
-        "crates/core/Cargo.toml",
+        "crates/orewyn/Cargo.toml",
         "README.md",
     ];
     assert_eq!(run(&changed), Tests::default());
