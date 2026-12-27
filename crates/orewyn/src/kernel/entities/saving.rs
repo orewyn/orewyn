@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-mod record;
+pub(super) mod record;
 mod reload;
 mod revive;
 
@@ -29,7 +29,9 @@ impl State {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
-        for (pos, stored) in chunks.take_arrived() {
+        let arrived = chunks.take_arrived();
+        let any = !arrived.is_empty();
+        for (pos, stored) in arrived {
             let dormant = self
                 .settle_structure(world, pos, stored)
                 .into_iter()
@@ -39,6 +41,9 @@ impl State {
             if let Some(chunks) = self.chunks.get_mut(world) {
                 chunks.keep_entities(pos, dormant);
             }
+        }
+        if any {
+            self.move_points_into_copy(world);
         }
     }
 
@@ -121,17 +126,17 @@ impl State {
             .flat_map(|(_, ids)| ids)
             .collect();
         for id in gone {
-            self.remove_with_riders(id);
+            self.unload_with_riders(id);
         }
     }
 
-    pub(crate) fn remove_with_riders(&mut self, id: EntityId) {
+    pub(crate) fn unload_with_riders(&mut self, id: EntityId) {
         let riders = self.entities.all.get(&id).map(|e| e.riders.clone());
         for rider in riders.unwrap_or_default() {
-            self.remove_with_riders(rider);
+            self.unload_with_riders(rider);
         }
         self.forget_leash(id);
-        self.remove_entity(id);
+        self.unload_entity(id);
     }
 
     /// Removes the entities of a world that no plugin spawned, as a reset of a copy does.
@@ -145,7 +150,7 @@ impl State {
             .collect();
         for id in gone {
             self.forget_leash(id);
-            self.remove_entity(id);
+            self.unload_entity(id);
         }
     }
 }

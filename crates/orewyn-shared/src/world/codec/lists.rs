@@ -2,6 +2,7 @@
 
 use super::reader::{Reader, put_blob};
 use crate::world::error::WorldError;
+use crate::world::pos::ChunkPos;
 use crate::world::prelude::*;
 
 /// A neighbour chunk of a generation or light step: its offset from the chunk that is made, and its bytes.
@@ -45,6 +46,33 @@ pub fn decode_neighbours(bytes: &[u8]) -> Result<Vec<Neighbour>, WorldError> {
             dx,
             dz,
             chunk: r.blob()?.to_vec(),
+        });
+    }
+    r.finish()?;
+    Ok(out)
+}
+
+/// The chunks to make of a tile as bytes: a count, then x and z of each.
+#[must_use]
+pub fn encode_positions(list: &[ChunkPos]) -> Vec<u8> {
+    let count = u32::try_from(list.len()).unwrap_or(u32::MAX);
+    let places = list.iter().flat_map(|p| [p.x, p.z]);
+    let bytes = places.flat_map(i32::to_le_bytes);
+    count.to_le_bytes().into_iter().chain(bytes).collect()
+}
+
+/// Reads positions from [`encode_positions`] bytes.
+///
+/// # Errors
+///
+/// Fails on bytes that end early or have a wrong count.
+pub fn decode_positions(bytes: &[u8]) -> Result<Vec<ChunkPos>, WorldError> {
+    let mut r = Reader::new(bytes);
+    let mut out = Vec::new();
+    for _ in 0..r.count(8)? {
+        out.push(ChunkPos {
+            x: r.i32()?,
+            z: r.i32()?,
         });
     }
     r.finish()?;

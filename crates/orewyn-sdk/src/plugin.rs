@@ -211,6 +211,9 @@ pub trait Handlers: StationHandlers {
     /// The chunks of [`crate::Ctx::fetch_chunks`] can be read, during this tick only.
     fn fetched(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<bool>>) {}
 
+    /// A claim of a point of interest that this copy asked for was answered
+    /// (`#[orewyn::point_claimed]`).
+    fn point_claimed(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<bool>) {}
     /// Points of interest that this copy asked for were found (`#[orewyn::points_found]`).
     fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::BlockPos>>) {}
 

@@ -6,6 +6,7 @@ version = "0.1.0"
 
 [plugin.provides]
 "orewyn:world-gen/api" = "0.2"
+"orewyn:world-gen/tiles" = "0.2"
 
 [plugin.permissions]
 request = ["host:blocks/read"]

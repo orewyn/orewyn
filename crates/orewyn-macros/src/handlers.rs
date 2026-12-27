@@ -15,7 +15,7 @@ mod stations;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 23] = [
+const PLAIN: [&str; 24] = [
     "tick",
     "timer",
     "database",
@@ -35,6 +35,7 @@ const PLAIN: [&str; 23] = [
     "http_reply",
     "fetched",
     "points_found",
+    "point_claimed",
     "data_read",
     "start",
     "save",

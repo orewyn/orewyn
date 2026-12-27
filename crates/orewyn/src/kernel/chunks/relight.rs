@@ -2,9 +2,6 @@
 //! ([ADR-0215](../../../../docs/adr/ADR-0215-block-changes-update-light-with-queues.md)). Where it
 //! cannot, at the edge of the loaded chunks and where one tick changes very much of a chunk, the
 //! chunks are lit again as a whole from their 3 by 3 neighbours, as pool jobs.
-//!
-//! `ponytail:` a chunk that is saved or unloaded while it waits to be lit as a whole keeps its
-//! old light.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

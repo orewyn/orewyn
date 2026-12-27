@@ -3,7 +3,7 @@
 //! calls the plugin does not wait for a chunk
 //! ([ADR-0550](../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 //!
-//! Every function of `orewyn:world-gen/api` and `orewyn:world-gen/structures` is a pure
+//! Every function of `orewyn:world-gen/api`, `/structures` and `/tiles` is a pure
 //! function of its arguments, so which copy answers cannot change an answer. A spare answers
 //! every call of them, with the deadline of a job: a search or a spawn point can take seconds
 //! ([ADR-0584](../../docs/adr/ADR-0584-plugin-generators-get-their-world-and-time.md)). There are never
@@ -19,6 +19,7 @@ use std::thread::{self, ThreadId};
 
 use crate::plugin::contracts::generated::orewyn_world_gen_api as world_gen_api;
 use crate::plugin::contracts::generated::orewyn_world_gen_structures as structures_api;
+use crate::plugin::contracts::generated::orewyn_world_gen_tiles as tiles_api;
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::traps::Traps;
 use crate::plugin::{Manifest, PluginId};
@@ -116,7 +117,8 @@ impl Spares {
         function: &str,
         args: &[Value],
     ) -> Option<Result<Value, ContractError>> {
-        if contract != world_gen_api::INFO.id && contract != structures_api::INFO.id {
+        let pure = [world_gen_api::INFO, structures_api::INFO, tiles_api::INFO];
+        if pure.iter().all(|info| contract != info.id) {
             return None;
         }
         let thread = thread::current().id();

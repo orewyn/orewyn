@@ -37,6 +37,8 @@ Version 0.2.0; implemented by the host.
 - `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
 - `wake() -> ()`
 - `explode(target: Handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> ()`
+- `claim-point(target: Handle, mob: String, x: i32, y: i32, z: i32) -> u64`
+- `release-point(target: Handle, mob: String, x: i32, y: i32, z: i32) -> ()`
 - `strike-lightning(target: Handle, x: f64, y: f64, z: f64, harmless: bool) -> ()`
 - `break-naturally(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `spawn-tnt(target: Handle, x: i32, y: i32, z: i32, fuse: u16, by: Option<Handle>) -> ()`
@@ -724,6 +726,12 @@ Version 0.2.0; exclusive: one provider.
 - `place-area(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32) -> Vec<u8>`
 - `place(target: Handle, about: Vec<u8>, structure: String, x: i32, y: i32, z: i32, around: Vec<u8>) -> Vec<u8>`
 - `animals(target: Handle, about: Vec<u8>) -> bool`
+
+## `orewyn:world-gen/tiles`
+
+Version 0.2.0; exclusive: one provider.
+
+- `generate-tile(target: Handle, about: Vec<u8>, region: Vec<u8>, status: u8, centres: Vec<u8>) -> Vec<u8>`
 
 ## `test:engine-collision/api`
 

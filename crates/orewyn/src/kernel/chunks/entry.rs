@@ -6,6 +6,7 @@ use orewyn_shared::world::Chunk;
 use orewyn_shared::world::poi::Point;
 
 use super::tickets::Wants;
+use super::tiles::Place;
 
 #[derive(Default)]
 #[allow(clippy::struct_excessive_bools, reason = "four independent facts")]
@@ -21,6 +22,8 @@ pub(super) struct Entry {
     pub retry_at: u64,
     /// Who wants the chunk, and at which status.
     pub wants: Wants,
+    /// Its place in the order of the writing steps, while one is wanted.
+    pub place: Option<Place>,
     /// Its place in [`WorldChunks::behind`]: the squared distance to the nearest viewer.
     pub queued: Option<u64>,
     /// With no viewer: the tick from which it may leave memory.

@@ -95,7 +95,7 @@ impl WorldChunks {
     }
 
     /// The indexed points of a chunk at `full`.
-    fn points_of(&self, pos: ChunkPos, registry: &BlockRegistry) -> Option<&[Point]> {
+    pub(super) fn points_of(&self, pos: ChunkPos, registry: &BlockRegistry) -> Option<&[Point]> {
         let entry: &Entry = self.entries.get(&pos)?;
         let chunk = entry.chunk.as_ref().filter(|c| c.status == Status::Full)?;
         Some(
