@@ -1,6 +1,6 @@
 //! What arrives between two ticks, or between two steps of one, is applied then and not at
 //! the next tick: client actions and player events, in the order the edge queued them
-//! ([ADR-0675](../../../../../docs/adr/ADR-0675-player-events-apply-when-they-arrive.md)).
+//! ([ADR-0678](../../../../../docs/adr/ADR-0678-player-events-apply-when-they-arrive.md)).
 
 use std::collections::VecDeque;
 
