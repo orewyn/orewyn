@@ -72,6 +72,7 @@ macro_rules! tables {
                 critical: Arc::clone(&self.critical),
                 number,
                 books: Books::default(),
+                flight: self.flight.freeze(),
             }
         }
 
@@ -81,6 +82,7 @@ macro_rules! tables {
                 self.named.same(&view.named)
                     && self.targets.same(&view.targets)
                     && self.placed.same(&view.placed)
+                    && self.flight.same(&view.flight)
         }
     };
 }
@@ -180,9 +182,12 @@ impl Worlds {
         }
     }
 
-    /// Publishes, and returns who to tell: each plugin with a name that waited for this view.
+    /// Publishes the view of a tick, which shows what the kernel has taken and applied, and
+    /// returns who to tell: each plugin with a name that waited for this view.
     pub(crate) fn publish_applied(&self) -> Vec<(String, String)> {
+        self.flight.turn();
         self.publish_view();
+        self.applied_shown();
         let taken = std::mem::take(&mut self.readers().taken);
         let each = |(plugin, names): (String, BTreeSet<String>)| {
             names.into_iter().map(move |name| (plugin.clone(), name))

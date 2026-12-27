@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::plugin_data;
 
+use super::flight::Owner;
+use super::share::Limit;
 use super::{Op, Sender, Worlds, lock_err};
 
 /// The values of the worlds, and what is left to save of them.
@@ -30,14 +32,15 @@ pub struct WorldWrite {
 }
 
 impl Worlds {
-    /// The values of a world, as the last tick left them.
+    /// The values of a world, as the kernel last took them in.
     ///
     /// # Errors
     ///
     /// A handle that is no world.
     pub fn world_data(&self, world: Handle) -> Result<Vec<u8>, String> {
         let world = self.known(world)?;
-        Ok(self.values_of(&world))
+        let held = self.values_of(&world);
+        Ok(self.flight.load().over(&Owner::World(world), held))
     }
 
     pub(crate) fn values_of(&self, world: &str) -> Vec<u8> {
@@ -103,11 +106,14 @@ impl Worlds {
         let world = self.known(world)?;
         let held = self.values_of(&world);
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let used = q.data.spend(by.plugin, entry.len())?;
-        let now = q.data.worlds.entry(world.clone()).or_insert(held);
+        q.share.write_room(by.plugin, entry.len())?;
+        let flight = self.flight.load();
+        let owner = Owner::World(world.clone());
+        let now = q.data.worlds.entry(world.clone());
+        let now = now.or_insert_with(|| flight.over(&owner, held));
         let value = plugin_data::checked(now, by.plugin, key, entry)?;
         *now = plugin_data::with(now, key, value)?;
-        q.data.record(by.plugin, used);
+        q.share.record(by.plugin, Limit::Data, 1, entry.len());
         let write = WorldWrite {
             world,
             plugin: by.plugin.to_owned(),
