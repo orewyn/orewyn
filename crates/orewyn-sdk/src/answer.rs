@@ -1,15 +1,15 @@
-//! The one form of everything that a plugin asks for and gets later: the call returns a
-//! [`Ticket`], and an [`Answer`] with the same ticket arrives at a handler in a later tick.
+//! Everything that a plugin asks for and gets later has one form. The call returns a
+//! [`Ticket`]. A later tick gives a handler an [`Answer`] with the same ticket.
 
 use crate::error::Error;
 
 /// The number of one call whose answer comes later.
 ///
-/// The handler tells which service answered, and each service has its own handler attribute.
-/// In one copy, no two calls give the same number, also across services: the host counts its
-/// numbers once for each plugin, and the numbers of [`Ctx::resolve`](crate::Ctx) have the
-/// highest bit set. So one map from tickets can hold what waits for any service. A reload
-/// can start the numbers of [`Ctx::resolve`](crate::Ctx) again.
+/// The handler tells which service answered, because each service has its own handler attribute.
+/// In one copy, no two calls give the same number, also across services. The host counts its
+/// numbers once for each plugin. The numbers of [`Ctx::resolve`](crate::Ctx) have the highest
+/// bit set. Thus one map from tickets can hold what waits for any service. A reload can start
+/// the numbers of [`Ctx::resolve`](crate::Ctx) again.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct Ticket(pub u64);
 

@@ -1,10 +1,11 @@
 //! The profiles of players, online or not (`host:profiles/lookup`): UUID, name and signed
 //! skin. Needs the permission `host:profiles/read`.
 //!
-//! A lookup does not wait. It returns a [`Ticket`](crate::Ticket), and the answer arrives in a later
-//! tick at `#[orewyn::profiled]`. The result is `None` when no player has the name or the UUID,
-//! and an error when the profile service did not answer: try again later. The instance keeps answers for ten minutes. The skin of a player
-//! who is online needs no lookup: it is in [`crate::clients::ClientInfo::skin`].
+//! A lookup does not wait. It returns a [`Ticket`](crate::Ticket), and the answer arrives in a
+//! later tick at `#[orewyn::profiled]`. The result is `None` when no player has the name or the
+//! UUID. The result is an error when the profile service did not answer: try again later. The
+//! instance keeps answers for ten minutes. The skin of a player who is online needs no lookup:
+//! it is in [`crate::clients::ClientInfo::skin`].
 //!
 //! ```
 //! use orewyn::prelude::*;
