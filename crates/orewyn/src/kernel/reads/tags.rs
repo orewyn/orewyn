@@ -1,5 +1,5 @@
 //! What plugins read of the tags of players and entities
-//! ([ADR-0671](../../../../../docs/adr/ADR-0671-plugins-tag-any-entity.md)).
+//! ([ADR-0672](../../../../../docs/adr/ADR-0672-plugins-tag-any-entity.md)).
 
 use std::collections::BTreeMap;
 use std::sync::Arc;

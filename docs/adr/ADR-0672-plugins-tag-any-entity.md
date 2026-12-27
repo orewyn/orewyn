@@ -1,4 +1,4 @@
-# ADR-0671. Plugins tag any entity
+# ADR-0672. Plugins tag any entity
 
 ## Context
 
