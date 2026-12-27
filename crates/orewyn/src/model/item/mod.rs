@@ -33,6 +33,7 @@ mod parts;
 mod recipe;
 mod spawner;
 mod station;
+mod table;
 mod tool;
 mod trade;
 mod window;
@@ -58,6 +59,7 @@ pub use parts::{LoadedProjectile, PlacedBlock, PotionContents};
 pub use recipe::{Cooking, CookingKind, Grids, Ingredient, Recipes, Shaped, Shapeless, Smithing};
 pub use spawner::{SpawnEntry, SpawnerFormat, SpawnerSettings};
 pub use station::{Cut, Grinding, Made, RecipeEdits, SpecialRecipe, Weaving};
+pub use table::ItemTable;
 pub use tool::{Tool, ToolRule};
 pub use trade::{Merchant, Offer, Trade, TradeBook, TradeFormat, TradeSet, is_cost};
 pub use window::{
@@ -154,55 +156,6 @@ impl ItemStack {
     }
 }
 
-/// Every item of the data.
-#[derive(Debug, Clone, Default)]
-pub struct ItemTable {
-    by_name: BTreeMap<String, Arc<ItemKind>>,
-    by_id: BTreeMap<i32, Arc<ItemKind>>,
-}
-
-impl ItemTable {
-    /// A table of these items.
-    #[must_use]
-    pub fn new(items: impl IntoIterator<Item = ItemKind>) -> Self {
-        let mut table = Self::default();
-        for item in items {
-            let item = Arc::new(item);
-            table.by_id.insert(item.id, Arc::clone(&item));
-            table.by_name.insert(item.name.clone(), item);
-        }
-        table
-    }
-
-    /// The item of a name; `minecraft:` may be left out.
-    #[must_use]
-    pub fn get(&self, name: &str) -> Option<&Arc<ItemKind>> {
-        if name.contains(':') {
-            self.by_name.get(name)
-        } else {
-            self.by_name.get(&format!("minecraft:{name}"))
-        }
-    }
-
-    /// The registry IDs of all the items.
-    #[cfg(feature = "instance")]
-    pub(crate) fn ids(&self) -> impl Iterator<Item = i32> + '_ {
-        self.by_id.keys().copied()
-    }
-
-    /// The item with a registry ID.
-    #[must_use]
-    pub fn by_id(&self, id: i32) -> Option<&Arc<ItemKind>> {
-        self.by_id.get(&id)
-    }
-
-    /// Whether the table has no item.
-    #[must_use]
-    pub fn is_empty(&self) -> bool {
-        self.by_id.is_empty()
-    }
-}
-
 /// A painting variant.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PaintingKind {
@@ -247,7 +200,7 @@ pub struct Pick {
 impl std::fmt::Debug for ItemData {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_struct("ItemData")
-            .field("items", &self.table.by_id.len())
+            .field("items", &self.table.len())
             .finish_non_exhaustive()
     }
 }
