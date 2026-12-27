@@ -104,7 +104,7 @@ Not built: steps and hits, and the smoke of water that boils away.
 
 ## Vibrations
 
-What happens near a listener of a plugin reaches it through `host:vibrations/listen`, one tick later for each block, unless sneaking or wool keeps it quiet. The kernel holds the listeners of each world and names no block that listens ([ADR-0690](../adr/ADR-0690-a-kernel-service-for-vibrations.md), [guide](../guides/sdk/data.md#hear-vibrations)).
+What happens near a listener of a plugin reaches it through `host:vibrations/listen`, one tick later for each block, unless sneaking or wool keeps it quiet. The kernel holds the listeners of each world and names no block that listens ([ADR-0692](../adr/ADR-0692-a-kernel-service-for-vibrations.md), [guide](../guides/sdk/data.md#hear-vibrations)).
 
 ## Ticks ([ADR-0188](../adr/ADR-0188-scheduled-and-random-ticks.md))
 

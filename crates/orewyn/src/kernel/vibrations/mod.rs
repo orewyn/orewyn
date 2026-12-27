@@ -1,7 +1,7 @@
 //! The vibrations of the worlds: what happens near a listener of a plugin reaches it
 //! after one tick for each block, unless sneaking or wool keeps it quiet. A world with no
 //! listener costs one lookup in an empty map
-//! ([ADR-0677](../../../../docs/adr/ADR-0690-a-kernel-service-for-vibrations.md)).
+//! ([ADR-0677](../../../../docs/adr/ADR-0692-a-kernel-service-for-vibrations.md)).
 
 mod ears;
 mod emit;
