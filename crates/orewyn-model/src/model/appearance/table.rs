@@ -150,6 +150,7 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("armadillo", "state") => shell(18),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("polar_bear", "standing") => boolean(18),
+        ("bat", "resting") => byte(16, Form::Flag(0x01)),
         ("bogged", "sheared") | ("ghast", "charged") => boolean(16),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),
         ("wolf" | "cat" | "parrot" | "nautilus" | "zombie_nautilus", "tamed") => {
