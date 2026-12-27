@@ -8,7 +8,8 @@ use alloc::string::String;
 use crate::handles::PlayerHandle;
 use crate::items::Item;
 
-/// What a claimed furnace, blast furnace or smoker makes (`#[orewyn::smelt]`).
+/// What a claimed furnace, blast furnace, smoker or campfire makes (`#[orewyn::smelt]`). A
+/// campfire gives no experience.
 ///
 /// ```ignore
 /// #[orewyn::smelt]

@@ -81,7 +81,7 @@ Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level
 
 ## Station blocks
 
-A plugin can run the work of a furnace, a brewing stand or an enchanting table ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md)), and the effects of a beacon or a conduit ([ADR-0665](../../adr/ADR-0665-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
+A plugin can run the work of a furnace, a brewing stand or an enchanting table ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md)), and the effects of a beacon or a conduit ([ADR-0667](../../adr/ADR-0667-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
 
 | Claim in `[plugin.blocks]` | Block | Attribute | The plugin returns |
 |---|---|---|---|
@@ -132,7 +132,12 @@ The `brew` handler has the arguments `ingredient: &Item` and `bottles: &[Option<
 
 A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says, and `vanilla:crafting` does not have to be on.
 
+To claim a campfire, claim `"minecraft:campfire"` or `"minecraft:soul_campfire"` with `smelt`.
+
+For the recipes of the instance, those of other plugins included, request `host:recipes/read` and call `ctx.cooking_recipe(Cooker::Furnace, input.id())`. It answers `Option<Smelted>` for `Furnace`, `BlastFurnace`, `Smoker` or `Campfire` ([what is in it](events.md#recipes)).
+
 - The plugin is asked about a furnace's input or a stand's ingredient and bottles when they differ from what it was asked about. A working station keeps the answer, so do not wait for something in the world to change. An idle one asks again when a slot changes. A call that fails is made again after 5 seconds.
+- A campfire asks when a player puts an item on it, for the time, and again when the item is done, for what drops. `none` at the start leaves the item in the hand. `none` at the end drops the item as it was. A campfire gives no experience. A call that fails at the end is made again after 100 ticks of fire.
 - Fuel of a stand never goes into a bottle slot from a hopper.
 - A furnace keeps the experience of what it cooked, up to 1000 points for each item, until a player takes the output, also over a restart.
 - A claimed stand takes any item into its ingredient and bottle slots, one into each bottle slot. A shift click puts an item that does not stack into a bottle slot first.

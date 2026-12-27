@@ -3,7 +3,7 @@ package orewyn:block@0.1.0;
 /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
 /// `smelt`, `brew`, `enchant`, `beacon` and `conduit`
 /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
-/// [ADR-0665](../../../docs/adr/ADR-0665-plugins-give-the-effects-of-beacons-and-conduits.md)).
+/// [ADR-0667](../../../docs/adr/ADR-0667-plugins-give-the-effects-of-beacons-and-conduits.md)).
 /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
 /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
 /// what it costs, and what a beacon or conduit gives to whom. Items are packed as in
@@ -27,6 +27,11 @@ interface station {
   /// Asked when a furnace, blast furnace or smoker at `at` holds an input, one entry with
   /// its count. `none` if the input does not cook. The answer is kept until a slot is
   /// changed by a player or a plugin.
+  ///
+  /// Asked for a campfire or soul campfire at `at` too: when a player puts an item on it
+  /// (`none` if the campfire does not take it) and again when that item is done, for what
+  /// drops
+  /// ([ADR-0665](../../../docs/adr/ADR-0665-the-smelt-hook-runs-campfires.md)).
   smelt: func(target: world-handle, seed: u64, at: u64, input: list<u8>) -> result<option<smelted>, string>;
 
   /// What a brewing stand makes of its bottles.

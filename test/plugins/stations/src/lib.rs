@@ -6,6 +6,7 @@
 use orewyn::blocks::{Beacon, Brewed, EnchantOffer, Gift, Level, Nearby, Smelted};
 use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::prelude::*;
+use orewyn::recipe::Cooker;
 
 #[orewyn::plugin(id = "test:stations")]
 #[derive(Default)]
@@ -23,16 +24,25 @@ impl Stations {
     #[orewyn::smelt]
     fn smelt(
         &mut self,
-        _ctx: &mut Ctx,
+        ctx: &mut Ctx,
         _level: &mut Level<'_>,
         _at: BlockPos,
         input: &Item,
     ) -> Option<Smelted> {
-        (input.id() == "minecraft:cobblestone").then(|| Smelted {
-            becomes: Item::new("minecraft:diamond"),
-            time: 100,
-            experience: 2.0,
-        })
+        if input.id() == "minecraft:cobblestone" {
+            return Some(Smelted {
+                becomes: Item::new("minecraft:diamond"),
+                time: 100,
+                experience: 2.0,
+            });
+        }
+        // What `test:recipes` added for a furnace (dirt) and for a campfire (stick).
+        if !matches!(input.id(), "minecraft:dirt" | "minecraft:stick") {
+            return None;
+        }
+        [Cooker::Furnace, Cooker::Campfire]
+            .into_iter()
+            .find_map(|cooker| ctx.cooking_recipe(cooker, input.id()).ok().flatten())
     }
 
     #[orewyn::brew]

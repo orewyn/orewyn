@@ -44,6 +44,7 @@ pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
         "host:blocks/write",
         "host:loot/write",
         "host:recipes/write",
+        "host:recipes/read",
         "host:advancements/write",
         "host:progress/read",
         "host:progress/write",

@@ -48,7 +48,7 @@
 mod fetch;
 #[cfg(orewyn_blocks)]
 pub mod level;
-#[cfg(orewyn_blocks)]
+#[cfg(orewyn_worlds)]
 mod station;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
@@ -56,7 +56,7 @@ pub use fetch::{BlockEntity, Fetched, Light, Points};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
-#[cfg(orewyn_blocks)]
+#[cfg(orewyn_worlds)]
 pub use station::{Beacon, Brewed, EnchantOffer, Gift, Nearby, Smelted};
 
 /// A right click on a claimed block, for `#[orewyn::use_block]`.

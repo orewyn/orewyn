@@ -17,7 +17,7 @@ use crate::items::Item;
 
 /// The station hooks of a plugin. Every method has a default that answers nothing.
 pub trait StationHandlers {
-    /// What a claimed furnace makes of one input (`#[orewyn::smelt]`).
+    /// What a claimed furnace or campfire makes of one input (`#[orewyn::smelt]`).
     #[cfg(orewyn_blocks)]
     fn smelt(
         &mut self,
