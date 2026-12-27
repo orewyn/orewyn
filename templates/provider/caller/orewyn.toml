@@ -11,7 +11,6 @@ version = "0.1.0"
 [plugin.events."orewyn:status/ping"]
 sets = ["version-name"]
 
-# A system (`#[orewyn::tick]`) runs only for a plugin that declares a query.
 [plugin.permissions]
 request = ["host:players/read"]
 

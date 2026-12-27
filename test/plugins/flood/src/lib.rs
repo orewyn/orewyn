@@ -16,7 +16,7 @@ const WORLD: &str = "orewyn:world";
 /// Ticks from one placing to the next, unless `period` says otherwise; the blocks are taken
 /// away halfway.
 const PERIOD: u32 = 80;
-/// On the ground of `example:flat`.
+/// On the ground of `test:flat`.
 const Y: i32 = 63;
 /// Blocks between sources, unless `apart` says otherwise: water reaches 7.
 const APART: i32 = 16;

@@ -3,8 +3,8 @@
 //! that has nothing to do
 //! ([ADR-0573](../../../docs/adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md)).
 //!
-//! A plugin is its place in the schedule. The table says nothing about a plugin that was
-//! turned off: the caller looks.
+//! A plugin is its place in the schedule. The table says nothing about a plugin that is
+//! paused: the caller looks.
 
 use std::collections::BTreeMap;
 
@@ -25,7 +25,7 @@ struct Listeners {
 pub(crate) struct Routes {
     /// By event number.
     events: Vec<Listeners>,
-    /// The plugins with queries, which every tick calls.
+    /// The plugins with queries or a tick system, which every tick calls.
     systems: Vec<usize>,
     /// The plugins that claim blocks.
     claimants: Vec<usize>,
@@ -46,7 +46,7 @@ impl Routes {
         for (i, slot) in slots.iter_mut().enumerate() {
             slot.state.compile(&slot.manifest.queries, store);
             routes.listen(catalog, i, slot);
-            if !slot.manifest.queries.is_empty() {
+            if !slot.manifest.queries.is_empty() || slot.ticks() {
                 routes.systems.push(i);
             }
             if !slot.manifest.blocks.is_empty() {
@@ -113,12 +113,10 @@ impl Routes {
         self.ids.get(id).copied()
     }
 
-    /// Whether a plugin that is on subscribes to an event.
-    pub(crate) fn heard(&self, catalog: &Catalog, slots: &[PluginSlot], event: &str) -> bool {
-        catalog.number(event).is_some_and(|number| {
-            self.subscribers(number)
-                .iter()
-                .any(|&i| slots.get(i).is_some_and(|s| s.on))
-        })
+    /// Whether a plugin subscribes to an event.
+    pub(crate) fn heard(&self, catalog: &Catalog, event: &str) -> bool {
+        catalog
+            .number(event)
+            .is_some_and(|number| !self.subscribers(number).is_empty())
     }
 }

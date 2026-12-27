@@ -8,6 +8,5 @@ roles = ["game"]
 [plugin.permissions]
 request = ["host:worlds/read", "host:blocks/read", "host:blocks/write", "host:settings/read", "host:players/read"]
 
-# A system (`#[orewyn::tick]`) runs only for a plugin that declares a query.
 [plugin.queries.players]
 read = ["host:player/profile"]

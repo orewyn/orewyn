@@ -96,6 +96,11 @@ pub trait PluginInstance: Send {
     /// A trap or an error of the plugin. The kernel treats both as no decision.
     fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault>;
 
+    /// Whether the plugin has a tick system, so that every tick calls it.
+    fn ticks(&self) -> bool {
+        false
+    }
+
     /// The calls of a plugin that claims blocks; `None` for one that cannot.
     fn claimed(&mut self) -> Option<&mut dyn crate::kernel::claims::ClaimedBlocks> {
         None
@@ -120,8 +125,14 @@ pub trait PluginInstance: Send {
         0
     }
 
-    /// The kernel turned the plugin off. Stop providing contracts.
+    /// The plugin left the schedule. Stop providing contracts.
     fn disabled(&mut self) {}
+
+    /// Starts or ends a pause: while it lasts, a call to a contract of the plugin answers
+    /// that it is unavailable.
+    fn pause(&mut self, paused: bool) {
+        let _ = paused;
+    }
 
     /// Calls the save hook of the live copy and returns its state. `None`
     /// means the plugin exports no save hook.

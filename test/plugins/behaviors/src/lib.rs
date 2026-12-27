@@ -91,6 +91,7 @@ impl Guest for Behaviors {
         Ok(Requirements {
             reads,
             contracts: Vec::new(),
+            ticks: false,
         })
     }
 

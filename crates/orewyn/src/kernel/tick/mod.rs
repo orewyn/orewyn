@@ -205,6 +205,7 @@ impl State {
         self.apply_added_keys();
         tracing::info_span!("minecraft.tick.prepare")
             .in_scope(|| self.timed("prepare", Self::prepare));
+        self.resume_paused();
         self.give_waiting_answers();
         tracing::info_span!("minecraft.tick.events").in_scope(|| self.run_events());
         self.apply_ops();

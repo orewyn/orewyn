@@ -30,11 +30,15 @@ pub(crate) enum PluginCall {
     Types {
         world: Handle,
     },
+    /// Whether the plugin has a tick system.
+    Ticks,
     TakeTraps,
     ReportTraps(TrapSignal),
     Revive,
     Memory,
     Stop,
+    /// Starts or ends a pause.
+    Pause(bool),
     Save,
     PeriodicSave,
     Prepare {
@@ -89,6 +93,7 @@ pub(crate) enum PluginAnswer {
         done: Result<Done, PluginFault>,
     },
     Mobs(Result<Vec<u8>, ContractError>),
+    Ticks(bool),
     Traps(u32),
     Revived(bool),
     Memory(u64),
@@ -116,6 +121,7 @@ impl PluginCall {
             Self::Claimed { ask, .. } => !matches!(ask, Ask::Hook { .. }),
             Self::NestedCommand(_)
             | Self::Types { .. }
+            | Self::Ticks
             | Self::TakeTraps
             | Self::Revive
             | Self::Save
@@ -127,6 +133,7 @@ impl PluginCall {
             | Self::ReportTraps(_)
             | Self::Memory
             | Self::Stop
+            | Self::Pause(_)
             | Self::PeriodicSave => false,
         }
     }

@@ -23,8 +23,11 @@ pub struct LimitsFile {
     pub view_memory_mib: u32,
     /// A job of `host:jobs` over this is stopped.
     pub job_deadline_ms: u64,
-    /// Traps before the plugin is disabled.
-    pub traps_before_disable: u32,
+    /// Traps within a minute that pause the plugin.
+    pub traps_before_pause: u32,
+    /// Renamed to `traps-before-pause`: only refused.
+    #[serde(skip_serializing)]
+    pub traps_before_disable: Option<crate::config::Gone>,
     /// Gone: only refused, with a message that says why.
     #[serde(skip_serializing)]
     pub max_copies: Option<crate::config::Gone>,
@@ -48,7 +51,8 @@ impl Default for LimitsFile {
             shared_cache_mib: 256,
             view_memory_mib: 64,
             job_deadline_ms: 10_000,
-            traps_before_disable: 3,
+            traps_before_pause: 3,
+            traps_before_disable: None,
             max_copies: None,
             bus_payload_bytes: None,
             bus_messages_per_tick: None,
@@ -72,8 +76,8 @@ pub struct PluginLimits {
     pub view_memory_mib: u32,
     /// A job over this is stopped.
     pub job_deadline: Duration,
-    /// Traps before the plugin is disabled.
-    pub traps_before_disable: u32,
+    /// Traps within a minute that pause the plugin.
+    pub traps_before_pause: u32,
     /// Most entities of one plugin.
     pub entities: u32,
 }
@@ -128,9 +132,15 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.job_deadline_ms == 0 || f.job_deadline_ms > MAX_JOB_DEADLINE_MS {
         return Err(bad("plugin-limits.job-deadline-ms", "must be 1 to 60000"));
     }
-    if f.traps_before_disable == 0 {
+    if f.traps_before_disable.is_some() {
         return Err(bad(
             "plugin-limits.traps-before-disable",
+            "is now `traps-before-pause`: a plugin is paused, not turned off",
+        ));
+    }
+    if f.traps_before_pause == 0 {
+        return Err(bad(
+            "plugin-limits.traps-before-pause",
             "must be at least 1",
         ));
     }
@@ -156,7 +166,7 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
         shared_cache_mib: f.shared_cache_mib,
         view_memory_mib: f.view_memory_mib,
         job_deadline: Duration::from_millis(f.job_deadline_ms),
-        traps_before_disable: f.traps_before_disable,
+        traps_before_pause: f.traps_before_pause,
         entities: f.entities,
     })
 }

@@ -38,6 +38,8 @@ pub struct PluginDef {
     pub reads: &'static [&'static str],
     /// The contracts that the manifest requires or lists as optional.
     pub contracts: &'static [&'static str],
+    /// Whether it has a tick system.
+    pub ticks: bool,
 }
 
 impl PluginDef {
@@ -52,6 +54,7 @@ impl PluginDef {
             make: || Box::new(P::default()),
             reads,
             contracts,
+            ticks: P::TICKS,
         }
     }
 }
@@ -97,6 +100,7 @@ pub fn init(defs: &[PluginDef], id: &str) -> Result<t::Requirements, String> {
     Ok(t::Requirements {
         reads: own(def.reads),
         contracts: own(def.contracts),
+        ticks: def.ticks,
     })
 }
 

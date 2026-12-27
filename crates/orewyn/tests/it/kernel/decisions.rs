@@ -121,48 +121,77 @@ async fn a_write_outside_the_query_is_refused() {
 }
 
 #[tokio::test]
-async fn traps_fail_open_then_disable_the_plugin_and_its_dependents() {
+async fn a_plugin_that_keeps_trapping_is_paused_and_comes_back() {
     let trapping = "[provides]\n\"test:greeter/api\" = \"1\"\n\
                     [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";
     let dependent = "[requires]\n\"test:greeter/api\" = \"1\"\n\
                      [events.\"orewyn:status/ping\"]\nsets = [\"max\"]\n";
-    let fine = "[events.\"orewyn:status/ping\"]\nsets = [\"online\"]\n";
     let counter = Arc::new(AtomicU32::new(0));
     let bump = Arc::clone(&counter);
+    let calls = Arc::new(AtomicU32::new(0));
+    let called = Arc::clone(&calls);
     // The instance reports a trap each time it fails, as the host does.
     let (a, _) = plugin_with_traps(manifest("a:trap", trapping), counter, move |_| {
+        called.fetch_add(1, Ordering::Relaxed);
         bump.fetch_add(1, Ordering::Relaxed);
         Err(PluginFault::Trap("deadline".to_owned()))
     });
     let (b, _) = plugin(manifest("b:dep", dependent), |input| {
         Ok(decide(input, |d| d.max = Some(5)))
     });
-    let (c, _) = plugin(manifest("c:fine", fine), |input| {
-        Ok(decide(input, |d| d.online = Some(3)))
-    });
-    let run = start(vec![a, b, c], 2);
-    // While plugin A traps, its decisions are missing and the others still apply.
-    let d = ping(&run.link).await;
-    assert_eq!((d.motd, d.online), (None, Some(3)));
-    let _second = ping(&run.link).await;
+    let run = start(vec![a, b], 3);
     let stats = run.kernel.stats();
-    until(|| stats.disabled_plugins().len() == 2).await;
-    let off: Vec<String> = stats
-        .disabled_plugins()
-        .into_iter()
-        .map(|(p, _)| p)
-        .collect();
+    for _ in 0..3 {
+        ping(&run.link).await;
+    }
+    until(|| !stats.paused_plugins().is_empty()).await;
+    assert_eq!(stats.paused_plugins()[0].0, "a:trap");
     assert_eq!(
-        off,
-        ["a:trap", "b:dep"],
-        "the provider and its hard dependent"
+        stats.pauses(),
+        [("a:trap".to_owned(), "3 traps".to_owned())]
     );
+    // While it is paused its decisions are missing, it is not called and its
+    // dependent stays on.
+    let before = calls.load(Ordering::Relaxed);
     let d = ping(&run.link).await;
+    assert_eq!((d.motd, d.max), (None, Some(5)));
+    assert_eq!(calls.load(Ordering::Relaxed), before);
+    until(|| stats.paused_plugins().is_empty()).await;
+    ping(&run.link).await;
+    assert_eq!(calls.load(Ordering::Relaxed), before + 1, "it runs again");
+    // The next trap pauses it at once.
+    until(|| !stats.paused_plugins().is_empty()).await;
+    run.kernel.shutdown();
+}
+
+#[tokio::test]
+async fn the_events_of_a_pause_reach_the_plugin_when_it_runs_again() {
+    let reacting = "[events.\"orewyn:status/ping\"]\nreact = true\n";
+    let counter = Arc::new(AtomicU32::new(0));
+    let bump = Arc::clone(&counter);
+    let heard = Arc::new(AtomicU32::new(0));
+    let got = Arc::clone(&heard);
+    let (a, _) = plugin_with_traps(manifest("a:hears", reacting), counter, move |input| {
+        let n = u32::try_from(input.react.len()).unwrap();
+        // The first event traps it.
+        if n > 0 && got.fetch_add(n, Ordering::Relaxed) == 0 {
+            bump.fetch_add(1, Ordering::Relaxed);
+            return Err(PluginFault::Trap("deadline".to_owned()));
+        }
+        Ok(TickOutput::default())
+    });
+    let run = start(vec![a], 1);
+    let stats = run.kernel.stats();
+    ping(&run.link).await;
+    until(|| !stats.paused_plugins().is_empty()).await;
+    ping(&run.link).await;
+    ping(&run.link).await;
     assert_eq!(
-        (d.max, d.online),
-        (None, Some(3)),
-        "B's field is gone, C's stays"
+        heard.load(Ordering::Relaxed),
+        1,
+        "nothing while it is paused"
     );
+    until(|| heard.load(Ordering::Relaxed) == 3).await;
     run.kernel.shutdown();
 }
 

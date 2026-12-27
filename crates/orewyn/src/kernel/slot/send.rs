@@ -46,6 +46,10 @@ impl PluginSlot {
         }
     }
 
+    pub(crate) fn ticks(&mut self) -> bool {
+        matches!(self.send(PluginCall::Ticks), PluginAnswer::Ticks(true))
+    }
+
     pub(crate) fn take_traps(&mut self) -> u32 {
         match self.send(PluginCall::TakeTraps) {
             PluginAnswer::Traps(n) => n,
@@ -70,6 +74,10 @@ impl PluginSlot {
 
     pub(crate) fn stop(&mut self) {
         self.send(PluginCall::Stop);
+    }
+
+    pub(crate) fn set_paused(&mut self, paused: bool) {
+        self.send(PluginCall::Pause(paused));
     }
 
     pub(crate) fn save_state(&mut self) -> Result<Option<Vec<u8>>, PluginFault> {

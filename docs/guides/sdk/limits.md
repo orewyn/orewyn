@@ -11,7 +11,7 @@ Preview: this API can still change.
 
 ## What the host enforces
 
-- **Time.** Each call has a deadline (the plugin time limit, see the [plugins guide](../plugins.md)). A call that runs past it is stopped, the plugin is turned off after repeated failures, and the host logs the reason. A [plugin that a world uses](../plugins.md#plugins-that-a-world-uses) stays on.
+- **Time.** Each call has a deadline (the plugin time limit, see the [plugins guide](../plugins.md)). A call that runs past it is stopped, repeated failures [pause the plugin](../plugins.md#a-plugin-that-keeps-trapping), and the host logs the reason. A [plugin that a world uses](../plugins.md#plugins-that-a-world-uses) stays on.
 - **Memory.** Each plugin copy has a memory limit set by the admin. All its linear memories count against it together.
 - **What one call carries.** The arguments and results that the host copies out of a plugin cost at most the memory limit, and at most 128 MiB. A `list<u8>` of a typed call costs its length. In a call without static types, each element costs 48 bytes, so a byte list of 1 MiB costs 48 MiB. A call over the limit traps.
 - **Parts of a component.** A component has at most 8 core instances, 2 memories and 4 tables. A component over these does not load. One that `cargo orewyn build` makes has 3, 1 and 2.

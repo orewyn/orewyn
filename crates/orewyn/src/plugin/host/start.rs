@@ -2,6 +2,7 @@
 
 use crate::plugin::host::shared_cache::SharedCache;
 use std::collections::BTreeSet;
+use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex};
 
 use crate::config::PluginLimits;
@@ -104,6 +105,7 @@ pub(crate) fn code(
         clock: env.engine.clock(),
         cache: Arc::new(SharedCache::new(env.limits.shared_cache_mib)),
         state_max: env.state_max,
+        ticks: AtomicBool::default(),
     }))
 }
 

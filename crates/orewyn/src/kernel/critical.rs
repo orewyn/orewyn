@@ -22,7 +22,7 @@ impl State {
         }
     }
 
-    pub(crate) fn work_out_critical(&self) {
+    pub(crate) fn work_out_critical(&mut self) {
         let mut provides: BTreeMap<PluginId, String> = BTreeMap::new();
         let mut used: BTreeMap<(PluginId, &str), Vec<&str>> = BTreeMap::new();
         for (world, chunks) in &self.chunks {
@@ -46,9 +46,10 @@ impl State {
             why.push_str(what);
             why.push_str(&worlds.join(", "));
         }
-        let on = self.slots.iter().filter(|s| s.on).map(|s| &s.manifest);
-        let critical = crate::plugin::critical(&self.graph, on, &provides);
+        let loaded = self.slots.iter().map(|s| &s.manifest);
+        let critical = crate::plugin::critical(&self.graph, loaded, &provides);
         self.stats.set_critical(&critical);
+        self.resume_critical(&critical);
         self.worlds.set_critical(critical);
     }
 }

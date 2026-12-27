@@ -25,6 +25,7 @@ impl Guest for Plain {
         Ok(Requirements {
             reads: Vec::new(),
             contracts: Vec::new(),
+            ticks: false,
         })
     }
 

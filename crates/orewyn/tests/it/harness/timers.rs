@@ -39,3 +39,12 @@ fn a_copy_with_nothing_due_is_not_called() {
         // One call: the join. The call of the timer counts itself at its end.
         .assert(|view| assert_eq!(view.messages("alice"), ["calls before 1"]));
 }
+
+#[test]
+fn a_tick_system_runs_every_tick_without_a_query() {
+    Scenario::new()
+        .plugin(package("orewyn_test_ticker"))
+        .player("alice")
+        .steps(12)
+        .assert(|view| assert_eq!(view.messages("alice"), ["ticked"]));
+}
