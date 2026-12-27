@@ -255,9 +255,9 @@ Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning o
 
 ### Potions and effects
 
-A splash or lingering potion and a tipped or spectral arrow give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The undead (`#undead`) are healed by harming, hurt by healing and take no poison or regeneration, spiders take no poison, and withers and wither skeletons no wither. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
+A splash or lingering potion, a tipped or spectral arrow and the `effect` command give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The undead (`#undead`) are healed by harming, hurt by healing and take no poison or regeneration, spiders take no poison, and withers and wither skeletons no wither. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
 
-Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; `effect` does not reach mobs; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
+Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
 
 ### Leads
 
