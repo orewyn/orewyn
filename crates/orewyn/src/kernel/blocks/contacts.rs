@@ -14,7 +14,8 @@ use super::toucher::Toucher;
 use super::write::Editor;
 use crate::kernel::acts::STEP;
 use crate::kernel::drops::size_of;
-use crate::kernel::entities::{Entity, living_size};
+use crate::kernel::entities::Entity;
+use crate::kernel::entities::wounds::mob_size;
 use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -53,15 +54,9 @@ fn floor(v: f64) -> i32 {
 /// The box of a mob, or nothing for what is no mob and for a bat, which sets off no block.
 fn mob_toucher(e: &Entity) -> Option<Toucher> {
     let name = e.kind.info()?.name;
-    let (width, height, _) = living_size(name).filter(|_| name != "bat")?;
-    let half = f64::from(width) / 2.0;
-    Some(toucher(
-        e.position,
-        half,
-        f64::from(height),
-        true,
-        e.on_ground,
-    ))
+    let (width, height) = mob_size(e).filter(|_| name != "bat")?;
+    let half = width / 2.0;
+    Some(toucher(e.position, half, height, true, e.on_ground))
 }
 
 /// The box of a minecart, with the signal of its slots.

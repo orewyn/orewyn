@@ -11,9 +11,9 @@
 mod worm;
 
 use orewyn::mobs::Walk;
-use orewyn::paths::{PathMode, PathQuery, Pathed};
+use orewyn::paths::{PathAnswer, PathMode, PathQuery};
 use orewyn::prelude::*;
-use orewyn::sensors::{SenseQuery, Sensing};
+use orewyn::sensors::{SenseAnswer, SenseQuery};
 use worm::{CHASE, DESPAWN, HEIGHT, LOOKS, THINK, WIDTH, Worm};
 
 /// The worms of one world.
@@ -123,11 +123,11 @@ impl Worms {
     }
 
     #[orewyn::sensed]
-    fn sensed(&mut self, ctx: &mut Ctx, reply: &Sensing) {
+    fn sensed(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<SenseAnswer>>) {
         let Some(world) = self.world else {
             return;
         };
-        for answer in &reply.answers {
+        for answer in reply.result.iter().flatten() {
             let Some(index) = self.worms.iter().position(|w| w.number == answer.id) else {
                 continue;
             };
@@ -160,8 +160,8 @@ impl Worms {
     }
 
     #[orewyn::pathed]
-    fn pathed(&mut self, _ctx: &mut Ctx, reply: &Pathed) {
-        for answer in &reply.answers {
+    fn pathed(&mut self, _ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
+        for answer in reply.result.iter().flatten() {
             if let Some(worm) = self.worms.iter_mut().find(|w| w.number == answer.id) {
                 worm.walk = answer.path.as_ref().map(Walk::new);
             }

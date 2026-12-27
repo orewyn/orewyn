@@ -3,7 +3,7 @@
 #![forbid(unsafe_code)]
 
 use orewyn::mobs::{Drive, MobDrive, Walk};
-use orewyn::paths::{PathMode, PathQuery, Pathed};
+use orewyn::paths::{PathAnswer, PathMode, PathQuery};
 use orewyn::prelude::*;
 
 const WIDTH: f32 = 0.9;
@@ -86,8 +86,8 @@ impl Herd {
     }
 
     #[orewyn::pathed]
-    fn pathed(&mut self, ctx: &mut Ctx, reply: &Pathed) {
-        for answer in &reply.answers {
+    fn pathed(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
+        for answer in reply.result.iter().flatten() {
             let Some(pig) = self.pigs.iter_mut().find(|p| p.number == answer.id) else {
                 continue;
             };

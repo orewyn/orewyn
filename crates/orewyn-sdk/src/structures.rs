@@ -2,19 +2,18 @@
 //! permission `host:structures/read` and a world-aware plugin world.
 //!
 //! A search can cost tens of milliseconds, so it runs beside the tick. The call returns a
-//! [`Ticket`], and the answer arrives in a later tick at `#[orewyn::located]`. A plugin has at
+//! [`Ticket`](crate::Ticket), and the answer arrives in a later tick at `#[orewyn::located]`. A plugin has at
 //! most 4 searches open. It answers for chunks that were never generated, and loads none.
 //!
 //! ```
 //! use orewyn::prelude::*;
-//! use orewyn::structures::Located;
 //!
 //! fn search(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 //!     ctx.locate_structure(world, "minecraft:stronghold", [0, 64, 0], 100)?;
 //!     Ok(())
 //! }
 //!
-//! fn found(ctx: &mut Ctx, reply: &Located) {
+//! fn found(ctx: &mut Ctx, reply: &Answer<Option<BlockPos>>) {
 //!     if let Ok(Some(BlockPos { x, z, .. })) = reply.result {
 //!         ctx.info(format!("search {}: {x} {z}", reply.ticket.0));
 //!     }
@@ -25,42 +24,31 @@
 use orewyn_shared::world::structures::decode_located;
 
 use crate::BlockPos;
-pub use crate::db::Ticket;
+use crate::answer::Answer;
 use crate::error::Error;
 
 pub(crate) const SENDER: &str = "host:structures";
 
-/// The answer of a search of this copy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Located {
-    /// The ticket that [`crate::Ctx::locate_structure`] returned.
-    pub ticket: Ticket,
-    /// The position of the nearest start. It is `None` when there is none in reach or the world
-    /// has structures off. An error says why the search failed, such as a structure that does
-    /// not exist. Vanilla reports y as 0 for most structures, so take the height of the column
-    /// yourself.
-    pub result: Result<Option<BlockPos>, Error>,
-}
-
-pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Located {
+/// The result is the position of the nearest start. It is `None` when there is none in reach or
+/// the world has structures off. An error says why the search failed, such as a structure that
+/// does not exist. Vanilla reports y as 0 for most structures, so take the height of the column
+/// yourself.
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Option<BlockPos>> {
     let result = match decode_located(bytes) {
         Some(answer) => answer.map(|at| at.map(BlockPos::from)).map_err(Error::from),
         None => Err(Error::new(
             "the answer of the structure search is not valid",
         )),
     };
-    Located {
-        ticket: Ticket(ticket),
-        result,
-    }
+    Answer::new(ticket, result)
 }
 
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::vec::Vec;
 
-    use super::Ticket;
     use crate::BlockPos;
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;

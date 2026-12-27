@@ -159,19 +159,20 @@ pub trait Handlers: StationHandlers {
     fn resolved(&mut self, _ctx: &mut Ctx, _resolved: &crate::cmd::Resolved) {}
 
     /// The database answered a request of this copy.
-    fn database(&mut self, _ctx: &mut Ctx, _reply: &crate::db::Reply) {}
+    fn database(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::db::Output>>) {}
 
     /// Paths that this copy asked for were found.
-    fn pathed(&mut self, _ctx: &mut Ctx, _reply: &crate::paths::Pathed) {}
+    fn pathed(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::paths::PathAnswer>>) {}
 
     /// What mobs see, which [`Ctx::sense`] asked for (`#[orewyn::sensed]`).
-    fn sensed(&mut self, _ctx: &mut Ctx, _reply: &crate::sensors::Sensing) {}
+    fn sensed(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::sensors::SenseAnswer>>) {
+    }
 
     /// A structure search of this copy ended.
-    fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::structures::Located) {}
+    fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Option<crate::BlockPos>>) {}
 
     /// The picture of a render of this copy ([`crate::images`]).
-    fn rendered(&mut self, _ctx: &mut Ctx, _reply: &crate::images::Rendered) {}
+    fn rendered(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<u8>>) {}
     /// Computes the result of a job, in a copy of its own ([`crate::jobs`], `#[orewyn::job]`).
     ///
     /// # Errors
@@ -182,28 +183,33 @@ pub trait Handlers: StationHandlers {
     }
 
     /// A job of this copy ended (`#[orewyn::job_done]`).
-    fn job_done(&mut self, _ctx: &mut Ctx, _done: &crate::jobs::Done) {}
+    fn job_done(&mut self, _ctx: &mut Ctx, _done: &crate::Answer<Vec<u8>>) {}
 
     /// The answer of a cluster call (`#[orewyn::cluster_done]`, [`crate::cluster`]).
-    fn cluster_done(&mut self, _ctx: &mut Ctx, _answer: &crate::cluster::Answer) {}
+    fn cluster_done(&mut self, _ctx: &mut Ctx, _answer: &crate::Answer<crate::cluster::Plain>) {}
 
     /// The answer of a profile lookup of this copy ([`crate::profiles`]).
-    fn profiled(&mut self, _ctx: &mut Ctx, _reply: &crate::profiles::Profiled) {}
+    fn profiled(
+        &mut self,
+        _ctx: &mut Ctx,
+        _reply: &crate::Answer<Option<crate::profiles::Profile>>,
+    ) {
+    }
 
     /// A file of the plugin's folder changed ([`crate::settings`]).
     fn settings_changed(&mut self, _ctx: &mut Ctx, _changed: &crate::settings::SettingsChanged) {}
 
     /// The answer of an HTTP request of this copy ([`crate::http`]).
-    fn http_reply(&mut self, _ctx: &mut Ctx, _reply: &crate::http::Reply) {}
+    fn http_reply(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<crate::http::Response>) {}
 
     /// An HTTP request for this plugin.
     fn http(&mut self, _ctx: &mut Ctx, _request: &crate::http::Incoming) {}
 
     /// The chunks of [`crate::Ctx::fetch_chunks`] can be read, during this tick only.
-    fn fetched(&mut self, _ctx: &mut Ctx, _reply: &crate::blocks::Fetched) {}
+    fn fetched(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<bool>>) {}
 
     /// Points of interest that this copy asked for were found (`#[orewyn::points_found]`).
-    fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::blocks::Points) {}
+    fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::BlockPos>>) {}
 
     /// Runs once a tick without decide work, for systems on queries and columns. The host
     /// ticks a copy only if it has a query, or a message or a due timer waits for it.

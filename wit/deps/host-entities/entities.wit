@@ -244,4 +244,16 @@ interface any {
   /// legs, chest or head, 0 to 5, and a count of 0 empties it. Slots without an
   /// entry keep what they have.
   equip: func(uuid: string, items: list<u8>) -> result<_, string>;
+
+  /// Gives a player or an entity a tag, which the `tag=` selector reads. A tag is
+  /// one word of letters, digits, `_`, `-`, `.` and `+`, at most 1024 bytes; an
+  /// entity keeps 1024 tags at most.
+  add-tag: func(uuid: string, tag: string) -> result<_, string>;
+
+  /// Takes a tag away.
+  remove-tag: func(uuid: string, tag: string) -> result<_, string>;
+
+  /// The tags of a player or an entity, sorted, as the last tick left them: for
+  /// each a little-endian `u32` length and UTF-8. Empty when nobody has the UUID.
+  tags: func(uuid: string) -> result<list<u8>, string>;
 }

@@ -7,6 +7,7 @@ rule = "uuid"
 issue = 2070
 items = [
     "Ctx::add_effect_any",
+    "Ctx::add_tag_any",
     "Ctx::clear_effects_any",
     "Ctx::damage_any",
     "Ctx::damage_any_at",
@@ -19,11 +20,13 @@ items = [
     "Ctx::remove_any",
     "Ctx::remove_effect_any",
     "Ctx::remove_player_data",
+    "Ctx::remove_tag_any",
     "Ctx::reset_attribute_any",
     "Ctx::set_attribute_any",
     "Ctx::set_frame",
     "Ctx::set_player_data",
     "Ctx::share_player_data",
+    "Ctx::tags_any",
     "Ctx::teleport_any",
     "Ctx::turn_any",
     "Ctx::turn_stand",
@@ -36,21 +39,6 @@ items = [
     "Ride::uuid",
     "SampleEntry::uuid",
     "TargetEntity::uuid",
-]
-
-[[pending]]
-rule = "ticket"
-issue = 2071
-items = [
-    "Done",
-    "Fetched",
-    "Located",
-    "Pathed",
-    "Points",
-    "Profiled",
-    "Rendered",
-    "Reply",
-    "Sensing",
 ]
 
 [[pending]]
@@ -223,7 +211,6 @@ items = [
     "Op",
     "PackState",
     "PortalKind",
-    "ProfileError",
     "Raised",
     "Rule",
     "Screen",

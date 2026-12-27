@@ -3,3 +3,4 @@
 
 mod new;
 mod own_wit_warnings;
+mod test_name;

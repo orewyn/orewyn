@@ -35,33 +35,33 @@ pub trait Instance: Any + BlockInstance {
     /// See [`Handlers::timer`].
     fn timer(&mut self, ctx: &mut Ctx, name: &str);
     /// See [`Handlers::database`].
-    fn database(&mut self, ctx: &mut Ctx, reply: &crate::db::Reply);
+    fn database(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::db::Output>>);
     /// See [`Handlers::pathed`].
-    fn pathed(&mut self, ctx: &mut Ctx, reply: &crate::paths::Pathed);
+    fn pathed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::paths::PathAnswer>>);
     /// See [`Handlers::sensed`].
-    fn sensed(&mut self, ctx: &mut Ctx, reply: &crate::sensors::Sensing);
+    fn sensed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::sensors::SenseAnswer>>);
     /// See [`Handlers::located`].
-    fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located);
+    fn located(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<crate::BlockPos>>);
     /// Gives the plugin a rendered picture.
-    fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::images::Rendered);
+    fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<u8>>);
     /// See [`Handlers::job`].
     fn job(&mut self, ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error>;
     /// See [`Handlers::job_done`].
-    fn job_done(&mut self, ctx: &mut Ctx, done: &crate::jobs::Done);
+    fn job_done(&mut self, ctx: &mut Ctx, done: &crate::Answer<Vec<u8>>);
     /// See [`Handlers::cluster_done`].
-    fn cluster_done(&mut self, ctx: &mut Ctx, answer: &crate::cluster::Answer);
+    fn cluster_done(&mut self, ctx: &mut Ctx, answer: &crate::Answer<crate::cluster::Plain>);
     /// See [`Handlers::settings_changed`].
     fn settings_changed(&mut self, ctx: &mut Ctx, changed: &crate::settings::SettingsChanged);
     /// See [`Handlers::profiled`].
-    fn profiled(&mut self, ctx: &mut Ctx, reply: &crate::profiles::Profiled);
+    fn profiled(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<crate::profiles::Profile>>);
     /// See [`Handlers::http_reply`].
-    fn http_reply(&mut self, ctx: &mut Ctx, reply: &crate::http::Reply);
+    fn http_reply(&mut self, ctx: &mut Ctx, reply: &crate::Answer<crate::http::Response>);
     /// See [`Handlers::http`].
     fn http(&mut self, ctx: &mut Ctx, request: &crate::http::Incoming);
     /// See [`Handlers::fetched`].
-    fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Fetched);
+    fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<bool>>);
     /// See [`Handlers::points_found`].
-    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Points);
+    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>);
     /// See [`Handlers::tick`].
     fn tick(&mut self, ctx: &mut Ctx);
     /// See [`StateHooks::save`].
@@ -96,49 +96,49 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
     fn timer(&mut self, ctx: &mut Ctx, name: &str) {
         Handlers::timer(self, ctx, name);
     }
-    fn database(&mut self, ctx: &mut Ctx, reply: &crate::db::Reply) {
+    fn database(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::db::Output>>) {
         Handlers::database(self, ctx, reply);
     }
-    fn pathed(&mut self, ctx: &mut Ctx, reply: &crate::paths::Pathed) {
+    fn pathed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::paths::PathAnswer>>) {
         Handlers::pathed(self, ctx, reply);
     }
 
-    fn sensed(&mut self, ctx: &mut Ctx, reply: &crate::sensors::Sensing) {
+    fn sensed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::sensors::SenseAnswer>>) {
         Handlers::sensed(self, ctx, reply);
     }
-    fn located(&mut self, ctx: &mut Ctx, reply: &crate::structures::Located) {
+    fn located(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<crate::BlockPos>>) {
         Handlers::located(self, ctx, reply);
     }
 
-    fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::images::Rendered) {
+    fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<u8>>) {
         Handlers::rendered(self, ctx, reply);
     }
     fn job(&mut self, ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error> {
         Handlers::job(self, ctx, input)
     }
-    fn job_done(&mut self, ctx: &mut Ctx, done: &crate::jobs::Done) {
+    fn job_done(&mut self, ctx: &mut Ctx, done: &crate::Answer<Vec<u8>>) {
         Handlers::job_done(self, ctx, done);
     }
-    fn cluster_done(&mut self, ctx: &mut Ctx, answer: &crate::cluster::Answer) {
+    fn cluster_done(&mut self, ctx: &mut Ctx, answer: &crate::Answer<crate::cluster::Plain>) {
         Handlers::cluster_done(self, ctx, answer);
     }
     fn settings_changed(&mut self, ctx: &mut Ctx, changed: &crate::settings::SettingsChanged) {
         Handlers::settings_changed(self, ctx, changed);
     }
-    fn profiled(&mut self, ctx: &mut Ctx, reply: &crate::profiles::Profiled) {
+    fn profiled(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<crate::profiles::Profile>>) {
         Handlers::profiled(self, ctx, reply);
     }
-    fn http_reply(&mut self, ctx: &mut Ctx, reply: &crate::http::Reply) {
+    fn http_reply(&mut self, ctx: &mut Ctx, reply: &crate::Answer<crate::http::Response>) {
         Handlers::http_reply(self, ctx, reply);
     }
     fn http(&mut self, ctx: &mut Ctx, request: &crate::http::Incoming) {
         Handlers::http(self, ctx, request);
     }
 
-    fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Fetched) {
+    fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<bool>>) {
         Handlers::fetched(self, ctx, reply);
     }
-    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Points) {
+    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>) {
         Handlers::points_found(self, ctx, reply);
     }
     fn tick(&mut self, ctx: &mut Ctx) {

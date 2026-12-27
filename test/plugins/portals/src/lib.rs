@@ -3,8 +3,7 @@
 //! told to its player, and a use of a crafting table says which hand did it.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Level, Points};
-use orewyn::db::Ticket;
+use orewyn::blocks::{BlockUse, Level};
 use orewyn::events::{Hand, Reaction};
 use orewyn::prelude::*;
 
@@ -36,7 +35,7 @@ impl Portals {
     }
 
     #[orewyn::points_found]
-    fn found(&mut self, ctx: &mut Ctx, reply: &Points) {
+    fn found(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<BlockPos>>) {
         let Some(at) = self.open.iter().position(|(t, _)| *t == reply.ticket) else {
             return;
         };

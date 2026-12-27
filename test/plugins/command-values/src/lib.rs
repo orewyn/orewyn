@@ -10,6 +10,9 @@ use orewyn::prelude::*;
 struct Values {
     /// Who hears what a chain resolved to.
     asked: Option<PlayerHandle>,
+    /// The tickets of the last `chain` and `many`.
+    chain: Option<Ticket>,
+    many: Option<Ticket>,
     /// The source of the last `keep`, which `replay` misuses.
     kept: Option<CommandSource>,
 }
@@ -63,12 +66,9 @@ impl Values {
         source.position = [10.5, 70.0, 10.5].into();
         source.rotation = [90.0, 0.0].into();
         self.asked = Some(cmd.player()?);
-        cmd.resolve(
-            ctx,
-            &source,
-            &[Words::Entities(who), Words::Position(at)],
-            7,
-        )
+        let words = [Words::Entities(who), Words::Position(at)];
+        self.chain = Some(cmd.resolve(ctx, &source, &words)?);
+        Ok(())
     }
 
     /// Resolves every entity `count` times in one request.
@@ -80,7 +80,8 @@ impl Values {
             .ok_or_else(|| Error::new("no source"))?;
         self.asked = Some(cmd.player()?);
         let words: Vec<Words<'_>> = (0..count).map(|_| Words::Entities("@e")).collect();
-        cmd.resolve(ctx, &source, &words, 8)
+        self.many = Some(cmd.resolve(ctx, &source, &words)?);
+        Ok(())
     }
 
     /// Runs a line as itself, asking for every level.
@@ -128,12 +129,13 @@ impl Values {
 
     #[orewyn::resolved]
     fn resolved(&mut self, ctx: &mut Ctx, resolved: &Resolved) {
-        let said = match resolved.result.as_deref() {
-            Ok([Arg::Entities(all), Arg::Position(Vec3 { x, y, z })]) => {
+        let ticket = Some(resolved.answer.ticket);
+        let said = match resolved.answer.result.as_deref() {
+            Ok([Arg::Entities(all), Arg::Position(Vec3 { x, y, z })]) if ticket == self.chain => {
                 let kinds: Vec<&str> = all.iter().map(|e| e.kind.as_str()).collect();
-                format!("{} {kinds:?} {x:.1} {y:.1} {z:.1}", resolved.tag)
+                format!("7 {kinds:?} {x:.1} {y:.1} {z:.1}")
             }
-            Ok(all) if resolved.tag == 8 => {
+            Ok(all) if ticket == self.many => {
                 let count = |a: &Arg| match a {
                     Arg::Entities(e) => e.len(),
                     _ => 0,
@@ -141,7 +143,7 @@ impl Values {
                 format!("matched {}", all.iter().map(count).sum::<usize>())
             }
             Ok(other) => format!("{other:?}"),
-            Err(why) => why.clone(),
+            Err(why) => why.message().into(),
         };
         if let Some(player) = self.asked {
             let _ = ctx.tell(player, &said);

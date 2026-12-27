@@ -2,7 +2,6 @@
 //! each acts on a player who joins.
 #![no_std]
 
-use orewyn::blocks::Fetched;
 use orewyn::prelude::*;
 
 mod board;
@@ -479,7 +478,7 @@ impl Blocks {
 
     /// Reads a chunk that no player holds, during the one tick that it can be read.
     #[orewyn::fetched]
-    fn fetched(&mut self, ctx: &mut Ctx, reply: &Fetched) {
+    fn fetched(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<bool>>) {
         for (player, world) in core::mem::take(&mut self.asked) {
             let block = ctx.block(world, FAR_BLOCK).ok().flatten();
             let name = block.and_then(|b| ctx.block_state_name(b).ok());

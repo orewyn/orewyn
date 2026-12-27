@@ -153,13 +153,17 @@ Rows come in entity-ID order, and the columns of one query line up: row `i` of e
 
 Reading a column is a slice over memory the host copied in: no per-row call. The benchmark in the [milestone report](../../milestones/rust-sdk.md) shows the cost at 1, 100 and 10,000 rows. Prefer one query for many rows over many calls.
 
+## Get an answer later
+
+Some calls do not wait. Each of them returns a `Ticket`, and an `Answer<T>` arrives in a later tick at its own handler. The answer holds the `ticket` of the call and a `result: Result<T, Error>`. Keep what each ticket asked. No two calls of a copy give the same ticket, so one map can hold them all. `ctx.resolve` is the same, but `#[orewyn::resolved]` gets a `Resolved`, which holds the `Answer` in `answer`.
+
 ## Sense what is near
 
 `ctx.sense(world, &queries)` asks what many mobs see, as vanilla's sensors of living entities and players do (permission `host:sensors/read`). A query is `SenseQuery::new(id, number)` for an entity that the plugin spawned, with `follow_range` and `attack_target` to set. The answers arrive in the next tick at `#[orewyn::sensed]`, one for each query. `senses` is `None` when there is no such mob. Its `players` and `entities` are sorted from the nearest, and `visible` and `attackable` say what the mob sees and may attack; `nearest_attackable_player()` picks the usual target. Vanilla's sensors run every 20 ticks, so spread the mobs over ticks: a plugin asks about at most 4,096 a tick, and a call past that fails with an error that `orewyn::sensors::is_busy` knows ([ADR-0397](../../adr/ADR-0397-sensors-answer-many-mobs-in-one-call.md)).
 
 ```rust
 use orewyn::prelude::*;
-use orewyn::sensors::{SenseQuery, Sensing};
+use orewyn::sensors::{SenseAnswer, SenseQuery};
 
 fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     ctx.sense(world, &[SenseQuery::new(1, 7)])?;
@@ -172,7 +176,7 @@ fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 `ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR-0272](../../adr/ADR-0272-plugins-ask-for-paths.md)).
 
 ```rust
-use orewyn::paths::{PathMode, PathQuery, Pathed};
+use orewyn::paths::{PathAnswer, PathMode, PathQuery};
 use orewyn::prelude::*;
 
 fn chase(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
@@ -181,8 +185,8 @@ fn chase(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     Ok(())
 }
 
-fn found(ctx: &mut Ctx, reply: &Pathed) {
-    for answer in &reply.answers {
+fn found(ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
+    for answer in reply.result.iter().flatten() {
         if let Some(path) = &answer.path {
             ctx.info(format!("mob {}: {} blocks", answer.id, path.nodes.len()));
         }
@@ -197,14 +201,13 @@ fn found(ctx: &mut Ctx, reply: &Pathed) {
 
 ```rust
 use orewyn::prelude::*;
-use orewyn::structures::Located;
 
 fn search(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     ctx.locate_structure(world, "minecraft:village_plains", [0, 64, 0], 100)?;
     Ok(())
 }
 
-fn found(ctx: &mut Ctx, answer: &Located) {
+fn found(ctx: &mut Ctx, answer: &Answer<Option<BlockPos>>) {
     match &answer.result {
         Ok(Some(BlockPos { x, z, .. })) => ctx.info(format!("nearest at {x} {z}")),
         Ok(None) => ctx.info("none within the radius"),
@@ -218,7 +221,7 @@ fn found(ctx: &mut Ctx, answer: &Located) {
 `ctx.render_image(world, &view)` draws a PNG of a world (permission `host:images/render`). The picture is drawn beside the tick, so the call returns a ticket and the file arrives later at `#[orewyn::rendered]`. A view is a camera: `View::perspective(position, fov)` or `View::orthographic(position, height_in_blocks)`, then `looking(yaw, pitch)`, `size(width, height)` (at most 1024 a side), `distance(blocks)` (at most 256) and `cut_above(y)`, which draws nothing above `y` and so shows the inside of a building. A plugin has at most 2 renders open. The picture shows the loaded chunks only; the rest is sky. Each block is a cube of one colour: there are no textures, block shapes, light or entities ([ADR-0234](../../adr/ADR-0234-plugins-render-pictures-beside-the-tick.md)).
 
 ```rust
-use orewyn::images::{Rendered, View};
+use orewyn::images::View;
 use orewyn::prelude::*;
 
 fn map(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
@@ -231,7 +234,7 @@ fn map(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     Ok(())
 }
 
-fn drawn(ctx: &mut Ctx, picture: &Rendered) {
+fn drawn(ctx: &mut Ctx, picture: &Answer<Vec<u8>>) {
     match &picture.result {
         Ok(png) => ctx.info(format!("a picture of {} bytes", png.len())),
         Err(why) => ctx.warn(why.message()),
@@ -250,7 +253,6 @@ The job runs in a fresh copy of the plugin, on a thread of its own: the fields h
 A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR-0355](../../adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 
 ```rust
-use orewyn::jobs::Done;
 use orewyn::prelude::*;
 
 fn plan(ctx: &mut Ctx, size: u32) -> Result<(), Error> {
@@ -264,7 +266,7 @@ fn maze(_ctx: &mut Ctx, input: &[u8]) -> Result<Vec<u8>, Error> {
 }
 
 // Marked `#[orewyn::job_done]`.
-fn planned(ctx: &mut Ctx, done: &Done) {
+fn planned(ctx: &mut Ctx, done: &Answer<Vec<u8>>) {
     match &done.result {
         Ok(maze) => ctx.info(format!("a maze of {} bytes", maze.len())),
         Err(why) => ctx.warn(why.message()),
@@ -274,18 +276,18 @@ fn planned(ctx: &mut Ctx, done: &Done) {
 
 ## Look up profiles
 
-`ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: the profile, `ProfileError::Unknown` or `ProfileError::Unavailable`. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR-0375](../../adr/ADR-0375-plugins-look-up-profiles.md)).
+`ctx.look_up_profile(name)` and `ctx.look_up_profile_by_id(uuid)` ask for the UUID, name and signed skin of a player, online or not (permission `host:profiles/read`). The call returns a ticket, and the answer arrives later at `#[orewyn::profiled]`: an `Answer<Option<Profile>>`. It holds `None` when no player has the name or the UUID, and an error when the profile service did not answer. The instance keeps a profile for ten minutes, so a repeat asks nobody, and a plugin has at most 8 lookups open. The lookup asks Mojang also in offline mode ([ADR-0375](../../adr/ADR-0375-plugins-look-up-profiles.md)).
 
 ```rust
 use orewyn::prelude::*;
-use orewyn::profiles::Profiled;
+use orewyn::profiles::Profile;
 
 fn ask(ctx: &mut Ctx) -> Result<(), Error> {
     ctx.look_up_profile("Notch")?;
     Ok(())
 }
 
-fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Profiled) -> Result<(), Error> {
+fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Answer<Option<Profile>>) -> Result<(), Error> {
     let Ok(player) = &reply.result else {
         return Ok(());
     };
@@ -324,7 +326,7 @@ You may keep the `id` and answer in a later tick, within 30 seconds. A plugin is
 
 ## Send HTTP
 
-With the permission `host:http/send`, `ctx.send_http(&Outgoing::post(url, "application/json", body))` sends a request (`Outgoing::get`, `.header(name, value)`) and returns a `Ticket`. The answer arrives in a later tick at `#[orewyn::http_reply]` as `&orewyn::http::Reply`: `ticket`, and `result` with the server's `Response` or why there is none, such as a host that the config does not list. The admin lists the hosts ([guide](../plugins.md#send-http)). At most 8 requests are open, and a decide handler cannot send.
+With the permission `host:http/send`, `ctx.send_http(&Outgoing::post(url, "application/json", body))` sends a request (`Outgoing::get`, `.header(name, value)`) and returns a `Ticket`. The answer arrives in a later tick at `#[orewyn::http_reply]` as `&Answer<http::Response>`: `ticket`, and `result` with the server's `Response` or why there is none, such as a host that the config does not list. The admin lists the hosts ([guide](../plugins.md#send-http)). At most 8 requests are open, and a decide handler cannot send.
 
 ## Read blocks
 
@@ -343,7 +345,6 @@ The host call below `ctx.block` is `host:blocks/read.section`. It gives each sec
 `ctx.set_block_entities(world, &entities)` (permission `host:blocks/write`) writes block entities in the form that `block_entities` answers. Set the block first: an entity on air, or in a chunk that is not loaded in a world with storage, is left out ([ADR-0216](../../adr/ADR-0216-large-builds-by-plugins.md)). For builds larger than a tick takes, see [large builds](#large-builds-and-structure-files).
 
 ```rust
-use orewyn::blocks::Fetched;
 use orewyn::prelude::*;
 
 fn ask(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
@@ -351,7 +352,7 @@ fn ask(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     Ok(())
 }
 
-fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Fetched) -> Result<(), Error> {
+fn answered(ctx: &mut Ctx, world: WorldHandle, reply: &Answer<Vec<bool>>) -> Result<(), Error> {
     if reply.result.as_ref().is_ok_and(|stored| stored.first() == Some(&true)) {
         let block = ctx.block(world, [16_000, 0, 16_000])?;
         ctx.info(format!("{block:?}"));
@@ -642,8 +643,10 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
+| `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
+| `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
 
-Each applies at the end of the tick and does nothing when no entity has the UUID. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)).
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)).
 
 ## Player NPCs
 

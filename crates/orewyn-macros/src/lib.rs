@@ -57,20 +57,20 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::timer]` | when a timer is due | `name: &str` |
 /// | `#[orewyn::command_ran]` | when a line that the plugin ran has a result | `ran: &Ran` |
 /// | `#[orewyn::resolved]` | with the values that `Ctx::resolve` asked for | `resolved: &Resolved` |
-/// | `#[orewyn::database]` | with the answer of the database | `reply: &db::Reply` |
+/// | `#[orewyn::database]` | with the answer of the database | `reply: &Answer<Vec<db::Output>>` |
 /// | `#[orewyn::http]` | when an HTTP request for the plugin arrives | `request: &Incoming` |
-/// | `#[orewyn::http_reply]` | with the answer to an HTTP request of the plugin | `reply: &http::Reply` |
-/// | `#[orewyn::profiled]` | with the profile that a lookup asked for | `reply: &Profiled` |
+/// | `#[orewyn::http_reply]` | with the answer to an HTTP request of the plugin | `reply: &Answer<http::Response>` |
+/// | `#[orewyn::profiled]` | with the profile that a lookup asked for | `reply: &Answer<Option<Profile>>` |
 /// | `#[orewyn::settings_changed]` | when a file of the plugin's folder changed | `changed: &SettingsChanged` |
-/// | `#[orewyn::rendered]` | with a picture | `reply: &Rendered` |
+/// | `#[orewyn::rendered]` | with a picture | `reply: &Answer<Vec<u8>>` |
 /// | `#[orewyn::job]` | to compute a job, in a copy of its own | `input: &[u8]` `-> Result<Vec<u8>, Error>` |
-/// | `#[orewyn::job_done]` | when a job ended | `done: &Done` |
-/// | `#[orewyn::cluster_done]` | with the answer of a cluster call | `answer: &Answer` |
-/// | `#[orewyn::located]` | when a structure search ended | `reply: &Located` |
-/// | `#[orewyn::pathed]` | with the paths that the plugin asked for | `reply: &Pathed` |
-/// | `#[orewyn::sensed]` | with what mobs see | `reply: &Sensing` |
-/// | `#[orewyn::points_found]` | with the points of interest | `reply: &Points` |
-/// | `#[orewyn::fetched]` | when the chunks of a fetch can be read | `reply: &Fetched` |
+/// | `#[orewyn::job_done]` | when a job ended | `done: &Answer<Vec<u8>>` |
+/// | `#[orewyn::cluster_done]` | with the answer of a cluster call | `answer: &Answer<Plain>` |
+/// | `#[orewyn::located]` | when a structure search ended | `reply: &Answer<Option<BlockPos>>` |
+/// | `#[orewyn::pathed]` | with the paths that the plugin asked for | `reply: &Answer<Vec<PathAnswer>>` |
+/// | `#[orewyn::sensed]` | with what mobs see | `reply: &Answer<Vec<SenseAnswer>>` |
+/// | `#[orewyn::points_found]` | with the points of interest | `reply: &Answer<Vec<BlockPos>>` |
+/// | `#[orewyn::fetched]` | when the chunks of a fetch can be read | `reply: &Answer<Vec<bool>>` |
 /// | `#[orewyn::save]` | to keep the state before a reload | `-> Result<Vec<u8>, Error>` |
 /// | `#[orewyn::restore]` | to take the state after a reload | `from: &str, state: Vec<u8>` `-> Result<(), Error>` |
 ///

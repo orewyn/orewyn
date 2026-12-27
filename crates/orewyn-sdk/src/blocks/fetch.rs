@@ -5,22 +5,14 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use crate::BlockPos;
-pub use crate::db::Ticket;
+use crate::answer::Answer;
 use crate::error::Error;
 
 pub(crate) const SENDER: &str = "host:blocks";
 pub(crate) const POINTS: &str = "host:blocks/points";
 
-/// The answer of a [`Ctx::find_points`](crate::Ctx) of this copy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Points {
-    /// The ticket that the call returned.
-    pub ticket: Ticket,
-    /// Where the points are, in no order that matters. An error says why the search failed.
-    pub result: Result<Vec<BlockPos>, Error>,
-}
-
-pub(crate) fn points(ticket: u64, bytes: &[u8]) -> Points {
+/// The result is where the points are, in no order that matters.
+pub(crate) fn points(ticket: u64, bytes: &[u8]) -> Answer<Vec<BlockPos>> {
     let invalid = || Error::new("the answer of the search is not valid");
     let result = match bytes.split_first() {
         Some((0, at)) => match at.as_chunks::<12>() {
@@ -37,32 +29,18 @@ pub(crate) fn points(ticket: u64, bytes: &[u8]) -> Points {
         Some((1, why)) => Err(Error::new(String::from_utf8_lossy(why))),
         _ => Err(invalid()),
     };
-    Points {
-        ticket: Ticket(ticket),
-        result,
-    }
+    Answer::new(ticket, result)
 }
 
-/// The answer of a [`Ctx::fetch_chunks`](crate::Ctx) of this copy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Fetched {
-    /// The ticket that the call returned.
-    pub ticket: Ticket,
-    /// For each chunk, in the order asked, whether it can be read. It is `false` when the chunk is
-    /// not stored. An error says why the fetch failed.
-    pub result: Result<Vec<bool>, Error>,
-}
-
-pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Fetched {
+/// The result says for each chunk, in the order asked, whether it can be read. It is `false`
+/// when the chunk is not stored.
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Vec<bool>> {
     let result = match bytes.split_first() {
         Some((0, found)) => Ok(found.iter().map(|f| *f == 1).collect()),
         Some((1, why)) => Err(Error::new(String::from_utf8_lossy(why))),
         _ => Err(Error::new("the answer of the fetch is not valid")),
     };
-    Fetched {
-        ticket: Ticket(ticket),
-        result,
-    }
+    Answer::new(ticket, result)
 }
 
 /// The sky and block light of a position, each 0 to 15.
@@ -87,7 +65,8 @@ pub struct BlockEntity {
 mod calls {
     use alloc::vec::Vec;
 
-    use super::{BlockEntity, Light, Ticket};
+    use super::{BlockEntity, Light};
+    use crate::answer::Ticket;
     use crate::blocks::calls::pack;
     use crate::ctx::Ctx;
     use crate::error::Error;

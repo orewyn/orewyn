@@ -1,8 +1,9 @@
-//! `host:entities/any`: acts on a player or an entity that a plugin names by UUID.
+//! `host:entities/any`: acts on a player or an entity that a plugin names by UUID, and reads its
+//! tags.
 
 use uuid::Uuid;
 
-use crate::kernel::{Act, Sender, Worlds};
+use crate::kernel::{Act, LONGEST_TAG, Sender, Worlds, is_tag_word};
 use crate::model::{BodyChange, EquipmentSlot};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
@@ -29,6 +30,9 @@ pub(crate) fn call(
         return Err(bad(function));
     };
     let act = match (function, rest) {
+        ("tags", []) => return tags(worlds, uuid),
+        ("add-tag", [Value::Str(name)]) => tag(name, true)?,
+        ("remove-tag", [Value::Str(name)]) => tag(name, false)?,
         ("remove", []) => Act::Remove,
         ("kill", []) => Act::Kill,
         (
@@ -70,6 +74,28 @@ pub(crate) fn ask(
 
 pub(crate) fn uuid(text: &str) -> Result<Uuid, ContractError> {
     Uuid::parse_str(text).map_err(|_| failed(format!("`{text}` is not a UUID")))
+}
+
+fn tag(tag: &str, add: bool) -> Result<Act, ContractError> {
+    if tag.is_empty() || tag.len() > LONGEST_TAG || !is_tag_word(tag) {
+        let why = "a tag is one word of letters, digits, `_`, `-`, `.` and `+`";
+        return Err(failed(format!("{why}, at most {LONGEST_TAG} bytes")));
+    }
+    let tag = tag.to_owned();
+    Ok(Act::Tag { tag, add })
+}
+
+/// The tags as `tags` lays them out.
+fn tags(worlds: &Worlds, uuid: &str) -> Result<Value, ContractError> {
+    let tags = worlds.named_tags(self::uuid(uuid)?).map_err(failed)?;
+    let mut out = Vec::new();
+    for tag in tags {
+        let length =
+            u32::try_from(tag.len()).map_err(|_| failed("a tag is too long".to_owned()))?;
+        out.extend_from_slice(&length.to_le_bytes());
+        out.extend_from_slice(tag.as_bytes());
+    }
+    Ok(Value::Bytes(out))
 }
 
 fn equip(worlds: &Worlds, items: &[u8]) -> Result<Act, ContractError> {
