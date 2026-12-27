@@ -1,6 +1,6 @@
 //! Whom the minds of a plugin chose for their mobs, and how those attack. Damage, knockback
 //! and the flight of projectiles stay the kernel's
-//! ([ADR-0685](../../../../../../docs/adr/ADR-0685-the-provider-of-mobs-chooses-targets-and-attacks.md)).
+//! ([ADR-0690](../../../../../../docs/adr/ADR-0690-the-provider-of-mobs-chooses-targets-and-attacks.md)).
 
 use orewyn_shared::world::mobs::{MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MobAttack, MobHit, MobTarget};
 use uuid::Uuid;

@@ -1,4 +1,4 @@
-# ADR-0685. The provider of a world's mobs chooses targets, hits and shoots
+# ADR-0690. The provider of a world's mobs chooses targets, hits and shoots
 
 ## Context
 

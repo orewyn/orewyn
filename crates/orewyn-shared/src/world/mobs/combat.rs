@@ -1,6 +1,6 @@
 //! Whom a mob of a plugin goes for and how it attacks. The core keeps damage, knockback and
 //! the flight of projectiles
-//! ([ADR-0685](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0685-the-provider-of-mobs-chooses-targets-and-attacks.md)).
+//! ([ADR-0690](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0690-the-provider-of-mobs-chooses-targets-and-attacks.md)).
 
 use alloc::string::String;
 use alloc::vec::Vec;

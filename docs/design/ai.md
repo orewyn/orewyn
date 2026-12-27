@@ -215,7 +215,7 @@ Not as in vanilla: trades that run a loot function (enchanted books and gear, dy
 
 A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
-The provider also chooses whom its mobs fight ([ADR-0685](../adr/ADR-0685-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world.
+The provider also chooses whom its mobs fight ([ADR-0690](../adr/ADR-0690-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world.
 
 | Part | Plugin | Core |
 |---|---|---|
