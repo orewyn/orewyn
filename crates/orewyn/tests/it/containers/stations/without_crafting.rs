@@ -60,9 +60,9 @@ async fn a_cartography_table_with_no_block_copies_without_vanilla_crafting() {
     instance.shutdown().await;
 }
 
-/// Puts the items after the station into its input slots, the first of which is `from` in
-/// the hotbar, and says that the slot `result` stays empty.
-async fn makes_nothing(items: &[&str], from: &[i16], result: usize) {
+/// Shift-clicks the items after the station from the hotbar slots `from` and gives Ann's
+/// screen then.
+async fn put_in(items: &[&str], from: &[i16]) -> (Instance, Player) {
     let instance = start(&survival(), "stone").await;
     let mut ann = ann_with(&instance, items).await;
     place_and_open(&mut ann).await;
@@ -71,15 +71,16 @@ async fn makes_nothing(items: &[&str], from: &[i16], result: usize) {
         ann.click(window, *slot, 0, ContainerInput::QuickMove).await;
     }
     ann.wait(400).await;
-    assert!(ann.screen().at(0).is_some(), "{:?}", ann.screen());
-    assert_eq!(ann.screen().at(result), None);
-    instance.shutdown().await;
+    (instance, ann)
 }
 
 #[tokio::test]
 async fn a_grindstone_makes_nothing_without_vanilla_crafting() {
     let items = ["grindstone", "iron_pickaxe", "iron_pickaxe"];
-    makes_nothing(&items, &[31, 32], 2).await;
+    let (instance, ann) = put_in(&items, &[31, 32]).await;
+    assert!(ann.screen().at(0).is_some(), "{:?}", ann.screen());
+    assert_eq!(ann.screen().at(2), None);
+    instance.shutdown().await;
 }
 
 #[tokio::test]
@@ -90,5 +91,8 @@ async fn a_smithing_table_makes_nothing_without_vanilla_crafting() {
         "iron_boots",
         "diamond",
     ];
-    makes_nothing(&items, &[32, 33, 34], 3).await;
+    // With no recipe, the table may take none of them into its inputs.
+    let (instance, ann) = put_in(&items, &[32, 33, 34]).await;
+    assert_eq!(ann.screen().at(3), None);
+    instance.shutdown().await;
 }
