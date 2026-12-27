@@ -1,4 +1,4 @@
-# ADR-0724. Plugins read and change data as NBT by path
+# ADR-0727. Plugins read and change data as NBT by path
 
 ## Context
 

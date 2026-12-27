@@ -10,7 +10,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
 mod stores;
-pub(crate) use stores::{command_storage, players};
+pub(crate) use stores::{players, stores};
 
 use crate::model::item::{ItemKind, ItemStack, MapChange, MapStore, MapTarget};
 use crate::model::map::MapData;
@@ -168,7 +168,7 @@ impl MapStore for DetachedMaps {
     }
 }
 
-pub(crate) fn maps(inner: Arc<dyn MapStore>) -> Arc<dyn MapStore> {
+fn maps(inner: Arc<dyn MapStore>) -> Arc<dyn MapStore> {
     Arc::new(DetachedMaps(inner))
 }
 
@@ -177,9 +177,11 @@ pub(crate) fn progress(
     config: &Config,
     players: &mut crate::kernel::PlayerSettings,
     registries: &crate::model::RegistrySync,
+    tags: &orewyn_datapack::Tags,
 ) {
     let biomes = crate::instance::world_providers::biome_registry(registries);
-    players.advancements = crate::instance::advancements::replayed(config, &players.items, biomes);
+    players.advancements =
+        crate::instance::advancements::replayed(config, &players.items, biomes, tags);
     players.statistic_keys = crate::instance::vanilla::statistic_keys(&config.data_dir);
 }
 

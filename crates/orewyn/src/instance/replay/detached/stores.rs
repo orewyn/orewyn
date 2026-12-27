@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use uuid::Uuid;
 
+use crate::kernel::PlayerSettings;
 use crate::model::statistics::Statistics;
 use crate::model::{CommandStore, PlayerStore, SavedPlayer};
 
@@ -65,6 +66,13 @@ impl CommandStore for DetachedStorage {
 }
 
 /// `inner`, writing nothing.
-pub(crate) fn command_storage(inner: Arc<dyn CommandStore>) -> Arc<dyn CommandStore> {
+fn command_storage(inner: Arc<dyn CommandStore>) -> Arc<dyn CommandStore> {
     Arc::new(DetachedStorage(inner))
+}
+
+/// Makes every store of `settings` write nothing.
+pub(crate) fn stores(settings: &mut PlayerSettings) {
+    settings.store = settings.store.take().map(players);
+    settings.maps = settings.maps.take().map(super::maps);
+    settings.command_storage = settings.command_storage.take().map(command_storage);
 }

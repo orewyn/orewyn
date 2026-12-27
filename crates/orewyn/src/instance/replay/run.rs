@@ -1,6 +1,7 @@
 //! The headless run: the recorded inputs go through the kernel again, tick
 //! by tick, and each tick's output digest is compared with the recording.
 
+use crate::instance::world_providers::chunked;
 use crate::kernel::replay::{Header, ReplayFile};
 use crate::model::Fed;
 use crate::plugin::host::{BootError, Headless, Host, NativePlugin, PipelineSettings};
@@ -115,15 +116,12 @@ fn start(
     natives: Vec<Box<dyn NativePlugin>>,
     full: bool,
 ) -> Result<Headless, ReplayRunError> {
-    let registries =
-        crate::instance::vanilla::load(&config.data_dir).map_err(ReplayRunError::Data)?;
-    let chunked = crate::instance::world_providers::chunked(
-        config,
-        &registries,
-        &crate::instance::WorldProviders::default(),
-        Some(&file.header.seeds),
-    )
-    .map_err(ReplayRunError::Data)?;
+    let read = crate::instance::vanilla::read(config).map_err(ReplayRunError::Data)?;
+    let (registries, packs, content) = (read.registries, read.packs, read.content);
+    let providers = crate::instance::WorldProviders::default();
+    let seeds = Some(&file.header.seeds);
+    let chunked = chunked(config, &registries, &providers, seeds, &content.tags)
+        .map_err(ReplayRunError::Data)?;
     let mut worlds = crate::instance::settings::with_spawns(
         crate::instance::settings::world_set(config),
         &chunked,
@@ -133,17 +131,14 @@ fn start(
     let items = std::sync::Arc::new(
         crate::instance::vanilla::items(&config.data_dir).map_err(ReplayRunError::Data)?,
     );
-    let packs = crate::instance::data_packs::of(config);
-    let mut players = player_store::settings(config, chunked.physics, &items, None, &packs)
+    let physics = chunked.physics;
+    let mut players = player_store::settings(config, physics, &items, None, &packs, &content)
         .map_err(ReplayRunError::Data)?;
     players.hardcore.clone_from(&worlds.hardcore);
-    players.store = players.store.map(super::detached::players);
-    players.maps = players.maps.map(super::detached::maps);
-    players.command_storage = players
-        .command_storage
-        .map(super::detached::command_storage);
-    super::detached::progress(config, &mut players, &registries);
-    let facts = crate::instance::facts::facts(&config.data_dir, &players.items, &registries);
+    super::detached::stores(&mut players);
+    super::detached::progress(config, &mut players, &registries, &content.tags);
+    let facts =
+        crate::instance::facts::facts(&config.data_dir, &players.items, &registries, &content);
     let access = super::detached::access(config, &file.header).map_err(ReplayRunError::Lists)?;
     let headless = Host::headless(
         &config.plugins,
@@ -168,7 +163,12 @@ fn start(
                 backups: None,
                 seeds: chunked.seeds,
                 directory: crate::instance::directory::replayed(config),
-                ..crate::instance::commands::env(config, std::sync::Arc::new(access), &packs)
+                ..crate::instance::commands::env(
+                    config,
+                    std::sync::Arc::new(access),
+                    &packs,
+                    &content.tags,
+                )
             },
             events: &config.events,
             regions: config.regions,
@@ -184,7 +184,7 @@ fn start(
             generators: chunked.generators.into_values().collect(),
             mobs: chunked.mobs,
             players,
-            loot: Some(crate::instance::vanilla::loot(&config.data_dir)),
+            loot: Some(crate::instance::vanilla::loot(&config.data_dir, &content)),
             path_report: crate::instance::vanilla::path_report(&config.data_dir),
             facts: Some(facts),
         },

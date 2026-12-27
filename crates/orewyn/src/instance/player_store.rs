@@ -166,11 +166,12 @@ pub(crate) fn settings(
     ids: &BTreeMap<String, i32>,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
     packs: &Arc<orewyn_datapack::Packs>,
+    content: &Arc<orewyn_datapack::Content>,
 ) -> anyhow::Result<PlayerSettings> {
     let crafting = Parts::of(&config.plugins.toggles)?.on(Part::Crafting);
-    let items = crate::instance::item_data::load(&config.data_dir, ids, crafting)?;
+    let items = crate::instance::item_data::load(&config.data_dir, ids, crafting, content)?;
     let version = config.data_dir.join(crate::version::VERSION_NAME);
-    let combat = crate::kernel::combat::CombatData::load(&version)?;
+    let combat = crate::kernel::combat::CombatData::load_with(&version, &content.tags)?;
     Ok(PlayerSettings {
         combat: Some(Arc::new(combat)),
         physics,

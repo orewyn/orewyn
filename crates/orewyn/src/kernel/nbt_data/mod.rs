@@ -1,6 +1,6 @@
 //! `host:nbt`: what plugins read and change of the data of entities, players and command
 //! storage, as vanilla's `/data` does
-//! ([ADR-0724](../../../../../docs/adr/ADR-0724-plugins-read-and-change-data-as-nbt.md)).
+//! ([ADR-0727](../../../../../docs/adr/ADR-0727-plugins-read-and-change-data-as-nbt.md)).
 
 mod changes;
 mod entity;

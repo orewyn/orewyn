@@ -56,6 +56,35 @@ pub struct PlayerMenuClosed {
     pub menu: u32,
 }
 
+/// `orewyn:player/menu-trade`: a player bought on a trade screen of
+/// [`open_trades`](crate::Ctx::open_trades). React to it. The items have moved already.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerMenuTrade {
+    /// The player.
+    pub player: PlayerHandle,
+    /// Orders this against other client events.
+    pub seq: u64,
+    /// The ID of the plugin that opened the screen.
+    pub plugin: String,
+    /// The plugin's number for the menu.
+    pub menu: u32,
+    /// The offer, 0 first.
+    pub offer: u8,
+    /// How often it was taken: more than 1 for a shift-click.
+    pub times: u16,
+}
+
+impl Event for PlayerMenuTrade {
+    const NAME: &'static str = "orewyn:player/menu-trade";
+
+    fn from_raised(raised: &Raised) -> Option<&Self> {
+        match raised {
+            Raised::PlayerMenuTrade(p) => Some(p),
+            _ => None,
+        }
+    }
+}
+
 impl Event for PlayerMenuClick {
     const NAME: &'static str = "orewyn:player/menu-click";
 
@@ -113,6 +142,14 @@ pub(super) fn raised(player: PlayerHandle, seq: u64, action: pe::ClientAction) -
             plugin: m.plugin,
             menu: m.menu,
             text: m.text,
+        }),
+        pe::ClientAction::MenuTrade(m) => Raised::PlayerMenuTrade(PlayerMenuTrade {
+            player,
+            seq,
+            plugin: m.plugin,
+            menu: m.menu,
+            offer: m.offer,
+            times: m.times,
         }),
         // The caller passes only the menu's actions above.
         _ => Raised::PlayerSwing(PlayerSwing {

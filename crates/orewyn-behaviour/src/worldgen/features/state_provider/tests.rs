@@ -15,7 +15,9 @@ fn a_name_that_is_a_block_and_a_provider_means_the_provider() {
         eprintln!("data/vanilla/26.4.1 is missing: run `cargo xtask extract-data`");
         return;
     }
-    let shared = Arc::new(Shared::load(&dir).unwrap());
+    let shared = Arc::new(
+        Shared::load(&dir, &orewyn_datapack::Content::vanilla(&dir).unwrap().tags).unwrap(),
+    );
     let lib = Library::new(shared, WorldgenData::new(&dir));
     let parse = |name: &str| StateProvider::parse(&lib, &json!(name)).unwrap();
     assert!(!matches!(

@@ -1,5 +1,5 @@
 //! `host:nbt`: a plugin reads, merges and removes a path of the data of an entity, a player
-//! and a command storage (ADR-0724).
+//! and a command storage (ADR-0727).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 

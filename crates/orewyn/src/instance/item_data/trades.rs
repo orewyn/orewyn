@@ -21,6 +21,7 @@ const XP: i64 = 1;
 struct Reader<'a> {
     data: &'a Path,
     items: &'a ItemTable,
+    tags: &'a orewyn_datapack::Tags,
     format: &'a dyn ContainerFormat,
 }
 
@@ -28,12 +29,14 @@ struct Reader<'a> {
 pub(super) fn load(
     version: &Path,
     items: &ItemTable,
+    tags: &orewyn_datapack::Tags,
     format: &dyn ContainerFormat,
 ) -> anyhow::Result<TradeBook> {
     let data = version.join("data/minecraft");
     let reader = Reader {
         data: &data,
         items,
+        tags,
         format,
     };
     let mut book = TradeBook::default();
@@ -62,13 +65,19 @@ impl Reader<'_> {
         let amount = set.get("amount").and_then(Value::as_u64);
         let amount = usize::try_from(amount.context("no amount")?)?;
         let tags = Tags {
-            dir: self.data.join("tags/villager_trade"),
+            all: self.tags,
+            registry: "villager_trade",
         };
         let names = tags.expand(set.get("trades").context("no trades")?)?;
         let mut trades = Vec::new();
         for name in names {
             let path = name.split_once(':').map_or(name.as_str(), |n| n.1);
             let file = self.data.join(format!("villager_trade/{path}.json"));
+            // A tag of a pack can name a trade that there is not.
+            if !file.is_file() {
+                tracing::warn!(file.path = %file.display(), "a trade is missing");
+                continue;
+            }
             trades.extend(self.trade(&json(&file)?));
         }
         Ok(TradeSet { amount, trades })

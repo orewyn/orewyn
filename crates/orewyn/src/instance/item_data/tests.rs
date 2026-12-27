@@ -7,7 +7,7 @@ use std::path::Path;
 
 use serde_json::Value;
 
-use super::{VERSION_NAME, json, load};
+use super::{VERSION_NAME, json, load_vanilla};
 use crate::model::item::{ItemStack, Merchant};
 
 #[test]
@@ -25,7 +25,7 @@ fn every_recipe_type_is_built_or_listed() {
         })
         .collect();
     // Loading fails on a type that is neither built nor listed.
-    let recipes = load(data, &ids, true).unwrap().recipes.clone();
+    let recipes = load_vanilla(data, &ids).unwrap().recipes.clone();
     assert!(recipes.smithing.len() > 1);
     let count = |kind: &str| {
         let dir = version.join("data/minecraft/recipe");
@@ -55,7 +55,7 @@ fn every_brewing_recipe_mixes() {
             (name.clone(), i32::try_from(id).unwrap())
         })
         .collect();
-    let items = load(data, &ids, true).unwrap();
+    let items = load_vanilla(data, &ids).unwrap();
     let format = items.format.clone().unwrap();
     let potion = |stack: &ItemStack| format.potion(&stack.components).potion;
     let stack = |side: &Value| {
@@ -102,7 +102,7 @@ fn a_trade_for_several_villager_types_is_offered_by_each() {
             (name.clone(), i32::try_from(id).unwrap())
         })
         .collect();
-    let trades = load(data, &ids, true).unwrap().trades.clone();
+    let trades = load_vanilla(data, &ids).unwrap().trades.clone();
     // A fisherman of level 5 buys the boat of its village, which two types share.
     let boats = |villager_type: &str| {
         let fisherman = Merchant {
