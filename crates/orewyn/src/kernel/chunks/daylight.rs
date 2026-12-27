@@ -19,7 +19,8 @@ const THUNDER_ALPHA: f32 = 0.527_343_75;
 
 /// How much the sky light is dimmed at a time of day: the `sky_light_level` track of vanilla's
 /// `day` timeline, which multiplies 15 by 1 in the day and by 4 / 15 at night.
-pub(super) fn darkening(day_time: u64, weather: WeatherLevels) -> u8 {
+/// `again` is for a second layer of the timeline, over the weather.
+pub(super) fn darkening(day_time: u64, weather: WeatherLevels, again: bool) -> u8 {
     const DUSK: (u64, u64) = (11_867, 13_670);
     const DAWN: (u64, u64) = (22_330, 24_133);
     const NIGHT: f32 = 4.0;
@@ -38,10 +39,12 @@ pub(super) fn darkening(day_time: u64, weather: WeatherLevels) -> u8 {
         t if t < DAWN.0 => NIGHT,
         _ => between(DAWN, NIGHT, 15.0),
     };
+    let factor = if again { level / 15.0 } else { 1.0 };
     let thunder = weather.thunder() * weather.rain();
     let rain = (weather.rain() - thunder).max(0.0);
     let level = level + (WEATHER_LEVEL - level) * RAIN_ALPHA * rain;
     let level = level + (WEATHER_LEVEL - level) * THUNDER_ALPHA * thunder;
+    let level = level * factor;
     #[allow(
         clippy::cast_possible_truncation,
         clippy::cast_sign_loss,
@@ -79,12 +82,17 @@ impl WorldChunks {
         // The Nether has no sky light to dim. ponytail: the End has some and no day; a world
         // does not know its dimension type here. Upgrade path: the timeline of the type.
         if self.settings.dimension.sky_light {
-            self.sky_darken = darkening(day_time, self.weather);
+            let again = self.live.day_timeline && self.dimension_has_day();
+            self.sky_darken = darkening(day_time, self.weather, again);
         }
     }
 
-    /// Whether the dimension has the `day` timeline.
+    /// Whether the world has the `day` timeline, of its dimension or of a test.
     pub(crate) fn has_day(&self) -> bool {
+        self.live.day_timeline || self.dimension_has_day()
+    }
+
+    fn dimension_has_day(&self) -> bool {
         // ponytail: vanilla's dimensions without it, by name. Upgrade path: the timelines of
         // the dimension type.
         let kind = self.dimension_type();
@@ -123,7 +131,7 @@ mod darkening_tests {
             thundering,
             ..Weather::default()
         };
-        let day = |w| darkening(6000, WeatherLevels::loaded(&w));
+        let day = |w| darkening(6000, WeatherLevels::loaded(&w), false);
         assert_eq!((day(weather(false)), day(weather(true))), (3, 5));
     }
 
@@ -137,7 +145,11 @@ mod darkening_tests {
             (18_000, 11),
             (24_000 + 6000, 0),
         ] {
-            assert_eq!(darkening(time, WeatherLevels::default()), want, "{time}");
+            assert_eq!(
+                darkening(time, WeatherLevels::default(), false),
+                want,
+                "{time}"
+            );
         }
     }
 }
