@@ -38,7 +38,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 - The core never names, links to or tests against a plugin outside this repository. What it lacks for one, it gets as a general capability in the SDK.
 - Vanilla parity stays the goal of what is core: physics, combat and light are still held to recordings.
 - A plugin that brings vanilla behaviour gets no private access. It uses the contracts that every author has.
-- The core may read content of vanilla survival from the extracted data, but only when a plugin turns it on. The crafting and stonecutting recipes will work so: a plugin turns on a whole kind, and other plugins can still remove one recipe (decided, not built: [ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
+- The core may read content of vanilla survival from the extracted data, but only when a plugin turns it on. The crafting and stonecutting recipes work so: a plugin turns on a whole kind, and other plugins can still remove one recipe ([ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
 - New survival behaviour is not added here.
 
 ## Today
