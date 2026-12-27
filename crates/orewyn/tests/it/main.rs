@@ -165,7 +165,6 @@ mod profiler;
 mod profiles;
 mod projectile_flights;
 mod projectiles;
-mod protocol;
 mod proxy_protocol;
 mod query;
 mod rcon_lockout;

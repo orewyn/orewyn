@@ -2207,6 +2207,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-model",
  "orewyn-net",
+ "orewyn-protocol",
  "orewyn-shared",
  "orewyn-storage",
  "orewyn-telemetry",
@@ -2359,6 +2360,18 @@ dependencies = [
  "tracing",
  "uuid",
  "x25519-dalek",
+]
+
+[[package]]
+name = "orewyn-protocol"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-protocol",
+ "proptest",
+ "serde_json",
+ "thiserror",
+ "uuid",
 ]
 
 [[package]]
