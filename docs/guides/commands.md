@@ -25,7 +25,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `title <players> title|subtitle|actionbar <component>`, `title <players> times <fade in> <stay> <fade out>`, `title <players> clear|reset` | 2 | Shows [titles](#text-components) and the line above the hotbar. A subtitle shows with the next title; `reset` also restores the default times |
 | `playsound <sound> [<source> [<players> [<x y z> [<volume> [<pitch> [<min volume>]]]]]]` | 2 | Plays a [sound](#sounds) |
 | `stopsound <players> [<source or *> [<sound>]]` | 2 | Stops [sounds](#sounds) |
-| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
+| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet. The item may have [components](#item-components) |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position. An x or z without a decimal point is the centre of the block |
@@ -73,6 +73,10 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `stop` | 4 | Stops the instance |
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
+
+## Item components
+
+`give` takes the components of an item as vanilla writes them: `give @s diamond_sword[enchantments={sharpness:5},damage=7]`. `name=value` sets a component, with the value in SNBT, and `!name` takes a default of the item away. A component that does not exist, that is written twice or whose value is not one of it is refused. A component that clients are not sent yet is stored as written and not checked.
 
 ## Text components
 
