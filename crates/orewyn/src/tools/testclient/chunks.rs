@@ -3,6 +3,7 @@
 
 pub(crate) mod block_entities;
 mod decode;
+mod heights;
 
 use std::collections::BTreeMap;
 use std::time::Duration;
