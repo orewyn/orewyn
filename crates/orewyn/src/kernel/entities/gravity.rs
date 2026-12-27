@@ -2,8 +2,7 @@
 //! and minecarts.
 
 use crate::kernel::entities::naming::FLOATS;
-use crate::model::Metadata;
-use orewyn_model::wire::{Nbt, NbtCompound};
+use crate::model::{Metadata, stored_without_gravity};
 
 /// Vanilla's `NoGravity`, which the kernel reads and never changes.
 #[derive(Debug, Clone, Copy, Default)]
@@ -15,10 +14,12 @@ pub(crate) enum Gravity {
 
 impl Gravity {
     /// What the stored NBT of one of them says.
-    pub(crate) fn stored(mut nbt: &[u8]) -> Self {
-        let off = NbtCompound::decode_stored(&mut nbt)
-            .is_ok_and(|c| matches!(c.get("NoGravity"), Some(Nbt::Byte(v)) if *v != 0));
-        if off { Self::Off } else { Self::Pulls }
+    pub(crate) fn stored(nbt: &[u8]) -> Self {
+        if stored_without_gravity(nbt) {
+            Self::Off
+        } else {
+            Self::Pulls
+        }
     }
 
     /// The fall that `pull` blocks per tick add to each tick.
