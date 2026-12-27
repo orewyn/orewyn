@@ -15,6 +15,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "remove",
         "kill",
         "damage",
+        "damage-at",
+        "damage-by",
         "push",
         "add-effect",
         "remove-effect",

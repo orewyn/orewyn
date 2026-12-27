@@ -52,6 +52,8 @@ pub(crate) struct Blow {
     pub weapon: Option<Swung>,
     /// The blows that follow when this one counts.
     pub sweep: Vec<Blow>,
+    /// Asked for by a plugin or a command, so that no enchantment of the attacker answers it.
+    pub commanded: bool,
 }
 
 impl Blow {
@@ -68,6 +70,7 @@ impl Blow {
             exhausts: false,
             weapon: None,
             sweep: Vec::new(),
+            commanded: false,
         }
     }
 }
