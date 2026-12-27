@@ -110,7 +110,7 @@ impl Stations {
                 let _ = ctx.open_menu(r.event.player, 1, &open_slots::menu(true));
                 return;
             }
-            5 => Station::Cartography,
+            5 => Station::CartographyTable,
             _ => return,
         };
         let _ = ctx.open_station(r.event.player, station);
