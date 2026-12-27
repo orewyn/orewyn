@@ -4,7 +4,7 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MobAnswer, MobBatch, MobMind, MobRules, Monster, SpawnList};
+use super::{MobAnswer, MobBatch, MobMind, MobRules, Monster, Mount, SpawnList};
 
 /// Mobs whose minds are elsewhere and choose all at once, as a plugin's do.
 pub trait RemoteMobs: Send + Sync {
@@ -50,6 +50,11 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     /// How a mob of the type breeds, is tamed and sheared, grazes and lays, for mobs that a
     /// plugin runs. `None` keeps the rules of vanilla.
     fn rules(&self, _kind: &str) -> Option<MobRules> {
+        None
+    }
+
+    /// How players ride a mob of `kind`, where a plugin runs it and says so.
+    fn mount(&self, _kind: &str) -> Option<Mount> {
         None
     }
     /// Whether a player can lead a mob of the type on a leash.

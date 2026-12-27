@@ -4,10 +4,11 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MobForage, MobPeer, MobPlayer, MobRules, Monster};
+use super::{MobForage, MobPeer, MobPlayer, MobRules, Monster, Mount};
 
 mod action;
 mod attack;
+mod mount;
 mod parts;
 mod rules;
 mod senses;
@@ -39,6 +40,8 @@ pub struct MobType {
     pub forages: Vec<String>,
     /// How it breeds, is tamed and sheared, grazes and lays.
     pub rules: MobRules,
+    /// How players ride it. `None` is for one that nobody rides.
+    pub mount: Option<Mount>,
 }
 
 #[cfg(test)]

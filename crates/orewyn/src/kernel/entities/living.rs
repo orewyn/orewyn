@@ -93,7 +93,7 @@ impl State {
         let mut active = self.entities.all.with(Role::Living);
         active.retain(|id| {
             let e = self.entities.all.get(id);
-            e.is_some_and(|e| e.vehicle.is_none() && self.simulates(e))
+            e.is_some_and(|e| e.vehicle.is_none() && self.simulates(e)) && !self.is_reined(*id)
         });
         let mut pace = std::mem::take(&mut self.entities.paces.living);
         let mut walks: Vec<Walk<'_>> = active.iter().filter_map(|&id| self.walk(id)).collect();

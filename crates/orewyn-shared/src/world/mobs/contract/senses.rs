@@ -78,6 +78,8 @@ pub struct MobSense {
     pub near: Vec<MobNear>,
     /// Who hit it in the last seconds.
     pub hurt_by: Option<u128>,
+    /// The players who ride it, the one who steers first.
+    pub riders: Vec<u128>,
 }
 
 impl MobBatch {
@@ -114,6 +116,7 @@ impl MobBatch {
             breaks_doors: mob.breaks_doors,
             near: &mob.near,
             hurt_by: mob.hurt_by,
+            riders: &mob.riders,
         }
     }
 }
@@ -152,6 +155,10 @@ impl Wire for MobSense {
         u8::from(self.hurt_by.is_some()).put(out);
         if let Some(id) = self.hurt_by {
             put_id(id, out);
+        }
+        u8::try_from(self.riders.len()).unwrap_or(0).put(out);
+        for &rider in self.riders.iter().take(usize::from(u8::MAX)) {
+            put_id(rider, out);
         }
     }
 
@@ -196,6 +203,9 @@ impl Wire for MobSense {
             0 => None,
             _ => Some(take_id(input)?),
         };
+        for _ in 0..u8::take(input)? {
+            mob.riders.push(take_id(input)?);
+        }
         Some(mob)
     }
 }

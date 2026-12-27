@@ -7,8 +7,8 @@
 
 mod crowd;
 mod dispenser;
-mod drive;
-mod float;
+pub(crate) mod drive;
+pub(crate) mod float;
 mod ground;
 mod harm;
 mod held;

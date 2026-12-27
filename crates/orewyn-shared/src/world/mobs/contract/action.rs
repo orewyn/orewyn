@@ -144,6 +144,7 @@ impl Wire for MobAnswer {
         put_one_of(a.curl, &CURLS, out);
         put_one_of(a.fuse, &FUSES, out);
         put_looks(&a.looks, out);
+        u8::from(a.throws).put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -188,6 +189,7 @@ impl Wire for MobAnswer {
             curl: one_of(&CURLS, input)?,
             fuse: one_of(&FUSES, input)?,
             looks: looks(input)?,
+            throws: u8::take(input)? != 0,
         };
         Some(Self { number, action })
     }
