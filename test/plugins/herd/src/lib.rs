@@ -1,5 +1,5 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
-//! the block below it is solid. The mind of a sheep traps while a player holds a stick. Only
+//! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
 //! husks spawn by themselves, at night in the plains. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Wolves, creepers, foxes and cats change their looks:
 //! see [`Dresser`].
@@ -44,7 +44,11 @@ impl MobMind for Walker {
         MobAction {
             drive: Drive {
                 side: 0.0,
-                ahead: if world.solid(below) { 0.25 } else { 0.0 },
+                ahead: if !senses.sitting && world.solid(below) {
+                    0.25
+                } else {
+                    0.0
+                },
                 speed: 0.2,
                 jump: false,
                 floats: false,
@@ -86,9 +90,14 @@ impl Herd {
             kind: name.to_string(),
             health: Some((10.0, 10.0)),
             leashes: true,
+            tamed_by: (name == "wolf").then(|| "minecraft:bone".to_string()),
             ..MobType::default()
         };
+<<<<<<< HEAD
         let kinds = ["cow", "sheep", "skeleton", "wolf", "creeper", "fox", "cat"];
+=======
+        let kinds = ["cow", "sheep", "skeleton", "wolf"];
+>>>>>>> origin/main
         Ok(types(&kinds.map(kind)))
     }
 

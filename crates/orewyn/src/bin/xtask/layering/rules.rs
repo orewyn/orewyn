@@ -16,7 +16,7 @@ pub(super) type ModuleRule = (&'static str, &'static [&'static str]);
 /// Only `edge` and `tools::testclient` know Java packet types. `storage` shares
 /// NBT with them through `wire`
 /// ([ADR-0005](../../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
-pub(super) const MODULES: [ModuleRule; 42] = [
+pub(super) const MODULES: [ModuleRule; 41] = [
     ("config", &["secret", "toml_error"]),
     (
         "edge",
@@ -121,11 +121,8 @@ pub(super) const MODULES: [ModuleRule; 42] = [
             "version",
         ],
     ),
-    // Anvil is a crate; this module adds Linear to what it re-exports.
-    ("storage::anvil", &["storage::linear"]),
-    // Linear writes its files whole and compresses them with zstd, as the formats at
-    // the root of `storage` do.
-    ("storage::linear", &["storage::file", "storage::zstd"]),
+    // Anvil and Linear are crates; this module only re-exports them.
+    ("storage::anvil", &[]),
     // Text that `Debug` never shows.
     ("secret", &[]),
     ("storage::file", &[]),
