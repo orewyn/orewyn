@@ -103,6 +103,17 @@ fn version_12_keeps_block_light_first_and_no_flags() {
     assert_eq!(after, format.decode(&bytes, &overworld()).unwrap());
 }
 
+/// Before `DataVersion` 5116 the key of a chunk's status is `Status`. Under the new name the
+/// upgrade reads no status, and the generator builds over the stored terrain (#2126).
+#[test]
+fn a_map_of_an_older_minecraft_keeps_finished_chunks() {
+    let format = slime();
+    let mut bytes = format.encode(&image(), &overworld()).unwrap();
+    bytes[3..7].copy_from_slice(&2975_i32.to_be_bytes());
+    let after = format.decode(&bytes, &overworld()).unwrap();
+    assert!(after.chunks.values().all(|c| c.status == Status::Full));
+}
+
 #[test]
 fn bad_files_are_refused_with_a_reason() {
     let format = slime();

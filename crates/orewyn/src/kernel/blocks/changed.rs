@@ -1,7 +1,8 @@
 //! What a tick changed in the blocks of a world.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::Released;
 
@@ -14,6 +15,8 @@ use crate::kernel::explosion::Blast;
 pub(crate) struct Changed {
     /// The latest state of each block.
     pub blocks: BTreeMap<Pos, u32>,
+    /// Chunks in which a biome changed.
+    pub biomes: BTreeSet<ChunkPos>,
     /// What changed before the first block event of the tick, which clients must have before
     /// they play it.
     pub before_events: BTreeMap<Pos, u32>,
