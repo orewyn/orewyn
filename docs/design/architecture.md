@@ -34,7 +34,7 @@ Rules:
 
 ## Crates and modules
 
-A concern of the instance is a crate of its own, so that an edit rebuilds little ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)). `orewyn` holds the binaries and what has not moved yet, and re-exports each crate under the path that its module had: `orewyn::telemetry` is the crate `orewyn-telemetry`. The names below with `::` are those paths. Plugins build on `orewyn-sdk`, `orewyn-shared` and `orewyn-macros`.
+A concern of the instance is a crate of its own, so that an edit rebuilds little ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)). `orewyn` holds the binaries and what has not moved yet, and re-exports each crate under the path that its module had: `orewyn::telemetry` is the crate `orewyn-telemetry`. `orewyn::net` is the crate `orewyn-net`. The names below with `::` are those paths. Plugins build on `orewyn-sdk`, `orewyn-shared` and `orewyn-macros`.
 
 ## Modules of the protocol and status milestone
 

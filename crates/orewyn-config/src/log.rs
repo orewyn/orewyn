@@ -150,7 +150,7 @@ pub(crate) fn settings(f: LogFile) -> Result<LogSettings, ConfigError> {
 pub(crate) const KEYS: &[Key] = &[
     Key {
         name: "log.level",
-        doc: "The least severe lines that are logged: `off`, `error`, `warn`, `info`, `debug` or `trace`. The `RUST_LOG` variable, such as `info,orewyn::net=debug`, wins over it. `log-level` in the table of a plugin sets the level of that plugin. Read at start.",
+        doc: "The least severe lines that are logged: `off`, `error`, `warn`, `info`, `debug` or `trace`. The `RUST_LOG` variable, such as `info,orewyn_net=debug`, wins over it. `log-level` in the table of a plugin sets the level of that plugin. Read at start.",
     },
     Key {
         name: "log.color",

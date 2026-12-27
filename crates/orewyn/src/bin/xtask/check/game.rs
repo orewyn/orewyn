@@ -7,7 +7,10 @@ use std::process::{Command, Stdio};
 use anyhow::{Context as _, Result, ensure};
 
 /// What `java` adds. None of it may be compiled into a game build.
-const JAVA_ONLY: [&str; 3] = ["src/protocol/", "src/edge/", "src/instance/java/"];
+const JAVA_ONLY: [&str; 2] = ["src/edge/", "src/instance/java/"];
+
+/// The crates that only `java` adds.
+const JAVA_CRATES: [&str; 1] = ["orewyn_protocol"];
 
 /// Lints the game build, then reads which source files the compiler read for it.
 pub(super) fn check(root: &Path) -> Result<()> {
@@ -24,6 +27,11 @@ pub(super) fn check(root: &Path) -> Result<()> {
         .context("running the game build")?;
     ensure!(output.status.success(), "check failed: game build");
     let messages = String::from_utf8(output.stdout).context("cargo wrote no UTF-8")?;
+    let crates = java_crates(&messages);
+    ensure!(
+        crates.is_empty(),
+        "check failed: the game build compiles {crates:?}, take it behind the `java` feature"
+    );
     let dep_info = dep_info(&messages).context("cargo named no library of the game build")?;
     let sources =
         std::fs::read_to_string(&dep_info).with_context(|| format!("reading {dep_info}"))?;
@@ -34,6 +42,19 @@ pub(super) fn check(root: &Path) -> Result<()> {
          feature: {found:?}"
     );
     Ok(())
+}
+
+/// The crates of `JAVA_CRATES` that the build compiled.
+fn java_crates(messages: &str) -> Vec<&'static str> {
+    let built: Vec<_> = messages
+        .lines()
+        .filter_map(|l| serde_json::from_str::<serde_json::Value>(l).ok())
+        .filter(|m| m["reason"] == "compiler-artifact")
+        .collect();
+    JAVA_CRATES
+        .into_iter()
+        .filter(|name| built.iter().any(|m| m["target"]["name"] == *name))
+        .collect()
 }
 
 /// The dep-info file of the `orewyn` library, which lies next to its metadata:
@@ -79,7 +100,7 @@ fn java_sources(dep_info: &str) -> Result<Vec<&str>> {
 
 #[cfg(test)]
 mod tests {
-    use super::{dep_info, java_sources};
+    use super::{dep_info, java_crates, java_sources};
 
     #[test]
     fn a_java_source_in_the_dep_info_is_reported_once() {
@@ -95,6 +116,13 @@ mod tests {
                 .is_empty()
         );
         assert!(java_sources("").is_err());
+    }
+
+    #[test]
+    fn a_java_crate_of_the_game_build_is_reported() {
+        let message = r#"{"reason":"compiler-artifact","target":{"name":"orewyn_protocol"}}"#;
+        assert_eq!(java_crates(message), ["orewyn_protocol"]);
+        assert!(java_crates("{}").is_empty());
     }
 
     #[test]
