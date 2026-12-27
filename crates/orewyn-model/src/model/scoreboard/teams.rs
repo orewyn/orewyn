@@ -1,5 +1,5 @@
 //! The teams of the instance, which selectors, friendly fire and every client share
-//! ([ADR-0739](../../../../docs/adr/ADR-0739-the-instance-keeps-the-teams.md)).
+//! ([ADR-0742](../../../../docs/adr/ADR-0742-the-instance-keeps-the-teams.md)).
 
 use std::collections::BTreeMap;
 

@@ -1,6 +1,6 @@
 //! The teams of the instance on a client. A client has a name on one team, so a team that a
 //! plugin shows this player, or one of an outline or a hidden name, holds the name until it
-//! ends ([ADR-0739](../../../../../docs/adr/ADR-0739-the-instance-keeps-the-teams.md)).
+//! ends ([ADR-0742](../../../../../docs/adr/ADR-0742-the-instance-keeps-the-teams.md)).
 
 use crate::model::scoreboard::{Team, TeamUpdate};
 use crate::protocol::generated::play::clientbound::SetPlayerTeam;

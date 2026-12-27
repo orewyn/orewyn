@@ -865,6 +865,7 @@ fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `size` | slime, magma cube, sulfur cube, phantom |
 | `charged`, `pumpkin` | creeper, snow golem |
 | `standing` | polar bear |
+| `resting` | bat |
 | `small`, `arms`, `no_base_plate` | armor stand |
 | `block`, `display` | falling block; display, interaction and item entities |
 

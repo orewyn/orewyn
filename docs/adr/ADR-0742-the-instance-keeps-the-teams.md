@@ -1,4 +1,4 @@
-# ADR-0739. The instance keeps the teams, next to the scoreboard
+# ADR-0742. The instance keeps the teams, next to the scoreboard
 
 ## Context
 

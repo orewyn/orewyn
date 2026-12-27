@@ -117,6 +117,11 @@ impl WorldChunks {
             let near = distance(viewer, pos).min(e.queued.unwrap_or(u64::MAX));
             queue(&mut self.behind, pos, e, near);
         }
+        let needed = shape
+            .0
+            .iter()
+            .map(|(offset, status)| (at(viewer, *offset), *status));
+        self.place(needed);
     }
 
     /// Takes back what [`Self::add_shape`] counted.
@@ -136,12 +141,14 @@ impl WorldChunks {
                 e.leaves_at = due;
                 self.leaving.insert((due, pos));
             }
+            self.displace(pos);
         }
     }
 
     /// Wants one chunk at `full` with no viewer, until [`Self::unpin`].
     pub(super) fn pin(&mut self, chunk: ChunkPos) {
         self.pin_at(chunk, None);
+        self.place_around(&[chunk]);
     }
 
     /// [`Self::pin`], with the chunks that no viewer is near queued at `near` in place of
@@ -178,6 +185,7 @@ impl WorldChunks {
                 e.leaves_at = due;
                 self.leaving.insert((due, pos));
             }
+            self.displace(pos);
         }
     }
 
