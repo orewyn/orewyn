@@ -20,6 +20,12 @@ fn a_plugin_causes_what_vanilla_causes() {
         .at(10, "alice", Action::Command("cause".into()))
         .at(30, "alice", Action::Command("look".into()))
         .assert(|view| {
+            // A timer played it, outside any block hook.
+            let events = view.log().of_kind("level-event");
+            assert!(
+                events.iter().any(|e| e.value == "2003 0 at 2,63,4"),
+                "{events:?}"
+            );
             // What one step tells is in the order of the texts.
             assert_eq!(
                 view.messages("alice"),
