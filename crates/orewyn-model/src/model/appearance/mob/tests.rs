@@ -43,3 +43,11 @@ fn what_the_type_does_not_have_is_refused() {
         assert_eq!(refused, Err(key.to_owned()), "{kind} {key}");
     }
 }
+
+#[test]
+fn a_polar_bear_stands_up_and_comes_down() {
+    let up = mob_looks("polar_bear", &[], &look("standing", Tag::Byte(1))).unwrap();
+    assert_eq!(up, vec![(18, MetadataValue::Bool(true))]);
+    let down = mob_looks("polar_bear", &up, &look("standing", Tag::Byte(0))).unwrap();
+    assert_eq!(down, vec![(18, MetadataValue::Bool(false))]);
+}
