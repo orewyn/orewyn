@@ -136,7 +136,7 @@ async fn a_plugin_unfreezes_a_game_that_sprints() {
 async fn a_command_typed_before_stop_runs_before_the_next_tick_is_due() {
     let dir = tempfile::tempdir().unwrap();
     let plugins = plugins::package_of("orewyn_test_ticks");
-    let toml = plugins::config_text(&plugins, "[plugin-limits]\nhard-deadline-ms = 250\n");
+    let toml = plugins::config_text(&plugins, "[plugin-limits]\nhard-deadline-ms = 24\n");
     let mut child = spawn(dir.path(), &toml);
     let mut lines = BufReader::new(child.stdout.take().unwrap()).lines();
     let mut console = child.stdin.take().unwrap();
