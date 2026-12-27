@@ -53,7 +53,7 @@ pub fn run(args: &[String]) -> Result<()> {
 
 /// The `templates/` folder: `OREWYN_TEMPLATES`, or the one of the checkout
 /// that built this binary, because `cargo install` moves only the binary
-/// ([ADR-0695](../../../../docs/adr/ADR-0695-cargo-orewyn-takes-the-templates-from-its-checkout.md)).
+/// ([ADR-0696](../../../../docs/adr/ADR-0696-cargo-orewyn-takes-the-templates-from-its-checkout.md)).
 fn templates_root() -> Result<PathBuf> {
     if let Some(dir) = std::env::var_os("OREWYN_TEMPLATES") {
         return Ok(dir.into());
