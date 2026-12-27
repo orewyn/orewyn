@@ -28,6 +28,8 @@ The data generator does not write the structure templates. `extract-data` unpack
 
 `extract-data` also writes what the loot engine reads: `data/minecraft/loot_table/`, `predicate/` and `recipe/`, and `reports/items/`, the default components of every item. `orewyn::vanilla::loot` reads them ([loot](../design/loot.md)).
 
+It writes `data/minecraft/trial_spawner/` too, the configs that trial spawners name. orewyn does not run trial spawners: a plugin reads them through `host:vanilla-data`.
+
 ## Captures
 
 The capture tests check that every packet the vanilla server sends decodes and encodes again to the same bytes. Record a capture with:

@@ -46,7 +46,10 @@ const HARD_DEADLINE: Duration = Duration::from_millis(250);
 pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     let data = data::folder(std::env::var_os("OREWYN_DATA_DIR"))?;
     let text = config::text(plan, &data, staged);
-    forget_players(&staged.save)?;
+    // Each run starts with players who were never there and an empty database.
+    forget(&staged.save)?;
+    forget(&staged.database)?;
+    std::fs::create_dir(&staged.database).map_err(|e| e.to_string())?;
     write_operators(plan, &staged.dir)?;
     config::write_settings(&staged.dir, &plan.settings)?;
     let mut config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
@@ -54,6 +57,8 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     // A test asserts what players see, not how long a reload takes (ADR-0700). The config
     // refuses a budget of a tick or more, so it is set here.
     config.reload.budget = Duration::MAX;
+    // Only the join runs ticks, so that each run lets the players in at the same tick.
+    config.regions.held_start = true;
     let sink = MemorySink::new();
     let mut header = crate::instance::replay::header(&config);
     header.full = true;
@@ -110,12 +115,11 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     })
 }
 
-/// Removes what an earlier run of the scenario saved: each run starts with players who were
-/// never there.
-fn forget_players(save: &std::path::Path) -> Result<(), String> {
-    match std::fs::remove_dir_all(save) {
+/// Removes a folder that an earlier run of the scenario wrote.
+fn forget(folder: &std::path::Path) -> Result<(), String> {
+    match std::fs::remove_dir_all(folder) {
         Err(e) if e.kind() != std::io::ErrorKind::NotFound => {
-            Err(format!("{}: {e}", save.display()))
+            Err(format!("{}: {e}", folder.display()))
         }
         _ => Ok(()),
     }

@@ -1,6 +1,7 @@
 //! The script: what happens at each step, and the reload.
 
 use crate::instance::Instance;
+use crate::kernel::KernelStats;
 use tokio::sync::mpsc;
 
 use crate::tools::harness::client::{Command, Seen2, push, status};
@@ -20,6 +21,21 @@ pub fn script_step(
         for a in actions {
             let _ = tx.send((step, a.clone()));
         }
+    }
+}
+
+/// Lets the loop run to the first step from `from` with a console command, or without a stop. It
+/// holds before that step, so that a command takes effect in the same tick on any machine.
+pub fn hold_before_console(stats: &KernelStats, plan: &Plan, grid: Grid, from: u64) {
+    let pace = stats.pace();
+    let next = (plan.script.iter())
+        .filter(|(at, what)| matches!(what, Scripted::Console(_)) && *at >= from)
+        .map(|(at, _)| *at)
+        .min()
+        .filter(|at| *at <= plan.steps);
+    match next {
+        Some(at) => pace.hold_at_multiple(grid.before(at)),
+        None => pace.release(),
     }
 }
 
@@ -50,12 +66,13 @@ impl Steps<'_> {
         }
         for s in 1..=self.plan.steps {
             wait::until("the next step", || stats.ticks() >= self.grid.before(s)).await?;
+            self.console(instance, s).await?;
             for (_, what) in self.plan.script.iter().filter(|(at, _)| *at == s) {
                 match what {
                     Scripted::Act(who, action) => {
                         script_step(self.senders, s, who, std::slice::from_ref(action));
                     }
-                    Scripted::Console(line) => instance.command(line),
+                    Scripted::Console(_) => {}
                     Scripted::Status => push(
                         self.log,
                         s,
@@ -70,6 +87,31 @@ impl Steps<'_> {
             }
         }
         wait::until("the last tick", || stats.ticks() >= self.grid.end()).await
+    }
+
+    /// Runs the console commands of step `s` while the loop holds before it.
+    async fn console(&self, instance: &Instance, s: u64) -> Result<(), String> {
+        let lines: Vec<&String> = (self.plan.script.iter())
+            .filter_map(|(at, what)| match what {
+                Scripted::Console(line) if *at == s => Some(line),
+                _ => None,
+            })
+            .collect();
+        if lines.is_empty() {
+            return Ok(());
+        }
+        let stats = instance.kernel_stats();
+        wait::until("the tick loop to hold for the console", || {
+            stats.pace().is_held()
+        })
+        .await?;
+        #[cfg(test)]
+        tokio::time::sleep(self.plan.lag).await;
+        for line in lines {
+            instance.command(line);
+        }
+        hold_before_console(&stats, self.plan, self.grid, s + 1);
+        Ok(())
     }
 
     /// Reloads between the last tick before step `s` and its first, and fails when the
