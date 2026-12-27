@@ -4,6 +4,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, SavedCart};
 
 use super::{Cart, HEIGHT, WIDTH};
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::entities::Gravity;
 use crate::kernel::vehicle::Vehicle;
 
 impl Vehicle for Cart {
@@ -39,6 +40,7 @@ impl Vehicle for Cart {
             pitch,
             flipped: saved.flipped,
             nbt: saved.nbt.clone(),
+            gravity: Gravity::stored(&saved.nbt),
             ..Self::at(saved.position)
         }
     }

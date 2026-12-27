@@ -41,6 +41,7 @@ impl State {
             if let Some((target, way)) = met {
                 let hit = Projectile {
                     attacker: Some(player),
+                    direct: None,
                     velocity: way,
                     kind: "player_attack",
                     amount: SPIN_DAMAGE,

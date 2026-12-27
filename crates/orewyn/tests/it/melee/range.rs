@@ -36,7 +36,7 @@ async fn move_bob(d: &mut Duel, x: f64) {
     fought(&mut d.bob).await;
 }
 
-fn longer_reach(amount: f64) -> DataComponent {
+pub(super) fn longer_reach(amount: f64) -> DataComponent {
     let entry = AttributeModifierEntry {
         attribute: VarInt(registry_id("attribute", "entity_interaction_range")),
         id: Identifier::new("test:long").unwrap(),
