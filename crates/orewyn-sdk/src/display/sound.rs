@@ -119,6 +119,7 @@ impl Sound {
 mod calls {
 
     use super::{Sound, SoundCategory};
+    use crate::Vec3;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
@@ -147,8 +148,9 @@ mod calls {
             &mut self,
             player: PlayerHandle,
             sound: &Sound,
-            [x, y, z]: [f64; 3],
+            at: impl Into<Vec3>,
         ) -> Result<(), Error> {
+            let Vec3 { x, y, z } = at.into();
             Ok(write::sound(
                 player.to_wit(),
                 &sound.name,

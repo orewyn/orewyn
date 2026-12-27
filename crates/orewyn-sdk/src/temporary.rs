@@ -44,6 +44,7 @@ impl WorldOptions {
 #[cfg(orewyn_worlds)]
 mod calls {
     use super::WorldOptions;
+    use crate::ChunkPos;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;
@@ -105,7 +106,12 @@ mod calls {
         /// # Errors
         ///
         /// When the world is gone, or the plugin holds as many chunks as it is allowed to.
-        pub fn keep_chunk(&mut self, world: WorldHandle, [x, z]: [i32; 2]) -> Result<(), Error> {
+        pub fn keep_chunk(
+            &mut self,
+            world: WorldHandle,
+            at: impl Into<ChunkPos>,
+        ) -> Result<(), Error> {
+            let ChunkPos { x, z } = at.into();
             Ok(manage::keep_chunk(world.to_wit(), x, z)?)
         }
 
@@ -115,7 +121,12 @@ mod calls {
         /// # Errors
         ///
         /// When the world is gone.
-        pub fn release_chunk(&mut self, world: WorldHandle, [x, z]: [i32; 2]) -> Result<(), Error> {
+        pub fn release_chunk(
+            &mut self,
+            world: WorldHandle,
+            at: impl Into<ChunkPos>,
+        ) -> Result<(), Error> {
+            let ChunkPos { x, z } = at.into();
             Ok(manage::release_chunk(world.to_wit(), x, z)?)
         }
 
