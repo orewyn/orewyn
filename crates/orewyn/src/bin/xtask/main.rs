@@ -21,6 +21,7 @@ mod guides;
 mod hooks;
 mod layering;
 mod locate;
+mod markers;
 mod merge;
 mod plugins;
 mod provider_fixture;
@@ -53,7 +54,7 @@ tasks:
                           run each target of test/fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
   commit-msg <file>       check a commit message (the commit-msg hook)
   install-hooks           use the git hooks in .githooks/ (cargo xtask check does this too)
-  codegen [--check]       generate crates/orewyn/src/protocol/generated/ from schema/java/
+  codegen [--check]       generate crates/orewyn-protocol/src/generated/ from schema/java/
   contracts [--check]     generate contract traits and guest bindings from wit/
   plugins                 build the test and first-party plugins (wasm32-wasip2) into test/plugins/target/
   skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change

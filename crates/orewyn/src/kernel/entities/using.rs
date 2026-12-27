@@ -4,6 +4,7 @@ use super::wounds::mob_size;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};
+use orewyn_shared::world::physics::Aabb;
 
 /// A use of a mob that nothing outside steers.
 pub(super) struct Used {
@@ -35,7 +36,7 @@ impl State {
         let kind = e.kind.info()?.name;
         let (width, height) = mob_size(e)?;
         let world = e.world().clone();
-        self.reaches_box(player, e.position, width, height)
+        self.use_reaches(player, Aabb::of_entity(e.position, width, height))
             .then_some(Used { world, kind, held })
     }
 }

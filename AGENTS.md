@@ -10,12 +10,13 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 
 | Path | What it is |
 |---|---|
-| `crates/orewyn/src/protocol` | Java types, text, generated packet codecs (cargo feature `java`, [ADR-0385](docs/adr/ADR-0385-game-build.md)) |
-| `crates/orewyn/src/net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
-| `crates/orewyn/src/net/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
+| `crates/orewyn-protocol` | Java types, text, generated packet codecs; `orewyn::protocol` (cargo feature `java`, [ADR-0385](docs/adr/ADR-0385-game-build.md)) |
+| `crates/orewyn-net` | Listener, framing, compression, encryption; the module `auth` holds the login key exchange and the Mojang session check, the module `query` the datagrams of the Query protocol |
+| `crates/orewyn-net/src/link` | The link between instances: mTLS, version handshake, framing, backpressure, cluster certificates, signed tokens |
 | `crates/orewyn/src/edge` | Java connection state machine |
-| `crates/orewyn/src/storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar, the converter, and the upgrade of old world data (module `upgrade`) |
-| `crates/orewyn/src/config` | Config file and defaults |
+| `crates/orewyn/src/storage` | World formats on disk: Anvil region files (module `anvil`), Slime, Polar and the converter |
+| `crates/orewyn-storage` | What every world format uses: atomic files, zstd, JSON, whole-world files, the region container trait and the upgrade of old data |
+| `crates/orewyn-config` | The config file: its keys, its defaults and the import of a vanilla server |
 | `crates/orewyn` | The instance and the tools, and what has not moved to a crate of its own yet; integration tests in `tests/` |
 | `crates/orewyn/src/instance` | Start, run and stop one instance; the console and the operators |
 | `crates/orewyn/src/bin` | The binaries `orewyn`, `orewyn-bench`, `cargo-orewyn` and `xtask` |
@@ -26,9 +27,9 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn/src/vanilla` | The first-party vanilla providers, one module each: `worldgen` (Java-exact random sources, noise, features, jigsaw structures, biome temperature and zoom; terrain comes from plugins), `light`, `blocks`, `physics`, `redstone` (circuit cases and vanilla recordings in `tests/redstone/`), `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
 | `crates/orewyn-shared/src/world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
 | `crates/orewyn/src/kernel` | Store, tick loop, queries, plugin scheduler |
-| `crates/orewyn/src/plugin` | Manifest, IDs, toggles, dependency graph |
+| `crates/orewyn-contracts` | What is known about plugins without running them: manifest, IDs, toggles, dependency graph, log lines (`orewyn::plugin`) |
 | `crates/orewyn/src/plugin/host` | Wasmtime host: load, link, isolate, time-limit; the shared database of the plugins (`db`) |
-| `crates/orewyn/src/plugin/contracts` | Generated contract traits, adapters, proxies; the registry |
+| `crates/orewyn-contracts/src/contracts` | Generated contract traits, adapters, proxies; the registry |
 | `crates/orewyn-shared/src/ai` | Goal selector and brain of mobs, run by native mobs and plugins alike ([ADR-0273](docs/adr/ADR-0273-goals-and-brains-run-in-the-mob-s-own-code.md)) |
 | `crates/orewyn-shared/src/guest` | Generated guest bindings for test plugins |
 | `crates/orewyn-sdk`, `crates/orewyn-macros` | The Rust SDK for plugins (preview): `use orewyn::prelude::*` |
@@ -93,7 +94,7 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - An ADR on main is immutable: never edit, rename or delete one, write a new ADR that links it ([rules](docs/adr/README.md), [ADR-0605](docs/adr/ADR-0605-adrs-are-immutable.md)). `cargo xtask check` refuses it.
 - An `#[allow]` needs `reason = "..."`. A new lint goes into `[workspace.lints]` of the root `Cargo.toml` and into the coding standards in the same commit; a crate never states its own lint table ([ADR-0097](docs/adr/ADR-0097-coding-standards-and-their-guardrails.md)).
 - Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
-- Never edit `crates/orewyn/src/protocol/generated/`, `crates/orewyn-model/src/version.rs` or `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
+- Never edit `crates/orewyn-protocol/src/generated/`, `crates/orewyn-model/src/version.rs` or `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
 - Only `orewyn::protocol` and `orewyn::edge` know Java packet types ([ADR-0005](docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 - A dependency is stated in `[workspace.dependencies]`; a crate takes it with `workspace = true`.
 - A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.

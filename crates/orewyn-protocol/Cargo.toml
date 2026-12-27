@@ -1,0 +1,28 @@
+[package]
+name = "orewyn-protocol"
+description = "The Java Edition types, text components and generated packet codecs."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# `Arbitrary` packets, for the codec round trips.
+proptest = ["dep:proptest"]
+
+[dependencies]
+orewyn-model = { path = "../orewyn-model" }
+proptest = { workspace = true, optional = true }
+serde_json = { workspace = true, features = ["preserve_order", "std"] }
+thiserror = { workspace = true, features = ["default"] }
+uuid = { workspace = true }
+
+[dev-dependencies]
+# The tests make their packets with the `Arbitrary` strategies.
+orewyn-protocol = { path = ".", features = ["proptest"] }
+proptest = { workspace = true }
+
+[lints]
+workspace = true

@@ -84,6 +84,18 @@ tellraw @a ["",{text:"Join ",color:"gray"},{text:"the arena",color:"gold",click_
 
 Read: `text`, `translate` with `with`, `keybind`, `extra`, `color`, `bold`, `italic`, `underlined`, `strikethrough`, `obfuscated`, `insertion`, `font`, `shadow_color` as one number, the click actions `run_command`, `suggest_command`, `open_url` and `copy_to_clipboard`, and the hover actions `show_text` and `show_item`. Refused, with a message: `selector`, `score` and `nbt` components and the other click and hover actions.
 
+## Written books
+
+A written book from a data pack, a loot table or a vanilla world can hold `selector` and `score` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
+
+- `@s` is the reader. A lectern fills in the book when a player puts it there: `@s` is that player, and distances count from the lectern.
+- A selector in a used book needs level 2, as in a command. Without it the page stays as written, and the book is marked as `resolved`, as in vanilla. A lectern fills in selectors for every player.
+- A score shows nothing, as the instance has no scoreboard objectives.
+- A lectern also fills in a book that it gets from block data, a structure, an item or a plugin. It has no `@s` then.
+- A lectern of a saved world keeps its book as it is, as in vanilla.
+- `nbt` components are not filled in yet. A book that has one is not marked as `resolved`.
+- A page whose filled text is over 32,767 characters of JSON leaves the whole book as written.
+
 ## Sounds
 
 A sound is a name of vanilla or of a resource pack, `entity.experience_orb.pickup`; the source is the volume slider it is under, `master` without one. Without players it plays for you, without a place where the command runs. A volume above 1 carries farther, 16 blocks each. A player farther away hears nothing, or with a min volume hears it that loud from 2 blocks towards the place.

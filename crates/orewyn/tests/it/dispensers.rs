@@ -1,6 +1,12 @@
 //! Droppers and dispensers in a running instance: a second player hears them and sees what
 //! they shoot and spawn.
 
+pub mod data;
+mod equipment;
+mod fireballs;
+mod gear;
+mod shears;
+
 use std::time::Duration;
 
 use crate::common;

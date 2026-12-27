@@ -1,9 +1,11 @@
 # The files this skill teaches from. A change to one of them fails
 # `cargo xtask skills` until someone reads the skill and runs
 # `cargo xtask skills --accept orewyn-game-logic`.
-sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewyn-sdk/src/**", "crates/orewyn-macros/src/**", "crates/orewyn/src/plugin/permissions.rs", "crates/orewyn/src/plugin/band.rs", "skills/orewyn-game-logic/examples/**"]
+sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewyn-sdk/src/**", "crates/orewyn-macros/src/**", "crates/orewyn-contracts/src/permissions.rs", "crates/orewyn-contracts/src/band.rs", "skills/orewyn-game-logic/examples/**"]
 
 [fingerprint]
+"crates/orewyn-contracts/src/band.rs" = "b87be84c76356144"
+"crates/orewyn-contracts/src/permissions.rs" = "0ad44d369623f2d0"
 "crates/orewyn-macros/src/contract.rs" = "5bbe75a6341d87ba"
 "crates/orewyn-macros/src/handlers.rs" = "65862431a3e11280"
 "crates/orewyn-macros/src/handlers/arguments.rs" = "992e3530c25a9cba"
@@ -221,10 +223,9 @@ sources = ["docs/guides/sdk/events.md", "docs/guides/sdk/data.md", "crates/orewy
 "crates/orewyn-sdk/src/views.rs" = "47c8186900351276"
 "crates/orewyn-sdk/src/world.rs" = "8fca169e633a8390"
 "crates/orewyn-sdk/src/world_settings.rs" = "81aa309f3bc293e4"
-"crates/orewyn-sdk/src/world_settings/calls.rs" = "8e517bf35319802d"
+"crates/orewyn-sdk/src/world_settings/calls.rs" = "a09bea77d0fd8d83"
+"crates/orewyn-sdk/src/world_settings/calls/border.rs" = "598b55617a8a0cde"
 "crates/orewyn-sdk/src/worlds.rs" = "da5e34c6ef51a0fa"
-"crates/orewyn/src/plugin/band.rs" = "b87be84c76356144"
-"crates/orewyn/src/plugin/permissions.rs" = "0ad44d369623f2d0"
 "docs/guides/sdk/data.md" = "7049468cbd4965bd"
 "docs/guides/sdk/events.md" = "fb0bca72f5510f40"
 "skills/orewyn-game-logic/examples/visits/Cargo.toml" = "deaca24e36a76e46"

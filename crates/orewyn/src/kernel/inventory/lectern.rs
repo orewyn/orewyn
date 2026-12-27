@@ -69,8 +69,10 @@ impl State {
         if !belongs(&held) {
             return Some(BlockDeed::UsedWithoutItem);
         }
+        let book = held.with_count(1)?;
+        let book = self.lectern_book(player, (&world, pos), book);
         let data = ContainerData {
-            items: vec![(0, held.with_count(1)?)],
+            items: vec![(0, book)],
             ..ContainerData::default()
         };
         if self.game_mode(player) != GameMode::Creative {

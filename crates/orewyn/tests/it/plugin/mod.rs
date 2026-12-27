@@ -1,9 +1,3 @@
-//! The integration tests of `orewyn-plugin`, linked into one binary: one link, one copy on disk.
-//! A new test file is a module here (`cargo xtask check` enforces it).
+//! The plugin tests that need the host.
 
-mod commands;
-mod common;
-mod engine_contracts;
 mod graph;
-mod manifest;
-mod properties;
