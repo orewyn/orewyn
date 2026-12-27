@@ -26,5 +26,3 @@ pub use orewyn_net as net;
 #[cfg(feature = "java")]
 pub use orewyn_protocol as protocol;
 pub use orewyn_telemetry as telemetry;
-
-use orewyn_model::toml_error;

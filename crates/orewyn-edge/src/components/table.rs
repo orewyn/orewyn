@@ -7,6 +7,7 @@ use crate::protocol::{Nbt, NbtCompound, VarInt};
 
 use super::form::{Form, Std};
 use super::kinds::contents::Typed;
+use super::kinds::saved::{self, Saved};
 use super::refs::{Entry, Holder, Set, Under};
 use super::registries::Registries;
 
@@ -37,6 +38,11 @@ macro_rules! components {
             }
         }
 
+        /// Whether [`load`] reads a component of this name.
+        pub(super) fn has_form(name: &str) -> bool {
+            matches!(name, $($name)|+ | $($flag_name)|+)
+        }
+
         /// The stored name and form of a component; `None` for one that vanilla does not save.
         pub(super) fn save(
             component: &DataComponent,
@@ -50,6 +56,13 @@ macro_rules! components {
         }
     };
 }
+
+/// The names of the components that vanilla never saves, so no command may write them.
+pub(super) const NEVER_SAVED: [&str; 3] = [
+    "minecraft:creative_slot_lock",
+    "minecraft:additional_trade_cost",
+    "minecraft:map_post_processing",
+];
 
 // ponytail: the schema's union is `non_exhaustive`, so a new variant falls to the last arm
 // of `save`. The test `every_variant_has_a_case` is what catches a missing row. Upgrade path:
@@ -76,6 +89,7 @@ components! {
         "minecraft:tooltip_display" => TooltipDisplay: Std,
         "minecraft:repair_cost" => RepairCost: Std,
         "minecraft:enchantment_glint_override" => EnchantmentGlintOverride: Std,
+        "minecraft:intangible_projectile" => IntangibleProjectile: Saved(saved::unit),
         "minecraft:food" => Food: Std,
         "minecraft:consumable" => Consumable: Std,
         "minecraft:use_remainder" => UseRemainder: Std,
@@ -96,10 +110,12 @@ components! {
         "minecraft:interact_animation" => InteractAnimation: Std,
         "minecraft:block_transformer" => BlockTransformer: Entry("block_transformer"),
         "minecraft:villager_food" => VillagerFood: Under("nutrition", Std),
+        "minecraft:dispense_behavior" => DispenseBehavior: Saved(saved::dispense_behavior),
         "minecraft:stored_enchantments" => StoredEnchantments: Levels,
         "minecraft:dye" => Dye: Std,
         "minecraft:dyed_color" => DyedColor: Std,
         "minecraft:map_id" => MapId: Std,
+        "minecraft:map_decorations" => MapDecorations: Saved(saved::map_decorations),
         "minecraft:charged_projectiles" => ChargedProjectiles: Std,
         "minecraft:bundle_contents" => BundleContents: Std,
         "minecraft:potion_contents" => PotionContents: Std,
@@ -108,12 +124,14 @@ components! {
         "minecraft:writable_book_content" => WritableBookContent: Listed("pages"),
         "minecraft:written_book_content" => WrittenBookContent: Std,
         "minecraft:trim" => Trim: Std,
+        "minecraft:debug_stick_state" => DebugStickState: Saved(saved::debug_stick_state),
         "minecraft:entity_data" => EntityData: Typed("entity_type"),
         "minecraft:bucket_entity_data" => BucketEntityData: Std,
         "minecraft:block_entity_data" => BlockEntityData: Typed("block_entity_type"),
         "minecraft:instrument" => Instrument: Holder("instrument"),
         "minecraft:provides_trim_material" => ProvidesTrimMaterial: Holder("trim_material"),
         "minecraft:ominous_bottle_amplifier" => OminousBottleAmplifier: Std,
+        "minecraft:recipes" => Recipes: Saved(saved::recipes),
         "minecraft:jukebox_playable" => JukeboxPlayable: Holder("jukebox_song"),
         "minecraft:provides_banner_patterns" => ProvidesBannerPatterns: Set("banner_pattern"),
         "minecraft:lodestone_tracker" => LodestoneTracker: Std,
@@ -128,6 +146,8 @@ components! {
         "minecraft:block_state" => BlockState: BlockState,
         "minecraft:bees" => Bees: Std,
         "minecraft:sulfur_cube_content" => SulfurCubeContent: Std,
+        "minecraft:lock" => Lock: Saved(saved::lock),
+        "minecraft:container_loot" => ContainerLoot: Saved(saved::container_loot),
         "minecraft:break_sound" => BreakSound: Holder("sound_event"),
         "minecraft:compostable" => Compostable: Under("layers", Std),
         "minecraft:cooking_fuel" => CookingFuel: Std,

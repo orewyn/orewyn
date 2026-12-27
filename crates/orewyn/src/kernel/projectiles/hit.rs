@@ -40,6 +40,7 @@ impl State {
         if let Some(target) = target.filter(|_| bumps) {
             let thrown = Projectile {
                 attacker: shot.owner,
+                direct: Some(shot.kind.entity()),
                 velocity: shot.flight.velocity,
                 kind: "thrown",
                 amount: 0.0,

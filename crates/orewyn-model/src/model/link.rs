@@ -53,6 +53,7 @@ pub struct EdgeLink {
     pub instruments: Instruments,
     pub(crate) bell: Bell,
     joins: Arc<AtomicU64>,
+    logins: Arc<AtomicU64>,
 }
 
 /// The kernel's end of the channels.
@@ -133,6 +134,7 @@ pub fn edge_channel(
             bell: Arc::clone(&bell),
             acts: Arc::clone(&acts),
             joins: Arc::default(),
+            logins: Arc::default(),
         },
         EdgeEvents {
             presence: presence_rx,

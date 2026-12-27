@@ -100,6 +100,7 @@ impl State {
         }
         let hit = Projectile {
             attacker: shot.owner,
+            direct: Some(shot.kind.entity()),
             velocity: shot.flight.velocity,
             kind: "arrow",
             amount,

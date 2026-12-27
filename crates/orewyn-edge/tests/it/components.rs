@@ -8,7 +8,7 @@ use std::path::Path;
 
 use orewyn_edge::ComponentCodec;
 use orewyn_protocol::generated::types::DataComponent;
-use orewyn_protocol::{Decode, Encode, Nbt, NbtCompound};
+use orewyn_protocol::{Decode, Encode, Nbt, NbtCompound, NbtList};
 use serde_json::Value;
 
 /// The components that vanilla sends and does not save.
@@ -149,9 +149,70 @@ fn a_removed_default_and_an_unknown_component_survive_what_they_can() {
     let empty = || Nbt::Compound(NbtCompound::new());
     let saved = NbtCompound::new()
         .with("!minecraft:food", empty())
-        .with("minecraft:lock", empty());
+        .with("minecraft:creative_slot_lock", empty());
     let patch = codec.patch(&saved);
-    assert!(patch.changes.added.is_empty(), "a lock is not sent");
+    assert!(
+        patch.changes.added.is_empty(),
+        "what vanilla does not save is not read"
+    );
     let back = codec.stored([], &patch.changes.removed);
     assert_eq!(back, NbtCompound::new().with("!minecraft:food", empty()));
+}
+
+/// The server shows an item's components to other players, so a value that their client
+/// cannot read is not kept.
+#[test]
+fn a_saved_value_of_the_wrong_shape_is_not_sent() {
+    let codec = codec();
+    let text = |value: &str| Nbt::String(value.to_owned());
+    let list = |value| Nbt::List(NbtList::new(vec![value]).unwrap());
+    let compound = |key, value| Nbt::Compound(NbtCompound::new().with(key, value));
+    for (name, value) in [
+        ("minecraft:intangible_projectile", Nbt::Int(1)),
+        ("minecraft:dispense_behavior", text("minecraft:nothing")),
+        ("minecraft:map_decorations", compound("a", Nbt::Int(1))),
+        (
+            "minecraft:debug_stick_state",
+            compound("minecraft:nothing", text("axis")),
+        ),
+        ("minecraft:recipes", text("minecraft:stick")),
+        (
+            "minecraft:lock",
+            compound("items", text("minecraft:nothing")),
+        ),
+        ("minecraft:container_loot", compound("seed", Nbt::Int(1))),
+        (
+            "minecraft:dispense_behavior",
+            list(compound("type", text("minecraft:nothing"))),
+        ),
+        (
+            "minecraft:lock",
+            compound("count", compound("min", text("a"))),
+        ),
+        (
+            "minecraft:lock",
+            compound(
+                "count",
+                Nbt::Compound(
+                    NbtCompound::new()
+                        .with("min", Nbt::Int(2))
+                        .with("max", Nbt::Int(1)),
+                ),
+            ),
+        ),
+        (
+            "minecraft:lock",
+            compound(
+                "components",
+                compound("minecraft:map_post_processing", Nbt::Int(1)),
+            ),
+        ),
+        (
+            "minecraft:lock",
+            compound("predicates", compound("minecraft:food", Nbt::Int(1))),
+        ),
+    ] {
+        let patch = codec.patch(&NbtCompound::new().with(name, value));
+        assert!(patch.changes.added.is_empty(), "{name}");
+    }
 }

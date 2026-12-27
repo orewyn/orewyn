@@ -56,6 +56,9 @@ impl State {
             let data = self.read_container(world, pos);
             self.wake_campfire(world, pos, data);
         }
+        if matches!(self.container_at(world, pos), Some((Kind::Lectern, _))) {
+            self.resolve_lectern_book(world, pos);
+        }
         self.show_viewers(world, pos, None);
         self.tell_comparators(world, pos);
     }

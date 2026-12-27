@@ -230,7 +230,7 @@ impl Statistics {
 }
 
 /// `stick` is `minecraft:stick`.
-fn full_id(id: &str) -> String {
+pub(crate) fn full_id(id: &str) -> String {
     if id.contains(':') {
         id.to_owned()
     } else {
