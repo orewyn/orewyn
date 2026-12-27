@@ -72,21 +72,9 @@ impl State {
     }
 
     /// Queues an action that a plugin watches, to be decided in this tick.
-    pub(crate) fn queue_watched(
-        &mut self,
-        player: EntityId,
-        action: ClientAction,
-        last: &mut BTreeMap<EntityId, Movement>,
-    ) {
+    pub(crate) fn queue_watched(&mut self, player: EntityId, action: ClientAction) {
         self.actions.seq += 1;
         self.queued_hand(player, self.actions.seq, &action);
-        if matches!(
-            action,
-            ClientAction::Attack { .. } | ClientAction::UseEntity { .. }
-        ) {
-            // The reach check needs the position of the moves before it.
-            self.catch_up(last, player);
-        }
         if matches!(action, ClientAction::Attack { .. }) {
             self.queued_attack(player, self.actions.seq);
         }

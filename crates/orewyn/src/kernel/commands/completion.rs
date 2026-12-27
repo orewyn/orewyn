@@ -111,7 +111,7 @@ impl State {
             typed: at.typed.to_owned(),
         };
         let action = ClientAction::CommandSuggest(Box::new(asked));
-        self.queue_watched(player, action, &mut BTreeMap::new());
+        self.queue_watched(player, action);
         true
     }
 
