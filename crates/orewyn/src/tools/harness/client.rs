@@ -14,6 +14,7 @@ use crate::tools::harness::clock::Grid;
 use crate::tools::harness::describe::{ItemNames, block_text, describe};
 use crate::tools::harness::observe::Observation;
 use crate::tools::harness::scenario::{Action, Persona};
+use crate::tools::harness::script::Scripted;
 use crate::tools::harness::sighting;
 
 pub type Seen2 = Arc<Mutex<Vec<Observation>>>;
@@ -46,41 +47,6 @@ fn observe(
 /// An action and the step that scripts it: a player that gets to it late still files what
 /// it observes under that step.
 pub type Command = (u64, Action);
-
-/// Reads of nothing after which a player acts without the mark that it waits for: a full queue
-/// drops marks, and a loop that holds sends no other.
-const QUIET: u32 = 100;
-
-/// The action that a player is to do, once it has seen what was before its step.
-#[derive(Default)]
-struct Scripted {
-    next: Option<Command>,
-    quiet: u32,
-}
-
-impl Scripted {
-    /// Notes whether a read gave something.
-    const fn heard(&mut self, something: bool) {
-        self.quiet = if something { 0 } else { self.quiet + 1 };
-    }
-
-    /// The action to do now: the player has the mark of the last tick before its step, so what
-    /// it acts on, such as a menu, has arrived.
-    fn due(
-        &mut self,
-        commands: &mut mpsc::UnboundedReceiver<Command>,
-        grid: Option<&Grid>,
-        over: u64,
-    ) -> Option<Command> {
-        if self.next.is_none() {
-            self.next = commands.try_recv().ok();
-            self.quiet = 0;
-        }
-        let step = self.next.as_ref()?.0;
-        let seen = grid.is_some_and(|g| over >= g.before(step));
-        self.next.take_if(|_| seen || self.quiet >= QUIET)
-    }
-}
 
 /// What every simulated player of a run shares.
 #[derive(Clone)]
