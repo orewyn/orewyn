@@ -207,9 +207,9 @@ fn search(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     Ok(())
 }
 
-fn found(ctx: &mut Ctx, answer: &Answer<Option<[i32; 3]>>) {
+fn found(ctx: &mut Ctx, answer: &Answer<Option<BlockPos>>) {
     match &answer.result {
-        Ok(Some([x, _, z])) => ctx.info(format!("nearest at {x} {z}")),
+        Ok(Some(BlockPos { x, z, .. })) => ctx.info(format!("nearest at {x} {z}")),
         Ok(None) => ctx.info("none within the radius"),
         Err(why) => ctx.warn(why.message()),
     }
@@ -288,7 +288,7 @@ fn ask(ctx: &mut Ctx) -> Result<(), Error> {
 }
 
 fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Answer<Option<Profile>>) -> Result<(), Error> {
-    let Ok(player) = &reply.result else {
+    let Ok(Some(player)) = &reply.result else {
         return Ok(());
     };
     let mut guide = Npc::new(&player.name, Vec3::new(0.5, 64.0, 0.5));
@@ -484,7 +484,7 @@ A plugin stores values where they are saved: on an item, a world, a chunk, a blo
 use orewyn::prelude::*;
 
 # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
-fn claim(ctx: &mut Ctx, world: WorldHandle, at: [i32; 3]) -> Result<(), Error> {
+fn claim(ctx: &mut Ctx, world: WorldHandle, at: BlockPos) -> Result<(), Error> {
     let owner = ctx.block_data(world, at)?.get("acme:claims/owner");
     if owner.as_ref().and_then(DataValue::as_text).is_none() {
         ctx.set_block_data(world, at, "acme:claims/owner", "Ann")?;
@@ -704,7 +704,7 @@ fn guard(ctx: &mut Ctx, world: WorldHandle, viewer: PlayerHandle) -> Result<(), 
     ctx.show_npc_name(world, 1, false)?;
     ctx.npc_viewer_skin(world, 1, true)?;
     ctx.animate_npc(world, 1, NpcAnimation::Swing)?;
-    ctx.turn_npc(world, 1, viewer, (90.0, 0.0))
+    ctx.turn_npc(world, 1, viewer, [90.0, 0.0])
 }
 # let _ = guard;
 ```

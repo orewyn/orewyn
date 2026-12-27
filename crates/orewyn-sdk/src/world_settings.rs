@@ -22,6 +22,7 @@
 //! # const _: fn(&mut Ctx) -> Result<WorldHandle, Error> = arena;
 //! ```
 
+use crate::Vec3;
 /// How hard a world is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Difficulty {
@@ -68,8 +69,8 @@ pub struct WorldClock {
 /// The world border as it is now.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WorldBorder {
-    /// The centre, as x and z.
-    pub center: [f64; 2],
+    /// The centre. Its `y` is 0.
+    pub center: Vec3,
     /// The width now.
     pub size: f64,
     /// The width that a change ends at. It is the width now if the width holds.

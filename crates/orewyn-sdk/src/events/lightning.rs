@@ -3,6 +3,7 @@
 use super::decisions::Cancellable;
 use super::player::MOVE_FIELDS;
 use super::{Event, FieldDef, Raised};
+use crate::BlockPos;
 use crate::world::orewyn::player::events as pe;
 
 /// What brings a bolt down.
@@ -23,7 +24,7 @@ pub enum LightningCause {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct LightningStrike {
     /// The block that the bolt comes down in.
-    pub position: [i32; 3],
+    pub position: BlockPos,
     /// What brings it down.
     pub cause: LightningCause,
 }
@@ -47,7 +48,7 @@ impl Cancellable for LightningStrike {
 /// The typed event of a strike.
 pub(super) fn lightning(s: &pe::LightningStrike) -> Raised {
     Raised::LightningStrike(LightningStrike {
-        position: [s.position.x, s.position.y, s.position.z],
+        position: [s.position.x, s.position.y, s.position.z].into(),
         cause: match s.cause {
             pe::LightningCause::Weather => LightningCause::Weather,
             pe::LightningCause::Channeling => LightningCause::Channeling,

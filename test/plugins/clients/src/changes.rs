@@ -50,7 +50,7 @@ impl SeeChanges {
 
     #[orewyn::react("orewyn:player/push")]
     fn push(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPush>) {
-        let [x, y, z] = r.event.velocity;
+        let Vec3 { x, y, z } = r.event.velocity;
         let kind = if r.event.adds { "add" } else { "set" };
         let text = format!("push {kind} {x:.2} {y:.2} {z:.2}");
         let _ = ctx.tell(r.event.player, &text);
@@ -63,7 +63,7 @@ impl SeeChanges {
 
     #[orewyn::react("orewyn:player/teleport")]
     fn teleport(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerTeleport>) {
-        let [x, y, z] = r.event.position;
+        let Vec3 { x, y, z } = r.event.position;
         let text = format!("teleport {:?} {x} {y} {z} {}", r.event.cause, r.event.world);
         let _ = ctx.tell(r.event.player, &text);
     }

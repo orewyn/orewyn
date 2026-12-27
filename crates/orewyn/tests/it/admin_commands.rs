@@ -98,6 +98,22 @@ async fn defaultgamemode_is_the_mode_of_who_joins_next() {
 }
 
 #[tokio::test]
+async fn defaultgamemode_is_kept_over_a_restart() {
+    let lists = Lists::new("admin-mode-restart");
+    let store = lists.path("world");
+    let world = format!("storage = \"vanilla:anvil\"\npath = {store:?}");
+    let keys = format!("{}{RCON}", lists.toml());
+    let (instance, _) = started(&keys, &world).await;
+    admin(&instance).await.run("defaultgamemode creative").await;
+    instance.shutdown().await;
+
+    let (instance, _) = started(&keys, &world).await;
+    let (_bob, mode) = joined(&instance, "Bob").await;
+    assert_eq!(mode, CREATIVE);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn defaultgamemode_switches_the_players_online_with_force_gamemode() {
     assert_eq!(default_creative(true).await, (true, CREATIVE));
 }

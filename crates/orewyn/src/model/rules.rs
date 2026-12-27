@@ -8,7 +8,7 @@ use orewyn_shared::world::border::Border;
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::weather::Weather;
 
-use crate::model::Difficulty;
+use crate::model::{Difficulty, GameMode};
 
 /// The file that keeps the game rules of a save.
 pub trait SavedRules: Debug + Send + Sync {
@@ -39,6 +39,21 @@ pub trait SavedRules: Debug + Send + Sync {
     ///
     /// The file cannot be read or written.
     fn set_difficulty(&self, difficulty: Difficulty) -> io::Result<()>;
+
+    /// The game mode that a command or a plugin set for new players, or `None` if
+    /// none did.
+    ///
+    /// # Errors
+    ///
+    /// The file exists and cannot be read.
+    fn default_game_mode(&self) -> io::Result<Option<GameMode>>;
+
+    /// Keeps the game mode of new players. A read-only save is left alone.
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be read or written.
+    fn set_default_game_mode(&self, mode: GameMode) -> io::Result<()>;
 }
 
 /// The game rules that a world follows. Worlds of one save share them.

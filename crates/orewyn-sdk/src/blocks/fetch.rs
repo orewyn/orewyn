@@ -4,6 +4,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use crate::BlockPos;
 use crate::answer::Answer;
 use crate::error::Error;
 
@@ -11,7 +12,7 @@ pub(crate) const SENDER: &str = "host:blocks";
 pub(crate) const POINTS: &str = "host:blocks/points";
 
 /// The result is where the points are, in no order that matters.
-pub(crate) fn points(ticket: u64, bytes: &[u8]) -> Answer<Vec<[i32; 3]>> {
+pub(crate) fn points(ticket: u64, bytes: &[u8]) -> Answer<Vec<BlockPos>> {
     let invalid = || Error::new("the answer of the search is not valid");
     let result = match bytes.split_first() {
         Some((0, at)) => match at.as_chunks::<12>() {
@@ -20,7 +21,7 @@ pub(crate) fn points(ticket: u64, bytes: &[u8]) -> Answer<Vec<[i32; 3]>> {
                 .map(|p| {
                     let (words, _) = p.as_chunks::<4>();
                     let word = |i: usize| words.get(i).copied().unwrap_or_default();
-                    [0, 1, 2].map(|i| i32::from_le_bytes(word(i)))
+                    BlockPos::from([0, 1, 2].map(|i| i32::from_le_bytes(word(i))))
                 })
                 .collect()),
             _ => Err(invalid()),
@@ -55,7 +56,7 @@ pub struct Light {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockEntity {
     /// Where it is.
-    pub at: [i32; 3],
+    pub at: BlockPos,
     /// Its NBT compound, without the position keys.
     pub nbt: Vec<u8>,
 }
@@ -71,10 +72,12 @@ mod calls {
     use crate::error::Error;
     use crate::handles::WorldHandle;
     use crate::world::host::blocks::read;
+    use crate::{BlockPos, ChunkPos};
 
-    fn columns(at: &[[i32; 2]]) -> Vec<u8> {
+    fn columns(at: &[impl Into<ChunkPos> + Copy]) -> Vec<u8> {
         at.iter()
-            .flat_map(|p| p.iter().flat_map(|v| v.to_le_bytes()))
+            .flat_map(|&p| <[i32; 2]>::from(p.into()).map(i32::to_le_bytes))
+            .flatten()
             .collect()
     }
 
@@ -88,7 +91,7 @@ mod calls {
                 break;
             };
             out.push(BlockEntity {
-                at: [0, 1, 2].map(|i| i32::from_le_bytes(word(i))),
+                at: [0, 1, 2].map(|i| i32::from_le_bytes(word(i))).into(),
                 nbt: nbt.to_vec(),
             });
             bytes = rest;
@@ -108,7 +111,7 @@ mod calls {
         pub fn fetch_chunks(
             &mut self,
             world: WorldHandle,
-            at: &[[i32; 2]],
+            at: &[impl Into<ChunkPos> + Copy],
         ) -> Result<Ticket, Error> {
             Ok(Ticket(read::fetch(world.to_wit(), &columns(at))?))
         }
@@ -125,11 +128,12 @@ mod calls {
         pub fn find_points(
             &mut self,
             world: WorldHandle,
-            center: [i32; 3],
+            center: impl Into<BlockPos>,
             radius: u32,
             kind: &str,
         ) -> Result<Ticket, Error> {
-            let [x, y, z] = center;
+            let center: BlockPos = center.into();
+            let BlockPos { x, y, z } = center;
             let ticket = read::find_points(world.to_wit(), x, y, z, radius, kind)?;
             Ok(Ticket(ticket))
         }
@@ -143,7 +147,7 @@ mod calls {
         pub fn light(
             &mut self,
             world: WorldHandle,
-            at: &[[i32; 3]],
+            at: &[impl Into<BlockPos> + Copy],
         ) -> Result<Vec<Option<Light>>, Error> {
             let bytes = read::light(world.to_wit(), &pack(at))?;
             Ok(bytes
@@ -164,7 +168,7 @@ mod calls {
         pub fn block_entities(
             &mut self,
             world: WorldHandle,
-            chunks: &[[i32; 2]],
+            chunks: &[impl Into<ChunkPos> + Copy],
         ) -> Result<Vec<BlockEntity>, Error> {
             let bytes = read::block_entities(world.to_wit(), &columns(chunks))?;
             Ok(entities(&bytes))

@@ -3,6 +3,7 @@
 
 use super::decisions::{Cancellable, FieldDef, Kind, Rule};
 use super::{Event, Raised};
+use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -27,7 +28,7 @@ pub struct PlayerSleep {
     /// The player.
     pub player: PlayerHandle,
     /// The head of the bed.
-    pub bed: [i32; 3],
+    pub bed: BlockPos,
 }
 
 /// `orewyn:player/wake`: a player gets up. A cancel holds only for [`WakeReason::Asked`]. For every
@@ -37,7 +38,7 @@ pub struct PlayerWake {
     /// The player.
     pub player: PlayerHandle,
     /// The head of the bed.
-    pub bed: [i32; 3],
+    pub bed: BlockPos,
     /// Why.
     pub reason: WakeReason,
 }
@@ -49,7 +50,7 @@ pub struct PlayerRespawnPoint {
     /// The player.
     pub player: PlayerHandle,
     /// The bed's head or the anchor.
-    pub block: [i32; 3],
+    pub block: BlockPos,
 }
 
 /// The fields of the three events: each has only `cancel`.
@@ -85,14 +86,14 @@ rest_event!(PlayerRespawnPoint, "orewyn:player/respawn-point");
 pub(super) fn sleep(r: pe::SleepRequest) -> Raised {
     Raised::PlayerSleep(PlayerSleep {
         player: PlayerHandle::from_wit(r.player),
-        bed: [r.bed.x, r.bed.y, r.bed.z],
+        bed: [r.bed.x, r.bed.y, r.bed.z].into(),
     })
 }
 
 pub(super) fn wake(r: pe::WakeRequest) -> Raised {
     Raised::PlayerWake(PlayerWake {
         player: PlayerHandle::from_wit(r.player),
-        bed: [r.bed.x, r.bed.y, r.bed.z],
+        bed: [r.bed.x, r.bed.y, r.bed.z].into(),
         reason: match r.reason {
             pe::WakeReason::Asked => WakeReason::Asked,
             pe::WakeReason::Day => WakeReason::Day,
@@ -106,6 +107,6 @@ pub(super) fn wake(r: pe::WakeRequest) -> Raised {
 pub(super) fn respawn_point(r: pe::RespawnPointRequest) -> Raised {
     Raised::PlayerRespawnPoint(PlayerRespawnPoint {
         player: PlayerHandle::from_wit(r.player),
-        block: [r.block.x, r.block.y, r.block.z],
+        block: [r.block.x, r.block.y, r.block.z].into(),
     })
 }

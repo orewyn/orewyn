@@ -1,13 +1,14 @@
 //! `test:progress` acts on the hotbar slot that a player picks: 1 grants two advancements, 2
-//! reads and revokes one, 3 changes and reads a statistic, 4 shows a toast, 5 asks for what
-//! does not exist.
+//! reads and revokes one, 3 changes and reads a statistic, 4 shows a toast, 5 uses an eye
+//! of ender that flies far, 6 one that flies near, and any other asks for what does not exist.
 #![no_std]
 extern crate alloc;
 
 use alloc::format;
 
 use orewyn::events::{
-    AdvancementDone, AdvancementRevoke, PlayerHeldSlot, Reaction, StatisticChange,
+    AdvancementDone, AdvancementLoad, AdvancementRevoke, PlayerHeldSlot, Reaction,
+    StatisticChange,
 };
 use orewyn::prelude::*;
 
@@ -16,6 +17,10 @@ const HEARD: &str = "minecraft:story/mine_stone";
 /// Its message is stopped.
 const QUIET: &str = "minecraft:story/upgrade_tools";
 const BELLS: &str = "minecraft:bell_ring";
+/// Earned by an eye of ender that flies at least 100 blocks on the ground.
+const EYE: &str = "test:eye";
+const EYE_JSON: &str = r#"{"criteria":{"far":{"trigger":"minecraft:used_ender_eye",
+    "conditions":{"distance":{"min":100}}}}}"#;
 
 fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
     match slot {
@@ -38,6 +43,9 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
             }
         }
         4 => ctx.show_toast(player, "minecraft:diamond", "A toast", Frame::Goal),
+        // Spawn is at 0.5, 0.5: the near one is far only if its height counted.
+        5 => ctx.raise_used_ender_eye(player, BlockPos::new(300, 0, 0)),
+        6 => ctx.raise_used_ender_eye(player, BlockPos::new(50, 1000, 0)),
         _ => {
             let wrong: [Result<(), Error>; 4] = [
                 ctx.grant_advancement(player, "test:nowhere"),
@@ -60,6 +68,13 @@ struct Progress;
 
 #[orewyn::handlers(id = "test:progress")]
 impl Progress {
+    #[orewyn::react("orewyn:advancement/load")]
+    fn load(&mut self, ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) {
+        if let Err(e) = ctx.add_advancement(EYE, EYE_JSON) {
+            ctx.warn(e.message());
+        }
+    }
+
     #[orewyn::react("orewyn:player/held-slot")]
     fn picked(&mut self, ctx: &mut Ctx, event: &Reaction<'_, PlayerHeldSlot>) {
         let picked = event.event;

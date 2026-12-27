@@ -66,6 +66,11 @@ fn player(biomes: &BiomeRegistry, doer: &Doer) -> Fact {
     ])
 }
 
+/// How far the column `x`, `z` is from `from`, as vanilla measures it for an eye of ender.
+fn on_the_ground([fx, _, fz]: [f64; 3], [x, z]: [i32; 2]) -> Fact {
+    Fact::Number((f64::from(x) - fx).hypot(f64::from(z) - fz))
+}
+
 /// How far `to` is from `from`, by each axis, on the ground and in a line.
 fn distance([fx, fy, fz]: [f64; 3], [tx, ty, tz]: [f64; 3]) -> Fact {
     let (x, y, z) = ((tx - fx).abs(), (ty - fy).abs(), (tz - fz).abs());
@@ -169,6 +174,11 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         Deed::EffectsChanged(active) => one(Trigger::EffectsChanged, "effects", effects(active)),
         Deed::ShotCrossbow(crossbow) => one(Trigger::ShotCrossbow, "item", item(crossbow)),
         Deed::UsedTotem(totem) => one(Trigger::UsedTotem, "item", item(totem)),
+        Deed::UsingItem(used) => one(Trigger::UsingItem, "item", item(used)),
+        Deed::UsedEnderEye { target } => {
+            let distance = on_the_ground(doer.at.position, *target);
+            one(Trigger::UsedEnderEye, "distance", distance)
+        }
         Deed::Inventory {
             changed,
             items,

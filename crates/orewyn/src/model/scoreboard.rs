@@ -1,6 +1,6 @@
 //! The scoreboard of the instance: objectives, scores, triggers and display slots that
 //! selectors, plugins and every client share
-//! ([ADR-0682](../../../docs/adr/ADR-0682-the-instance-keeps-the-scoreboard.md)).
+//! ([ADR-0688](../../../docs/adr/ADR-0688-the-instance-keeps-the-scoreboard.md)).
 
 mod apply;
 #[cfg(test)]

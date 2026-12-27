@@ -34,7 +34,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `return <value>`, `return fail`, `return run <command>` | 2 | Ends a [function](#functions); outside one, `return run` only runs the command |
 | `tag <targets> add|remove <name>`, `tag <targets> list` | 2 | Adds, removes and lists [tags](#tags) |
 | `gamemode <mode> [<players>]` | 2 | Sets the game mode |
-| `defaultgamemode <mode>` | 2 | Sets the mode of [new players](configure.md) until the instance stops; with `force-gamemode` the players online take it too |
+| `defaultgamemode <mode>` | 2 | Sets the mode of [new players](configure.md#game-mode-spawn-and-flight), also after a restart; with `force-gamemode` the players online take it too |
 | `effect give <targets> <effect> [<seconds or infinite> [<amplifier> [<hideParticles>]]]`, `effect clear [<targets> [<effect>]]` | 2 | Gives and takes [status effects](#status-effects) |
 | `spectate [<player or entity UUID> [<player>]]` | 2 | Puts a spectator's view into a player or an entity; without a target, back ([spectating](run.md#spectating)) |
 | `setblock <x y z> <block> [destroy|keep|replace|strict]` | 2 | Changes a block |

@@ -21,7 +21,7 @@ fn line(p: &Placed) -> String {
     format!(
         "{} yaw={} turn={} head={} hand={} frame={}",
         p.kind,
-        p.rotation[0],
+        p.rotation.yaw,
         p.turn,
         id(p.worn(StandSlot::Head)),
         id(p.worn(StandSlot::MainHand)),

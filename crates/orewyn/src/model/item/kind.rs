@@ -63,6 +63,9 @@ pub struct ItemKind {
     /// The `food` component.
     #[serde(default)]
     pub food: Option<Food>,
+    /// The `instrument` component: the name of what a goat horn plays.
+    #[serde(default)]
+    pub instrument: Option<String>,
     /// What is left in the slot after it is used in crafting or as fuel.
     pub remainder: Option<String>,
 }
@@ -99,6 +102,7 @@ impl ItemKind {
             song: None,
             dye: None,
             trim_material: None,
+            instrument: None,
             food: None,
             remainder: None,
         }
@@ -115,4 +119,15 @@ impl From<Equip> for crate::model::EquipmentSlot {
             Equip::OffHand => Self::OffHand,
         }
     }
+}
+
+/// An entry of the `instrument` registry, or one that an item holds itself.
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
+pub struct Instrument {
+    /// The sound event, such as `minecraft:item.goat_horn.sound.0`.
+    pub sound: String,
+    /// How long a use of it lasts, in ticks, which is also its cooldown.
+    pub ticks: u32,
+    /// How far it is heard, in blocks.
+    pub range: f32,
 }

@@ -29,6 +29,7 @@
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+use crate::BlockPos;
 #[cfg(orewyn_worlds)]
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::codec::encode_spawn;
@@ -47,7 +48,8 @@ pub fn statuses() -> Vec<u8> {
 
 /// The answer of `spawn`: players appear at this block.
 #[must_use]
-pub fn spawn([x, y, z]: [i32; 3]) -> Vec<u8> {
+pub fn spawn(at: impl Into<BlockPos>) -> Vec<u8> {
+    let BlockPos { x, y, z } = at.into();
     encode_spawn(Some((x, y, z)))
 }
 

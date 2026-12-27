@@ -53,6 +53,50 @@ impl State {
         (volume, pitch): (f32, f32),
     ) {
         let range = SOUND_RANGE * f64::from(volume.max(1.0));
+        let sound = sound(at, name, category, (volume, pitch));
+        for player in self.players_near(except, world, at, range) {
+            let from = SoundFrom::Place(at);
+            self.send_command(player, PlayerCommand::Sound(from, sound.clone()));
+        }
+    }
+
+    /// Plays a vanilla sound that follows the player `source`, to the others within `range`
+    /// blocks of it: its own client plays it itself.
+    pub(crate) fn sound_of_player(
+        &mut self,
+        source: EntityId,
+        name: &str,
+        category: SoundCategory,
+        range: f32,
+    ) {
+        let uuid = self.players.iter().find(|(_, e)| **e == source);
+        let Some((&uuid, _)) = uuid else {
+            return;
+        };
+        let at = self.activity.positions.get(&source).map(Position::block);
+        let (Some(at), Some(world)) = (at, self.members.get(&source)) else {
+            return;
+        };
+        // Vanilla's volume for a range, which carries at least as far as volume 1.
+        let volume = f64::from(range) / SOUND_RANGE;
+        let reach = f64::from(range).max(SOUND_RANGE);
+        let listeners = self.players_near(Some(source), world, at, reach);
+        #[allow(clippy::cast_possible_truncation, reason = "a small volume")]
+        let sound = sound(at, name, category, (volume as f32, 1.0));
+        for player in listeners {
+            let from = SoundFrom::Entity(uuid);
+            self.send_command(player, PlayerCommand::Sound(from, sound.clone()));
+        }
+    }
+
+    /// The players of `world` within `range` of `at`, but not `except`.
+    fn players_near(
+        &self,
+        except: Option<EntityId>,
+        world: &str,
+        at: [f64; 3],
+        range: f64,
+    ) -> Vec<EntityId> {
         let near = |p: &EntityId| {
             let there = self.members.get(p).is_some_and(|w| w == world);
             let from = self.activity.positions.get(p).map(Position::block);
@@ -62,18 +106,23 @@ impl State {
                     f.iter().zip(at).map(|(a, b)| (a - b).powi(2)).sum::<f64>() < range * range
                 })
         };
-        let listeners: Vec<EntityId> = self.players.values().copied().filter(near).collect();
-        let [x, y, z] = at.map(f64::to_bits);
-        let sound = NamedSound {
-            name: name.to_owned(),
-            category,
-            volume,
-            pitch,
-            seed: crate::model::hash_bytes(&[x, y, z].map(u64::to_le_bytes).concat()).cast_signed(),
-        };
-        for player in listeners {
-            let from = SoundFrom::Place(at);
-            self.send_command(player, PlayerCommand::Sound(from, sound.clone()));
-        }
+        self.players.values().copied().filter(near).collect()
+    }
+}
+
+/// A sound at `at`, whose seed comes from the place, so that a replay agrees.
+fn sound(
+    at: [f64; 3],
+    name: &str,
+    category: SoundCategory,
+    (volume, pitch): (f32, f32),
+) -> NamedSound {
+    let [x, y, z] = at.map(f64::to_bits);
+    NamedSound {
+        name: name.to_owned(),
+        category,
+        volume,
+        pitch,
+        seed: crate::model::hash_bytes(&[x, y, z].map(u64::to_le_bytes).concat()).cast_signed(),
     }
 }

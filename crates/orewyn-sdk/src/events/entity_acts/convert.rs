@@ -6,13 +6,14 @@ use super::{
     Impact, PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity, PlayerPlaceHanging,
     PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
 };
+use crate::BlockPos;
 use crate::events::hit::hit_target;
 use crate::events::{BlockDrop, BlockFace, HitTarget, Raised, TargetEntity};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
-const fn position(p: pe::BlockPosition) -> [i32; 3] {
-    [p.x, p.y, p.z]
+const fn position(p: pe::BlockPosition) -> BlockPos {
+    BlockPos::new(p.x, p.y, p.z)
 }
 
 fn entity(e: pe::TargetEntity) -> TargetEntity {
@@ -75,7 +76,7 @@ pub(in crate::events) fn projectile_hit(r: pe::ProjectileImpact) -> Raised {
     let impact = match r.entity {
         Some(target) => Impact::Entity(hit_target(target)),
         None => Impact::Block {
-            block: r.block.map_or([0; 3], position),
+            block: r.block.map(position).unwrap_or_default(),
             face: r.face.unwrap_or(BlockFace::Up),
         },
     };

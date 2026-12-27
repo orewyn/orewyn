@@ -54,6 +54,8 @@ pub enum BlockDeed {
 /// Something that a player did or that happened to them.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Deed {
+    /// One tick of holding the use of an item, such as a spyglass.
+    UsingItem(DeedItem),
     /// One second online: vanilla's `tick` and `location`.
     Second,
     /// A stack of the inventory changed.
@@ -141,6 +143,11 @@ pub enum Deed {
     },
     /// A beacon near the player began to shine, with a pyramid of this many layers.
     ConstructBeacon(u8),
+    /// The player used an eye of ender.
+    UsedEnderEye {
+        /// The column that it flies towards, `x` and `z`.
+        target: [i32; 2],
+    },
     /// A container filled itself from a loot table as the player opened it.
     ContainerLoot(String),
     /// The player crafted the recipe.

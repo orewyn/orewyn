@@ -220,6 +220,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         Seen::Reconfigure => ("reconfigure", String::new()),
         // `heard` leaves these out of the observations.
         Seen::Waypoint(_) => ("waypoint", String::new()),
+        Seen::MapData(m) => ("map-data", m.map_id.0.to_string()),
         // Without entity IDs, which differ between scopes.
         Seen::Dropped(Dropped::Item(_, stack)) => (
             "item-entity",

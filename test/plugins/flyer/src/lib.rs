@@ -110,7 +110,7 @@ impl Flyer {
             } else {
                 PathMode::Fly
             };
-            let mut query = PathQuery::new(MOB, mode, mob.position, 0.5, 0.3, run.target);
+            let mut query = PathQuery::new(MOB, mode, mob.position.into(), 0.5, 0.3, run.target);
             query.in_water = run.swims;
             ctx.find_paths(run.world, &[query])?;
             run.asked = true;
@@ -118,19 +118,19 @@ impl Flyer {
         let swims = run.swims;
         let step = run.walk.as_mut().and_then(|w| {
             if swims {
-                w.swim(mob.position, 0.5, SPEEDS[1])
+                w.swim(mob.position.into(), 0.5, SPEEDS[1])
             } else {
-                w.fly(mob.position, 0.7, SPEEDS[0])
+                w.fly(mob.position.into(), 0.7, SPEEDS[0])
             }
         });
-        let (yaw, input) = step.unwrap_or((mob.rotation[0], still(swims)));
+        let (yaw, input) = step.unwrap_or((mob.rotation.yaw, still(swims)));
         drive(ctx, run.world, yaw, input)?;
-        let [x, y, z] = mob.position;
+        let Vec3 { x, y, z } = mob.position;
         let done = run.walk.is_some() && step.is_none();
-        let cow = ctx.entity(run.world, COW)?.map_or(63.0, |c| c.position[1]);
+        let cow = ctx.entity(run.world, COW)?.map_or(63.0, |c| c.position.y);
         ctx.tell(
             run.owner,
-            &format!("at {x} {y} {z} {} {done} {cow}", mob.rotation[0]),
+            &format!("at {x} {y} {z} {} {done} {cow}", mob.rotation.yaw),
         )
     }
 }

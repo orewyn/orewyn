@@ -1,4 +1,4 @@
-//! The replay file: the magic `OREWRPL2`, then records, each a little-endian
+//! The replay file: the magic `OREWRPL3`, then records, each a little-endian
 //! `u32` length and that many bytes of JSON. The first record is the
 //! [`Header`], every other one a [`TickRecord`].
 
@@ -10,7 +10,7 @@ use crate::model::Input;
 use serde::{Deserialize, Serialize};
 
 /// The first eight bytes of a replay file.
-pub const MAGIC: &[u8; 8] = b"OREWRPL2";
+pub const MAGIC: &[u8; 8] = b"OREWRPL3";
 
 /// The largest record the reader accepts.
 const MAX_RECORD: usize = 256 * 1024 * 1024;
@@ -35,6 +35,10 @@ pub struct Header {
     /// random one, which a replay takes from here.
     #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
     pub seeds: BTreeMap<String, i64>,
+    /// The saved default game mode that the instance started with, instead of the
+    /// config's `gamemode`; a replay takes it from here.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub default_game_mode: Option<crate::model::GameMode>,
 }
 
 /// The generation and lighting steps of one world and tick, by the position of their chunks.

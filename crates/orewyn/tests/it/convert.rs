@@ -5,6 +5,8 @@
 use crate::common;
 use crate::common::flat::{config, visit};
 
+mod slime_releases;
+
 use std::path::Path;
 use std::sync::Arc;
 

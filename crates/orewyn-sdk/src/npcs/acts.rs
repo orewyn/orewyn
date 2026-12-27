@@ -33,6 +33,7 @@ mod calls {
     use alloc::vec::Vec;
 
     use super::{NpcAnimation, NpcSlot};
+    use crate::Rotation;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
@@ -131,8 +132,9 @@ mod calls {
             world: WorldHandle,
             number: u32,
             viewer: PlayerHandle,
-            (yaw, pitch): (f32, f32),
+            rotation: impl Into<Rotation>,
         ) -> Result<(), Error> {
+            let Rotation { yaw, pitch } = rotation.into();
             Ok(write::turn(
                 world.to_wit(),
                 number,
