@@ -152,7 +152,6 @@ mod mobs_shot;
 mod mobs_surroundings;
 mod mobs_taming;
 mod mobs_vanilla;
-mod model;
 mod movement;
 mod movement_budget;
 mod movement_physics;

@@ -7,7 +7,7 @@
 
 Purpose: the world formats on disk. Anvil is the module `anvil`; Polar, Slime, the converter and what the formats share are at the root ([ADR-0142](../../../../docs/adr/ADR-0142-the-storage-crate-and-the-converter.md)); the upgrade of old world data is the module `upgrade` ([ADR-0312](../../docs/adr/ADR-0312-four-crates.md)).
 
-Public API: `Polar` (`polar:storage`, [ADR-0143](../../../../docs/adr/ADR-0143-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR-0144](../../../../docs/adr/ADR-0144-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (a [`WorldStorage`](../model/world_storage.rs) for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
+Public API: `Polar` (`polar:storage`, [ADR-0143](../../../../docs/adr/ADR-0143-the-polar-storage.md)), `Slime` (`slime:storage`, [ADR-0144](../../../../docs/adr/ADR-0144-the-slime-format.md); one reader module for each version over a shared chunk step), `WholeWorld`, `WorldFile` and `WorldImage` (a [`WorldStorage`](../../../orewyn-model/src/model/world_storage.rs) for a format that keeps a world in one file), `write_atomic`, `zstd::{compress, decompress}` and `convert` (any storage provider to any other).
 
 Depends on `orewyn_shared::world`, `orewyn::model` (item stacks and saved items), `orewyn::wire` (NBT), `orewyn::version` and `orewyn::vanilla` (the world rules that Anvil saves, and the light engine). Must not depend on the kernel, the edge or the host. The module `upgrade` uses nothing else of this crate, and `anvil` only the atomic write and zstd; `cargo xtask check` enforces it.
 

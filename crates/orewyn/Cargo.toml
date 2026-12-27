@@ -51,6 +51,7 @@ instance = [
     "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
     "dep:wasmtime",
+    "orewyn-model/instance",
     "orewyn-telemetry/propagation",
 ]
 # Java framing, compression, encryption and login.
@@ -66,7 +67,7 @@ net = [
 testclient = ["java"]
 bench = ["testclient", "dep:rlimit", "dep:sysinfo"]
 # The plugin test harness, `orewyn::test` in the SDK.
-harness = ["instance", "testclient", "dep:tempfile"]
+harness = ["instance", "testclient", "dep:tempfile", "orewyn-model/harness"]
 # The contract generator.
 witgen = ["dep:tempfile", "dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
 cargo-orewyn = ["witgen"]
@@ -77,6 +78,7 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest"]
 
 [dependencies]
+orewyn-model = { path = "../orewyn-model" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 anyhow = { workspace = true }

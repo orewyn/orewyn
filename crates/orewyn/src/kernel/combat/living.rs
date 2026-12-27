@@ -1,6 +1,6 @@
 //! The state combat needs of a living entity, and fall damage.
 
-use super::effect_tick::Attribute;
+use super::effect_tick::{Attribute, Modify};
 use super::enchant::Enchantment;
 use crate::model::{Effect, Effects};
 

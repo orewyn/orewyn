@@ -37,6 +37,7 @@ pub use attack::{
 pub use damage::{Outcome, PendingHit, Stance};
 pub use data::{CombatData, DataError};
 pub use death::death_message;
+pub(crate) use effect_tick::Modify;
 pub use effect_tick::{Attribute, EffectAction};
 pub use enchant::{Enchant, Enchantment, EnchantmentValues, Shooting, works_in};
 pub use experience::{death_experience, orb_values};

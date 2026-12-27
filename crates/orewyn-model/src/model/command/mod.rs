@@ -1,0 +1,105 @@
+//! One command grammar for the built-in commands, plugin commands and the
+//! console: a syntax is words and typed arguments, such as
+//! `ban <player:player> <reason:text>`. The same grammar checks what was typed,
+//! builds the tree that a client gets and completes what a sender types
+//! ([ADR-0157](../../../../docs/adr/ADR-0157-one-command-registry.md)).
+
+mod execute;
+mod fits;
+mod kind;
+mod matching;
+mod parse;
+mod suggest;
+mod tree;
+
+pub use execute::{Chain, Op, Step, parse_chain};
+#[cfg(feature = "instance")]
+pub use fits::{bounds_of, snbt_value};
+pub use fits::{selector_at, ticks};
+pub use kind::{ArgKind, REGISTRIES};
+pub use matching::{Invocation, Mismatch, matches};
+pub use parse::{SyntaxError, parse_optional, parse_syntax, usage};
+pub use suggest::{Completing, Suggestions, completing, suggest};
+pub use tree::{Node, NodeKind, Redirect, restrict, tree};
+
+/// The names of the commands that operate an instance, which no plugin may take. A
+/// plugin that takes the name of a command that changes a game replaces the built-in one
+/// ([ADR-0566](../../../../docs/adr/ADR-0566-a-plugin-takes-a-vanilla-name.md)).
+pub const RESERVED: [&str; 21] = [
+    "backup",
+    "ban",
+    "ban-ip",
+    "banlist",
+    "deop",
+    "help",
+    "instance",
+    "kick",
+    "list",
+    "op",
+    "pardon",
+    "pardon-ip",
+    "pregenerate",
+    "profiler",
+    "save-all",
+    "save-off",
+    "save-on",
+    "setidletimeout",
+    "stop",
+    "transfer",
+    "whitelist",
+];
+
+/// One step of a syntax.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub enum Part {
+    /// A fixed word.
+    Literal(String),
+    /// A typed argument.
+    Arg {
+        /// The name that the command reads it by.
+        name: String,
+        /// What it accepts.
+        kind: ArgKind,
+        /// Whether the command's own plugin completes it.
+        asks: bool,
+    },
+}
+
+/// One way to write a command, after its name.
+pub type Syntax = Vec<Part>;
+
+/// A command and every way to write it.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct CommandSpec {
+    /// The name, without `/`.
+    pub name: String,
+    /// Other names for it, such as `tp`.
+    pub aliases: Vec<String>,
+    /// The operator level that the sender needs, 0 for everyone.
+    pub level: u8,
+    /// One line about it, for `help`.
+    pub description: String,
+    /// The ways to write it. An empty syntax is the name alone.
+    pub syntaxes: Vec<Syntax>,
+}
+
+impl CommandSpec {
+    /// Whether `word` is the name or an alias.
+    #[must_use]
+    pub fn is_called(&self, word: &str) -> bool {
+        self.name == word || self.aliases.iter().any(|a| a == word)
+    }
+}
+
+/// The words of a line with the byte at which each starts.
+fn words(line: &str) -> Vec<(usize, &str)> {
+    let mut out = Vec::new();
+    let mut at = 0;
+    for piece in line.split(' ') {
+        if !piece.is_empty() {
+            out.push((at, piece));
+        }
+        at += piece.len() + 1;
+    }
+    out
+}
