@@ -217,6 +217,8 @@ A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin
 
 The provider also gives the rules of their bodies: how each type breeds, is tamed and sheared, grazes and lays ([ADR-0730](../adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md), [guide](../guides/sdk/mob-providers.md#rules-of-the-body)). Elsewhere the rules are vanilla's. The numbers of [vanilla mobs](#vanilla-mobs) below are those rules.
 
+The provider also says how its mobs are ridden, and can throw their riders off ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [riding](riding.md#mounts-of-a-plugins-mobs)).
+
 The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world.
 
 | Part | Plugin | Core |

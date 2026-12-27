@@ -5,6 +5,7 @@ use serde_json::Value;
 use crate::vanilla::loot::error::LootError;
 use crate::vanilla::loot::json::{self, Fields};
 use crate::vanilla::loot::random::{LootRandom, between};
+use crate::vanilla::loot::roll::MAX_STACK_COUNT;
 
 /// A whole number that may be drawn.
 #[derive(Clone, Debug)]
@@ -55,7 +56,7 @@ impl Int {
             Self::Binomial(n, p) => {
                 let n = n.get(random);
                 let p = p.get(random);
-                (0..n).fold(0, |hits, _| hits + i32::from(random.float() < p))
+                (0..n.min(MAX_STACK_COUNT)).fold(0, |hits, _| hits + i32::from(random.float() < p))
             }
         }
     }

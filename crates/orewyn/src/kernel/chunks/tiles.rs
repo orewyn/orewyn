@@ -1,5 +1,5 @@
 //! The order of the steps that write the chunks around their own
-//! ([ADR-0733](../../../../../docs/adr/ADR-0733-writing-steps-run-in-tiles.md)). The chunks that
+//! ([ADR-0738](../../../../../docs/adr/ADR-0738-writing-steps-run-in-tiles.md)). The chunks that
 //! one request adds are cut into tiles of 2 by 2, and the tiles take the step in four turns.
 //! Tiles of one turn do not overlap, so they run at the same time.
 

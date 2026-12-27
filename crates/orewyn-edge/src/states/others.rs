@@ -104,6 +104,7 @@ impl Others {
                     }
                 }
                 change @ (Tracked::Equipment { .. }
+                | Tracked::Attributes(..)
                 | Tracked::Swing { .. }
                 | Tracked::Turn { .. }
                 | Tracked::Status { .. }) => self.gesture(io, ctx, change).await?,

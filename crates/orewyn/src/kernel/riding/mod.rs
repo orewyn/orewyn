@@ -5,6 +5,8 @@
 mod bodies;
 mod leave;
 mod mobs;
+mod mounts;
+mod reins;
 #[cfg(test)]
 mod tests;
 
@@ -31,6 +33,8 @@ pub(crate) struct Riding {
     hulls: BTreeMap<EntityId, Hull>,
     /// The type ID and the UUID of each vehicle that a player got on.
     labels: BTreeMap<EntityId, (&'static str, Uuid)>,
+    /// What each mount that was steered may still do.
+    reins: BTreeMap<EntityId, reins::Reins>,
     /// The vehicles whose riders changed since the last tracking.
     pub changed: BTreeSet<EntityId>,
 }
@@ -112,6 +116,7 @@ impl Riding {
                 self.riders.remove(&vehicle);
                 self.hulls.remove(&vehicle);
                 self.labels.remove(&vehicle);
+                self.reins.remove(&vehicle);
             }
         }
         self.changed.insert(vehicle);

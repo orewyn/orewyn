@@ -11,11 +11,22 @@ const STROKE: i8 = 19;
 impl State {
     /// Does what the mind of `id` chose in this tick.
     pub(super) fn act(&mut self, id: EntityId, action: MobAction) {
+        if action.throws {
+            self.throw_off(id);
+        }
+        // The client of its rider moves it.
+        let reined = self.is_reined(id);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
         // One that an earlier mob of this tick killed does nothing any more.
         if e.wounds.is_dying() {
+            return;
+        }
+        if reined {
+            if !action.looks.is_empty() {
+                self.dress(id, &action.looks);
+            }
             return;
         }
         if let Some(to) = action.teleport {

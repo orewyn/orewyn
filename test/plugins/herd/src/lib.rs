@@ -1,6 +1,7 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
 //! the block below it is solid; a wolf walks so too, unless it sits. The mind of a sheep traps while a player holds a stick. Only
-//! husks spawn by themselves, at night in the plains. A skeleton does what the item in the
+//! husks spawn by themselves, at night in the plains. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
+//! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`].
 
@@ -17,8 +18,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Shearing, SpawnList,
-    SpawnPlace, Taming,
+    ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount, Shearing,
+    SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -33,6 +34,8 @@ use hunter::Hunter;
 struct Walker {
     /// A sheep, whose mind a stick breaks.
     fragile: bool,
+    /// A mount, which stays where it is.
+    still: bool,
 }
 
 impl MobMind for Walker {
@@ -40,12 +43,14 @@ impl MobMind for Walker {
         let stick = Some("minecraft:stick");
         let shown = senses.players.iter().any(|p| p.held[0].as_deref() == stick);
         assert!(!(self.fragile && shown), "the sheep saw a stick");
+        let bucks = (senses.players.iter())
+            .any(|p| p.held[0].as_deref() == stick && senses.riders.contains(&p.id));
         let [x, y, z] = senses.feet;
         let below = [floor(x), floor(y) - 1, floor(z)];
         MobAction {
             drive: Drive {
                 side: 0.0,
-                ahead: if !senses.sitting && world.solid(below) {
+                ahead: if !self.still && !senses.sitting && world.solid(below) {
                     0.25
                 } else {
                     0.0
@@ -55,6 +60,7 @@ impl MobMind for Walker {
                 floats: false,
                 flight: None,
             },
+            throws: bucks,
             ..MobAction::facing(0.0)
         }
     }
@@ -72,6 +78,29 @@ fn rules(kind: &str) -> MobRules {
             becomes: None,
         }),
         ..MobRules::default()
+    }
+}
+
+/// A horse for two, a strider that a fungus steers, and a happy ghast that flies.
+fn mount(kind: &str) -> Option<Mount> {
+    let ridden = |seats, saddle: &str| Mount {
+        seats,
+        saddle: Some(saddle.to_string()),
+        speed: 0.2,
+        jump: 0.7,
+        ..Mount::default()
+    };
+    match kind {
+        "horse" => Some(ridden(2, "minecraft:saddle")),
+        "strider" => Some(Mount {
+            steer: Some("minecraft:warped_fungus_on_a_stick".to_string()),
+            ..ridden(1, "minecraft:saddle")
+        }),
+        "happy_ghast" => Some(Mount {
+            flight: Some(0.05),
+            ..ridden(4, "minecraft:green_harness")
+        }),
+        _ => None,
     }
 }
 
@@ -107,10 +136,21 @@ impl Herd {
             health: Some((10.0, 10.0)),
             leashes: true,
             rules: rules(name),
+            mount: mount(name),
             ..MobType::default()
         };
         let kinds = [
-            "cow", "sheep", "skeleton", "wolf", "creeper", "fox", "cat", "pig",
+            "cow",
+            "sheep",
+            "skeleton",
+            "wolf",
+            "creeper",
+            "fox",
+            "cat",
+            "pig",
+            "horse",
+            "strider",
+            "happy_ghast",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -136,6 +176,7 @@ impl Herd {
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
+                    still: mount(kind).is_some(),
                 }),
             })
         })

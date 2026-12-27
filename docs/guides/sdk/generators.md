@@ -44,7 +44,7 @@ impl Flat {
 
 A tree or an ore that crosses a chunk border is written into the neighbour, as vanilla does. A `Step` with `writes: true` may change the chunks it reads: its `generate` returns `encode_chunks` of the chunk and each neighbour that it changed, not `encode_chunk`. A neighbour keeps its status. Such a step needs a radius of at least 1 and stays below `full`.
 
-- Each chunk takes the step once. Overlapping steps run one after the other, in an order that follows from the requests alone, so the same requests give the same chunks. The chunks of one request take it in tiles of 2 by 2 ([ADR-0733](../../adr/ADR-0733-writing-steps-run-in-tiles.md)).
+- Each chunk takes the step once. Overlapping steps run one after the other, in an order that follows from the requests alone, so the same requests give the same chunks. The chunks of one request take it in tiles of 2 by 2 ([ADR-0738](../../adr/ADR-0738-writing-steps-run-in-tiles.md)).
 - A chunk is served only when the chunks around it have taken the step. What a step writes into a chunk at `full` is dropped.
 - An unfinished chunk keeps what was written into it, also over unload and restart. Keep what a later step needs in the chunk itself, in `opaque`.
 - A plan may end with a step to `full`. It runs for a chunk that is about to be served, before it is lit, reads its neighbours at the status of the step before, and is where marked blocks take their shape.

@@ -66,6 +66,22 @@ impl Tags {
         }
     }
 
+    /// The bytes that the lists of the tags that `value` names take.
+    pub(crate) fn cost(&self, value: &Value) -> usize {
+        match value {
+            Value::String(name) => name.strip_prefix('#').map_or(0, |tag| {
+                let tag = id(tag);
+                let named = REGISTRIES.iter();
+                let named = named.filter_map(|(r, _)| self.tags.get(&(*r, Id::clone(&tag))));
+                let most = named.map(Vec::len).max().unwrap_or(0);
+                most.saturating_mul(size_of::<Id>())
+            }),
+            Value::Array(list) => list.iter().map(|v| self.cost(v)).sum(),
+            Value::Object(map) => map.values().map(|v| self.cost(v)).sum(),
+            _ => 0,
+        }
+    }
+
     pub(crate) fn tag(&self, registry: Registry, tag: &Id, at: &str) -> Result<&[Id], LootError> {
         let found = self.tags.get(&(registry, Id::clone(tag)));
         found

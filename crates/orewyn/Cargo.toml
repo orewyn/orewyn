@@ -82,6 +82,7 @@ orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
 orewyn-polar = { path = "../orewyn-polar" }
 orewyn-protocol = { path = "../orewyn-protocol", optional = true }
+orewyn-schematic = { path = "../orewyn-schematic" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-slime = { path = "../orewyn-slime" }
 orewyn-datapack = { path = "../orewyn-datapack" }
