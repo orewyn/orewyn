@@ -23,6 +23,7 @@ impl ClientAction {
             Self::MenuClick(_) => Some("orewyn:player/menu-click"),
             Self::MenuClosed(_) => Some("orewyn:player/menu-closed"),
             Self::MenuText(_) => Some("orewyn:player/menu-text"),
+            Self::MenuTrade(_) => Some("orewyn:player/menu-trade"),
             Self::CommandSuggest(_) => Some("orewyn:player/command-suggest"),
             Self::DialogAnswer(_) => Some("orewyn:player/dialog-answer"),
             Self::SignAnswer(_) => Some("orewyn:player/sign-answer"),
