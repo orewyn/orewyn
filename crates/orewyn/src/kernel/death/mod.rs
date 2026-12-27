@@ -133,7 +133,7 @@ impl State {
         let Some(kind) = data.damage_type(kind) else {
             return;
         };
-        let message = self.message_of(&data, kind, player, killer);
+        let message = self.message_of(&data, kind, self.player_name(player), killer);
         tracing::info!(
             "{} died: {} {:?}",
             message.args[0],
@@ -159,7 +159,7 @@ impl State {
         &self,
         data: &CombatData,
         kind: &DamageType,
-        player: EntityId,
+        victim: String,
         killer: Option<EntityId>,
     ) -> DeathMessage {
         let there =
@@ -172,7 +172,32 @@ impl State {
             _ => kind,
         };
         let killer = killer.filter(there).map(|k| self.entity_name(k));
-        death_message(kind, self.player_name(player), killer)
+        death_message(kind, victim, killer)
+    }
+
+    /// Tells the owner of a tamed mob that it died, wherever they are, as vanilla does.
+    pub(crate) fn mourn(&mut self, mob: EntityId, kind: DamageKind, killer: Option<EntityId>) {
+        let Some(e) = self.entities.all.get(&mob) else {
+            return;
+        };
+        let Some(tame) = e.tame else {
+            return;
+        };
+        let world = e.world().clone();
+        let shown = self.rules_of(&world).bool(SHOW_DEATH_MESSAGES);
+        let owner = self.players.get(&uuid::Uuid::from_bytes(tame.owner));
+        let Some(&owner) = owner.filter(|_| shown) else {
+            return;
+        };
+        let Some(data) = self.player_settings.combat.clone() else {
+            return;
+        };
+        let Some(kind) = data.damage_type(kind) else {
+            return;
+        };
+        let message = self.message_of(&data, kind, self.entity_name(mob), killer);
+        let told = CombatCommand::Announce(message);
+        self.send_command(owner, PlayerCommand::Combat(told));
     }
 
     /// Throws what a dead player carried and drops its experience, unless the world keeps

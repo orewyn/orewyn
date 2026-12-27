@@ -236,7 +236,7 @@ impl State {
             let death = (blow.target, blow.attacker, blow.source.kind);
             self.melee.dying.push(death);
         } else if dies {
-            self.kill_mob(blow.target, blow.attacker);
+            self.kill_mob(blow.target, blow.attacker, blow.source.kind);
         } else if let Some(attacker) = blow.attacker {
             self.provoke(blow.target, attacker);
         }
