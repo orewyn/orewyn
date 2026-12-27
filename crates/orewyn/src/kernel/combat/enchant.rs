@@ -6,6 +6,7 @@ mod parse;
 mod ranged;
 mod special;
 mod tools;
+pub use tools::works_in;
 
 use std::path::Path;
 

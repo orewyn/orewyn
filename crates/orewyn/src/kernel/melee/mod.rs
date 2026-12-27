@@ -26,6 +26,7 @@ mod hurt;
 mod land;
 mod mace;
 mod on_hit;
+mod range;
 mod reach;
 mod spear;
 mod split;

@@ -2,6 +2,7 @@
 //! they lead to a fence or a knot, and breaking a knot.
 
 use orewyn_shared::world::behaviour::Pos;
+use orewyn_shared::world::physics::Aabb;
 use uuid::Uuid;
 
 use super::{KNOT_HEIGHT, KNOT_LIFT, KNOT_WIDTH, LEAD, Leashing, Moved, SNAP, Tie};
@@ -182,7 +183,7 @@ impl State {
         let (world, position) = (knot.world().clone(), knot.position);
         if self.mode_of(player) != GameMode::Spectator
             && self.members.get(&player) == Some(&world)
-            && self.reaches_box(player, position, KNOT_WIDTH, KNOT_HEIGHT)
+            && self.attack_reaches(player, Aabb::of_entity(position, KNOT_WIDTH, KNOT_HEIGHT))
         {
             self.untie_knot(player, target, &world, position);
         }
