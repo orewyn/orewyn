@@ -376,7 +376,7 @@ ctx.add_score("Ann", "kills", 2)?;
 ctx.set_score_display(&DisplaySlot::Sidebar, "kills")?;
 ```
 
-A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` finds the players. A change applies after this tick's calls, so a read in the same call does not see it. One that cannot apply, such as for an objective that is not there, is logged and dropped.
+A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` finds the players. As in vanilla, the scores and the team membership of an entity that is no player end when it dies or is removed; an unload keeps them. A change applies after this tick's calls, so a read in the same call does not see it. One that cannot apply, such as for an objective that is not there, is logged and dropped.
 
 A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
 

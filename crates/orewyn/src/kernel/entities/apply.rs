@@ -193,9 +193,11 @@ impl State {
         }
     }
 
-    /// Removes an entity for good: the points that it holds are free again.
+    /// Removes an entity for good: it died or was discarded. The points that it holds are free
+    /// again and its scores end.
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
         self.free_points(id);
+        self.forget_scores(id);
         self.unload_entity(id);
     }
 
@@ -216,11 +218,14 @@ impl State {
     }
 
     /// Takes away the entities of a world that unloads.
-    pub(crate) fn drop_entities(&mut self, world: &str) {
+    pub(crate) fn drop_entities(&mut self, world: &str, stored: bool) {
         let gone: Vec<EntityId> = self.entities.all.of(world).map(|(&id, _)| id).collect();
         for id in gone {
             // The world goes, so nothing is left to drop a lead into.
             self.forget_leash(id);
+            if !stored {
+                self.forget_scores(id);
+            }
             self.unload_entity(id);
         }
         self.entities.all.forget(world);
