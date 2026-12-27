@@ -174,6 +174,9 @@ pub struct Released {
 /// `changes`, then schedules the ticks.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Reaction {
+    /// Blocks that drop their loot because `blocks` puts something else in their place, as when
+    /// a bucket pours water over a torch. What players hear and see of it is in `effects`.
+    pub washes: Vec<Pos>,
     /// The states to set, in order. Each updates its neighbours.
     pub blocks: Vec<(Pos, u32)>,
     /// The changes that plugins can cancel.
