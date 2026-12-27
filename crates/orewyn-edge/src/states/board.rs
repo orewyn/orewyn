@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::board::{BoardCommand, ScoreSlot};
+use crate::model::scoreboard::Slot;
 use crate::protocol::generated::play::clientbound::{SetDisplayObjective, SetObjective};
 use crate::protocol::generated::types::{ObjectiveChange, ObjectiveDisplay};
 use crate::protocol::{BoundedString, VarInt, marker};
@@ -13,6 +14,7 @@ use crate::edge::io::Io;
 
 mod glow;
 mod scores;
+mod shared;
 mod sidebar;
 mod team;
 
@@ -29,10 +31,31 @@ pub(crate) struct Board {
     nameless: BTreeSet<String>,
     /// The places that show numbers, with the names that have one.
     scores: BTreeMap<ScoreSlot, BTreeSet<String>>,
+    /// The slots of the scoreboard of the instance, with the objective of each.
+    shared: BTreeMap<Slot, String>,
 }
 
 fn name<const N: usize>(s: &str) -> BoundedString<N> {
     BoundedString::truncated(s)
+}
+
+/// Adds an objective, or changes it when the client has it.
+async fn send_objective(
+    io: &mut Io<marker::Play>,
+    objective: &str,
+    display: ObjectiveDisplay,
+    known: bool,
+) -> Result<(), EdgeError> {
+    let change = if known {
+        ObjectiveChange::Change { display }
+    } else {
+        ObjectiveChange::Add { display }
+    };
+    io.send(&SetObjective {
+        name: name(objective),
+        change,
+    })
+    .await
 }
 
 /// Adds an objective and shows it in `slot`, or changes it when `shown`.
@@ -43,16 +66,7 @@ async fn objective(
     display: ObjectiveDisplay,
     shown: bool,
 ) -> Result<(), EdgeError> {
-    let change = if shown {
-        ObjectiveChange::Change { display }
-    } else {
-        ObjectiveChange::Add { display }
-    };
-    io.send(&SetObjective {
-        name: name(objective),
-        change,
-    })
-    .await?;
+    send_objective(io, objective, display, shown).await?;
     if !shown {
         io.send(&SetDisplayObjective {
             slot: VarInt(slot),
@@ -99,6 +113,12 @@ impl Board {
                 scores,
             } => self.scores(io, slot, &title, &scores).await,
             BoardCommand::ClearScores(slot) => self.clear_scores(io, slot).await,
+            BoardCommand::Shared(updates) => {
+                for update in updates {
+                    self.shared(io, update).await?;
+                }
+                Ok(())
+            }
         }
     }
 }

@@ -96,3 +96,14 @@ fn edits_apply_once_and_leave_with_their_plugin() {
     edits.forget("b");
     assert!(edits.take().is_none());
 }
+
+#[test]
+fn turning_on_a_kind_reads_nothing_again_with_vanillas_recipes_on() {
+    let data = items();
+    let edits = data.edits.as_ref().unwrap();
+    assert!(edits.turn_on_vanilla("p", "crafting").is_ok());
+    assert!(edits.turn_on_vanilla("p", "stonecutting").is_ok());
+    let error = edits.turn_on_vanilla("p", "smelting").unwrap_err();
+    assert!(error.contains("`crafting` or `stonecutting`"), "{error}");
+    assert!(edits.take().is_none());
+}

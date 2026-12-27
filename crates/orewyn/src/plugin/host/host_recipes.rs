@@ -20,6 +20,7 @@ pub(crate) fn call(
     match (function, args) {
         ("add", [Value::Str(id), Value::Str(json)]) => edits.add(by.plugin, id, json),
         ("remove", [Value::Str(id)]) => edits.remove(by.plugin, id),
+        ("turn-on-vanilla", [Value::Str(kind)]) => edits.turn_on_vanilla(by.plugin, kind),
         _ => return Err(bad(function)),
     }
     .map(|()| Value::Unit)

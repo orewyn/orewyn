@@ -106,6 +106,7 @@ pub struct Worlds {
     entity_views: Table<EntityViews>,
     /// What plugins read of entities that they name by UUID.
     named: plugin_data::NamedEntities,
+    scoreboard: Arc<std::sync::RwLock<crate::model::scoreboard::Scoreboard>>,
     /// Where the values that plugins store on players are read from.
     player_data: Table<plugin_data::Players>,
     /// The values that plugins store on each world.
@@ -127,19 +128,6 @@ pub(super) fn lock_err() -> String {
 }
 
 impl Worlds {
-    /// Gives the loot tables that `host:loot` answers with.
-    pub fn set_loot_book(&self, book: Arc<dyn orewyn_shared::world::loot::LootBook>) {
-        if let Ok(mut loot) = self.loot.write() {
-            *loot = Some(book);
-        }
-    }
-
-    /// The loot tables, when this instance has them.
-    #[must_use]
-    pub fn loot_book(&self) -> Option<Arc<dyn orewyn_shared::world::loot::LootBook>> {
-        self.loot.read().ok().and_then(|l| (**l).clone())
-    }
-
     /// The handle table.
     #[must_use]
     pub const fn handles(&self) -> &SharedHandles {
@@ -169,6 +157,7 @@ mod op;
 mod paths;
 mod rays;
 mod row;
+mod scoreboard;
 mod sensors;
 pub(super) mod table;
 mod timers;
