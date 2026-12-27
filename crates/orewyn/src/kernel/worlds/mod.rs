@@ -112,6 +112,7 @@ pub struct Worlds {
     paths: Arc<Mutex<paths::PathBooks>>,
     /// The mobs that plugins ask about.
     senses: Arc<Mutex<sensors::SenseBooks>>,
+    ears: Arc<Mutex<vibrations::EarBooks>>,
     /// What rays can hit.
     targets: rays::Targets,
     placed: published::Published<Seen>,
@@ -190,6 +191,7 @@ mod rays;
 mod sensors;
 pub(super) mod table;
 mod timers;
+pub(crate) mod vibrations;
 mod view;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op};

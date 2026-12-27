@@ -168,6 +168,9 @@ pub trait Handlers: StationHandlers {
     fn sensed(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::sensors::SenseAnswer>>) {
     }
 
+    /// What the listeners of the plugin heard ([`Ctx::set_listeners`], `#[orewyn::heard]`).
+    fn heard(&mut self, _ctx: &mut Ctx, _heard: &[crate::vibrations::Heard]) {}
+
     /// A structure search of this copy ended.
     fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Option<crate::BlockPos>>) {}
 

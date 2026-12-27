@@ -307,9 +307,9 @@ Not verified against vanilla:
 53 circuits and 2 arrow cases match the vanilla server on every tick
 - The neighbour update limit, which the test host implements and no case reaches.
 
-Not built in the engine: sculk sensor output, which needs vibrations
-([issue 601](https://github.com/orewyn/orewyn/issues/601)), and the sound of water that a
-waterlogged trapdoor schedules.
+Not built in the engine: sculk sensor output, which is a plugin's: it hears through
+[vibrations](worlds.md#vibrations). Not built either: the sound of water that a waterlogged
+trapdoor schedules.
 
 ## Performance
 
