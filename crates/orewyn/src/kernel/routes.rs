@@ -3,8 +3,8 @@
 //! that has nothing to do
 //! ([ADR-0573](../../../docs/adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md)).
 //!
-//! A plugin is its place in the schedule. The table says nothing about a plugin that was
-//! turned off: the caller looks.
+//! A plugin is its place in the schedule. The table says nothing about a plugin that is
+//! paused: the caller looks.
 
 use std::collections::BTreeMap;
 
@@ -113,12 +113,10 @@ impl Routes {
         self.ids.get(id).copied()
     }
 
-    /// Whether a plugin that is on subscribes to an event.
-    pub(crate) fn heard(&self, catalog: &Catalog, slots: &[PluginSlot], event: &str) -> bool {
-        catalog.number(event).is_some_and(|number| {
-            self.subscribers(number)
-                .iter()
-                .any(|&i| slots.get(i).is_some_and(|s| s.on))
-        })
+    /// Whether a plugin subscribes to an event.
+    pub(crate) fn heard(&self, catalog: &Catalog, event: &str) -> bool {
+        catalog
+            .number(event)
+            .is_some_and(|number| !self.subscribers(number).is_empty())
     }
 }

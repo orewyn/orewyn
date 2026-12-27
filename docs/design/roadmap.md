@@ -110,7 +110,7 @@ Result: a playable creative server, ready for minigames.
 ## Hardening
 
 - Operations: console, RCON, metrics, plugin profiler, backups, crash reports ([prompt](../milestones/operations.md)).
-- Security review ([prompt](../milestones/security-review.md)).
+- Security review ([prompt](../milestones/security-review.md)). Done.
 - Java SDK, if the Java to WebAssembly component toolchain is ready ([prompt](../milestones/java-sdk.md)).
 - API freeze, documentation, migration guides, release candidates ([prompt](../milestones/api-freeze.md)).
 

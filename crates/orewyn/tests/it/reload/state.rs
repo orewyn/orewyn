@@ -142,18 +142,18 @@ async fn after_a_trap_the_new_copy_restores_the_last_periodic_save() {
 }
 
 #[tokio::test]
-async fn a_restore_that_traps_counts_toward_the_disable_limit() {
+async fn a_restore_that_traps_counts_toward_the_pause_limit() {
     let id = "test:reload/poison";
     let run = counter(
         id,
-        "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nsave-interval-ticks = 2\n[plugin-limits]\ntraps-before-disable = 2\n",
+        "[plugin-reload]\npoll-ms = 25\ndebounce-ms = 25\nsave-interval-ticks = 2\n[plugin-limits]\ntraps-before-pause = 2\n",
     )
     .await;
     pings_of(&run, 5).await;
     tokio::time::sleep(Duration::from_millis(400)).await;
     run.motd().await; // ping 6 traps; the restore of the save of 5 traps too
     tokio::time::sleep(Duration::from_millis(200)).await;
-    let off = run.instance.kernel_stats().disabled_plugins();
+    let off = run.instance.kernel_stats().pauses();
     assert!(off.iter().any(|(p, _)| p == id), "{off:?}");
     run.shutdown().await;
 }

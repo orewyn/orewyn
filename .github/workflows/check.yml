@@ -213,10 +213,13 @@ jobs:
       - run: rustup toolchain install
       # Before the build: a job that finds no data must not save an empty one.
       - uses: actions/cache/restore@v6.1.0
+        id: data
         with:
           key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
-          fail-on-cache-miss: true
+      - name: Extract the data that the cache no longer holds
+        if: steps.data.outputs.cache-matched-key == ''
+        run: cargo xtask extract-data
       - uses: actions/cache/restore@v6.1.0
         id: built
         with:
@@ -337,16 +340,21 @@ jobs:
           distribution: temurin
           java-version: "25"
       - uses: actions/cache/restore@v6.1.0
+        id: data
         with:
           key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
-          fail-on-cache-miss: true
+      - name: Extract the data that the cache no longer holds
+        if: steps.data.outputs.cache-matched-key == ''
+        run: cargo xtask extract-data
       - uses: actions/download-artifact@v8.0.2
         with:
           name: tests
       - name: Run the shard
         env:
-          RECORDED: ${{ needs.gate.outputs.recorded }}
+          # What this job restored, not what the gate saw: GitHub can drop the
+          # recordings between the two, and the prefix then matches the data alone.
+          RECORDED: ${{ needs.gate.outputs.recorded == 'true' && steps.data.outputs.cache-matched-key == needs.gate.outputs.data }}
           SHARD: ${{ matrix.shard }}
         run: |
           # A test whose recording is missing then fails instead of passing.
@@ -396,10 +404,18 @@ jobs:
           cache-bin: "false"
           save-if: "false"
       - uses: actions/cache/restore@v6.1.0
+        id: data
         with:
           key: ${{ needs.gate.outputs.data }}
           path: ${{ env.DATA_PATHS }}
-          fail-on-cache-miss: true
+      - if: steps.data.outputs.cache-matched-key == ''
+        uses: actions/setup-java@v6.3.0
+        with:
+          distribution: temurin
+          java-version: "25"
+      - name: Extract the data that the cache no longer holds
+        if: steps.data.outputs.cache-matched-key == ''
+        run: cargo xtask extract-data
       - name: Run
         env:
           COMMAND: ${{ matrix.command }}

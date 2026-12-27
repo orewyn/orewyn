@@ -149,6 +149,10 @@ impl PluginInstance for WasmPlugin {
         Ok(())
     }
 
+    fn pause(&mut self, paused: bool) {
+        self.traps.set_paused(paused);
+    }
+
     fn disabled(&mut self) {
         if let Ok(c) = self.cell.lock() {
             c.spares.close();

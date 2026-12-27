@@ -90,15 +90,3 @@ async fn a_plugin_changes_the_tab_list_until_it_is_turned_off() {
     assert_eq!(entry(&got, b), Some((None, 0, true)), "{got:?}");
     instance.shutdown().await;
 }
-
-#[tokio::test]
-async fn a_change_asked_in_the_call_that_disables_the_plugin_does_not_stay() {
-    let limit = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-disable = 1\n");
-    let instance = plugins::start(&only("test:tablist"), &limit).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    seen(&mut ann).await;
-    ann.command("tab boom").await.unwrap();
-    let got = seen(&mut ann).await;
-    assert_eq!(headers(&got), [], "{got:?}");
-    instance.shutdown().await;
-}

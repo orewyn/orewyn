@@ -65,7 +65,7 @@ async fn a_generator_that_traps_still_makes_the_area_and_stays_on() {
     let all = ann.wait_for_chunks(AREA, Duration::from_mins(5)).await;
     assert!(all.unwrap(), "{:#?}", logs::lines());
     let stats = instance.kernel_stats();
-    assert!(stats.disabled_plugins().is_empty());
+    assert!(stats.paused_plugins().is_empty());
     let why = (
         "test:faulty".to_owned(),
         "generates orewyn:world".to_owned(),

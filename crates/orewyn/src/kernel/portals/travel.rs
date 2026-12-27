@@ -132,6 +132,7 @@ impl State {
             at: [0.0; 3],
             effect,
             global: false,
+            lasts: false,
         });
         self.send_command(player, command);
     }

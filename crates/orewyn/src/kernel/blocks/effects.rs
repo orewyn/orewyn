@@ -5,7 +5,9 @@ use orewyn_shared::world::game_rules::GLOBAL_SOUND_EVENTS;
 use std::collections::BTreeMap;
 
 use crate::model::{NamedSound, PlayerCommand, SoundFrom, WorldEffect};
-use orewyn_shared::world::behaviour::{BlockView, END_PORTAL, Effect, Pos};
+use orewyn_shared::world::behaviour::{
+    BlockView, END_PORTAL, Effect, JUKEBOX_PLAY, JUKEBOX_STOP, Pos,
+};
 use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::store::EntityId;
@@ -27,6 +29,8 @@ pub(crate) struct Cue {
     pub effect: Effect,
     /// The player who caused it and whose client has played it already.
     pub except: Option<EntityId>,
+    /// As [`WorldEffect::lasts`].
+    pub lasts: bool,
 }
 
 impl Cue {
@@ -38,7 +42,20 @@ impl Cue {
             at,
             effect,
             except: None,
+            lasts: matches!(
+                effect,
+                Effect::Level {
+                    event: JUKEBOX_PLAY | JUKEBOX_STOP,
+                    ..
+                }
+            ),
         }
+    }
+
+    /// What it does stays on the client until a later effect undoes it.
+    pub(crate) const fn lasting(mut self) -> Self {
+        self.lasts = true;
+        self
     }
 
     /// The player who makes or causes it, left out where their client has played it: a
@@ -137,6 +154,7 @@ impl State {
                         at: cue.at,
                         effect: cue.effect,
                         global: everywhere,
+                        lasts: cue.lasts,
                     };
                     self.send_command(player, PlayerCommand::Effect(effect));
                 }
@@ -203,7 +221,7 @@ impl State {
                     param,
                     block,
                 };
-                changed.cues.push(Cue::new(pos, effect));
+                changed.cues.push(Cue::new(pos, effect).lasting());
             }
             if edge && let Some(state) = lid.state {
                 let mut editor = super::write::Editor::new(&mut *chunks, &mut *changed);
