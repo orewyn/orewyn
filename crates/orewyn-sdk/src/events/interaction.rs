@@ -10,6 +10,7 @@ use super::player::MOVE_FIELDS;
 use super::{Event, Raised};
 use crate::handles::PlayerHandle;
 pub use crate::world::orewyn::player::events::{BlockFace, ClickMode, DigStage, Hand};
+use crate::{BlockPos, Rotation, Vec3};
 
 /// `orewyn:player/swing`: the client swung its arm at nothing. A dig or a use
 /// has its own event and no swing.
@@ -32,8 +33,8 @@ pub struct PlayerDig {
     pub seq: u64,
     /// Start, abort or finish.
     pub stage: DigStage,
-    /// The block `[x, y, z]`, as the client says: check the reach.
-    pub block: [i32; 3],
+    /// The block, as the client says: check the reach.
+    pub block: BlockPos,
     /// The face that the client hits.
     pub face: BlockFace,
     /// The ID of the item in the main hand.
@@ -41,7 +42,7 @@ pub struct PlayerDig {
     /// The ID of the block.
     pub block_id: Option<String>,
     /// Where on the face the player looks, in the world.
-    pub point: Option<[f64; 3]>,
+    pub point: Option<Vec3>,
 }
 
 /// `orewyn:player/use-on-block`: the held item used on a block, which is how a
@@ -54,12 +55,12 @@ pub struct PlayerUseOnBlock {
     pub seq: u64,
     /// Which hand.
     pub hand: Hand,
-    /// The clicked block `[x, y, z]`.
-    pub block: [i32; 3],
+    /// The clicked block.
+    pub block: BlockPos,
     /// The clicked face.
     pub face: BlockFace,
     /// Where on the block, from its lowest corner.
-    pub cursor: [f64; 3],
+    pub cursor: Vec3,
     /// The client says its head is inside the block.
     pub inside: bool,
     /// The ID of the item in the clicking hand.
@@ -77,8 +78,8 @@ pub struct PlayerUseItem {
     pub seq: u64,
     /// Which hand.
     pub hand: Hand,
-    /// Where the client looked, `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    /// Where the client looked.
+    pub rotation: Rotation,
     /// The ID of the item in the using hand.
     pub item: Option<String>,
     /// The rest of a click that raised `use-on-block` or `interact-entity`. Cancel the
@@ -121,8 +122,8 @@ pub struct PlayerContainerClick {
     pub seq: u64,
     /// The window, 0 for the player's own inventory.
     pub window: i32,
-    /// The block `[x, y, z]` of the open container. `None` for the player's own inventory.
-    pub block: Option<[i32; 3]>,
+    /// The block of the open container. `None` for the player's own inventory.
+    pub block: Option<BlockPos>,
     /// The slot of the window. -999 is outside of the window.
     pub slot: i16,
     /// The button, or what the mode makes of it.

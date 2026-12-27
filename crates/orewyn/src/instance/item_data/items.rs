@@ -202,6 +202,10 @@ pub(super) fn load(
         item.brewing_uses = brewing_uses(c);
         item.compost = compost(c);
         item.song = songs.of(c);
+        item.instrument = c
+            .get("minecraft:instrument")
+            .and_then(Value::as_str)
+            .map(str::to_owned);
         item.dye = dye(c);
         item.trim_material = c
             .get("minecraft:provides_trim_material")

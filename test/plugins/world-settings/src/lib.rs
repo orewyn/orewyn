@@ -23,7 +23,7 @@ fn create(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.set_game_rule(world, "advance_time", false)?;
     ctx.set_difficulty(world, Difficulty::Hard)?;
     ctx.set_world_weather(world, orewyn::display::Weather::Rain, 1000)?;
-    ctx.set_border_center(world, 8.0, -8.0)?;
+    ctx.set_border_center(world, [8.0, 0.0, -8.0])?;
     ctx.set_border_size(world, 100.0, 0)?;
     ctx.set_border_size(world, 20.0, 12_000)?;
     ctx.set_border_harm(
@@ -49,7 +49,7 @@ fn read(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
         ctx.weather(world)?,
         ctx.difficulty(world)?,
         ctx.game_rule(world, "advance_time")?,
-        border.center[1],
+        border.center.z,
         border.target_size,
         border.harm.warning_ticks,
     );
@@ -102,7 +102,7 @@ impl Watch {
     #[orewyn::command("localdifficulty", needs_player)]
     fn local(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<String, Error> {
         let world = ctx.world_of(cmd.player()?)?;
-        Ok(format!("local {:.6}", ctx.local_difficulty(world, 0, 0)?))
+        Ok(format!("local {:.6}", ctx.local_difficulty(world, BlockPos::new(0, 0, 0))?))
     }
 
     #[orewyn::on_world("orewyn:world/settings-changed")]

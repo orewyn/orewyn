@@ -2,7 +2,7 @@
 //! ([ADR-0338](../../../../../docs/adr/ADR-0338-plugin-sounds.md)).
 
 use crate::model::{NamedSound, SoundCategory, SoundFrom};
-use crate::protocol::generated::play::clientbound::{Sound, SoundEntity, StopSound};
+use crate::protocol::generated::play::clientbound::{Cooldown, Sound, SoundEntity, StopSound};
 use crate::protocol::generated::types::{SoundEvent, SoundSource};
 use crate::protocol::{IdOr, Identifier, VarInt, marker};
 
@@ -105,6 +105,19 @@ pub(crate) async fn stop(
     io.send(&StopSound {
         source: category.map(source),
         name,
+    })
+    .await
+}
+
+/// The cooldown of an item, which the client draws over it.
+pub(crate) async fn cooldown(
+    io: &mut Io<marker::Play>,
+    group: &str,
+    ticks: u32,
+) -> Result<(), EdgeError> {
+    io.send(&Cooldown {
+        cooldown_group: identifier(group)?,
+        duration: VarInt(i32::try_from(ticks).unwrap_or(i32::MAX)),
     })
     .await
 }

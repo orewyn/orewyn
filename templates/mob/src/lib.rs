@@ -85,8 +85,8 @@ impl Worms {
             let Ok(Some(state)) = ctx.entity(world, worm.number) else {
                 continue;
             };
-            worm.mind.at = state.position;
-            drives.push(worm.live(age, state.rotation[0]));
+            worm.mind.at = state.position.into();
+            drives.push(worm.live(age, state.rotation.yaw));
             // Spread over the ticks, so they do not all think at once.
             if !(now + u64::from(worm.number)).is_multiple_of(THINK) {
                 continue;
@@ -96,8 +96,14 @@ impl Worms {
             senses.push(sense);
             if let Some(target) = worm.mind.wants {
                 let id = worm.number;
-                let mut path =
-                    PathQuery::new(id, PathMode::Walk, state.position, WIDTH, HEIGHT, target);
+                let mut path = PathQuery::new(
+                    id,
+                    PathMode::Walk,
+                    state.position.into(),
+                    WIDTH,
+                    HEIGHT,
+                    target,
+                );
                 path.follow_range = 32.0;
                 paths.push(path);
             }

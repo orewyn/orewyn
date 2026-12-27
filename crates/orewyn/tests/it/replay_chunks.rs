@@ -7,6 +7,8 @@ use std::time::Duration;
 use super::common::plugins::{self, Dir};
 use orewyn::instance::replay::run;
 use orewyn::kernel::replay::{ReplayFile, read};
+use orewyn::model::GameMode;
+use orewyn::storage::anvil::WorldFolder;
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
 fn temp(name: &str) -> PathBuf {
@@ -87,5 +89,24 @@ async fn a_replay_of_a_stored_world_writes_nothing_to_it() {
     std::fs::remove_dir_all(&world).unwrap();
     assert_replays(&dir, &extra, &file);
     assert!(!world.exists(), "the replay wrote to the world folder");
+    let _ = std::fs::remove_file(recording);
+}
+
+#[tokio::test]
+async fn a_replay_starts_with_the_saved_default_game_mode() {
+    let dir = plugins::package_of("orewyn_test_flat");
+    let recording = temp("game-mode.orewynrpl");
+    let world = temp("game-mode-world");
+    let storage = format!(
+        "storage = \"vanilla:anvil\"\nseed = \"1\"\npath = {:?}\n",
+        world.display().to_string()
+    );
+    let extra = extra(&recording, &storage);
+    let save = WorldFolder::new(&world);
+    save.write_default_game_mode(GameMode::Creative).unwrap();
+    let file = record(&dir, &extra, &recording).await;
+    assert_eq!(file.header.default_game_mode, Some(GameMode::Creative));
+    std::fs::remove_dir_all(&world).unwrap();
+    assert_replays(&dir, &extra, &file);
     let _ = std::fs::remove_file(recording);
 }

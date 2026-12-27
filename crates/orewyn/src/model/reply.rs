@@ -85,7 +85,7 @@ impl EdgeLink {
     }
 
     fn send_reply(&self, event: EdgeEvent) -> Result<(), Box<HostReply>> {
-        match self.presence.try_send(event) {
+        match self.queue_event(event).map_err(|refused| *refused) {
             Err(TrySendError::Full(
                 EdgeEvent::Database(reply)
                 | EdgeEvent::Located(reply)

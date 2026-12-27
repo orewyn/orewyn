@@ -6,7 +6,7 @@ use std::io::BufWriter;
 use crate::config::Config;
 use crate::instance::crash::private_file;
 use crate::kernel::replay::{Header, RecordingRequest};
-use crate::model::hash_bytes;
+use crate::model::{GameMode, hash_bytes};
 use anyhow::Context as _;
 
 /// A digest of each part of the config that a tick's output depends on.
@@ -62,6 +62,7 @@ pub fn header(config: &Config) -> Header {
         packages: BTreeMap::new(),
         full: config.replay.full_outputs,
         seeds: BTreeMap::new(),
+        default_game_mode: None,
     }
 }
 
@@ -90,11 +91,14 @@ pub fn request(config: &Config) -> anyhow::Result<Option<RecordingRequest>> {
     }))
 }
 
-/// Puts the seeds of the chunk worlds into the header of a recording.
-pub(crate) fn with_seeds(
+/// Puts what the instance took from its worlds into the header of a recording: the seeds
+/// of the chunk worlds and the saved default game mode.
+pub(crate) fn with_saved(
     mut recording: RecordingRequest,
     seeds: &BTreeMap<String, i64>,
+    default_game_mode: Option<GameMode>,
 ) -> RecordingRequest {
     recording.header.seeds.clone_from(seeds);
+    recording.header.default_game_mode = default_game_mode;
     recording
 }

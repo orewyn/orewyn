@@ -63,8 +63,8 @@ impl Values {
             .source()
             .cloned()
             .ok_or_else(|| Error::new("no source"))?;
-        source.position = [10.5, 70.0, 10.5];
-        source.rotation = [90.0, 0.0];
+        source.position = [10.5, 70.0, 10.5].into();
+        source.rotation = [90.0, 0.0].into();
         self.asked = Some(cmd.player()?);
         let words = [Words::Entities(who), Words::Position(at)];
         self.chain = Some(cmd.resolve(ctx, &source, &words)?);
@@ -131,7 +131,7 @@ impl Values {
     fn resolved(&mut self, ctx: &mut Ctx, resolved: &Resolved) {
         let ticket = Some(resolved.answer.ticket);
         let said = match resolved.answer.result.as_deref() {
-            Ok([Arg::Entities(all), Arg::Position([x, y, z])]) if ticket == self.chain => {
+            Ok([Arg::Entities(all), Arg::Position(Vec3 { x, y, z })]) if ticket == self.chain => {
                 let kinds: Vec<&str> = all.iter().map(|e| e.kind.as_str()).collect();
                 format!("7 {kinds:?} {x:.1} {y:.1} {z:.1}")
             }

@@ -62,6 +62,8 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Particles(_)
         | C::Particle { .. } => return IfFull::Drop,
         C::Statistics(_)
+        // A patch that is lost stays missing on the client.
+        | C::Map(_)
         | C::Travel(_)
         | C::Ping(_)
         | C::Payload { .. }
@@ -96,6 +98,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Advancements(_)
         | C::Others(_)
         | C::StopSound { .. }
+        | C::Cooldown(..)
         | C::OpenBook(_)
         | C::ReadBook(_) => return IfFull::Keep,
     })

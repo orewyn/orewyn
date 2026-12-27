@@ -3,6 +3,7 @@
 
 #[cfg(orewyn_worlds)]
 mod calls {
+    use crate::Vec3;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
@@ -99,8 +100,9 @@ mod calls {
             &mut self,
             player: PlayerHandle,
             world: WorldHandle,
-            [x, y, z]: [f64; 3],
+            at: impl Into<Vec3>,
         ) -> Result<(), Error> {
+            let Vec3 { x, y, z } = at.into();
             Ok(manage::move_player_to(
                 player.to_wit(),
                 world.to_wit(),

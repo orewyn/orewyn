@@ -140,6 +140,7 @@ fn start(
     players.maps = players.maps.map(super::detached::maps);
     super::detached::progress(config, &mut players, &registries);
     let facts = crate::instance::facts::facts(&config.data_dir, &players.items, &registries);
+    let access = super::detached::access(config, &file.header).map_err(ReplayRunError::Lists)?;
     let headless = Host::headless(
         &config.plugins,
         config.plugin_limits,
@@ -163,14 +164,7 @@ fn start(
                 backups: None,
                 seeds: chunked.seeds,
                 directory: crate::instance::directory::replayed(config),
-                ..crate::instance::commands::env(
-                    config,
-                    std::sync::Arc::new(
-                        crate::instance::commands::access(config)
-                            .map_err(ReplayRunError::Lists)?
-                            .detached(),
-                    ),
-                )
+                ..crate::instance::commands::env(config, std::sync::Arc::new(access))
             },
             events: &config.events,
             regions: config.regions,
@@ -216,7 +210,7 @@ pub fn run(
     }
     let mut kept = Vec::new();
     for record in &file.ticks {
-        for input in &record.inputs {
+        for input in record.inputs.iter().flat_map(crate::model::Input::flat) {
             let fed = headless.link.feed(input.clone());
             // A dropped login answer would read as an edge that stopped waiting.
             if matches!(fed, Fed::Commands(_) | Fed::Login(_)) {

@@ -49,6 +49,7 @@ mod fetch;
 pub mod level;
 #[cfg(orewyn_worlds)]
 mod station;
+use crate::Vec3;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
 pub use fetch::{BlockEntity, Light};
@@ -99,9 +100,9 @@ pub enum HeightKind {
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct BoxMove {
     /// Where its feet are.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// How far it wants to go.
-    pub motion: [f64; 3],
+    pub motion: Vec3,
     /// The width.
     pub width: f32,
     /// The height.
@@ -115,10 +116,10 @@ pub struct BoxMove {
 impl BoxMove {
     /// The move of a standing player.
     #[must_use]
-    pub const fn player(feet: [f64; 3], motion: [f64; 3], on_ground: bool) -> Self {
+    pub fn player(feet: impl Into<Vec3>, motion: impl Into<Vec3>, on_ground: bool) -> Self {
         Self {
-            feet,
-            motion,
+            feet: feet.into(),
+            motion: motion.into(),
             width: 0.6,
             height: 1.8,
             step: 0.6,

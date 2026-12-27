@@ -5,6 +5,8 @@ use alloc::string::{String, ToString};
 use core::fmt::Display;
 
 use super::{BorderHarm, Difficulty, WorldBorder, WorldClock};
+use crate::BlockPos;
+use crate::Vec3;
 use crate::clients::GameMode;
 use crate::ctx::Ctx;
 use crate::display::Weather;
@@ -90,14 +92,19 @@ impl Ctx {
         Difficulty::parse(&text).ok_or_else(|| unknown("difficulty", &text))
     }
 
-    /// The local difficulty at the column of the block `x` and `z`: 0 on peaceful, else
+    /// The local difficulty of the chunk at a position, whose `y` is not counted: 0 on peaceful, else
     /// 0.75 to 6.75. It grows with the days of the world, the moon and the time that players
     /// have stayed near the chunk. Needs `host:worlds/read`.
     ///
     /// # Errors
     ///
     /// When the chunk is not loaded, or the world has not started yet.
-    pub fn local_difficulty(&self, world: WorldHandle, x: i32, z: i32) -> Result<f32, Error> {
+    pub fn local_difficulty(
+        &self,
+        world: WorldHandle,
+        at: impl Into<BlockPos>,
+    ) -> Result<f32, Error> {
+        let BlockPos { x, z, .. } = at.into();
         Ok(read::local_difficulty(world.to_wit(), x, z)?)
     }
 
@@ -115,9 +122,13 @@ impl Ctx {
         Ok(manage::set_difficulty(world.to_wit(), difficulty.name())?)
     }
 
-    /// Sets the game mode of new players of the instance, as `/defaultgamemode` does:
-    /// with `force-gamemode` the players who are online take it too. It lasts until the
-    /// instance stops. Needs `host:worlds/manage`.
+    /// Sets the game mode of new players of the instance, as `/defaultgamemode` does.
+    /// With `force-gamemode` the players who are online take it too. Needs
+    /// `host:worlds/manage`.
+    ///
+    /// A default world that is stored in a folder keeps the mode over a restart. It then
+    /// replaces the config's `gamemode`. Without such a world, or with a `read-only` one,
+    /// the mode lasts until the instance stops.
     ///
     /// # Errors
     ///
@@ -158,7 +169,7 @@ impl Ctx {
     pub fn world_border(&self, world: WorldHandle) -> Result<WorldBorder, Error> {
         let b = read::border(world.to_wit())?;
         Ok(WorldBorder {
-            center: [b.center_x, b.center_z],
+            center: Vec3::new(b.center_x, 0.0, b.center_z),
             size: b.size,
             target_size: b.target_size,
             ticks_left: u64::try_from(b.ticks_left).unwrap_or(0),
@@ -176,7 +187,12 @@ impl Ctx {
     /// # Errors
     ///
     /// When the centre is too far out.
-    pub fn set_border_center(&mut self, world: WorldHandle, x: f64, z: f64) -> Result<(), Error> {
+    pub fn set_border_center(
+        &mut self,
+        world: WorldHandle,
+        center: impl Into<Vec3>,
+    ) -> Result<(), Error> {
+        let Vec3 { x, z, .. } = center.into();
         Ok(manage::set_border_center(world.to_wit(), x, z)?)
     }
 
