@@ -28,6 +28,7 @@ impl State {
         if let Some(body) = &mut e.living {
             body.drive = Some(action.drive);
         }
+        self.choose_target(id, action.target);
         if let Some(mate) = action.mate {
             self.breed(id, mate);
         }
@@ -57,8 +58,8 @@ impl State {
         if let Some(strike) = action.door {
             self.strike_door(id, strike);
         }
-        if action.bites {
-            self.mob_bite(id);
+        if let Some(attack) = action.attack {
+            self.mob_attack(id, attack);
         }
     }
 }

@@ -27,8 +27,8 @@ const CALL: [f64; 2] = [16.0, 10.0];
 /// How long a monster goes on for a target that it no longer sees.
 pub(super) const MEMORY: u32 = 60;
 /// The metadata of `Mob`: its flags, and the bit of the raised arms in them.
-const MOB_FLAGS: u8 = 15;
-const AGGRESSIVE: i8 = 0x04;
+pub(super) const MOB_FLAGS: u8 = 15;
+pub(super) const AGGRESSIVE: i8 = 0x04;
 const SALT: u64 = 0x0061_6e67_6572;
 
 /// Whom a mob is angry at.
@@ -36,6 +36,9 @@ const SALT: u64 = 0x0061_6e67_6572;
 pub(crate) struct Anger {
     pub at: EntityId,
     pub(super) left: u32,
+    /// A plugin's mind chose them: it lasts until the mind says otherwise, or until they
+    /// can no longer be attacked.
+    pub(super) chosen: bool,
 }
 
 impl State {
@@ -45,8 +48,9 @@ impl State {
         let Some(e) = self.entities.all.get(&victim) else {
             return;
         };
-        // A plugin's mob has a mind of its own.
-        if e.owner.is_some() {
+        // A plugin's mob has a mind of its own, as has one of a world whose mobs are a
+        // plugin's.
+        if e.owner.is_some() || self.chooses_targets(e.world()) {
             return;
         }
         let (world, position, kind, tame) = (e.world().clone(), e.position, e.kind, e.tame);
@@ -139,7 +143,11 @@ impl State {
         };
         let now = self.time_of(&world).game;
         if let Some(e) = self.entities.all.get_mut(&id) {
-            e.anger = Some(Anger { at, left });
+            e.anger = Some(Anger {
+                at,
+                left,
+                chosen: false,
+            });
             // A hurt animal stands up.
             if let Some(tame) = e.tame.filter(|t| t.sitting) {
                 e.tamed(orewyn_shared::world::mobs::Tame {
@@ -167,19 +175,23 @@ impl State {
             .filter_map(|(id, e)| Some((id, e.anger?)))
             .collect();
         for (id, anger) in angry {
-            let lasts = anger.left > 1 && self.may_go_for(id, anger.at);
+            let lasts = if anger.chosen {
+                self.may_target(id, anger.at)
+            } else {
+                anger.left > 1 && self.may_go_for(id, anger.at)
+            };
             let monster = self.monster_of(id).is_some();
             let Some(e) = self.entities.all.get_mut(&id) else {
                 continue;
             };
             if lasts {
                 e.anger = Some(Anger {
-                    left: anger.left - 1,
+                    left: anger.left.saturating_sub(1),
                     ..anger
                 });
             } else {
                 e.anger = None;
-                e.describe(vec![if monster {
+                e.describe(vec![if monster || anger.chosen {
                     (MOB_FLAGS, MetadataValue::Byte(0))
                 } else {
                     (ANGER_END, MetadataValue::Long(CALM))
@@ -197,7 +209,9 @@ impl State {
         ids.iter()
             .filter_map(|&id| {
                 let at = self.entities.all.get(&id)?.anger?.at;
-                let (uuid, _) = self.players.iter().find(|(_, e)| **e == at)?;
+                let Some((uuid, _)) = self.players.iter().find(|(_, e)| **e == at) else {
+                    return Some((id, self.entities.all.get(&at)?.position));
+                };
                 let player = players.iter().find(|p| p.id == uuid.as_u128())?;
                 Some((id, player.feet))
             })

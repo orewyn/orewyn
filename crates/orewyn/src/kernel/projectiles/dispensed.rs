@@ -2,13 +2,11 @@
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::TickRandom;
-use uuid::Uuid;
 
 use super::enchanted::{ON_FIRE, SHARED};
-use super::gateway::Passage;
 use super::launch::{SCATTER, narrow, unit};
-use super::{Arrow, Enchanted, Shot, Thrown};
-use crate::kernel::entities::{Entity, SPAWNED};
+use super::spawn::NewShot;
+use super::{Arrow, Enchanted, Thrown};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -135,9 +133,7 @@ impl State {
             _ => None,
         };
         let config = Config::of(kind);
-        self.projectiles.made += 1;
-        let made = self.projectiles.made;
-        let mut random = TickRandom::new(&[self.tick, SALT, made]);
+        let (made, mut random) = self.next_shot(SALT);
         let [x, y, z] = pos;
         let step = facing.from([0; 3]).map(f64::from);
         let middle = [f64::from(x) + 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5];
@@ -151,13 +147,6 @@ impl State {
         }
         let velocity = way.map(|v| v * config.speed);
 
-        let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let id = self.staged.spawn(&mut self.store, world);
-        let uuid = self.free_uuid(Uuid::from_u64_pair(hash, made).into_bytes(), id);
-        let mut entity = Entity::new(world.to_owned(), uuid, entity_kind, start);
-        entity.velocity = velocity;
-        entity.rotation = super::step::facing(velocity);
-        entity.metadata.append(&mut metadata);
         let arrow = (kind == Thrown::Arrow).then(|| Arrow {
             item: Some(one),
             tipped: None,
@@ -168,20 +157,20 @@ impl State {
             crossbow: false,
             enchanted: Enchanted::default(),
         });
-        entity.shot = Some(Box::new(Shot {
+        let new = NewShot {
             kind,
-            flight: kind.flight(start, velocity),
+            entity: entity_kind,
+            start,
+            velocity,
+            metadata,
             owner: None,
             thrower: None,
             left_owner: true,
-            gateway: Passage::default(),
             arrow,
             rocket,
             potion,
-            wait: super::impact::Wait::default(),
-        }));
-        self.entities.add(id, entity);
-        self.raise_entity(SPAWNED, id);
+        };
+        self.add_shot(world, (SALT, made), new);
         let (name, sound) = shot_sound(kind, &mut random);
         let mouth = [0, 1, 2].map(|i| middle[i] + 0.5 * step[i]);
         self.sound_near(world, mouth, name, SoundCategory::Block, sound);

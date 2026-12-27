@@ -2,7 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::mobs::{MobBatch, MobForage, MobPeer, MobPlayer, MobSense, MobSenses};
+use orewyn_shared::world::mobs::{
+    MOBS_NEAR, MobBatch, MobForage, MobNear, MobPeer, MobPlayer, MobSense, MobSenses,
+};
 
 use super::IGNITED;
 use crate::kernel::combat::Difficulty;
@@ -10,6 +12,10 @@ use crate::kernel::entities::Entity;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::MetadataValue;
+
+/// How far a mob of a plugin is told of mobs of other types, unless its type has a longer
+/// `follow_range`.
+pub(super) const NEAR: f64 = 16.0;
 
 /// What the senses of each mob are made of.
 pub(super) struct Around {
@@ -24,6 +30,10 @@ pub(super) struct Around {
     targets: BTreeMap<EntityId, [f64; 3]>,
     seen: BTreeSet<EntityId>,
     hard: bool,
+    /// The living mobs of the world, by where they are along x. Empty unless a plugin's.
+    living: Vec<MobNear>,
+    /// Who hit each mob of a plugin.
+    attackers: BTreeMap<EntityId, u128>,
 }
 
 impl Around {
@@ -58,6 +68,8 @@ impl Around {
             feared: &self.feared,
             forage: self.forage.get(&id).copied(),
             breaks_doors: self.hard && e.breaks_doors,
+            near: &[],
+            hurt_by: None,
         })
     }
 }
@@ -103,7 +115,24 @@ impl Around {
             ignited: s.ignited,
             forage: s.forage,
             breaks_doors: s.breaks_doors,
+            near: Vec::new(),
+            hurt_by: self.attackers.get(&id).copied(),
         })
+    }
+
+    /// The mobs of other types within `range` of `feet`, the nearest first.
+    pub(super) fn near(&self, feet: [f64; 3], kind: &str, range: f64) -> Vec<MobNear> {
+        let from = self.living.partition_point(|m| m.feet[0] < feet[0] - range);
+        let far = |m: &MobNear| (0..3).map(|i| (m.feet[i] - feet[i]).powi(2)).sum::<f64>();
+        let mut near: Vec<(f64, &MobNear)> = (self.living.iter().skip(from))
+            .take_while(|m| m.feet[0] <= feet[0] + range)
+            .filter(|m| m.kind != kind)
+            .map(|m| (far(m), m))
+            .filter(|&(far, _)| far <= range * range)
+            .collect();
+        near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.id.cmp(&b.1.id)));
+        let near = near.into_iter().take(MOBS_NEAR);
+        near.map(|(_, m)| m.clone()).collect()
     }
 }
 
@@ -132,8 +161,45 @@ impl State {
             targets,
             seen: self.seen_by_swellers(ids),
             hard: self.difficulty_of(world) == Difficulty::Hard,
+            living: self.living_mobs(world),
+            attackers: self.attackers(world, ids),
             players,
         }
+    }
+
+    /// The living mobs of a world whose plugin chooses targets, by where they are along x.
+    fn living_mobs(&self, world: &str) -> Vec<MobNear> {
+        if !self.chooses_targets(world) {
+            return Vec::new();
+        }
+        let here = self.entities.all.of(world).map(|(_, e)| e);
+        let mut living: Vec<MobNear> = here
+            .filter(|e| e.living.is_some() && !e.wounds.is_dying())
+            .filter_map(|e| {
+                Some(MobNear {
+                    id: e.uuid.as_u128(),
+                    kind: e.kind.info()?.name.to_owned(),
+                    feet: e.position,
+                })
+            })
+            .collect();
+        living.sort_by(|a, b| a.feet[0].total_cmp(&b.feet[0]));
+        living
+    }
+
+    /// Who hit each mob of `ids`, where a plugin chooses targets.
+    fn attackers(&self, world: &str, ids: &[EntityId]) -> BTreeMap<EntityId, u128> {
+        if !self.chooses_targets(world) {
+            return BTreeMap::new();
+        }
+        ids.iter()
+            .filter_map(|&id| {
+                let by = self.entities.all.get(&id)?.wounds.attacker()?;
+                let uuid = self.uuid_of(by);
+                let uuid = uuid.or_else(|| self.entities.all.get(&by).map(|e| e.uuid))?;
+                Some((id, uuid.as_u128()))
+            })
+            .collect()
     }
 
     /// The mobs of `ids` by kind, as the others of a kind see them.
