@@ -1,0 +1,49 @@
+//! The crates that came out of `orewyn`.
+
+use super::ModuleRule;
+
+/// A crate that came out of `orewyn`, and the other crates of the workspace it
+/// may depend on. The compiler holds the rest: a crate can name only those
+/// ([ADR-0693](../../../../docs/adr/ADR-0693-a-crate-for-each-concern.md)).
+pub(in crate::layering) const CRATES: &[ModuleRule] = &[
+    ("orewyn-behaviour", &["orewyn-model", "orewyn-shared"]),
+    ("orewyn-config", &["orewyn-model", "orewyn-shared"]),
+    // Its tests name the crate itself, to turn on the contracts.
+    (
+        "orewyn-contracts",
+        &["orewyn-contracts", "orewyn-model", "orewyn-shared"],
+    ),
+    (
+        "orewyn-edge",
+        &[
+            "orewyn-model",
+            "orewyn-net",
+            "orewyn-protocol",
+            "orewyn-shared",
+            "orewyn-telemetry",
+        ],
+    ),
+    ("orewyn-datapack", &[]),
+    ("orewyn-model", &["orewyn-shared", "orewyn-telemetry"]),
+    // Its tests name the crate itself, to turn on the link.
+    (
+        "orewyn-net",
+        &["orewyn-model", "orewyn-net", "orewyn-telemetry"],
+    ),
+    // Its tests name the crate itself, to turn on the `Arbitrary` packets.
+    ("orewyn-protocol", &["orewyn-model", "orewyn-protocol"]),
+    ("orewyn-storage", &["orewyn-model", "orewyn-shared"]),
+    (
+        "orewyn-polar",
+        &["orewyn-model", "orewyn-shared", "orewyn-storage"],
+    ),
+    ("orewyn-telemetry", &[]),
+    (
+        "orewyn-testclient",
+        &["orewyn-net", "orewyn-protocol", "orewyn-shared"],
+    ),
+];
+
+/// A crate whose modules have rules of their own in [`MODULES`]: its source
+/// folder, and the module that `orewyn` re-exports it as.
+pub(in crate::layering) const SPLIT: [(&str, &str); 1] = [("crates/orewyn-net/src", "net")];

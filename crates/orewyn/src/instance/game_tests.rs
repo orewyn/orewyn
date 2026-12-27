@@ -12,11 +12,14 @@ use orewyn_shared::world::behaviour::StructureRotation;
 use serde_json::Value;
 
 use crate::config::Config;
-use crate::model::{GameTests, Structure, TestDefinition, plain_id_part};
+use crate::model::{GameTests, Structure, TestDefinition};
 use crate::storage::anvil::{parse_structure, parse_structure_json, write_structure};
 
 mod environment;
+mod names;
 mod packs;
+
+use names::{entry, file};
 
 /// The longest JSON file of a test instance that is read.
 const MAX_JSON: u64 = 64 * 1024;
@@ -35,19 +38,6 @@ struct Folder {
     data_version: i32,
     /// The structures that redstone saved, which have no file.
     kept: Mutex<BTreeMap<String, Structure>>,
-}
-
-/// The name of the file of `id` in a pack. `None` for an ID that could leave its folder.
-fn entry(id: &str, kind: &str, extension: &str) -> Option<String> {
-    let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
-    let plain = plain_id_part(namespace) && path.split('/').all(plain_id_part);
-    plain.then(|| format!("data/{namespace}/{kind}/{path}.{extension}"))
-}
-
-/// The file of `id` under `root`, laid out as in a pack without its `data` folder.
-fn file(root: &Path, id: &str, kind: &str, extension: &str) -> Option<PathBuf> {
-    let entry = entry(id, kind, extension)?;
-    Some(root.join(entry.strip_prefix("data/")?))
 }
 
 fn definition(id: &str, json: &Value) -> Option<TestDefinition> {

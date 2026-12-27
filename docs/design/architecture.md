@@ -34,7 +34,7 @@ Rules:
 
 ## Crates and modules
 
-A concern of the instance is a crate of its own, so that an edit rebuilds little ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)). `orewyn` holds the binaries and what has not moved yet, and re-exports each crate under the path that its module had: `orewyn::telemetry` is the crate `orewyn-telemetry`. `orewyn::net` is the crate `orewyn-net`. The names below with `::` are those paths. Plugins build on `orewyn-sdk`, `orewyn-shared` and `orewyn-macros`.
+A concern of the instance is a crate of its own, so that an edit rebuilds little ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)). `orewyn` holds the binaries and what has not moved yet, and re-exports each crate under the path that its module had: `orewyn::telemetry` is the crate `orewyn-telemetry`. `orewyn::net` is the crate `orewyn-net`, and `orewyn::tools::testclient` is the crate `orewyn-testclient`. The names below with `::` are those paths. Plugins build on `orewyn-sdk`, `orewyn-shared` and `orewyn-macros`.
 
 ## Modules of the protocol and status milestone
 
@@ -52,7 +52,7 @@ xtask (a binary of orewyn) ──> orewyn::config, orewyn::protocol (docs); sche
 - `orewyn::protocol` knows Java packets. It has no I/O.
 - `orewyn::net` moves frames of bytes. It knows Java framing, compression and encryption, but no packet types.
 - `orewyn::net::auth` checks a player with the session server and returns a neutral profile. It was the crate `orewyn-auth` until [ADR-0312](../adr/ADR-0312-four-crates.md).
-- `orewyn::edge` is the Java adapter: the state machine for one connection, on top of `orewyn::net` and `orewyn::protocol`.
+- `orewyn::edge` (the crate `orewyn-edge`) is the Java adapter: the state machine for one connection, on top of `orewyn::net` and `orewyn::protocol`.
 - `orewyn::config` parses the TOML config into typed values.
 - `orewyn` is the instance binary. It wires config, listener and edge together, and handles shutdown.
 

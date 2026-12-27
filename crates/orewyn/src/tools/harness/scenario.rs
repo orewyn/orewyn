@@ -106,6 +106,10 @@ pub struct Plan {
     pub(crate) script: Vec<(u64, Scripted)>,
     pub(crate) reload_at: Option<u64>,
     pub(crate) name: String,
+    /// How late a test of the harness itself makes it, at each thing that a busy machine
+    /// could delay.
+    #[cfg(test)]
+    pub(crate) lag: std::time::Duration,
 }
 
 impl Plan {
@@ -131,6 +135,8 @@ impl Plan {
             script: Vec::new(),
             reload_at: None,
             name: name.to_owned(),
+            #[cfg(test)]
+            lag: std::time::Duration::ZERO,
         }
     }
 }
