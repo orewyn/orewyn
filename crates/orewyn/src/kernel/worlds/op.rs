@@ -1,9 +1,7 @@
 //! The changes that plugins ask for.
 
+use crate::kernel::{chunks::CopyRequest, store::EntityId, worlds::ClientOp};
 use crate::model::{GameMode, Text, item::InventoryOp, item::SlotWrite};
-
-use super::ClientOp;
-use crate::kernel::{chunks::CopyRequest, store::EntityId};
 
 mod fakes;
 mod fetch;
@@ -113,6 +111,8 @@ pub enum Op {
     Fetch(Fetch),
     /// A search, a claim or a release of points of interest.
     Points(PointsOp),
+    /// A call of `host:nbt`.
+    Nbt(Box<crate::kernel::nbt_data::NbtCall>),
     /// Put a copy back to its template.
     Reset {
         /// The world ID.

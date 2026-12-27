@@ -1,5 +1,5 @@
 //! What a plugin answers for the station blocks that it claims with the hooks `smelt`,
-//! `brew`, `enchant`, `smith`, `forge`, `beacon` and `conduit`. The instance keeps the screen,
+//! `brew`, `enchant`, `smith`, `forge`, `grind`, `beacon` and `conduit`. The instance keeps the screen,
 //! the slots, the hoppers, the fuel, the progress, the pyramid and the frame. The plugin says
 //! what is made, how long it takes, what it costs, and what a beacon or conduit gives to whom.
 
@@ -94,6 +94,27 @@ pub struct Forged {
     pub levels: u32,
     /// How many items of the addition a take uses. With 0, all of them stay.
     pub used: u8,
+}
+
+/// What a claimed grindstone makes (`#[orewyn::grind]`). The instance keeps the screen, and
+/// it takes only items that wear or have an enchantment. A take uses up both slots whole.
+///
+/// ```ignore
+/// #[orewyn::grind]
+/// fn grind(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, items: &[Option<Item>; 2]) -> Option<Ground> {
+///     let sword = items[0].as_ref()?;
+///     (sword.id() == "minecraft:iron_sword").then(|| Ground {
+///         becomes: Item::new("minecraft:iron_sword"),
+///         experience: 5,
+///     })
+/// }
+/// ```
+#[derive(Debug, Clone, PartialEq)]
+pub struct Ground {
+    /// The result.
+    pub becomes: Item,
+    /// The points of experience that a take drops as orbs at the block, at most 1000.
+    pub experience: u32,
 }
 
 /// An active beacon with a clear beam (`#[orewyn::beacon]`).

@@ -433,6 +433,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-nbt-data"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-paths"
 version = "0.0.2"
 dependencies = [

@@ -144,10 +144,12 @@ fn colours(kind: &str, key: &str) -> Option<Row> {
 pub fn row(kind: &str, key: &str) -> Option<Row> {
     Some(match (kind, key) {
         ("piglin", "baby") | ("creeper", "charged") => boolean(17),
+        // What charges an attack: a blaze burns, a ghast opens its mouth.
+        ("blaze", "charged") => byte(16, Form::Flag(0x01)),
         (_, "baby") if AGEABLE.contains(&kind) => boolean(16),
         ("armadillo", "state") => shell(18),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
-        ("bogged", "sheared") => boolean(16),
+        ("bogged", "sheared") | ("ghast", "charged") => boolean(16),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),
         ("wolf" | "cat" | "parrot" | "nautilus" | "zombie_nautilus", "tamed") => {
             byte(18, Form::Flag(0x04))

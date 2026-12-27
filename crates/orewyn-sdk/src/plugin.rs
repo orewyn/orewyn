@@ -217,6 +217,10 @@ pub trait Handlers: StationHandlers {
     /// Points of interest that this copy asked for were found (`#[orewyn::points_found]`).
     fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::BlockPos>>) {}
 
+    /// Data that this copy asked for was read (`#[orewyn::data_read]`): every value that the
+    /// path selected.
+    fn data_read(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::nbt_data::Tag>>) {}
+
     /// Runs once a tick without decide work, for systems on queries and columns. The host
     /// ticks a copy only if it has a query, or a message or a due timer waits for it.
     fn tick(&mut self, _ctx: &mut Ctx) {}

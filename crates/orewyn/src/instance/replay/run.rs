@@ -135,8 +135,7 @@ fn start(
     let mut players = player_store::settings(config, physics, &items, None, &packs, &content)
         .map_err(ReplayRunError::Data)?;
     players.hardcore.clone_from(&worlds.hardcore);
-    players.store = players.store.map(super::detached::players);
-    players.maps = players.maps.map(super::detached::maps);
+    super::detached::stores(&mut players);
     super::detached::progress(config, &mut players, &registries, &content.tags);
     let facts =
         crate::instance::facts::facts(&config.data_dir, &players.items, &registries, &content);

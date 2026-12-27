@@ -9,8 +9,9 @@ use alloc::vec::Vec;
 
 use super::parts::{maybe, point, put_maybe, put_point};
 use crate::world::db::Wire;
-use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction};
+use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction, MobLooks};
 use crate::world::physics::Drive;
+use crate::world::tag::binary;
 
 /// What one mob of a batch does.
 #[derive(Debug, Clone, PartialEq)]
@@ -88,6 +89,28 @@ fn drive(input: &mut &[u8]) -> Option<Drive> {
     })
 }
 
+/// The most bytes of the looks of one mob: every key that a type has, several times.
+const MAX_LOOKS: usize = 1_024;
+
+/// Writes the looks as a length and binary NBT, or a length of 0 for none.
+fn put_looks(looks: &MobLooks, out: &mut Vec<u8>) {
+    let bytes = if looks.is_empty() {
+        Vec::new()
+    } else {
+        binary::write(looks.values())
+    };
+    bytes.put(out);
+}
+
+fn looks(input: &mut &[u8]) -> Option<MobLooks> {
+    let bytes = Vec::<u8>::take(input)?;
+    match bytes.len() {
+        0 => Some(MobLooks::default()),
+        1..=MAX_LOOKS => binary::read(&bytes).ok().map(MobLooks::from_values),
+        _ => None,
+    }
+}
+
 impl Wire for MobAnswer {
     fn put(&self, out: &mut Vec<u8>) {
         let a = &self.action;
@@ -120,6 +143,7 @@ impl Wire for MobAnswer {
         put_jet(a.jet, out);
         put_one_of(a.curl, &CURLS, out);
         put_one_of(a.fuse, &FUSES, out);
+        put_looks(&a.looks, out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -163,6 +187,7 @@ impl Wire for MobAnswer {
             jet: jet(input)?,
             curl: one_of(&CURLS, input)?,
             fuse: one_of(&FUSES, input)?,
+            looks: looks(input)?,
         };
         Some(Self { number, action })
     }

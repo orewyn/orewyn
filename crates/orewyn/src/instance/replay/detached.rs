@@ -9,14 +9,15 @@ use std::collections::BTreeSet;
 use std::path::Path;
 use std::sync::{Arc, Mutex, PoisonError};
 
+mod stores;
+pub(crate) use stores::{players, stores};
+
 use crate::model::item::{ItemKind, ItemStack, MapChange, MapStore, MapTarget};
 use crate::model::map::MapData;
-use crate::model::statistics::Statistics;
-use crate::model::{Fed, PlayerStore, SavedPlayer, Setting};
+use crate::model::{Fed, Setting};
 use orewyn_shared::world::poi::Point;
 use orewyn_shared::world::provider::{OldChunk, OldChunks};
 use orewyn_shared::world::{Chunk, ChunkPos, DimensionType, Preset};
-use uuid::Uuid;
 
 /// A world storage that opens read-only and drops what it is told to save.
 struct DetachedWorlds {
@@ -122,36 +123,6 @@ pub(crate) fn worlds(inner: Arc<dyn WorldStorage>) -> Arc<dyn WorldStorage> {
     })
 }
 
-/// A player store that drops what it is told to keep.
-struct DetachedPlayers(Arc<dyn PlayerStore>);
-
-impl PlayerStore for DetachedPlayers {
-    fn load(&self, uuid: Uuid) -> Result<Option<SavedPlayer>, String> {
-        self.0.load(uuid)
-    }
-
-    fn statistics(&self, uuid: Uuid) -> Statistics {
-        self.0.statistics(uuid)
-    }
-
-    fn save(&self, _uuid: Uuid, _player: &SavedPlayer) -> Result<(), String> {
-        Ok(())
-    }
-
-    fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
-        self.0.plugin_data(uuid)
-    }
-
-    fn set_plugin_data(&self, _uuid: Uuid, _data: &[u8]) -> Result<(), String> {
-        Ok(())
-    }
-}
-
-/// `inner`, writing nothing.
-pub(crate) fn players(inner: Arc<dyn PlayerStore>) -> Arc<dyn PlayerStore> {
-    Arc::new(DetachedPlayers(inner))
-}
-
 /// Maps that read as the save does, and write nothing.
 #[derive(Debug)]
 struct DetachedMaps(Arc<dyn MapStore>);
@@ -197,7 +168,7 @@ impl MapStore for DetachedMaps {
     }
 }
 
-pub(crate) fn maps(inner: Arc<dyn MapStore>) -> Arc<dyn MapStore> {
+fn maps(inner: Arc<dyn MapStore>) -> Arc<dyn MapStore> {
     Arc::new(DetachedMaps(inner))
 }
 

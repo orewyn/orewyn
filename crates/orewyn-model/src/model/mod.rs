@@ -52,7 +52,7 @@ mod marks;
 pub mod memories;
 mod menu;
 mod movement;
-pub(crate) mod nbt_path;
+mod nbt_data;
 mod npc;
 pub mod particles;
 mod player_data;
@@ -61,6 +61,7 @@ pub mod window;
 
 pub use appearance::{AppearanceFormat, Bucketed};
 pub use cluster_said::{ClusterSaid, Whisper};
+pub use nbt_data::{Applied, CommandStore, DataAction, NbtPath, compound, overlay, without};
 pub use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};
 mod identifier;

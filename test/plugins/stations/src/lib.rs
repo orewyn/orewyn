@@ -1,11 +1,13 @@
 //! The test plugin of claimed stations: cobblestone smelts into diamonds, a diamond brews
 //! water buckets into lava buckets, an enchanting table offers a stick a blaze rod or an
 //! enchanted sword, a smithing table makes a blaze rod of a stick and a diamond, an anvil of a
-//! stick and a diamond or an emerald, a beacon gives luck by its layers and a conduit slow
-//! falling.
+//! stick and a diamond or an emerald, a grindstone an emerald of an iron sword, a beacon gives
+//! luck by its layers and a conduit slow falling.
 #![no_std]
 
-use orewyn::blocks::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted};
+use orewyn::blocks::{
+    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
+};
 use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::prelude::*;
 use orewyn::recipe::Cooker;
@@ -107,6 +109,26 @@ impl Stations {
             becomes,
             levels,
             used,
+        })
+    }
+
+    /// An iron sword alone makes an emerald and seven points; a golden one makes the call
+    /// fail.
+    #[orewyn::grind]
+    fn grind(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        items: &[Option<Item>; 2],
+    ) -> Option<Ground> {
+        let [Some(top), None] = items else {
+            return None;
+        };
+        assert!(top.id() != "minecraft:golden_sword", "no golden swords");
+        (top.id() == "minecraft:iron_sword").then(|| Ground {
+            becomes: Item::new("minecraft:emerald"),
+            experience: 7,
         })
     }
 

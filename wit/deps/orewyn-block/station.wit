@@ -2,10 +2,11 @@ package orewyn:block@0.1.0;
 
 /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
 /// `smelt`, `brew`, `enchant`, `smith`,
-/// `forge`, `beacon` and `conduit`
+/// `forge`, `grind`, `beacon` and `conduit`
 /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
 /// [ADR-0675](../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md),
-/// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
+/// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md),
+/// [ADR-0717](../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
 /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
 /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
 /// what it costs, and what a beacon or conduit gives to whom. Items are packed as in
@@ -90,6 +91,21 @@ interface station {
   /// input. Asked again at each click and each change of the screen, so the same arguments
   /// must give the same answer.
   forge: func(target: world-handle, seed: u64, at: u64, player: player-handle, creative: bool, input: list<u8>, addition: list<u8>, name: string) -> result<option<forged>, string>;
+
+  /// What a grindstone makes.
+  record ground {
+    /// One entry: the result.
+    becomes: list<u8>,
+    /// The points of experience that taking it drops as orbs, at most 1000.
+    experience: u32,
+  }
+
+  /// Asked for what the grindstone at `at` makes of the entries of the slots that hold
+  /// one (0 the top, 1 the bottom), each with its count. `none` if they make nothing. A
+  /// take uses up both slots. Asked again at each click and each change of the screen, so
+  /// the same stacks must give the same result; the experience may differ, and the take
+  /// drops that of the answer for its click.
+  grind: func(target: world-handle, seed: u64, at: u64, items: list<u8>) -> result<option<ground>, string>;
 
   /// A living player near a beacon or conduit who is not a spectator.
   record nearby {

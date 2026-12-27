@@ -6,7 +6,9 @@ use alloc::vec::Vec;
 #[cfg(orewyn_blocks)]
 use crate::BlockPos;
 #[cfg(orewyn_blocks)]
-use crate::blocks::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted};
+use crate::blocks::{
+    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
+};
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
 #[cfg(orewyn_blocks)]
@@ -65,6 +67,15 @@ pub trait StationInstance {
         at: BlockPos,
         forging: &Forging,
     ) -> Option<Forged>;
+    /// See [`StationHandlers::grind`].
+    #[cfg(orewyn_blocks)]
+    fn grind(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        items: &[Option<Item>; 2],
+    ) -> Option<Ground>;
     /// See [`StationHandlers::beacon`].
     #[cfg(orewyn_blocks)]
     fn beacon(
@@ -140,6 +151,16 @@ impl<P: StationHandlers> StationInstance for P {
         forging: &Forging,
     ) -> Option<Forged> {
         StationHandlers::forge(self, ctx, level, at, forging)
+    }
+    #[cfg(orewyn_blocks)]
+    fn grind(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        items: &[Option<Item>; 2],
+    ) -> Option<Ground> {
+        StationHandlers::grind(self, ctx, level, at, items)
     }
     #[cfg(orewyn_blocks)]
     fn beacon(

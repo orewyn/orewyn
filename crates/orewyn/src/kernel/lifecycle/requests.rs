@@ -75,6 +75,7 @@ impl State {
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Points(op) => self.points_asked(op),
+                Op::Nbt(call) => self.nbt_call(*call),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {
                         self.send_command(entity, PlayerCommand::Message(text));

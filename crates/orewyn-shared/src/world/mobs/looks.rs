@@ -1,0 +1,53 @@
+//! What a provider of mobs sets on how one of its mobs looks
+//! ([ADR-0726](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0726-the-provider-of-mobs-sets-how-they-look.md)).
+
+use crate::world::tag::{Compound, Tag};
+
+/// The values of a mob's looks that change, by their keys, such as `variant`, `pose` or
+/// `collar_color`. A key that is not set keeps what the mob shows, so set only what changes.
+/// The instance refuses a key that the type does not have, and a value that the key does not
+/// take. The keys are those of the looks of an NPC, but for `baby` and `size`, which are
+/// the body's.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct MobLooks(Compound);
+
+impl MobLooks {
+    /// Sets a key that takes a name of vanilla, without `minecraft:`: `variant`, `color`,
+    /// `markings`, `collar_color`, `pose`, `state`, `profession` or `villager_type`.
+    #[must_use]
+    pub fn name(mut self, key: &str, name: &str) -> Self {
+        self.0.insert(key.into(), Tag::String(name.into()));
+        self
+    }
+
+    /// Sets a key that is on or off: `sitting`, `sleeping`, `tamed`, `sheared`, `charged`
+    /// or `pumpkin`.
+    #[must_use]
+    pub fn flag(mut self, key: &str, on: bool) -> Self {
+        self.0.insert(key.into(), Tag::Byte(on.into()));
+        self
+    }
+
+    /// Sets a key that takes a number: the `level` of a villager.
+    #[must_use]
+    pub fn number(mut self, key: &str, value: i32) -> Self {
+        self.0.insert(key.into(), Tag::Int(value));
+        self
+    }
+
+    /// Whether nothing is set.
+    #[must_use]
+    pub fn is_empty(&self) -> bool {
+        self.0.is_empty()
+    }
+
+    /// The values by their keys.
+    #[must_use]
+    pub fn values(&self) -> &Compound {
+        &self.0
+    }
+
+    pub(super) fn from_values(values: Compound) -> Self {
+        Self(values)
+    }
+}

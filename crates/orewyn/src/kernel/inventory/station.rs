@@ -140,12 +140,13 @@ impl State {
     }
 
     /// Tells of the recipe of what a click took from a crafting grid or a smithing table,
-    /// and lets a grindstone pay and a loom be heard.
+    /// and lets a grindstone pay and a loom be heard. `answered` is the experience of the
+    /// plugin of a claimed grindstone.
     pub(super) fn took(
         &mut self,
         player: EntityId,
         open: Option<&Open>,
-        taken: Option<&ItemStack>,
+        (taken, answered): (Option<&ItemStack>, Option<u32>),
         layout: &Layout,
         before: &[Slot],
     ) {
@@ -172,7 +173,9 @@ impl State {
             }
             Make::Grind => {
                 if let Some(open) = block {
-                    self.ground(&open.world, open.used, &inputs);
+                    let points =
+                        answered.unwrap_or_else(|| self.ground_experience(open.used, &inputs));
+                    self.ground(&open.world, open.used, points);
                 }
             }
             Make::Weave(_) => {
@@ -184,14 +187,21 @@ impl State {
         }
     }
 
-    /// The orbs and the sound of a grindstone that stripped `inputs`.
-    fn ground(&mut self, world: &str, pos: Pos, inputs: &[Option<&ItemStack>]) {
+    /// What vanilla pays for stripping `inputs` at the grindstone at `pos`.
+    fn ground_experience(&self, pos: Pos, inputs: &[Option<&ItemStack>]) -> u32 {
         let grinding = self.inventories.data.recipes.grinding.as_ref();
         let least = grinding.map_or(0, |g| g.experience(inputs));
-        if least > 0 {
-            let [x, y, z] = pos.map(|v| i64::from(v).cast_unsigned());
-            let mut random = TickRandom::new(&[SALT, self.tick, x, y, z]);
-            let points = least + random.next_below(least);
+        if least == 0 {
+            return 0;
+        }
+        let [x, y, z] = pos.map(|v| i64::from(v).cast_unsigned());
+        let mut random = TickRandom::new(&[SALT, self.tick, x, y, z]);
+        least + random.next_below(least)
+    }
+
+    /// The orbs and the sound of a used grindstone.
+    fn ground(&mut self, world: &str, pos: Pos, points: u32) {
+        if points > 0 {
             let middle = pos.map(|v| f64::from(v) + 0.5);
             self.award_experience(world, middle, points);
         }

@@ -15,7 +15,7 @@ mod stations;
 mod suggests;
 use dispatch::{Role, impls};
 
-const PLAIN: [&str; 23] = [
+const PLAIN: [&str; 24] = [
     "tick",
     "timer",
     "database",
@@ -36,13 +36,14 @@ const PLAIN: [&str; 23] = [
     "fetched",
     "points_found",
     "point_claimed",
+    "data_read",
     "start",
     "save",
     "restore",
 ];
 
 /// The plain methods that are hooks of the `block-plugin` world.
-const BLOCKS: [&str; 16] = [
+const BLOCKS: [&str; 17] = [
     "random_tick",
     "scheduled_tick",
     "neighbour_changed",
@@ -57,6 +58,7 @@ const BLOCKS: [&str; 16] = [
     "enchant_offers",
     "smith",
     "forge",
+    "grind",
     "beacon",
     "conduit",
 ];

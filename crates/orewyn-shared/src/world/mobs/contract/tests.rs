@@ -6,8 +6,8 @@ use crate::world::StatusEffect;
 use crate::world::db::{decode, encode};
 use crate::world::mobs::{
     Curl, DoorStrike, Fuse, Graze, Jet, MAX_SHOT_SPEED, MobAction, MobAttack, MobForage, MobHit,
-    MobHive, MobNear, MobPeer, MobPlayer, MobProjectile, MobShot, MobSurroundings, MobTarget,
-    Monster,
+    MobHive, MobLooks, MobNear, MobPeer, MobPlayer, MobProjectile, MobShot, MobSurroundings,
+    MobTarget, Monster,
 };
 use crate::world::physics::Drive;
 use crate::world::spawning::Category;
@@ -103,6 +103,10 @@ fn an_answer_round_trips() {
             jet: Some(Jet::Push([0.1; 3])),
             curl: Some(Curl::Stands),
             fuse: Some(Fuse::Explodes),
+            looks: MobLooks::default()
+                .name("variant", "cold")
+                .flag("charged", true)
+                .number("level", 2),
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));

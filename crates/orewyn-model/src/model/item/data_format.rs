@@ -12,6 +12,10 @@ pub trait DataFormat {
     /// mob has, which a save leaves out while it is not hurt. `None` if it cannot be written.
     fn entity_data(&self, entity: &SavedEntity, health: Option<f32>) -> Option<Vec<u8>>;
 
+    /// The entity of such a compound, which `old` gives what it leaves out: its type, its
+    /// riders and what only orewyn keeps. `None` when no entity can be read from it.
+    fn entity_of_data(&self, old: &SavedEntity, data: &[u8]) -> Option<SavedEntity>;
+
     /// A player, with `UUID` and `SelectedItem`.
     fn player_data(&self, player: &SavedPlayer, uuid: Uuid) -> Vec<u8>;
 

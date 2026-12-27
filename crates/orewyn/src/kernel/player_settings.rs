@@ -28,6 +28,8 @@ pub struct PlayerSettings {
     pub store: Option<Arc<dyn PlayerStore>>,
     /// Where filled maps are kept; `None` where none are.
     pub maps: Option<Arc<dyn crate::model::item::MapStore>>,
+    /// Where command storage is kept; without one it lasts until the instance stops.
+    pub command_storage: Option<Arc<dyn crate::model::CommandStore>>,
     /// The vanilla data that maps are shown with.
     pub map_rules: Arc<crate::model::map::MapRules>,
     /// The test instances of the data packs; `None` where no folder holds any.
@@ -53,6 +55,7 @@ impl Default for PlayerSettings {
             physics: BTreeMap::new(),
             store: None,
             maps: None,
+            command_storage: None,
             map_rules: Arc::default(),
             tests: None,
             advancements: None,
