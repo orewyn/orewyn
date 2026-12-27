@@ -7,7 +7,8 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
+use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, UntrustedItemStack};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{HOTBAR, item};
@@ -47,9 +48,18 @@ async fn hold(client: &mut TestClient, name: &str) {
 
 async fn empty_hand(client: &mut TestClient) {
     client
-        .set_creative_stack(HOTBAR, 0, 0, Vec::new())
+        .send_packet(&SetCreativeModeSlot {
+            slot: HOTBAR,
+            item: UntrustedItemStack::Empty,
+        })
         .await
         .unwrap();
+}
+
+/// Reads until `done` holds, and fails when it never does.
+async fn until_seen(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) {
+    let got = others_until(client, &done).await;
+    assert!(done(&got), "{got:?}");
 }
 
 async fn click(client: &mut TestClient, mob: i32) {
@@ -61,7 +71,7 @@ async fn click(client: &mut TestClient, mob: i32) {
 
 /// Reads until `mount` carries `count` riders.
 async fn riders(client: &mut TestClient, mount: i32, count: usize) {
-    others_until(client, |got| {
+    until_seen(client, |got| {
         got.iter().any(|o| {
             matches!(o, Other::Passengers { vehicle, riders } if *vehicle == mount && riders.len() == count)
         })
@@ -74,7 +84,7 @@ async fn saddle_and_mount(ann: &mut TestClient, mob: i32, saddle: &str) {
     hold(ann, saddle).await;
     click(ann, mob).await;
     // The mount shows the saddle before the hand is emptied.
-    others_until(ann, |got| {
+    until_seen(ann, |got| {
         got.iter()
             .any(|o| matches!(o, Other::Equipped { id, .. } if *id == mob))
     })
@@ -93,8 +103,17 @@ fn moved(got: &[Other], mount: i32) -> Option<(f64, f64, f64)> {
 
 /// Waits until the watcher sees the mount at `to`.
 async fn seen_at(watcher: &mut TestClient, mount: i32, to: (f64, f64, f64)) {
-    others_until(watcher, |got| {
+    until_seen(watcher, |got| {
         moved(got, mount).is_some_and(|at| (at.0 - to.0).abs() < 0.01 && (at.1 - to.1).abs() < 0.01)
+    })
+    .await;
+}
+
+/// Waits until the watcher, who just joined, sees the mount.
+async fn appears(watcher: &mut TestClient, mount: i32) {
+    until_seen(watcher, |got| {
+        got.iter()
+            .any(|o| matches!(o, Other::Spawned { id, .. } if *id == mount))
     })
     .await;
 }
@@ -116,6 +135,14 @@ async fn a_saddled_horse_carries_two_keeps_its_speed_and_bucks() {
     let (instance, mut ann) = world().await;
     let (mut bob, _) = join(&instance, "Bob").await;
     let horse = summon(&instance, &mut ann, "horse").await;
+    empty_hand(&mut ann).await;
+    click(&mut ann, horse).await;
+    let got = ann.others_for(Duration::from_millis(500)).await.unwrap();
+    assert!(
+        !got.iter()
+            .any(|o| matches!(o, Other::Passengers { riders, .. } if !riders.is_empty())),
+        "{got:?}"
+    );
     saddle_and_mount(&mut ann, horse, "saddle").await;
     click(&mut bob, horse).await;
     riders(&mut bob, horse, 2).await;
@@ -145,6 +172,7 @@ async fn a_strider_goes_where_its_rider_holds_the_fungus_also_over_lava() {
     let strider = summon(&instance, &mut ann, "strider").await;
     saddle_and_mount(&mut ann, strider, "saddle").await;
     let (mut bob, _) = join(&instance, "Bob").await;
+    appears(&mut bob, strider).await;
 
     // Without the fungus the rider does not steer, so the move counts for nothing.
     let over = (START.0 + 1.0, START.1, START.2);
@@ -165,6 +193,7 @@ async fn a_happy_ghast_flies() {
     let ghast = summon(&instance, &mut ann, "happy_ghast").await;
     saddle_and_mount(&mut ann, ghast, "green_harness").await;
     let (mut bob, _) = join(&instance, "Bob").await;
+    appears(&mut bob, ghast).await;
     let mut at = START;
     for _ in 0..5 {
         at.1 += 1.0;

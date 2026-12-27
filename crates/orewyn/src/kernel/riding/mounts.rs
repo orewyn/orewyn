@@ -18,8 +18,14 @@ const FLOOR: f64 = 0.1;
 impl State {
     /// How players ride `mob`: nothing for one that no provider makes a mount, or a baby.
     pub(crate) fn mount_of(&self, mob: EntityId) -> Option<Mount> {
+        let baby = self.entities.all.get(&mob)?.life.is_baby();
+        self.mount_of_grown(mob).filter(|_| !baby)
+    }
+
+    /// How players ride a mob of the type of `mob` once it is grown.
+    fn mount_of_grown(&self, mob: EntityId) -> Option<Mount> {
         let e = self.entities.all.get(&mob)?;
-        if e.owner.is_some() || e.steered || e.life.is_baby() {
+        if e.owner.is_some() || e.steered {
             return None;
         }
         let providers = &self.chunks.get(e.world())?.providers;
@@ -28,7 +34,8 @@ impl State {
 
     /// What the client of a rider must know to move the mount `mob`.
     pub(crate) fn mount_states(&self, mob: EntityId) -> Vec<AttributeState> {
-        let Some(mount) = self.mount_of(mob) else {
+        // A baby is told too: it grows up while its viewers watch.
+        let Some(mount) = self.mount_of_grown(mob) else {
             return Vec::new();
         };
         let flight = mount.flight.map(|f| ("flying_speed", f));
@@ -100,6 +107,10 @@ impl State {
         let tick = self.tick;
         let reins = (self.entities.riding.reins.entry(mob))
             .or_insert_with(|| Reins::new(&mount, tick.saturating_sub(1), from[1]));
+        // The kernel moves a mount that nobody steers, also up a hill.
+        if ground {
+            reins.stands_at(from[1]);
+        }
         if blocked
             || reins
                 .take(&mount, tick, [from, to.position], supported)

@@ -45,6 +45,11 @@ impl Reins {
         }
     }
 
+    /// The mount stands on something at `height`.
+    pub(crate) fn stands_at(&mut self, height: f64) {
+        self.footing = height;
+    }
+
     /// Takes the move from `from` to `to`, whose end is on a floor or in a liquid when
     /// `supported`. A refused move takes nothing.
     pub(crate) fn take(

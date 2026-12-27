@@ -38,7 +38,8 @@ impl State {
         hand: Hand,
         queued: Option<u8>,
     ) -> bool {
-        let Some(hull) = self.hull_of(mob) else {
+        // A mount of the provider is got on by its own rules, with its saddle.
+        let Some(hull) = self.hull_of(mob).filter(|_| self.mount_of(mob).is_none()) else {
             return false;
         };
         let same = self
