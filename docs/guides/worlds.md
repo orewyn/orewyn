@@ -204,11 +204,21 @@ A side is at most 48 blocks. With **Include entities** on, a save takes every en
 
 An operator in creative mode sets a jigsaw block on its screen. **Generate** grows pieces from its pool, as vanilla does: the first piece has a jigsaw named as the block's target, in front of the block and one block lower, so under a block that faces up it takes the block's place. The slider sets how many pieces deep it grows, at most 128 blocks from the first piece. With **Keep jigsaws** off, the jigsaws of the pieces turn into their final states.
 
-**Data packs**: a pool of `<world>/datapacks/<pack>/data/<namespace>/worldgen/template_pool/` of the default world grows as a vanilla one does, and one with the name of a vanilla pool wins over it. So do processor lists in `worldgen/processor_list/` and structures in `structure/`. A structure that a structure block saved, in `<world>/generated` or by redstone only until the next restart, wins over a pack's. A change to these files counts from the next press. A structure of a pack is at most 48 blocks a side, with 256 jigsaws and 16 palettes, and a pool at most 4096 entries, counted by weight.
+**Data packs**: a pool of `data/<namespace>/worldgen/template_pool/` of a [data pack](#data-packs) grows as a vanilla one does, and one with the name of a vanilla pool wins over it. So do processor lists in `worldgen/processor_list/` and structures in `structure/`. A structure that a structure block saved, in `<world>/generated` or by redstone only until the next restart, wins over a pack's. A change to these files counts from the next press. A structure of a pack is at most 48 blocks a side, with 256 jigsaws and 16 palettes, and a pool at most 4096 entries, counted by weight.
 
 Unlike vanilla ([ADR-0461](../adr/ADR-0461-jigsaw-blocks-read-the-data-packs.md)): the placed features of data packs are not read, so a feature element can name a vanilla one only; a structure of an older game version is not upgraded; world generation reads no pools of data packs; a piece that follows the terrain follows the world as it is; and only chunks that are loaded are written.
 
 **Functions**: the `function` and `tags/function` folders of the default world's data packs [run as commands](commands.md#functions).
+
+## Data packs
+
+The data packs of the folder of the default world, `<world>/datapacks/`, hold for the whole instance. A pack is a folder or a `.zip` file with a `pack.mcmeta` and the same contents at its root. A folder or zip without one is no pack, and the log says so.
+
+- **Order.** The packs are read in the order of `Data.DataPacks.Enabled` of `level.dat`, where vanilla names `datapacks/<name>` `file/<name>`. A later pack wins over an earlier one, and every pack wins over the vanilla data. Tags add up unless they say `replace`. A pack of `Data.DataPacks.Disabled` is not read. A pack in neither list comes last, by name. If `level.dat` cannot be read, no pack is read.
+- **`pack.mcmeta`.** `filter` and `overlays` apply as in vanilla. A filter pattern that orewyn cannot read, such as one with a lookahead or one of more than 256 bytes, switches the whole filter of that pack off, with a warning. A pack that needs a feature flag is left out with a warning.
+- **Kinds.** The core reads `function`, `tags/function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool` and `worldgen/processor_list`. The start warns once for each pack that holds other kinds, and names them.
+- **Changes.** The packs and their `pack.mcmeta` are read at the start, so a new or removed pack needs a restart.
+- **Limits.** A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start are at most 64 MiB in all.
 
 ## Links inside a world
 

@@ -80,3 +80,20 @@ fn a_single_trap_fails_the_run_with_the_hosts_reason() {
     );
     assert!(message.contains("the hard deadline passed"), "{message}");
 }
+
+// `test:jobs` logs how a job ends and goes on, as a plugin that ignores the error does.
+#[test]
+fn a_job_that_traps_fails_the_run_with_the_hosts_reason() {
+    let crunch = Action::Command("crunch memory".into());
+    // The job runs beside the tick, so the run goes on long enough for it to end.
+    let jobs = Scenario::new()
+        .package_under_test(common::package("orewyn_test_jobs"))
+        .player("alice")
+        .steps(60)
+        .at(3, "alice", crunch);
+    let message = failure(jobs);
+    assert!(
+        message.contains("test:jobs trapped during the run"),
+        "{message}"
+    );
+}

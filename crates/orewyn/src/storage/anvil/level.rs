@@ -10,6 +10,8 @@ use orewyn_shared::world::Preset;
 use crate::storage::anvil::error::AnvilError;
 use crate::storage::anvil::world::{WorldFolder, read_gzip_nbt};
 
+#[cfg(feature = "instance")]
+mod data_packs;
 mod difficulty;
 mod gzip;
 mod preset;

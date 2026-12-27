@@ -23,6 +23,7 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
             "orewyn-telemetry",
         ],
     ),
+    ("orewyn-datapack", &[]),
     ("orewyn-model", &["orewyn-shared", "orewyn-telemetry"]),
     // Its tests name the crate itself, to turn on the link.
     (

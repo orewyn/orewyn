@@ -46,6 +46,10 @@ pub const ALL: &[Attribute] = &[
         "The schema version of a config file.",
     ),
     text(
+        "minecraft.datapack.kinds",
+        "The kinds of files of a data pack that are not read.",
+    ),
+    text(
         "minecraft.entity.component",
         "A component of the entity store.",
     ),

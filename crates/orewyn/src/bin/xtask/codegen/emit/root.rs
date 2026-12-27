@@ -30,12 +30,15 @@ pub(super) fn mod_file(schema: &Schema, states: &[&str]) -> String {
 
 /// `src/version.rs`: the constants that code outside the Java protocol needs too, so
 /// they stay out of `protocol/generated`, which a game build does not compile.
-pub fn version_file(protocol: u32, version_name: &str) -> String {
+pub fn version_file(protocol: u32, version_name: &str, packs: [u32; 2]) -> String {
+    let [major, minor] = packs;
     format!(
         "{HEADER}//! The Minecraft version this release is made for.\n\n\
          /// The protocol version the codecs speak.\npub const PROTOCOL_VERSION: i32 = {protocol};\n\n\
          /// The game version of the codecs and the vanilla data.\n\
-         pub const VERSION_NAME: &str = \"{version_name}\";\n"
+         pub const VERSION_NAME: &str = \"{version_name}\";\n\n\
+         /// The major and minor data pack format of that version.\n\
+         pub const DATA_PACK_FORMAT: (u32, u32) = ({major}, {minor});\n"
     )
 }
 

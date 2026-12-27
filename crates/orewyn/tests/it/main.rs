@@ -57,6 +57,7 @@ mod convert;
 mod crafter;
 mod crash;
 mod creative_items;
+mod data_packs;
 mod day_cycle;
 mod death;
 mod dispensers;
