@@ -6,9 +6,19 @@ use serde_json::{Value, json};
 
 use crate::vanilla::loot::data::LootData;
 use crate::vanilla::loot::item::id;
-use crate::vanilla::loot::{LootError, LootTables};
+use crate::vanilla::loot::named::{Library, What};
+use crate::vanilla::loot::{LootContext, LootError, LootTables};
+use crate::vanilla::worldgen::random::LegacyRandom;
 
 fn load(tables: &[(&str, Value)]) -> Option<Result<LootTables, LootError>> {
+    load_with(tables, Library::default(), &orewyn_datapack::Changes::new())
+}
+
+fn load_with(
+    tables: &[(&str, Value)],
+    library: Library,
+    packs: &orewyn_datapack::Changes,
+) -> Option<Result<LootTables, LootError>> {
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../data/vanilla/26.4.1");
     if !dir.join("data/minecraft/loot_table").is_dir() {
         eprintln!("data/vanilla/26.4.1 has no loot tables: run `cargo xtask extract-data`");
@@ -18,7 +28,7 @@ fn load(tables: &[(&str, Value)]) -> Option<Result<LootTables, LootError>> {
     let data = LootData::load(&dir, &content).expect("the vanilla loot data loads");
     let files = tables.iter().map(|(n, v)| (id(n), v.clone()));
     let files: Vec<_> = files.collect();
-    Some(LootTables::from_json(data, Vec::new(), &files))
+    Some(LootTables::from_json(data, library, files, packs))
 }
 
 fn pool(entry: &Value) -> Value {
@@ -89,4 +99,33 @@ fn bad_references_are_errors() {
             "{result:?}"
         );
     }
+}
+
+#[test]
+fn packs_cannot_make_a_table_cost_without_end() {
+    let tables = [("a", item(("condition", json!("p0"))))];
+    // Thirty predicates that each name the next one twice: 2^30 conditions if all are copied.
+    let mut predicates = orewyn_datapack::Changes::new();
+    for n in 0..30 {
+        let next = format!("minecraft:p{}", n + 1);
+        let file = json!({ "type": "all_of", "terms": [next, next] });
+        predicates.insert(format!("minecraft:p{n}"), Some(file));
+    }
+    let end = json!({ "type": "all_of", "terms": [] });
+    predicates.insert("minecraft:p30".to_owned(), Some(end));
+    let again = pool(&json!({ "type": "loot_table", "value": "b" }));
+    let packs = [("minecraft:b".to_owned(), Some(again))].into();
+    let mut library = Library::default();
+    library.packs(What::Predicate, &predicates);
+    let Some(result) = load_with(&tables, library, &packs) else {
+        return;
+    };
+    let loaded = result.expect("a pack that nests too deep still loads");
+    let mut out = Vec::new();
+    let mut random = LegacyRandom::new(1);
+    let table = loaded.get("minecraft:b").expect("b is a table");
+    loaded
+        .roller()
+        .roll(table, &LootContext::default(), &mut random, &mut out);
+    assert!(out.is_empty());
 }

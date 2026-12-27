@@ -5,7 +5,9 @@ use serde_json::Value;
 use super::{Formula, Function, Op};
 use crate::vanilla::loot::condition::{Condition, Predicates};
 use crate::vanilla::loot::error::LootError;
+use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::json::{self, Fields};
+use crate::vanilla::loot::named::What;
 use crate::vanilla::loot::number::{Float, Int};
 use crate::vanilla::loot::predicate::ItemPredicate;
 
@@ -23,7 +25,22 @@ impl Predicates<'_> {
         }
     }
 
+    /// The item modifier `name`; one that is left out changes nothing.
+    pub(crate) fn modifier(&self, name: &Id, at: &str) -> Result<Function, LootError> {
+        let parse = |file: &Value| self.function(file, name);
+        let found = self
+            .opening
+            .file(self.library, What::Modifier, name, at, parse)?;
+        Ok(found.unwrap_or_else(|| Function {
+            condition: None,
+            op: Op::Sequence(Vec::new()),
+        }))
+    }
+
     fn function(&self, value: &Value, at: &str) -> Result<Function, LootError> {
+        if let Some(name) = value.as_str() {
+            return self.modifier(&id(name), at);
+        }
         if value.is_array() {
             return Ok(Function {
                 condition: None,

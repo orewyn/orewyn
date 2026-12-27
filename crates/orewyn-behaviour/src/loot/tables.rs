@@ -1,9 +1,9 @@
 //! Loading every vanilla table.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
-use orewyn_datapack::Content;
+use orewyn_datapack::{Changes, Content};
 use serde_json::Value;
 
 use crate::vanilla::loot::condition::Predicates;
@@ -11,8 +11,9 @@ use crate::vanilla::loot::data::{LootData, read_folder};
 use crate::vanilla::loot::entry::{Entry, Kind, LootTable, Node};
 use crate::vanilla::loot::error::LootError;
 use crate::vanilla::loot::item::Id;
+use crate::vanilla::loot::named::{Library, What, left_out};
 use crate::vanilla::loot::parse::Parser;
-use crate::vanilla::loot::roll::Roller;
+use crate::vanilla::loot::roll::{MAX_NESTING, Roller};
 
 /// Every loot table of one vanilla version, with the data the tables name.
 #[derive(Debug)]
@@ -20,7 +21,9 @@ pub struct LootTables {
     pub(crate) data: LootData,
     pub(crate) tables: Vec<LootTable>,
     pub(crate) index: BTreeMap<Id, usize>,
-    pub(crate) predicates: BTreeMap<Id, Value>,
+    pub(crate) library: Library,
+    /// What a pack gives instead of vanilla's file, `None` where there is no table.
+    pub(crate) changed: BTreeMap<Id, Option<Value>>,
 }
 
 impl LootTables {
@@ -38,42 +41,80 @@ impl LootTables {
         Self::load_with(vanilla_dir, &content)
     }
 
-    /// Like [`load`](Self::load), with the tags and recipes of `content`.
+    /// Like [`load`](Self::load), with the tags, recipes and loot files of `content`.
     ///
     /// # Errors
-    /// As [`load`](Self::load).
+    /// As [`load`](Self::load). A file of a pack that is wrong is named in the log and left
+    /// out instead.
     pub fn load_with(vanilla_dir: &Path, content: &Content) -> Result<Self, LootError> {
         let data = LootData::load(vanilla_dir, content)?;
         let minecraft = vanilla_dir.join("data/minecraft");
-        let predicates = read_folder(&minecraft.join("predicate"))?;
+        let mut library = Library::default();
+        library.vanilla(What::Predicate, read_folder(&minecraft.join("predicate"))?);
+        // Vanilla 26.4.1 has no item modifier of its own.
+        let modifiers = minecraft.join("item_modifier");
+        if modifiers.is_dir() {
+            library.vanilla(What::Modifier, read_folder(&modifiers)?);
+        }
+        library.packs(What::Predicate, &content.loot.predicates);
+        library.packs(What::Modifier, &content.loot.modifiers);
         let files = read_folder(&minecraft.join("loot_table"))?;
-        Self::from_json(data, predicates, &files)
+        Self::from_json(data, library, files, &content.loot.tables)
     }
 
     pub(crate) fn from_json(
         data: LootData,
-        predicates: Vec<(Id, Value)>,
-        files: &[(Id, Value)],
+        mut library: Library,
+        files: Vec<(Id, Value)>,
+        packs: &Changes,
     ) -> Result<Self, LootError> {
-        let index: BTreeMap<Id, usize> = files
+        check_named(&data, &mut library)?;
+        let mut all: BTreeMap<Id, Option<Value>> =
+            files.into_iter().map(|(n, f)| (n, Some(f))).collect();
+        let changed: BTreeMap<Id, Option<Value>> = packs
             .iter()
-            .enumerate()
-            .map(|(i, (name, _))| (Id::clone(name), i))
+            .map(|(n, f)| (Id::from(n.as_str()), f.clone()))
             .collect();
-        let predicates: BTreeMap<Id, Value> = predicates.into_iter().collect();
+        all.extend(changed.iter().map(|(n, f)| (Id::clone(n), f.clone())));
+        // A table that is left out keeps its place while the others are read, empty, so
+        // that what names it gets nothing from it.
+        let index = all.keys().map(Id::clone).zip(0..).collect();
         let parser = Parser {
-            predicates: Predicates::new(predicates.clone(), &data),
+            predicates: Predicates::new(&library, &data),
             tables: index,
         };
-        let parsed = files.iter().map(|(name, file)| parser.table(name, file));
-        let tables: Vec<LootTable> = parsed.collect::<Result<_, _>>()?;
-        let index = parser.tables;
-        no_cycles(&tables)?;
+        let mut gone = BTreeSet::new();
+        let mut tables = Vec::with_capacity(all.len());
+        for (name, file) in &all {
+            let parsed = file.as_ref().map(|file| parser.table(name, file));
+            tables.push(match parsed {
+                Some(Ok(table)) => table,
+                Some(Err(why)) if !changed.contains_key(name) => return Err(why),
+                other => {
+                    if let Some(Err(why)) = other {
+                        left_out("loot_table", name, &why);
+                    }
+                    gone.insert(Id::clone(name));
+                    LootTable::empty(Id::clone(name))
+                }
+            });
+        }
+        let mut index = parser.tables;
+        check_cycles(&tables, &index, &changed)?;
+        index.retain(|name, _| !gone.contains(name));
+        let changed = changed
+            .into_iter()
+            .map(|(n, f)| {
+                let file = f.filter(|_| !gone.contains(&n));
+                (n, file)
+            })
+            .collect();
         Ok(Self {
             data,
             tables,
             index,
-            predicates,
+            library,
+            changed,
         })
     }
 
@@ -97,11 +138,42 @@ impl LootTables {
     }
 }
 
-/// Rejects a table that reaches itself, which would recurse without end.
-fn no_cycles(tables: &[LootTable]) -> Result<(), LootError> {
+/// Parses every named file of the packs, so that a broken one is named in the log whether
+/// a table names it or not.
+fn check_named(data: &LootData, library: &mut Library) -> Result<(), LootError> {
+    let parser = Predicates::new(library, data);
+    for (what, name) in library.of_packs() {
+        match what {
+            What::Predicate => drop(parser.named(name, name)?),
+            What::Modifier => drop(parser.modifier(name, name)?),
+        }
+    }
+    let broken = parser.opening.broken();
+    library.leave_out(&broken);
+    Ok(())
+}
+
+/// Rejects a vanilla table that reaches itself. One of a pack is only named in the log, as
+/// vanilla does: a roll stops at [`MAX_NESTING`].
+fn check_cycles(
+    tables: &[LootTable],
+    index: &BTreeMap<Id, usize>,
+    changed: &BTreeMap<Id, Option<Value>>,
+) -> Result<(), LootError> {
     let mut done = vec![false; tables.len()];
-    for at in 0..tables.len() {
-        visit(tables, at, &mut Vec::new(), &mut done)?;
+    if changed.is_empty() {
+        for at in 0..tables.len() {
+            visit(tables, at, &mut Vec::new(), &mut done)?;
+        }
+        return Ok(());
+    }
+    for at in changed.keys().filter_map(|name| index.get(name)) {
+        if let Err(why) = visit(tables, *at, &mut Vec::new(), &mut done) {
+            tracing::warn!(
+                exception.message = %why,
+                "a loot table of a data pack stops where it nests too deep"
+            );
+        }
     }
     Ok(())
 }
@@ -122,6 +194,9 @@ fn visit(
     };
     if path.contains(&at) {
         return Err(LootError::invalid(&table.id, "the table contains itself"));
+    }
+    if path.len() >= MAX_NESTING {
+        return Err(LootError::invalid(&table.id, "the tables nest too deep"));
     }
     if done.get(at) == Some(&true) {
         return Ok(());

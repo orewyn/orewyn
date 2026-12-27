@@ -6,6 +6,8 @@ The module `orewyn::vanilla::loot` is the vanilla loot table engine. It has no p
 
 The tables, predicates, tags, enchantments, smelting recipes and item defaults come from `data/vanilla/<version>/`, read once. Loading is strict: an unknown type of entry, condition, function or number provider, and any unused key, is an error that names it. So a new Minecraft version cannot silently change what drops.
 
+The `loot_table`, `predicate` and `item_modifier` files of the [data packs](../guides/worlds.md#data-packs) lie on top. A condition or a `modifier` can name one of them by its ID. A pack's file that fails the same strict reading is left out instead of stopping the load, and nothing is under its name ([ADR-0729](../adr/ADR-0729-a-broken-loot-file-leaves-nothing.md)).
+
 ## A roll
 
 A roll takes a table, a context and a random source, and appends stacks to a list. It follows `LootTable.getRandomItems`:
@@ -39,7 +41,7 @@ A stack is an item ID, a count and the components that differ from the item's de
 
 ## Plugin edits
 
-A plugin reacts to `orewyn:loot/load`, raised in the first tick and after each reload, and edits tables with `host:loot/tables`: it adds or replaces a table, or appends a named pool. The host keeps each plugin's edits apart, so the order in which plugins run does not matter, and a reload drops the edits of the plugins that changed ([ADR-0246](../adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)). `orewyn::vanilla::loot::Book` holds the tables and the edits; the plugin host sees it as `orewyn_shared::world::loot::LootBook`.
+A plugin reacts to `orewyn:loot/load`, raised in the first tick and after each reload, and edits tables with `host:loot/tables`: it adds or replaces a table, or appends a named pool. Its edits lie on the table of the data packs, else on vanilla's, and `vanilla` gives that table. The host keeps each plugin's edits apart, so the order in which plugins run does not matter, and a reload drops the edits of the plugins that changed ([ADR-0246](../adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)). `orewyn::vanilla::loot::Book` holds the tables and the edits; the plugin host sees it as `orewyn_shared::world::loot::LootBook`.
 
 The instance reads the tables before the first tick, so that no tick waits for them ([ADR-0430](../adr/ADR-0430-loot-tables-are-read-before-the-first-tick.md)).
 

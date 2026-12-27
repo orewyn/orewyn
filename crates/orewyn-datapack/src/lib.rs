@@ -6,10 +6,12 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
 pub use content::{Content, Document};
+pub use loot::{Changes, Loot};
 pub use source::{Found, read_file};
 pub use tags::Tags;
 
 mod content;
+mod loot;
 mod meta;
 mod pack;
 mod source;

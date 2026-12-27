@@ -150,6 +150,7 @@ mod nether_vanilla_save;
 mod nether_world;
 mod operations;
 mod pack_content;
+mod pack_loot;
 mod parts;
 mod pick_block;
 mod placed_entities;

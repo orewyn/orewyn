@@ -70,7 +70,7 @@ impl LootTables {
 
     fn parse(&mut self, name: &Id, at: usize, json: &Value) -> Result<LootTable, LootError> {
         let parser = Parser {
-            predicates: Predicates::new(self.predicates.clone(), &self.data),
+            predicates: Predicates::new(&self.library, &self.data),
             tables: std::mem::take(&mut self.index),
         };
         debug_assert_eq!(parser.tables.get(name), Some(&at));
