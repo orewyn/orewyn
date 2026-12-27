@@ -6,6 +6,14 @@ use uuid::Uuid;
 
 use crate::model::item::ItemStack;
 use crate::model::{EntityLook, Hooked, Text};
+use crate::wire::{Nbt, NbtCompound};
+
+/// Vanilla's `NoGravity`, as the stored NBT of an entity says it.
+#[must_use]
+pub fn stored_no_gravity(mut nbt: &[u8]) -> bool {
+    NbtCompound::decode_stored(&mut nbt)
+        .is_ok_and(|c| matches!(c.get("NoGravity"), Some(Nbt::Byte(v)) if *v != 0))
+}
 
 /// An angle in degrees as the protocol's byte.
 #[allow(
