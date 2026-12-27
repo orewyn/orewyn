@@ -34,6 +34,9 @@ impl AppearanceFormat for VanillaContainers {
         let c = decode(nbt);
         let mut out = Packed::default();
         named(&c, &mut out);
+        if set(&c, "NoGravity") {
+            out.value(5, MetadataValue::Bool(true));
+        }
         looks(kind, &c, &mut out);
         own_flags(kind, &c, &mut out);
         out.finish()

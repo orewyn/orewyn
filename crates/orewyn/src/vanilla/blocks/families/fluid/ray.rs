@@ -1,15 +1,15 @@
 //! What a player looks at, as vanilla finds it: the first block on the line from the eyes, or the
 //! first fluid source too.
 
-// ponytail: the collision shapes stand for the outline shapes, which the data report does not
-// have, and a block without a collision box counts as a whole cube.
+// ponytail: a plant's outline is met in the middle of its block, without vanilla's random offset
+// of its position, which the report takes off; add it here and to `vanilla:physics` rays to
+// match vanilla at the edges of a flower or bamboo.
 
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::physics::Aabb;
 
 use super::{Fluid, HORIZONTAL};
 use crate::vanilla::blocks::level::World;
-use crate::vanilla::worldgen::features::{State, flag};
 
 /// The height of the surface of a source.
 const SOURCE_HEIGHT: f64 = 8.0 / 9.0;
@@ -72,27 +72,16 @@ fn enters(
             min: [0.0; 3],
             max: [1.0, SOURCE_HEIGHT, 1.0],
         });
-    shape(w, state)
+    // The outline of air and of a fluid is empty.
+    w.data
+        .outlines
+        .of(state)
         .iter()
         .chain(&fluid)
         .filter_map(|b| clip(b, from, along))
         .filter(|(at, _)| *at <= reach)
         .min_by(|a, b| a.0.total_cmp(&b.0))
         .map(|(_, side)| side)
-}
-
-fn shape(w: &World<'_>, state: State) -> Vec<Aabb> {
-    if w.flag(state, flag::AIR) || w.is(state, "LiquidBlock") {
-        return Vec::new();
-    }
-    let boxes = w.data.shapes.of(state);
-    if boxes.is_empty() {
-        return vec![Aabb {
-            min: [0.0; 3],
-            max: [1.0; 3],
-        }];
-    }
-    boxes.to_vec()
 }
 
 /// How far along the ray it enters the box, and by which side.

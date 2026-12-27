@@ -171,6 +171,36 @@ fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
+## Hear vibrations
+
+`ctx.set_listeners(world, &listeners)` puts ears in a world, as vanilla's sculk sensor, shrieker, warden and allay have them (permission `host:vibrations/read`, [ADR-0694](../../adr/ADR-0694-a-kernel-service-for-vibrations.md)). `Listener::block(id, position)` hears from a block's centre, 8 blocks far; `Listener::mob(id, number)` hears from the head of an entity that the plugin spawned, 16 blocks far. Set `range` to 1 to 32. A plugin has at most 4,096 listeners; a number in use replaces that listener, and `ctx.remove_listeners(&ids)` takes them away. What they hear arrives at `#[orewyn::heard]`, one tick later for each block of distance, while clients see the particle fly. Each `Heard` has the listener, the `Vibration` with vanilla's `frequency()`, where it was made, how far that is and who caused it.
+
+```rust
+use orewyn::prelude::*;
+use orewyn::vibrations::{Heard, Listener, Vibration};
+
+fn listen(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.set_listeners(world, &[Listener::block(1, BlockPos::new(0, 64, 0))])
+}
+
+fn heard(heard: &[Heard]) -> usize {
+    let placed = |h: &&Heard| h.vibration == Vibration::BlockPlace;
+    heard.iter().filter(placed).count()
+}
+```
+
+| Vibration | Frequency | Made by |
+|---|---|---|
+| `Step` | 1 | A player or a mob that physics moves, walking on the ground |
+| `HitGround` | 2 | The same, landing |
+| `ProjectileLand` | 2 | A projectile that hits something |
+| `ProjectileShoot` | 3 | A projectile that a player throws or shoots |
+| `ContainerOpen` | 10 | A player who opens a chest, barrel, shulker box or ender chest |
+| `BlockDestroy` | 12 | A block that a player breaks |
+| `BlockPlace` | 13 | A block that a player places |
+
+Whoever sneaks makes no `Step`, `HitGround` or `ProjectileShoot`, and a spectator makes nothing. A block of the tag `dampens_vibrations` (wool and carpets) under the walker, placed, broken or hit keeps it quiet, and one of `occludes_vibration_signals` (wool) between stops it. While a vibration travels to a listener, it hears no other. Listeners stay through a trap and a reload that replaces the code, go with their world, and are set again after a restart.
+
 ## Find paths
 
 `ctx.find_paths(world, &queries)` asks for the paths of many mobs at once, with vanilla's node costs for walking, swimming, flying and climbing (permission `host:paths/find`). The call returns a ticket; the answers arrive in later ticks at `#[orewyn::pathed]`, one call possibly in several parts, so match them by the number of each query. A path may stop short of its target (`reached`). A plugin has at most 1,024 queries waiting: a call that would pass it takes none and fails with an error that `orewyn::paths::is_busy` knows, so ask again later. A world visits at most 5,000 nodes a tick for all plugins ([ADR-0272](../../adr/ADR-0272-plugins-ask-for-paths.md)).
