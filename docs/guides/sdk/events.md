@@ -132,6 +132,20 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, RecipeLoad>) -> Result<(), Error> {
 
 The JSON is vanilla's data pack form. The types are `crafting_shaped`, `crafting_shapeless`, `smelting`, `blasting`, `smoking`, `campfire_cooking`, `stonecutting` and `smithing_transform` (vanilla's `smithing_trim` recipes can be removed, not added). A crafting, cooking or smithing recipe of a plugin wins over vanilla's for the same items. Adding a vanilla recipe's ID replaces it. The server keeps each plugin's edits apart and drops them when the plugin is reloaded or turned off. An edit applies after the plugin calls of its tick.
 
+A plugin with `host:recipes/read` asks what these recipes make of one item:
+
+```rust
+use orewyn::prelude::*;
+use orewyn::recipe::Cooker;
+
+fn cooks(ctx: &mut Ctx) -> Result<bool, Error> {
+    Ok(ctx.cooking_recipe(Cooker::Campfire, "minecraft:potato")?.is_some())
+}
+# let _ = cooks;
+```
+
+The answer has the recipes of all plugins, and vanilla's when `vanilla:crafting` is on, without the ones that a plugin removed. A plugin that claims a station uses it for the recipes that other plugins added ([stations](blocks.md)). Only cooking recipes can be asked for.
+
 ## Advancements
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:advancements/write` adds advancements of its own. React to `orewyn:advancement/load`, which the server raises in the first tick and after each reload. The JSON is that of a data pack, and an advancement completes from the same deeds as vanilla's.

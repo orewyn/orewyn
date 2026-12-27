@@ -27,6 +27,11 @@ fn edit(ctx: &mut Ctx) -> Result<(), Error> {
         r#"{"type":"minecraft:smelting","ingredient":"minecraft:dirt","cookingtime":10,
             "result":{"id":"minecraft:gold_ingot"}}"#,
     )?;
+    ctx.add_recipe(
+        "test:roast",
+        r#"{"type":"minecraft:campfire_cooking","ingredient":"minecraft:stick","cookingtime":40,
+            "result":{"id":"minecraft:emerald"}}"#,
+    )?;
     let smith = |base: &str| {
         format!(
             r#"{{"type":"minecraft:smithing_transform","template":"minecraft:dirt",

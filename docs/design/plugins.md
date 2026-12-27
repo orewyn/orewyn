@@ -33,6 +33,7 @@ The [world plugins milestone](../milestones/world-plugins.md) adds worlds. A plu
 - `host:dialogs/write` also opens a written book and a sign editor with nothing in the world; what is typed is the `sign-answer` event ([ADR-0377](../adr/ADR-0377-books-and-sign-editors-with-nothing-in-the-world.md)).
 - `host:resource-packs/write` offers a player resource packs in play and removes them; the client's status is the `resource-pack` event ([ADR-0341](../adr/ADR-0341-plugin-resource-packs.md)).
 - The client events milestone adds `host:menus/write` (a chest screen with named items; a click moves nothing; `menu-click` and `menu-closed` events; [ADR-0099](../adr/ADR-0099-plugin-menus.md)) and `operator-level` in `host:clients/read`, from `ops.json` ([ADR-0100](../adr/ADR-0100-operator-levels.md)).
+- `host:recipes/read` says what the recipes of the instance make of an item in a furnace or on a campfire, so a claimed station can take the recipes of other plugins ([ADR-0666](../adr/ADR-0666-plugins-ask-what-recipes-make.md)).
 - `host:menus/write` also shows menus on other vanilla screens, raises `menu-text` for the anvil's field and opens stations with no block ([ADR-0443](../adr/ADR-0443-menu-screens-and-stations.md)).
 - A menu can have slots that the player fills and empties; the kernel holds them and gives them back when the menu closes ([ADR-0444](../adr/ADR-0444-open-menu-slots.md)).
 - `orewyn:world/item-flow` tells plugins where items come from and where they go ([ADR-0487](../adr/ADR-0487-item-flow-is-a-count-of-the-owners.md)); items inside items are counted and every source is named ([ADR-0522](../adr/ADR-0522-every-source-of-an-item-is-named.md)).
@@ -114,7 +115,7 @@ The kernel simulates the active sections of each world. A plugin does not see th
 - Format: `namespace:name`. A name can nest with `/`.
 - A parent ID groups its children. Disable a parent to disable all its children. A child setting overrides its parent.
 - IDs namespace all plugin content: commands, registry entries, permissions, saved data, channels.
-- A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)).
+- A world takes its mobs from the engine contract `orewyn:mobs/api`, as it takes its generator ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md)). The provider also gives the spawn lists ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)).
 - One file can supply many plugins. Admins do not see files. The vanilla mobs are native and part of the `orewyn` binary, and each still has its ID ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
 
 ```toml

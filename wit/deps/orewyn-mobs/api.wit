@@ -12,6 +12,10 @@ interface api {
   /// What the mobs are, asked once at load: a list of `MobType`.
   types: func(target: world-handle) -> result<list<u8>, string>;
 
+  /// Which mobs appear by themselves, asked once at load: a list of `SpawnList`. The spawn
+  /// cycle reads them instead of the lists of the vanilla data.
+  spawns: func(target: world-handle) -> result<list<u8>, string>;
+
   /// What the mobs of a `MobBatch` do in this tick: a list of `MobAnswer`, at most one for
   /// each mob. A mob without an answer stands still.
   think: func(target: world-handle, mobs: list<u8>) -> result<list<u8>, string>;

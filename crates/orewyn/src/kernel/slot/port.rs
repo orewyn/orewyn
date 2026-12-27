@@ -30,6 +30,10 @@ pub(crate) enum PluginCall {
     Types {
         world: Handle,
     },
+    /// Where the mobs of a plugin spawn.
+    Spawns {
+        world: Handle,
+    },
     /// Whether the plugin has a tick system.
     Ticks,
     TakeTraps,
@@ -121,6 +125,7 @@ impl PluginCall {
             Self::Claimed { ask, .. } => !matches!(ask, Ask::Hook { .. }),
             Self::NestedCommand(_)
             | Self::Types { .. }
+            | Self::Spawns { .. }
             | Self::Ticks
             | Self::TakeTraps
             | Self::Revive

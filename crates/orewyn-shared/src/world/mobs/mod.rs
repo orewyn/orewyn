@@ -13,7 +13,7 @@ mod provider;
 mod tame;
 mod wire;
 
-pub use contract::{MobAnswer, MobBatch, MobSense, MobType};
+pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 pub use fuse::Fuse;
 pub use life::Life;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
