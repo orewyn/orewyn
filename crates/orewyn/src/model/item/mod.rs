@@ -11,6 +11,11 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 mod anvil;
 mod book;
 mod brewing;
+// Only the kernel reads it.
+#[cfg(feature = "instance")]
+mod bundle;
+#[cfg(feature = "instance")]
+pub(crate) use bundle::Bundle;
 mod container;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]

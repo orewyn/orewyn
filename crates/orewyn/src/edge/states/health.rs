@@ -62,6 +62,7 @@ pub(super) fn count(into: &mut ConnectionHealth, packet: &Serverbound, bytes: us
         | P::SetCarriedItem(_) => &mut into.actions,
         P::ContainerClick(_)
         | P::ContainerButtonClick(_)
+        | P::BundleItemSelected(_)
         | P::ContainerClose(_)
         | P::ContainerSlotStateChanged(_)
         | P::SetCreativeModeSlot(_)

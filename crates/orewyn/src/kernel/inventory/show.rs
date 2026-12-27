@@ -67,6 +67,7 @@ impl State {
             creative: false,
             recipes: &data.recipes,
             items: &data.table,
+            bundles: None,
             maps: self.working_maps().map(|m| &**m),
             unlocked,
             charted: Vec::new(),

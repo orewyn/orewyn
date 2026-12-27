@@ -10,6 +10,7 @@ use std::collections::BTreeSet;
 use crate::model::item::{ClickMode, ItemStack, Made, Maps, NewMap, Recipes, SlotClick};
 
 mod anvil;
+mod bundle;
 mod buttons;
 mod craft;
 mod drag;
@@ -19,6 +20,7 @@ mod slot;
 mod trade;
 
 pub(crate) use anvil::Anvil;
+pub(crate) use bundle::Bundles;
 pub(crate) use slot::{Rule, Slot};
 
 pub(crate) use make::Make;
@@ -64,6 +66,8 @@ pub(crate) struct Board<'a> {
     pub creative: bool,
     pub recipes: &'a Recipes,
     pub items: &'a crate::model::item::ItemTable,
+    /// What bundles need; `None` where no storage reads what they hold.
+    pub bundles: Option<Bundles<'a>>,
     /// The maps of the save; `None` where none are kept.
     pub maps: Option<&'a dyn Maps>,
     /// The unlocked recipes, where `limited_crafting` lets a grid make only those.

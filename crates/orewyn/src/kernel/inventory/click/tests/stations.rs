@@ -57,6 +57,7 @@ fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
             creative: false,
             recipes,
             items,
+            bundles: None,
             maps: None,
             unlocked: None,
             charted: Vec::new(),

@@ -123,6 +123,13 @@ pub enum ClientAction {
     },
     /// The offer picked in a villager's list, from 0. Not an event.
     SelectTrade(u32),
+    /// The player scrolled to a stack in a bundle of the open screen. Not an event.
+    SelectInBundle {
+        /// The slot of the screen that holds the bundle.
+        slot: i32,
+        /// The stack in the bundle; -1 for none.
+        index: i32,
+    },
     /// The text of the name field of an anvil block. Not an event.
     AnvilName(String),
     /// The powers chosen on a beacon's screen. Not an event.

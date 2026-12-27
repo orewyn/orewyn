@@ -62,6 +62,7 @@ impl Screen {
                 creative: false,
                 recipes,
                 items,
+                bundles: None,
                 maps: None,
                 unlocked: None,
                 charted: Vec::new(),

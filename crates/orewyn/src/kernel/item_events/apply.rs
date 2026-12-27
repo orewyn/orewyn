@@ -55,6 +55,9 @@ impl State {
                 self.drop_slot(player, slot, all);
             }
             DropFrom::Click(click) => self.click_allowed_drop(player, click, item, count),
+            DropFrom::Bundle { slot } => {
+                return self.drop_from_bundle(player, slot, Some((item, count)));
+            }
             DropFrom::Creative(stack) => {
                 self.count_drop(player, &stack);
                 let cause = crate::kernel::item_flow::Cause::Creative;
