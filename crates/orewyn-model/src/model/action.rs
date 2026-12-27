@@ -20,7 +20,7 @@ use crate::model::PackAnswer;
 use crate::model::dialog::DialogAnswer;
 use crate::model::interaction::{Dig, Hand, Payload, UseItem, UseOnBlock};
 use crate::model::item::{BookKind, PlaceRecipe, SlotClick};
-use crate::model::menu::{MenuClick, MenuId, MenuText};
+use crate::model::menu::{MenuClick, MenuId, MenuText, MenuTrade};
 use crate::model::screen::{ContainerCraft, ContainerDrag, OpenedContainer};
 use crate::model::text::MessageClick;
 
@@ -94,8 +94,7 @@ pub enum ClientAction {
     /// `orewyn:player/container-open`: a block's screen is about to open. The kernel raises
     /// this and the three below when a plugin watches them, not the client.
     ContainerOpen([i32; 3]),
-    /// `orewyn:player/container-craft`: a click is about to take what a grid or a station
-    /// made.
+    /// `orewyn:player/container-craft`: a click is about to take what a grid or a station made.
     ContainerCraft(ContainerCraft),
     /// `orewyn:player/container-drag`: a drag is about to put items in several slots.
     ContainerDrag(ContainerDrag),
@@ -207,6 +206,8 @@ pub enum ClientAction {
     MenuText(MenuText),
     /// `orewyn:player/menu-closed`: the client's menu closed.
     MenuClosed(MenuId),
+    /// `orewyn:player/menu-trade`: the player took an offer of a plugin's trade screen.
+    MenuTrade(MenuTrade),
     /// `orewyn:player/dialog-answer`: a button of a plugin's dialog.
     DialogAnswer(DialogAnswer),
     /// `orewyn:player/message-click`: a click in a plugin's message.

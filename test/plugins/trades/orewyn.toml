@@ -1,0 +1,18 @@
+[[plugin]]
+id = "test:trades"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.events."orewyn:world/player-entered"]
+
+[plugin.events."orewyn:player/interact-entity"]
+react = true
+
+[plugin.events."orewyn:player/menu-trade"]
+react = true
+
+[plugin.events."orewyn:player/menu-closed"]
+react = true
+
+[plugin.permissions]
+request = ["host:entities/write", "host:menus/write", "host:players/message", "host:worlds/read"]

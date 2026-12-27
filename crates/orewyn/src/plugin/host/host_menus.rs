@@ -13,6 +13,7 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_items;
 
 mod slots;
+mod trades;
 
 /// The largest stack that the client draws.
 const MAX_COUNT: u8 = 99;
@@ -115,6 +116,7 @@ pub(crate) fn call(
         ("slot-items", [Value::U32(number)]) => {
             return slots::items_of(worlds, player, &id(*number));
         }
+        ("open-trades", arguments) => trades::op(worlds, by.plugin, arguments)?,
         ("close", [Value::U32(number)]) => ClientOp::Show(PlayerCommand::CloseMenu(id(*number))),
         ("open-station", [Value::Str(name)]) => ClientOp::Station(
             Station::of(name).ok_or_else(|| failed(format!("no station `{name}`")))?,

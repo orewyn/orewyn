@@ -3,7 +3,7 @@
 use alloc::format;
 use alloc::vec::Vec;
 
-use super::{Menu, MenuItem, Station};
+use super::{Menu, MenuItem, Station, TradeMenu};
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
@@ -43,6 +43,53 @@ impl Ctx {
             Some(screen) => write::open_screen(player, number, screen.name(), &title, &items),
             None => write::open(player, number, menu.rows, &title, &items),
         }?)
+    }
+
+    /// Opens the trade screen of the mob with this number, which this plugin
+    /// spawned in the player's world. The player pays and takes what is bought as
+    /// on a villager's screen, and
+    /// [`PlayerMenuTrade`](crate::events::PlayerMenuTrade) says what was bought.
+    /// To change the offers of an open screen, call it again with the same number
+    /// and mob. State the uses that each offer has by then.
+    /// [`close_menu`](Self::close_menu) closes it.
+    ///
+    /// Nothing opens when there is no such mob or it has no hit box. The same goes
+    /// for a player who is too far from it, dead or a spectator. A mob trades with
+    /// one player at a time.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale, the screen has no offer or more than 64, the
+    /// level is above 5 or an item does not exist.
+    pub fn open_trades(
+        &mut self,
+        player: PlayerHandle,
+        number: u32,
+        mob: u32,
+        menu: &TradeMenu,
+    ) -> Result<(), Error> {
+        let mut items = Vec::new();
+        let mut offers = Vec::new();
+        for trade in &menu.trades {
+            pack(&mut items, 0, Some(&trade.cost))?;
+            pack(&mut items, 1, trade.second.as_ref())?;
+            pack(&mut items, 2, Some(&trade.result))?;
+            for word in [
+                trade.uses.to_le_bytes(),
+                trade.max_uses.to_le_bytes(),
+                trade.xp.to_le_bytes(),
+                trade.demand.to_le_bytes(),
+                trade.special_price.to_le_bytes(),
+                trade.price_multiplier.to_le_bytes(),
+            ] {
+                offers.extend(word);
+            }
+        }
+        let title = menu.title.to_wire();
+        let player = player.to_wit();
+        Ok(write::open_trades(
+            player, number, mob, &title, &items, &offers, menu.level, menu.xp,
+        )?)
     }
 
     /// What the player put into the open slots of the menu with this number,

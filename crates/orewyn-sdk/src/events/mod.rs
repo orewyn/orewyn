@@ -129,7 +129,7 @@ pub use item::{
 pub use life::{DEATH_FIELDS, PlayerDeath, PlayerRespawn, RESPAWN_FIELDS};
 pub use lightning::{LightningCause, LightningStrike};
 pub use loot::LootLoad;
-pub use menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText};
+pub use menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade};
 pub use message_click::PlayerMessageClick;
 pub use mob::{EntityDamage, EntityDeath};
 pub use player::{JOIN_FIELDS, LOGIN_FIELDS};
