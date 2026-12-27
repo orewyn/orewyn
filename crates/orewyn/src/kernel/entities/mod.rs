@@ -31,6 +31,7 @@ mod living;
 mod naming;
 mod native;
 mod noticed;
+mod offspring;
 mod op;
 mod parts;
 mod plugins;

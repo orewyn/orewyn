@@ -14,6 +14,8 @@ use orewyn_shared::world::tag::Tag;
 
 use super::{Metadata, MetadataValue, VariantRegistry};
 
+#[cfg(feature = "instance")]
+pub(crate) use names::AGEABLE;
 pub(crate) use names::{DYES, FISH};
 pub(crate) use table::{Form, Out, row, villager};
 
