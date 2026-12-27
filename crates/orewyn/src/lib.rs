@@ -15,8 +15,6 @@ pub mod instance;
 #[cfg(feature = "instance")]
 pub mod kernel;
 pub mod plugin;
-#[cfg(feature = "java")]
-pub mod protocol;
 pub mod storage;
 pub mod tools;
 pub mod vanilla;
@@ -25,6 +23,6 @@ pub use orewyn_config as config;
 pub use orewyn_model::{extraction, model, secret, version, wire};
 #[cfg(feature = "net")]
 pub use orewyn_net as net;
+#[cfg(feature = "java")]
+pub use orewyn_protocol as protocol;
 pub use orewyn_telemetry as telemetry;
-
-use orewyn_model::toml_error;
