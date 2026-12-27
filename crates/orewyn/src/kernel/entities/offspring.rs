@@ -1,5 +1,5 @@
-//! A spawn egg used on a mob of its own type: a baby of that mob appears where it stands,
-//! as in vanilla 26.4.1.
+//! What a baby is and takes from its parents, and a spawn egg used on a mob of its own type:
+//! a baby of that mob appears where it stands, as in vanilla 26.4.1.
 //!
 //! `ponytail:` a villager's baby is always of the biome's type, a kit never of the biome's
 //! coat, and a fox's kit does not trust the player. Upgrade path: with breeding of
@@ -8,14 +8,16 @@
 use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::Entity;
-use super::breeding::{OWN, inherited};
+use super::breeding::{BABY, OWN};
+use super::shearing::SHORN;
 use super::zombies::FOR_GOOD;
+use super::{Entity, living_size};
+use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::spawners::egg_of;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::appearance::AGEABLE;
-use crate::model::{GameMode, Hand, Metadata};
+use crate::model::{GameMode, Hand, Metadata, MetadataValue};
 
 const SALT: u64 = 0x6F66_6673;
 /// The types of [`AGEABLE`] that an egg gets no young one of.
@@ -43,6 +45,34 @@ fn grows(kind: &str) -> bool {
     // Upgrade path: its entry there, with a test of `summon`.
     let ageable = kind == "sulfur_cube" || AGEABLE.contains(&kind);
     ageable && !STAYS.contains(&kind) && !BARREN.contains(&kind)
+}
+
+/// The type of the baby of two animals: the one that the mind asks for, else that of both.
+/// `None` is for a pair with no baby, and for a type that is not a mob.
+pub(super) fn baby_kind(
+    first: &Entity,
+    second: &Entity,
+    asked: Option<&str>,
+) -> Option<EntityKind> {
+    let Some(asked) = asked else {
+        return (first.kind == second.kind).then_some(first.kind);
+    };
+    let name = asked.strip_prefix("minecraft:").unwrap_or(asked);
+    living_size(name)?;
+    EntityKind::by_name(name)
+}
+
+/// What a baby takes from the parent that it is like.
+pub(super) fn inherited(like: &Entity) -> Vec<Metadata> {
+    let sheep = like.kind.info().is_some_and(|k| k.name == "sheep");
+    let mut metadata = like.metadata.clone();
+    metadata.retain(|(index, _)| *index >= OWN && *index != BABY);
+    for (index, value) in &mut metadata {
+        if let (true, MetadataValue::Byte(bits)) = (sheep && *index == SHORN.0, value) {
+            *bits &= !SHORN.1;
+        }
+    }
+    metadata
 }
 
 /// What a baby takes from the looks of the parent: not what the parent is doing.

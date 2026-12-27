@@ -1,4 +1,4 @@
-# ADR-0744. Plugins test predicates, apply item modifiers and show dialogs by their ID
+# ADR-0746. Plugins test predicates, apply item modifiers and show dialogs by their ID
 
 ## Context
 

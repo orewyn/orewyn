@@ -3,7 +3,8 @@
 //! husks spawn by themselves, at night in the plains. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
-//! see [`Dresser`]. A goat carries items and answers clicks, and spawns with a helmet: see
+//! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
+//! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
 //! [`Porter`].
 
 #![no_std]
@@ -11,6 +12,7 @@
 
 extern crate alloc;
 
+mod cross;
 mod dresser;
 mod hunter;
 mod porter;
@@ -20,7 +22,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount,
+    Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount,
     Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
@@ -29,6 +31,7 @@ use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
+use cross::{Mare, eats};
 use dresser::Dresser;
 use hunter::Hunter;
 use porter::Porter;
@@ -76,6 +79,12 @@ fn rules(kind: &str) -> MobRules {
         taming: (kind == "wolf").then(|| Taming {
             item: "minecraft:bone".to_string(),
             one_in: 1,
+        }),
+        breeding: (!eats(kind).is_empty()).then_some(Breeding {
+            love: 600,
+            rest: 6_000,
+            growth: 24_000,
+            experience: [1, 7],
         }),
         shearing: (kind == "sheep").then(|| Shearing {
             table: "minecraft:shearing/snow_golem".to_string(),
@@ -154,6 +163,7 @@ impl Herd {
         let kind = |name: &str| MobType {
             kind: name.to_string(),
             health: Some((10.0, 10.0)),
+            eats: eats(name),
             leashes: true,
             rules: rules(name),
             wants: of_goats(name, &["minecraft:emerald"]),
@@ -178,6 +188,8 @@ impl Herd {
             "strider",
             "happy_ghast",
             "bat",
+            "donkey",
+            "mule",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -200,6 +212,10 @@ impl Herd {
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
             }
             Some(match kind {
+                "horse" => Box::new(Mare(Walker {
+                    fragile: false,
+                    still: true,
+                })),
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
                 "goat" => Box::new(Porter::default()),
                 _ => Box::new(Walker {
