@@ -11,12 +11,10 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
+use super::{appears, click, empty_hand, hold, refused, riders, seen_at, until_seen};
 use crate::common::building::registry_id;
 use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{entity_kind, join, others_until};
-use crate::mobs_provider_mounts::{
-    appears, click, empty_hand, hold, refused, riders, seen_at, until_seen,
-};
 
 /// The entity events of a rider who is thrown off a wild mount, and of a mount that is tamed.
 const SMOKE: i8 = 6;
@@ -206,12 +204,16 @@ async fn a_foal_has_values_between_those_of_its_parents() {
     let (instance, mut ann) = start(&dir, None).await;
     let slow = summon(&instance, &mut ann, SLOW, [0.1, 0.5, 15.0]).await;
     let fast = summon(&instance, &mut ann, FAST, [0.3, 1.0, 30.0]).await;
+    // A tamed parent, whose foal the rules of the plugin have born wild all the same.
+    tame(&mut ann, slow).await;
     instance.command("tp Ann 4.5 63 -1.5");
+    riders(&mut ann, slow, 0).await;
     hold(&mut ann, "golden_carrot").await;
     click(&mut ann, slow).await;
     click(&mut ann, fast).await;
     let born = |got: &[Other]| donkeys(got).any(|d| has(got, d, [0.2, 0.75, 22.5]));
     let got = others_until(&mut ann, born).await;
-    assert!(born(&got), "{got:?}");
+    let foal = donkeys(&got).find(|&d| has(&got, d, [0.2, 0.75, 22.5]));
+    assert!(foal.is_some_and(|foal| !tamed(&got, foal)), "{got:?}");
     instance.shutdown().await;
 }

@@ -57,18 +57,38 @@ let sheep = MobType {
 
 | Rule | What it says | What your mind does |
 |---|---|---|
-| `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience | Name the `mate` |
+| `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience | Name the [`mate`](#breeding) |
 | `taming` | The item, and one use in how many tames | |
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
 | `laying` | The loot table and the sound | Set `lays` |
 | `gear` | What a new mob can [spawn with](#spawn-gear) | |
 
-- A baby takes its looks from a parent. Food makes it grow faster.
+- A baby takes its looks from a parent of its type. Food makes it grow faster.
 - A sheep, a snow golem and a bogged show that they are shorn and give no more. Another type gives each time. A baby gives nothing.
 - A table is one of vanilla or of a data pack. It is rolled for the mob, so it can ask for the variant and the colour of a sheep.
 - In vanilla, a mooshroom becomes a `cow`, one bone or item in three tames, a chicken lays from `minecraft:gameplay/chicken_lay` and an armadillo from `minecraft:gameplay/armadillo_shed`.
 - A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0, a name of over 256 bytes, or more than 64 pieces of gear or names in `wants` or `clicks` stops the instance at start.
+
+## Breeding
+
+A mob that eats one of its `eats` is in love for the `love` ticks of its `breeding` rule. To have a baby, the mind of one parent sets `mate` to the `id` of the other while both are in love. `MobSenses::peers` lists the mobs of its type, and `MobSenses::near` those of other types. Both say who is `in_love`.
+
+`baby` is the type of the baby. Without it, only mates of one type have a baby, which is of that type. A mate of another type needs it. A pair for which your mind sets no `baby` has none, and so does a `baby` that names no mob.
+
+```rust,ignore
+use orewyn::chunks::mobs::MobAction;
+
+// A horse in love has a mule with a donkey in love.
+let donkey = senses.near.iter().find(|m| m.kind == "donkey" && m.in_love);
+let action = MobAction {
+    mate: donkey.filter(|_| senses.in_love).map(|d| d.id),
+    baby: Some("mule".into()),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+The `breeding` rule of the mob that names the mate counts for both parents and the baby. A baby of a third type, such as a mule, takes no looks from its parents.
 
 ## Mounts
 
@@ -116,7 +136,7 @@ Your mind decides when the mob gives in:
 - `throws` throws the rider off. A wild mount shows smoke.
 - `tames` gives the mob to the rider who steers, with hearts. The instance saves the owner. A mob without a rider, or with an owner, stays as it is.
 
-`senses.tamed` says whether the mob has an owner. A horse and its kin (also donkeys, mules, llamas and camels) are not told to sit, and their foals are born wild.
+`senses.tamed` says whether the mob has an owner. A horse and its kin (also donkeys, mules, llamas and camels) are not told to sit. A baby gets the owner of a tamed parent. Set `wild_young` in the `MobRules` of the baby's type to have it born wild, as vanilla's foals are.
 
 ## Attributes of one mob
 

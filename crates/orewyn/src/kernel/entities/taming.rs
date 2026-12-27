@@ -62,10 +62,9 @@ impl Entity {
         }
     }
 
-    /// Gives a baby the owner of its parent. It is born standing. A foal is born wild.
+    /// Gives a baby the owner of its parent. It is born standing.
     pub(super) fn born_tamed(&mut self, parent: Option<Tame>) {
-        let foal = self.kind.info().is_some_and(|k| is_horse_kin(k.name));
-        if let Some(tame) = parent.filter(|_| !foal) {
+        if let Some(tame) = parent {
             self.tamed(Tame {
                 sitting: false,
                 ..tame

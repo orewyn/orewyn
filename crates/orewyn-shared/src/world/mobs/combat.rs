@@ -27,6 +27,8 @@ pub struct MobNear {
     pub kind: String,
     /// Where its feet are.
     pub feet: [f64; 3],
+    /// It is in love, so it can be the `mate` of a baby.
+    pub in_love: bool,
 }
 
 /// Whom a mob goes for from now on.

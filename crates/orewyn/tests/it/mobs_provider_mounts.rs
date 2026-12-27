@@ -4,6 +4,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod taming;
+
 use std::time::Duration;
 
 use orewyn::instance::Instance;

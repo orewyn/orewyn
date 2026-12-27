@@ -1,5 +1,5 @@
 //! The values that one mob has of its own, which its provider gives it
-//! ([ADR-0745](../../../../../docs/adr/ADR-0745-each-mob-has-the-attributes-that-its-provider-gives-it.md)).
+//! ([ADR-0746](../../../../../docs/adr/ADR-0746-each-mob-has-the-attributes-that-its-provider-gives-it.md)).
 
 use alloc::vec::Vec;
 

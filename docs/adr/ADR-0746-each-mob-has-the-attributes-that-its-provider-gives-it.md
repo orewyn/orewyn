@@ -1,4 +1,4 @@
-# ADR-0745. Each mob has the attributes that its provider gives it
+# ADR-0746. Each mob has the attributes that its provider gives it
 
 ## Context
 
@@ -10,11 +10,11 @@ A mind of `orewyn:mobs/api` sets `MobAttributes` on its mob with `MobAction.attr
 
 A `Mount` with `breaks_in` is got on without its saddle, is steered only with it and takes it only when it has an owner. `MobAction.tames` gives a mob without an owner to the rider who steers. Who is tamed, and when, is the mind's choice.
 
-The types that vanilla builds as a horse save `Tame` and `Owner` and no `Sitting`, sync only the flag of a tamed horse, are not told to sit and have wild foals.
+The types that vanilla builds as a horse save `Tame` and `Owner` and no `Sitting`, sync only the flag of a tamed horse and are not told to sit. Whether the baby of a tamed parent is born wild is the rule `wild_young` of the provider.
 
 ## Consequences
 
-- The byte forms of `Mount`, `MobBatch` and `MobAnswer` changed, so providers must be built again.
+- The byte forms of `MobRules`, `Mount`, `MobBatch` and `MobAnswer` changed, so providers must be built again.
 - The values of the parents are not saved. A baby that unloads before its mind saw them gets values as a new mob does.
 - The `flying_speed` of a mount stays that of its type.
 - The `attributes` list of a mob that vanilla saved is not read, and the values are not written to it.

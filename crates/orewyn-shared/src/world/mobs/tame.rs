@@ -1,7 +1,7 @@
 //! Who a tamed animal belongs to.
 
 /// The types that vanilla builds as a horse. Their `Tame` is a flag of their own, they sync no
-/// owner, they do not sit, and their foals are wild.
+/// owner and they do not sit.
 const HORSE_KIN: [&str; 9] = [
     "camel",
     "camel_husk",

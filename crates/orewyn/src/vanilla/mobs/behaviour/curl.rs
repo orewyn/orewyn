@@ -136,6 +136,7 @@ impl Mind {
                 ..Drive::default()
             },
             mate: None,
+            baby: None,
             lays: self.shed(senses),
             hop: None,
             teleport: None,

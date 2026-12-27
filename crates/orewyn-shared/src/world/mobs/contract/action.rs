@@ -124,6 +124,7 @@ impl Wire for MobAnswer {
         if let Some(mate) = a.mate {
             put_id(mate, out);
         }
+        a.baby.put(out);
         u8::from(a.lays).put(out);
         a.hop.put(out);
         u8::from(a.teleport.is_some()).put(out);
@@ -164,6 +165,7 @@ impl Wire for MobAnswer {
             0 => None,
             _ => Some(take_id(input)?),
         };
+        let baby = Wire::take(input)?;
         let lays = u8::take(input)? != 0;
         let hop = Wire::take(input)?;
         let teleport = maybe(input)?;
@@ -184,6 +186,7 @@ impl Wire for MobAnswer {
             head,
             drive,
             mate,
+            baby,
             lays,
             hop,
             teleport,
