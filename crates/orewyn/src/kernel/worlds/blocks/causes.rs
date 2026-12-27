@@ -43,7 +43,8 @@ impl Worlds {
                 finite(at)?;
                 false
             }
-            Deed::Break(_) | Deed::BoneMeal(_) | Deed::GrowTree(_) => false,
+            // The host checks what it names before it asks.
+            Deed::Break(_) | Deed::BoneMeal(_) | Deed::GrowTree(_) | Deed::Entity(_) => false,
         };
         let (limit, most) = if explosion {
             (Limit::Explosions, MAX_EXPLOSIONS)

@@ -19,6 +19,12 @@ impl Vec3 {
     }
 }
 
+impl From<[f64; 3]> for Vec3 {
+    fn from([x, y, z]: [f64; 3]) -> Self {
+        Self { x, y, z }
+    }
+}
+
 impl core::ops::Add for Vec3 {
     type Output = Self;
     fn add(self, o: Self) -> Self {

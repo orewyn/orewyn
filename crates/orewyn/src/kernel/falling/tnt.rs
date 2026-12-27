@@ -8,6 +8,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::step::{BLOCKED, Blocks, DRAG, GRAVITY, SIZE};
 use super::{Faller, chunk_at};
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::explosion::{Blast, TNT_RADIUS, ToBlocks};
@@ -154,6 +155,20 @@ impl Editor<'_> {
     }
 }
 
+/// The TNT block as it looks when it is not yet lit.
+fn tnt_state(chunks: &WorldChunks) -> Option<u32> {
+    let registry = chunks.registry()?;
+    registry.state_id("minecraft:tnt", &[("unstable", "false")])
+}
+
+impl Editor<'_> {
+    /// Primed TNT in the block at `pos`, where no TNT block need be.
+    pub(crate) fn spawn_loose_tnt(&mut self, pos: Pos, fuse: u16, owner: Option<EntityId>) -> bool {
+        let state = tnt_state(self.chunks);
+        state.is_some_and(|state| self.spawn_tnt_of(state, pos, fuse, owner))
+    }
+}
+
 impl State {
     /// A dispenser's TNT: primed in the block at `pos`, with its sound.
     pub(crate) fn dispense_tnt(&mut self, world: &str, pos: Pos) -> bool {
@@ -161,10 +176,7 @@ impl State {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return false;
         };
-        let registry = chunks.registry();
-        let Some(tnt) =
-            registry.and_then(|r| r.state_id("minecraft:tnt", &[("unstable", "false")]))
-        else {
+        let Some(tnt) = tnt_state(chunks) else {
             return false;
         };
         let mut editor = Editor::new(chunks, changed);

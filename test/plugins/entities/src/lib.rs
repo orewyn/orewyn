@@ -6,6 +6,7 @@ extern crate alloc;
 
 mod any;
 mod displays;
+mod made;
 mod placed;
 
 use orewyn::entities::EntityData;
@@ -209,6 +210,26 @@ impl Stand {
     #[orewyn::command("stand strip")]
     fn strip(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         placed::strip(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("made build")]
+    fn build(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        made::build(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("made spawn")]
+    fn make(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        made::spawn(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("made found")]
+    fn found(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        made::found(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("made act")]
+    fn act(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        made::act(ctx, cmd.player()?)
     }
 
     #[orewyn::tick]

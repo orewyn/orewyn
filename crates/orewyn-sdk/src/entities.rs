@@ -28,11 +28,17 @@ mod choices;
 #[cfg(orewyn_worlds)]
 mod data;
 #[cfg(orewyn_worlds)]
+mod loose;
+#[cfg(orewyn_worlds)]
+pub use loose::{LooseItem, Minecart};
+#[cfg(orewyn_worlds)]
 mod many;
 #[cfg(orewyn_worlds)]
 mod mob;
 #[cfg(orewyn_worlds)]
 mod placed;
+#[cfg(orewyn_worlds)]
+mod spawn;
 #[cfg(orewyn_worlds)]
 mod tags;
 #[cfg(orewyn_worlds)]

@@ -16,6 +16,7 @@ mod bucket;
 mod clicks;
 mod cubes;
 mod curling;
+mod deeds;
 mod dispensed;
 mod eggs;
 mod gear;
@@ -57,6 +58,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::Mutex;
 
 pub use act::{Act, Origin};
+pub use deeds::EntityDeed;
 pub(crate) use cubes::Cube;
 pub(crate) use grids::Grids;
 pub use living::walker;

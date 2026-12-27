@@ -31,6 +31,12 @@ pub struct BlockPos {
     pub z: i32,
 }
 
+impl From<[i32; 3]> for BlockPos {
+    fn from([x, y, z]: [i32; 3]) -> Self {
+        Self { x, y, z }
+    }
+}
+
 impl BlockPos {
     /// A position.
     #[must_use]

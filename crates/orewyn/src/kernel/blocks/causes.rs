@@ -6,6 +6,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::react::Reactor;
 use super::write::Editor;
+use crate::kernel::entities::EntityDeed;
 use crate::kernel::explosion::{Blast, ToBlocks};
 use crate::kernel::lightning::Cause;
 use crate::kernel::structure_blocks::Stamp;
@@ -13,7 +14,7 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::Op;
 
 /// What a plugin causes.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone)]
 pub enum Deed {
     /// An explosion.
     Explode {
@@ -39,6 +40,8 @@ pub enum Deed {
     BoneMeal([i32; 3]),
     /// The tree of a sapling, at once.
     GrowTree([i32; 3]),
+    /// Something of `host:entities/write` that the core runs.
+    Entity(EntityDeed),
 }
 
 /// Keeps the rolls of a plugin's growth apart from the other random numbers.
@@ -97,6 +100,7 @@ impl State {
             Deed::Break(pos) => self.break_into_drops(world, pos),
             Deed::BoneMeal(pos) => self.grow_now(world, pos, Growing::BoneMeal),
             Deed::GrowTree(pos) => self.grow_now(world, pos, Growing::Tree),
+            Deed::Entity(deed) => self.entity_deed(world, deed),
         }
     }
 

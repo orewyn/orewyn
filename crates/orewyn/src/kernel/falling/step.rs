@@ -99,8 +99,26 @@ impl Editor<'_> {
         let left = self.left_behind(state, self.chunks.air());
         let dry = self.chunks.dried(state);
         let column = self.column_of(pos, state);
+        self.add_faller([x, y, z], dry, column);
+        self.set(pos, left, true);
+    }
+
+    /// A falling `state` from the block position `pos`, where no such block need be. Nothing
+    /// for air, a state that there is not, a chunk that is not loaded or a world without
+    /// physics.
+    pub(crate) fn spawn_falling(&mut self, pos: Pos, state: u32) {
+        let registry = self.chunks.registry();
+        let known = registry.is_some_and(|r| r.state(state).is_some());
+        let loaded = self.chunks.state(pos).is_some();
+        if known && loaded && state != self.chunks.air() && self.chunks.providers.physics.is_some() {
+            let column = self.column_of(pos, state);
+            self.add_faller(pos, state, column);
+        }
+    }
+
+    fn add_faller(&mut self, [x, y, z]: Pos, state: u32, column: u32) {
         self.chunks.falls.add(Faller {
-            state: dry,
+            state,
             position: [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5],
             velocity: [0.0; 3],
             fuse: None,
@@ -112,7 +130,6 @@ impl Editor<'_> {
             nbt: Vec::new(),
         });
         self.chunks.touch(ChunkPos::of_block(x, z));
-        self.set(pos, left, true);
     }
 
     /// Moves the falling blocks in the `active` chunks by one tick and lands those that arrive.

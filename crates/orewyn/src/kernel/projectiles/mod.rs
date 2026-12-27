@@ -49,6 +49,7 @@ mod trident;
 mod wind;
 
 pub(crate) use ammo::is_arrow;
+pub(crate) use dispensed::is_projectile;
 pub(crate) use bow::Draw;
 pub use flight::Flight;
 pub(crate) use impact::Impacted;

@@ -12,6 +12,8 @@ mod tags;
 mod targets;
 mod views;
 
+mod loose;
+
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -32,6 +34,8 @@ impl State {
         self.publish_named_entities(&changed);
         self.publish_targets(&changed);
         self.publish_placed();
+        self.publish_loose();
+        self.publish_carts();
         self.publish_tags();
     }
 
