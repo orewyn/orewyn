@@ -1,5 +1,7 @@
 //! A tag as the text that vanilla shows for it: SNBT in one line, coloured by its syntax.
 
+use std::fmt::Write as _;
+
 use super::{compounds, literal};
 use crate::wire::{Nbt, NbtCompound};
 
@@ -168,7 +170,10 @@ fn escaped(text: &str) -> (char, String) {
             '\n' => inside.push_str("\\n"),
             '\u{c}' => inside.push_str("\\f"),
             '\r' => inside.push_str("\\r"),
-            c if c < ' ' => inside.push_str(&format!("\\x{:02X}", u32::from(c))),
+            // Writing into a `String` cannot fail.
+            c if c < ' ' => {
+                let _ = write!(inside, "\\x{:02X}", u32::from(c));
+            }
             c => {
                 if c == quote {
                     inside.push('\\');

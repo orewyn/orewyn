@@ -39,7 +39,13 @@ impl Filler<'_> {
             return Ok(literal(""));
         }
         let data = match source {
-            Some(source) => self.reader.data(source)?,
+            Some(source) => {
+                let data = self.reader.data(source)?;
+                let data = data
+                    .iter()
+                    .map(|d| NbtCompound::decode_stored(&mut d.as_slice()));
+                data.collect::<Result<_, _>>().map_err(|e| e.to_string())?
+            }
             // ponytail: the instance has no command storage, and vanilla reads one that was
             // never written as empty. Upgrade path: read the storage of a `/data` command.
             None => vec![NbtCompound::new()],

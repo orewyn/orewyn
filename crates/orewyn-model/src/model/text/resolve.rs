@@ -25,13 +25,13 @@ pub trait Reader {
     /// The selector is wrong, or the reader may not use it.
     fn find(&mut self, selector: &str) -> Result<Vec<Shown>, String>;
 
-    /// The data of each entity or block of `source`; none for a block that is not loaded or
-    /// holds none.
+    /// The data of each entity or block of `source`, as the network NBT of a compound; none
+    /// for a block that is not loaded or holds none.
     ///
     /// # Errors
     ///
     /// The source is wrong, or the reader may not use it.
-    fn data(&mut self, source: DataSource<'_>) -> Result<Vec<NbtCompound>, String>;
+    fn data(&mut self, source: DataSource<'_>) -> Result<Vec<Vec<u8>>, String>;
 }
 
 /// A component with its selectors, scores and `nbt` parts filled in.

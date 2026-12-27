@@ -6,7 +6,6 @@ use crate::kernel::tick::State;
 use crate::model::command::ArgKind;
 use crate::model::item::ContainerFormat;
 use crate::model::{DataSource, Reader, Shown};
-use crate::wire::{Nbt, NbtCompound};
 
 pub(super) struct BookReader<'a> {
     pub state: &'a State,
@@ -21,7 +20,7 @@ impl Reader for BookReader<'_> {
         Ok(found.into_iter().map(|id| self.state.shown(id)).collect())
     }
 
-    fn data(&mut self, source: DataSource<'_>) -> Result<Vec<NbtCompound>, String> {
+    fn data(&mut self, source: DataSource<'_>) -> Result<Vec<Vec<u8>>, String> {
         match source {
             DataSource::Entity(selector) => {
                 let found = self.state.find(self.by, &ArgKind::Entities, selector)?;
@@ -41,35 +40,22 @@ impl BookReader<'_> {
     /// The data of an entity as a save would hold it.
     ///
     /// ponytail: what only the running world knows of a player besides its UUID, such as its
-    /// motion, is left out, as its file leaves it out. Upgrade path: write it here.
-    fn entity(&self, id: EntityId) -> Option<NbtCompound> {
+    /// motion, is left out, as its file leaves it out. Upgrade path: write it there.
+    fn entity(&self, id: EntityId) -> Option<Vec<u8>> {
         let state = self.state;
-        if let Some((uuid, _)) = state.players.iter().find(|(_, e)| **e == id) {
-            let mut data = self.format.player_data(&state.saved_now(id)?);
-            let parts = uuid.as_bytes().as_chunks::<4>().0.iter();
-            let parts = parts.map(|c| i32::from_be_bytes(*c)).collect();
-            data.insert("UUID", Nbt::IntArray(parts));
-            return Some(data);
+        if let Some((&uuid, _)) = state.players.iter().find(|(_, e)| **e == id) {
+            return Some(self.format.player_data(&state.saved_now(id)?, uuid));
         }
-        let mut data = self.format.entity_data(&state.record(id)?)?;
-        // A save leaves out the health of a mob that was not hurt.
         let health = state.entities.all.get(&id).and_then(|e| state.health_of(e));
-        if let Some(health) = health {
-            data.insert("Health", Nbt::Float(health));
-        }
-        Some(data)
+        self.format.entity_data(&state.record(id)?, health)
     }
 
-    /// The block entity at these coordinates, with its position, if it is loaded.
-    fn block(&self, at: &str) -> Option<NbtCompound> {
+    /// The block entity at these coordinates, if it is loaded.
+    fn block(&self, at: &str) -> Option<Vec<u8>> {
         let world = &self.by.world;
-        let pos = self.state.block_pos(self.by, world, at).ok()?;
-        let mut bytes = self.state.chunks.get(world)?.block_entity(pos)?;
-        let mut data = NbtCompound::decode_stored(&mut bytes).ok()?;
-        for (key, value) in ["x", "y", "z"].into_iter().zip(pos) {
-            data.insert(key, Nbt::Int(value));
-        }
-        Some(data)
+        let position = self.state.block_pos(self.by, world, at).ok()?;
+        let bytes = self.state.chunks.get(world)?.block_entity(position)?;
+        self.format.block_entity_data(bytes, position)
     }
 }
 

@@ -125,9 +125,10 @@ fn node(rest: &mut &str, first: bool) -> Option<Node> {
         }
         _ => {
             let name = name(rest)?;
-            let want = match rest.starts_with('{') {
-                true => Some(compound(rest)?),
-                false => None,
+            let want = if rest.starts_with('{') {
+                Some(compound(rest)?)
+            } else {
+                None
             };
             Some(Node::Child(name, want))
         }
