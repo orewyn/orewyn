@@ -10,8 +10,35 @@ use super::{PlayerData, read, write};
 use crate::error::AnvilError;
 use crate::level::encode_gzip_nbt;
 use crate::model::item::ItemTable;
-use crate::wire::{Nbt, NbtCompound};
-use crate::world::decode_gzip_nbt;
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use crate::world::{WorldFolder, decode_gzip_nbt};
+use orewyn_storage::file::{MAX_DAT, read_within};
+
+impl WorldFolder {
+    /// Replaces a player's file.
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be written.
+    pub fn write_player_bytes(&self, uuid: Uuid, bytes: &[u8]) -> Result<(), AnvilError> {
+        let path = self.player_dat(uuid);
+        orewyn_storage::file::write_atomic(&path, bytes).map_err(|e| AnvilError::io(&path, e))
+    }
+
+    /// The bytes of a player's file, or `None` if the world has none.
+    ///
+    /// # Errors
+    ///
+    /// The file exists but cannot be read.
+    pub fn read_player_bytes(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, AnvilError> {
+        let path = self.player_dat(uuid);
+        match read_within(&path, MAX_DAT) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(AnvilError::io(&path, e)),
+        }
+    }
+}
 
 fn name(uuid: Uuid) -> String {
     format!("the data of player {uuid}")
@@ -49,12 +76,52 @@ pub fn encode_player(
     data: &PlayerData,
     data_version: i32,
 ) -> Result<Vec<u8>, AnvilError> {
+    pack(&merged(before, uuid, data, data_version)?, uuid)
+}
+
+/// The compound that keeping `data` would write over the file `before`, as network NBT.
+/// # Errors
+///
+/// The file `before` cannot be read.
+pub fn player_nbt(
+    before: Option<&[u8]>,
+    uuid: Uuid,
+    data: &PlayerData,
+    data_version: i32,
+) -> Result<Vec<u8>, AnvilError> {
+    Ok(encode_to_vec(&merged(before, uuid, data, data_version)?))
+}
+
+/// The file of the compound `nbt` and the player that it holds.
+/// # Errors
+///
+/// No player can be read from `nbt`.
+pub fn player_of_nbt(
+    nbt: &[u8],
+    uuid: Uuid,
+    items: &ItemTable,
+) -> Result<(Vec<u8>, PlayerData), AnvilError> {
+    let bad = |reason: String| AnvilError::Nbt {
+        what: name(uuid),
+        reason,
+    };
+    let nbt = crate::model::compound(nbt).map_err(bad)?;
+    let data = read(&nbt, items).ok_or_else(|| bad("a player cannot be read from it".into()))?;
+    Ok((pack(&nbt, uuid)?, data))
+}
+
+fn merged(
+    before: Option<&[u8]>,
+    uuid: Uuid,
+    data: &PlayerData,
+    data_version: i32,
+) -> Result<NbtCompound, AnvilError> {
     let mut merged = before
         .map(|b| root(b, uuid))
         .transpose()?
         .unwrap_or_default();
     write(&mut merged, data, data_version);
-    pack(&merged, uuid)
+    Ok(merged)
 }
 
 /// The values that plugins stored on the player of `bytes`.
