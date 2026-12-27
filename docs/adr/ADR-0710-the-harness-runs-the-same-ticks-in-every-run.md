@@ -1,4 +1,4 @@
-# ADR-0707. The harness runs the same ticks in every run
+# ADR-0710. The harness runs the same ticks in every run
 
 ## Context
 
