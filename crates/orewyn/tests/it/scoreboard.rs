@@ -3,9 +3,13 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use std::path::Path;
+
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, SeenScoreboard};
 
 use crate::common;
+use common::building::providers;
 use common::lists::run;
 use common::rcon::Rcon;
 use common::worlds::{join, message, seen};
@@ -71,6 +75,47 @@ async fn a_plugin_scores_a_player_that_selectors_find_and_the_sidebar_shows() {
     assert_eq!(
         console.run("tag @a[scores={kills=3}] add gone").await,
         "No entity was found"
+    );
+    instance.shutdown().await;
+}
+
+/// An instance that keeps its default world in `world`.
+async fn start_saved(dir: &common::plugins::Dir, world: &Path) -> Instance {
+    let path = world.display().to_string();
+    let extra = format!(
+        "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n\
+         [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nstorage = \"vanilla:anvil\"\n\
+         path = {path:?}\nspawn = [0.5, 63.0, 0.5]\n"
+    );
+    let config = common::plugins::config(dir, &extra);
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
+    instance.await.unwrap()
+}
+
+#[tokio::test]
+async fn the_scores_and_the_sidebar_are_there_after_a_restart() {
+    let dir = common::packages::packages_of(&["orewyn_test_scoreboard"]);
+    let world = dir.path.join("world");
+    let instance = start_saved(&dir, &world).await;
+    let (mut ann, _) = join(&instance, "Ann").await;
+    run(&mut ann, "setup").await;
+    drop(ann);
+    instance.shutdown().await;
+    assert!(world.join("data/minecraft/scoreboard.dat").exists());
+
+    let instance = start_saved(&dir, &world).await;
+    let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(console.login("eight888").await.unwrap());
+    let (mut ann, _) = join(&instance, "Ann").await;
+    let shown = seen(&mut ann, 800).await;
+    let sidebar = Seen::Scoreboard(SeenScoreboard::Display(1, "kills".into()));
+    for wanted in [score("Ann", 3), sidebar] {
+        assert!(shown.contains(&wanted), "{wanted:?}: {shown:?}");
+    }
+    assert_eq!(
+        console.run("tag @a[scores={kills=3}] add found").await,
+        "Added tag 'found' to Ann"
     );
     instance.shutdown().await;
 }

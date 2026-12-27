@@ -11,6 +11,12 @@ impl Scoreboard {
     /// The objective is not there, a limit is reached or a trigger cannot be used. The
     /// scoreboard is then as it was.
     pub fn apply(&mut self, change: ScoreChange) -> Result<Vec<Update>, String> {
+        let updates = self.change(change)?;
+        self.changed = true;
+        Ok(updates)
+    }
+
+    fn change(&mut self, change: ScoreChange) -> Result<Vec<Update>, String> {
         match change {
             ScoreChange::SetObjective(name, objective) => self.set_objective(name, objective),
             ScoreChange::RemoveObjective(name) => self.remove_objective(&name),
