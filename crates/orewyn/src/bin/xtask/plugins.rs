@@ -18,6 +18,13 @@ use crate::workspace_root;
 
 /// Builds every plugin of `test/plugins/` and writes the packages.
 pub fn run(_args: &[String]) -> Result<()> {
+    cargo_orewyn::build(&workspace_root())?;
+    build_all()
+}
+
+/// Builds the plugins with the `cargo orewyn` that is there. It uses only target
+/// folders of its own, so another build in the workspace can go on beside it.
+pub(crate) fn build_all() -> Result<()> {
     ensure_target()?;
     let root = workspace_root().join("test/plugins");
     let manifest = fs::read_to_string(root.join("Cargo.toml"))?;
@@ -31,12 +38,13 @@ pub fn run(_args: &[String]) -> Result<()> {
     fs::create_dir_all(&out)?;
     let mut alike: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut packages = Vec::new();
+    let mut own_wit = Vec::new();
     for member in members.iter().filter_map(toml::Value::as_str) {
         let dir = root.join(member);
         let manifest = fs::read_to_string(dir.join("Cargo.toml"))?;
         let name = package_name(&dir, &manifest)?;
         if dir.join("wit").exists() {
-            build_with_wit(&dir, &root, &name, &out)?;
+            own_wit.push((dir, name));
         } else {
             let group = alike.entry(dependencies(&manifest)?).or_default();
             group.push(name.clone());
@@ -44,17 +52,21 @@ pub fn run(_args: &[String]) -> Result<()> {
         }
     }
     // These have target folders of their own, so they build beside the others.
-    cargo_orewyn::build(&workspace_root())?;
     thread::scope(|scope| {
         let provider = scope.spawn(|| crate::provider_fixture::build(&workspace_root(), &out));
         let engines = scope.spawn(|| crate::engine_plugins::build(&workspace_root(), &out));
+        let own_wit = scope.spawn(|| {
+            own_wit
+                .iter()
+                .try_for_each(|(dir, name)| build_with_wit(dir, &root, name, &out))
+        });
         for names in alike.values() {
             build(&root, names)?;
         }
         for (dir, name) in &packages {
             package(&root, dir, name, &out)?;
         }
-        for other in [provider, engines] {
+        for other in [provider, engines, own_wit] {
             other
                 .join()
                 .map_err(|_| anyhow!("the build of a fixture panicked"))??;
@@ -150,8 +162,7 @@ fn build(root: &Path, names: &[String]) -> Result<()> {
 /// so in a shared folder cargo would compile the SDK and every plugin again on each run.
 fn build_with_wit(dir: &Path, root: &Path, name: &str, out: &Path) -> Result<()> {
     eprintln!("plugin: {name}");
-    cargo_orewyn::build(&workspace_root())?;
-    let cargo_orewyn = workspace_root().join("target/debug/cargo-orewyn");
+    let cargo_orewyn = cargo_orewyn::path(&workspace_root());
     let target = root.join("target/with-wit").join(name);
     let status = deny_warnings(&mut Command::new(cargo_orewyn))
         .current_dir(dir)

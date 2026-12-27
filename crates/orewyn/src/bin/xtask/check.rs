@@ -6,8 +6,9 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::thread;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Context, Result, anyhow, ensure};
 
 use crate::workspace::{self, Member};
 use crate::{hooks, standards, workspace_root};
@@ -67,6 +68,36 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     // These read the files and build nothing, so they fail first.
     crate::layering::run()?;
     standards::check(root, members, full)?;
+    // These two take tens of seconds, so they run only after a change to their
+    // inputs, their output or their generator, and beside the lints.
+    let codegen = scope.touches(&["schema/", "codegen", "generated", "version.rs"]);
+    let contracts = scope.touches(&["wit/", "contracts", "witgen", "guest"]);
+    let verify = ["--check".to_owned()];
+    thread::scope(|threads| {
+        let generated = threads.spawn(|| {
+            if codegen {
+                eprintln!("check: codegen");
+                crate::codegen::run(&verify)?;
+            }
+            if contracts {
+                eprintln!("check: contracts");
+                crate::contracts::run(&verify)?;
+            }
+            anyhow::Ok(())
+        });
+        lints(root, scope)?;
+        generated
+            .join()
+            .map_err(|_| anyhow!("a check of generated code panicked"))?
+    })?;
+    cargo(root, "reference docs", &["xtask", "docs", "--check"])?;
+    crate::events::check()?;
+    crate::guides::check()?;
+    crate::skills::check_all()
+}
+
+/// What compiles: the workspace, the game build and the fuzz targets.
+fn lints(root: &Path, scope: &Selection) -> Result<()> {
     if scope.lints_anything() {
         // Naming single crates would give the shared one other features, and so
         // compile again what an earlier run built. An unchanged crate costs nothing.
@@ -82,18 +113,7 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
         let args = "check --bins --locked --manifest-path test/fuzz/Cargo.toml --target-dir target";
         cargo(root, "fuzz targets", &args.split(' ').collect::<Vec<_>>())?;
     }
-    // These two take tens of seconds, so they run only after a change to their
-    // inputs, their output or their generator.
-    if scope.touches(&["schema/", "codegen", "generated", "version.rs"]) {
-        cargo(root, "codegen", &["xtask", "codegen", "--check"])?;
-    }
-    if scope.touches(&["wit/", "contracts", "witgen", "guest"]) {
-        cargo(root, "contracts", &["xtask", "contracts", "--check"])?;
-    }
-    cargo(root, "reference docs", &["xtask", "docs", "--check"])?;
-    crate::events::check()?;
-    crate::guides::check()?;
-    crate::skills::check_all()
+    Ok(())
 }
 
 /// Whether a changed path can stop a fuzz target from building.
