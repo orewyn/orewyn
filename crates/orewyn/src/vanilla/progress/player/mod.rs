@@ -43,7 +43,8 @@ impl Bits {
 /// hear. Always used with the [`Catalogue`] it was made from.
 #[derive(Debug, Clone)]
 pub struct Progress {
-    obtained: BTreeMap<CritIdx, Timestamp>,
+    /// A persistent map, so that a copy of the progress for a view is small.
+    obtained: imbl::OrdMap<CritIdx, Timestamp>,
     done: Bits,
     /// Criteria that an event may still complete.
     active: Bits,
@@ -63,7 +64,7 @@ impl Progress {
     #[must_use]
     pub fn new(catalogue: &Catalogue) -> Self {
         let mut progress = Self {
-            obtained: BTreeMap::new(),
+            obtained: imbl::OrdMap::new(),
             done: Bits::new(catalogue.len()),
             active: Bits::new(catalogue.criteria_len()),
             remaining: vec![0; Trigger::ALL.len()],
@@ -83,6 +84,13 @@ impl Progress {
     #[must_use]
     pub fn is_done(&self, advancement: AdvIdx) -> bool {
         self.done.get(advancement.index())
+    }
+
+    /// Whether no criterion was obtained or revoked since `held` was copied from this.
+    #[must_use]
+    #[cfg(feature = "instance")]
+    pub(crate) fn unchanged_since(&self, held: &Self) -> bool {
+        self.obtained.ptr_eq(&held.obtained)
     }
 
     /// When a criterion was obtained.

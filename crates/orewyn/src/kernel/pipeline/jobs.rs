@@ -52,6 +52,14 @@ impl State {
     /// Runs the jobs of one phase and returns the results in slot order.
     pub(crate) fn run_jobs(&mut self, jobs: Vec<Job>) -> Vec<Done> {
         // Plugins run inside the tick, so what they read is the state of this phase.
+        let queries = |j: &Job| {
+            let slot = self.slots.get(j.slot);
+            slot.is_some_and(|s| !s.manifest.queries.is_empty())
+        };
+        // Only a call with queries packs rows. The end of the tick publishes for the rest.
+        if jobs.iter().any(queries) {
+            self.publish_components();
+        }
         self.worlds.publish_view();
         if jobs.is_empty() {
             return Vec::new();
@@ -60,8 +68,9 @@ impl State {
             .into_values()
             .map(|jobs| Lane { jobs })
             .collect();
+        let components = self.worlds.latest_view().component_view();
         let view = View {
-            store: &self.store,
+            components: &components,
             handles: &self.handles,
             tick: self.tick,
         };
@@ -122,9 +131,9 @@ fn lanes<'a>(
     lanes
 }
 
-/// What a job reads while it runs: the store and the maps, not writable.
+/// What a job reads while it runs: the published components and the handles.
 struct View<'a> {
-    store: &'a crate::kernel::store::Store,
+    components: &'a crate::kernel::store::ComponentView,
     handles: &'a crate::kernel::handles::SharedHandles,
     tick: u64,
 }
@@ -133,7 +142,7 @@ impl View<'_> {
     /// Packs the batch of a plugin, fills the input and runs the call.
     fn run(&self, job: &mut LaneJob<'_>) -> Done {
         let slot = &mut *job.slot;
-        let queries = slot.state.pack(self.store, self.handles);
+        let queries = slot.state.pack(self.components, self.handles);
         let mut input = TickInput {
             tick: self.tick,
             queries,

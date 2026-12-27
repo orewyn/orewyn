@@ -27,10 +27,12 @@ pub(crate) fn call(
     rest: &[Value],
 ) -> Result<Value, ContractError> {
     let row = worlds.client(player).map_err(failed)?;
+    let held = worlds.progress_of(player);
     let state = |id: &str| -> Result<AdvancementState, ContractError> {
         let advancements = row.advancements.as_ref();
         let advancements = advancements.ok_or_else(|| failed("there are no advancements"))?;
-        let state = advancements.lock().state(id);
+        let frozen = held.as_ref().and_then(|h| h.advancements.as_ref());
+        let state = frozen.map_or_else(|| advancements.lock().state(id), |f| f.state(id));
         state.ok_or_else(|| failed(format!("no advancement `{id}`")))
     };
     let send = |op| {
@@ -45,7 +47,11 @@ pub(crate) fn call(
         }
         ("host:progress/read", "statistic", [Value::Str(kind), Value::Str(key)]) => {
             let (kind, key) = statistic(worlds, kind, key)?;
-            Ok(Value::S32(row.statistics.lock().get(kind, &key)))
+            let value = held.as_ref().map_or_else(
+                || row.statistics.lock().get(kind, &key),
+                |h| h.statistics.get(kind, &key),
+            );
+            Ok(Value::S32(value))
         }
         ("host:progress/write", "grant" | "revoke", [Value::Str(id), Value::Str(criterion)]) => {
             let known = state(id)?;
