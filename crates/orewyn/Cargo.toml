@@ -51,6 +51,7 @@ instance = [
     "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
     "dep:wasmtime",
+    "orewyn-telemetry/propagation",
 ]
 # Java framing, compression, encryption and login.
 net = [
@@ -77,6 +78,7 @@ proptest = ["java", "dep:proptest"]
 
 [dependencies]
 orewyn-shared = { path = "../orewyn-shared" }
+orewyn-telemetry = { path = "../orewyn-telemetry" }
 anyhow = { workspace = true }
 bytes = { workspace = true }
 flate2 = { workspace = true }

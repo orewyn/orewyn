@@ -123,6 +123,7 @@ mod tracking;
 mod trap_pause;
 mod traps;
 mod vehicle;
+mod vibrations;
 mod virtual_screens;
 mod weather;
 mod world_events;
@@ -150,6 +151,8 @@ pub const STRUCTURES_SENDER: &str = "host:structures";
 pub const PATHS_SENDER: &str = "host:paths";
 /// The sender of the answers of `host:sensors`.
 pub const SENSORS_SENDER: &str = "host:sensors";
+/// The sender of what listeners of `host:vibrations` hear.
+pub const VIBRATIONS_SENDER: &str = "host:vibrations";
 
 /// The sender of the message that carries a rendered picture.
 pub const IMAGES_SENDER: &str = "host:images";
@@ -193,6 +196,7 @@ pub use claims::{
 pub use commands::CommandEnv;
 pub(crate) use commands::{Asked, Success, game_commands};
 pub use config::KernelConfig;
+pub use entities::EntityDeed;
 pub(crate) use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};
 pub use entities::{Act, EntityOp, Origin, walker};
 pub use event_settings::EventSettings;
@@ -206,6 +210,7 @@ pub use plugin::{
     ColumnInput, Command, HostMessage, PluginFault, PluginInstance, QueryInput, TickInput,
     TickOutput, TrapSignal, WorldEvent, WriteColumn,
 };
+pub(crate) use projectiles::is_projectile;
 pub use query::{QueryState, matching_rows, pack_column};
 pub use runner::{Kernel, KernelParts, Recording};
 pub use save_health::SaveStats;
@@ -226,3 +231,4 @@ pub use worlds::{
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
+pub(crate) use worlds::{SeenCart, SeenItem, Spot};

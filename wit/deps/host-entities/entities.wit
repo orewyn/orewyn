@@ -48,6 +48,15 @@ interface read {
   /// as the last tick left them. The bytes are the SDK's list of `PlacedEntity`. A plugin that
   /// imports it gets them from the next tick.
   placed: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
+
+  /// The loose items of the loaded chunks of a world within `radius` blocks of `x y z`,
+  /// whoever dropped them, nearest first, as the last tick left them. The bytes are the SDK's
+  /// list of `LooseItem`. A plugin that imports it gets them from the next tick.
+  items: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
+
+  /// As `items`, the minecarts, with the velocity of each in blocks per tick. The bytes are
+  /// the SDK's list of `Minecart`.
+  carts: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
 }
 
 /// Spawns, moves and removes entities. Needs the permission
@@ -112,6 +121,41 @@ interface write {
   /// 0 to 7. `item` is one entry of `orewyn_world::item_stacks` in slot 0; a count of 0 empties
   /// the frame; a stack of more than one fails. A replaced item is not dropped.
   set-frame: func(target: world-handle, uuid: string, item: list<u8>, turn: u8) -> result<_, string>;
+
+  // The calls from here to `push-cart` make and move what the core runs: it is vanilla's
+  // from then on, saved with the world except a firework rocket, and not this plugin's by number. They apply at the
+  // end of the tick, after the writes of earlier calls, and do nothing where no chunk is
+  // loaded or what they name is gone. They count with the changes of `host:blocks/write`
+  // that a plugin causes, at most 256 in one tick. `by` is who is to blame: the owner of an
+  // explosion or of a shot.
+
+  /// Drops an item at `x y z` with a velocity in blocks per tick, each from -3.9 to 3.9.
+  /// `item` is one entry of `orewyn_world::item_stacks` in slot 0. Players pick it up after
+  /// `delay` ticks.
+  spawn-item: func(target: world-handle, item: list<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, delay: u32) -> result<_, string>;
+
+  /// Shoots what `item` is, from `x y z` at a velocity as `spawn-item` takes it: an arrow of
+  /// any kind, a snowball, an egg, a splash or lingering potion, a bottle o' enchanting, a
+  /// wind charge, a firework rocket or a fire charge. `item` is as in `spawn-item`; it fails
+  /// for an item that shoots nothing. It makes no sound.
+  spawn-projectile: func(target: world-handle, item: list<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, by: option<player-handle>) -> result<_, string>;
+
+  /// A minecart at rest at `x y z`. `kind` is `minecart`, `chest_minecart`,
+  /// `hopper_minecart`, `furnace_minecart` or `tnt_minecart`.
+  spawn-minecart: func(target: world-handle, kind: string, x: f64, y: f64, z: f64) -> result<_, string>;
+
+  /// Takes up to `count` items from the loose item with `uuid`, which `read.items` answered.
+  /// What a player or a hopper took first is not reported: to put them somewhere, use
+  /// `move-item-into`.
+  take-item: func(target: world-handle, uuid: string, count: u8) -> result<_, string>;
+
+  /// Moves what fits of the loose item with `uuid` into the container at the block `x y z`,
+  /// in one step, as a hopper does. What does not fit stays lying.
+  move-item-into: func(target: world-handle, uuid: string, x: s32, y: s32, z: s32) -> result<_, string>;
+
+  /// Gives the minecart with `uuid`, which `read.carts` answered, a velocity in blocks per
+  /// tick, each from -3.9 to 3.9. On a rail it goes on along the rail.
+  push-cart: func(target: world-handle, uuid: string, vx: f64, vy: f64, vz: f64) -> result<_, string>;
 
   /// Puts the entity at `x`, `y`, `z`, looking to `yaw` and `pitch`.
   teleport: func(target: world-handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> result<_, string>;

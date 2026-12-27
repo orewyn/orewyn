@@ -1,5 +1,6 @@
 //! A small length-prefixed encoding, little endian.
 
+use crate::world::{CartRow, LooseItemRow};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -59,7 +60,22 @@ macro_rules! numbers {
         }
     )*};
 }
-numbers!(u8, u32, u64, i32, i64, f32, f64);
+numbers!(u8, u32, u64, u128, i32, i64, f32, f64);
+
+impl<T: Wire + Copy + Default, const N: usize> Wire for [T; N] {
+    fn put(&self, out: &mut Vec<u8>) {
+        for v in self {
+            v.put(out);
+        }
+    }
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        let mut all = [T::default(); N];
+        for v in &mut all {
+            *v = T::take(input)?;
+        }
+        Some(all)
+    }
+}
 
 impl<A: Wire, B: Wire> Wire for (A, B) {
     fn put(&self, out: &mut Vec<u8>) {
@@ -193,6 +209,8 @@ records! {
     Sql { any, sqlite, mysql, postgres }
     Migration { version, name, sql }
     Output { columns, rows, affected }
+    LooseItemRow { uuid, position, item }
+    CartRow { uuid, kind, position, velocity }
 }
 
 impl Wire for Request {

@@ -55,7 +55,7 @@ fn scan(root: &Path, dir: &Path, problems: &mut Vec<String>) -> Result<()> {
             problems.extend(names.into_iter().map(|name| {
                 format!(
                     "{file}: the span, or the field of a log line or span, `{name}` is not in the \
-                     registry (crates/orewyn/src/telemetry)"
+                     registry (crates/orewyn-telemetry)"
                 )
             }));
         }

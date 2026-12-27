@@ -111,10 +111,12 @@ pub struct Worlds {
     paths: Arc<Mutex<paths::PathBooks>>,
     /// The mobs that plugins ask about.
     senses: Arc<Mutex<sensors::SenseBooks>>,
+    ears: Arc<Mutex<vibrations::EarBooks>>,
     /// What rays can hit.
     targets: rays::Targets,
-    /// The placed entities and carts that plugins read.
-    placed: placed::Placements,
+    placed: published::Published<Seen>,
+    loose: published::Published<SeenItem>,
+    carts: published::Published<SeenCart>,
     /// What plugins run later.
     timers: Arc<Mutex<timers::TimerBooks>>,
     /// The chunks that plugins keep loaded.
@@ -188,10 +190,11 @@ mod rays;
 mod sensors;
 pub(super) mod table;
 mod timers;
+pub(crate) mod vibrations;
 mod view;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op};
-pub(crate) use placed::Seen;
+pub(crate) use published::{Seen, SeenCart, SeenItem, Spot};
 pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
@@ -213,6 +216,7 @@ mod placed;
 mod placeholders;
 mod plugin_data;
 mod plugin_entities;
+mod published;
 mod world_data;
 pub(crate) use plugin_data::NamedValues;
 pub use plugin_data::{DataOwner, DataWrite, EntityTarget, EntityWrite, PlayerWrite};
