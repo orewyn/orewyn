@@ -436,6 +436,16 @@ A named world wins over the shared folder, and its portals lead back to the over
 - A Nether portal links the overworld and the Nether. A fire in an obsidian frame lights it. orewyn has no flint and steel yet, so for now a plugin sets the fire block.
 - An end portal links the overworld and the End: put eyes of ender in all twelve frames. To get back from the End, an end portal there is needed, which only a plugin can place until the dragon fight exists.
 
+## End gateways
+
+A player or a thrown ender pearl that enters an end gateway with an exit comes out there, in the same world. A command makes one:
+
+```
+setblock 0 64 0 end_gateway{exit_portal:[100,70,100],ExactTeleport:1b}
+```
+
+With `ExactTeleport` the player comes out at that block. Without it, the player comes out on the highest block within 5 blocks of it. A gateway without `exit_portal` leads nowhere ([how gateways work](../design/worlds.md#end-gateways-adr-0674)).
+
 ## Keeping chunks loaded
 
 [`/forceload`](commands.md#force-loading) keeps chunks loaded and ticking without a player, for farms and chunk loaders. Each dimension of a save keeps them in its `chunk_tickets.dat`, which vanilla reads too. A world without storage keeps them until the instance stops.

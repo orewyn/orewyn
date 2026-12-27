@@ -4,6 +4,8 @@
 
 use crate::common;
 
+mod gateways;
+
 use common::dimensions::{chunks, start};
 use common::worlds::join;
 

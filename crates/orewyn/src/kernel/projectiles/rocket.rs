@@ -7,6 +7,7 @@ use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
+use super::gateway::Passage;
 use super::impact::{Impacted, Met};
 use super::launch::unit;
 use super::{Hit, Shot, Thrown, step::Blocks};
@@ -128,6 +129,7 @@ impl State {
             owner: Some(owner),
             thrower: None,
             left_owner: false,
+            gateway: Passage::default(),
             arrow: None,
             rocket: Some(rocket),
             potion: None,
