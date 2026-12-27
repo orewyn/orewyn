@@ -216,9 +216,13 @@ The data packs of the folder of the default world, `<world>/datapacks/`, hold fo
 
 - **Order.** The packs are read in the order of `Data.DataPacks.Enabled` of `level.dat`, where vanilla names `datapacks/<name>` `file/<name>`. A later pack wins over an earlier one, and every pack wins over the vanilla data. Tags add up unless they say `replace`. A pack of `Data.DataPacks.Disabled` is not read. A pack in neither list comes last, by name. If `level.dat` cannot be read, no pack is read.
 - **`pack.mcmeta`.** `filter` and `overlays` apply as in vanilla. A filter pattern that orewyn cannot read, such as one with a lookahead or one of more than 256 bytes, switches the whole filter of that pack off, with a warning. A pack that needs a feature flag is left out with a warning.
-- **Kinds.** The core reads `function`, `tags/function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool` and `worldgen/processor_list`. The start warns once for each pack that holds other kinds, and names them.
+- **Tags.** The `tags` of every registry add up with those of vanilla and of other packs. `"replace": true` drops what lies below. Every reader gets the same tags: block behaviour, loot, advancements, commands, plugins and the clients that join.
+- **Recipes.** A recipe of a pack is new, or wins over the one with its ID. Players see it in the recipe book when they craft it, or when an advancement or `recipe give` unlocks it. A plugin's recipe edit wins over a pack.
+- **Broken files.** A tag or recipe file that cannot be read is named in the log and left out, and the rest loads. A broken recipe file does not bring back the recipe that it replaces. A tag file that names a block, item or other entry that does not exist is left out too, unless the entry says `"required": false`.
+- **Kinds.** The core reads `recipe`, `tags`, `function`, `structure`, `test_instance`, `test_environment`, `worldgen/template_pool` and `worldgen/processor_list`. The start warns once for each pack that holds other kinds, and names them.
+- **Not yet.** A few rules of orewyn name their blocks and items themselves, such as which blocks can be climbed, and do not follow a tag of a pack. A proxy of a [cluster](clusters.md) sends the tags of vanilla to clients.
 - **Changes.** The packs and their `pack.mcmeta` are read at the start, so a new or removed pack needs a restart.
-- **Limits.** A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start are at most 64 MiB in all.
+- **Limits.** A tag or recipe file of a pack is at most 1 MiB. A `pack.mcmeta` is at most 64 KiB, with 64 overlays and 64 filter entries. A pack has at most 100,000 files. The files that are read at the start are at most 64 MiB in all.
 
 ## Links inside a world
 

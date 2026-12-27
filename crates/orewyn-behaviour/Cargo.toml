@@ -15,6 +15,7 @@ instance = ["orewyn-model/instance"]
 bench = []
 
 [dependencies]
+orewyn-datapack = { path = "../orewyn-datapack" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-shared = { path = "../orewyn-shared" }
 imbl = { workspace = true }

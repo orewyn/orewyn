@@ -8,6 +8,7 @@ mod combat;
 mod contract;
 mod fuse;
 mod life;
+mod looks;
 mod monster;
 mod native;
 mod provider;
@@ -21,6 +22,7 @@ pub use combat::{
 pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 pub use fuse::Fuse;
 pub use life::Life;
+pub use looks::MobLooks;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
 pub use native::{
     Curl, Graze, Jet, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses,

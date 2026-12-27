@@ -8,6 +8,7 @@ use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
+use orewyn_datapack::Content;
 use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::facts::Facts;
 
@@ -23,10 +24,12 @@ pub(crate) fn facts(
     data_dir: &Path,
     items: &Arc<ItemData>,
     registries: &RegistrySync,
+    content: &Arc<Content>,
 ) -> Arc<dyn Facts> {
     Arc::new(VanillaFacts {
         dir: data_dir.join(VERSION_NAME),
         items: Arc::clone(items),
+        content: Arc::clone(content),
         biomes: biome_registry(registries),
         read: OnceLock::new(),
     })
@@ -35,6 +38,7 @@ pub(crate) fn facts(
 struct VanillaFacts {
     dir: PathBuf,
     items: Arc<ItemData>,
+    content: Arc<Content>,
     biomes: BiomeRegistry,
     read: OnceLock<Result<Read, String>>,
 }
@@ -57,10 +61,11 @@ struct Read {
 impl VanillaFacts {
     fn read(&self) -> Result<&Read, String> {
         let read = self.read.get_or_init(|| {
+            let tags = &self.content.tags;
             Ok(Read {
-                blocks: Data::load(&self.dir).map_err(|e| e.to_string())?,
-                block_tags: Tags::load(&self.dir, "block"),
-                item_tags: Tags::load(&self.dir, "item"),
+                blocks: Data::load(&self.dir, tags).map_err(|e| e.to_string())?,
+                block_tags: Tags::of(tags, "block"),
+                item_tags: Tags::of(tags, "item"),
             })
         });
         read.as_ref().map_err(Clone::clone)

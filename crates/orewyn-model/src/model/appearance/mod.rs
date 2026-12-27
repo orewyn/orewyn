@@ -2,6 +2,7 @@
 //! synchronised data: for the looks of NPCs that plugins set and for the mobs that a
 //! vanilla world holds.
 
+mod mob;
 mod names;
 mod table;
 #[cfg(test)]
@@ -14,9 +15,10 @@ use orewyn_shared::world::tag::Tag;
 
 use super::{Metadata, MetadataValue, VariantRegistry};
 
+pub use mob::mob_looks;
 #[cfg(feature = "instance")]
 pub use names::AGEABLE;
-pub use names::{DYES, FISH};
+pub use names::{DYES, FISH, POSES};
 pub use table::{Form, Out, row, villager};
 
 /// What a bucket keeps of a mob.
@@ -84,18 +86,37 @@ fn variant(registry: VariantRegistry, names: &[&str], tag: &Tag) -> Option<Metad
         .then(|| MetadataValue::Variant(registry, name.into()))
 }
 
+/// The bits of its value that the key of a row sets; the others are those of other keys.
+fn mask(form: &Form) -> i32 {
+    match *form {
+        Form::Flag(bit) => i32::from(bit),
+        Form::Choice(names, shift) => {
+            let room = names.len().next_power_of_two();
+            (i32::try_from(room).unwrap_or(0) - 1) << shift
+        }
+        Form::Numbered(_) | Form::Int(..) | Form::Variant(..) => -1,
+    }
+}
+
 /// The values of the keys of one entity. Keys that share one index add up: a sheep's
 /// colour and its shorn flag.
 #[derive(Debug, Default)]
 pub struct Packed {
-    bits: BTreeMap<u8, (Out, i32)>,
+    /// By index: how it goes out, the value, and the bits of it that keys set.
+    bits: BTreeMap<u8, (Out, i32, i32)>,
     values: Vec<Metadata>,
 }
 
 impl Packed {
     /// Sets the bits of `value` at `index`.
     pub fn bits(&mut self, index: u8, out: Out, value: i32) {
-        self.bits.entry(index).or_insert((out, 0)).1 |= value;
+        self.masked(index, out, value, value);
+    }
+
+    fn masked(&mut self, index: u8, out: Out, value: i32, mask: i32) {
+        let entry = self.bits.entry(index).or_insert((out, 0, 0));
+        entry.1 |= value;
+        entry.2 |= mask;
     }
 
     /// A value that shares its index with no other.
@@ -112,14 +133,33 @@ impl Packed {
             return Some(value.map(|v| self.value(row.index, v)).is_some());
         }
         let value = number(&row.form, tag);
-        Some(value.map(|v| self.bits(row.index, row.out, v)).is_some())
+        let set = mask(&row.form);
+        Some(
+            value
+                .map(|v| self.masked(row.index, row.out, v, set))
+                .is_some(),
+        )
     }
 
     /// The entity data of everything written.
     #[must_use]
     pub fn finish(self) -> Vec<Metadata> {
+        self.finish_over(&[])
+    }
+
+    /// As [`finish`](Self::finish), on an entity that shows `current`: the bits that no
+    /// key set stay as they are.
+    #[must_use]
+    pub fn finish_over(self, current: &[Metadata]) -> Vec<Metadata> {
         let mut all = self.values;
-        all.extend(self.bits.into_iter().map(|(index, (out, value))| {
+        all.extend(self.bits.into_iter().map(|(index, (out, value, set))| {
+            let old = current.iter().find(|(i, _)| *i == index);
+            let old = old.map_or(0, |(_, v)| match v {
+                MetadataValue::Byte(v) => i32::from(v.to_le_bytes()[0]),
+                MetadataValue::Int(v) => *v,
+                _ => 0,
+            });
+            let value = (old & !set) | value;
             let value = match out {
                 // A set of 8 flags: the lowest byte.
                 Out::Byte => MetadataValue::Byte(i8::from_le_bytes([value.to_le_bytes()[0]])),

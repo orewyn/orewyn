@@ -1,7 +1,7 @@
 //! The tags and the spawn lists of the biomes.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use serde_json::Value;
 
@@ -11,62 +11,38 @@ use super::error::SpawnDataError;
 use super::light::Provider;
 use crate::vanilla::worldgen::math::java::d2f;
 
-/// The members of a tag, with the tags it names, each `namespace:name`.
+/// The members of a tag that `known` names, each `namespace:name`.
 pub(super) fn tag(
-    dir: &Path,
+    tags: &orewyn_datapack::Tags,
+    registry: &str,
     name: &str,
     known: &[String],
 ) -> Result<BTreeSet<String>, SpawnDataError> {
-    let path: PathBuf = dir.join(format!("{name}.json"));
-    let json = read(&path)?;
-    let values = json["values"]
-        .as_array()
-        .ok_or_else(|| wrong(&path, "no `values`"))?;
-    let mut members = BTreeSet::new();
-    for value in values {
-        // An entry is a name, or `{"id": …, "required": …}`.
-        let id = value.as_str().or_else(|| value["id"].as_str());
-        let id = id.ok_or_else(|| wrong(&path, "an entry without an ID"))?;
-        match id.strip_prefix('#') {
-            Some(other) => {
-                let other = other.trim_start_matches("minecraft:");
-                members.extend(tag(dir, other, known)?);
-            }
-            None if known.iter().any(|k| k == id) => {
-                members.insert(id.to_owned());
-            }
-            None => {}
-        }
-    }
-    Ok(members)
+    let members = tags.members(registry, name);
+    let members = members.ok_or_else(|| {
+        wrong(
+            Path::new(registry),
+            format!("there is no tag `{name}`: run `cargo xtask extract-data`"),
+        )
+    })?;
+    Ok(members
+        .iter()
+        .filter(|m| known.contains(m))
+        .cloned()
+        .collect())
 }
 
-/// Every tag under `dir` by its name, such as `has_structure/igloo`.
+/// Every tag of a registry by its name, such as `has_structure/igloo`.
 pub(super) fn every_tag(
-    dir: &Path,
+    tags: &orewyn_datapack::Tags,
+    registry: &str,
     known: &[String],
 ) -> Result<BTreeMap<String, BTreeSet<String>>, SpawnDataError> {
-    let mut names = Vec::new();
-    let mut folders = vec![dir.to_path_buf()];
-    while let Some(folder) = folders.pop() {
-        let read_error = |source| SpawnDataError::Read {
-            path: folder.clone(),
-            source,
-        };
-        for entry in std::fs::read_dir(&folder).map_err(read_error)? {
-            let path = entry.map_err(read_error)?.path();
-            if path.is_dir() {
-                folders.push(path);
-            } else if let Ok(relative) = path.with_extension("").strip_prefix(dir) {
-                names.push(relative.to_string_lossy().replace('\\', "/"));
-            }
-        }
-    }
-    names
-        .into_iter()
-        .map(|name| {
-            let members = tag(dir, &name, known)?;
-            Ok((name, members))
+    tags.of(registry)
+        .map(|(name, _)| {
+            let members = tag(tags, registry, name, known)?;
+            let name = name.strip_prefix("minecraft:").unwrap_or(name);
+            Ok((name.to_owned(), members))
         })
         .collect()
 }
