@@ -3,6 +3,6 @@
 use crate::vanilla::progress::trigger::{Field, Kind, Spec};
 
 pub(crate) const SPEC: Spec = Spec {
-    fields: &[Field::new("distance", &["distance"], Kind::Distance)],
+    fields: &[Field::new("distance", &["distance"], Kind::Range)],
     subject: &[],
 };

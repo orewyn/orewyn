@@ -205,17 +205,21 @@ fn entities(mut bytes: &[u8]) -> Result<Vec<Entity>, ContractError> {
     Ok(out)
 }
 
-/// Answers `host:blocks/write.set-block-entities`.
-pub(crate) fn write_entities(
+/// Answers `host:blocks/write.set-biomes` and `set-block-entities`. A biome is packed as `set`
+/// packs a block, with the biome ID in the place of the state.
+pub(crate) fn write_bytes(
     worlds: &Worlds,
     by: &Sender<'_>,
+    function: &str,
     world: Handle,
     bytes: &[u8],
 ) -> Result<Value, ContractError> {
-    worlds
-        .set_block_entities(by, world, entities(bytes)?)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    let asked = match function {
+        "set-biomes" => worlds.set_biomes(by, world, blocks(bytes)?),
+        "set-block-entities" => worlds.set_block_entities(by, world, entities(bytes)?),
+        _ => Err(format!("no function `{function}`")),
+    };
+    asked.map(|()| Value::Unit).map_err(failed)
 }
 
 /// Answers `host:blocks/write.set`.

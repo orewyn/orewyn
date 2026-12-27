@@ -33,7 +33,7 @@ fn the_security_defaults_are_pinned() {
         ("plugin-limits.hard-deadline-ms", "20"),
         ("plugin-limits.memory-mib", "64"),
         ("plugin-limits.job-deadline-ms", "10000"),
-        ("plugin-limits.traps-before-disable", "3"),
+        ("plugin-limits.traps-before-pause", "3"),
         ("plugin-limits.entities", "1024"),
         ("events.inspector.enabled", "false"),
         ("http.enabled", "false"),

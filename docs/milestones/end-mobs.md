@@ -2,7 +2,7 @@
 
 This is the prompt for the End mobs milestone. It follows the roadmap entry "End mobs and the dragon fight". The deepest root is the last to be pulled out.
 
-Status: planned on 2026-12-21. End crystals are built (#1279, [design](../design/worlds.md#end-crystals)); the dragon fight and the rest are not started. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
+Status: planned on 2026-12-21. End crystals are built (#1279, [design](../design/worlds.md#end-crystals)); travel through end gateways with an exit is built (#1280, [design](../design/worlds.md#end-gateways-adr-0677)); finding and making an exit is a plugin's (#2115); the dragon fight and the rest are not started. Written before the milestones under it were built: see [how to use a planned prompt](../design/roadmap.md#planned-prompts).
 
 ---
 

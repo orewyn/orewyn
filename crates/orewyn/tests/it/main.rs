@@ -11,9 +11,6 @@
 mod action_share;
 mod admin_commands;
 mod advancements;
-mod advancements_creatures;
-mod advancements_deeds;
-mod advancements_falls;
 mod animals_world;
 mod anvil_light;
 mod anvil_world;
@@ -125,6 +122,7 @@ mod login;
 mod login_places;
 mod lookup;
 mod loot_chests;
+mod looting;
 mod management;
 mod management_access;
 mod management_lists;

@@ -121,6 +121,7 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         | ClientAction::AnvilName(_)
         | ClientAction::SetBeacon { .. }
         | ClientAction::SelectTrade(_)
+        | ClientAction::SelectInBundle { .. }
         | ClientAction::SetTestBlock { .. }
         | ClientAction::TestInstance { .. }
         | ClientAction::SetStructureBlock(_)

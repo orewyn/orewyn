@@ -100,7 +100,7 @@ Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../
 
 A piston plays its sound when it extends or retracts, and the clients move its arm from the block event.
 
-Not built: note blocks and dispensers, steps and hits, and the smoke of water that boils away.
+Not built: steps and hits, and the smoke of water that boils away.
 
 ## Ticks ([ADR-0188](../adr/ADR-0188-scheduled-and-random-ticks.md))
 
@@ -135,7 +135,7 @@ The kernel has one explosion service ([ADR-0271](../adr/ADR-0271-explosions.md))
 
 TNT is primed by a redstone signal, flint and steel, a fire charge, fire that burns it, and another explosion, which gives it a short fuse of 10 to 29 ticks in place of 80. The [TNT minecart](redstone.md#minecarts) explodes through the same service. With the `tnt_explodes` rule off, TNT is not primed. Primed TNT moves with the falling blocks and is saved with its chunk as vanilla's `minecraft:tnt`.
 
-Not built: dispensers, flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
+Not built: flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
 ### End crystals
 
@@ -194,6 +194,14 @@ Worlds with the same `storage` and `path` are the dimensions of one save, and th
 
 Not as vanilla: a player that joins inside a portal has no cooldown, an End arrival shows no credits and there are no beds to return to, only players travel. A plugin can cancel a travel or change its target with `orewyn:player/portal` ([ADR-0244](../adr/ADR-0244-plugins-decide-portal-travel.md)); a travel that a plugin watches starts one tick later than in vanilla.
 
+## End gateways ([ADR-0677](../adr/ADR-0677-the-core-carries-through-end-gateways.md))
+
+A player that touches an end gateway with an `exit_portal` comes out there, in the same world, after the chunks around the exit are loaded. With `ExactTeleport` it comes out at that block. Without it, it comes out on the highest full block within 5 blocks, bedrock and the column of the exit itself aside. An ender pearl goes through too: it comes out with no speed, falls, and takes its thrower to where it lands.
+
+A gateway that something entered rests for 40 ticks and shows its beam (block event 1), and it shows the beam again every 2400 ticks of its age. The block entity holds `Age`, which is written when the gateway shows its beam and at 200 ticks, the end of the beam of a new gateway.
+
+Not as vanilla: a gateway with no exit leads nowhere, because finding or making one is a plugin's ([#2115](https://github.com/orewyn/orewyn/issues/2115)). Only players and ender pearls go through, a player loses its speed on the way, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
+
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 
 Each dimension has, beside `region/`, the region files `entities/` and `poi/` in the same container format. `orewyn::storage::anvil` reads and writes both. An entity keeps every field that orewyn does not type, so saving never drops data, and a save writes an entry only if it differs from the stored one. Entity data from 1.18 on is upgraded as its chunk loads ([ADR-0263](../adr/ADR-0263-entity-data-is-upgraded-as-it-loads.md)). Falling blocks, primed TNT, minecarts and the placed entities are chunk data. Mobs, dropped items, experience orbs, arrows, tridents, thrown things ([ADR-0464](../adr/ADR-0464-shots-are-saved-with-their-chunk.md)) and the entities of plugins are entities of the store that are saved with their chunk ([ADR-0448](../adr/ADR-0448-entities-are-saved-with-their-chunk.md)): the kernel writes them into the chunk before a save or an unload, and takes them up when the chunk loads. A chunk that is not loaded and has an entity in it loads for that, so that it can be saved ([ADR-0465](../adr/ADR-0465-entities-load-the-chunk-they-are-in.md)). A mob of a vanilla world shows the colour, variant and name of its NBT, which `vanilla:anvil` reads ([ADR-0463](../adr/ADR-0463-loaded-mobs-show-their-looks.md)). Its display and interaction entities are run too, and show their saved looks ([ADR-0466](../adr/ADR-0466-loaded-displays-are-shown.md)). Every other entity is kept as it is.
@@ -248,7 +256,7 @@ Planned build order: the chunk model, generation contract, storage and lighting,
 
 `orewyn::storage` holds the formats that keep a world in one file ([ADR-0142](../adr/ADR-0142-the-storage-crate-and-the-converter.md)): the file is read into memory when the world opens and written whole, atomically, on each save.
 
-`slime:storage` is Slime ([ADR-0144](../adr/ADR-0144-the-slime-format.md)): versions 12 and 13 are read and 13 is written, and data of an older Minecraft, back to 1.18, is upgraded as it is read ([ADR-0310](../adr/ADR-0310-slime-maps-of-older-minecraft.md)). Chunks go through `orewyn::storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. Both directions are tested against the tool's own library ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)).
+`slime:storage` is Slime ([ADR-0144](../adr/ADR-0144-the-slime-format.md)): versions 9 to 13 are read and 13 is written, and data of an older Minecraft, back to 1.18, is upgraded as it is read ([ADR-0682](../adr/ADR-0682-slime-versions-9-to-11.md)). Chunks go through `orewyn::storage::anvil`'s chunk NBT converter. Entities, POI, scheduled ticks, custom data and parts behind unknown flags travel in the chunk's opaque part; `vanilla:anvil` keeps entities and POI in their own region files. Both directions are tested against the tool's own library ([ADR-0309](../adr/ADR-0309-the-slime-format-checked-against-the-tool.md)).
 
 ### Polar ([ADR-0143](../adr/ADR-0143-the-polar-storage.md))
 

@@ -9,6 +9,7 @@ use orewyn_shared::world::{
 use super::*;
 
 mod files;
+mod old;
 
 const REPORT: &str = r#"{
   "minecraft:air": {"states": [{"id": 0, "default": true}]},

@@ -16,17 +16,22 @@ pub(super) fn read(
     input: &mut Cursor<'_>,
 ) -> Result<WorldImage, String> {
     let data_version = slime.check_version(input.i32()?)?;
-    let layout = Layout { flags: 0, light };
+    let layout = Layout {
+        flags: 0,
+        light,
+        packed: false,
+        repeats: true,
+    };
     read_body(slime, codec, input, data_version, &layout)
 }
 
-fn light<'a>(input: &mut Cursor<'a>) -> Result<Light<'a>, String> {
+pub(super) fn light<'a>(input: &mut Cursor<'a>) -> Result<Light<'a>, String> {
     let block = array(input)?;
     Ok([array(input)?, block])
 }
 
 /// A light array behind its presence byte.
-fn array<'a>(input: &mut Cursor<'a>) -> Result<Option<&'a [u8]>, String> {
+pub(super) fn array<'a>(input: &mut Cursor<'a>) -> Result<Option<&'a [u8]>, String> {
     match input.u8()? {
         0 => Ok(None),
         1 => input.take(LIGHT_BYTES).map(Some),

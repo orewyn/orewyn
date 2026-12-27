@@ -53,7 +53,7 @@ behaviour is not built:
 | Boat or raft, with or without chest | Appears on the water in front, or in the air over water, turned as the dispenser faces | Thrown out |
 | Spawn egg | Its mob appears in front, with the name, type and looks that the item gives. A named mob never despawns | Stays |
 | Minecart: plain, chest, furnace, hopper, TNT | Appears on the rail in front, or over the rail one block below if there is air in front | Thrown out |
-| Command block minecart | Thrown out: not built | Thrown out |
+| Command block minecart | Thrown out: not built ([#1363](https://github.com/orewyn/orewyn/issues/1363)) | Thrown out |
 | TNT | Primed TNT appears in front, unless `tnt_explodes` is off | Stays |
 | Arrows, snowball, ice ball, eggs | Flies out, with vanilla's speed and scatter | Always flies |
 | Splash and lingering potions, bottle o' enchanting | Flies out and bursts as a thrown one | Always flies |
@@ -67,7 +67,7 @@ recorded cases have no entities, so tests on a running instance cover what a dis
 Blocks are changed by the block providers
 (`BlockProvider::dispense`); entities through the store that items move by, so the simulation of
 the recorded cases has none. A projectile has no owner, and a cart takes no name or data from its
-item. Of the `entity_data` of a spawn egg, a mob runs the type, name and looks only; the rest is
+item ([#2105](https://github.com/orewyn/orewyn/issues/2105)). Of the `entity_data` of a spawn egg, a mob runs the type, name and looks only; the rest is
 kept and saved with it. A blue egg hatches cold chicks and a brown one warm ones, shot or thrown.
 A saddle goes on a pig or strider that is grown, a camel, a tamed horse, donkey or mule, and a
 tamed nautilus. Horse armour goes on a tamed horse or zombie horse, a carpet on a tamed llama, a

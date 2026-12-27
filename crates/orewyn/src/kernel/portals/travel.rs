@@ -8,7 +8,7 @@ use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::poi::poi_type;
 use orewyn_shared::world::{ChunkPos, Dimension};
 
-use super::arrive::Entry;
+use super::arrive::{Entry, scaled};
 use super::{Kind, forcer};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::NETHER_PORTAL;
@@ -24,13 +24,16 @@ const PATIENCE: u64 = 1200;
 const RADIUS: i32 = 2;
 /// Where an end portal leads (vanilla's `END_SPAWN_POINT`).
 const END_SPAWN: Pos = [100, 50, 0];
-/// The farthest block that a scaled position can name.
-const BORDER: f64 = 29_999_872.0;
 
 #[derive(Debug, Clone, Copy)]
 enum Journey {
     Nether(Entry),
     End,
+    /// Through an end gateway to its exit, in the same world.
+    Gateway {
+        exit: Pos,
+        exact: bool,
+    },
 }
 
 #[derive(Debug)]
@@ -50,24 +53,19 @@ impl Travel {
     }
 }
 
-/// Vanilla's coordinate scale: a block in the Nether is eight elsewhere.
-fn scale(dimension: Dimension) -> f64 {
-    if dimension == Dimension::NETHER {
-        8.0
-    } else {
-        1.0
-    }
-}
-
-/// The ideal place of the portal back, from where a player is in the source world.
-fn scaled([x, y, z]: [f64; 3], from: Dimension, to: Dimension) -> Pos {
-    let factor = scale(from) / scale(to);
-    #[allow(clippy::cast_possible_truncation, reason = "clamped first")]
-    let block = |v: f64| v.clamp(-BORDER, BORDER).floor() as i32;
-    [block(x * factor), block(y), block(z * factor)]
-}
-
 impl State {
+    /// Starts the way through an end gateway of `world` to `exit`.
+    pub(super) fn cross(&mut self, player: EntityId, world: String, exit: Pos, exact: bool) {
+        let travel = Travel {
+            to: world,
+            journey: Journey::Gateway { exit, exact },
+            ideal: exit,
+            focus: exit,
+            since: self.tick,
+        };
+        self.portals.travels.insert(player, travel);
+    }
+
     /// Starts the way through a portal of `kind` at `block` to the world `to`.
     pub(super) fn depart(&mut self, player: EntityId, kind: Kind, block: Pos, to: &str) {
         // It may have died while a plugin decided.
@@ -159,10 +157,13 @@ impl State {
                         // Vanilla turns an arrival in the End to the west.
                         Journey::End => [90.0, look[1]],
                         Journey::Nether(_) => [look[0] + turn, look[1]],
+                        Journey::Gateway { .. } => look,
                     };
                     self.keep_at(&travel.to, TicketKind::Portal, position);
                     self.move_to(player, &travel.to, position, look);
-                    self.hear_travel(player);
+                    if !matches!(travel.journey, Journey::Gateway { .. }) {
+                        self.hear_travel(player);
+                    }
                     self.portals.visits.entry(player).or_default().cooldown = super::COOLDOWN;
                 }
                 None if self.tick.saturating_sub(travel.since) < PATIENCE => {
@@ -186,6 +187,9 @@ impl State {
         let changed = self.blocks.changed.entry(travel.to.clone()).or_default();
         let mut editor = Editor::new(chunks, changed);
         match travel.journey {
+            Journey::Gateway { exit, exact } => {
+                Some((super::exit_position(editor.chunks, exit, exact), 0.0))
+            }
             Journey::End => {
                 forcer::end_platform(&mut editor, END_SPAWN);
                 let [x, y, z] = END_SPAWN;

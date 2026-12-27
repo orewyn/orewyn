@@ -24,8 +24,8 @@ impl Actions {
 }
 
 /// The arrival of each action that came from a client, counted from `since`.
-fn stamp(actions: &mut [Acted], since: Instant) {
-    for a in actions {
+fn stamp(actions: &mut [(u64, Acted)], since: Instant) {
+    for (_, a) in actions {
         if let Some(received) = a.received {
             let after = received.saturating_duration_since(since).as_micros();
             a.arrival = u32::try_from(after).unwrap_or(u32::MAX);
@@ -38,20 +38,20 @@ impl State {
     /// window of the tick opened, which is when the kernel stopped taking actions for the
     /// tick before. A replayed action has no receive time and keeps what was recorded
     /// ([ADR-0486](../../../../docs/adr/ADR-0486-client-events-carry-their-arrival.md)).
-    pub(super) fn arrivals(&mut self) -> Vec<Acted> {
+    /// Each comes with the number of player events queued before it.
+    pub(crate) fn arrivals(&mut self) -> Vec<(u64, Acted)> {
         let since = self.actions.opens.take().unwrap_or_else(clock::now);
         self.actions.drained = Some(since);
         // What an intake left for this tick, then what arrived since.
         let mut actions = std::mem::take(&mut self.intake.later);
-        let mut arrived = self.events.drain_actions();
+        let mut arrived = self.events.drain_some_actions(usize::MAX);
         stamp(&mut arrived, since);
         actions.append(&mut arrived);
-        actions.extend(self.connection_figures());
         actions
     }
 
     /// Up to `max` queued actions, taken between the steps of a tick or between ticks.
-    pub(crate) fn arrivals_now(&mut self, max: usize) -> Vec<Acted> {
+    pub(crate) fn arrivals_now(&mut self, max: usize) -> Vec<(u64, Acted)> {
         let mut actions = self.events.drain_some_actions(max);
         let since = self.actions.drained.unwrap_or_else(clock::now);
         stamp(&mut actions, since);

@@ -115,6 +115,7 @@ impl State {
         let entity = self.entities.all.get(&id)?;
         if entity.loose.is_some() {
             self.entity_destroyed(id);
+            self.spill_bundle(id);
             self.remove_entity(id);
             return None;
         }

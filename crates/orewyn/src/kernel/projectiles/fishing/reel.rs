@@ -200,6 +200,7 @@ impl State {
             table: "minecraft:gameplay/fishing",
             world,
             world_seed: seed,
+            plugin: None,
             tool: &tool,
             luck: luck as f32,
             open_water: bobber.open_water,

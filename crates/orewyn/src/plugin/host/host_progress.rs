@@ -80,6 +80,9 @@ pub(crate) fn call(
                 add: function == "add-statistic",
             })
         }
+        ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
+            send(ClientOp::EnderEye([*x, *z]))
+        }
         (
             "host:progress/write",
             "toast",

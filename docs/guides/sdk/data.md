@@ -288,7 +288,7 @@ fn ask(ctx: &mut Ctx) -> Result<(), Error> {
 }
 
 fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Answer<Option<Profile>>) -> Result<(), Error> {
-    let Ok(player) = &reply.result else {
+    let Ok(Some(player)) = &reply.result else {
         return Ok(());
     };
     let mut guide = Npc::new(&player.name, Vec3::new(0.5, 64.0, 0.5));
@@ -337,6 +337,10 @@ Read one block after another, as path finding, fluids and circuits do. The first
 `ctx.blocks(world, &positions)` reads a list of positions in one call. Use it when you know all the positions and they lie far apart.
 
 The host call below `ctx.block` is `host:blocks/read.section`. It gives each section a version that goes up when its blocks change, and answers nothing to a caller that holds the current one ([ADR-0575](../../adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)).
+
+## Set biomes
+
+`ctx.set_biomes(world, &[(BlockPos, biome)])` (permission `host:blocks/write`) sets the biome of single blocks at the end of the tick, so a box is each of its blocks. Clients see it and the chunk is saved. Biomes and blocks share the limit of 32768 a tick, and chunks that are not loaded are treated as for blocks ([ADR-0678](../../adr/ADR-0678-plugins-set-the-biomes-of-blocks.md)).
 
 ## Read chunks that are not loaded
 
@@ -453,7 +457,7 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 # let _ = (kit, stock);
 ```
 
-`set_slot` and `set_container` leave a slot alone that a player changed under them, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
+`set_slot` and `set_container` leave a slot alone that no longer holds what the [view](events.md#views) of the handler shows, such as one that a player changed, so writing back what the same handler just read never duplicates an item. Do not keep contents over ticks and write them back: that overwrites. A move between two places is two writes and is not atomic. `give_items`, `take_items` and the clears always apply.
 
 ## Values on items, worlds, chunks, blocks, players and entities
 

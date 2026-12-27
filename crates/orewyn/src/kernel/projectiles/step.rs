@@ -45,7 +45,9 @@ impl State {
             e.is_some_and(|e| self.simulates(e))
         });
         for id in flying {
-            self.step_shot(id);
+            if !self.arrive_shot(id) {
+                self.step_shot(id);
+            }
         }
         self.keep_pearls();
         self.tick_clouds();
@@ -121,6 +123,9 @@ impl State {
         #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
         let gone = !chunks.inside_height(y.floor() as i32) && y < -VOID;
         shot.left_owner |= !self.near_owner(&world, &shot);
+        if self.through_gateway(id, &world, &mut shot, before) {
+            return;
+        }
         if let Some(hit) = hit {
             let met = match hit {
                 Hit::Entity(index) => targets.get(index).copied().map(Met::Entity),

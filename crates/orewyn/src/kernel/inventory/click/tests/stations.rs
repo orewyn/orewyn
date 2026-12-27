@@ -47,6 +47,7 @@ fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
             hotbar: [7, 8, 9, 7, 8, 9, 7, 8, 9],
             off_hand: 9,
             anvil: None,
+            smithed: None,
             trade: None,
             grid: Some(Grid {
                 result: 6,
@@ -57,6 +58,7 @@ fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
             creative: false,
             recipes,
             items,
+            bundles: None,
             maps: None,
             unlocked: None,
             charted: Vec::new(),

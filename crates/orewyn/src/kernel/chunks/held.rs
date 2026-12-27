@@ -23,6 +23,8 @@ pub(crate) enum Write {
     Block(Pos, u32, Flags),
     /// A block entity.
     Entity(Pos, Vec<u8>),
+    /// The biome of a block.
+    Biome(Pos, u32),
 }
 
 /// The writes that wait, by chunk, each list in the order that it was asked in.
@@ -52,7 +54,9 @@ impl WorldChunks {
     /// Keeps a write whose chunk the generator has still to finish. Gives back a write that is
     /// not to wait.
     pub(crate) fn hold(&mut self, write: Write) -> Option<Write> {
-        let (Write::Block([x, _, z], ..) | Write::Entity([x, _, z], _)) = &write;
+        let (Write::Block([x, _, z], ..)
+        | Write::Entity([x, _, z], _)
+        | Write::Biome([x, _, z], _)) = &write;
         let pos = ChunkPos::of_block(*x, *z);
         if self.providers.storage.is_some() || self.providers.generator.is_none() {
             return Some(write);

@@ -5,7 +5,7 @@
 use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::Fought;
 
-use crate::advancements::{earned, saved};
+use super::{earned, saved};
 use crate::common::building::{joined, start, world};
 use crate::common::worlds::seen;
 use crate::environment::{teleported, watch};

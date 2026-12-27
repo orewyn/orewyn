@@ -21,6 +21,6 @@ impl State {
                 };
                 self.item_in(player, slot).as_deref() == Some("minecraft:shield")
             });
-        shield || self.eats(player) || self.draws(player)
+        shield || self.eats(player) || self.draws(player) || self.empties(player)
     }
 }

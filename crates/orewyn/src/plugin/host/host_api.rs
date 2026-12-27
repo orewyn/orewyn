@@ -45,7 +45,16 @@ pub(crate) fn checked(
     if contract == VIEWS {
         return crate::plugin::host::host_views::call(worlds, data, function, args);
     }
-    let view = read.then(|| data.reading.of(worlds, &data.caller.plugin));
+    if contract == "host:inventory/write" {
+        // It compares what the plugin writes with what the call was shown.
+        let shown = data.reading.of(worlds, &data.caller.plugin);
+        let by = sender(&data.caller);
+        return crate::plugin::host::host_inventory::write(worlds, &shown, &by, function, args);
+    }
+    // `add` answers whether the key was missing, so it asks what the call reads. The kernel
+    // checks again when it writes the file.
+    let viewed = read || contract == "host:settings/write";
+    let view = viewed.then(|| data.reading.of(worlds, &data.caller.plugin));
     let worlds = view.as_deref().unwrap_or(worlds);
     call(worlds, &data.caller, contract, function, args)
 }
@@ -117,8 +126,8 @@ pub fn call(
         ("host:blocks/write", "set", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {
             crate::plugin::host::host_blocks::write(worlds, &by, *w, b, *updates)
         }
-        ("host:blocks/write", "set-block-entities", [Value::Handle(w), Value::Bytes(b)]) => {
-            crate::plugin::host::host_blocks::write_entities(worlds, &by, *w, b)
+        ("host:blocks/write", f, [Value::Handle(w), Value::Bytes(b)]) => {
+            crate::plugin::host::host_blocks::write_bytes(worlds, &by, f, *w, b)
         }
         ("host:blocks/write", f, [Value::Handle(w), rest @ ..]) => {
             crate::plugin::host::host_causes::call(worlds, &by, f, *w, rest)
@@ -143,8 +152,8 @@ pub fn call(
             f,
             [Value::Handle(h), rest @ ..],
         ) => shown(worlds, caller, &by, contract, f, *h, rest),
-        ("host:inventory/read" | "host:inventory/write", f, args) => {
-            crate::plugin::host::host_inventory::call(worlds, &by, contract, f, args)
+        ("host:inventory/read", f, args) => {
+            crate::plugin::host::host_inventory::answer(worlds, f, args)
         }
         ("host:settings/read" | "host:settings/write", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)

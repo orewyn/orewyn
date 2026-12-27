@@ -33,6 +33,7 @@ Version 0.2.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
+- `set-biomes(target: Handle, biomes: Vec<u8>) -> ()`
 - `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
 - `wake() -> ()`
 - `explode(target: Handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> ()`
@@ -459,6 +460,7 @@ Version 0.1.0; implemented by the host.
 - `revoke(player: Handle, name: String, criterion: String) -> ()`
 - `set-statistic(player: Handle, kind: String, key: String, value: i32) -> ()`
 - `add-statistic(player: Handle, kind: String, key: String, amount: i32) -> ()`
+- `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`

@@ -58,6 +58,7 @@ impl Idle {
             | P::ClientCommand(_)
             | P::ContainerClick(_)
             | P::ContainerButtonClick(_)
+            | P::BundleItemSelected(_)
             | P::PlaceRecipe(_)
             | P::SignUpdate(_) => true,
             _ => false,

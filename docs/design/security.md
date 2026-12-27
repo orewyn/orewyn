@@ -68,7 +68,7 @@ None.
 - **test** (`crates/orewyn/tests/it/drops.rs`, `crafter.rs`, `beacons.rs`, `displays/lecterns.rs`, `mobs/trading.rs`): nor by the key that swaps the hands, or through a screen that stayed open from before: no button (lectern, enchanting, stonecutter, loom), trade, beacon power or crafter slot.
 - **test** (`crates/orewyn/tests/it/plugins/command_owner.rs`, [ADR-0640](../adr/ADR-0640-plugin-commands-of-lines-have-a-share.md)): the lines of a plugin run at most 64 plugin commands in a tick, each in a call with its own deadline; one over that does not run.
 - **lint** (`disallowed-methods`: `tokio::sync::mpsc::unbounded_channel`): every queue has a bound. A full queue drops, refuses or disconnects; it never waits without a timeout.
-- **review** ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md)): client actions are applied between ticks, so a flood runs as it arrives. A batch is at most 256 actions from a queue with a bound, none starts in the last 5 ms before a tick, and the packet budget of each client stays. The batch takes actions in queue order, so one player's flood delays the others by no more than it did at the start of a tick.
+- **review** ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md)): client actions are applied between ticks, so a flood runs as it arrives. A batch is at most 256 actions from a queue with a bound, none starts in the last 5 ms before a tick, and the packet budget of each client stays. The batch takes actions in queue order, so one player's flood delays the others by no more than it did at the start of a tick. Joins, leaves, client changes and console lines are taken in the same way ([ADR-0683](../adr/ADR-0683-player-events-apply-when-they-arrive.md)): their queue has a bound, a player's share of it limits how many client changes wait at once, and the share fills again with each batch, so the packet budget bounds what one client sends.
 - **review**: memory and work that a peer causes are bounded for each connection, and a limit that one peer reaches never costs another peer. A queue that all players share has a limit for each player in front of it.
 - **test** (`crates/orewyn/tests/it/plugins/clients.rs`, [ADR-0608](../adr/ADR-0608-registered-channels-are-bounded.md)): of the channels that a client registers, the instance keeps at most 128 valid identifiers of at most 128 bytes, and its copies of a client's information share them.
 - **test** (`crates/orewyn/tests/it/plugins/command_values.rs`, [ADR-0630](../adr/ADR-0630-the-answer-to-resolved-words-is-bounded.md)): a host import that builds an answer from a short request bounds the answer while it collects it, not only the request. `host:commands/run.resolve` takes at most 128 words, which match at most 65,536 entities and players together.
@@ -290,11 +290,12 @@ A plugin with `host:http/send` sends HTTP requests ([ADR-0374](../adr/ADR-0374-p
 
 ### Station blocks of plugins
 
-Plugins answer what claimed furnaces, brewing stands and enchanting tables make ([ADR-0563](../adr/ADR-0563-plugins-run-station-blocks.md)). The [six questions](#before-you-merge-a-change):
+Plugins answer what claimed furnaces, brewing stands and enchanting tables make ([ADR-0563](../adr/ADR-0563-plugins-run-station-blocks.md)), and claimed smithing tables and anvils ([ADR-0675](../adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md)). The [six questions](#before-you-merge-a-change):
 
 - **review**: an answer is read as other item lists of plugins are (at most 256 entries, the item and its components checked); a bad one is dropped with a warning. Experience is at most 1000 points for an item, and a time at least 1 tick.
 - **review**: only a plugin with `host:blocks/behaviour` can claim a station. It is asked under the deadline of a block hook, and at most once for each change of the items of a furnace or a stand, or of the screen of a table. It adds no listener, key or config.
 - **review**: a player pays what the offer says at the press, so a stale screen cannot take less than the offer.
+- **review**: a smithing table and an anvil ask at most once for a click and once for each screen that is sent, so the packet budget of the client bounds them. The typed name is at most 50 characters. A take uses the answer for the inputs on the screen only, and takes no more of the addition than there is.
 - **review**: a campfire asks once when an item is put on it and once when it is done, and after a failed call again after 100 ticks ([ADR-0665](../adr/ADR-0665-the-smelt-hook-runs-campfires.md)).
 - **review**: `host:recipes/read` ([ADR-0666](../adr/ADR-0666-plugins-ask-what-recipes-make.md)) has a permission of its own, takes a fixed kind and an item that must exist, costs one lookup and tells nothing about players or worlds.
 
@@ -357,6 +358,14 @@ A plugin with `host:players/change` puts a bite on a line, and one with `host:lo
 - **test**: the items are read by the same parser as `host:inventory`, which refuses what does not fit.
 - **review**: there is no config key; `vanilla:fishing` stays on by default.
 - **review**: nothing about a player is logged.
+
+### Eyes of ender of plugins
+
+A plugin with `host:progress/write` tells a player's advancements of an eye of ender ([ADR-0681](../adr/ADR-0681-plugins-tell-advancements-of-an-eye-of-ender.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: it takes a live player handle and two 32-bit numbers, and nothing of a size that the plugin picks.
+- **review**: only a plugin that the owner approved for the permission can call it, and a decide handler cannot, as for every change of progress. It can earn a player no more than `grant` of the same permission.
+- **review**: it waits on no peer, adds no listener or config key, and logs nothing.
 
 ### Test instances of data packs
 
@@ -525,3 +534,4 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 | 2026-12-26 | `host:worlds/manage.set-default-game-mode`, a new host import | It needs `host:worlds/manage`, takes one of four words and queues one change, applied as `/defaultgamemode` applies it; no queue of its own, listener, file reader or config key; nothing about a player is logged. |
 | 2026-12-26 | The low findings of the review ([#1828](https://github.com/orewyn/orewyn/issues/1828)) | A spectator's click moves nothing; a start warns of a readable cluster key and of a `ca.key` on an instance; compound names from a file are indexed; a data pack file over its limit counts against the total; a test environment and the command answers of a plugin are bounded; stored data is upgraded under the budget of stored NBT. One new queue, the answers that wait, which holds at most 65,536 answers of each plugin; no new reader, listener or config key ([ADR-0638](../adr/ADR-0638-command-answers-over-a-share-wait.md)). |
 | 2026-12-26 | The gaps beside #1828 ([#1944](https://github.com/orewyn/orewyn/issues/1944)) | A spectator swaps no hands and uses no button, trade, beacon or crafter slot of a screen; the plugin commands that a plugin's lines run are bounded in a tick. No new queue, reader, listener or config key; the warning names the plugin and is logged once a tick for each ([ADR-0640](../adr/ADR-0640-plugin-commands-of-lines-have-a-share.md)). |
+| 2026-12-27 | `host:blocks/write.set-biomes`, a new host import ([#1744](https://github.com/orewyn/orewyn/issues/1744)) | It needs `host:blocks/write` and a live world handle. A call holds at most 65,536 entries, and biomes count towards the 32,768 blocks of a plugin and tick; an unknown biome fails the call. It uses the existing queues for writes and for writes that wait for the generator, both bounded; a changed chunk is sent once a tick to each viewer. No new listener, file reader or config key; nothing about a player is logged ([ADR-0678](../adr/ADR-0678-plugins-set-the-biomes-of-blocks.md)). |

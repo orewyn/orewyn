@@ -5,6 +5,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::enchanted::{ON_FIRE, SHARED};
+use super::gateway::Passage;
 use super::launch::{SCATTER, narrow, unit};
 use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::entities::{Entity, SPAWNED};
@@ -167,13 +168,13 @@ impl State {
             crossbow: false,
             enchanted: Enchanted::default(),
         });
-        let flight = kind.flight(start, velocity);
         entity.shot = Some(Box::new(Shot {
             kind,
-            flight,
+            flight: kind.flight(start, velocity),
             owner: None,
             thrower: None,
             left_owner: true,
+            gateway: Passage::default(),
             arrow,
             rocket,
             potion,

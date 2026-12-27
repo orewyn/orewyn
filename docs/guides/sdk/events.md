@@ -92,9 +92,9 @@ A timer belongs to the plugin, so its name must say which world or player it is 
 
 ## Views
 
-All reads of one handler come from one view of the instance: blocks, players, entities and world settings as the kernel last published them. A write does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
+All reads of one handler come from one view of the instance: blocks, players, entities, world settings, the settings files of the plugin and the facts about the instance, as the kernel last published them. A write does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
 
-With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The settings files of the plugin, its database and the progress of players are not part of a view: they are read as they are now.
+With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The database of the plugin and the values that it stores on players are not part of a view: they are read as they are now.
 
 ## Loot tables
 
@@ -202,6 +202,17 @@ ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
 ```
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
+
+A plugin that runs a thrown eye of ender tells the advancements of it with `raise_used_ender_eye` and the place that the eye flies towards. A `minecraft:used_ender_eye` criterion then matches as in vanilla: its `distance`, a number or `min` and `max`, is measured on the ground from the player to that place.
+
+```rust
+# use orewyn::prelude::*;
+# fn thrown(ctx: &mut Ctx, player: PlayerHandle, stronghold: BlockPos) -> Result<(), Error> {
+ctx.raise_used_ender_eye(player, stronghold)?;
+# Ok(())
+# }
+# let _ = thrown;
+```
 
 | Event | Raised |
 |---|---|
@@ -587,7 +598,7 @@ Turn `vanilla:fishing` off in `orewyn.toml`. The rod still casts, floats and ree
 
 1. Hear the cast in `orewyn:player/fish`, or `orewyn:world/entity-spawned` with the kind `fishing_bobber`.
 2. Read the bobber with `ctx.fishing_line(player)`: where it is, how fast, how deep in water, and the rod's Lure and Luck of the Sea. Open water is yours to check, with `ctx.blocks` and `ctx.has_collision`; `ctx.rains_at` says where rain falls.
-3. When your fish bites, roll the catch with `ctx.roll_fishing` and hang it on the line with `ctx.bite(player, &catch, experience, wear)`. Vanilla costs the rod 1. Show the splash yourself.
+3. When your fish bites, roll the catch with `ctx.roll_fishing` (it draws from random sequences of your plugin, apart from those of the game) and hang it on the line with `ctx.bite(player, &catch, experience, wear)`. Vanilla costs the rod 1. Show the splash yourself.
 4. When it gets away, call `ctx.end_bite(player)`.
 
 A reel brings up what hangs on the line. It raises `fishing_rod_hooked` and counts `fish_caught` as vanilla does.

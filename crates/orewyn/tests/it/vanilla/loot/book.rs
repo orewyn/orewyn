@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use orewyn::vanilla::loot::Book;
-use orewyn_shared::world::loot::{BlockLoot, LootBook, LootStack};
+use orewyn_shared::world::loot::{BlockLoot, FishingLoot, LootBook, LootStack};
 
 const DIRT: &str = "minecraft:blocks/dirt";
 
@@ -132,4 +132,42 @@ fn a_block_gives_its_own_drop_to_silk_touch() {
     assert_eq!(drops("{}"), ["minecraft:cobblestone"]);
     let silk = r#"{"minecraft:enchantments":{"minecraft:silk_touch":1}}"#;
     assert_eq!(drops(silk), ["minecraft:stone"]);
+}
+
+/// The items of one catch in a world of seed 1.
+fn catch(book: &Book, plugin: Option<&str>) -> Vec<LootStack> {
+    let rod = LootStack {
+        item: "minecraft:fishing_rod".to_owned(),
+        count: 1,
+        components: "{}".to_owned(),
+    };
+    let loot = FishingLoot {
+        table: "minecraft:gameplay/fishing",
+        world: "w",
+        world_seed: 1,
+        plugin,
+        tool: &rod,
+        luck: 0.0,
+        open_water: true,
+        biome: None,
+    };
+    book.fishing(loot).unwrap()
+}
+
+#[test]
+fn the_catches_of_a_plugin_move_nothing_under_the_game() {
+    let (Some(alone), Some(shared)) = (book(), book()) else {
+        return;
+    };
+    let game: Vec<_> = (0..16).map(|_| catch(&alone, None)).collect();
+    let mut plugin = Vec::new();
+    let beside: Vec<_> = (0..16)
+        .map(|_| {
+            plugin.push(catch(&shared, Some("a:b")));
+            catch(&shared, None)
+        })
+        .collect();
+    assert_eq!(beside, game);
+    // Its own sequences are seeded as the world's are.
+    assert_eq!(plugin, game);
 }

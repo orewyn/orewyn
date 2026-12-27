@@ -22,7 +22,14 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["grant", "revoke", "set-statistic", "add-statistic", "toast"],
+    functions: &[
+        "grant",
+        "revoke",
+        "set-statistic",
+        "add-statistic",
+        "used-ender-eye",
+        "toast",
+    ],
 };
 
 /// The contract `host:progress/write`.
@@ -63,6 +70,12 @@ pub trait ProgressWrite: Send + Sync {
         key: String,
         amount: i32,
     ) -> Result<(), ContractError>;
+    /// `used-ender-eye`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn used_ender_eye(&self, player: Handle, x: i32, z: i32) -> Result<(), ContractError>;
     /// `toast`.
     ///
     /// # Errors
@@ -119,6 +132,12 @@ impl ProgressWrite for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.add_statistic(player, kind, key, amount)
+    }
+    fn used_ender_eye(&self, player: Handle, x: i32, z: i32) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.used_ender_eye(player, x, z)
     }
     fn toast(
         &self,
@@ -177,6 +196,14 @@ impl DynContract for Adapter {
                 self.0
                     .add_statistic(player, kind, key, amount)
                     .map(Value::from)
+            }
+            "used-ender-eye" => {
+                let mut a = Args::new("used-ender-eye", args);
+                let player = a.handle()?;
+                let x = a.s32()?;
+                let z = a.s32()?;
+                a.done()?;
+                self.0.used_ender_eye(player, x, z).map(Value::from)
             }
             "toast" => {
                 let mut a = Args::new("toast", args);
@@ -248,6 +275,12 @@ impl ProgressWrite for Proxy {
                 Value::from(key),
                 Value::from(amount),
             ],
+        )?)
+    }
+    fn used_ender_eye(&self, player: Handle, x: i32, z: i32) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "used-ender-eye",
+            vec![Value::from(player), Value::from(x), Value::from(z)],
         )?)
     }
     fn toast(

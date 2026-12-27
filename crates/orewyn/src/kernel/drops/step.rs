@@ -156,6 +156,9 @@ impl State {
             let cause = if age >= LIFE { Cause::Despawned } else { cause };
             let holder = Holder::Entity(e.uuid);
             self.inventories.flow.note(holder, None, cause);
+            if !kept {
+                self.spill_bundle(id);
+            }
             self.remove_entity(id);
         }
     }

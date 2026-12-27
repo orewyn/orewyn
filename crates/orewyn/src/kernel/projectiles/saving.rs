@@ -6,6 +6,7 @@ use uuid::Uuid;
 
 use super::ammo::Ammo;
 use super::bow::{CRITICAL, FLAGS};
+use super::gateway::Passage;
 use super::launch::narrow;
 use super::{Arrow, Enchanted, Shot, Thrown};
 use crate::kernel::tick::State;
@@ -142,6 +143,7 @@ impl State {
             owner: thrower.and_then(|t| self.players.get(&t).copied()),
             thrower,
             left_owner: shot.left_owner,
+            gateway: Passage::default(),
             arrow,
             rocket: None,
             potion,

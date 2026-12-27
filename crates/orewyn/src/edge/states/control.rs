@@ -238,6 +238,7 @@ impl Control {
             | PlayerCommand::TestStatus { .. }
             | PlayerCommand::OpenSignEditor { .. }
             | PlayerCommand::OpenBook(_)
+            | PlayerCommand::ReadBook(_)
             | PlayerCommand::CloseMenu(_)) => self.screen(io, ctx, player, c).await,
             c @ (PlayerCommand::ShowDialog(_)
             | PlayerCommand::ShowRegistryDialog(_)
