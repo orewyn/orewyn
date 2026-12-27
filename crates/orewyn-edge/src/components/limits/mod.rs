@@ -5,6 +5,7 @@
 mod behaviours;
 mod components;
 mod predicates;
+mod text;
 
 use crate::protocol::{Identifier, Nbt, NbtCompound};
 

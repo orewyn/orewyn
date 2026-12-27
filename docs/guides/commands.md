@@ -76,7 +76,7 @@ A player is named by name or by a [selector](#selectors). A coordinate is a numb
 
 ## Item components
 
-`give` takes the components of an item as vanilla writes them: `give @s diamond_sword[enchantments={sharpness:5},damage=7]`. `name=value` sets a component, with the value in SNBT, and `!name` takes a default of the item away. A component that does not exist, that is written twice or whose value is not one of it is refused. A component that clients are not sent yet is stored as written and not checked.
+`give` takes the components of an item as vanilla writes them: `give @s diamond_sword[enchantments={sharpness:5},damage=7]`. `name=value` sets a component, with the value in SNBT, and `!name` takes a default of the item away. A component that does not exist, that is written twice or whose value is not one of it is refused. A component that clients are not sent yet is stored as written and not checked. A text in a component, such as a custom name or a line of lore, must be one that vanilla reads: `custom_name={nonsense:1}` is refused.
 
 ## Text components
 

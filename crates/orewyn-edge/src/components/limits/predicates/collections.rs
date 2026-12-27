@@ -6,6 +6,7 @@ use super::super::super::registries::Registries;
 use super::super::super::values::entries;
 use super::super::Shape::{self, Check, Fields, Identifier, Number, Set};
 use super::super::number;
+use super::super::text::COMPONENT;
 use super::{INTS, int_bounds, item};
 
 /// Bounds of decimal numbers.
@@ -72,11 +73,9 @@ pub(super) fn pages(nbt: &Nbt, regs: &Registries) -> bool {
     collection(nbt, regs, |page, _| page.as_str().is_some())
 }
 
-/// Pages of text components, which are text, a compound or a list.
+/// Pages of text components.
 pub(super) fn texts(nbt: &Nbt, regs: &Registries) -> bool {
-    collection(nbt, regs, |page, _| {
-        page.as_str().is_some() || page.as_compound().is_some() || entries(page).is_some()
-    })
+    collection(nbt, regs, |page, regs| COMPONENT.passes(page, regs))
 }
 
 fn modifier(nbt: &Nbt, regs: &Registries) -> bool {
