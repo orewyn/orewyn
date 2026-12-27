@@ -354,7 +354,7 @@ let line = ctx.fill_placeholders(player, LINE);
 
 The instance has one scoreboard that every player, every selector and every plugin share. Change it with `host:scoreboard/write`, read it with `host:scoreboard/read`:
 
-```rust
+```rust,ignore
 // test/plugins/scoreboard/src/lib.rs
 ctx.set_objective("kills", &Objective::new("Kills"))?;
 ctx.add_score("Ann", "kills", 2)?;
