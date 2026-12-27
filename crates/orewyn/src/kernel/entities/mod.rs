@@ -40,6 +40,7 @@ mod offspring;
 mod op;
 mod parts;
 mod plugins;
+mod points;
 mod rules;
 pub(crate) mod saving;
 mod shear_yield;

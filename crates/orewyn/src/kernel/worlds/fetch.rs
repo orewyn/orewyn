@@ -8,7 +8,7 @@ use orewyn_shared::world::poi::poi_types;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
 use super::share::Limit;
-use super::{Fetch, FindPoints, Op, Sender, Worlds, lock_err};
+use super::{Fetch, FindPoints, Op, PointsOp, Sender, Worlds, lock_err};
 
 /// The most chunks that one plugin fetches in one tick.
 const MAX_FETCH: usize = 64;
@@ -94,7 +94,7 @@ impl Worlds {
             plugin: by.plugin.to_owned(),
             ticket,
         };
-        Self::push_locked(&mut q, by, Op::FindPoints(search));
+        Self::push_locked(&mut q, by, Op::Points(PointsOp::Find(search)));
         Ok(ticket)
     }
 
