@@ -214,6 +214,7 @@ fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
         entity.metadata.push((CONTENT, value));
     }
     entity.loose = loose;
+    entity.fit_body();
     if saved.life.is_baby() {
         // Its box and what clients see follow its age.
         entity.grown_to(saved.life);

@@ -9,8 +9,8 @@ use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
 use crate::kernel::combat::{
     ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance, Traits,
 };
-use crate::kernel::entities::Entity;
 use crate::kernel::entities::sizes::living_size;
+use crate::kernel::entities::{Cube, Entity};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::DamageCall;
 use crate::kernel::hunger::Exertion;
@@ -19,10 +19,10 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hurt};
 
-/// The width and height of a mob; a baby is half as big.
+/// The width and height of a mob; a baby is half as big, and a cube as big as its size.
 pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
     let (width, height, _) = living_size(e.kind.info()?.name)?;
-    let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
+    let scale = f64::from(e.scale());
     Some((f64::from(width) * scale, f64::from(height) * scale))
 }
 
@@ -80,9 +80,11 @@ impl State {
         let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref();
         let name = e.kind.info()?.name;
         let own = e.body.as_ref().map(|body| body.health);
-        let max = match e.max_health.or(own) {
-            Some(max) => max,
-            None => mobs?.health(name, e.tame.is_some())?,
+        let max = if let Some(max) = e.max_health.or(own) {
+            max
+        } else {
+            let of_type = mobs?.health(name, e.tame.is_some())?;
+            Cube::of(e).map_or(of_type, Cube::health)
         };
         let monster = mobs.and_then(|m| m.monster(name));
         let traits = Traits {
@@ -100,6 +102,7 @@ impl State {
         living.last_hurt = e.wounds.last_hurt;
         living.equipment = self.mob_protection(e);
         living.equipment.armor += monster.map_or(0.0, |m| m.armor);
+        living.equipment.armor += Cube::of(e).map_or(0.0, Cube::armor);
         Some(Target {
             world: e.world().clone(),
             living,

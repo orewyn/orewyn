@@ -5,7 +5,7 @@ use orewyn_shared::world::physics::Mover;
 use uuid::Uuid;
 
 use crate::kernel::drops::Loose;
-use crate::kernel::entities::{Kept, Natural, anger, walker, wounds};
+use crate::kernel::entities::{Kept, Natural, anger, cubes, walker, wounds};
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::worlds::EntityKey;
@@ -89,6 +89,9 @@ impl Entity {
             self.metadata.retain(|(i, _)| *i != index);
             self.metadata.push((index, value));
             self.changed.push(index);
+            if index == cubes::SIZE && cubes::Cube::of(self).is_some() {
+                self.fit_body();
+            }
         }
     }
 
