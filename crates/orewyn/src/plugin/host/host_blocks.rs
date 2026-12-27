@@ -6,6 +6,7 @@ use crate::kernel::{BoxMove, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use orewyn_shared::world::HeightmapKind;
 
+pub(crate) mod points;
 mod rain;
 
 /// The answer for a position in a chunk that is not loaded.

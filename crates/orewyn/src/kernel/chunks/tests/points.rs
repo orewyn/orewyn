@@ -16,8 +16,15 @@ fn blocks() -> BlockRegistry {
     BlockRegistry::from_report(&format!("{{{report}}}")).unwrap()
 }
 
-/// A world whose storage holds one composter.
+/// A world whose storage holds one composter, loaded.
 fn composter(mem: &Arc<Memory>) -> WorldChunks {
+    let mut w = unloaded_composter(mem);
+    run(&mut w, &Pool::single(), &origin(), 3);
+    w
+}
+
+/// [`composter`] with nothing in memory yet.
+fn unloaded_composter(mem: &Arc<Memory>) -> WorldChunks {
     let mut s = settings();
     s.blocks = Some(Arc::new(blocks()));
     let mut chunk = Chunk::empty(ChunkPos { x: 0, z: 0 }, s.dimension, s.formats, 0, 0);
@@ -33,9 +40,7 @@ fn composter(mem: &Arc<Memory>) -> WorldChunks {
         lighting: None,
         physics: None,
     };
-    let mut w = world(providers, s);
-    run(&mut w, &Pool::single(), &origin(), 3);
-    w
+    world(providers, s)
 }
 
 fn found(w: &WorldChunks, job: &str, occupancy: Occupancy) -> Vec<([i32; 3], i32)> {
@@ -76,4 +81,18 @@ fn the_index_follows_the_blocks() {
     let chunk = w.full(ChunkPos { x: 0, z: 0 }).unwrap();
     let [x, y, z] = AT;
     assert!(!chunk.claims.contains_key(&BlockPos { x, y, z }));
+}
+
+#[test]
+fn a_ticket_given_back_far_away_loads_the_chunk() {
+    let mem = Arc::new(Memory::default());
+    let mut w = composter(&mem);
+    assert!(w.claim_point(AT));
+    w.flush(&Pool::single());
+
+    let mut again = unloaded_composter(&mem);
+    again.give_point_back(AT);
+    run(&mut again, &Pool::single(), &[], 3);
+    again.pay_points_owed();
+    assert_eq!(found(&again, "farmer", Occupancy::HasSpace), [(AT, 1)]);
 }

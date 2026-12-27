@@ -53,6 +53,7 @@ use crate::Vec3;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
 pub use fetch::{BlockEntity, Light};
+pub(crate) use claims::{CLAIMS, claimed};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
@@ -134,6 +135,7 @@ pub(crate) mod build;
 pub(crate) mod calls;
 #[cfg(orewyn_worlds)]
 mod causes;
+mod claims;
 #[cfg(orewyn_worlds)]
 mod gateway;
 #[cfg(orewyn_worlds)]

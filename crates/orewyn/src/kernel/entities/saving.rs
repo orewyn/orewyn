@@ -11,7 +11,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-mod record;
+pub(super) mod record;
 mod revive;
 
 pub(crate) use record::is_mob;
@@ -120,17 +120,17 @@ impl State {
             .flat_map(|(_, ids)| ids)
             .collect();
         for id in gone {
-            self.remove_with_riders(id);
+            self.unload_with_riders(id);
         }
     }
 
-    pub(crate) fn remove_with_riders(&mut self, id: EntityId) {
+    pub(crate) fn unload_with_riders(&mut self, id: EntityId) {
         let riders = self.entities.all.get(&id).map(|e| e.riders.clone());
         for rider in riders.unwrap_or_default() {
-            self.remove_with_riders(rider);
+            self.unload_with_riders(rider);
         }
         self.forget_leash(id);
-        self.remove_entity(id);
+        self.unload_entity(id);
     }
 
     /// Removes the entities of a world that no plugin spawned, as a reset of a copy does.
@@ -144,7 +144,7 @@ impl State {
             .collect();
         for id in gone {
             self.forget_leash(id);
-            self.remove_entity(id);
+            self.unload_entity(id);
         }
     }
 }

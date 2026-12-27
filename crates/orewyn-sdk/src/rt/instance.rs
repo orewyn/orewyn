@@ -62,6 +62,8 @@ pub trait Instance: Any + BlockInstance {
     fn http(&mut self, ctx: &mut Ctx, request: &crate::http::Incoming);
     /// See [`Handlers::fetched`].
     fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<bool>>);
+    /// See [`Handlers::point_claimed`].
+    fn point_claimed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<bool>);
     /// See [`Handlers::points_found`].
     fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>);
     /// See [`Handlers::tick`].
@@ -143,6 +145,10 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
     fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<bool>>) {
         Handlers::fetched(self, ctx, reply);
     }
+    fn point_claimed(&mut self, ctx: &mut Ctx, reply: &crate::Answer<bool>) {
+        Handlers::point_claimed(self, ctx, reply);
+    }
+
     fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>) {
         Handlers::points_found(self, ctx, reply);
     }

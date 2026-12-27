@@ -9,7 +9,7 @@ use crate::kernel::{chunks::CopyRequest, store::EntityId};
 mod fakes;
 mod fetch;
 pub use fakes::{FakeChange, FakeRequest};
-pub use fetch::{Fetch, FindPoints};
+pub use fetch::{Fetch, FindPoints, PointHold, PointsOp};
 /// A change that a plugin asked for, applied after the plugin calls of a tick, in order.
 #[derive(Debug)]
 pub enum Op {
@@ -110,8 +110,8 @@ pub enum Op {
     Wake(String),
     /// Chunks to bring to the reads, from `host:blocks/read.fetch`.
     Fetch(Fetch),
-    /// A search of points of interest, from `host:blocks/read.find-points`.
-    FindPoints(FindPoints),
+    /// A search, a claim or a release of points of interest.
+    Points(PointsOp),
     /// Put a copy back to its template.
     Reset {
         /// The world ID.

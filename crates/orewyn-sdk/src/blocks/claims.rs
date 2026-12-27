@@ -1,0 +1,63 @@
+//! Claims of points of interest: beds, job blocks and bells that one mob holds.
+
+use crate::answer::Answer;
+use crate::error::Error;
+
+pub(crate) const CLAIMS: &str = "host:blocks/claims";
+
+/// The result is whether the mob holds the point.
+pub(crate) fn claimed(ticket: u64, bytes: &[u8]) -> Answer<bool> {
+    let result = match bytes {
+        [held @ (0 | 1)] => Ok(*held == 1),
+        _ => Err(Error::new("the answer of the claim is not valid")),
+    };
+    Answer::new(ticket, result)
+}
+
+#[cfg(orewyn_worlds)]
+mod calls {
+    use crate::BlockPos;
+    use crate::answer::Ticket;
+    use crate::ctx::Ctx;
+    use crate::error::Error;
+    use crate::handles::WorldHandle;
+    use crate::world::host::blocks::write;
+
+    impl Ctx {
+        /// Takes the point of interest at `at`, such as the head of a bed or a lectern, for
+        /// the mob with the UUID `mob`, so that no other mob takes it. The answer arrives in
+        /// the next tick at `#[orewyn::point_claimed]`: `false` when another mob holds it or
+        /// it cannot be taken. The mob keeps it over restarts, until
+        /// [`Ctx::release_point`], until the block goes or until the mob dies.
+        ///
+        /// # Errors
+        ///
+        /// When the world handle is stale, `mob` is no UUID, a limit is passed or the
+        /// permission `host:blocks/write` is missing.
+        pub fn claim_point(
+            &mut self,
+            world: WorldHandle,
+            mob: &str,
+            at: impl Into<BlockPos>,
+        ) -> Result<Ticket, Error> {
+            let BlockPos { x, y, z } = at.into();
+            let ticket = write::claim_point(world.to_wit(), mob, x, y, z)?;
+            Ok(Ticket(ticket))
+        }
+
+        /// Gives back the point at `at` that the mob holds, at the end of the tick.
+        ///
+        /// # Errors
+        ///
+        /// As [`Ctx::claim_point`].
+        pub fn release_point(
+            &mut self,
+            world: WorldHandle,
+            mob: &str,
+            at: impl Into<BlockPos>,
+        ) -> Result<(), Error> {
+            let BlockPos { x, y, z } = at.into();
+            Ok(write::release_point(world.to_wit(), mob, x, y, z)?)
+        }
+    }
+}

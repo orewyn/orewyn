@@ -15,6 +15,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "set-block-entities",
         "wake",
         "explode",
+        "claim-point",
+        "release-point",
         "strike-lightning",
         "break-naturally",
         "spawn-tnt",

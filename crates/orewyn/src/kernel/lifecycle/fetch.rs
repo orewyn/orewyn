@@ -1,4 +1,4 @@
-//! The end of a `fetch` and of a `find-points`: the chunks reach the reads, and the answers
+//! The end of a `fetch`, of a `find-points` and of a `claim-point`: the chunks reach the reads, and the answers
 //! reach the copy.
 
 use crate::model::HostReply;
@@ -6,12 +6,14 @@ use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::ChunkPos;
 
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{Fetch, FindPoints};
+use crate::kernel::worlds::{Fetch, FindPoints, PointsOp};
 
 /// The sender of the answer.
 const SENDER: &str = "host:blocks";
 /// The sender of the answer of a search.
 const POINTS: &str = "host:blocks/points";
+/// The sender of the answer of a claim.
+const CLAIMS: &str = "host:blocks/claims";
 
 impl State {
     pub(crate) fn fetch_chunks(&mut self, fetch: Fetch) {
@@ -54,11 +56,32 @@ impl State {
         );
     }
 
+    pub(crate) fn points_asked(&mut self, op: PointsOp) {
+        match op {
+            PointsOp::Find(search) => self.find_points(search),
+            PointsOp::Claim {
+                hold,
+                plugin,
+                ticket,
+            } => {
+                let claimed = self.claim_point(&hold.world, hold.mob, hold.pos);
+                let bytes = vec![u8::from(claimed)];
+                let reply = HostReply {
+                    plugin,
+                    ticket,
+                    bytes,
+                };
+                self.host_reply(CLAIMS, reply);
+            }
+            PointsOp::Release(hold) => self.release_point_of(&hold.world, hold.mob, hold.pos),
+        }
+    }
+
     /// Searches the points of interest of one world, loaded and stored, and answers.
     ///
     /// `ponytail:` stored points are read on the tick thread, as `fetch` and the search of a
     /// portal do. Upgrade path: the blocking pool, and an answer when it is done.
-    pub(crate) fn find_points(&mut self, search: FindPoints) {
+    fn find_points(&mut self, search: FindPoints) {
         let found = self
             .chunks
             .get(&search.world)

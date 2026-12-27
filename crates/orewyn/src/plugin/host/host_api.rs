@@ -126,6 +126,9 @@ pub fn call(
         ("host:blocks/write", "set", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {
             crate::plugin::host::host_blocks::write(worlds, &by, *w, b, *updates)
         }
+        ("host:blocks/write", f @ ("claim-point" | "release-point"), [Value::Handle(w), at @ ..]) => {
+            crate::plugin::host::host_blocks::points::hold(worlds, &by, f, *w, at)
+        }
         ("host:blocks/write", f, [Value::Handle(w), Value::Bytes(b)]) => {
             crate::plugin::host::host_blocks::write_bytes(worlds, &by, f, *w, b)
         }

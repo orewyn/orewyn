@@ -72,7 +72,7 @@ impl State {
                 Op::Wake(plugin) => self.wake(plugin),
                 Op::Ticks(change) => self.change_ticks(change),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
-                Op::FindPoints(search) => self.find_points(search),
+                Op::Points(op) => self.points_asked(op),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {
                         self.send_command(entity, PlayerCommand::Message(text));
