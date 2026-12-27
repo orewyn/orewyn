@@ -100,4 +100,23 @@ impl Ctx {
         let BlockPos { x, y, z } = at.into();
         Ok(write::grow_tree(world.to_wit(), x, y, z)?)
     }
+
+    /// Plays a vanilla level event at a block, such as 2003 for an eye of ender that
+    /// shatters. `data` is what the event takes, or 0. Those near see and hear it, and nothing
+    /// happens where no chunk is loaded. In a block hook,
+    /// [`Level::effect`](crate::blocks::Level::effect) does the same.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::explode`].
+    pub fn level_event(
+        &mut self,
+        world: WorldHandle,
+        at: impl Into<BlockPos>,
+        event: i32,
+        data: i32,
+    ) -> Result<(), Error> {
+        let BlockPos { x, y, z } = at.into();
+        Ok(write::level_event(world.to_wit(), x, y, z, event, data)?)
+    }
 }

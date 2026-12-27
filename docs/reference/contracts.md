@@ -43,6 +43,7 @@ Version 0.2.0; implemented by the host.
 - `spawn-falling-block(target: Handle, x: i32, y: i32, z: i32, state: u32) -> ()`
 - `bone-meal(target: Handle, x: i32, y: i32, z: i32) -> ()`
 - `grow-tree(target: Handle, x: i32, y: i32, z: i32) -> ()`
+- `level-event(target: Handle, x: i32, y: i32, z: i32, event: i32, data: i32) -> ()`
 
 ## `host:cache/shared`
 

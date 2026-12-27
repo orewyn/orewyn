@@ -72,6 +72,7 @@ impl Causes {
         };
         ctx.explode(world, [40.5, 64.5, 4.5], harmless)?;
         ctx.strike_lightning(world, [12.5, 63.0, 12.5], true)?;
+        ctx.after("shatter", 1)?;
         // Too strong, and one more than a tick takes.
         let strong = Explosion {
             power: 17.0,
@@ -80,6 +81,13 @@ impl Causes {
         let refused = ctx.explode(world, [0.5, 64.0, 0.5], strong);
         let text = refused.map_or_else(|e| e.message().to_owned(), |()| "caused".to_owned());
         ctx.tell(cmd.player()?, &text)
+    }
+
+    /// An eye of ender shatters outside any block hook.
+    #[orewyn::timer]
+    fn shatter(&mut self, ctx: &mut Ctx, _name: &str) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        ctx.level_event(world, [2, 63, 4], 2003, 0)
     }
 
     #[orewyn::command("look")]
