@@ -51,6 +51,7 @@ instance = [
     "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
     "dep:wasmtime",
+    "orewyn-contracts/instance",
     "orewyn-model/instance",
     "orewyn-telemetry/propagation",
 ]
@@ -78,6 +79,7 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest"]
 
 [dependencies]
+orewyn-contracts = { path = "../orewyn-contracts" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }

@@ -2208,6 +2208,7 @@ dependencies = [
  "opentelemetry-proto",
  "opentelemetry_sdk",
  "orewyn",
+ "orewyn-contracts",
  "orewyn-model",
  "orewyn-shared",
  "orewyn-telemetry",
@@ -2260,6 +2261,25 @@ dependencies = [
  "xxhash-rust",
  "zip",
  "zstd",
+]
+
+[[package]]
+name = "orewyn-contracts"
+version = "0.0.1"
+dependencies = [
+ "orewyn-contracts",
+ "orewyn-model",
+ "orewyn-shared",
+ "proptest",
+ "semver",
+ "serde",
+ "serde_json",
+ "tempfile",
+ "thiserror",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "wasmparser",
 ]
 
 [[package]]

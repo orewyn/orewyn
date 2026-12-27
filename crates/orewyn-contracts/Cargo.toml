@@ -1,0 +1,33 @@
+[package]
+name = "orewyn-contracts"
+description = "What is known about plugins without running them: manifests, IDs, the dependency graph and the generated contracts."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[features]
+# What only a running instance asks of plugins: the contracts and their log lines.
+instance = ["orewyn-model/instance"]
+
+[dependencies]
+orewyn-model = { path = "../orewyn-model" }
+orewyn-shared = { path = "../orewyn-shared" }
+semver = { workspace = true, features = ["serde"] }
+serde = { workspace = true, features = ["derive", "rc", "std"] }
+serde_json = { workspace = true, features = ["preserve_order", "std"] }
+thiserror = { workspace = true, features = ["default"] }
+toml = { workspace = true }
+tracing = { workspace = true }
+wasmparser = { workspace = true }
+
+[dev-dependencies]
+# Tests see every module.
+orewyn-contracts = { path = ".", features = ["instance"] }
+proptest = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[lints]
+workspace = true

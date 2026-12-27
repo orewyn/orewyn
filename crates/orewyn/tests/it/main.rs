@@ -54,7 +54,6 @@ mod configs;
 mod configuration;
 mod console;
 mod containers;
-mod contracts;
 mod convert;
 mod crafter;
 mod crash;
