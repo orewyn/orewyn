@@ -29,20 +29,27 @@ impl Timers {
         }
     }
 
+    /// Fails on purpose: the error must reach the log.
+    #[orewyn::react("orewyn:player/join")]
+    fn greet(&mut self, _ctx: &mut Ctx, _r: &Reaction<PlayerJoin>) -> Result<(), Error> {
+        Err(Error::new("nobody to greet"))
+    }
+
+    /// The last timer of a player fails too, after it has done its work.
     #[orewyn::timer]
-    fn due(&mut self, ctx: &mut Ctx, name: &str) {
+    fn due(&mut self, ctx: &mut Ctx, name: &str) -> Result<(), Error> {
         let Some((kind, _)) = name.split_once(' ') else {
-            return;
+            return Ok(());
         };
         let Some(query) = ctx.query("players") else {
-            return;
+            return Ok(());
         };
         let found = query
             .players()
             .zip(query.column::<u32>(SINCE).iter())
             .find(|(p, _)| name == format!("{kind} {p:?}"));
         let Some((player, since)) = found else {
-            return;
+            return Ok(());
         };
         let after = ctx.tick().saturating_sub(u64::from(since));
         let text = if kind == "stop" {
@@ -52,5 +59,9 @@ impl Timers {
             format!("{kind} {after}")
         };
         let _ = ctx.tell(player, &text);
+        if kind == "stop" {
+            return Err(Error::new("the last timer"));
+        }
+        Ok(())
     }
 }

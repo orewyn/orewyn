@@ -3,8 +3,9 @@
 use std::fs;
 use std::path::Path;
 use std::process::Command;
+use std::thread;
 
-use anyhow::{Result, ensure};
+use anyhow::{Result, anyhow, ensure};
 
 use super::affected::{Selection, Step};
 use super::narrow::Tests;
@@ -20,12 +21,14 @@ pub(super) fn tools_installed(root: &Path) -> Result<()> {
 /// No benchmark runs here: performance never fails a check
 /// ([ADR-0208](../../../docs/adr/ADR-0208-performance-does-not-block-merges.md)).
 pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
-    if scope.steps.contains(&Step::Plugins) {
-        cargo(root, "plugins build", &["xtask", "plugins"])?;
-    }
-    match &scope.tests {
-        Some(tests) => changed_tests(root, tests)?,
-        None => every_test(root, full)?,
+    let with_plugins = scope.steps.contains(&Step::Plugins);
+    if let Some(tests) = &scope.tests {
+        changed_tests(root, tests, with_plugins)?;
+    } else {
+        if with_plugins {
+            cargo(root, "plugins build", &["xtask", "plugins"])?;
+        }
+        every_test(root, full)?;
     }
     if scope.steps.contains(&Step::Templates) {
         cargo(root, "templates", &["xtask", "templates"])?;
@@ -66,21 +69,38 @@ fn every_test(root: &Path, full: bool) -> Result<()> {
     )
 }
 
-/// The tests of the changed files. Only their targets are built.
-fn changed_tests(root: &Path, tests: &Tests) -> Result<()> {
+/// The tests of the changed files. Only their targets are built. The plugins
+/// that the tests load build at the same time.
+fn changed_tests(root: &Path, tests: &Tests, with_plugins: bool) -> Result<()> {
+    let filter = tests.filters.iter().cloned().collect::<Vec<_>>();
+    let filter = filter.join(" | ");
+    // The whole workspace, as in the lints, so that no crate gets other features
+    // than in an earlier run. The targets and the filter keep it small.
+    let mut args = vec!["nextest", "run", "--workspace", "--all-features"];
+    args.extend(tests.targets.iter().map(String::as_str));
+    if with_plugins {
+        crate::cargo_orewyn::build(root)?;
+        eprintln!("check: plugins build");
+        thread::scope(|scope| {
+            let plugins = scope.spawn(crate::plugins::build_all);
+            if !tests.filters.is_empty() {
+                let build = [&*args, &["--no-run"]].concat();
+                cargo(root, "build of the tests of the changed files", &build)?;
+            }
+            plugins
+                .join()
+                .map_err(|_| anyhow!("the build of the plugins panicked"))?
+        })?;
+    }
     if !tests.filters.is_empty() {
-        let filter = tests.filters.iter().cloned().collect::<Vec<_>>();
-        let filter = filter.join(" | ");
-        // The whole workspace, as in the lints, so that no crate gets other features
-        // than in an earlier run. The targets and the filter keep it small.
-        let mut args = vec!["nextest", "run", "--workspace", "--all-features"];
-        args.push("--no-tests=pass");
-        args.extend(tests.targets.iter().map(String::as_str));
-        args.extend(["-E", filter.as_str()]);
+        args.extend(["--no-tests=pass", "-E", filter.as_str()]);
         cargo(root, "tests of the changed files", &args)?;
     }
-    for (package, file) in &tests.docs {
-        let args = ["test", "--all-features", "--doc", "-p", package, "--", file];
+    if !tests.docs.is_empty() {
+        // One call for all, with the features of the tests: another set of features
+        // would compile the library again.
+        let mut args = vec!["test", "--workspace", "--all-features", "--doc", "--"];
+        args.extend(tests.docs.iter().map(String::as_str));
         cargo(root, "doc tests", &args)?;
     }
     Ok(())

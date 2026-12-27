@@ -199,6 +199,12 @@ jobs:
       contents: read
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
+      # Plugins as they are tested here compile again in seconds: without link-time
+      # optimisation, and from the state of the last build. The full suite tests
+      # them as they are released.
+      CARGO_INCREMENTAL: "1"
+      CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
+      CARGO_PROFILE_RELEASE_LTO: "off"
     steps:
       - uses: actions/checkout@v7.0.1
         with:
