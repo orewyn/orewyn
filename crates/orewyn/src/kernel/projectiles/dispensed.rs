@@ -5,14 +5,9 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::enchanted::{ON_FIRE, SHARED};
 use super::launch::{SCATTER, narrow, unit};
-<<<<<<< HEAD
-use super::{Arrow, Enchanted, Shot, Thrown};
-use crate::kernel::EntityId;
-use crate::kernel::entities::{Entity, SPAWNED};
-=======
 use super::spawn::NewShot;
 use super::{Arrow, Enchanted, Thrown};
->>>>>>> origin/main
+use crate::kernel::EntityId;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -139,7 +134,7 @@ impl State {
             way = way.map(|v| v / length);
         }
         let velocity = way.map(|v| v * config.speed);
-        self.add_shot(world, (kind, entity_kind), stack, (start, velocity), None);
+        self.item_shot(world, (kind, entity_kind), stack, (start, velocity), None);
         let (name, sound) = shot_sound(kind, &mut random);
         let mouth = [0, 1, 2].map(|i| middle[i] + 0.5 * step[i]);
         self.sound_near(world, mouth, name, SoundCategory::Block, sound);
@@ -160,19 +155,22 @@ impl State {
         owner: Option<EntityId>,
     ) {
         if let Some(what) = projectile_of(&item.kind.name) {
-            let uuid = self.add_shot(world, what, item, (start, velocity), owner);
-            self.plugin_made(uuid);
+            let id = self.item_shot(world, what, item, (start, velocity), owner);
+            if let Some(uuid) = self.entities.all.get(&id).map(|e| e.uuid) {
+                self.plugin_made(uuid);
+            }
         }
     }
 
-    fn add_shot(
+    /// Puts what `stack` shoots into the air.
+    fn item_shot(
         &mut self,
         world: &str,
         (kind, entity_kind): (Thrown, EntityKind),
         stack: &ItemStack,
         (start, velocity): ([f64; 3], [f64; 3]),
         owner: Option<EntityId>,
-    ) -> Uuid {
+    ) -> EntityId {
         let mut one = stack.clone();
         one.count = 1;
         // A rocket flies the way it is shot, as out of a crossbow.
@@ -195,33 +193,7 @@ impl State {
             }
             _ => None,
         };
-<<<<<<< HEAD
-        self.projectiles.made += 1;
-        let made = self.projectiles.made;
-        let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let id = self.staged.spawn(&mut self.store, world);
-        let uuid = self.free_uuid(Uuid::from_u64_pair(hash, made).into_bytes(), id);
-        let mut entity = Entity::new(world.to_owned(), uuid, entity_kind, start);
-        entity.velocity = velocity;
-        entity.rotation = super::step::facing(velocity);
-        entity.metadata.append(&mut metadata);
-=======
-        let config = Config::of(kind);
-        let (made, mut random) = self.next_shot(SALT);
-        let [x, y, z] = pos;
-        let step = facing.from([0; 3]).map(f64::from);
-        let middle = [f64::from(x) + 0.5, f64::from(y) + 0.5, f64::from(z) + 0.5];
-        let mut start = [0, 1, 2].map(|i| middle[i] + config.ahead * step[i]);
-        start[1] += config.raised;
-        let mut way = step.map(|v| v + config.scatter * (unit(&mut random) - unit(&mut random)));
-        // Vanilla's fireball alone takes the way without its length.
-        if kind == Thrown::SmallFireball {
-            let length = way.iter().map(|v| v * v).sum::<f64>().sqrt();
-            way = way.map(|v| v / length);
-        }
-        let velocity = way.map(|v| v * config.speed);
-
->>>>>>> origin/main
+        let (made, _) = self.next_shot(SALT);
         let arrow = (kind == Thrown::Arrow).then(|| Arrow {
             item: Some(one),
             tipped: None,
@@ -234,41 +206,17 @@ impl State {
         });
         let new = NewShot {
             kind,
-<<<<<<< HEAD
-            flight: kind.flight(start, velocity),
-            owner,
-            thrower: owner.and_then(|id| self.uuid_of(id)),
-            left_owner: owner.is_none(),
-            gateway: Passage::default(),
-            arrow,
-            rocket,
-            potion,
-            wait: super::impact::Wait::default(),
-        }));
-        self.entities.add(id, entity);
-        self.raise_entity(SPAWNED, id);
-        uuid
-=======
             entity: entity_kind,
             start,
             velocity,
             metadata,
-            owner: None,
-            thrower: None,
-            left_owner: true,
+            owner,
+            thrower: owner.and_then(|id| self.uuid_of(id)),
+            left_owner: owner.is_none(),
             arrow,
             rocket,
             potion,
         };
-        self.add_shot(world, (SALT, made), new);
-        let (name, sound) = shot_sound(kind, &mut random);
-        let mouth = [0, 1, 2].map(|i| middle[i] + 0.5 * step[i]);
-        self.sound_near(world, mouth, name, SoundCategory::Block, sound);
-        if kind == Thrown::Rocket {
-            let launch = "entity.firework_rocket.launch";
-            self.sound_near(world, start, launch, SoundCategory::Ambient, (3.0, 1.0));
-        }
-        true
->>>>>>> origin/main
+        self.add_shot(world, (SALT, made), new)
     }
 }
