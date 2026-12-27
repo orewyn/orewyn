@@ -32,6 +32,24 @@ async fn a_new_package_loads_without_a_restart_and_a_removed_one_unloads() {
 }
 
 #[tokio::test]
+async fn a_plugin_that_a_reload_adds_reads_its_folder_in_start() {
+    common::logs::capture();
+    let dir = stage(&[]).file("test:instance", "config.toml", "greeting = \"hello\"\n");
+    let mut run = reload::start(dir, "").await;
+    let manifest = "id = \"test:instance\"\nversion = \"1.0.0\"\n[permissions]\n\
+         request = [\"host:instance/read\", \"host:schedule/timers\", \"host:settings/read\"]\n\
+         [events.\"orewyn:status/ping\"]\nsets = [\"motd\"]\n";
+    run.dir.put(
+        "9-added.wasm",
+        "orewyn_test_instance",
+        &[manifest.to_owned()],
+    );
+    run.save_config();
+    run.wait_for(";born with hello;").await;
+    run.shutdown().await;
+}
+
+#[tokio::test]
 async fn removing_a_provider_disables_its_hard_dependents_in_the_same_set() {
     let run = pair("1.0.0", "^1").await;
     let _player = join(&run).await;

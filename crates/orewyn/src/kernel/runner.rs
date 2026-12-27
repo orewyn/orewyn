@@ -47,8 +47,6 @@ pub struct KernelParts {
     pub templates: chunks::TemplateWorlds,
     /// The rules of players.
     pub players: crate::kernel::PlayerSettings,
-    /// Where the kernel writes what plugins read about the instance.
-    pub facts: Arc<crate::model::InstanceFacts>,
     /// Settings.
     pub config: KernelConfig,
     /// The event pipeline.
@@ -154,7 +152,6 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         entity_acts: crate::kernel::entity_acts::EntityActs::default(),
         inspector: inspector(&parts, stats),
         pool: declared::pool(&parts.config),
-        facts: parts.facts,
         tick_times: crate::kernel::instance_facts::TickTimes::default(),
         pace: pool::Pace::default(),
         routes: crate::kernel::routes::Routes::default(),
