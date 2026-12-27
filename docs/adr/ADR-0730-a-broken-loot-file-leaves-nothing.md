@@ -1,4 +1,4 @@
-# ADR-0729. A loot file of a pack that cannot be read leaves nothing under its name
+# ADR-0730. A loot file of a pack that cannot be read leaves nothing under its name
 
 ## Context
 
