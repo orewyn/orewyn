@@ -48,6 +48,7 @@ impl State {
         let autosave = self.begin_autosave();
         self.next_point();
         self.timed("chunks", |st| {
+            st.begin_block_tick(paused);
             let changed = st.tick_chunks_and_runs(autosave);
             for (world, report) in &changed {
                 st.wake_loaded(world, &report.ready);
@@ -56,9 +57,7 @@ impl State {
             st.stream_chunks(&changed);
         });
         self.post_raised();
-        if paused {
-            self.skip_block_ticks();
-        } else {
+        if !paused {
             #[cfg(debug_assertions)]
             self.round_trip_players();
             self.simulate();
