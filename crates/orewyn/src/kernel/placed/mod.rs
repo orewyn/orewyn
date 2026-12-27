@@ -9,6 +9,7 @@ mod apply;
 mod change;
 mod plugins;
 
+use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, SavedPlaced, Stand};
 
 use crate::kernel::store::EntityId;
@@ -27,7 +28,12 @@ const UNDRESS: [usize; 6] = [5, 4, 3, 2, 0, 1];
 
 impl State {
     /// The placed entity that `player` sees as `id` and can reach, and its world.
-    fn reached(&self, player: EntityId, id: EntityId) -> Option<(String, SavedPlaced)> {
+    fn reached(
+        &self,
+        player: EntityId,
+        id: EntityId,
+        attack: bool,
+    ) -> Option<(String, SavedPlaced)> {
         let world = self.members.get(&player)?;
         if self.mode_of(player) == GameMode::Spectator {
             return None;
@@ -37,8 +43,13 @@ impl State {
         let body = placed_box(&placed, self.hanging_size(&placed));
         let [x, _, z] = [0, 1, 2].map(|a| f64::midpoint(body.min[a], body.max[a]));
         let [width, height] = placed_size(&placed, self.hanging_size(&placed));
-        self.reaches_box(player, [x, body.min[1], z], width, height)
-            .then(|| (world.clone(), placed))
+        let feet = [x, body.min[1], z];
+        let near = if attack {
+            self.attack_reaches(player, Aabb::of_entity(feet, width, height))
+        } else {
+            self.reaches_box(player, feet, width, height)
+        };
+        near.then(|| (world.clone(), placed))
     }
 
     pub(crate) fn placed_by_uuid(&self, world: &str, uuid: [u8; 16]) -> Option<SavedPlaced> {
@@ -55,7 +66,7 @@ impl State {
         hand: Hand,
         queued: Option<u8>,
     ) -> bool {
-        let Some((world, placed)) = self.reached(player, target) else {
+        let Some((world, placed)) = self.reached(player, target, false) else {
             return false;
         };
         let held = self.used_item(player, hand, queued);
@@ -104,7 +115,7 @@ impl State {
 
     /// Returns whether `target` is a frame or a painting, which a swing then hits.
     pub(crate) fn attack_placed(&mut self, player: EntityId, target: EntityId) -> bool {
-        let Some((world, placed)) = self.reached(player, target) else {
+        let Some((world, placed)) = self.reached(player, target, true) else {
             return false;
         };
         let change = match &placed.body {

@@ -4,8 +4,8 @@
 
 use super::{block_data, convert::dress_stand, convert::fill_frame};
 use crate::model::item::{
-    ContainerData, ContainerFormat, InstrumentRef, ItemStack, ItemTable, LoadedProjectile,
-    PlacedBlock, PotionContents,
+    ContainerData, ContainerFormat, InstrumentRef, ItemReach, ItemStack, ItemTable,
+    LoadedProjectile, PlacedBlock, PotionContents,
 };
 use crate::wire::NbtCompound;
 pub(crate) use components::decode;
@@ -34,6 +34,7 @@ mod loot;
 mod nested;
 mod placed;
 mod potion;
+mod reach;
 mod sign;
 mod slots;
 mod spawner;
@@ -182,6 +183,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)> {
         held::enchantments(components)
+    }
+
+    fn reach(&self, components: &[u8]) -> ItemReach {
+        reach::item_reach(components)
     }
 
     fn potion(&self, components: &[u8]) -> PotionContents {

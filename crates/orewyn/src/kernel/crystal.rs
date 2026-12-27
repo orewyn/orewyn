@@ -83,7 +83,7 @@ impl State {
         };
         if self.mode_of(player) != GameMode::Spectator
             && !self.deaths.is_dead(player)
-            && self.reaches_box(player, crystal.position, SIZE, SIZE)
+            && self.attack_reaches(player, Aabb::of_entity(crystal.position, SIZE, SIZE))
         {
             self.hit_crystal(&world, target, Some(player));
         }
