@@ -94,6 +94,7 @@ impl Advancements for Vanilla {
             progress,
             catalogue,
             version,
+            frozen: None,
         }))
     }
 }

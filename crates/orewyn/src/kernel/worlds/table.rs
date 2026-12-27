@@ -37,7 +37,7 @@ impl<T> Table<T> {
     }
 
     /// The value as it stands, shared.
-    fn share(&self) -> Arc<T> {
+    pub(super) fn share(&self) -> Arc<T> {
         Arc::clone(&self.0.read().unwrap_or_else(PoisonError::into_inner))
     }
 

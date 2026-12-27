@@ -1,5 +1,5 @@
-//! What plugins can ask of worlds: the shared directory of worlds and
-//! players and the queue of changes that the kernel applies once a tick
+//! What plugins can ask of worlds: the shared directory of worlds and players, and the
+//! queue of changes that the kernel applies once a tick
 //! ([ADR-0031](../../../docs/adr/ADR-0031-worlds-as-store-partitions.md)).
 
 use std::collections::BTreeMap;
@@ -137,6 +137,8 @@ pub struct Worlds {
     values: Table<world_data::WorldValues>,
     /// The named texts that plugins set for players.
     placeholders: Table<placeholders::Placeholders>,
+    components: Table<crate::kernel::store::ComponentView>,
+    progressed: Table<imbl::OrdMap<EntityId, advancements::Progressed>>,
     /// The number of this view; 0 for the worlds that the kernel changes.
     number: u64,
     /// The newest view, the views that plugins keep and who waits for one.

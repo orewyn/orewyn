@@ -17,7 +17,7 @@ The [instance plugins milestone](../milestones/instance-plugins.md) implements t
 WebAssembly components share no memory with the host. The canonical ABI copies a list of records one element at a time. Thus plugins do not read host data directly.
 
 1. Each plugin declares static queries in its manifest: components to read, components to write, filter.
-2. Before the plugin call, the host packs matching rows into columns of fixed-layout data. Each column is one `list<u8>`, copied with one memcpy.
+2. Before the plugin call, the host packs matching rows of the published view into columns of fixed-layout data. Each column is one `list<u8>`, copied with one memcpy.
 3. Rows arrive in stable entity-ID order.
 4. The guest SDK gives typed, zero-copy slices over the columns.
 5. The plugin returns write columns and a command buffer (spawn, despawn, events).
@@ -29,7 +29,9 @@ WebAssembly components share no memory with the host. The canonical ABI copies a
 
 ## What plugins read
 
-The kernel publishes a view of what plugins read: blocks and block entities, players, entities and their components, stored values and the settings of the worlds ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)). All reads of one call of a plugin come from one view. Publishing costs what changed since the last view, and a reader holds no lock that the tick takes. A plugin can keep a view (`host:views`), within `plugin-limits.view-memory-mib`.
+The kernel publishes a view of what plugins read: blocks and block entities, players, entities and their components, stored values and the settings of the worlds ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md)). The component store is part of it: the arrays, the entities and the layout version, and the progress of players once a plugin reads it ([ADR-0656](../adr/ADR-0656-the-view-holds-the-component-store.md)). All reads of one call of a plugin come from one view. Publishing costs what changed since the last view, and a reader holds no lock that the tick takes. A plugin can keep a view (`host:views`), within `plugin-limits.view-memory-mib`. The limit counts chunks only.
+
+An array that did not change is the same value in two views. The first change after a publication copies that array alone.
 
 ## Spatial grid and tracking
 
@@ -68,7 +70,7 @@ Advancements and [statistics](progress.md#statistics) are player data outside th
 - Components are dense arrays sorted by entity ID. Each array has a data version and a layout version. Query rows come from a linear merge-walk over the arrays that the query names.
 - A query is static: `read`, `write`, `with` and `without` lists in the manifest. The host defines `host:player/profile` (UUID and name) and `host:player/connection` (protocol, host, port, join time). Reading them needs `host:players/read`.
 - The host packs one column for each read component and one list of handles for the rows. A column or the handle list is sent as `unchanged` when nothing changed since that plugin copy's last call. The copy keeps its last bytes (`orewyn_shared::guest::columns::Cache`). After a trap the copy is new, so the host sends everything again.
-- A plugin returns write columns, one row for each row of the query. The host checks each against the manifest and applies all writes once at the end of the tick, in plugin-ID order. Writing a component that the plugin defines needs nothing more; writing another plugin's component needs `host:components/write:<component>`.
+- A plugin returns write columns, one row for each row that the query had when the call was packed. The host checks each against the manifest and the store as it is then, and applies all writes once at the end of the tick, in plugin-ID order. A row whose entity is gone is left out, and the other rows apply. Writing a component that the plugin defines needs nothing more; writing another plugin's component needs `host:components/write:<component>`.
 - A plugin names the entities in a query by handle ([ADR-0030](../adr/ADR-0030-handles-and-no-std-guests.md)), so it cannot forge a reference to an entity that it did not receive.
 - Components defined in a manifest must start with the plugin's namespace, and a manifest that reads a component nobody defines is refused.
 

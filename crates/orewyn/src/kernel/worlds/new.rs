@@ -35,6 +35,8 @@ impl Worlds {
             entity_views: Table::default(),
             values: Table::default(),
             placeholders: Table::default(),
+            components: Table::default(),
+            progressed: Table::default(),
             player_data: Table::default(),
             named: plugin_data::NamedEntities::default(),
             searchable: Table::default(),

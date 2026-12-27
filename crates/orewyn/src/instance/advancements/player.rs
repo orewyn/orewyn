@@ -7,8 +7,8 @@ use uuid::Uuid;
 
 use super::{Shared, facts, screen};
 use crate::model::{
-    AdvancementFrame, AdvancementScreen, AdvancementState, Announcement, Deed, Doer, Earned,
-    PlayerAdvancements,
+    AdvancementFrame, AdvancementReads, AdvancementScreen, AdvancementState, Announcement, Deed,
+    Doer, Earned, PlayerAdvancements,
 };
 use crate::vanilla::progress::catalogue::{AdvIdx, CritIdx, Frame};
 use crate::vanilla::progress::predicate::NoExternal;
@@ -21,6 +21,36 @@ pub(super) struct Player {
     /// What `progress` was made from, and its version.
     pub(super) catalogue: Arc<Catalogue>,
     pub(super) version: u64,
+    /// The last copy that a view took.
+    pub(super) frozen: Option<Arc<Frozen>>,
+}
+
+/// The progress as a view holds it.
+pub(super) struct Frozen {
+    catalogue: Arc<Catalogue>,
+    progress: Progress,
+}
+
+impl AdvancementReads for Frozen {
+    fn state(&self, id: &str) -> Option<AdvancementState> {
+        state(&self.catalogue, &self.progress, id)
+    }
+}
+
+fn state(catalogue: &Catalogue, progress: &Progress, id: &str) -> Option<AdvancementState> {
+    let (adv, _) = find(catalogue, id, None).ok()?;
+    let criteria = catalogue.advancement(adv)?.criteria();
+    let criteria = criteria
+        .filter_map(|c| {
+            let name = catalogue.criterion(c)?.name.to_string();
+            let at = progress.obtained(c);
+            Some((name, at.map(|t| t.epoch_seconds.saturating_mul(1000))))
+        })
+        .collect();
+    Some(AdvancementState {
+        done: progress.is_done(adv),
+        criteria,
+    })
 }
 
 impl Player {
@@ -144,19 +174,24 @@ impl PlayerAdvancements for Player {
     fn state(&self, id: &str) -> Option<AdvancementState> {
         // Not synced: a read must not change what a replay sees. A plugin's new
         // advancement is here from the next tick.
-        let (adv, _) = find(&self.catalogue, id, None).ok()?;
-        let criteria = self.catalogue.advancement(adv)?.criteria();
-        let criteria = criteria
-            .filter_map(|c| {
-                let name = self.catalogue.criterion(c)?.name.to_string();
-                let at = self.progress.obtained(c);
-                Some((name, at.map(|t| t.epoch_seconds.saturating_mul(1000))))
-            })
-            .collect();
-        Some(AdvancementState {
-            done: self.progress.is_done(adv),
-            criteria,
-        })
+        state(&self.catalogue, &self.progress, id)
+    }
+
+    fn frozen(&mut self) -> Arc<dyn AdvancementReads> {
+        let held = self.frozen.as_ref().filter(|f| {
+            Arc::ptr_eq(&f.catalogue, &self.catalogue) && self.progress.unchanged_since(&f.progress)
+        });
+        let frozen = held.map_or_else(
+            || {
+                Arc::new(Frozen {
+                    catalogue: Arc::clone(&self.catalogue),
+                    progress: self.progress.clone(),
+                })
+            },
+            Arc::clone,
+        );
+        self.frozen = Some(Arc::clone(&frozen));
+        frozen
     }
 
     fn screen(&mut self) -> Option<AdvancementScreen> {

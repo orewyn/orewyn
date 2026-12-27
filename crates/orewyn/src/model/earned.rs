@@ -41,6 +41,12 @@ pub struct AdvancementState {
     pub criteria: Vec<(String, Option<i64>)>,
 }
 
+/// The advancements of one player as they stood at a publication of the view.
+pub trait AdvancementReads: Send + Sync {
+    /// As [`PlayerAdvancements::state`].
+    fn state(&self, id: &str) -> Option<AdvancementState>;
+}
+
 /// The advancements of one player.
 pub trait PlayerAdvancements: Send {
     /// Checks a deed against the criteria, and gives what it completed.
@@ -63,6 +69,9 @@ pub trait PlayerAdvancements: Send {
 
     /// How far the player is with `id`; `None` when there is no such advancement.
     fn state(&self, id: &str) -> Option<AdvancementState>;
+
+    /// What a view reads of them: the same value until the progress changes.
+    fn frozen(&mut self) -> std::sync::Arc<dyn AdvancementReads>;
 
     /// The changes of the screen since the last call.
     fn screen(&mut self) -> Option<AdvancementScreen>;

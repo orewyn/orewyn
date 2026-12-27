@@ -123,7 +123,8 @@ pub use directory::{Directory, Fetcher, Lookup, ProfileSource, Who, valid_name};
 pub use display::DisplayFormat;
 pub(crate) use display::is_display_or_interaction;
 pub use earned::{
-    AdvancementBook, AdvancementState, Advancements, Announcement, Earned, PlayerAdvancements,
+    AdvancementBook, AdvancementReads, AdvancementState, Advancements, Announcement, Earned,
+    PlayerAdvancements,
 };
 pub use effect::WorldEffect;
 pub use entity::{

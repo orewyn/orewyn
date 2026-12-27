@@ -206,7 +206,7 @@ pub use save_health::SaveStats;
 pub use slot::PluginSlot;
 pub use stats::{Gauges, KernelStats, PluginTime};
 pub use step_times::StepTimes;
-pub use store::{ComponentArray, EntityId, Store, StoreError};
+pub use store::{ComponentArray, ComponentView, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use ticking::{TickChange, TickSettings};
