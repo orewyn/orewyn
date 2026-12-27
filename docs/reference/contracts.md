@@ -96,6 +96,14 @@ Version 0.1.0; implemented by the host.
 - `run(line: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, heard: u8, console: u32, tag: u32) -> ()`
 - `resolve(words: String, sender: String, executor: String, world: String, place: Vec<u8>, level: u8, console: u32, tag: u32) -> ()`
 
+## `host:data-packs/files`
+
+Version 0.1.0; implemented by the host.
+
+- `list(folder: String) -> String`
+- `count(path: String) -> u32`
+- `read(path: String, copy: u32, offset: u64) -> Vec<u8>`
+
 ## `host:data/read`
 
 Version 0.1.0; implemented by the host.

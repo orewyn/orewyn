@@ -4,9 +4,11 @@ use crate::world::prelude::*;
 
 use crate::world::physics::Drive;
 
+mod action;
 mod combat;
 mod contract;
 mod fuse;
+mod items;
 mod life;
 mod looks;
 mod monster;
@@ -17,19 +19,24 @@ mod rules;
 mod tame;
 mod wire;
 
+pub use action::MobAction;
 pub use combat::{
     MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MOBS_NEAR, MobAttack, MobHit,
     MobNear, MobProjectile, MobShot, MobTarget,
 };
 pub use contract::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 pub use fuse::Fuse;
+pub use items::{
+    ClickAnswer, GearSlot, ITEMS_RANGE, MAX_TYPE_ITEMS, MOB_ITEMS, MobClick, MobItem, MobStack,
+    SpawnGear,
+};
 pub use life::Life;
 pub use looks::MobLooks;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
 pub use mount::Mount;
 pub use native::{
-    Curl, Graze, Jet, MobAction, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses,
-    MobSurroundings, MobWorld,
+    Curl, Graze, Jet, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses, MobSurroundings,
+    MobWorld,
 };
 pub use provider::{NativeMobs, RemoteMobs};
 pub use rules::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};

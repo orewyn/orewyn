@@ -4,7 +4,8 @@
 //! `looks` of its [`MobAction`](crate::chunks::mobs::MobAction).
 //!
 //! Each `MobType` carries its `MobRules`: how it breeds, is tamed and sheared, grazes and
-//! lays. A type without a rule does not do it.
+//! lays. A type without a rule does not do it. The rules also hold the gear of a new mob. A
+//! `MobType` names the loose items that its mind takes and the clicks that it answers.
 //!
 //! ```rust,ignore
 //! #[orewyn::provides("orewyn:mobs/api@0.1")]

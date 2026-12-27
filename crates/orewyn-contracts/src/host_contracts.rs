@@ -29,6 +29,8 @@ pub const PROFILES: &str = "host:profiles/lookup";
 pub const CACHE: &str = "host:cache/shared";
 /// The contract that the linker answers with the extracted vanilla data.
 pub const VANILLA_DATA: &str = "host:vanilla-data/files";
+/// The contract that the linker answers with the files of the data packs.
+pub const DATA_PACKS: &str = "host:data-packs/files";
 /// The contract of the old chunks that a generator blends with.
 pub const OLD_CHUNKS: &str = "host:old-chunks/read";
 /// The contract that sends HTTP requests.
@@ -80,6 +82,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     (CACHE, "host:cache/use"),
     (VANILLA_DATA, "host:vanilla-data/read"),
     (OLD_CHUNKS, "host:old-chunks/read"),
+    (DATA_PACKS, "host:data-packs/read"),
     ("host:templates/write", "host:templates/write"),
     ("host:saved-worlds/manage", "host:saved-worlds/manage"),
     ("host:saved-worlds/delete", "host:saved-worlds/delete"),
@@ -142,6 +145,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | REGISTRY
             | CACHE
             | VANILLA_DATA
+            | DATA_PACKS
             | OLD_CHUNKS
             | TELEMETRY
             | INSTANCE

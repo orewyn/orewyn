@@ -59,6 +59,15 @@ impl NativeMobs for WasmMobs {
         Some(self.kind(kind).map(|t| t.rules.clone()).unwrap_or_default())
     }
 
+    fn wants(&self, kind: &str) -> &[String] {
+        self.kind(kind).map_or(&[], |t| &t.wants)
+    }
+
+    fn answers_click(&self, kind: &str, item: &str) -> bool {
+        self.kind(kind)
+            .is_some_and(|t| t.clicks.iter().any(|with| with == item))
+    }
+
     fn leashes(&self, kind: &str) -> bool {
         self.kind(kind).is_some_and(|t| t.leashes)
     }

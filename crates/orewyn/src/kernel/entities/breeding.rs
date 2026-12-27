@@ -69,6 +69,7 @@ impl State {
             && !self.name_mob(player, EntityId(target), hand, queued)
             && !self.egg_on_mob(player, EntityId(target), hand, queued)
             && !self.use_leash(player, EntityId(target), hand, queued)
+            && !self.click_mind(player, EntityId(target), hand, queued)
             && !self.handwork(player, EntityId(target), hand, queued)
             && !self.light_creeper(player, EntityId(target), hand, queued)
             && !self.scoop(player, EntityId(target), hand, queued)

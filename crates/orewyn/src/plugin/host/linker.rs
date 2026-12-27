@@ -14,6 +14,7 @@ use wasmtime::component::{Component, Linker, LinkerInstance, Type, Val};
 use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
+use crate::plugin::host::host_data_packs::{self, PackFiles};
 use crate::plugin::host::host_telemetry;
 use crate::plugin::host::host_vanilla::{self, VanillaFiles};
 use crate::plugin::host::services::HostServices;
@@ -61,7 +62,7 @@ pub fn build(
                 &f,
                 &ty,
                 &manifest.id.to_string(),
-                &services.vanilla,
+                &Files::of(services),
             );
             let result = if let Some(linked) = worldless {
                 linked
@@ -118,6 +119,22 @@ fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
     }
 }
 
+/// The files that a plugin reads with no world.
+#[derive(Clone)]
+pub(crate) struct Files {
+    vanilla: Arc<VanillaFiles>,
+    data_packs: Arc<PackFiles>,
+}
+
+impl Files {
+    pub(crate) fn of(services: &HostServices) -> Self {
+        Self {
+            vanilla: Arc::clone(&services.vanilla),
+            data_packs: Arc::clone(&services.data_packs),
+        }
+    }
+}
+
 /// Defines the imports that need no world, which a job has too. `None`: not one of them.
 fn link_worldless(
     def: &mut LinkerInstance<'_, Ctx>,
@@ -125,7 +142,7 @@ fn link_worldless(
     function: &str,
     ty: &ComponentFunc,
     plugin: &str,
-    files: &Arc<VanillaFiles>,
+    files: &Files,
 ) -> Option<wasmtime::Result<()>> {
     Some(match contract {
         LOG => {
@@ -139,7 +156,8 @@ fn link_worldless(
         crate::plugin::host_contracts::CACHE => {
             crate::plugin::host::host_cache::link(def, function)
         }
-        host_api::VANILLA_DATA => host_vanilla::link(def, function, files),
+        host_api::VANILLA_DATA => host_vanilla::link(def, function, &files.vanilla),
+        host_api::DATA_PACKS => host_data_packs::link(def, function, &files.data_packs),
         _ => return None,
     })
 }
@@ -155,7 +173,7 @@ pub(crate) fn build_job(
     engine: &Engine,
     component: &Component,
     plugin: &str,
-    files: &Arc<VanillaFiles>,
+    files: &Files,
 ) -> wasmtime::Result<Linker<Ctx>> {
     let mut linker: Linker<Ctx> = Linker::new(engine);
     for (name, item) in component.component_type().imports(engine) {
@@ -168,6 +186,7 @@ pub(crate) fn build_job(
             host_api::TELEMETRY,
             crate::plugin::host_contracts::CACHE,
             host_api::VANILLA_DATA,
+            host_api::DATA_PACKS,
         ]
         .contains(&contract)
         {
