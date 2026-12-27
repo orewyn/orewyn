@@ -3,7 +3,7 @@
 /// A crate that came out of `orewyn`, and the other crates of the workspace it
 /// may depend on. The compiler holds the rest: a crate can name only those
 /// ([ADR-0693](../../../docs/adr/ADR-0693-a-crate-for-each-concern.md)).
-pub(super) const CRATES: [ModuleRule; 5] = [
+pub(super) const CRATES: [ModuleRule; 6] = [
     ("orewyn-config", &["orewyn-model", "orewyn-shared"]),
     ("orewyn-model", &["orewyn-shared", "orewyn-telemetry"]),
     // Its tests name the crate itself, to turn on the link.
@@ -11,6 +11,8 @@ pub(super) const CRATES: [ModuleRule; 5] = [
         "orewyn-net",
         &["orewyn-model", "orewyn-net", "orewyn-telemetry"],
     ),
+    // Its tests name the crate itself, to turn on the `Arbitrary` packets.
+    ("orewyn-protocol", &["orewyn-model", "orewyn-protocol"]),
     ("orewyn-storage", &["orewyn-model", "orewyn-shared"]),
     ("orewyn-telemetry", &[]),
 ];

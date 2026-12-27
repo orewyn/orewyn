@@ -89,7 +89,7 @@ pub(super) fn emit_enum(
     values: &[RawEnumValue],
 ) {
     doc(out, doc_text, &format!("The `{name}` enum."));
-    out.push_str("#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]\n#[non_exhaustive]\n");
+    out.push_str("#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]\n");
     let _ = writeln!(out, "pub enum {name} {{");
     for v in values {
         doc(

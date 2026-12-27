@@ -18,7 +18,7 @@ proc-macro2 = "xtask turns its span-locations on, which gives syn the lines"
 default = ["instance", "java"]
 # The Java Edition protocol: the packet codecs, and the edge that takes players.
 # A build without it runs game and service instances only (docs/adr/ADR-0385-game-build.md).
-java = ["net"]
+java = ["net", "dep:orewyn-protocol"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
@@ -68,12 +68,13 @@ xtask = ["witgen", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:u
 # The counting allocator (ADR-0055).
 metrics = ["instance", "dep:stats_alloc"]
 # `Arbitrary` packets, for the codec round trips.
-proptest = ["java", "dep:proptest"]
+proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 
 [dependencies]
 orewyn-config = { path = "../orewyn-config" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
+orewyn-protocol = { path = "../orewyn-protocol", optional = true }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
