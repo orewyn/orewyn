@@ -14,9 +14,12 @@ mod brewing;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod bundle;
+mod component_rules;
 #[cfg(feature = "instance")]
 pub use bundle::Bundle;
+pub use component_rules::{ComponentRefusal, ComponentRules};
 mod container;
+mod data_format;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod entity;
@@ -40,6 +43,8 @@ mod tool;
 mod trade;
 mod window;
 mod wire;
+#[cfg(feature = "instance")]
+mod written;
 
 pub use anvil::{AnvilFacts, AnvilFormat, Forged, Reforge, Rename};
 pub use book::{
@@ -50,6 +55,7 @@ pub use brewing::{Brewing, BrewingRecipe, PotionIngredient};
 pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
+pub use data_format::DataFormat;
 pub use food::Food;
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};

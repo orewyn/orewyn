@@ -23,6 +23,8 @@ pub struct KernelConfig {
     pub generation_threads: usize,
     /// Hands every paced phase to the workers, however small; for tests.
     pub share_small_phases: bool,
+    /// Runs no tick until a harness lets the loop go ([`crate::kernel::pace::Pace`]).
+    pub held_start: bool,
     /// Time for step 4 of a reload; `None` for no limit, as in a replay.
     pub reload_budget: Option<Duration>,
     /// Ticks between two saves of each plugin copy; 0 for never.
@@ -44,6 +46,7 @@ impl Default for KernelConfig {
             workers: 1,
             generation_threads: 0,
             share_small_phases: false,
+            held_start: false,
             reload_budget: Some(Duration::from_millis(25)),
             save_interval: 100,
             view_memory: 64 << 20,

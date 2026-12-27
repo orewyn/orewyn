@@ -29,7 +29,7 @@ In scope:
 
 Out of scope:
 
-- Datapacks other than vanilla's.
+- Data packs other than vanilla's. They come later, on the engines built here ([ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)).
 
 ## Design and rules
 

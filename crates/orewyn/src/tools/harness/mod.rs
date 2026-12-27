@@ -35,6 +35,8 @@ mod compare;
 mod config;
 mod data;
 mod describe;
+#[cfg(test)]
+mod determinism;
 mod join;
 mod observe;
 mod package;

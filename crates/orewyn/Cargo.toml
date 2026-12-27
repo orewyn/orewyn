@@ -18,7 +18,7 @@ proc-macro2 = "xtask turns its span-locations on, which gives syn the lines"
 default = ["instance", "java"]
 # The Java Edition protocol: the packet codecs, and the edge that takes players.
 # A build without it runs game and service instances only (docs/adr/ADR-0385-game-build.md).
-java = ["net", "dep:orewyn-protocol"]
+java = ["net", "dep:orewyn-edge", "dep:orewyn-protocol"]
 # The running instance: the kernel, the plugin host and the cluster link.
 instance = [
     "net",
@@ -27,7 +27,6 @@ instance = [
     "dep:aws-lc-rs",
     "dep:base64",
     "dep:futures-util",
-    "dep:hmac",
     "dep:http-body-util",
     "dep:hyper",
     "dep:hyper-util",
@@ -51,6 +50,7 @@ instance = [
     "dep:tracing-opentelemetry",
     "dep:tracing-subscriber",
     "dep:wasmtime",
+    "orewyn-behaviour/instance",
     "orewyn-contracts/instance",
     "orewyn-model/instance",
     "orewyn-net/instance",
@@ -58,8 +58,8 @@ instance = [
 ]
 # Java framing, compression, encryption and login.
 net = ["dep:orewyn-net"]
-testclient = ["java"]
-bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-net/bench"]
+testclient = ["java", "dep:orewyn-testclient"]
+bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-behaviour/bench", "orewyn-net/bench"]
 # The plugin test harness, `orewyn::test` in the SDK.
 harness = ["instance", "testclient", "dep:tempfile", "orewyn-model/harness"]
 # The contract generator.
@@ -72,14 +72,18 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 
 [dependencies]
+orewyn-behaviour = { path = "../orewyn-behaviour" }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-contracts = { path = "../orewyn-contracts" }
+orewyn-edge = { path = "../orewyn-edge", optional = true }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
+orewyn-polar = { path = "../orewyn-polar" }
 orewyn-protocol = { path = "../orewyn-protocol", optional = true }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
+orewyn-testclient = { path = "../orewyn-testclient", optional = true }
 anyhow = { workspace = true }
 bytes = { workspace = true }
 flate2 = { workspace = true }
@@ -113,7 +117,6 @@ async-trait = { workspace = true, optional = true }
 aws-lc-rs = { workspace = true, optional = true }
 base64 = { workspace = true, optional = true }
 futures-util = { workspace = true, features = ["sink", "std"], optional = true }
-hmac = { workspace = true, optional = true }
 imbl = { workspace = true }
 http-body-util = { workspace = true, optional = true }
 hyper = { workspace = true, features = ["http1", "server"], optional = true }
