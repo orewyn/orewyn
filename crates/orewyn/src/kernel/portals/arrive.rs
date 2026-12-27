@@ -1,6 +1,7 @@
 //! Where in the portal at the other end a traveller appears: at the same place across and up as it
 //! stood in the portal that it left.
 
+use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 
 use super::{HALF_WIDTH, HEIGHT};
@@ -115,4 +116,24 @@ impl Entry {
         let turn = if r.axis_x == self.axis_x { 0.0 } else { 90.0 };
         Some((position, turn))
     }
+}
+
+/// The farthest block that a scaled position can name.
+const BORDER: f64 = 29_999_872.0;
+
+/// Vanilla's coordinate scale: a block in the Nether is eight elsewhere.
+fn scale(dimension: Dimension) -> f64 {
+    if dimension == Dimension::NETHER {
+        8.0
+    } else {
+        1.0
+    }
+}
+
+/// The ideal place of the portal back, from where a player is in the source world.
+pub(super) fn scaled([x, y, z]: [f64; 3], from: Dimension, to: Dimension) -> Pos {
+    let factor = scale(from) / scale(to);
+    #[allow(clippy::cast_possible_truncation, reason = "clamped first")]
+    let block = |v: f64| v.clamp(-BORDER, BORDER).floor() as i32;
+    [block(x * factor), block(y), block(z * factor)]
 }
