@@ -10,9 +10,9 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::protocol::{Identifier, VarInt};
 
 use super::{Duel, duel, fought, health};
-use crate::common::building::{joined, registry_id, start};
+use crate::common::building::{joined, registry_id, start, world};
 use crate::melee_enchanted::give;
-use crate::mobs_hurt::{config, next, spawned};
+use crate::mobs_hurt::{next, spawned};
 
 /// The first hotbar slot in the player's window.
 const HELD: i16 = 36;
@@ -83,9 +83,10 @@ async fn the_attack_range_of_the_held_item_counts() {
 
 #[tokio::test]
 async fn a_hit_on_a_mob_has_the_same_margin() {
-    let instance = start(&config(None), "stone").await;
+    // With no mobs provider the cow stays where it is summoned.
+    let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon cow 5.5 63 0.5 {NoAI:1b}");
+    instance.command("summon cow 5.5 63 0.5");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     ann.attack(cow).await.unwrap();

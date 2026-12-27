@@ -10,7 +10,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use super::range::longer_reach;
-use crate::common::building::{HOTBAR, item, joined, start};
+use crate::common::building::{HOTBAR, item, joined, start, world};
 use crate::mobs_hurt::{config, next, spawned};
 
 async fn seen(client: &mut TestClient) -> Vec<Seen> {
@@ -18,11 +18,12 @@ async fn seen(client: &mut TestClient) -> Vec<Seen> {
 }
 
 /// Ann in survival at x = 0.5, and a cow whose middle is at x = 5.5: 4.6 from the eyes, past
-/// the range of 3 and within the margin of 3.
+/// the range of 3 and within the margin of 3. The world has no mobs provider, so the cow
+/// stays there: `NoAI` does not hold a mob yet, and a few steps would take it out of reach.
 async fn beside_cow() -> (Instance, TestClient, i32) {
-    let instance = start(&config(None), "stone").await;
+    let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    instance.command("summon cow 5.5 63 0.5 {NoAI:1b}");
+    instance.command("summon cow 5.5 63 0.5");
     let got = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&got, "cow")[0];
     (instance, ann, cow)
