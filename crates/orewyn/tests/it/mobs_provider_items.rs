@@ -41,6 +41,10 @@ fn goat(seen: &[Other]) -> Option<i32> {
 }
 
 /// What `seen` says last that the entity has in `slot`.
+#[allow(
+    clippy::option_option,
+    reason = "the outer one is for a slot not told of yet, the inner one for an empty slot"
+)]
 fn worn(seen: &[Other], entity: i32, slot: u8) -> Option<Option<i32>> {
     seen.iter().rev().find_map(|o| match o {
         Other::Equipped { id, slots } if *id == entity => {
