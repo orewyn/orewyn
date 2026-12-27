@@ -6,6 +6,7 @@ mod anvil_recorded;
 mod book;
 mod brewing;
 mod edits;
+mod instruments;
 mod items;
 mod load;
 mod paintings;
@@ -105,6 +106,7 @@ pub(crate) fn load(
         format: Some(format),
         picks: picks(&version)?,
         trades,
+        instruments: instruments::load(&version)?,
     }))
 }
 
