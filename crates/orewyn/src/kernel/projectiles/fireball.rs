@@ -5,7 +5,7 @@ use orewyn_shared::world::behaviour::{Dispensed, Pos, Side};
 use orewyn_shared::world::game_rules::MOB_GRIEFING;
 
 use super::{Hit, Shot, Struck};
-use crate::kernel::melee::Projectile;
+use crate::kernel::melee::{OnHit, Projectile};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
@@ -53,9 +53,11 @@ impl State {
                 knocks_back: true,
                 shove: None,
             };
-            if self.projectile_hit(target, &blow) {
-                self.ignite(target, BURNS);
-            }
+            let on_hit = OnHit {
+                ignite: BURNS,
+                ..OnHit::default()
+            };
+            self.projectile_hit_then(target, &blow, on_hit);
         }
         if let Some(target) = target {
             // It burns, so it sets off a TNT cart.
