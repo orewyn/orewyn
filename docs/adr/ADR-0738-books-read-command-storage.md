@@ -1,4 +1,4 @@
-# ADR-0733. An `nbt` part of a book reads command storage
+# ADR-0738. An `nbt` part of a book reads command storage
 
 ## Context
 
