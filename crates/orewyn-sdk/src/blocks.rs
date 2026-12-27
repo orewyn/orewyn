@@ -135,6 +135,8 @@ pub(crate) mod calls;
 #[cfg(orewyn_worlds)]
 mod causes;
 #[cfg(orewyn_worlds)]
+mod gateway;
+#[cfg(orewyn_worlds)]
 mod place;
 #[cfg(orewyn_worlds)]
 mod restore;

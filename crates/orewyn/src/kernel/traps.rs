@@ -55,11 +55,14 @@ impl State {
             if slot.revive() {
                 slot.state.reset();
             }
-            let n = slot.take_traps();
+            let (n, why) = slot.take_traps();
             if n == 0 {
                 continue;
             }
             let id = slot.manifest.id.clone();
+            if let Some(why) = why {
+                self.stats.note_trap(id.to_string(), why);
+            }
             let total = self.diagnostics.trap_totals.entry(id.clone()).or_default();
             *total = total.saturating_add(n);
             slot.traps = *total;

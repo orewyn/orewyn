@@ -46,6 +46,10 @@ async fn a_job_runs_beside_the_tick_within_its_limits_and_replays() {
     // next one.
     assert!(ticks > 1, "{line}");
 
+    instance.command("crunch log");
+    said(from, "a line from a job").await;
+    said(from, "job log gave logged").await;
+
     for (what, answer) in [
         ("fresh", "job fresh gave 0 open"),
         ("forever", "job forever failed: "),

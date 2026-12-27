@@ -28,14 +28,19 @@ pub async fn all_runs(plan: &Plan, staged: &Staged) -> Result<RunResult, String>
     Ok(without)
 }
 
-/// A plugin that the host paused fails the test with the host's reason.
+/// A plugin that trapped, even once, fails the test with the host's reason: a new copy
+/// hides the trap from what players see.
 fn trapped(run: &RunResult, staged: &Staged, test: &str) -> Result<(), String> {
-    let Some((plugin, why)) = run.paused.first() else {
+    // A paused plugin first: it is the one that stopped running.
+    let what = if let Some((plugin, traps)) = run.paused.first() {
+        let first = run.trapped.iter().find(|(p, _)| p == plugin);
+        let why = first.map_or(String::new(), |(_, why)| format!(", the first: {why}"));
+        format!("the plugin {plugin} was paused during the run: {traps}{why}")
+    } else if let Some((plugin, why)) = run.trapped.first() {
+        format!("the plugin {plugin} trapped during the run: {why}")
+    } else {
         return Ok(());
     };
     let replay = compare::save(test, "trap", run, staged);
-    Err(format!(
-        "the plugin {plugin} was paused during the run: {why}\nreplay: {}",
-        replay.display()
-    ))
+    Err(format!("{what}\nreplay: {}", replay.display()))
 }

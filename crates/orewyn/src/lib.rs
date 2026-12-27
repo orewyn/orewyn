@@ -9,25 +9,22 @@
 pub mod config;
 #[cfg(all(feature = "instance", feature = "java"))]
 pub mod edge;
-pub mod extraction;
 #[cfg(feature = "instance")]
 pub(crate) mod flat;
 #[cfg(feature = "instance")]
 pub mod instance;
 #[cfg(feature = "instance")]
 pub mod kernel;
-pub mod model;
 #[cfg(feature = "net")]
 pub mod net;
 pub mod plugin;
 #[cfg(feature = "java")]
 pub mod protocol;
-pub mod secret;
 pub mod storage;
-pub(crate) mod toml_error;
 pub mod tools;
 pub mod vanilla;
-pub mod version;
-pub mod wire;
 
+pub use orewyn_model::{extraction, model, secret, version, wire};
 pub use orewyn_telemetry as telemetry;
+
+use orewyn_model::toml_error;

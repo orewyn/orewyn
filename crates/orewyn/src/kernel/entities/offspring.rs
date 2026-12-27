@@ -5,7 +5,7 @@
 //! coat, and a fox's kit does not trust the player. Upgrade path: with breeding of
 //! villagers, coats of breeding and the trust of foxes.
 
-use orewyn_shared::world::mobs::{Life, Tame};
+use orewyn_shared::world::mobs::Life;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::Entity;
@@ -104,12 +104,7 @@ impl State {
             } else {
                 baby.grown_to(FOR_GOOD);
             }
-            if let Some(tame) = tame {
-                baby.tamed(Tame {
-                    sitting: false,
-                    ..tame
-                });
-            }
+            baby.born_tamed(tame);
         }
         if let Some(data) = data {
             self.dress_from_egg(id, used.kind, &data);

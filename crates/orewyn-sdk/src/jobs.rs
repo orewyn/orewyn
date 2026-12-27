@@ -7,8 +7,8 @@
 //! `#[orewyn::job_done]`.
 //!
 //! The job runs in a fresh copy of the plugin. The fields hold their defaults, and `start`
-//! has not run. Every host call except the log and the telemetry traps. All that the job
-//! needs is in its input. A job that runs longer than `plugin-limits.job-deadline-ms` is
+//! has not run. Every host call except the log and the telemetry traps. The instance writes
+//! the lines of `ctx.info` and the other log methods. All that the job needs is in its input. A job that runs longer than `plugin-limits.job-deadline-ms` is
 //! stopped, and the result is an error.
 //!
 //! ```

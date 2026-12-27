@@ -149,9 +149,9 @@ fn a_removed_default_and_an_unknown_component_survive_what_they_can() {
     let empty = || Nbt::Compound(NbtCompound::new());
     let saved = NbtCompound::new()
         .with("!minecraft:food", empty())
-        .with("minecraft:custom_data", empty());
+        .with("minecraft:lock", empty());
     let patch = codec.patch(&saved);
-    assert!(patch.changes.added.is_empty(), "custom data is not sent");
+    assert!(patch.changes.added.is_empty(), "a lock is not sent");
     let back = codec.stored([], &patch.changes.removed);
     assert_eq!(back, NbtCompound::new().with("!minecraft:food", empty()));
 }

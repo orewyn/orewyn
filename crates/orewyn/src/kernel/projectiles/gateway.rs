@@ -5,18 +5,24 @@ use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::Pos;
 
 use super::{Shot, Thrown};
-use crate::kernel::portals::exit_position;
+use crate::kernel::portals::{Opened, Traveller, exit_position};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// The distance between two looks along the path of a pearl.
 const STRIDE: f64 = 0.125;
 
+fn centre(pos: Pos) -> [f64; 3] {
+    pos.map(|v| f64::from(v) + 0.5)
+}
+
 /// Where a shot is on its way through a gateway.
 #[derive(Debug, Clone, Copy, Default)]
 pub(super) enum Passage {
     #[default]
     Before,
+    /// It is held in a gateway that waits for its exit.
+    Held,
     /// It is at the exit, whose chunks are loading.
     Arriving { exit: Pos, exact: bool },
     /// It went through one, and goes through no other.
@@ -33,8 +39,10 @@ impl State {
         let Some(mut shot) = entity.shot.clone() else {
             return false;
         };
-        let Passage::Arriving { exit, exact } = shot.gateway else {
-            return false;
+        let (exit, exact) = match shot.gateway {
+            Passage::Arriving { exit, exact } => (exit, exact),
+            Passage::Held => return true,
+            Passage::Before | Passage::After => return false,
         };
         let world = entity.world();
         let at = ChunkPos::of_block(exit[0], exit[2]);
@@ -61,16 +69,46 @@ impl State {
         let Some(pos) = self.gateway_on_path(world, before, shot.flight.position) else {
             return false;
         };
-        let Some((exit, exact)) = self.open_gateway(world, pos) else {
-            return false;
-        };
+        match self.open_gateway(world, pos) {
+            Opened::Exit(exit, exact) => self.send_pearl(shot, pos, exit, exact),
+            Opened::Unlinked if self.wait_at_gateway(world, pos, Traveller::Pearl(id)) => {
+                shot.gateway = Passage::Held;
+                shot.flight.position = centre(pos);
+                shot.flight.velocity = [0.0; 3];
+            }
+            Opened::Unlinked | Opened::Shut => return false,
+        }
+        self.keep_shot(id, shot.clone());
+        true
+    }
+
+    /// Puts a pearl on its way from the gateway at `pos` to its exit.
+    fn send_pearl(&mut self, shot: &mut Shot, pos: Pos, exit: Pos, exact: bool) {
         if let Some(owner) = shot.owner {
             self.entered_gateway(owner, pos);
         }
         shot.gateway = Passage::Arriving { exit, exact };
-        shot.flight.position = [0, 1, 2].map(|i| f64::from(exit[i]) + 0.5);
-        self.keep_shot(id, shot.clone());
-        true
+        shot.flight.position = centre(exit);
+    }
+
+    /// Who threw the pearl `id`, when that player is here.
+    pub(crate) fn pearl_thrower(&self, id: EntityId) -> Option<EntityId> {
+        let owner = self.entities.all.get(&id)?.shot.as_ref()?.owner;
+        owner.filter(|o| self.members.contains_key(o))
+    }
+
+    /// Ends the wait of a held pearl: through the gateway at `pos` when it has an exit now,
+    /// and on its way down when none came.
+    pub(crate) fn release_pearl(&mut self, id: EntityId, pos: Pos, exit: Option<(Pos, bool)>) {
+        let shot = self.entities.all.get(&id).and_then(|e| e.shot.clone());
+        let Some(mut shot) = shot.filter(|s| matches!(s.gateway, Passage::Held)) else {
+            return;
+        };
+        match exit {
+            Some((exit, exact)) => self.send_pearl(&mut shot, pos, exit, exact),
+            None => shot.gateway = Passage::After,
+        }
+        self.keep_shot(id, shot);
     }
 
     fn gateway_on_path(&self, world: &str, from: [f64; 3], to: [f64; 3]) -> Option<Pos> {

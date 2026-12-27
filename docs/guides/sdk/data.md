@@ -280,7 +280,7 @@ To show the picture on a web page, keep the bytes and serve them with `host:http
 
 A call of a plugin holds the tick and traps after some milliseconds. `ctx.start_job(&input)` (permission `host:jobs/run`) hands a long calculation to the job pool instead and returns a ticket. The `#[orewyn::job]` method gets the input and returns the result, and the result arrives in a later tick at `#[orewyn::job_done]`.
 
-The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log and the [telemetry](telemetry.md) traps. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
+The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log and the [telemetry](telemetry.md) traps. The instance log gets the lines that the job writes with `ctx.info`, `ctx.warn` and the other log methods. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
 
 A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR-0355](../../adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 
@@ -582,7 +582,7 @@ fn claim(ctx: &mut Ctx, world: WorldHandle, used: &PlayerInteractEntity) -> Resu
 # let _ = claim;
 ```
 
-Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves in their inventory loses them, because orewyn does not send `custom_data` to the client, which sends the item back without it.
+Item values need no permission and stay in the item's `custom_data`: items with different values do not stack, and any plugin that writes inventories can change them. They have no size limit of their own. A block that a player places from an item takes none of them. An item that a player in creative mode moves or copies keeps them. As in vanilla, such a player decides what their client sends back, so they can also change the values of an item or make an item with any values: do not trust an item value from a player who can use creative mode.
 
 Vanilla opens a world that holds values and keeps its own data. It keeps the values of items, which are its `custom_data`, and of a world. It drops those of a chunk, its blocks, a player and an entity when it saves that owner again, and an entity of a plugin is then an entity of no plugin. See [ADR-0424](../../adr/ADR-0424-data-that-plugins-store.md).
 

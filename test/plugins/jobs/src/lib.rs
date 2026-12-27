@@ -35,6 +35,10 @@ impl Jobs {
             b"forever" => loop {
                 burn(1_000_000);
             },
+            b"log" => {
+                ctx.info("a line from a job");
+                Ok(b"logged".to_vec())
+            }
             b"world" => {
                 ctx.world("orewyn:world")?;
                 Ok(b"saw the world".to_vec())
