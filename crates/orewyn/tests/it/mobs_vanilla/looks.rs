@@ -135,11 +135,18 @@ fn values(seen: &[Other], index: u8) -> BTreeMap<i32, EntityDataValue> {
 
 /// The colour of each of the `count` sheep, once the client knows them all.
 async fn colours(client: &mut TestClient, count: usize) -> BTreeMap<i32, i8> {
+    // Slimes spawn here by themselves and send their size at the same index.
+    let of_sheep = |s: &[Other]| {
+        let sheep = spawned(s, "sheep");
+        let mut told = values(s, SHEEP);
+        told.retain(|id, _| sheep.contains(id));
+        told
+    };
     let seen = until(client, |s| {
-        spawned(s, "sheep").len() == count && values(s, SHEEP).len() == count
+        spawned(s, "sheep").len() == count && of_sheep(s).len() == count
     })
     .await;
-    values(&seen, SHEEP)
+    of_sheep(&seen)
         .into_iter()
         .filter_map(|(id, value)| match value {
             EntityDataValue::Byte { value } => Some((id, value & 0x0f)),
@@ -187,8 +194,10 @@ async fn sheep_have_the_colours_of_their_biome_and_keep_them_over_a_restart() {
         let dir = tempfile::tempdir().unwrap();
         let instance = land(biome, "stone", Some(dir.path())).await;
         let mut ann = joined(&instance, "Ann").await;
-        for _ in 0..SHEEP_COUNT {
-            instance.command(&format!("summon sheep 2.5 {FEET} 2.5"));
+        // Apart from each other: many on one spot cram each other to death.
+        for i in 0..SHEEP_COUNT {
+            let (x, z) = (2 * (i % 10), 2 * (i / 10));
+            instance.command(&format!("summon sheep {x}.5 {FEET} {z}.5"));
         }
         let before = colours(&mut ann, SHEEP_COUNT).await;
         let usual = before.values().filter(|&&c| c == common).count();
