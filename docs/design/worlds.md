@@ -202,7 +202,7 @@ A gateway that something entered rests for 40 ticks and shows its beam (block ev
 
 An entity goes through too, at rest, and then rests for 300 ticks outside a gateway.
 
-Finding or making the exit of a new gateway is a plugin's ([ADR-0689](../adr/ADR-0689-a-plugin-gives-a-gateway-its-exit.md)). What enters a gateway with no exit raises `orewyn:world/gateway` and waits for 60 seconds; an ender pearl is held in the gateway. When the block entity gets an `exit_portal`, what waits goes through.
+Finding or making the exit of a new gateway is a plugin's ([ADR-0694](../adr/ADR-0694-a-plugin-gives-a-gateway-its-exit.md)). What enters a gateway with no exit raises `orewyn:world/gateway` and waits for 60 seconds; an ender pearl is held in the gateway. When the block entity gets an `exit_portal`, what waits goes through.
 
 Not as vanilla: with no plugin a gateway with no exit leads nowhere. Entities that ride or carry a rider stay, a traveller loses its speed on the way, and after a chunk loads again, an entity goes through a gateway with no block entity only after a player or an ender pearl entered it.
 

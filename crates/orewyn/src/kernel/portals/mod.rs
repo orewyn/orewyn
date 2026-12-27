@@ -78,7 +78,7 @@ impl Portals {
         self.visits.remove(&player);
         self.travels.remove(&player);
         for waiting in self.unlinked.values_mut() {
-            waiting.forget(gateway::Traveller::Player(player));
+            waiting.forget(Traveller::Player(player));
         }
     }
 

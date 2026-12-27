@@ -3,9 +3,11 @@
 
 use orewyn_shared::world::Dimension;
 use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::border::Bounds;
+use orewyn_shared::world::poi::poi_type;
 
 use super::{HALF_WIDTH, HEIGHT};
-use crate::kernel::chunks::WorldChunks;
+use crate::kernel::chunks::{NETHER_PORTAL, WorldChunks};
 use crate::kernel::region::Position;
 
 /// The most blocks of a portal across or up.
@@ -136,4 +138,25 @@ pub(super) fn scaled([x, y, z]: [f64; 3], from: Dimension, to: Dimension) -> Pos
     #[allow(clippy::cast_possible_truncation, reason = "clamped first")]
     let block = |v: f64| v.clamp(-BORDER, BORDER).floor() as i32;
     [block(x * factor), block(y), block(z * factor)]
+}
+
+/// The nearest portal block, and of equally near ones the lowest.
+pub(super) fn closest(chunks: &WorldChunks, to: Pos, radius: i32, bounds: Bounds) -> Option<Pos> {
+    let found = chunks.survey(to, radius, poi_type(NETHER_PORTAL).into_iter().collect())?;
+    let found = found.finish().unwrap_or_else(|why| {
+        tracing::error!(exception.message = %why, "stored portals were not read");
+        Vec::new()
+    });
+    let inside = found
+        .into_iter()
+        .map(|p| p.pos)
+        .filter(|[x, _, z]| bounds.contains(f64::from(*x), f64::from(*z), 0.0));
+    inside.min_by_key(|p| {
+        let distance: i64 = p
+            .iter()
+            .zip(to)
+            .map(|(a, b)| i64::from(a.abs_diff(b)).pow(2))
+            .sum();
+        (distance, p[1], p[0], p[2])
+    })
 }

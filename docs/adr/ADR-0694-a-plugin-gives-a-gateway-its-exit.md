@@ -1,4 +1,4 @@
-# ADR-0689. A plugin gives a gateway its exit
+# ADR-0694. A plugin gives a gateway its exit
 
 ## Context
 
