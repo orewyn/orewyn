@@ -46,6 +46,13 @@ fn a_restore_hook_that_fails_fails_the_reload_check() {
     assert!(message.contains("this restore always fails"), "{message}");
 }
 
+// The hooks of a large package take longer together than the tick that an instance allows.
+#[test]
+fn a_reload_that_takes_longer_than_a_tick_does_not_fail_a_test() {
+    let run = scenario(&["slow"]).reload_at(9).execute();
+    run.unwrap_or_else(|e| panic!("{e}"));
+}
+
 #[test]
 fn a_reload_outside_the_run_fails() {
     let message = failure(scenario(&["alice"]).reload_at(19));

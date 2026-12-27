@@ -1,6 +1,6 @@
-//! What the loot table of a mob that died gives to the player who killed it.
+//! What the loot table of a mob that died gives.
 
-use orewyn_shared::world::loot::{EntityLoot, LootStack};
+use orewyn_shared::world::loot::{EntityLoot, LootStack, Slayer};
 
 use crate::kernel::entities::Cube;
 use crate::kernel::store::EntityId;
@@ -36,7 +36,8 @@ impl State {
             _ => None,
         });
         let sheep = (kind == "minecraft:sheep").then(|| wool.unwrap_or(0));
-        let held = killer
+        let player = killer.filter(|k| self.members.contains_key(k));
+        let held = player
             .and_then(|p| self.inventories.players.get(&p))
             .and_then(|i| i.shown(EquipmentSlot::MainHand))
             .map(|h| LootStack {
@@ -44,10 +45,13 @@ impl State {
                 count: h.count.into(),
                 components: format.components_json(h),
             });
-        let slayer = killer
+        let mob = killer
             .and_then(|k| self.entities.all.get(&k))
             .and_then(|k| k.kind.info())
             .map(|k| format!("minecraft:{}", k.name));
+        let slayer = player
+            .map(|_| Slayer::Player(held.as_ref()))
+            .or_else(|| mob.as_deref().map(Slayer::Mob));
         let loot = EntityLoot {
             world,
             world_seed: chunks.seed(),
@@ -57,8 +61,8 @@ impl State {
             sheared: sheep.is_some_and(|bits| bits & 0x10 != 0),
             size: Cube::of(e).map(|c| i32::from(c.size)),
             on_fire: e.wounds.exposure.burning(),
-            killer: slayer.as_deref(),
-            tool: held.as_ref(),
+            killer: slayer,
+            by_player: e.wounds.hurt_by().is_some(),
             table: e.body.as_ref().map(|b| b.loot.as_str()),
         };
         let stacks = book.entity_drops(loot).unwrap_or_else(|why| {

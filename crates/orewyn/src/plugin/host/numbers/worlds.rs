@@ -61,6 +61,10 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 .ok_or_else(|| failed("not a live world handle"))?;
             Ok(row.spawn)
         }),
+        "local-difficulty" => import.answer(|call, (w, x, z): (Id, i32, i32)| {
+            let (worlds, _) = call.by();
+            worlds.local_difficulty(handle(w), x, z).map_err(failed)
+        }),
         "border" => import.answer(|call, (w,): (Id,)| {
             let (worlds, _) = call.by();
             let border = worlds.state_of(handle(w)).map_err(failed)?.border;

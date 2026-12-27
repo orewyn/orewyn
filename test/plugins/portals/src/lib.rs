@@ -1,20 +1,28 @@
 //! `/find <world>` counts the Nether portal blocks near the test frame, also in chunks that
 //! are not loaded. `/into` puts the caller into that frame. A portal that leads nowhere is
-//! told to its player, and a use of a crafting table says which hand did it.
+//! told to its player, and a use of a crafting table says which hand did it. `/watch` tells the
+//! caller of each gateway without an exit that something is in, and `/open` gives those
+//! gateways their exit.
 #![no_std]
 
 use orewyn::blocks::{BlockUse, Level};
-use orewyn::events::{Hand, Reaction};
+use orewyn::events::{GatewayTraveller, Hand, Reaction};
 use orewyn::prelude::*;
 
 /// Where the frame of the tests stands.
 const FRAME: [i32; 3] = [1, 64, 3];
+/// Where the gateways that `/open` gives an exit lead.
+const EXIT: [i32; 3] = [20, 63, 20];
 
 #[orewyn::plugin]
 #[derive(Default)]
 struct Portals {
     /// The open searches and who asked.
     open: Vec<(Ticket, PlayerHandle)>,
+    /// Who hears of the gateways without an exit.
+    watcher: Option<PlayerHandle>,
+    /// The gateways that wait for one, with their world.
+    gateways: Vec<(String, BlockPos)>,
 }
 
 #[orewyn::handlers]
@@ -32,6 +40,36 @@ impl Portals {
         let player = cmd.player()?;
         let world = ctx.world_of(player)?;
         ctx.move_player_to(player, world, [2.0, 64.0, 3.5])
+    }
+
+    #[orewyn::command("watch")]
+    fn watch(&mut self, _: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        self.watcher = Some(cmd.player()?);
+        Ok(())
+    }
+
+    #[orewyn::command("open")]
+    fn open_gateways(&mut self, ctx: &mut Ctx, _: &Command) -> Result<(), Error> {
+        for (world, gateway) in self.gateways.drain(..) {
+            let world = ctx.world(&world)?;
+            ctx.set_gateway_exit(world, gateway, EXIT, true)?;
+        }
+        Ok(())
+    }
+
+    #[orewyn::react("orewyn:world/gateway")]
+    fn gateway(&mut self, ctx: &mut Ctx, r: &Reaction<GatewayEntry>) {
+        self.gateways.push((r.world.into(), r.event.gateway));
+        let said = match &r.event.traveller {
+            GatewayTraveller::Player(_) => "a player in a gateway".into(),
+            GatewayTraveller::Entity(e) => format!("{} in a gateway", e.kind),
+            GatewayTraveller::EnderPearl(_) => "a pearl in a gateway".into(),
+        };
+        if let Some(watcher) = self.watcher
+            && let Err(e) = ctx.tell(watcher, &said)
+        {
+            ctx.warn(e.message());
+        }
     }
 
     #[orewyn::points_found]

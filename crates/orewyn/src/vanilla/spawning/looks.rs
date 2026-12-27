@@ -141,7 +141,7 @@ impl VanillaSpawning {
             }
             "parrot" => ("variant", one_of(&PARROTS, random)),
             "sheep" => ("color", Some(name(sheep(&in_tag, random)))),
-            // ponytail: no local difficulty makes a larger one likelier; upgrade: #1278.
+            // ponytail: no local difficulty makes a larger one likelier; upgrade: #2147.
             "slime" | "magma_cube" => ("size", Some(Tag::Int(1 << random.next_int_bounded(3)))),
             _ => return Vec::new(),
         };

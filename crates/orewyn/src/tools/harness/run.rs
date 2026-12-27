@@ -51,6 +51,9 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     config::write_settings(&staged.dir, &plan.settings)?;
     let mut config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
     config.plugin_limits.hard_deadline = HARD_DEADLINE;
+    // A test asserts what players see, not how long a reload takes (ADR-0700). The config
+    // refuses a budget of a tick or more, so it is set here.
+    config.reload.budget = Duration::MAX;
     let sink = MemorySink::new();
     let mut header = crate::instance::replay::header(&config);
     header.full = true;

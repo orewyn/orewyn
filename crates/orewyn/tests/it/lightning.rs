@@ -6,6 +6,7 @@
 mod advancements;
 mod mobs;
 mod plugins;
+mod rides;
 mod rods;
 mod struck;
 

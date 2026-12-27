@@ -160,14 +160,20 @@ impl State {
         same && cart.is_some_and(|c| self.reaches_cart(player, c))
     }
 
+    fn attacks_cart(&self, player: EntityId, world: &str, number: u64) -> bool {
+        let cart = self.chunks.get(world).and_then(|c| c.carts.get(number));
+        cart.is_some_and(|c| {
+            self.attack_reaches(player, Aabb::of_entity(c.position, WIDTH, HEIGHT))
+        })
+    }
+
     /// The attack packet on a cart, `since` ticks into the cooldown of the player.
     pub(crate) fn attack_cart(&mut self, player: EntityId, target: u64, since: Option<u64>) {
         let Some((world, number)) = self.cart_of(player, target) else {
             return;
         };
         let amount = self.blow_strength(player, since);
-        if self.mode_of(player) == GameMode::Spectator
-            || !self.cart_in_reach(player, &world, number)
+        if self.mode_of(player) == GameMode::Spectator || !self.attacks_cart(player, &world, number)
         {
             return;
         }

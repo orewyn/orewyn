@@ -47,7 +47,7 @@ fn health(seen: &[Other], cow: i32) -> Option<f32> {
 }
 
 /// The number of effect particles that the cow shows now.
-fn particles(seen: &[Other], cow: i32) -> Option<usize> {
+pub(crate) fn particles(seen: &[Other], cow: i32) -> Option<usize> {
     values(seen, cow, PARTICLES)
         .filter_map(|v| match v {
             EntityDataValue::Particles { value } => Some(value.len()),

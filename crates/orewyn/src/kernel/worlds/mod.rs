@@ -69,6 +69,7 @@ pub struct Worlds {
     instance: Table<InstanceFacts>,
     /// The chunks that plugins read, published by the kernel.
     chunks: Table<blocks::Snapshot>,
+    inhabited: Table<BTreeMap<String, crate::kernel::chunks::Times>>,
     /// The version of each section of `chunks`.
     versions: Table<blocks::sections::Versions>,
     /// The chunks that `fetch` brought, for the reads of one tick.
@@ -204,6 +205,7 @@ mod queue;
 mod share;
 use queue::Queue;
 mod ground;
+mod inhabited;
 mod inventory;
 mod jobs;
 mod limits;

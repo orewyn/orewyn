@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
-mod mobs;
+pub(crate) mod mobs;
 
 use std::time::Duration;
 

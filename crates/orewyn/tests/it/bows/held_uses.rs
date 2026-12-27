@@ -1,4 +1,5 @@
-//! Goat horns and spyglasses: what a second player hears and sees of their use (issue #1336).
+//! Items used over time: what a second player hears and sees of goat horns and spyglasses
+//! (issue #1336), and sees of every other use (issue #2154).
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
@@ -148,6 +149,48 @@ async fn others_see_and_hear_a_spyglass_until_it_is_put_away() {
     ann.select_slot(1).await.unwrap();
     seen(&mut ann, 300).await;
     seen(&mut bob, 300).await;
+    assert_eq!(hand_flags(&bob), Some(0));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn others_see_a_player_eat_drink_draw_and_block() {
+    let (instance, mut ann, mut bob) = pair("clear Ann").await;
+    let uses = ["golden_apple", "potion", "bow", "trident", "shield"];
+    for (sequence, name) in (1..).step_by(2).zip(uses) {
+        instance.command("clear Ann");
+        instance.command(&format!("give Ann {name}"));
+        seen(&mut ann, 300).await;
+        seen(&mut bob, 100).await;
+        use_in(&mut ann, InteractionHand::MainHand, sequence).await;
+        seen(&mut ann, 300).await;
+        seen(&mut bob, 100).await;
+        assert_eq!(hand_flags(&bob), Some(1), "{name}");
+        ann.release_use_item(sequence + 1).await.unwrap();
+        seen(&mut ann, 300).await;
+        seen(&mut bob, 100).await;
+        assert_eq!(hand_flags(&bob), Some(0), "{name} let go");
+    }
+
+    // The other hand says so.
+    ann.swap_hands().await.unwrap();
+    seen(&mut ann, 300).await;
+    use_in(&mut ann, InteractionHand::OffHand, 21).await;
+    seen(&mut ann, 300).await;
+    seen(&mut bob, 100).await;
+    assert_eq!(hand_flags(&bob), Some(3));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_meal_that_is_over_is_no_longer_shown() {
+    let (instance, mut ann, mut bob) = pair("give Ann golden_apple").await;
+    use_in(&mut ann, InteractionHand::MainHand, 1).await;
+    seen(&mut ann, 300).await;
+    seen(&mut bob, 100).await;
+    assert_eq!(hand_flags(&bob), Some(1));
+    seen(&mut ann, 2_000).await;
+    seen(&mut bob, 100).await;
     assert_eq!(hand_flags(&bob), Some(0));
     instance.shutdown().await;
 }

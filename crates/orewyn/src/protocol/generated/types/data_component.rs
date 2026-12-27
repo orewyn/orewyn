@@ -7,6 +7,11 @@ use crate::protocol::generated::prelude::*;
 #[derive(Debug, Clone, PartialEq)]
 #[non_exhaustive]
 pub enum DataComponent {
+    /// `custom_data` (tag 0)
+    CustomData {
+        /// The `value` field.
+        value: NbtCompound,
+    },
     /// `max_stack_size` (tag 1)
     MaxStackSize {
         /// The `value` field.
@@ -575,6 +580,7 @@ pub enum DataComponent {
 impl TaggedUnion for DataComponent {
     fn write_tag(&self, out: &mut Vec<u8>) {
         match self {
+            Self::CustomData { .. } => VarInt(0).encode(out),
             Self::MaxStackSize { .. } => VarInt(1).encode(out),
             Self::MaxDamage { .. } => VarInt(2).encode(out),
             Self::Damage { .. } => VarInt(3).encode(out),
@@ -695,6 +701,9 @@ impl TaggedUnion for DataComponent {
 
     fn write_body(&self, out: &mut Vec<u8>) {
         match self {
+            Self::CustomData { value } => {
+                value.encode(out);
+            }
             Self::MaxStackSize { value } => {
                 value.encode(out);
             }
@@ -1042,6 +1051,9 @@ impl TaggedUnion for DataComponent {
 
     fn read_body(tag: i64, input: &mut &[u8]) -> DecodeResult<Self> {
         match tag {
+            0 => Ok(Self::CustomData {
+                value: Decode::decode(input).map_err(|e| e.within("value"))?,
+            }),
             1 => Ok(Self::MaxStackSize {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
@@ -1423,11 +1435,14 @@ impl DataComponent {
     #[allow(unused_variables, reason = "`d` is used only by types that nest")]
     pub fn strategy_at(d: u32) -> BoxedStrategy<Self> {
         if d >= arb::MAX_DEPTH {
-            return ((arb::varint(),),)
-                .prop_map(|((value,),)| Self::MaxStackSize { value })
+            return ((arb::nbt_compound(),),)
+                .prop_map(|((value,),)| Self::CustomData { value })
                 .boxed();
         }
         proptest::strategy::Union::new(vec![
+            ((arb::nbt_compound(),),)
+                .prop_map(|((value,),)| Self::CustomData { value })
+                .boxed(),
             ((arb::varint(),),)
                 .prop_map(|((value,),)| Self::MaxStackSize { value })
                 .boxed(),

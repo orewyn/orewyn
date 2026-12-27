@@ -67,6 +67,7 @@ pub struct WorldChunks {
     /// Chunks whose structure mobs have appeared. A read-only or temporary world generates a
     /// chunk again after it unloads it, and its mobs are still there.
     pub(crate) settled: BTreeSet<ChunkPos>,
+    pub(super) inhabited: super::inhabited::Inhabited,
     /// The structures that the spawn cycle has read.
     pub(super) structures: super::structures::Structures,
     pub(crate) tick: u64,
@@ -147,6 +148,7 @@ impl WorldChunks {
             newborn: BTreeSet::new(),
             generated: BTreeSet::new(),
             settled: BTreeSet::new(),
+            inhabited: super::inhabited::Inhabited::default(),
             structures: super::structures::Structures::default(),
             tick: 0,
             journal: None,

@@ -4,6 +4,8 @@
 
 use serde::{Deserialize, Serialize};
 
+use super::EquipmentSlot;
+
 /// Which hand.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -12,6 +14,17 @@ pub enum Hand {
     Main,
     /// The off hand.
     Off,
+}
+
+impl Hand {
+    /// The place on the body where this hand holds its item.
+    #[must_use]
+    pub const fn slot(self) -> EquipmentSlot {
+        match self {
+            Self::Main => EquipmentSlot::MainHand,
+            Self::Off => EquipmentSlot::OffHand,
+        }
+    }
 }
 
 /// A face of a block.

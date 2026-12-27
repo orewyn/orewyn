@@ -7,6 +7,13 @@ tag = "varint"
 doc = "A data component and its value."
 
 [[union.variants]]
+name = "custom_data"
+id = 0
+fields = [
+  { name = "value", type = "nbt_compound" },
+]
+
+[[union.variants]]
 name = "max_stack_size"
 id = 1
 fields = [

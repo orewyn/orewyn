@@ -7,6 +7,8 @@
 //! - `looper`: the tick handler never returns.
 //! - `forgetful`: `restore` drops the count.
 //! - `refuser`: `restore` fails.
+//! - `slow`: `save` and `restore` each take some tens of milliseconds, as the hooks of a
+//!   package with many plugins do together.
 //!
 //! The command `spin` never returns: one trap, too few for a pause.
 //!
@@ -26,6 +28,16 @@ enum Restore {
     Keeps,
     Forgets,
     Fails,
+    Slow,
+}
+
+/// Loop turns of each slow hook: about 40 ms, far under the deadline of one call.
+const SLOW_TURNS: u32 = 100_000_000;
+
+fn spin() {
+    for turn in 0..SLOW_TURNS {
+        core::hint::black_box(turn);
+    }
 }
 
 #[orewyn::plugin]
@@ -57,6 +69,7 @@ impl Faults {
                 "clock" => self.every = 1,
                 "forgetful" => self.restore = Restore::Forgets,
                 "refuser" => self.restore = Restore::Fails,
+                "slow" => self.restore = Restore::Slow,
                 _ => {}
             }
         }
@@ -77,6 +90,9 @@ impl Faults {
 
     #[orewyn::save]
     fn save(&mut self, _ctx: &mut Ctx) -> Result<Vec<u8>, Error> {
+        if self.restore == Restore::Slow {
+            spin();
+        }
         let mut bytes = self.seen.to_le_bytes().to_vec();
         bytes.extend_from_slice(&[self.every as u8, self.restore as u8]);
         Ok(bytes)
@@ -89,6 +105,9 @@ impl Faults {
         };
         if restore == Restore::Fails as u8 {
             return Err(Error::new("this restore always fails"));
+        }
+        if restore == Restore::Slow as u8 {
+            spin();
         }
         self.every = u32::from(every);
         if restore != Restore::Forgets as u8 {

@@ -56,14 +56,13 @@ impl TickSettings {
     fn apply(&mut self, change: TickChange) {
         match change {
             TickChange::Rate(rate) => self.rate = rate,
-            // Freezing ends a step and a sprint, as vanilla does.
             TickChange::Frozen(frozen) => {
-                *self = Self {
-                    rate: self.rate,
-                    frozen,
-                    step: 0,
-                    sprint: 0,
-                };
+                self.frozen = frozen;
+                // As vanilla, only freezing ends a step and a sprint.
+                if frozen {
+                    self.step = 0;
+                    self.sprint = 0;
+                }
             }
             // As vanilla, only a frozen game steps.
             TickChange::Step(ticks) => self.step = if self.frozen { ticks } else { 0 },
@@ -82,12 +81,10 @@ impl TickSettings {
             self.sprint -= 1;
             return true;
         }
-        if !self.frozen {
-            return true;
-        }
+        // As vanilla, a step also counts down in a game that was unfrozen during it.
         let stepped = self.step > 0;
         self.step = self.step.saturating_sub(1);
-        stepped
+        !self.frozen || stepped
     }
 }
 
@@ -200,5 +197,18 @@ mod tests {
         set.apply(TickChange::Sprint(9));
         set.apply(TickChange::Frozen(true));
         assert_eq!(set.sprint, 0, "freezing ends a sprint");
+    }
+
+    #[test]
+    fn unfreezing_leaves_a_sprint_and_a_step_running() {
+        let mut set = TickSettings::default();
+        set.apply(TickChange::Frozen(true));
+        set.apply(TickChange::Step(5));
+        set.apply(TickChange::Sprint(9));
+        set.apply(TickChange::Frozen(false));
+        assert_eq!((set.frozen, set.step, set.sprint), (false, 5, 9));
+        set.apply(TickChange::Sprint(0));
+        assert_eq!(ran(&mut set, 2), [true, true]);
+        assert_eq!(set.step, 3, "a step counts down in a running game");
     }
 }

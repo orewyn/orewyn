@@ -153,7 +153,8 @@ impl State {
         None
     }
 
-    /// Puts a mob of `kind` where the mob of `id` stands. It stays for good.
+    /// Puts a mob of `kind` where the mob of `id` stands, in its seat and under its riders.
+    /// It stays for good.
     pub(crate) fn turn_into(&mut self, id: EntityId, kind: &str) -> Option<EntityId> {
         let old = self.entities.all.get(&id)?;
         let (world, at, rotation) = (old.world().clone(), old.position, old.rotation);
@@ -170,6 +171,7 @@ impl State {
         turned.take_name(name);
         let tags = self.entities.tags.saved(id);
         self.entities.tags.load(new, &tags);
+        self.hand_over_rides(id, new);
         self.remove_entity(id);
         Some(new)
     }

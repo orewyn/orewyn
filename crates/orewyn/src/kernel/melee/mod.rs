@@ -25,6 +25,8 @@ mod hurt;
 
 mod land;
 mod mace;
+mod on_hit;
+mod range;
 mod reach;
 mod spear;
 mod split;
@@ -33,7 +35,7 @@ mod using;
 mod wear;
 
 pub(crate) use ask::decide;
-pub(crate) use blow::{Blow, Projectile};
+pub(crate) use blow::{Blow, OnHit, Projectile};
 pub(crate) use hurt::MOB_DAMAGE;
 pub(super) use land::{Struck, velocity_of};
 
@@ -216,11 +218,7 @@ impl State {
 
     /// The player uses the item in a hand: a shield goes up.
     pub(crate) fn raise_shield(&mut self, player: EntityId, hand: Hand) {
-        let slot = match hand {
-            Hand::Main => EquipmentSlot::MainHand,
-            Hand::Off => EquipmentSlot::OffHand,
-        };
-        let shield = self.item_in(player, slot).as_deref() == Some("minecraft:shield");
+        let shield = self.item_in(player, hand.slot()).as_deref() == Some("minecraft:shield");
         let tick = self.tick;
         let fighter = self.fighter(player);
         if shield && fighter.disabled <= tick {

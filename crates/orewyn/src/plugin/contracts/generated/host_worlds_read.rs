@@ -22,6 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "clock",
         "weather",
         "difficulty",
+        "local-difficulty",
         "rule",
         "border",
         "player-count",
