@@ -3,15 +3,10 @@
 use std::collections::BTreeSet;
 
 use super::Source;
+use crate::kernel::entities::tags::is_word;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::{ArgKind, Invocation};
-
-/// Whether Brigadier reads `tag` as one word.
-fn is_word(tag: &str) -> bool {
-    tag.bytes()
-        .all(|b| b.is_ascii_alphanumeric() || b"_-.+".contains(&b))
-}
 
 /// Adds or removes the tag on each, and says what changed.
 fn change(st: &mut State, by: &Source, who: &[EntityId], tag: &str, add: bool) {

@@ -44,7 +44,7 @@ mod snip;
 mod spawning;
 mod sunburn;
 mod table;
-mod tags;
+pub(crate) mod tags;
 mod taming;
 mod trading;
 mod using;
