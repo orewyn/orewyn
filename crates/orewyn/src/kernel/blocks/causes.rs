@@ -52,6 +52,7 @@ impl State {
     pub(crate) fn blocks_asked(&mut self, op: Op) {
         match op {
             Op::SetBlocks(world, blocks, updates) => self.write_blocks(&world, &blocks, updates),
+            Op::SetBiomes(world, biomes) => self.write_biomes(&world, &biomes),
             Op::SetBlockEntities(world, entities) => self.write_block_entities(&world, entities),
             Op::Cause(world, deed) => self.cause(&world, deed),
             Op::RestoreEntities {

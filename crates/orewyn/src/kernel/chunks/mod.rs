@@ -8,6 +8,7 @@
 //! position order, and a step is a pure function of what it reads, so the chunks are the same on
 //! one thread and on sixteen.
 
+mod biomes;
 mod block_entities;
 mod circuits;
 mod copy;

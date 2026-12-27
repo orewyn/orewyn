@@ -29,6 +29,37 @@ fn weather(name: &str) -> Option<TestWeather> {
     }
 }
 
+/// A `function` environment; `None` if it is wrong.
+fn functions(environment: &Value) -> Option<TestCondition> {
+    let name = |key: &str| match &environment[key] {
+        Value::Null => Ok(None),
+        Value::String(id) if !id.starts_with('#') => Ok(Some(id.clone())),
+        _ => Err(()),
+    };
+    Some(TestCondition::Functions {
+        setup: name("setup").ok()?,
+        teardown: name("teardown").ok()?,
+    })
+}
+
+/// What a `timeline_attributes` environment adds; `None` if it names a timeline that is not
+/// vanilla's.
+fn timelines(value: &Value) -> Option<Vec<TestCondition>> {
+    let mut out = Vec::new();
+    for id in value.as_array()? {
+        let id = id.as_str()?;
+        match id.strip_prefix("minecraft:").unwrap_or(id) {
+            "day" => out = vec![TestCondition::DayTimeline],
+            // Every dimension that has what they change has them already.
+            // `ponytail:` `moon` outside the overworld adds no slime chance. Upgrade path:
+            // timelines as data, with the data packs' own.
+            "moon" | "early_game" | "villager_schedule" => {}
+            _ => return None,
+        }
+    }
+    Some(out)
+}
+
 fn difficulty(name: &str) -> Option<Difficulty> {
     match name {
         "peaceful" => Some(Difficulty::Peaceful),
@@ -41,8 +72,6 @@ fn difficulty(name: &str) -> Option<Difficulty> {
 
 impl Folder {
     /// What `environment`, an ID or written out, sets. `None` if it is missing or wrong.
-    /// The types `function` and `timelines` set nothing, as orewyn runs no data pack
-    /// functions and timelines.
     pub(super) fn conditions(&self, environment: &Value) -> Option<Vec<TestCondition>> {
         let mut left = MAX_EXPANSIONS;
         self.expand(environment, MAX_NESTING, &mut left)
@@ -95,10 +124,8 @@ impl Folder {
             "difficulty" => vec![TestCondition::Difficulty(difficulty(
                 environment["difficulty"].as_str()?,
             )?)],
-            "function" | "timelines" => {
-                tracing::warn!("a test environment of type `{kind}` sets nothing yet");
-                Vec::new()
-            }
+            "function" => vec![functions(environment)?],
+            "timeline_attributes" => timelines(&environment["timelines"])?,
             _ => return None,
         })
     }

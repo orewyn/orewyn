@@ -3,6 +3,7 @@ mod advancements;
 mod any_entity;
 mod approvals;
 mod arrival;
+mod biomes;
 mod blocks;
 mod body;
 mod build_events;

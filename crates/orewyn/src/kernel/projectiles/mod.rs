@@ -24,6 +24,7 @@ mod enchanted;
 mod fireball;
 mod fishing;
 mod flight;
+mod gateway;
 mod glider;
 mod hit;
 mod impact;
@@ -79,6 +80,8 @@ pub(crate) struct Shot {
     potion: Option<Box<Potion>>,
     /// What plugins have to do with its hit.
     wait: impact::Wait,
+    /// The end gateway that an ender pearl went through.
+    gateway: gateway::Passage,
 }
 
 /// What only arrows and tridents keep: what stays in a block and can be picked up.

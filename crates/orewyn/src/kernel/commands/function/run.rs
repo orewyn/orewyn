@@ -82,6 +82,8 @@ impl Runner {
 pub(crate) struct FunctionState {
     pub(super) library: Option<Arc<Library>>,
     pub(super) runner: Option<Runner>,
+    /// Whether the function of a test environment runs.
+    pub(crate) in_environment: bool,
     /// Whether `minecraft:load` ran.
     pub(super) loaded: bool,
     /// What the last command of `return run` answered: its value, or 0 for a failure.

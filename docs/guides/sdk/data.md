@@ -288,7 +288,7 @@ fn ask(ctx: &mut Ctx) -> Result<(), Error> {
 }
 
 fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Answer<Option<Profile>>) -> Result<(), Error> {
-    let Ok(player) = &reply.result else {
+    let Ok(Some(player)) = &reply.result else {
         return Ok(());
     };
     let mut guide = Npc::new(&player.name, Vec3::new(0.5, 64.0, 0.5));
@@ -337,6 +337,10 @@ Read one block after another, as path finding, fluids and circuits do. The first
 `ctx.blocks(world, &positions)` reads a list of positions in one call. Use it when you know all the positions and they lie far apart.
 
 The host call below `ctx.block` is `host:blocks/read.section`. It gives each section a version that goes up when its blocks change, and answers nothing to a caller that holds the current one ([ADR-0575](../../adr/ADR-0575-a-plugin-reads-a-section-in-one-call.md)).
+
+## Set biomes
+
+`ctx.set_biomes(world, &[(BlockPos, biome)])` (permission `host:blocks/write`) sets the biome of single blocks at the end of the tick, so a box is each of its blocks. Clients see it and the chunk is saved. Biomes and blocks share the limit of 32768 a tick, and chunks that are not loaded are treated as for blocks ([ADR-0678](../../adr/ADR-0678-plugins-set-the-biomes-of-blocks.md)).
 
 ## Read chunks that are not loaded
 
@@ -615,7 +619,48 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
-`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed.
+`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed through these calls.
+
+## TNT, items, projectiles, falling blocks and minecarts
+
+A plugin makes the things that the core runs (permission `host:entities/write`). Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world and has no number of your plugin.
+
+```rust
+use orewyn::prelude::*;
+
+fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    // TNT in a block, with vanilla's fuse of 80 ticks.
+    ctx.spawn_tnt(world, [0, 64, 0], 80, None)?;
+    // A snowball that flies east.
+    let snowball = Item::new("snowball");
+    ctx.spawn_projectile(world, [0.5, 66.0, 0.5], [1.0, 0.1, 0.0], &snowball, None)?;
+    // An emerald that players can pick up after half a second.
+    let emerald = Item::new("emerald");
+    ctx.spawn_item(world, [0.5, 65.0, 0.5], [0.0, 0.2, 0.0], &emerald, 10)
+}
+```
+
+`spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
+
+## Loose items and minecarts
+
+`ctx.loose_items(world, center, radius)` and `ctx.minecarts(world, center, radius)` (permission `host:entities/read`) list those near a point, nearest first, as the last tick left them. The first read after the plugin loads is empty until the next tick.
+
+```rust
+use orewyn::prelude::*;
+
+fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    for loose in ctx.loose_items(world, [0.5, 64.5, 0.5], 1.0)? {
+        ctx.move_item_into(world, &loose, [0, 63, 0])?;
+    }
+    for cart in ctx.minecarts(world, [8.5, 64.0, 0.5], 0.5)? {
+        ctx.push_cart(world, &cart, [0.4, 0.0, 0.0])?;
+    }
+    Ok(())
+}
+```
+
+`move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
 
 ## Any entity
 

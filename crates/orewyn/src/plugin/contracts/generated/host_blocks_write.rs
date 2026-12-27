@@ -11,6 +11,7 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         "set",
+        "set-biomes",
         "set-block-entities",
         "wake",
         "explode",

@@ -174,6 +174,45 @@ impl State {
         passed
     }
 
+    /// The sender of the functions that the server runs itself, at the spawn of `world`.
+    fn server_source(&self, world: &str) -> Source {
+        let (x, y, z) = self.worlds.spawn(world).unwrap_or_default();
+        Source {
+            level: LEVEL,
+            world: world.to_owned(),
+            position: [x, y, z],
+            heard: Heard::Nothing,
+            ..self.source(None)
+        }
+    }
+
+    /// Runs the function `id` of a test environment in `world` now, as the server does, with a
+    /// budget of its own even where another function runs. One that cannot run is logged.
+    pub(crate) fn run_server_function(&mut self, world: &str, id: &str) {
+        let by = self.server_source(world);
+        let outer = (
+            self.functions.runner.take(),
+            self.functions.specs.take(),
+            self.functions.outcome.take(),
+        );
+        self.functions.in_environment = true;
+        self.function_scope(&by, |st| {
+            if let Err(why) = st.call_function(&by, id, None, None) {
+                tracing::warn!(
+                    minecraft.function.id = %id,
+                    exception.message = %why,
+                    "a test environment function did not run"
+                );
+            }
+        });
+        self.functions.in_environment = false;
+        (
+            self.functions.runner,
+            self.functions.specs,
+            self.functions.outcome,
+        ) = outer;
+    }
+
     /// Runs `minecraft:load` once, and `minecraft:tick` unless the worlds are paused. One
     /// budget bounds all of a tick's functions.
     pub(crate) fn tick_functions(&mut self, paused: bool) {
@@ -192,13 +231,7 @@ impl State {
             return;
         }
         let world = self.worlds.default_world().to_owned();
-        let (x, y, z) = self.worlds.spawn(&world).unwrap_or_default();
-        let by = Source {
-            level: LEVEL,
-            position: [x, y, z],
-            heard: Heard::Nothing,
-            ..self.source(None)
-        };
+        let by = self.server_source(&world);
         self.start_runner(LEVEL, &world);
         for name in names {
             // Each is in the library, and a tick has no sender to tell what went wrong.

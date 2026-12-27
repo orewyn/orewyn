@@ -141,6 +141,11 @@ pub enum Deed {
     },
     /// A beacon near the player began to shine, with a pyramid of this many layers.
     ConstructBeacon(u8),
+    /// The player used an eye of ender.
+    UsedEnderEye {
+        /// The column that it flies towards, `x` and `z`.
+        target: [i32; 2],
+    },
     /// A container filled itself from a loot table as the player opened it.
     ContainerLoot(String),
     /// The player crafted the recipe.

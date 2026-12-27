@@ -33,6 +33,7 @@ Version 0.2.0; implemented by the host.
 Version 0.2.0; implemented by the host.
 
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
+- `set-biomes(target: Handle, biomes: Vec<u8>) -> ()`
 - `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
 - `wake() -> ()`
 - `explode(target: Handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> ()`
@@ -217,6 +218,8 @@ Version 0.1.0; implemented by the host.
 - `entities(target: Handle) -> Vec<u8>`
 - `component(target: Handle, number: u32, component: String) -> Vec<u8>`
 - `placed(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
+- `items(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
+- `carts(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 
 ## `host:entities/write`
 
@@ -230,6 +233,14 @@ Version 0.1.0; implemented by the host.
 - `turn-stand(target: Handle, uuid: String, yaw: f32, pitch: f32) -> ()`
 - `dress-stand(target: Handle, uuid: String, items: Vec<u8>) -> ()`
 - `set-frame(target: Handle, uuid: String, item: Vec<u8>, turn: u8) -> ()`
+- `spawn-item(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, delay: u32) -> ()`
+- `spawn-tnt(target: Handle, x: i32, y: i32, z: i32, fuse: u16, by: Option<Handle>) -> ()`
+- `spawn-projectile(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, by: Option<Handle>) -> ()`
+- `spawn-falling-block(target: Handle, x: i32, y: i32, z: i32, state: u32) -> ()`
+- `spawn-minecart(target: Handle, kind: String, x: f64, y: f64, z: f64) -> ()`
+- `take-item(target: Handle, uuid: String, count: u8) -> ()`
+- `move-item-into(target: Handle, uuid: String, x: i32, y: i32, z: i32) -> ()`
+- `push-cart(target: Handle, uuid: String, vx: f64, vy: f64, vz: f64) -> ()`
 - `teleport(target: Handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `teleport-many(target: Handle, moves: Vec<u8>) -> ()`
 - `describe(target: Handle, number: u32, data: Vec<u8>) -> ()`
@@ -459,6 +470,7 @@ Version 0.1.0; implemented by the host.
 - `revoke(player: Handle, name: String, criterion: String) -> ()`
 - `set-statistic(player: Handle, kind: String, key: String, value: i32) -> ()`
 - `add-statistic(player: Handle, kind: String, key: String, amount: i32) -> ()`
+- `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`
