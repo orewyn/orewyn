@@ -1,6 +1,6 @@
 //! What a plugin answers for the station blocks that it claims with the hooks `smelt`,
-//! `brew` and `enchant`: the instance keeps the screen, the slots, the hoppers, the fuel
-//! and the progress; the plugin says what is made, how long it takes and what it costs.
+//! `brew` and `enchant`. The instance keeps the screen, the slots, the hoppers, the fuel
+//! and the progress. The plugin says what is made, how long it takes and what it costs.
 
 use crate::items::Item;
 
@@ -30,7 +30,7 @@ pub struct Smelted {
 /// What a claimed brewing stand makes (`#[orewyn::brew]`).
 #[derive(Debug, Clone, PartialEq)]
 pub struct Brewed {
-    /// What each of the three bottles becomes; `None` leaves it.
+    /// What each of the three bottles becomes. `None` leaves the bottle.
     pub bottles: [Option<Item>; 3],
     /// The ticks of the brew, at least 1.
     pub time: u16,
@@ -39,10 +39,10 @@ pub struct Brewed {
 /// One button of a claimed enchanting table (`#[orewyn::enchant_offers]`).
 ///
 /// The client lets a player press button `n` (1 to 3) only with `n` lapis lazuli and the
-/// level [`needs`](Self::needs), so a press that takes less still asks for that much.
+/// level [`needs`](Self::needs). Thus a press that takes less still asks for that much.
 #[derive(Debug, Clone, PartialEq)]
 pub struct EnchantOffer {
-    /// The level that the player needs, at least 1; the button shows it.
+    /// The level that the player needs, at least 1. The button shows it.
     pub needs: u32,
     /// The levels that the press takes.
     pub levels: u32,

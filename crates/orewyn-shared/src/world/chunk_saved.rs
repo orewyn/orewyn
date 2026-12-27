@@ -1,5 +1,5 @@
 //! What a generator adds to a chunk that is saved and run with it, besides blocks and block
-//! entities: entities and structure data, under vanilla's keys, in [`Chunk::opaque`].
+//! entities. These are entities and structure data, under vanilla's keys, in [`Chunk::opaque`].
 
 use crate::world::chunk::Chunk;
 use crate::world::prelude::*;

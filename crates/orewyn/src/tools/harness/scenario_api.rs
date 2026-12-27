@@ -74,8 +74,8 @@ impl Scenario {
         self
     }
 
-    /// The worlds of the instance; the first is where players join. A name without a
-    /// namespace is in `orewyn:`.
+    /// The worlds of the instance. Players join the first one. A name without a namespace is in
+    /// `orewyn:`.
     #[must_use]
     pub fn worlds<I, S>(mut self, worlds: I) -> Self
     where
@@ -86,9 +86,9 @@ impl Scenario {
         self
     }
 
-    /// The instance keeps its players, as one with a saved default world does, so that a
-    /// plugin can store values on them (`ctx.player_data`). Each run starts with players
-    /// who were never there; values stay across [`Scenario::reload_at`].
+    /// The instance keeps its players, as one with a saved default world does. So a plugin can
+    /// store values on them (`ctx.player_data`). Each run starts with players who were never there.
+    /// The values stay across [`Scenario::reload_at`].
     #[must_use]
     pub const fn keep_players(mut self) -> Self {
         self.plan.player_storage = PlayerStorage::DefaultWorld;
@@ -119,9 +119,9 @@ impl Scenario {
         self
     }
 
-    /// One world of the scenario has its own generator and world seed, such as
-    /// `fallow:world-gen`. Name it in [`Scenario::worlds`] too; the players join the first
-    /// world, so a world that only the plugin asks about costs no chunks.
+    /// One world of the scenario has its own generator and world seed, such as `fallow:world-gen`.
+    /// Name it in [`Scenario::worlds`] too. The players join the first world, so a world that only
+    /// the plugin asks about costs no chunks.
     #[must_use]
     pub fn generated_world(mut self, world: &str, generator: &str, seed: i64) -> Self {
         let id = world_ids(&[world.to_owned()]).concat();

@@ -2,7 +2,7 @@
 //! a menu shows.
 //!
 //! An [`Item`] is an item of the game with a count, a damage and other changed components. The
-//! builders cover the common ones; [`Item::component`] sets any other, as vanilla stores it.
+//! builders cover the common ones. [`Item::component`] sets any other, as vanilla stores it.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -70,7 +70,7 @@ pub struct Item {
 }
 
 impl Item {
-    /// One of the vanilla item `id`, such as `stone` (`minecraft:` may come first).
+    /// One of the vanilla item `id`, such as `stone` (`minecraft:` can come first).
     #[must_use]
     pub fn new(id: &str) -> Self {
         Self {

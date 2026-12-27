@@ -1,7 +1,7 @@
 //! Brains, as vanilla 26.4.1 has them.
 //!
-//! A mob names its memories (`K`), the values they hold (`V`) and its activities (`A`), and
-//! gives its context type `C` to its sensors and behaviours.
+//! A mob names its memories (`K`), the values they hold (`V`) and its activities (`A`). It gives
+//! its context type `C` to its sensors and behaviours.
 
 mod activity;
 mod behaviour;

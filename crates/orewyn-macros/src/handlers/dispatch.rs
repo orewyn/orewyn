@@ -23,7 +23,7 @@ pub(super) struct Marked {
     pub(super) event: Option<Type>,
 }
 
-/// A `Reaction<'_, E>` argument names `E`; any other type is the event itself.
+/// A `Reaction<'_, E>` argument names `E`. Every other type is the event itself.
 fn reaction_event(ty: &Type) -> Type {
     if let Type::Path(p) = ty
         && let Some(seg) = p.path.segments.last()

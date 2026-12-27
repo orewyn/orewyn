@@ -5,7 +5,7 @@ use alloc::vec::Vec;
 use super::BlockRegistry;
 
 impl BlockRegistry {
-    /// `state` with `waterlogged` false; a state that holds no water is unchanged.
+    /// `state` with `waterlogged` false. A state that holds no water is unchanged.
     #[must_use]
     pub fn dried(&self, state: u32) -> u32 {
         let (Some(name), Some(info)) = (self.block_name(state), self.state(state)) else {

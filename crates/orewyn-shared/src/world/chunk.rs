@@ -53,8 +53,8 @@ pub struct Chunk {
     /// Scheduled ticks. While a chunk is loaded in a running world, the kernel's queue holds
     /// them, and writes them here when it saves the chunk.
     pub ticks: ChunkTicks,
-    /// The falling blocks among its entities. `None` leaves the entities as `opaque` holds
-    /// them; a running world states the list, empty when the last one has landed.
+    /// The falling blocks among its entities. `None` leaves the entities as `opaque` holds them. A
+    /// running world states the list, empty when the last one has landed.
     pub falling: Option<Vec<SavedFall>>,
     /// The minecarts among its entities, as `falling` holds the falling blocks.
     pub minecarts: Option<Vec<SavedCart>>,
@@ -122,8 +122,8 @@ impl Chunk {
         }
     }
 
-    /// Packs the containers of every chunk section ([`PalettedContainer::pack`]). The kernel
-    /// calls it on what a generator returns; it changes no block and no biome.
+    /// Packs the containers of every chunk section ([`PalettedContainer::pack`]). The kernel calls
+    /// it on what a generator returns. It changes no block and no biome.
     ///
     /// [`PalettedContainer::pack`]: crate::world::PalettedContainer::pack
     pub fn pack(&mut self) {
@@ -150,7 +150,8 @@ impl Chunk {
         Some(self.sections.get(s)?.block(bx, by, bz))
     }
 
-    /// Sets a block state at a world position and returns the old one; `None` outside the chunk.
+    /// Sets a block state at a world position and returns the old one. Returns `None` outside the
+    /// chunk.
     pub fn set_block(&mut self, x: i32, y: i32, z: i32, state: u32) -> Option<u32> {
         let (s, bx, by, bz) = self.locate(x, y, z)?;
         Some(self.sections.get_mut(s)?.set_block(bx, by, bz, state))
@@ -182,7 +183,8 @@ impl Chunk {
         Some(self.sections.get(s)?.biome(bx, by, bz))
     }
 
-    /// Sets the biome at a world position and returns the old one; `None` outside the chunk.
+    /// Sets the biome at a world position and returns the old one. Returns `None` outside the
+    /// chunk.
     pub fn set_biome(&mut self, x: i32, y: i32, z: i32, biome: u32) -> Option<u32> {
         let (s, bx, by, bz) = self.locate(x, y, z)?;
         Some(self.sections.get_mut(s)?.set_biome(bx, by, bz, biome))

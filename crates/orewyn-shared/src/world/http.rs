@@ -20,9 +20,9 @@ pub const MAX_HEADERS: usize = 64;
 pub struct Request {
     /// The method, such as `GET`.
     pub method: String,
-    /// The path below the plugin's own prefix; it starts with `/`.
+    /// The path below the plugin's own prefix. It starts with `/`.
     pub path: String,
-    /// The text after `?`, not decoded; empty without one.
+    /// The text after `?`, not decoded. It is empty without a `?`.
     pub query: String,
     /// The headers, with names in lower case.
     pub headers: Vec<(String, String)>,

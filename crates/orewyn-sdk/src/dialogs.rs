@@ -19,7 +19,7 @@
 //! # let _ = ask;
 //! ```
 //!
-//! [`Dialog::new`] makes a screen with any number of buttons; the other types
+//! [`Dialog::new`] makes a screen with any number of buttons. The other types
 //! of vanilla are [`Dialog::notice`], [`Dialog::confirmation`],
 //! [`Dialog::list`] and [`Dialog::server_links`].
 
@@ -102,7 +102,7 @@ impl Dialog {
         }
     }
 
-    /// An empty dialog of buttons (`multi_action`); add at least one button.
+    /// An empty dialog of buttons (`multi_action`). Add at least one button.
     #[must_use]
     pub const fn new(title: Text) -> Self {
         Self::of(title, Type::Buttons)
@@ -115,7 +115,7 @@ impl Dialog {
     }
 
     /// A question with two buttons (`confirmation`). The answer counts `yes` as
-    /// 0 and `no` as 1; Escape presses `no`.
+    /// 0 and `no` as 1. Escape presses `no`.
     #[must_use]
     pub fn confirmation(
         title: Text,
@@ -164,7 +164,7 @@ impl Dialog {
         self
     }
 
-    /// Adds an input; at most 16.
+    /// Adds an input. A dialog has at most 16 inputs.
     #[must_use]
     pub fn input(mut self, input: DialogInput) -> Self {
         self.inputs.push(input);
@@ -193,14 +193,14 @@ impl Dialog {
         self
     }
 
-    /// Whether Escape closes the dialog; it does unless this says no.
+    /// Whether Escape closes the dialog. It does unless this says no.
     #[must_use]
     pub const fn close_with_escape(mut self, escape: bool) -> Self {
         self.escape = escape;
         self
     }
 
-    /// Whether the dialog pauses a single-player game; it does unless this says
+    /// Whether the dialog pauses a single-player game. It does unless this says
     /// no. It does nothing to the instance.
     #[must_use]
     pub const fn pause(mut self, pause: bool) -> Self {

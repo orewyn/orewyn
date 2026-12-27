@@ -1,7 +1,8 @@
 //! `orewyn:block-behaviour/api`: how blocks are placed, react to their neighbours and break.
 //!
-//! The contract is shared and routed by block. The kernel owns the changes; a provider reads the
-//! world through [`BlockView`] and returns states. The first-party one is `orewyn::vanilla::blocks`.
+//! The contract is shared and routed by block. The kernel owns the changes. A provider reads the
+//! world through [`BlockView`] and returns states. The first-party one is
+//! `orewyn::vanilla::blocks`.
 
 mod building;
 mod effects;

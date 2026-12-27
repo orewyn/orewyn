@@ -1,8 +1,9 @@
 //! The bytes that carry item stacks between a plugin and the instance (`host:inventory`,
-//! `host:menus`): one entry after another. An entry is the slot (one byte), the count (one
-//! byte), the item's name (one byte of length, then the bytes), the damage (four bytes,
-//! little-endian) and the other changed components as network NBT (four bytes of length, then
-//! the compound; length 0 for none). A count of 0 is an empty slot and ends the entry.
+//! `host:menus`): one entry after another. An entry is the slot (one byte), the count (one byte)
+//! and the item's name (one byte of length, then the bytes). Then come the damage (four bytes,
+//! little-endian) and the other changed components as network NBT. The components are four bytes of
+//! length, then the compound. The length is 0 for none. A count of 0 is an empty slot and ends the
+//! entry.
 
 use crate::world::prelude::Vec;
 
@@ -11,7 +12,7 @@ use crate::world::prelude::Vec;
 pub struct Entry<'a> {
     /// The slot.
     pub slot: u8,
-    /// The stack; `None` for an empty slot.
+    /// The stack. `None` is for an empty slot.
     pub stack: Option<Stack<'a>>,
 }
 
@@ -24,7 +25,7 @@ pub struct Stack<'a> {
     pub item: &'a str,
     /// The `damage` component.
     pub damage: u32,
-    /// The other changed components; empty for none.
+    /// The other changed components. It is empty for none.
     pub components: &'a [u8],
 }
 

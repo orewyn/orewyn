@@ -143,10 +143,10 @@ impl Walk {
         Some((yaw, drive))
     }
 
-    /// As [`Walk::steer`] for a mob that flies along a path of [`PathMode::Fly`]: it
-    /// heads up or down to the node ahead and no gravity pulls it. `speed` is vanilla's
-    /// flying speed attribute in the air, 0.6 for a bee, and its movement speed, 0.3, on
-    /// the ground. `None` once the path is walked: hover with [`Drive::HOVER`].
+    /// As [`Walk::steer`] for a mob that flies along a path of [`PathMode::Fly`]. It heads up or
+    /// down to the node ahead and no gravity pulls it. `speed` is vanilla's flying speed attribute
+    /// in the air, 0.6 for a bee, and its movement speed, 0.3, on the ground. `None` once the path
+    /// is walked: hover with [`Drive::HOVER`].
     ///
     /// [`PathMode::Fly`]: crate::world::paths::PathMode::Fly
     pub fn fly(&mut self, position: [f64; 3], width: f32, speed: f32) -> Option<(f32, Drive)> {

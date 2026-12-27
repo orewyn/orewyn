@@ -97,12 +97,12 @@ pub struct ItemFlow {
     pub item: String,
     /// How many.
     pub count: u32,
-    /// A hash of the changed components, such as a custom name or enchantments; 0 for
-    /// none. Damage does not count.
+    /// A hash of the changed components, such as a custom name or enchantments. 0 when no component
+    /// changed. Damage does not count.
     pub components: u64,
-    /// Who held them; `None` for items that are new.
+    /// Who held them. `None` for items that are new.
     pub from: Option<ItemOwner>,
-    /// Who holds them now; `None` for items that are gone.
+    /// Who holds them now. `None` for items that are gone.
     pub to: Option<ItemOwner>,
     /// Why.
     pub cause: ItemCause,

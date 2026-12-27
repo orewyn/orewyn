@@ -4,8 +4,8 @@ use alloc::boxed::Box;
 
 use super::Memories;
 
-/// A source of memories. A sensor that needs the world reads what the host gathered for all
-/// mobs at once; it does not ask the host for one mob.
+/// A source of memories. A sensor that needs the world reads what the host gathered for all mobs at
+/// once. It does not ask the host for one mob.
 pub trait Sensor<K, V, C: ?Sized> {
     /// The ticks between two runs.
     fn scan_rate(&self) -> u32 {

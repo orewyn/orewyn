@@ -9,7 +9,7 @@ use crate::world::ticks::TickRandom;
 pub struct Sound {
     /// The ID in the `minecraft:sound_event` registry.
     pub id: u32,
-    /// How loud; above 1 it also carries farther.
+    /// How loud the sound is. A volume above 1 also makes it carry farther.
     pub volume: f32,
     /// How high, before [`Self::vary`].
     pub pitch: f32,
@@ -105,19 +105,19 @@ impl Effect {
     }
 }
 
-/// Level event: a block breaks; the data is its state.
+/// Level event: a block breaks. The data is its state.
 pub const BREAK: i32 = 2001;
-/// Level event: a jukebox starts a song; the data is its number.
+/// Level event: a jukebox starts a song. The data is its number.
 pub const JUKEBOX_PLAY: i32 = 1010;
 /// Level event: a jukebox falls silent.
 pub const JUKEBOX_STOP: i32 = 1011;
-/// Level event: bone meal is used; the data is the number of particles.
+/// Level event: bone meal is used. The data is the number of particles.
 pub const BONE_MEAL: i32 = 1505;
 /// Level event: lava turns to stone or washes a block away.
 pub const FIZZ: i32 = 1501;
 /// Level event: an eye of ender goes into an end portal frame.
 pub const EYE: i32 = 1503;
-/// Level event: an end portal opens; heard everywhere.
+/// Level event: an end portal opens. It is heard everywhere.
 pub const END_PORTAL: i32 = 1038;
 /// Level event: the listener goes through a portal.
 pub const TRAVEL: i32 = 1032;

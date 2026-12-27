@@ -1,4 +1,4 @@
-//! What a plugin may decide about the acts, and their event names.
+//! What a plugin can decide about the acts, and their event names.
 
 use super::{
     PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity, PlayerPlaceHanging,

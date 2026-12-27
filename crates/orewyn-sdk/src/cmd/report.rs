@@ -9,9 +9,9 @@ use crate::text::Text;
 use crate::world::host::display::write;
 
 impl Command<'_> {
-    /// Answers a command that changed something, as vanilla's commands do: the sender
-    /// hears `message` unless the game rule `send_command_feedback` is off, the other
-    /// operators see it as a grey line, and the log gets it while `log_admin_commands` is
+    /// Answers a command that changed something, as vanilla's commands do. The sender
+    /// hears `message` unless the game rule `send_command_feedback` is off. The other
+    /// operators see it as a grey line. The log gets it while `log_admin_commands` is
     /// on. Use it instead of returning the message. Needs `host:display/write`.
     pub fn succeed(&self, ctx: &mut Ctx, message: impl Into<Text>) {
         let message = message.into();

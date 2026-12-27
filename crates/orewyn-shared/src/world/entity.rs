@@ -41,13 +41,13 @@ pub struct SavedEntity {
     pub loose: Option<SavedLoose>,
     /// What an arrow, a trident or a thrown thing that flies or sticks keeps.
     pub shot: Option<Box<SavedShot>>,
-    /// What only orewyn keeps; `None` for an entity that another program wrote.
+    /// What only orewyn keeps. `None` is for an entity that another program wrote.
     pub state: Option<Box<SavedState>>,
     /// Its tags, as vanilla's `Tags`.
     pub tags: Vec<String>,
     /// The entities that ride it, in seat order.
     pub passengers: Vec<SavedEntity>,
-    /// The whole entity as network NBT, so that what orewyn does not type is written back;
+    /// The whole entity as network NBT, so that what orewyn does not type is written back. It is
     /// empty for one that the running world made.
     pub nbt: Vec<u8>,
 }
@@ -55,7 +55,7 @@ pub struct SavedEntity {
 /// What a dropped item or an experience orb keeps.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SavedLoose {
-    /// The stack of an item as network NBT; empty for an orb.
+    /// The stack of an item as network NBT. It is empty for an orb.
     pub item: Vec<u8>,
     /// The experience of an orb.
     pub value: u32,
@@ -72,7 +72,7 @@ pub struct SavedShot {
     pub owner: Option<[u8; 16]>,
     /// It has been clear of its thrower, as vanilla's `LeftOwner`.
     pub left_owner: bool,
-    /// The stack as network NBT, as `Item` of a thrown thing and `item` of an arrow; empty
+    /// The stack as network NBT, as `Item` of a thrown thing and `item` of an arrow. It is empty
     /// for none.
     pub item: Vec<u8>,
     /// What only arrows and tridents keep.
@@ -106,8 +106,8 @@ pub struct SavedArrow {
     pub burning: bool,
     /// Shot from a crossbow, which its hit sounds of.
     pub crossbow: bool,
-    /// What the weapon shot it with, as vanilla's `weapon`, as network NBT; empty for one
-    /// of orewyn, which keeps the three values below instead.
+    /// What the weapon shot it with, as vanilla's `weapon`, as network NBT. It is empty for one of
+    /// orewyn, which keeps the three values below instead.
     pub weapon: Vec<u8>,
     /// The push that Punch adds.
     pub knockback: f32,
@@ -159,7 +159,7 @@ pub struct SavedState {
     pub data: i32,
     /// The outside spawned or steers it, so it has no mind of its own.
     pub steered: bool,
-    /// Its synchronised data, as the kernel encodes it; empty for none.
+    /// Its synchronised data, as the kernel encodes it. It is empty for none.
     pub synced: Vec<u8>,
     /// What the spawn cycle keeps of a mob that it spawned.
     pub natural: Option<SavedNatural>,

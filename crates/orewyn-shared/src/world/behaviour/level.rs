@@ -1,7 +1,6 @@
-//! Behaviour that changes the world from inside a hook, as redstone does: one block change
-//! runs the hooks of others before it returns. A provider whose blocks work this way returns
-//! [`LiveBlocks`] from [`super::BlockBehaviour::live`]; the kernel is the [`BlockLevel`] that
-//! its hooks act on.
+//! Behaviour that changes the world from inside a hook, as redstone does: one block change runs the
+//! hooks of others before it returns. A provider whose blocks work this way returns [`LiveBlocks`]
+//! from [`super::BlockBehaviour::live`]. The kernel is the [`BlockLevel`] that its hooks act on.
 
 use crate::world::behaviour::{BlockView, Effect, Pos, Side};
 use crate::world::ticks::TickPriority;
@@ -69,8 +68,8 @@ impl Click {
     }
 }
 
-/// The world as a live block sees it (vanilla's `Level`). Changes apply before the call
-/// returns; the updates they cause run depth first, in the order they were made.
+/// The world as a live block sees it (vanilla's `Level`). Changes apply before the call returns.
+/// The updates they cause run depth first, in the order they were made.
 pub trait BlockLevel: BlockView {
     /// Sets a block with the update flags that vanilla uses.
     fn set(&mut self, pos: Pos, state: u32, flags: Flags);
@@ -108,8 +107,8 @@ pub trait BlockLevel: BlockView {
     fn notify(&mut self, pos: Pos, block: u32);
     /// Queues a shape update of `pos` from its neighbour on `side`.
     fn shape_update(&mut self, pos: Pos, side: Side);
-    /// Schedules a tick at `pos`, `delay` ticks from now, for the block with index `block` in
-    /// the block registry; a second one for it is ignored.
+    /// Schedules a tick at `pos`, `delay` ticks from now, for the block with index `block` in the
+    /// block registry. A second tick for that block is ignored.
     fn schedule_tick(&mut self, pos: Pos, block: u32, delay: u32, priority: TickPriority);
     /// Whether a tick for the block at `pos` is due in this tick and has not run yet.
     fn will_tick(&self, pos: Pos) -> bool;
@@ -135,10 +134,10 @@ pub trait BlockLevel: BlockView {
     fn structure_input(&mut self, _pos: Pos, _powered: bool) {}
     /// The signal into the test block at `pos` is `powered` now.
     fn test_input(&mut self, _pos: Pos, _powered: bool) {}
-    /// The output that the comparator at `pos` stores; 0 for a new one.
+    /// The output that the comparator at `pos` stores. The output is 0 for a new comparator.
     fn comparator_output(&self, pos: Pos) -> u8;
-    /// Spawns primed TNT for the TNT at `pos`, which the caller then removes. False, with
-    /// nothing done, where TNT may not explode.
+    /// Spawns primed TNT for the TNT at `pos`, which the caller then removes. False, with nothing
+    /// done, where TNT must not explode.
     fn prime_tnt(&mut self, _pos: Pos) -> bool {
         false
     }
@@ -146,7 +145,7 @@ pub trait BlockLevel: BlockView {
     fn set_comparator_output(&mut self, pos: Pos, output: u8);
 }
 
-/// The hooks of blocks that act on the world. Each takes the level and may change it.
+/// The hooks of blocks that act on the world. Each takes the level and can change it.
 pub trait LiveBlocks: Send + Sync {
     /// Whether the block of the state has hooks here.
     fn acts(&self, state: u32) -> bool;
@@ -158,7 +157,7 @@ pub trait LiveBlocks: Send + Sync {
     fn placed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32);
     /// The block of `old` is gone from `pos`. `moved` is true where a piston took it.
     fn removed(&self, level: &mut dyn BlockLevel, pos: Pos, old: u32, moved: bool);
-    /// A neighbour changed; `block` is the index of the block that changed.
+    /// A neighbour changed. `block` is the index of the block that changed.
     fn neighbour_changed(&self, level: &mut dyn BlockLevel, pos: Pos, block: u32);
     /// The state of the block at `pos` after its neighbour on `side` changed. Air breaks it.
     fn update_shape(&self, level: &mut dyn BlockLevel, pos: Pos, state: u32, side: Side) -> u32;
@@ -207,12 +206,12 @@ pub trait LiveBlocks: Send + Sync {
     /// A queued block event of the block at `pos`. If the clients are to play it too, the
     /// ID of its block in the block registry.
     fn block_event(&self, level: &mut dyn BlockLevel, pos: Pos, id: u8, param: u8) -> Option<u32>;
-    /// How far the piston at `pos` reaches with its block event `id`; `None` for no piston.
+    /// How far the piston at `pos` reaches with its block event `id`. `None` is for no piston.
     fn piston_reach(&self, _level: &mut dyn BlockLevel, _pos: Pos, _id: u8) -> Option<Pos> {
         None
     }
     /// The tick of the moving block at `pos`.
     fn tick_moving(&self, level: &mut dyn BlockLevel, pos: Pos);
-    /// The signal that comparators read at `pos` may have changed.
+    /// The signal that comparators read at `pos` can be different now.
     fn output_changed(&self, level: &mut dyn BlockLevel, pos: Pos);
 }

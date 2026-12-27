@@ -11,9 +11,9 @@ use crate::items::{Item, pack};
 use crate::world::host::entities::any;
 
 impl Ctx {
-    /// Puts the entity with `uuid`, such as the [`Entity::uuid`](crate::cmd::Entity::uuid)
-    /// that a selector names, at a position and `[yaw, pitch]` of a world, at the end of
-    /// the tick. This and the other `*_any` methods need `host:entities/any`, and do
+    /// Puts the entity with `uuid` at a position and `[yaw, pitch]` of a world, at the end of
+    /// the tick. The UUID can be the [`Entity::uuid`](crate::cmd::Entity::uuid)
+    /// that a selector names. This and the other `*_any` methods need `host:entities/any`, and do
     /// nothing when no entity has the UUID by then.
     ///
     /// ```
@@ -60,7 +60,7 @@ impl Ctx {
         Ok(any::remove(uuid)?)
     }
 
-    /// Kills a player or a mob, which drops what it has; removes anything else.
+    /// Kills a player or a mob, which drops what it has. Removes anything else.
     ///
     /// # Errors
     ///
@@ -95,9 +95,9 @@ impl Ctx {
         Ok(any::damage_at(uuid, kind, amount, x, y, z)?)
     }
 
-    /// Hurts it as [`Self::damage_any`], by the entity `by`, which the knockback pushes it
-    /// away from, and which the death message names. `cause` is who is behind `by`, such as
-    /// the shooter of an arrow; the message and the kill are then theirs. Nothing happens
+    /// Hurts it as [`Self::damage_any`], by the entity `by`. The knockback pushes it
+    /// away from `by`, and the death message names `by`. `cause` is who is behind `by`, such as
+    /// the shooter of an arrow. The message and the kill are then theirs. Nothing happens
     /// when nobody has one of them.
     ///
     /// # Errors
@@ -182,8 +182,8 @@ impl Ctx {
         Ok(any::reset_attribute(uuid, name)?)
     }
 
-    /// Sets what a player or a mob holds and wears; a slot without an entry keeps what it
-    /// has, and `None` empties one.
+    /// Sets what a player or a mob holds and wears. A slot without an entry keeps what it
+    /// has, and `None` empties a slot.
     ///
     /// # Errors
     ///

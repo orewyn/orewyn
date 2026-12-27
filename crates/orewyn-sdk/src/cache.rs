@@ -2,8 +2,8 @@
 //! `host:cache/use` and a world-aware plugin world.
 //!
 //! A world generator answers on one copy for each thread, and each copy has its own memory.
-//! What one copy [`put`]s here, the others [`get`]. The cache is bounded and a reload empties
-//! it, so a value can be missing at any time: compute it again then, and never let what the
+//! What one copy [`put`]s here, the others [`get`]. The cache is bounded, and a reload empties
+//! it. Thus a value can be missing at any time. Compute it again then, and never let what the
 //! plugin does depend on whether it was there. Put into the key everything that the value
 //! depends on, such as the seed and the dimension.
 //!
@@ -63,7 +63,7 @@ pub fn put(key: &[u8], value: &[u8]) -> Result<(), Error> {
 }
 
 /// The value of `key`: from the cache, from the copy that computes it now, or else from
-/// `make`, whose result is kept for the others. `make` may call this for other keys.
+/// `make`, whose result is kept for the others. `make` can call this for other keys.
 ///
 /// # Errors
 ///

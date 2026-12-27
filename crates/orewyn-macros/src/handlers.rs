@@ -118,3 +118,25 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         impl ::orewyn::hooks::StateHooks for #self_ty { #state }
     })
 }
+
+#[cfg(test)]
+mod tests {
+    use super::{BLOCKS, PLAIN};
+
+    #[test]
+    fn the_rustdoc_lists_every_attribute() {
+        let docs = include_str!("lib.rs");
+        let events = [
+            "on(",
+            "react(",
+            "on_world(",
+            "interact",
+            "command(",
+            "suggests(",
+        ];
+        for name in PLAIN.iter().chain(&BLOCKS).chain(&events) {
+            let row = format!("/// | `#[orewyn::{name}");
+            assert!(docs.contains(&row), "no row for {name}");
+        }
+    }
+}

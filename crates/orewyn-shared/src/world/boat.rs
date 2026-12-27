@@ -57,7 +57,7 @@ impl BoatKind {
         self.0.ends_with("_raft")
     }
 
-    /// How many may sit in it.
+    /// The number of passengers that can sit in it.
     #[must_use]
     pub fn seats(self) -> usize {
         if self.has_chest() { 1 } else { 2 }
@@ -75,7 +75,7 @@ pub struct SavedBoat {
     pub motion: [f64; 3],
     /// Yaw and pitch in degrees.
     pub rotation: [f32; 2],
-    /// Every other field of the entity as network NBT, written back as it was; empty for a
+    /// Every other field of the entity as network NBT, written back as it was. It is empty for a
     /// boat that the running world made. A chest boat keeps its items here.
     pub nbt: Vec<u8>,
     /// The fence block whose knot holds its leash, as vanilla's `leash`.

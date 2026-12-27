@@ -78,7 +78,7 @@ impl ConfigNode {
         }
     }
 
-    /// The float; an integer is not one.
+    /// The float. An integer is not one.
     #[must_use]
     pub const fn as_float(&self) -> Option<f64> {
         match self.value {
@@ -96,7 +96,7 @@ impl ConfigNode {
         }
     }
 
-    /// The items of a list; empty for anything else.
+    /// The items of a list. The result is empty for anything else.
     #[must_use]
     pub fn items(&self) -> &[Self] {
         match &self.value {
@@ -105,7 +105,7 @@ impl ConfigNode {
         }
     }
 
-    /// The entries of a table; empty for anything else.
+    /// The entries of a table. The result is empty for anything else.
     #[must_use]
     pub fn entries(&self) -> &[(String, Self)] {
         match &self.value {

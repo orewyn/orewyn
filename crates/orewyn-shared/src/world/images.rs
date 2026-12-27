@@ -38,7 +38,7 @@ pub struct View {
     pub width: u32,
     /// Pixels down.
     pub height: u32,
-    /// The highest y that is drawn; `i32::MAX` cuts nothing.
+    /// The highest y that is drawn. `i32::MAX` cuts nothing.
     pub cut: i32,
 }
 
@@ -96,7 +96,7 @@ impl View {
         out
     }
 
-    /// The view that `bytes` hold; `None` when they are not one. It is not checked.
+    /// The view that `bytes` hold. `None` is when they are not one. It is not checked.
     #[must_use]
     pub fn decode(bytes: &[u8]) -> Option<Self> {
         let (position, rest) = bytes.split_first_chunk::<24>()?;
@@ -130,7 +130,7 @@ impl View {
 /// The answer of a render: the PNG file, or why there is none.
 pub type Rendered = Result<Vec<u8>, String>;
 
-/// The bytes of a [`Rendered`] on its way from the host to a plugin: a tag (0 picture, 1
+/// The bytes of a [`Rendered`] on its way from the host to a plugin. They are a tag (0 picture, 1
 /// error), then the PNG file or the message.
 #[must_use]
 pub fn encode_rendered(answer: &Rendered) -> Vec<u8> {
@@ -141,7 +141,7 @@ pub fn encode_rendered(answer: &Rendered) -> Vec<u8> {
     core::iter::once(tag).chain(rest.iter().copied()).collect()
 }
 
-/// The answer that `bytes` hold; `None` when they are not one.
+/// The answer that `bytes` hold. `None` is when they are not one.
 #[must_use]
 pub fn decode_rendered(bytes: &[u8]) -> Option<Rendered> {
     let (tag, rest) = bytes.split_first()?;

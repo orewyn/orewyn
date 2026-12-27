@@ -3,18 +3,13 @@
 //! The attribute macros of the orewyn SDK. Use them through the `orewyn` crate:
 //!
 //! - `#[orewyn::plugin]` on a struct makes it a plugin of `orewyn.toml`.
-//! - `#[orewyn::handlers]` on an impl block finds the handler methods
-//!   (`#[orewyn::on("event")]`, `#[orewyn::react("event")]`,
-//!   `#[orewyn::on_world("event")]`, `#[orewyn::tick]`, `#[orewyn::timer]`, `#[orewyn::random_tick]` and the other block hooks (`#[orewyn::scheduled_tick]`, `#[orewyn::neighbour_changed]`, `#[orewyn::shape_changed]`, `#[orewyn::entity_inside]`, `#[orewyn::placed]`, `#[orewyn::removed]`, `#[orewyn::block_event]`, `#[orewyn::use_block]`), the station hooks `#[orewyn::smelt]`, `#[orewyn::brew]` and `#[orewyn::enchant_offers]`, `#[orewyn::database]`, `#[orewyn::command_ran]`, `#[orewyn::resolved]`,
-//!   `#[orewyn::located]`, `#[orewyn::pathed]`, `#[orewyn::sensed]`, `#[orewyn::rendered]`, `#[orewyn::job]`, `#[orewyn::job_done]`, `#[orewyn::cluster_done]`, `#[orewyn::profiled]`, `#[orewyn::settings_changed]`, `#[orewyn::http]`, `#[orewyn::http_reply]`, `#[orewyn::fetched]`, `#[orewyn::points_found]`,
-//!   `#[orewyn::start]` and the hooks `#[orewyn::save]`, `#[orewyn::restore]`) and the commands (`#[orewyn::command("name <arg:kind>")]`).
+//! - `#[orewyn::handlers]` on an impl block finds the handler methods and the commands.
+//!   [`macro@handlers`] lists the attribute of each kind of handler.
 //! - `#[orewyn::provides("vendor:pkg/iface@1.0")]` on an impl block exports a contract.
 //! - `orewyn::contract!("vendor:pkg/iface@1.0")` imports the calls of a contract.
 //!
-//! Each macro reads `orewyn.toml` at compile time and fails the build, with
-//! the file and the line, when the manifest does not parse, a handler is for
-//! an event that the plugin does not subscribe to, or the code uses a
-//! contract that the manifest does not declare.
+//! Each macro reads `orewyn.toml` at compile time. The build fails, with the file and the line, in
+//! these cases:
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -30,8 +25,8 @@ fn done(result: syn::Result<proc_macro2::TokenStream>) -> TokenStream {
     result.unwrap_or_else(syn::Error::into_compile_error).into()
 }
 
-/// Marks a struct as a plugin of `orewyn.toml`. The plugin needs `Default`; the
-/// macro derives it when the struct does not.
+/// Marks a struct as a plugin of `orewyn.toml`. The plugin needs `Default`. If the struct does not
+/// derive it, the macro does.
 ///
 /// Takes `id = "vendor:name"` when `orewyn.toml` has more than one `[[plugin]]`.
 #[proc_macro_attribute]
@@ -40,6 +35,59 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 }
 
 /// Marks an impl block as the handlers of a plugin.
+///
+/// Each handler is a method with one of these attributes. Its first arguments are `&mut self`
+/// and `ctx: &mut Ctx`. The table gives the arguments that follow, and the result.
+///
+/// | Attribute | The host calls the method | More arguments and result |
+/// |---|---|---|
+/// | `#[orewyn::start]` | once for each copy, before any other call | `-> Result<(), Error>` |
+/// | `#[orewyn::on("event")]` | to decide on an event | `event: &E` `-> Decisions<E>` |
+/// | `#[orewyn::react("event")]` | after an event that no plugin cancelled | `reaction: &Reaction<'_, E>` |
+/// | `#[orewyn::on_world("event")]` | after something happened in a world | `event: &WorldEvent` |
+/// | `#[orewyn::interact]` | to decide on a click or a step | `event: &PlayerInteract` `-> Decisions<PlayerInteract>` |
+/// | `#[orewyn::command("pattern")]` | when a line matches the pattern | see `orewyn::cmd` |
+/// | `#[orewyn::suggests("pattern", "argument")]` | to complete an argument | see `orewyn::cmd` |
+/// | `#[orewyn::tick]` | every tick | none |
+/// | `#[orewyn::timer]` | when a timer is due | `name: &str` |
+/// | `#[orewyn::command_ran]` | when a line that the plugin ran has a result | `ran: &Ran` |
+/// | `#[orewyn::resolved]` | with the values that `Ctx::resolve` asked for | `resolved: &Resolved` |
+/// | `#[orewyn::database]` | with the answer of the database | `reply: &db::Reply` |
+/// | `#[orewyn::http]` | when an HTTP request for the plugin arrives | `request: &Incoming` |
+/// | `#[orewyn::http_reply]` | with the answer to an HTTP request of the plugin | `reply: &http::Reply` |
+/// | `#[orewyn::profiled]` | with the profile that a lookup asked for | `reply: &Profiled` |
+/// | `#[orewyn::settings_changed]` | when a file of the plugin's folder changed | `changed: &SettingsChanged` |
+/// | `#[orewyn::rendered]` | with a picture | `reply: &Rendered` |
+/// | `#[orewyn::job]` | to compute a job, in a copy of its own | `input: &[u8]` `-> Result<Vec<u8>, Error>` |
+/// | `#[orewyn::job_done]` | when a job ended | `done: &Done` |
+/// | `#[orewyn::cluster_done]` | with the answer of a cluster call | `answer: &Answer` |
+/// | `#[orewyn::located]` | when a structure search ended | `reply: &Located` |
+/// | `#[orewyn::pathed]` | with the paths that the plugin asked for | `reply: &Pathed` |
+/// | `#[orewyn::sensed]` | with what mobs see | `reply: &Sensing` |
+/// | `#[orewyn::points_found]` | with the points of interest | `reply: &Points` |
+/// | `#[orewyn::fetched]` | when the chunks of a fetch can be read | `reply: &Fetched` |
+/// | `#[orewyn::save]` | to keep the state before a reload | `-> Result<Vec<u8>, Error>` |
+/// | `#[orewyn::restore]` | to take the state after a reload | `from: &str, state: Vec<u8>` `-> Result<(), Error>` |
+///
+/// `save` and `restore` need the `stateful-world-plugin` world.
+///
+/// These handlers are for claimed blocks and need the `block-plugin` world. After `ctx` they all
+/// take `level: &mut Level<'_>` and `at: BlockPos`.
+///
+/// | Attribute | The host calls the method | More arguments and result |
+/// |---|---|---|
+/// | `#[orewyn::random_tick]` | for a random tick | none |
+/// | `#[orewyn::scheduled_tick]` | when a scheduled tick is due | none |
+/// | `#[orewyn::neighbour_changed]` | when a neighbour changed | none |
+/// | `#[orewyn::shape_changed]` | when the block takes its shape from a neighbour | none |
+/// | `#[orewyn::entity_inside]` | when an entity is in the block | none |
+/// | `#[orewyn::placed]` | when the block was set | `old: BlockState` |
+/// | `#[orewyn::removed]` | when the block is gone | `old: BlockState` |
+/// | `#[orewyn::block_event]` | when a block event is due | `id: u8, param: u8` |
+/// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> bool` |
+/// | `#[orewyn::smelt]` | to ask what one input becomes | `input: &Item` `-> Option<Smelted>` |
+/// | `#[orewyn::brew]` | to ask what the bottles become | `ingredient: &Item, bottles: &[Option<Item>; 3]` `-> Option<Brewed>` |
+/// | `#[orewyn::enchant_offers]` | to ask for the buttons of an enchanting table | `player: PlayerHandle, item: &Item, seed: u32` `-> [Option<EnchantOffer>; 3]` |
 #[proc_macro_attribute]
 pub fn handlers(args: TokenStream, item: TokenStream) -> TokenStream {
     done(handlers::expand(args.into(), item.into()))

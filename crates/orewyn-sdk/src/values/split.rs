@@ -29,8 +29,8 @@ pub(super) fn split(text: &str, mark: char) -> Vec<&str> {
     parts
 }
 
-/// `head` and what its brackets hold, for `head[inside]`; `None` inside without brackets.
-/// `None` when the brackets do not close at the end.
+/// `head` and what its brackets hold, for `head[inside]`. `inside` is `None` without brackets.
+/// The result is `None` when the brackets do not close at the end.
 pub(super) fn bracketed(text: &str, open: char, close: char) -> Option<(&str, Option<&str>)> {
     match text.split_once(open) {
         None => Some((text, None)),

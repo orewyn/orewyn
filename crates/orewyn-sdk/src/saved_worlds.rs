@@ -20,9 +20,9 @@ use alloc::string::String;
 /// What a new saved world is made of. Everything is optional.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct SavedWorldOptions {
-    /// `"x y z"`; empty takes the spawn point of the default world.
+    /// `"x y z"`. Empty takes the spawn point of the default world.
     pub spawn: String,
-    /// The generator of its chunks; without one the world is empty.
+    /// The generator of its chunks. Without one the world is empty.
     pub generator: Option<String>,
     /// The seed for the generator, written as in the config.
     pub seed: Option<String>,
@@ -41,7 +41,7 @@ mod calls {
     use crate::world::host::saved_worlds::{delete, manage};
 
     impl Ctx {
-        /// Creates a saved world and loads it; it starts at the next tick. `name` is
+        /// Creates a saved world and loads it. It starts at the next tick. `name` is
         /// `namespace:name` without `/`. Needs `host:saved-worlds/manage`.
         ///
         /// # Errors
@@ -62,7 +62,7 @@ mod calls {
             )?))
         }
 
-        /// Loads a saved world; it starts at the next tick. Unload it with
+        /// Loads a saved world. It starts at the next tick. Unload it with
         /// [`Ctx::unload_world`]. Needs `host:saved-worlds/manage`.
         ///
         /// # Errors
@@ -91,7 +91,7 @@ mod calls {
             Ok(manage::all()?.lines().map(String::from).collect())
         }
 
-        /// Deletes a saved world and its files at the end of the tick; a loaded one is unloaded
+        /// Deletes a saved world and its files at the end of the tick. A loaded one is unloaded
         /// first. This cannot be undone. Needs `host:saved-worlds/delete`.
         ///
         /// # Errors

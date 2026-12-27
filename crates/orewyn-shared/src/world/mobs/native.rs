@@ -1,6 +1,6 @@
 //! What a native mob sees of its world and answers in one tick, and who makes its mind
 //! ([ADR-0240](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)).
-//! The instance implements [`MobWorld`]; the mobs implement the two other traits.
+//! The instance implements [`MobWorld`]. The mobs implement the two other traits.
 
 use alloc::string::String;
 
@@ -10,7 +10,7 @@ use super::Fuse;
 use crate::world::paths::{FoundPath, PathQuery};
 use crate::world::physics::Drive;
 
-/// A player that mobs may notice: no spectator and not dead.
+/// A player that mobs can notice: no spectator and not dead.
 #[derive(Debug, Clone, PartialEq)]
 pub struct MobPlayer {
     /// Tells the players apart.
@@ -124,7 +124,7 @@ pub struct MobSenses<'a> {
     pub breaks_doors: bool,
 }
 
-/// The blocks and paths that a mob may ask for.
+/// The blocks and paths that a mob can ask for.
 pub trait MobWorld {
     /// A path, or `None` when there is none or the searches of this tick are spent.
     fn find_path(&mut self, query: &PathQuery) -> Option<FoundPath>;
@@ -134,8 +134,8 @@ pub trait MobWorld {
     fn water(&self, block: [i32; 3]) -> bool;
     /// Whether the block is part of a closed wooden door.
     fn wooden_door(&self, block: [i32; 3]) -> bool;
-    /// Whether a mob whose feet are in the block finds grass to eat: a plant of the tag
-    /// `edible_for_sheep` in it, or a grass block below it.
+    /// Whether a mob whose feet are in the block finds grass to eat. The grass is a plant of the
+    /// tag `edible_for_sheep` in it, or a grass block below it.
     fn grazeable(&self, block: [i32; 3]) -> bool;
 }
 

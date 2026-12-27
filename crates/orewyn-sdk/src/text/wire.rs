@@ -92,10 +92,10 @@ pub(crate) fn parts(extra: &Extra) -> Vec<u8> {
 }
 
 impl Text {
-    /// The bytes that carry a text across a host contract: for each span its
-    /// style bits, the colour's length (one byte, 0 for none) and bytes, then
-    /// the text's length (four bytes, little-endian) and bytes. A span with
-    /// [`Extra`] parts has the style bit 128 and its parts after the text.
+    /// The bytes that carry a text across a host contract. Each span has its style bits, the
+    /// colour's length (one byte, 0 for none) and bytes. Then it has the text's length
+    /// (four bytes, little-endian) and bytes. A span with [`Extra`] parts has the style bit 128
+    /// and its parts after the text.
     #[cfg_attr(
         not(orewyn_worlds),
         allow(dead_code, reason = "used by the display and menu calls")

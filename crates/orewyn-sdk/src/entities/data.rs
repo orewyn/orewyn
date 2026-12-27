@@ -77,7 +77,7 @@ impl EntityData {
         self.set("item_display", Tag::Byte(context as i8))
     }
 
-    /// The words of a `text_display`; `\n` starts a line.
+    /// The words of a `text_display`. `\n` starts a line.
     #[must_use]
     pub fn text(self, text: &Text) -> Self {
         self.set("text", byte_array(&text.to_wire()))
@@ -89,7 +89,7 @@ impl EntityData {
         self.set("line_width", int(pixels))
     }
 
-    /// The colour behind a `text_display` as `0xAARRGGBB`; 0 shows none.
+    /// The colour behind a `text_display` as `0xAARRGGBB`. 0 shows none.
     #[must_use]
     pub fn background(self, argb: u32) -> Self {
         self.set("background", Tag::Int(argb.cast_signed()))
@@ -139,7 +139,7 @@ impl EntityData {
     }
 
     /// The box of an entity in blocks. For an `interaction` it is what a player
-    /// can click, 1 by 1 at first; for a display it is what the client culls by,
+    /// can click, 1 by 1 at first. For a display it is what the client culls by,
     /// where 0 never culls.
     #[must_use]
     pub fn size(self, width: f32, height: f32) -> Self {
@@ -197,8 +197,8 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale, there is no such entity, its type does not have
-    /// one of the values, a value is out of range or the item does not exist.
+    /// When the handle is stale, there is no such entity or its type does not have
+    /// one of the values. Also when a value is out of range or the item does not exist.
     pub fn describe_entity(
         &mut self,
         world: WorldHandle,

@@ -53,7 +53,8 @@ pub(super) fn attach(commands: &mut [CommandMethod], suggests: Vec<Suggests>) ->
     Ok(())
 }
 
-/// The reactions that call the methods which complete arguments; nothing without one.
+/// The reactions that call the methods which complete arguments. Empty when there is no such
+/// method.
 pub(super) fn dispatch(commands: &[CommandMethod]) -> Option<TokenStream> {
     let arms: Vec<_> = commands
         .iter()

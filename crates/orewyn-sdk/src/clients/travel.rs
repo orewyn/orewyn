@@ -36,7 +36,7 @@ impl Ctx {
 
     /// Behind a proxy, moves a player to the game instance `instance` of its
     /// cluster without a reconnect. Store the cookies first. The call succeeds
-    /// when the move is asked for; if the proxy cannot make it, it tells the
+    /// when the move is asked for. If the proxy cannot make it, it tells the
     /// player why and they stay.
     ///
     /// # Errors

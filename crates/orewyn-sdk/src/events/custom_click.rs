@@ -29,7 +29,7 @@ pub struct PlayerCustomClick {
     pub id: String,
     /// What it carries, as SNBT.
     pub payload: Option<String>,
-    /// The sign that was clicked; `None` for a click in the client.
+    /// The sign that the player clicked. `None` for a click in the client.
     pub sign: Option<[i32; 3]>,
 }
 

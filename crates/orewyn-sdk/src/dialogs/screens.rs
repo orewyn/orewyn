@@ -16,7 +16,7 @@ fn block(out: &mut Vec<u8>, bytes: &[u8]) {
 
 impl Ctx {
     /// Opens a written book with these pages, 1 to 100 of them, without giving the player
-    /// an item. A page is a [`Text`], so it has styles, hover texts and clicks; a
+    /// an item. A page is a [`Text`], so it has styles, hover texts and clicks. A
     /// [`Text::on_click`] on a page raises `orewyn:player/message-click`.
     ///
     /// ```

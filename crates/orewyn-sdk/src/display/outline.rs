@@ -13,7 +13,7 @@ mod calls {
     impl Ctx {
         /// Gives `player` a glowing outline for `viewer`, in one of the 16 chat colours, such
         /// as `red`, until this plugin ends it or stops. The client takes the colour from
-        /// the same place as the colour of the name, which changes with it; the team, the
+        /// the same place as the colour of the name, which changes with it. The team, the
         /// prefix and the glowing effect stay. Needs `host:display/write`.
         ///
         /// ```

@@ -1,5 +1,5 @@
-//! Ticks of blocks: the scheduled ticks that a chunk keeps, the order in which they run, the
-//! random source of a tick, and what a block does when it ticks.
+//! Ticks of blocks: the scheduled ticks that a chunk keeps and the order in which they run. It also
+//! has the random source of a tick, and what a block does when it ticks.
 
 use crate::world::behaviour::{Effect, Pos};
 use crate::world::pos::BlockPos;
@@ -43,7 +43,7 @@ impl TickPriority {
         self as i8 - 3
     }
 
-    /// The priority of a number; a number outside -3 to 3 is taken as the nearest one.
+    /// The priority of a number. A number outside -3 to 3 is taken as the nearest one.
     #[must_use]
     pub fn from_value(value: i32) -> Self {
         let at = usize::try_from(value.saturating_add(3).max(0)).unwrap_or(0);
@@ -58,7 +58,7 @@ pub struct SavedTick {
     pub pos: BlockPos,
     /// The block or fluid that asked for the tick, such as `minecraft:water`.
     pub name: String,
-    /// Ticks until it is due, counted from the save; negative for a tick that is overdue.
+    /// Ticks until it is due, counted from the save. It is negative for a tick that is overdue.
     pub delay: i32,
     /// Its priority.
     pub priority: TickPriority,
@@ -107,7 +107,7 @@ impl TickRandom {
         z ^ (z >> 31)
     }
 
-    /// A number from 0 to `bound` - 1; 0 for a bound of 0.
+    /// A number from 0 to `bound` - 1. The number is 0 for a bound of 0.
     pub fn next_below(&mut self, bound: u32) -> u32 {
         let high = self.next_u64() >> 32;
         u32::try_from((high * u64::from(bound)) >> 32).unwrap_or(0)
@@ -120,7 +120,7 @@ impl TickRandom {
     }
 }
 
-/// Why a block changes by itself; each cause is an event that a plugin can cancel.
+/// Why a block changes by itself. Each cause is an event that a plugin can cancel.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Cause {
     /// A fluid moves into a block: `orewyn:block/flow`.

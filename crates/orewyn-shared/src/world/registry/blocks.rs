@@ -11,9 +11,9 @@ use crate::world::palette::ceil_log2;
 #[cfg(feature = "report")]
 use crate::world::registry::report::Report;
 
-/// The properties of a block state as name and value, sorted by name. States with equal
-/// properties share one list, and every name and value is stored once: the report has 37,840
-/// states, 6,496 distinct lists and 238 distinct texts
+/// The properties of a block state as name and value, sorted by name. States with equal properties
+/// share one list, and every name and value is stored once. The report has 37,840 states, 6,496
+/// distinct lists and 238 distinct texts
 /// ([ADR-0186](../../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
 pub type Properties = Arc<[(Arc<str>, Arc<str>)]>;
 
@@ -36,7 +36,7 @@ impl StateInfo {
 }
 
 /// Block states and their IDs. The ID of a state is the one in the report, which is the one that
-/// the Java client uses, so the edge sends it unchanged.
+/// the Java client uses. So the edge sends it unchanged.
 ///
 /// `ponytail:` the neutral ID equals the Java ID. Upgrade path: a mapping table in the edge when
 /// a second protocol variant arrives.
@@ -178,8 +178,8 @@ impl BlockRegistry {
         })
     }
 
-    /// As [`Self::state_id`], but as vanilla reads a stored state: a property that is not
-    /// given keeps the default of the block, and one that the block lacks is ignored.
+    /// As [`Self::state_id`], but as vanilla reads a stored state. A property that is not given
+    /// keeps the default of the block, and one that the block lacks is ignored.
     #[must_use]
     pub fn state_id_or_default(&self, name: &str, properties: &[(&str, &str)]) -> Option<u32> {
         let default = self.state_id(name, &[])?;

@@ -1,5 +1,5 @@
-//! What a piston needs from the world: how a block is written, how a block reacts to a push,
-//! and the block that a piston moves.
+//! What a piston needs from the world: how a block is written and how a block reacts to a push. It
+//! also needs the block that a piston moves.
 
 use crate::world::behaviour::{Side, Sound};
 
@@ -10,7 +10,7 @@ pub struct Flags(u16);
 impl Flags {
     /// Its neighbours are told (`UPDATE_NEIGHBORS`).
     pub const NEIGHBORS: Self = Self(1);
-    /// The clients are told (`UPDATE_CLIENTS`); shapes around it update.
+    /// The clients are told (`UPDATE_CLIENTS`). Shapes around it update.
     pub const SHAPES: Self = Self(2);
     /// The clients are told and nothing else: no neighbour or shape update.
     pub const QUIET: Self = Self(18);
