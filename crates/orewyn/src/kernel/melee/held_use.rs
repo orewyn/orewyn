@@ -1,6 +1,7 @@
 //! Items that are held in use for a while: the goat horn and the spyglass
 //! ([ADR-0675](../../../../../docs/adr/ADR-0675-held-item-uses-and-cooldowns.md)).
 
+use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{Instrument, InstrumentRef, ItemStack};
@@ -11,8 +12,6 @@ const GOAT_HORN: &str = "minecraft:goat_horn";
 const SPYGLASS: &str = "minecraft:spyglass";
 /// The most ticks that vanilla lets a spyglass be looked through.
 const SPYGLASS_TICKS: u64 = 1200;
-/// How far the sounds of a spyglass carry.
-const SPYGLASS_RANGE: f32 = 16.0;
 
 /// An item that a player holds in use.
 #[derive(Debug, Clone, Copy)]
@@ -34,6 +33,10 @@ impl State {
             SPYGLASS => SPYGLASS,
             _ => return false,
         };
+        // One whose item was switched away since the last tick is over.
+        if !self.uses_held(player) {
+            self.end_held_use(player);
+        }
         let tick = self.tick;
         let spectator = self.game_mode(player) == GameMode::Spectator;
         let fighter = self.fighter(player);
@@ -98,8 +101,14 @@ impl State {
         data.instruments.get(&name).cloned()
     }
 
+    /// A sound where the player is, to the others: its own client plays it itself.
     fn spyglass_sound(&mut self, player: EntityId, name: &str) {
-        self.sound_of_player(player, name, SoundCategory::Player, SPYGLASS_RANGE);
+        let at = self.activity.positions.get(&player).map(Position::block);
+        let (Some(at), Some(world)) = (at, self.members.get(&player).cloned()) else {
+            return;
+        };
+        let category = SoundCategory::Player;
+        self.sound_near_but(Some(player), &world, at, name, category, (1.0, 1.0));
     }
 
     /// Whether the player uses a goat horn or spyglass that it still holds.

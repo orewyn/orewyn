@@ -46,6 +46,21 @@ fn heard(got: &[Seen]) -> Vec<(&str, &str, f32)> {
         .collect()
 }
 
+/// The sounds by name that stay where they were made, as [`heard`].
+fn heard_there(got: &[Seen]) -> Vec<(&str, &str, f32)> {
+    got.iter()
+        .filter_map(|s| match s {
+            Seen::PlayedSound {
+                name,
+                category,
+                volume,
+                ..
+            } => Some((name.as_str(), category.as_str(), *volume)),
+            _ => None,
+        })
+        .collect()
+}
+
 /// The hand flags of the only entity that `client` shows.
 fn hand_flags(client: &TestClient) -> Option<i8> {
     let other = client.entities().next()?;
@@ -115,14 +130,14 @@ async fn others_see_and_hear_a_spyglass_until_it_is_put_away() {
     seen(&mut ann, 300).await;
     let got = seen(&mut bob, 300).await;
     let used = ("minecraft:item.spyglass.use", "Player", 1.0);
-    assert_eq!(heard(&got), [used], "{got:?}");
+    assert_eq!(heard_there(&got), [used], "{got:?}");
     assert_eq!(hand_flags(&bob), Some(1));
 
     ann.release_use_item(2).await.unwrap();
     seen(&mut ann, 300).await;
     let let_go = seen(&mut bob, 300).await;
     let stopped = ("minecraft:item.spyglass.stop_using", "Player", 1.0);
-    assert_eq!(heard(&let_go), [stopped], "{let_go:?}");
+    assert_eq!(heard_there(&let_go), [stopped], "{let_go:?}");
     assert_eq!(hand_flags(&bob), Some(0));
 
     // A switch to another slot ends the use too.
