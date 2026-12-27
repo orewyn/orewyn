@@ -15,10 +15,22 @@ impl State {
         velocity: [f64; 3],
         stack: ItemStack,
     ) {
+        self.spawn_item(world, position, velocity, stack, 0);
+    }
+
+    /// Puts an item on its way at `velocity`, which players pick up after `delay` ticks.
+    pub(crate) fn spawn_item(
+        &mut self,
+        world: &str,
+        position: [f64; 3],
+        velocity: [f64; 3],
+        stack: ItemStack,
+        delay: u32,
+    ) {
         let loose = Loose {
             content: Content::Item(stack),
             age: 0,
-            delay: 0,
+            delay,
         };
         self.spawn_loose(world, position, velocity, loose);
     }

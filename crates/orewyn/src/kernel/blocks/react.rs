@@ -76,6 +76,10 @@ impl Reactor<'_> {
             let cue = Cue::new(pos, effect).by(self.actor);
             self.editor.changed.cues.push(cue);
         }
+        // Before the blocks are set: the loot is that of what stands there now.
+        for pos in reaction.washes {
+            self.editor.drop_loot(pos);
+        }
         for (pos, state) in reaction.blocks {
             self.editor.hear(pos, state, self.actor);
             self.editor.set(pos, state, true);

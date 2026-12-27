@@ -122,9 +122,14 @@ pub(super) fn hurt(kind: &str, amount: f32) -> Result<(String, f32), ContractErr
     Ok((kind.to_owned(), amount))
 }
 
-pub(super) fn set_velocity(velocity: [f64; 3]) -> Result<BodyChange, ContractError> {
+pub(super) fn set_velocity(of: [f64; 3]) -> Result<BodyChange, ContractError> {
+    velocity(of).map(BodyChange::Velocity)
+}
+
+/// A velocity in blocks per tick that the game takes.
+pub(super) fn velocity(velocity: [f64; 3]) -> Result<[f64; 3], ContractError> {
     if velocity.iter().all(|v| v.abs() <= MAX_VELOCITY) {
-        return Ok(BodyChange::Velocity(velocity));
+        return Ok(velocity);
     }
     let [x, y, z] = velocity;
     Err(failed(format!(

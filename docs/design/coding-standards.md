@@ -37,7 +37,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | A record is `ADR-0671-title.md` and no two share a number ([ADR-0347](../adr/ADR-0347-adrs-are-numbered-in-each-repository.md)). A record on main is never edited, renamed or deleted ([ADR-0605](../adr/ADR-0605-adrs-are-immutable.md)) |
 | Link versions | `cargo xtask check`, step "coding standards" | `OLDEST`, the oldest link version that the build speaks, is at most the `VERSION` of the last release tag that is not a pre-release. A clone that lacks the tags of `origin` fails; when `origin` cannot be reached, the full check fails and any other warns ([ADR-0498](../adr/ADR-0498-the-link-speaks-back-to-the-last-release.md)) |
-| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([ADR-0312](../adr/ADR-0312-four-crates.md)) |
+| Layering | `cargo xtask check`, step "layering" | Which crate may depend on which, and which sibling modules a module of `orewyn::vanilla`, `orewyn::storage` or `orewyn::net` may use ([Crates](#crates), [ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)) |
 | Game build | `cargo xtask check`, step "game build" | `orewyn` without the `java` feature lints and compiles no file of `protocol`, `edge` or `instance::java` ([ADR-0385](../adr/ADR-0385-game-build.md)) |
 | Sizes | `cargo xtask check`, clippy | 250 lines per hand-written file, 80 lines per function |
 | Complexity | `cargo xtask check`, step "coding standards" | A complexity of 20 per hand-written function ([Simplicity](#simplicity), [ADR-0538](../adr/ADR-0538-limit-the-complexity-of-a-function.md)) |
@@ -64,6 +64,24 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
 - Generated code is exempt: its generator writes the `allow`.
 - A crate under `vendor/` is a copy with a small patch, recorded by an ADR and a `PATCH.md` in the crate. The standards checks do not read it ([ADR-0648](../adr/ADR-0648-patched-sqlx-core-bounds-server-messages.md)).
+
+## Crates
+
+A concern is a crate `orewyn-<concern>` with its topics as nested modules ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)). An edit then compiles that crate and those above it, and its tests need nothing else.
+
+- **`cargo xtask check`**: a crate has a row in `CRATES` of `crates/orewyn/src/bin/xtask/layering/rules.rs` that names the crates it may depend on.
+- **review**: a new module goes into the crate of its concern. A new crate needs a concern that others build on. Nest modules for the rest.
+- **review**: what leaves for plugins ([core.md](core.md)) gets no crate.
+
+To move a module of `orewyn` into a crate:
+
+1. `git mv` the folder to `crates/orewyn-<concern>/src/`, and its `mod.rs` to `lib.rs`. Git then carries the open branches of others across. Change nothing else in the files that the move does not need.
+2. In a large crate, keep the old paths inside it: `use crate as kernel;` in `lib.rs` makes `crate::kernel::tick` valid, and `use orewyn_model as model;` does it for a crate below.
+3. Re-export it in `crates/orewyn/src/lib.rs`: `pub use orewyn_kernel as kernel;`.
+4. Make `pub` only what the compiler asks for, and document it.
+5. Add the row in `CRATES`, a `README.md`, and the row in the project map of `AGENTS.md`. Search `.github`, `docs`, `skills` and `xtask` for the old path.
+6. Move the integration tests that need only this crate and those below it to its `tests/it/`.
+7. Run `cargo xtask sync-locks` and `cargo xtask check --changed --fast`, and merge at once, so that few branches meet the move.
 
 ## Types and API
 

@@ -23,6 +23,7 @@ use crate::model::item::{ContainerData, ItemData, ItemStack};
 const ITEM: f64 = 0.125;
 
 mod carts;
+mod loose;
 mod state;
 mod ticks;
 

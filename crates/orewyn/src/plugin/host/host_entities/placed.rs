@@ -47,7 +47,7 @@ pub(crate) fn placed(
     }
     let items = worlds.item_data().unwrap_or_default();
     let found = worlds
-        .placed_within(world, center, radius)
+        .within::<Seen>(world, center, radius)
         .map_err(failed)?;
     let found: Vec<PlacedEntity> = found.iter().map(|s| row(&items, s)).collect();
     Ok(db::encode(&found))
@@ -99,7 +99,7 @@ fn edit(
 }
 
 /// The entries of `items`, each in a slot below `slots`.
-pub(super) fn entries(
+pub(crate) fn entries(
     worlds: &Worlds,
     items: &[u8],
     slots: u8,

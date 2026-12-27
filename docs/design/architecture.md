@@ -34,7 +34,7 @@ Rules:
 
 ## Crates and modules
 
-The workspace has four crates: `orewyn` (the instance and the tools), `orewyn-sdk`, `orewyn-shared` and `orewyn-macros` ([ADR-0312](../adr/ADR-0312-four-crates.md)). The names below with `::` are modules of `orewyn`.
+A concern of the instance is a crate of its own, so that an edit rebuilds little ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)). `orewyn` holds the binaries and what has not moved yet, and re-exports each crate under the path that its module had: `orewyn::telemetry` is the crate `orewyn-telemetry`. The names below with `::` are those paths. Plugins build on `orewyn-sdk`, `orewyn-shared` and `orewyn-macros`.
 
 ## Modules of the protocol and status milestone
 
@@ -72,7 +72,7 @@ orewyn_shared::guest (generated bindings; plugins under test/plugins/ depend on 
 - `orewyn::plugin` parses manifests, resolves toggles and the dependency graph.
 - `orewyn::plugin::host` is the only module that uses Wasmtime.
 - `orewyn::plugin::contracts` holds the generated contract traits and the registry.
-- The layering rules are checked by `cargo xtask check` ([ADR-0022](../adr/ADR-0022-plugin-host-crate-layout.md)), between crates and between the modules of `orewyn` ([ADR-0312](../adr/ADR-0312-four-crates.md)).
+- The layering rules are checked by `cargo xtask check` ([ADR-0022](../adr/ADR-0022-plugin-host-crate-layout.md)), between crates and between the modules of `orewyn` ([ADR-0693](../adr/ADR-0693-a-crate-for-each-concern.md)).
 
 ## Data flow for one connection
 
