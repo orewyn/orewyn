@@ -1,0 +1,110 @@
+//! The byte form of [`MobRules`].
+
+use alloc::vec::Vec;
+
+use crate::world::db::Wire;
+use crate::world::mobs::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
+
+impl Wire for Breeding {
+    fn put(&self, out: &mut Vec<u8>) {
+        u32::from(self.love).put(out);
+        for v in [
+            self.rest,
+            self.growth,
+            self.experience[0],
+            self.experience[1],
+        ] {
+            v.put(out);
+        }
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            love: u16::try_from(u32::take(input)?).ok()?,
+            rest: u32::take(input)?,
+            growth: u32::take(input)?,
+            experience: [u32::take(input)?, u32::take(input)?],
+        })
+    }
+}
+
+impl Wire for Taming {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.item.put(out);
+        self.one_in.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            item: Wire::take(input)?,
+            one_in: Wire::take(input)?,
+        })
+    }
+}
+
+impl Wire for Shearing {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.table.put(out);
+        self.becomes.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            table: Wire::take(input)?,
+            becomes: Wire::take(input)?,
+        })
+    }
+}
+
+impl Wire for Grazing {
+    fn put(&self, out: &mut Vec<u8>) {
+        for flag in [self.plants, self.turf, self.regrows] {
+            u8::from(flag).put(out);
+        }
+        self.growth.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        let [plants, turf, regrows] = [(); 3].map(|()| u8::take(input).map(|v| v != 0));
+        Some(Self {
+            plants: plants?,
+            turf: turf?,
+            regrows: regrows?,
+            growth: u32::take(input)?,
+        })
+    }
+}
+
+impl Wire for Laying {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.table.put(out);
+        self.sound.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            table: Wire::take(input)?,
+            sound: Wire::take(input)?,
+        })
+    }
+}
+
+impl Wire for MobRules {
+    fn put(&self, out: &mut Vec<u8>) {
+        self.breeding.put(out);
+        self.taming.put(out);
+        self.shearing.put(out);
+        self.grazing.put(out);
+        self.laying.put(out);
+    }
+
+    fn take(input: &mut &[u8]) -> Option<Self> {
+        Some(Self {
+            breeding: Wire::take(input)?,
+            taming: Wire::take(input)?,
+            shearing: Wire::take(input)?,
+            grazing: Wire::take(input)?,
+            laying: Wire::take(input)?,
+        })
+    }
+}

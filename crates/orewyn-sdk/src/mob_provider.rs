@@ -3,6 +3,9 @@
 //! needs the permission `host:mobs/ground`. A mind also changes how its mob looks, with the
 //! `looks` of its [`MobAction`](crate::chunks::mobs::MobAction).
 //!
+//! Each `MobType` carries its `MobRules`: how it breeds, is tamed and sheared, grazes and
+//! lays. A type without a rule does not do it.
+//!
 //! ```rust,ignore
 //! #[orewyn::provides("orewyn:mobs/api@0.1")]
 //! impl Herd {

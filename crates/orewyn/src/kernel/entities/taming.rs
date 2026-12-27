@@ -1,5 +1,5 @@
-//! Taming an animal, and telling a tamed one to sit and stand. Which item tames a type is
-//! the mob's ([`orewyn_shared::world::mobs::NativeMobs`]).
+//! Taming an animal, and telling a tamed one to sit and stand. Which item tames a type, and
+//! how often, are its rules ([`orewyn_shared::world::mobs::MobRules`]).
 
 use orewyn_shared::world::mobs::Tame;
 use orewyn_shared::world::ticks::TickRandom;
@@ -17,8 +17,6 @@ const TAMED: i8 = 0x04;
 /// The entity events that show smoke and hearts.
 const SMOKE: i8 = 6;
 const HEARTS: i8 = 7;
-/// One use of the item in this many tames.
-const ONE_IN: u32 = 3;
 const SALT: u64 = 0x7461_6d65;
 
 impl Entity {
@@ -96,11 +94,7 @@ impl State {
             });
             return true;
         }
-        let taming_item = self
-            .chunks
-            .get(&used.world)
-            .and_then(|c| c.providers.mobs.as_ref())
-            .and_then(|m| m.tamed_by(used.kind));
+        let taming = self.mob_rules(&used.world, used.kind).taming;
         // An angry one takes no food.
         if self
             .entities
@@ -110,14 +104,14 @@ impl State {
         {
             return false;
         }
-        let held = used
-            .held
-            .filter(|(_, item)| Some(item.as_str()) == taming_item);
-        let Some((slot, item)) = held else {
+        let (Some((slot, item)), Some(taming)) = (used.held, taming) else {
             return false;
         };
+        if item != taming.item {
+            return false;
+        }
         let mut random = TickRandom::new(&[self.tick, SALT, target.0]);
-        let tamed = random.next_below(ONE_IN) == 0;
+        let tamed = random.next_below(taming.one_in) == 0;
         if tamed {
             let owner = uuid.into_bytes();
             if let Some(e) = self.entities.all.get_mut(&target) {
