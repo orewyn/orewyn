@@ -2,8 +2,9 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
-use std::sync::{Mutex, PoisonError};
+use std::sync::{Arc, Mutex, PoisonError};
 
+use orewyn_datapack::Content;
 use orewyn_shared::world::loot::{
     BlockExperience, BlockLoot, ContainerLoot, EntityLoot, FishingLoot, LootBook, LootStack,
     Refused,
@@ -41,6 +42,8 @@ struct Edit {
 #[derive(Debug)]
 pub struct Book {
     dir: PathBuf,
+    /// The tags and recipes; without them, those of the vanilla data.
+    content: Option<Arc<Content>>,
     state: Mutex<Option<State>>,
 }
 
@@ -64,14 +67,26 @@ impl Book {
     pub fn new(vanilla_dir: PathBuf) -> Self {
         Self {
             dir: vanilla_dir,
+            content: None,
             state: Mutex::default(),
         }
+    }
+
+    /// The same with the tags and recipes of `content` instead of vanilla's alone.
+    #[must_use]
+    pub fn with_content(mut self, content: Arc<Content>) -> Self {
+        self.content = Some(content);
+        self
     }
 
     fn with<T>(&self, call: impl FnOnce(&mut State) -> Result<T, Refused>) -> Result<T, Refused> {
         let mut state = self.state.lock().unwrap_or_else(PoisonError::into_inner);
         if state.is_none() {
-            let tables = LootTables::load(&self.dir).map_err(|e| e.to_string())?;
+            let tables = match &self.content {
+                Some(content) => LootTables::load_with(&self.dir, content),
+                None => LootTables::load(&self.dir),
+            };
+            let tables = tables.map_err(|e| e.to_string())?;
             *state = Some(State {
                 tables,
                 edits: BTreeMap::new(),

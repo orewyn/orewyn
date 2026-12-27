@@ -39,23 +39,19 @@ impl TagKind {
 pub struct Tags(BTreeMap<(TagKind, Id), BTreeSet<Id>>);
 
 impl Tags {
-    /// Reads the tags under `dir`, which is `data/minecraft/tags` of an extraction.
+    /// The tags of `all` that advancements can name.
     ///
     /// # Errors
     ///
-    /// Fails when a tag file cannot be read, is not a tag, or includes itself.
-    pub fn load(dir: &Path) -> Result<Self, Error> {
-        let mut raw = BTreeMap::new();
-        for (kind, sub) in TagKind::DIRS {
-            read_dir(&dir.join(sub), "", &mut |name, value| {
-                raw.insert((kind, Id::parse(name)?), value);
-                Ok(())
-            })?;
-        }
+    /// Fails when a tag or a member is no identifier.
+    pub fn of(all: &orewyn_datapack::Tags) -> Result<Self, Error> {
         let mut tags = Self::default();
-        for key in raw.keys() {
-            let set = expand(&raw, key, &mut Vec::new())?;
-            tags.0.insert(key.clone(), set);
+        for (kind, registry) in TagKind::DIRS {
+            for (name, members) in all.of(registry) {
+                let members = members.iter().map(|m| Id::parse(m));
+                tags.0
+                    .insert((kind, Id::parse(name)?), members.collect::<Result<_, _>>()?);
+            }
         }
         Ok(tags)
     }
@@ -70,36 +66,6 @@ impl Tags {
     pub fn get(&self, kind: TagKind, tag: &Id) -> Option<&BTreeSet<Id>> {
         self.0.get(&(kind, tag.clone()))
     }
-}
-
-type Raw = BTreeMap<(TagKind, Id), Value>;
-
-fn expand(raw: &Raw, key: &(TagKind, Id), seen: &mut Vec<Id>) -> Result<BTreeSet<Id>, Error> {
-    let bad = |reason: &str| Error::invalid(format!("tag {}", key.1), reason);
-    if seen.contains(&key.1) {
-        return Err(bad("includes itself"));
-    }
-    let values = raw
-        .get(key)
-        .and_then(|v| v.get("values"))
-        .and_then(Value::as_array)
-        .ok_or_else(|| bad("missing, or has no `values`"))?;
-    seen.push(key.1.clone());
-    let mut out = BTreeSet::new();
-    for value in values {
-        let name = value
-            .as_str()
-            .or_else(|| value.get("id").and_then(Value::as_str))
-            .ok_or_else(|| bad("a value is not an identifier"))?;
-        match name.strip_prefix('#') {
-            Some(tag) => out.extend(expand(raw, &(key.0, Id::parse(tag)?), seen)?),
-            None => {
-                out.insert(Id::parse(name)?);
-            }
-        }
-    }
-    seen.pop();
-    Ok(out)
 }
 
 /// Calls `f` with the name and JSON of every `.json` file under `dir`, in name order.

@@ -2010,6 +2010,7 @@ version = "0.0.1"
 dependencies = [
  "imbl",
  "md-5",
+ "orewyn-datapack",
  "orewyn-model",
  "orewyn-shared",
  "serde",

@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use super::*;
-use crate::instance::item_data::{VERSION_NAME, json, load as read_items};
+use crate::instance::item_data::{VERSION_NAME, json, load_vanilla};
 
 fn items() -> Arc<crate::model::item::ItemData> {
     let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
@@ -20,7 +20,7 @@ fn items() -> Arc<crate::model::item::ItemData> {
             (name.clone(), i32::try_from(id).unwrap())
         })
         .collect();
-    read_items(data, &ids, true).unwrap()
+    load_vanilla(data, &ids).unwrap()
 }
 
 /// A shapeless recipe of one dirt whose result has these fields.
@@ -95,4 +95,40 @@ fn edits_apply_once_and_leave_with_their_plugin() {
     assert!(vanilla.book.id("minecraft:oak_planks").is_some());
     edits.forget("b");
     assert!(edits.take().is_none());
+}
+
+#[test]
+fn a_plugins_edit_wins_over_a_pack() {
+    let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
+    let version = data.join(VERSION_NAME);
+    let mut content = Content::vanilla(&version).unwrap();
+    let json = serde_json::from_str(&of_dirt(r#"{"id":"minecraft:diamond"}"#)).unwrap();
+    let packed = orewyn_datapack::Document { json, pack: true };
+    content.recipes.insert("acme:gem".to_owned(), packed);
+    let base = items();
+    let editor = Editor::new(true, version, base.table.clone(), Arc::new(content));
+    let gems = |recipes: &Recipes, item: &str| {
+        let shapeless = recipes.shapeless.iter().chain(&recipes.added.shapeless);
+        shapeless.filter(|r| r.result.kind.name == item).count()
+    };
+    let before = gems(&base.recipes, "minecraft:emerald");
+
+    editor
+        .add("p", "acme:gem", &of_dirt(r#"{"id":"minecraft:emerald"}"#))
+        .unwrap();
+    let edited = editor.take().unwrap();
+    assert_eq!(gems(&edited, "minecraft:emerald"), before + 1);
+    assert_eq!(
+        gems(&edited, "minecraft:diamond"),
+        gems(&base.recipes, "minecraft:diamond")
+    );
+
+    // A plugin removes a recipe of a pack too.
+    editor.forget("p");
+    editor.remove("p", "acme:gem").unwrap();
+    let removed = editor.take().unwrap();
+    assert_eq!(
+        gems(&removed, "minecraft:diamond"),
+        gems(&base.recipes, "minecraft:diamond")
+    );
 }

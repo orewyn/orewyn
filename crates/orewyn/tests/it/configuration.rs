@@ -36,7 +36,7 @@ async fn configuration_sends_brand_packs_registries_and_tags() {
             .iter()
             .any(|(n, c)| n == "minecraft:dimension_type" && *c >= 1)
     );
-    assert!(seen.tag_registries > 0);
+    assert!(!seen.tags.is_empty());
     instance.shutdown().await;
 }
 

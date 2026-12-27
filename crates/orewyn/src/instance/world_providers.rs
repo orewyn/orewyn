@@ -13,8 +13,7 @@ use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use crate::config::Config;
-use crate::instance::seed::world_seed;
-use crate::instance::vanilla::read_dimension_type;
+use crate::instance::{seed::world_seed, spawning, vanilla::read_dimension_type};
 use crate::kernel::{ChunkWorld, Providers, TemplateWorlds};
 use crate::model::RegistrySync;
 use crate::plugin::host::{WasmGenerator, WasmMobs};
@@ -53,6 +52,7 @@ pub(crate) fn chunked(
     sync: &RegistrySync,
     p: &WorldProviders,
     replay: Option<&BTreeMap<String, i64>>,
+    tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<Chunked> {
     let loads = |w: &crate::config::WorldDef| {
         let keys = [&w.generator, &w.storage, &w.lighting, &w.physics, &w.mobs];
@@ -74,7 +74,7 @@ pub(crate) fn chunked(
         mobs: Vec::new(),
     };
     let mut p = p.clone();
-    crate::instance::first_party::add(&mut p, config, &blocks, &biomes)?;
+    crate::instance::first_party::add(&mut p, config, &blocks, &biomes, tags)?;
     let p = &p;
     let formats = Formats {
         blocks: Strategy::Blocks {
@@ -109,7 +109,7 @@ pub(crate) fn chunked(
         out.worlds.insert(w.id.clone(), world);
     }
     out.mobs = crate::instance::mobs::add(out.worlds.iter_mut(), config)?;
-    crate::instance::spawning::add(out.worlds.iter_mut(), p, config, &blocks, &biomes)?;
+    spawning::add(out.worlds.iter_mut(), p, config, &blocks, &biomes, tags)?;
     // Temporary worlds can also name a generator plugin that a configured world names.
     let mut p = p.clone();
     for (id, g) in &out.generators {

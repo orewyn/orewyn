@@ -96,7 +96,7 @@ fn pattern(items: &ItemTable, recipe: &Value) -> anyhow::Result<()> {
     Ok(())
 }
 
-pub(super) fn recipe(items: &ItemTable, tags: &Tags, recipe: &Value) -> anyhow::Result<()> {
+pub(super) fn recipe(items: &ItemTable, tags: &Tags<'_>, recipe: &Value) -> anyhow::Result<()> {
     let kind = recipe.get("type").and_then(Value::as_str);
     match kind.context("a recipe has no type")? {
         "minecraft:crafting_shaped" => pattern(items, recipe)?,

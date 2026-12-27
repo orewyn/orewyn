@@ -11,11 +11,11 @@ use serde_json::Value;
 
 use super::{Tags, json};
 
-/// Reads both stations into `recipes`. `tags` are those of items.
+/// Reads both stations into `recipes`.
 pub(super) fn load(
     version: &Path,
     items: &ItemTable,
-    tags: &Tags,
+    tags: &orewyn_datapack::Tags,
     recipes: &mut Recipes,
 ) -> anyhow::Result<()> {
     recipes.grinding = Some(Arc::new(grindstone(version, items)?));
@@ -48,7 +48,15 @@ fn grindstone(version: &Path, items: &ItemTable) -> anyhow::Result<Grind> {
     })
 }
 
-fn loom(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Result<Loom> {
+fn loom(version: &Path, items: &ItemTable, all: &orewyn_datapack::Tags) -> anyhow::Result<Loom> {
+    let tags = Tags {
+        all,
+        registry: "item",
+    };
+    let patterns = Tags {
+        all,
+        registry: "banner_pattern",
+    };
     let ids = |tag: &str| -> anyhow::Result<Ingredient> {
         let names = tags.expand(&Value::from(tag))?;
         Ok(names
@@ -56,7 +64,6 @@ fn loom(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Result<Loom> 
             .filter_map(|n| Some(items.get(n)?.id))
             .collect())
     };
-    let patterns = version.join("data/minecraft/tags/banner_pattern");
     let mut by_item = BTreeMap::new();
     for name in tags.expand(&Value::from("#minecraft:loom_patterns"))? {
         let Some(item) = items.get(&name) else {
@@ -68,7 +75,7 @@ fn loom(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Result<Loom> 
             .get("components")
             .and_then(|c| c.get("minecraft:provides_banner_patterns"))
             .and_then(Value::as_str);
-        let tag = provided.and_then(|p| p.strip_prefix("#minecraft:"));
+        let tag = provided.and_then(|p| p.strip_prefix('#'));
         let tag = tag.with_context(|| format!("{name} provides no tag of patterns"))?;
         by_item.insert(item.id, ordered(&patterns, tag)?);
     }
@@ -80,14 +87,9 @@ fn loom(version: &Path, items: &ItemTable, tags: &Tags) -> anyhow::Result<Loom> 
     })
 }
 
-/// The entries of a tag of banner patterns in the order of its file, which is the order
+/// The entries of a tag of banner patterns in the order of its files, which is the order
 /// that the client numbers them in.
-fn ordered(dir: &Path, tag: &str) -> anyhow::Result<Vec<Arc<str>>> {
-    let file = json(&dir.join(format!("{tag}.json")))?;
-    let values = file.get("values").and_then(Value::as_array);
-    values
-        .context("a tag has no values")?
-        .iter()
-        .map(|v| v.as_str().map(Arc::from).context("a pattern is no string"))
-        .collect()
+fn ordered(patterns: &Tags<'_>, tag: &str) -> anyhow::Result<Vec<Arc<str>>> {
+    let members = patterns.members(tag)?;
+    Ok(members.iter().map(|m| Arc::from(m.as_str())).collect())
 }

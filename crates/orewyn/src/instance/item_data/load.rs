@@ -5,15 +5,13 @@ use std::sync::Arc;
 
 use crate::model::item::{Book, BookRecipe, ContainerFormat, Cut, ItemTable, Recipes};
 use anyhow::Context as _;
+use orewyn_datapack::Content;
 use serde_json::Value;
 
+use super::Tags;
 use super::book::Groups;
 use super::edits::Changes;
 use super::recipes::Reader;
-use super::{Tags, json};
-
-/// The folder of the recipes of the brewing stand, the one folder of recipes.
-const BREWING: &str = "brewing";
 
 /// What a reader has read so far.
 #[derive(Default)]
@@ -32,59 +30,49 @@ impl Built {
     }
 }
 
-/// Reads the recipes of the data with the `changes` of plugins. Without `vanilla` there
-/// are the plugins' recipes only, and no grindstone or loom.
+/// Reads the recipes of the data and the packs with the `changes` of plugins. Without
+/// `vanilla` there are no recipes of vanilla, and no grindstone or loom.
 pub(super) fn recipes(
     vanilla: bool,
     version: &Path,
     items: &ItemTable,
-    tags: &Tags,
+    content: &Content,
     format: &Arc<dyn ContainerFormat>,
     changes: &Changes,
 ) -> anyhow::Result<Recipes> {
-    let dir = version.join("data/minecraft/recipe");
-    let mut files = std::fs::read_dir(&dir)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", dir.display()))?
-        .map(|e| Ok(e?.path()))
-        .collect::<anyhow::Result<Vec<_>>>()?;
-    for folder in files.iter().filter(|f| f.is_dir()) {
-        anyhow::ensure!(
-            folder.file_name().is_some_and(|n| n == BREWING),
-            "{}: a folder of recipes that is not read",
-            folder.display()
-        );
-    }
-    files.retain(|f| f.extension().is_some_and(|e| e == "json"));
-    // The order of the names, so that two recipes of one pattern always give the same one.
-    files.sort();
+    let tags = Tags {
+        all: &content.tags,
+        registry: "item",
+    };
     let reader = Reader {
         items,
-        tags,
+        tags: &tags,
         format: &**format,
     };
     let mut built = Built::default();
-    let brewing = dir.join(BREWING);
-    let mut mixes = std::fs::read_dir(&brewing)
-        .with_context(|| format!("reading {}", brewing.display()))?
-        .map(|e| Ok(e?.path()))
-        .collect::<anyhow::Result<Vec<_>>>()?;
-    mixes.sort();
-    for file in files.into_iter().chain(mixes).filter(|_| vanilla) {
-        let name = file
-            .strip_prefix(&dir)
-            .unwrap_or(&file)
-            .with_extension("")
-            .to_string_lossy()
-            .into_owned();
-        let id = format!("minecraft:{name}");
-        if changes.removed.contains(&id) || changes.added.contains_key(&id) {
-            continue;
+    // In the order of the IDs, so that two recipes of one pattern always give the same one.
+    let kept = content.recipes.iter().filter(|(id, document)| {
+        (vanilla || document.pack)
+            && !changes.removed.contains(*id)
+            && !changes.added.contains_key(*id)
+    });
+    for (id, document) in kept {
+        // A recipe of a pack is read into nothing first, so that a broken one leaves no part.
+        let checked = if document.pack {
+            reader.add(&mut Built::default(), id, &document.json, false)
+        } else {
+            Ok(())
+        };
+        match checked {
+            Ok(()) => reader
+                .add(&mut built, id, &document.json, false)
+                .with_context(|| id.clone())?,
+            Err(why) => tracing::warn!(
+                minecraft.recipe.id = %id,
+                exception.message = %format_args!("{why:#}"),
+                "a recipe of a data pack is left out"
+            ),
         }
-        let recipe = json(&file)?;
-        let what = || file.display().to_string();
-        reader
-            .add(&mut built, &id, &recipe, false)
-            .with_context(what)?;
     }
     let inputs = tags.expand(&Value::from("#minecraft:brewing_potion_inputs"))?;
     let inputs = inputs.iter().filter_map(|n| Some(items.get(n)?.id));
@@ -96,7 +84,7 @@ pub(super) fn recipes(
     }
     built.recipes.format = Some(Arc::clone(format));
     if vanilla {
-        super::stations::load(version, items, tags, &mut built.recipes)?;
+        super::stations::load(version, items, &content.tags, &mut built.recipes)?;
     }
     Ok(built.finish())
 }

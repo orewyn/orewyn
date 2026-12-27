@@ -27,11 +27,12 @@ pub(crate) fn add(
     config: &Config,
     blocks: &Arc<BlockRegistry>,
     biomes: &BiomeRegistry,
+    tags: &orewyn_datapack::Tags,
 ) -> anyhow::Result<()> {
     const LIGHT: &str = "vanilla:lighting";
     storages(p, config, blocks, biomes)?;
-    p.blocks
-        .push(Arc::new(block_behaviour::vanilla(config, blocks, biomes)?));
+    let behaviour = block_behaviour::vanilla(config, blocks, biomes, tags)?;
+    p.blocks.push(Arc::new(behaviour));
     physics(p, config, blocks)?;
     worldgen(p, blocks, biomes);
     let wants = config

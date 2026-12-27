@@ -32,10 +32,10 @@ fn library() -> Result<Library, DataError> {
     let flags = json!([flag::AIR, flag::LAVA, 0, 0]);
     let registry = StateRegistry::from_reports(&report, &flags, &Value::Null, &Value::Null)?;
     let nowhere = Path::new("/nonexistent/orewyn-fuzz");
-    let blocks = Tags::load(nowhere, "block");
+    let blocks = Tags::of(&orewyn_datapack::Tags::default(), "block");
     let shared = Shared {
         heights: HeightPredicates::new(&registry, &blocks),
-        fluids: Tags::load(nowhere, "fluid"),
+        fluids: Tags::of(&orewyn_datapack::Tags::default(), "fluid"),
         registry,
         blocks,
     };

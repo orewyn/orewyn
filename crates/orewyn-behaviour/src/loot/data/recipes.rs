@@ -1,14 +1,17 @@
 //! The smelting recipes, for `furnace_smelt`.
 
 use std::collections::BTreeMap;
-use std::path::Path;
 
+use orewyn_datapack::Content;
 use serde_json::Value;
 
-use super::{Registry, Tags, read_folder};
+use super::{Registry, Tags};
 use crate::vanilla::loot::error::LootError;
 use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::json;
+
+/// The inputs of a smelting recipe, and the result item and count.
+type Smelted = (Vec<Id>, (Id, i32));
 
 #[derive(Debug)]
 pub(crate) struct Smelting {
@@ -17,22 +20,20 @@ pub(crate) struct Smelting {
 }
 
 impl Smelting {
-    pub(crate) fn load(vanilla_dir: &Path, tags: &Tags) -> Result<Self, LootError> {
-        let files = read_folder(&vanilla_dir.join("data/minecraft/recipe"))?;
+    /// The smelting recipes of `content`. A recipe of a pack that cannot be read is left
+    /// out; the crafting part names it in the log.
+    pub(crate) fn of(content: &Content, tags: &Tags) -> Result<Self, LootError> {
         let mut results = BTreeMap::new();
-        for (name, file) in files {
-            if file.get("type").and_then(Value::as_str) != Some("minecraft:smelting") {
-                continue;
-            }
-            let missing = || LootError::invalid(&name, "a recipe without ingredient or result");
-            let ingredient = file.get("ingredient").ok_or_else(missing)?;
-            let result = file.get("result").ok_or_else(missing)?;
-            let item = result.get("id").ok_or_else(missing)?;
-            let item = id(json::string(item, &name)?);
-            let count = result.get("count").map(|c| json::int(c, &name));
-            let output = (item, count.transpose()?.unwrap_or(1));
-            for input in tags.members(Registry::Item, ingredient, &name)? {
-                results.entry(input).or_insert_with(|| output.clone());
+        for (name, document) in &content.recipes {
+            match smelting(name, &document.json, tags) {
+                Ok(Some((inputs, output))) => {
+                    for input in inputs {
+                        results.entry(input).or_insert_with(|| output.clone());
+                    }
+                }
+                Ok(None) => {}
+                Err(_) if document.pack => {}
+                Err(e) => return Err(e),
             }
         }
         Ok(Self { results })
@@ -41,4 +42,20 @@ impl Smelting {
     pub(crate) fn result(&self, input: &Id) -> Option<&(Id, i32)> {
         self.results.get(input)
     }
+}
+
+/// The inputs and the output of a smelting recipe; `None` for another recipe.
+fn smelting(name: &str, file: &Value, tags: &Tags) -> Result<Option<Smelted>, LootError> {
+    if file.get("type").and_then(Value::as_str) != Some("minecraft:smelting") {
+        return Ok(None);
+    }
+    let missing = || LootError::invalid(name, "a recipe without ingredient or result");
+    let ingredient = file.get("ingredient").ok_or_else(missing)?;
+    let result = file.get("result").ok_or_else(missing)?;
+    let item = result.get("id").ok_or_else(missing)?;
+    let item = id(json::string(item, name)?);
+    let count = result.get("count").map(|c| json::int(c, name));
+    let output = (item, count.transpose()?.unwrap_or(1));
+    let inputs = tags.members(Registry::Item, ingredient, name)?;
+    Ok(Some((inputs, output)))
 }

@@ -9,6 +9,7 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use crate::model::item::ContainerFormat;
 use crate::model::item::{ItemTable, RecipeEdits, Recipes};
 use crate::storage::anvil::VanillaContainers;
+use orewyn_datapack::Content;
 use serde_json::Value;
 
 use super::{Tags, load};
@@ -23,7 +24,7 @@ const MAX_EDITS: usize = 1024;
 /// What the edits of every plugin come to.
 #[derive(Debug, Default)]
 pub(super) struct Changes {
-    /// The vanilla recipes that are gone.
+    /// The recipes of vanilla and of the packs that are gone.
     pub(super) removed: BTreeSet<String>,
     /// The new recipes by ID.
     pub(super) added: BTreeMap<String, Value>,
@@ -50,15 +51,22 @@ pub(super) struct Editor {
     vanilla: bool,
     version: PathBuf,
     items: ItemTable,
+    content: Arc<Content>,
     state: Mutex<State>,
 }
 
 impl Editor {
-    pub(super) fn new(vanilla: bool, version: PathBuf, items: ItemTable) -> Arc<Self> {
+    pub(super) fn new(
+        vanilla: bool,
+        version: PathBuf,
+        items: ItemTable,
+        content: Arc<Content>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             vanilla,
             version,
             items,
+            content,
             state: Mutex::default(),
         })
     }
@@ -67,9 +75,10 @@ impl Editor {
         self.state.lock().unwrap_or_else(PoisonError::into_inner)
     }
 
-    fn tags(&self) -> Tags {
+    fn tags(&self) -> Tags<'_> {
         Tags {
-            dir: self.version.join("data/minecraft/tags/item"),
+            all: &self.content.tags,
+            registry: "item",
         }
     }
 
@@ -108,12 +117,8 @@ impl RecipeEdits for Editor {
 
     fn remove(&self, plugin: &str, id: &str) -> Result<(), String> {
         check::id(id)?;
-        let known = id.strip_prefix("minecraft:").is_some_and(|name| {
-            let file = self.version.join("data/minecraft/recipe");
-            !name.contains('/') && file.join(format!("{name}.json")).is_file()
-        });
-        if !known {
-            return Err(format!("there is no vanilla recipe `{id}`"));
+        if !self.content.recipes.contains_key(id) {
+            return Err(format!("there is no recipe `{id}`"));
         }
         self.edit(plugin, id, |own| own.removed.insert(id.to_owned()))
     }
@@ -136,14 +141,14 @@ impl RecipeEdits for Editor {
             changes.added.extend(own.added.clone());
         }
         drop(state);
-        // ponytail: reads every recipe file again, in the tick. Upgrade path: keep the parsed
-        // JSON, or a rate limit, if a plugin edits recipes during play.
+        // ponytail: builds every recipe again, in the tick. Upgrade path: keep the built ones,
+        // or a rate limit, if a plugin edits recipes during play.
         let format: Arc<dyn ContainerFormat> = Arc::new(VanillaContainers);
         load::recipes(
             self.vanilla,
             &self.version,
             &self.items,
-            &self.tags(),
+            &self.content,
             &format,
             &changes,
         )

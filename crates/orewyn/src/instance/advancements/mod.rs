@@ -106,6 +106,7 @@ pub(crate) fn of(
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
+    tags: &orewyn_datapack::Tags,
 ) -> Option<Arc<dyn Advancements>> {
     let files = match shared {
         Some(holds) => {
@@ -114,7 +115,7 @@ pub(crate) fn of(
         }
         None => files::local(config),
     };
-    Some(Arc::new(load(config, items, biomes, files)?))
+    Some(Arc::new(load(config, items, biomes, files, tags)?))
 }
 
 /// The advancements of a replay: it reads the saved files and writes none.
@@ -122,8 +123,9 @@ pub(crate) fn replayed(
     config: &Config,
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
+    tags: &orewyn_datapack::Tags,
 ) -> Option<Arc<dyn Advancements>> {
-    let Vanilla(shared) = load(config, items, biomes, files::local(config))?;
+    let Vanilla(shared) = load(config, items, biomes, files::local(config), tags)?;
     let mut shared = Arc::into_inner(shared)?;
     shared.memory = Some(Mutex::default());
     Some(Arc::new(Vanilla(Arc::new(shared))))
@@ -134,9 +136,10 @@ fn load(
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
     files: Option<Box<dyn AdvancementFiles>>,
+    tags: &orewyn_datapack::Tags,
 ) -> Option<Vanilla> {
     let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
-    let source = Source::load(&config.data_dir.join(VERSION_NAME));
+    let source = Source::load(&config.data_dir.join(VERSION_NAME), tags);
     let source = source.map(|s| {
         if parts.on(Part::Advancements) {
             s
