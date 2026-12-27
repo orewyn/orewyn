@@ -221,7 +221,7 @@ impl Beacons {
 
 ## Beds, job blocks and bells
 
-A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0728](../../adr/ADR-0728-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.
+A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0730](../../adr/ADR-0730-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.
 
 ```rust
 use orewyn::prelude::*;

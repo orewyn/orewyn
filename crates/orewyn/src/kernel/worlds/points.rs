@@ -1,5 +1,5 @@
 //! `host:blocks/write.claim-point` and `release-point`
-//! ([ADR-0728](../../../../../docs/adr/ADR-0728-plugins-claim-points-of-interest.md)).
+//! ([ADR-0730](../../../../../docs/adr/ADR-0730-plugins-claim-points-of-interest.md)).
 
 use uuid::Uuid;
 
