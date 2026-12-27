@@ -25,7 +25,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `title <players> title|subtitle|actionbar <component>`, `title <players> times <fade in> <stay> <fade out>`, `title <players> clear|reset` | 2 | Shows [titles](#text-components) and the line above the hotbar. A subtitle shows with the next title; `reset` also restores the default times |
 | `playsound <sound> [<source> [<players> [<x y z> [<volume> [<pitch> [<min volume>]]]]]]` | 2 | Plays a [sound](#sounds) |
 | `stopsound <players> [<source or *> [<sound>]]` | 2 | Stops [sounds](#sounds) |
-| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet |
+| `give <players> <item> [<count>]` | 2 | Gives items; what does not fit drops at the player's feet. The item may have [components](#item-components) |
 | `clear [<players>] [<item>] [<count>]` | 2 | Removes items from inventories; a count of 0 only counts them. One line sums up all players, and it fails when nothing matches |
 | `recipe give <players> <recipe or *>`, `recipe take <players> <recipe or *>` | 2 | Unlocks or locks recipes of the recipe book |
 | `teleport` (`tp`) `[<entities>] <entity or x y z> [<yaw> <pitch>]` | 2 | Moves entities; yaw and pitch go with a position. An x or z without a decimal point is the centre of the block |
@@ -74,6 +74,10 @@ It lasts, because it is written to the ops file. As an operator you also have th
 
 A player is named by name or by a [selector](#selectors). A coordinate is a number, or `~` with an offset from where the command runs; three of `^` with offsets count left, up and forwards from where it looks.
 
+## Item components
+
+`give` takes the components of an item as vanilla writes them: `give @s diamond_sword[enchantments={sharpness:5},damage=7]`. `name=value` sets a component, with the value in SNBT, and `!name` takes a default of the item away. A component that does not exist, that is written twice or whose value is not one of it is refused. A component that clients are not sent yet is stored as written and not checked.
+
 ## Text components
 
 `tellraw` and `title` take a component written as in vanilla: a word or a quoted string, a list, or a compound such as `{text:"Hello",color:"gold",bold:true}`. JSON works too.
@@ -83,6 +87,18 @@ tellraw @a ["",{text:"Join ",color:"gray"},{text:"the arena",color:"gold",click_
 ```
 
 Read: `text`, `translate` with `with`, `keybind`, `extra`, `color`, `bold`, `italic`, `underlined`, `strikethrough`, `obfuscated`, `insertion`, `font`, `shadow_color` as one number, the click actions `run_command`, `suggest_command`, `open_url` and `copy_to_clipboard`, and the hover actions `show_text` and `show_item`. Refused, with a message: `selector`, `score` and `nbt` components and the other click and hover actions.
+
+## Written books
+
+A written book from a data pack, a loot table or a vanilla world can hold `selector` and `score` components. orewyn fills them in when the book is first used, and marks the book as `resolved`, so the text stays as it was for later readers.
+
+- `@s` is the reader. A lectern fills in the book when a player puts it there: `@s` is that player, and distances count from the lectern.
+- A selector in a used book needs level 2, as in a command. Without it the page stays as written, and the book is marked as `resolved`, as in vanilla. A lectern fills in selectors for every player.
+- A score shows nothing, as the instance has no scoreboard objectives.
+- A lectern also fills in a book that it gets from block data, a structure, an item or a plugin. It has no `@s` then.
+- A lectern of a saved world keeps its book as it is, as in vanilla.
+- `nbt` components are not filled in yet. A book that has one is not marked as `resolved`.
+- A page whose filled text is over 32,767 characters of JSON leaves the whole book as written.
 
 ## Sounds
 

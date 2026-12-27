@@ -26,6 +26,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Combat | Damage stages, armour, enchantments in a fight, shields, melee, projectiles | |
 | Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, leads, riders; the contract for mobs | The mind of a mob, breeding, taming, trading, hives |
 | Services for mobs | Paths, sensors, movement, the spawn cycle with its caps and despawning | Which mob spawns where, spawners |
+| Data packs | Finding and ordering the packs of a world, their tags, recipes, loot tables, predicates, item modifiers, advancements and structures, and reading any of their files for a plugin (decided, only partly built: [ADR-0708](../adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)) | World generation, dialogs and functions from packs |
 | Loot | The loot engine, what a broken block drops | What structure chests, fishing, vaults and brushing give |
 | Progress | The engine for advancements, storing and showing statistics, the recipe book | The vanilla advancements, counting the vanilla statistics, recipe unlocks |
 | Time and weather | The time and weather of a world as values that are set and shown, game rules, the border | The day cycle, weather that changes by itself, sleeping through the night |

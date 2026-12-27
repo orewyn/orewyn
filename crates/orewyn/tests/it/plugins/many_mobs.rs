@@ -98,7 +98,11 @@ async fn natural(structure: Option<&'static str>, wanted: &[i32]) -> BTreeSet<i3
     let providers = structure.map_or_else(
         || providers("stone"),
         |id| {
-            let built = Arc::new(Built { flat: flat(), id });
+            let built = Arc::new(Built {
+                flat: flat(),
+                id,
+                start: 0,
+            });
             WorldProviders::default().generator("test:flat", built)
         },
     );

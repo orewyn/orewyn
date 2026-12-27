@@ -64,7 +64,7 @@ pub fn from_name(name: &str) -> Option<Self> {{
         doc(out, self.doc, &format!("The `{}` union.", self.name));
         let _ = writeln!(
             out,
-            "#[derive(Debug, Clone, PartialEq)]\n#[non_exhaustive]\npub enum {} {{",
+            "#[derive(Debug, Clone, PartialEq)]\npub enum {} {{",
             self.name
         );
         for v in self.variants {

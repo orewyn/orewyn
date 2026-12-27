@@ -52,7 +52,9 @@ pub(crate) async fn run(
                 io.close().await;
                 return Ok(());
             }
-            _ => return Err(EdgeError::Unexpected("second status request")),
+            Serverbound::StatusRequest(_) => {
+                return Err(EdgeError::Unexpected("second status request"));
+            }
         }
     }
 }

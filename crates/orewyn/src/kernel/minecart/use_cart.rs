@@ -5,17 +5,13 @@ use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
-use super::{Cart, HEIGHT, WIDTH, rail};
+use super::{HEIGHT, WIDTH, rail};
 use crate::kernel::inventory::Holding;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
 use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand};
-
-/// How far from the eyes a player reaches an entity, as far as for a player.
-const REACH: f64 = 3.0;
-const EYES: f64 = 1.62;
 
 impl State {
     /// The item of a cart of `kind` on the block at `pos`. Returns whether it appeared.
@@ -48,45 +44,6 @@ impl State {
         Some((world.clone(), number))
     }
 
-    /// Whether the eyes of the player are near enough to the box of the cart.
-    fn reaches_cart(&self, player: EntityId, cart: &Cart) -> bool {
-        self.reaches_box(player, cart.position, WIDTH, HEIGHT)
-    }
-
-    /// Whether the eyes of the player are near enough to the box of an entity at `position`.
-    pub(crate) fn reaches_box(
-        &self,
-        player: EntityId,
-        position: [f64; 3],
-        width: f64,
-        height: f64,
-    ) -> bool {
-        self.reaches_box_within(REACH, player, position, width, height)
-    }
-
-    /// [`State::reaches_box`] for another reach than 3 blocks, such as creative's.
-    pub(crate) fn reaches_box_within(
-        &self,
-        reach: f64,
-        player: EntityId,
-        position: [f64; 3],
-        width: f64,
-        height: f64,
-    ) -> bool {
-        let Some(at) = self.activity.positions.get(&player) else {
-            return false;
-        };
-        let body = Aabb::of_entity(position, width, height);
-        let eyes = [at.x, at.y + EYES, at.z];
-        let away: f64 = (0..3)
-            .map(|a| {
-                let off = (body.min[a] - eyes[a]).max(eyes[a] - body.max[a]).max(0.0);
-                off * off
-            })
-            .sum();
-        away <= reach * reach
-    }
-
     /// A player uses a cart with `hand`: its screen opens, or a furnace cart takes fuel. `queued`
     /// is the hotbar slot at the time of a use that waited for the plugins.
     pub(crate) fn use_cart(
@@ -100,7 +57,9 @@ impl State {
             return;
         };
         if self.mode_of(player) == GameMode::Spectator
-            || !self.cart_in_reach(player, &world, number)
+            || !self
+                .cart_box(player, &world, number)
+                .is_some_and(|hit| self.use_reaches(player, hit))
         {
             return;
         }
@@ -153,18 +112,17 @@ impl State {
         }
     }
 
-    /// Whether the player stands in the world of the cart, near enough to use it.
-    pub(crate) fn cart_in_reach(&self, player: EntityId, world: &str, number: u64) -> bool {
+    /// The box of the cart, if the player stands in its world.
+    fn cart_box(&self, player: EntityId, world: &str, number: u64) -> Option<Aabb> {
         let same = self.members.get(&player).is_some_and(|w| w == world);
-        let cart = self.chunks.get(world).and_then(|c| c.carts.get(number));
-        same && cart.is_some_and(|c| self.reaches_cart(player, c))
+        let cart = self.chunks.get(world)?.carts.get(number)?;
+        same.then(|| Aabb::of_entity(cart.position, WIDTH, HEIGHT))
     }
 
-    fn attacks_cart(&self, player: EntityId, world: &str, number: u64) -> bool {
-        let cart = self.chunks.get(world).and_then(|c| c.carts.get(number));
-        cart.is_some_and(|c| {
-            self.attack_reaches(player, Aabb::of_entity(c.position, WIDTH, HEIGHT))
-        })
+    /// Whether the player is near enough to the cart to keep its screen open.
+    pub(crate) fn cart_screen_reaches(&self, player: EntityId, world: &str, number: u64) -> bool {
+        self.cart_box(player, world, number)
+            .is_some_and(|hit| self.screen_reaches(player, hit))
     }
 
     /// The attack packet on a cart, `since` ticks into the cooldown of the player.
@@ -173,7 +131,10 @@ impl State {
             return;
         };
         let amount = self.blow_strength(player, since);
-        if self.mode_of(player) == GameMode::Spectator || !self.attacks_cart(player, &world, number)
+        if self.mode_of(player) == GameMode::Spectator
+            || !self
+                .cart_box(player, &world, number)
+                .is_some_and(|hit| self.attack_reaches(player, hit))
         {
             return;
         }

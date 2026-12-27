@@ -21,6 +21,8 @@ use common::flat::{Flat, flat};
 pub(crate) struct Built {
     pub(crate) flat: Arc<Flat>,
     pub(crate) id: &'static str,
+    /// The x of the chunk that holds the start.
+    pub(crate) start: i32,
 }
 
 impl WorldGenerator for Built {
@@ -36,10 +38,10 @@ impl WorldGenerator for Built {
         around: &[NeighbourRef<'_>],
     ) -> Result<Chunk, String> {
         let mut chunk = self.flat.generate(ctx, chunk, status, around)?;
-        let starts = if (chunk.pos.x, chunk.pos.z) == (0, 0) {
+        let starts = if (chunk.pos.x, chunk.pos.z) == (self.start, 0) {
             vec![StructureStart {
                 id: self.id.to_owned(),
-                chunk: (0, 0),
+                chunk: (self.start, 0),
                 pieces: vec![SavedPiece::Coded(CodedPiece {
                     id: "minecraft:test",
                     bounding_box: [-200, 0, -200, 200, 100, 200],
@@ -53,7 +55,7 @@ impl WorldGenerator for Built {
         };
         chunk.opaque = structures_opaque(&ChunkStructures {
             starts,
-            references: vec![(self.id.to_owned(), vec![(0, 0)])],
+            references: vec![(self.id.to_owned(), vec![(self.start, 0)])],
         });
         Ok(chunk)
     }
@@ -67,8 +69,9 @@ impl WorldGenerator for Built {
     }
 }
 
-/// The types of the mobs that appear in a flat world under `structure` at `time`.
-async fn spawned(structure: &'static str, time: &str) -> Vec<i32> {
+/// The types of the mobs that appear in a flat world under `structure` at `time`, with its
+/// start in the chunk at x `start`.
+async fn spawned(structure: &'static str, start: i32, time: &str) -> Vec<i32> {
     let text = world("creative", 0.5, None).replace(
         "generator",
         "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
@@ -76,6 +79,7 @@ async fn spawned(structure: &'static str, time: &str) -> Vec<i32> {
     let built = Arc::new(Built {
         flat: flat(),
         id: structure,
+        start,
     });
     let providers = WorldProviders::default().generator("test:flat", built);
     let instance = Instance::start_full(&plain(&text), Vec::new(), None, &providers)
@@ -97,7 +101,7 @@ async fn spawned(structure: &'static str, time: &str) -> Vec<i32> {
 
 #[tokio::test]
 async fn an_outpost_spawns_its_pillagers_in_place_of_the_monsters_of_the_biome() {
-    let kinds = spawned("minecraft:pillager_outpost", "midnight").await;
+    let kinds = spawned("minecraft:pillager_outpost", 0, "midnight").await;
     let pillager = registry_id("entity_type", "pillager");
     assert!(!kinds.is_empty(), "nothing spawned");
     assert!(kinds.iter().all(|&k| k == pillager), "{kinds:?}");
@@ -105,6 +109,14 @@ async fn an_outpost_spawns_its_pillagers_in_place_of_the_monsters_of_the_biome()
 
 #[tokio::test]
 async fn an_ancient_city_spawns_nothing() {
-    let kinds = spawned("minecraft:ancient_city", "midnight").await;
+    let kinds = spawned("minecraft:ancient_city", 0, "midnight").await;
     assert!(kinds.is_empty(), "{kinds:?}");
+}
+
+#[tokio::test]
+async fn a_structure_whose_start_is_beyond_the_view_spawns_its_mobs() {
+    let kinds = spawned("minecraft:pillager_outpost", 40, "midnight").await;
+    let pillager = registry_id("entity_type", "pillager");
+    assert!(!kinds.is_empty(), "nothing spawned");
+    assert!(kinds.iter().all(|&k| k == pillager), "{kinds:?}");
 }

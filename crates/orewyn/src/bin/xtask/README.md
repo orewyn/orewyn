@@ -8,7 +8,7 @@
 Purpose: developer tasks, run with `cargo xtask <task>`.
 
 - `check`, `merge`, `main`, `commit-msg`, `install-hooks`: the checks and merges, shared with [orewyn/template](https://github.com/orewyn/template) ([ADR-0226](../../../../../docs/adr/ADR-0226-follow-the-orewyn-template.md)).
-- `codegen [--check]`: generate `crates/orewyn/src/protocol/generated/` and `crates/orewyn-model/src/version.rs` from `schema/java/`.
+- `codegen [--check]`: generate `crates/orewyn-protocol/src/generated/` and `crates/orewyn-model/src/version.rs` from `schema/java/`.
 - `extract-data`: download the vanilla server jar, run the data generator, and copy what orewyn needs into `data/vanilla/<version>/`, with a `NOTICE` in `data/vanilla/`.
 - `reference-upgrades --accept-eula`: record worlds of old vanilla versions and vanilla's upgrade of them ([guide](../../../../../docs/guides/reference-chunks.md#reference-upgrades)).
 - `docs [--check]`: generate `docs/reference/`.

@@ -1,7 +1,7 @@
 //! `cargo xtask contracts [--check]`: generate the contract code from `wit/`.
 //!
 //! Output: for each contract one Rust trait, a guard, an adapter and a proxy
-//! in `crates/orewyn/src/plugin/contracts/generated/`, and the guest bindings of
+//! in `crates/orewyn-contracts/src/contracts/generated/`, and the guest bindings of
 //! each world in `crates/orewyn-shared/src/guest/generated/`
 //! ([ADR-0026](../../../docs/adr/ADR-0026-contract-generator-output.md)).
 
@@ -29,7 +29,7 @@ pub fn run(args: &[String]) -> Result<()> {
     verify_guest_features(&root, &wit)?;
     let targets = [
         (
-            root.join("crates/orewyn/src/plugin/contracts/generated"),
+            root.join("crates/orewyn-contracts/src/contracts/generated"),
             contracts,
         ),
         (root.join("crates/orewyn-shared/src/guest/generated"), guest),

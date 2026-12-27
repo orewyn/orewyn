@@ -38,6 +38,11 @@ macro_rules! components {
             }
         }
 
+        /// Whether [`load`] reads a component of this name.
+        pub(super) fn has_form(name: &str) -> bool {
+            matches!(name, $($name)|+ | $($flag_name)|+)
+        }
+
         /// The stored name and form of a component; `None` for one that vanilla does not save.
         pub(super) fn save(
             component: &DataComponent,
@@ -51,6 +56,13 @@ macro_rules! components {
         }
     };
 }
+
+/// The names of the components that vanilla never saves, so no command may write them.
+pub(super) const NEVER_SAVED: [&str; 3] = [
+    "minecraft:creative_slot_lock",
+    "minecraft:additional_trade_cost",
+    "minecraft:map_post_processing",
+];
 
 // ponytail: the schema's union is `non_exhaustive`, so a new variant falls to the last arm
 // of `save`. The test `every_variant_has_a_case` is what catches a missing row. Upgrade path:

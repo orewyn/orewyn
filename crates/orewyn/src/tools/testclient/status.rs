@@ -22,7 +22,9 @@ impl TestClient {
             .await?
         {
             Clientbound::StatusResponse(r) => Ok(r.status.value()),
-            other => Err(ClientError::Unexpected(other.name().to_owned())),
+            other @ Clientbound::PongResponse(_) => {
+                Err(ClientError::Unexpected(other.name().to_owned()))
+            }
         }
     }
 
@@ -35,7 +37,9 @@ impl TestClient {
         self.send_packet(&PingRequest { time }).await?;
         match self.recv_packet("a pong", Clientbound::decode).await? {
             Clientbound::PongResponse(p) => Ok(p.time),
-            other => Err(ClientError::Unexpected(other.name().to_owned())),
+            other @ Clientbound::StatusResponse(_) => {
+                Err(ClientError::Unexpected(other.name().to_owned()))
+            }
         }
     }
 }

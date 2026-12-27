@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use crate::model::full_health;
 use crate::model::{EffectChange, EquipmentSlot, Hand};
 
-use crate::kernel::combat::{DamageKind, Effect, Exposure, Living, Traits, fall_damage};
+use crate::kernel::combat::{Effect, Exposure, Living, Source, Traits, fall_damage};
 use crate::kernel::effects::Shown;
 use crate::kernel::entities::Fallen;
 use crate::kernel::hunger::Hunger;
@@ -105,7 +105,7 @@ pub(crate) struct Melee {
     /// Hits that a plugin watches: they are decided in the next tick.
     pub(crate) asked: Vec<Blow>,
     /// Deaths of mobs that a plugin watches, raised in the next tick: who, by whom and how.
-    pub(crate) dying: Vec<(EntityId, Option<EntityId>, DamageKind)>,
+    pub(crate) dying: Vec<(EntityId, Option<EntityId>, Source)>,
     /// What each death that was asked about leaves, by number.
     pub(crate) fallen: BTreeMap<u64, Fallen>,
     /// Hits that were asked about, by number.

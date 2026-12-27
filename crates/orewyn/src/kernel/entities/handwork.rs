@@ -10,6 +10,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{GameMode, Hand, SoundCategory};
+use orewyn_shared::world::physics::Aabb;
 
 pub(super) const SHEARS: &str = "minecraft:shears";
 const BRUSH: &str = "minecraft:brush";
@@ -17,9 +18,6 @@ const BUCKET: &str = "minecraft:bucket";
 const BOWL: &str = "minecraft:bowl";
 /// What a brush costs for one scute.
 const BRUSH_WEAR: u32 = 16;
-/// How far from the eyes a player reaches a mob, and one in creative mode.
-const REACH: f64 = 3.0;
-const CREATIVE_REACH: f64 = 5.0;
 
 impl State {
     /// The window slot and the name of the item that a player uses with `hand`.
@@ -72,7 +70,7 @@ impl State {
         let (width, height, _) = living_size(kind).unwrap_or_default();
         let [width, height] = [width, height].map(|v| f64::from(v) * scale);
         let near = self.members.get(&player) == Some(&world)
-            && self.reaches_mob(player, at, width, height);
+            && self.use_reaches(player, Aabb::of_entity(at, width, height));
         if own || !near || (milks && baby) {
             if milks {
                 // The client has filled its vessel already.
@@ -128,22 +126,6 @@ impl State {
             self.swing(player, hand);
         }
         took
-    }
-
-    /// Whether the player is near enough, which in creative mode is farther.
-    pub(super) fn reaches_mob(
-        &self,
-        player: EntityId,
-        at: [f64; 3],
-        width: f64,
-        height: f64,
-    ) -> bool {
-        let reach = if self.mode_of(player) == GameMode::Creative {
-            CREATIVE_REACH
-        } else {
-            REACH
-        };
-        self.reaches_box_within(reach, player, at, width, height)
     }
 
     /// Costs the tool that was used durability, which creative mode spares.

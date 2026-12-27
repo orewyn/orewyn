@@ -28,7 +28,7 @@ fn the_engine_list_matches_the_marks_in_wit() {
     known.sort_unstable();
     assert_eq!(
         marked, known,
-        "update ENGINE_CONTRACTS in crates/orewyn/src/plugin/manifest/kinds.rs to match the `orewyn:contract engine` marks in wit/"
+        "update ENGINE_CONTRACTS in crates/orewyn-contracts/src/manifest/kinds.rs to match the `orewyn:contract engine` marks in wit/"
     );
 }
 

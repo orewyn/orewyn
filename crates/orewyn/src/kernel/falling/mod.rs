@@ -21,6 +21,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, SavedFall};
 use uuid::Uuid;
 
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
 
 /// One block in the air.
@@ -34,6 +35,7 @@ pub(crate) struct Faller {
     pub fuse: Option<u16>,
     /// The player who lit it, whom its explosion's damage is of.
     pub owner: Option<EntityId>,
+    pub gravity: Gravity,
     time: u32,
     /// How many blocks a falling stalactite's tip fell with, itself included; 0 otherwise and
     /// after a load.
@@ -180,6 +182,7 @@ impl Fallers {
                 velocity: f.motion,
                 fuse: f.fuse,
                 owner: None,
+                gravity: Gravity::stored(&f.nbt),
                 time: f.time,
                 column: 0,
                 distance: 0.0,

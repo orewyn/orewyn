@@ -13,7 +13,7 @@ use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
 use crate::model::time::ClockSlot;
 use crate::model::values::SavedValues;
-use crate::model::{GameMode, Setting, Spawns};
+use crate::model::{GameMode, Setting};
 use crate::plugin::{Part, Parts};
 use crate::storage::anvil::{
     AnvilBorder, AnvilClock, AnvilRules, AnvilTickets, AnvilValues, AnvilWeather, END_CLOCK,
@@ -217,13 +217,10 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         disabled.extend(crate::kernel::game_commands());
     }
     CommandEnv {
-        replaying: false,
         functions: Arc::new(crate::instance::functions::of(config, parts)),
         disabled,
         permissions: config.commands.permissions.clone(),
         access,
-        cluster: None,
-        spawns: Spawns::default(),
         clocks: clocks(config),
         rules: rules(config),
         borders: borders(config),
@@ -233,18 +230,15 @@ pub(crate) fn env(config: &Config, access: Arc<Access>) -> CommandEnv {
         pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
             config.pregenerate_file.clone(),
         ))),
-        // Set once the database is there.
-        backups: None,
         block_tags: Arc::new(tags(config, "block")),
         entity_tags: Arc::new(tags(config, "entity_type")),
-        biomes: Arc::default(),
         biome_tags: Arc::new(tags(config, "worldgen/biome")),
         block_entities: Arc::new(block_entities(config)),
-        dialogs: Arc::default(),
         seeds: BTreeMap::new(),
         broadcast_console: config.broadcast_to_ops.console,
         broadcast_rcon: config.broadcast_to_ops.rcon,
         offline_id: (config.mode == Mode::Offline).then_some(offline),
-        directory: None,
+        // The rest is set where the instance has it.
+        ..CommandEnv::default()
     }
 }
