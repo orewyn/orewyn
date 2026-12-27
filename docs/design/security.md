@@ -366,6 +366,14 @@ A plugin with `host:players/change` puts a bite on a line, and one with `host:lo
 - **review**: there is no config key; `vanilla:fishing` stays on by default.
 - **review**: nothing about a player is logged.
 
+### Loot rolled with a context
+
+A plugin with `host:loot/write` rolls a table with the facts that it gives ([ADR-0721](../adr/ADR-0721-a-plugin-gives-the-facts-of-a-loot-roll.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: the table, block state and tool are checked against the registry and the item data, and a position, luck and explosion radius are finite. The strings are bounded by the plugin's memory. One roll has the limits of every roll ([ADR-0246](../adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
+- **review**: only a plugin that the owner approved for the permission can call it. It gives stacks and puts nothing in the world.
+- **review**: it waits on no peer, adds no listener or config key, and logs nothing.
+
 ### Eyes of ender of plugins
 
 A plugin with `host:progress/write` tells a player's advancements of an eye of ender ([ADR-0681](../adr/ADR-0681-plugins-tell-advancements-of-an-eye-of-ender.md)). The [six questions](#before-you-merge-a-change):
