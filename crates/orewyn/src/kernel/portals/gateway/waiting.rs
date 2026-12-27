@@ -11,6 +11,7 @@ use crate::kernel::events::chain::New;
 use crate::kernel::events::wire::{Body, GatewayCall, GatewayTraveller};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::GameMode;
 
 /// The event of a traveller in a gateway without an exit.
 const GATEWAY: &str = "orewyn:world/gateway";
@@ -35,6 +36,13 @@ pub(crate) struct Waiting {
     travellers: BTreeSet<Traveller>,
 }
 
+impl Waiting {
+    /// Drops a traveller that left, died or changed worlds.
+    pub(in crate::kernel::portals) fn forget(&mut self, who: Traveller) {
+        self.travellers.remove(&who);
+    }
+}
+
 impl State {
     /// Keeps `who` for the exit of the gateway at `pos`; `false` when no plugin can give one.
     pub(crate) fn wait_at_gateway(&mut self, world: &str, pos: Pos, who: Traveller) -> bool {
@@ -44,7 +52,11 @@ impl State {
         let since = self.tick;
         let key = (world.to_owned(), pos);
         if !self.portals.unlinked.contains_key(&key) {
-            self.portals.entries.push((key.clone(), who));
+            // What the event says is taken now: the traveller may be gone when it is raised.
+            let Some(traveller) = self.gateway_traveller(who) else {
+                return false;
+            };
+            self.portals.entries.push((key.clone(), traveller));
         }
         let waiting = self.portals.unlinked.entry(key).or_insert_with(|| Waiting {
             since,
@@ -61,14 +73,11 @@ impl State {
     pub(in crate::kernel::portals) fn gateway_events(&mut self) -> Vec<New> {
         std::mem::take(&mut self.portals.entries)
             .into_iter()
-            .filter_map(|((world, gateway), who)| {
-                let traveller = self.gateway_traveller(who)?;
-                Some(New {
-                    event: GATEWAY.to_owned(),
-                    body: Body::Gateway(GatewayCall { gateway, traveller }),
-                    world,
-                    reply: None,
-                })
+            .map(|((world, gateway), traveller)| New {
+                event: GATEWAY.to_owned(),
+                body: Body::Gateway(GatewayCall { gateway, traveller }),
+                world,
+                reply: None,
             })
             .collect()
     }
@@ -107,6 +116,19 @@ impl State {
         }
     }
 
+    /// Whether a traveller is still there: an entity may be gone by now.
+    pub(in crate::kernel::portals) fn present(&self, id: EntityId) -> bool {
+        self.members.contains_key(&id) || self.entities.all.contains_key(&id)
+    }
+
+    /// Whether nothing holds a traveller back: it is alive, rides nothing and is not on its
+    /// way already.
+    fn free_to_cross(&self, id: EntityId) -> bool {
+        !self.portals.travels.contains_key(&id)
+            && !self.deaths.is_dead(id)
+            && self.entities.riding.vehicle_of(id).is_none()
+    }
+
     /// Ends the wait of `who`, through the gateway when it has an exit now.
     fn leave_gateway(&mut self, who: Traveller, key: &(String, Pos), exit: Option<(Pos, bool)>) {
         let (world, pos) = key;
@@ -114,7 +136,7 @@ impl State {
             (Traveller::Pearl(id), exit) => self.release_pearl(id, *pos, exit),
             (Traveller::Player(id), Some((exit, exact))) => {
                 let here = self.members.get(&id) == Some(world);
-                if here && !self.portals.travels.contains_key(&id) && !self.deaths.is_dead(id) {
+                if here && self.free_to_cross(id) && self.game_mode(id) != GameMode::Spectator {
                     self.entered_gateway(id, *pos);
                     self.portals.rest(id);
                     self.cross(id, world.clone(), exit, exact);
@@ -122,7 +144,8 @@ impl State {
             }
             (Traveller::Entity(id), Some((exit, exact))) => {
                 let here = self.entities.all.get(&id);
-                if here.is_some_and(|e| e.world() == world) {
+                let here = here.is_some_and(|e| e.world() == world && e.riders.is_empty());
+                if here && self.free_to_cross(id) {
                     self.portals.rest_entity(id);
                     self.cross(id, world.clone(), exit, exact);
                 }

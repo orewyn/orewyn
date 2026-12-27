@@ -12,7 +12,7 @@ use orewyn_shared::world::game_rules::{
 };
 
 use crate::kernel::chunks::{NETHER_PORTAL, WorldChunks};
-use crate::kernel::events::wire::PortalKind as Kind;
+use crate::kernel::events::wire::{GatewayTraveller, PortalKind as Kind};
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -68,7 +68,7 @@ pub(crate) struct Portals {
     /// The gateways without an exit that travellers wait at.
     unlinked: BTreeMap<(String, Pos), gateway::Waiting>,
     /// The gateways that plugins have still to hear of, and who entered each first.
-    entries: Vec<((String, Pos), Traveller)>,
+    entries: Vec<((String, Pos), GatewayTraveller)>,
     /// The entities that came through a gateway, with the ticks that they still rest.
     rested: BTreeMap<EntityId, u32>,
 }
@@ -77,6 +77,9 @@ impl Portals {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.visits.remove(&player);
         self.travels.remove(&player);
+        for waiting in self.unlinked.values_mut() {
+            waiting.forget(gateway::Traveller::Player(player));
+        }
     }
 
     /// Keeps a player that a plugin put into a portal from travelling back: like one that
@@ -110,7 +113,15 @@ impl Portals {
 
     /// The chunks that travellers wait for, which are loaded as if a player stood there.
     pub(crate) fn awaited(&self) -> impl Iterator<Item = (&str, ChunkPos)> {
-        self.travels.values().map(travel::Travel::awaited)
+        // A gateway that waits for its exit stays loaded, so that the plugin can write it.
+        let unlinked = self
+            .unlinked
+            .keys()
+            .map(|(world, [x, _, z])| (world.as_str(), ChunkPos::of_block(*x, *z)));
+        self.travels
+            .values()
+            .map(travel::Travel::awaited)
+            .chain(unlinked)
     }
 }
 

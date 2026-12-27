@@ -139,6 +139,9 @@ impl State {
             let Some(mut travel) = self.portals.travels.remove(&player) else {
                 continue;
             };
+            if !self.present(player) {
+                continue;
+            }
             let loaded = self.chunks.get(&travel.to).is_some_and(|c| {
                 c.all_full(ChunkPos::of_block(travel.focus[0], travel.focus[2]), RADIUS)
             });

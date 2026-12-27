@@ -204,7 +204,7 @@ An entity goes through too, at rest, and then rests for 300 ticks outside a gate
 
 Finding or making the exit of a new gateway is a plugin's ([ADR-0689](../adr/ADR-0689-a-plugin-gives-a-gateway-its-exit.md)). What enters a gateway with no exit raises `orewyn:world/gateway` and waits for 60 seconds; an ender pearl is held in the gateway. When the block entity gets an `exit_portal`, what waits goes through.
 
-Not as vanilla: with no plugin a gateway with no exit leads nowhere. Entities that ride or carry a rider stay, a traveller loses its speed on the way, an entity goes through a gateway that a command placed with no block entity only after something else woke it, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
+Not as vanilla: with no plugin a gateway with no exit leads nowhere. Entities that ride or carry a rider stay, a traveller loses its speed on the way, and after a chunk loads again, an entity goes through a gateway with no block entity only after a player or an ender pearl entered it.
 
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 

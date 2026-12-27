@@ -70,6 +70,20 @@ async fn a_player_waits_for_the_exit_that_a_plugin_sets_and_the_gateway_keeps_it
 }
 
 #[tokio::test]
+async fn a_player_who_walked_far_away_still_goes_through() {
+    let (_dir, instance, mut ann) = gateway("3 63 0").await;
+    ann.move_to(3.5, 63.0, 0.5).await.unwrap();
+    told(&mut ann, "a player in a gateway").await;
+    // Beyond the view distance, so only the wait keeps the gateway loaded.
+    instance.command("tp Ann 500.5 63 500.5");
+    seen(&mut ann, 2000).await;
+    instance.command("open");
+    let got = seen(&mut ann, 3000).await;
+    assert_eq!(teleports(&got), [(20.5, 63.0, 20.5)], "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
 async fn an_entity_waits_for_the_exit_that_a_plugin_sets() {
     let (_dir, instance, mut ann) = gateway("3 63 0").await;
     instance.command("summon armor_stand 3.5 63 0.5");
