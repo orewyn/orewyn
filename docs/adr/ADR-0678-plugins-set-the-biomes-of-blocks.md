@@ -1,4 +1,4 @@
-# ADR-0674. Plugins set the biomes of blocks
+# ADR-0678. Plugins set the biomes of blocks
 
 ## Context
 

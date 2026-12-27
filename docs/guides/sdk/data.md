@@ -340,7 +340,7 @@ The host call below `ctx.block` is `host:blocks/read.section`. It gives each sec
 
 ## Set biomes
 
-`ctx.set_biomes(world, &[(BlockPos, biome)])` (permission `host:blocks/write`) sets the biome of single blocks at the end of the tick, so a box is each of its blocks. Clients see it and the chunk is saved. Biomes and blocks share the limit of 32768 a tick, and chunks that are not loaded are treated as for blocks ([ADR-0674](../../adr/ADR-0674-plugins-set-the-biomes-of-blocks.md)).
+`ctx.set_biomes(world, &[(BlockPos, biome)])` (permission `host:blocks/write`) sets the biome of single blocks at the end of the tick, so a box is each of its blocks. Clients see it and the chunk is saved. Biomes and blocks share the limit of 32768 a tick, and chunks that are not loaded are treated as for blocks ([ADR-0678](../../adr/ADR-0678-plugins-set-the-biomes-of-blocks.md)).
 
 ## Read chunks that are not loaded
 
