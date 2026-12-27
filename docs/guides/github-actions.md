@@ -17,7 +17,7 @@ Pull requests and main are checked by [`check.yml`](../../.github/workflows/chec
 
 The last three rows inform and block nothing ([ADR-0611](../adr/ADR-0611-only-the-tests-of-the-change-block-a-merge.md), [ADR-0629](../adr/ADR-0629-templates-inform-and-main-s-jobs-wait-alone.md)). They show as failed on the pull request when something else broke.
 
-[`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves.
+[`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 
 A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs, so the build for the pull requests stays fresh while a full suite runs. `Result` runs in pull requests only.
 
