@@ -1,6 +1,36 @@
-//! What a plugin reads of chunks that need not be loaded.
+//! What a plugin reads of chunks that need not be loaded, and does with points of interest.
 
 use orewyn_shared::world::poi::PoiType;
+use uuid::Uuid;
+
+/// What a plugin asks about points of interest.
+#[derive(Debug)]
+pub enum PointsOp {
+    /// `host:blocks/read.find-points`.
+    Find(FindPoints),
+    /// `host:blocks/write.claim-point`.
+    Claim {
+        /// Which point, for which mob.
+        hold: PointHold,
+        /// The plugin that asked.
+        plugin: String,
+        /// The number of the request.
+        ticket: u64,
+    },
+    /// `host:blocks/write.release-point`.
+    Release(PointHold),
+}
+
+/// A mob and a point of its world.
+#[derive(Debug)]
+pub struct PointHold {
+    /// The world of both.
+    pub world: String,
+    /// The mob.
+    pub mob: Uuid,
+    /// The block of the point.
+    pub pos: [i32; 3],
+}
 
 /// One `fetch`: what to read, and the plugin that gets the answer.
 #[derive(Debug)]

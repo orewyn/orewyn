@@ -17,7 +17,10 @@ pub use context::{
     decode_area, decode_chunks, decode_world, encode_area, encode_chunks, encode_world,
 };
 pub use light::{decode_light, encode_light};
-pub use lists::{Neighbour, decode_neighbours, decode_spawn, encode_neighbours, encode_spawn};
+pub use lists::{
+    Neighbour, decode_neighbours, decode_positions, decode_spawn, encode_neighbours,
+    encode_positions, encode_spawn,
+};
 pub use search::{
     decode_built, decode_found, decode_old_chunk, encode_built, encode_found, encode_old_chunk,
 };

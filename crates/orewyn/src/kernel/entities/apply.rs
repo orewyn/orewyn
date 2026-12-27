@@ -193,14 +193,15 @@ impl State {
         }
     }
 
-    /// Takes away an entity for good: it died or was discarded.
+    /// Removes an entity for good: it died or was discarded. The points that it holds are free
+    /// again and its scores end.
     pub(crate) fn remove_entity(&mut self, id: EntityId) {
+        self.free_points(id);
         self.forget_scores(id);
         self.unload_entity(id);
     }
 
-    /// Takes an entity out of the loaded ones. Storage may bring it back, so it keeps what
-    /// outlives it, such as its scores.
+    /// Removes an entity that storage keeps, or whose world goes.
     pub(crate) fn unload_entity(&mut self, id: EntityId) {
         let world = self.entities.all.get(&id).map(|e| e.world().clone());
         let world = world.unwrap_or_default();
@@ -222,11 +223,10 @@ impl State {
         for id in gone {
             // The world goes, so nothing is left to drop a lead into.
             self.forget_leash(id);
-            if stored {
-                self.unload_entity(id);
-            } else {
-                self.remove_entity(id);
+            if !stored {
+                self.forget_scores(id);
             }
+            self.unload_entity(id);
         }
         self.entities.all.forget(world);
     }

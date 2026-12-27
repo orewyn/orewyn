@@ -51,3 +51,11 @@ fn a_polar_bear_stands_up_and_comes_down() {
     let down = mob_looks("polar_bear", &up, &look("standing", Tag::Byte(0))).unwrap();
     assert_eq!(down, vec![(18, MetadataValue::Bool(false))]);
 }
+
+#[test]
+fn a_bat_hangs_and_takes_off() {
+    let hung = mob_looks("bat", &[], &look("resting", Tag::Byte(1))).unwrap();
+    assert_eq!(hung, vec![(16, MetadataValue::Byte(1))]);
+    let off = mob_looks("bat", &hung, &look("resting", Tag::Byte(0))).unwrap();
+    assert_eq!(off, vec![(16, MetadataValue::Byte(0))]);
+}

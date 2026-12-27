@@ -87,6 +87,7 @@ impl State {
         chunks.reset();
         // Those of the template come back with its chunks.
         self.drop_unowned_entities(world);
+        self.forget_points_of(world);
         self.resend_world(world);
         self.worlds.drop_chunks(world);
         self.blocks.forget_explosions(world);
