@@ -173,6 +173,11 @@ impl Regions {
         }
     }
 
+    /// The positions of the region files in the folder.
+    pub(crate) fn stored(&self) -> Vec<(i32, i32)> {
+        self.keys(self.format)
+    }
+
     /// Whether the folder has no region file.
     pub(crate) fn is_empty(&self) -> bool {
         self.keys(self.format).is_empty()

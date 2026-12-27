@@ -6,7 +6,6 @@
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
-pub mod config;
 #[cfg(all(feature = "instance", feature = "java"))]
 pub mod edge;
 #[cfg(feature = "instance")]
@@ -24,6 +23,7 @@ pub mod storage;
 pub mod tools;
 pub mod vanilla;
 
+pub use orewyn_config as config;
 pub use orewyn_model::{extraction, model, secret, version, wire};
 pub use orewyn_telemetry as telemetry;
 
