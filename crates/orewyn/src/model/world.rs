@@ -240,4 +240,6 @@ pub enum PlayerCommand {
     Vanished(bool),
     /// Opens a book that a plugin wrote.
     OpenBook(Box<crate::model::BookView>),
+    /// Opens the written book that the player holds in this hand.
+    ReadBook(crate::model::Hand),
 }

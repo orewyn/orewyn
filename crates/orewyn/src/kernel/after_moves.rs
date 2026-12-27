@@ -15,6 +15,18 @@ impl State {
         }
     }
 
+    /// Whatever follows a move starts from where it led, also within one tick.
+    pub(super) fn catch_up_before(
+        &mut self,
+        last: &mut BTreeMap<EntityId, Movement>,
+        player: EntityId,
+        action: &ClientAction,
+    ) {
+        if !matches!(action, ClientAction::Move(_)) {
+            self.catch_up(last, player);
+        }
+    }
+
     /// Runs an action that no plugin decides on. Returns whether `action` was one.
     pub(super) fn after_moves(&mut self, player: EntityId, action: &ClientAction) -> bool {
         match *action {

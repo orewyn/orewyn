@@ -11,5 +11,5 @@ mod table;
 
 pub use calls::ClaimedBlocks;
 pub use level::Level;
-pub use station::{Answer, Brewed, Gift, Nearby, Offered, Question, Smelted};
+pub use station::{Answer, Brewed, Gift, Nearby, Offered, Question, Reforged, Smelted};
 pub(crate) use table::{Claimed, Claims};

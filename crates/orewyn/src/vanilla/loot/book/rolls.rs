@@ -121,10 +121,15 @@ impl State {
             .tables
             .get(&name)
             .ok_or_else(|| format!("there is no loot table `{name}`"))?;
-        let sequences = self
-            .sequences
-            .entry(loot.world.to_owned())
-            .or_insert_with(|| RandomSequences::new(loot.world_seed));
+        let fresh = || RandomSequences::new(loot.world_seed);
+        let world = loot.world.to_owned();
+        let sequences = match loot.plugin {
+            Some(plugin) => {
+                let asked = self.asked.entry((plugin.to_owned(), world));
+                asked.or_insert_with(fresh)
+            }
+            None => self.sequences.entry(world).or_insert_with(fresh),
+        };
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
         let rod = tool(loot.tool);
         let bobber = Entity {

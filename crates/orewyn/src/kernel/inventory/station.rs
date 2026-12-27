@@ -14,6 +14,7 @@ use super::vehicle::FIRST_WINDOW;
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::plugin::BlockHook;
 
 /// The level event of a used grindstone: its sound and sparks.
 const GROUND: i32 = 1042;
@@ -163,7 +164,8 @@ impl State {
                 let items: Vec<i32> = inputs.iter().flatten().map(|s| s.kind.id).collect();
                 self.award_crafted(player, made.kind.id, &items);
             }
-            Make::Smith => {
+            // A plugin's result is of no recipe.
+            Make::Smith if block.is_none_or(|o| self.works(o, BlockHook::Smith).is_none()) => {
                 if let Some(recipe) = self.inventories.data.recipes.smithed_by(&inputs) {
                     self.deed(player, || Deed::Crafted(recipe.to_string()));
                 }
@@ -178,7 +180,7 @@ impl State {
                     self.block_sound(&open.world, open.used, WOVEN, 1.0);
                 }
             }
-            Make::Cut(_) | Make::Chart | Make::Anvil | Make::Trade => {}
+            Make::Smith | Make::Cut(_) | Make::Chart | Make::Anvil | Make::Trade => {}
         }
     }
 

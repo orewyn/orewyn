@@ -133,7 +133,6 @@ pub(crate) struct State {
     pub sends: BTreeMap<EntityId, crate::kernel::replay::Sends>,
     pub cfg: KernelConfig,
     pub stats: Arc<KernelStats>,
-    pub facts: Arc<crate::model::InstanceFacts>,
     pub tick_times: crate::kernel::instance_facts::TickTimes,
     pub catalog: Arc<Catalog>,
     pub inspector: Arc<Inspector>,

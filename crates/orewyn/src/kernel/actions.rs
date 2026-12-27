@@ -128,10 +128,7 @@ impl State {
                 figures.entry(player).or_default().add(&sample);
                 continue;
             }
-            // Whatever follows a move starts from where it led, also within one tick.
-            if !matches!(a.action, ClientAction::Move(_)) {
-                self.catch_up(&mut last, player);
-            }
+            self.catch_up_before(&mut last, player, &a.action);
             a.action = self.sign_answer(player, a.action);
             let tick = self.tick;
             self.actions.clicked(player, &a.action, tick);
