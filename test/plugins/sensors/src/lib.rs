@@ -4,7 +4,7 @@
 #![no_std]
 
 use orewyn::prelude::*;
-use orewyn::sensors::{SenseQuery, Sensed, Sensing};
+use orewyn::sensors::{SenseAnswer, SenseQuery, Sensed};
 
 /// The number and the place of each mob: near, far off, behind a wall, and a stand.
 const MOBS: [(u32, &str, [f64; 3]); 4] = [
@@ -82,14 +82,17 @@ impl Sensors {
     }
 
     #[orewyn::sensed]
-    fn sensed(&mut self, ctx: &mut Ctx, reply: &Sensing) {
+    fn sensed(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<SenseAnswer>>) {
         let Some(player) = self.asker else {
             return;
         };
-        let lines: Vec<String> = if reply.answers.len() > 9 {
-            Vec::from([format!("answered {}", reply.answers.len())])
+        let Ok(answers) = &reply.result else {
+            return;
+        };
+        let lines: Vec<String> = if answers.len() > 9 {
+            Vec::from([format!("answered {}", answers.len())])
         } else {
-            let line = |a: &orewyn::sensors::SenseAnswer| match &a.senses {
+            let line = |a: &SenseAnswer| match &a.senses {
                 Some(s) => format!(
                     "{}: players {} entities {}",
                     a.id,
@@ -98,7 +101,7 @@ impl Sensors {
                 ),
                 None => format!("{}: no mob", a.id),
             };
-            reply.answers.iter().map(line).collect()
+            answers.iter().map(line).collect()
         };
         for text in lines {
             if let Err(e) = ctx.tell(player, &text) {

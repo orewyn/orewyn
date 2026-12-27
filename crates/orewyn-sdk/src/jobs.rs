@@ -2,7 +2,7 @@
 //! and a world-aware plugin world.
 //!
 //! A call of a plugin holds the tick and traps after some milliseconds. A job runs on a thread
-//! of its own instead. [`crate::Ctx::start_job`] takes its input and returns a [`Ticket`],
+//! of its own instead. [`crate::Ctx::start_job`] takes its input and returns a [`Ticket`](crate::Ticket),
 //! the `#[orewyn::job]` method computes the result, and the result arrives in a later tick at
 //! `#[orewyn::job_done]`.
 //!
@@ -14,7 +14,6 @@
 //! ```
 //! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
 //! # mod example {
-//! use orewyn::jobs::Done;
 //! use orewyn::prelude::*;
 //!
 //! #[orewyn::plugin]
@@ -38,7 +37,7 @@
 //!     }
 //!
 //!     #[orewyn::job_done]
-//!     fn done(&mut self, ctx: &mut Ctx, done: &Done) {
+//!     fn done(&mut self, ctx: &mut Ctx, done: &Answer<Vec<u8>>) {
 //!         if let Ok(result) = &done.result {
 //!             ctx.info(String::from_utf8_lossy(result));
 //!         }
@@ -53,7 +52,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::images::{decode_rendered, encode_rendered};
 
-pub use crate::db::Ticket;
+use crate::answer::Answer;
 use crate::error::Error;
 
 /// The sender of the results of the jobs of this copy.
@@ -63,35 +62,23 @@ pub(crate) const INPUT_SENDER: &str = "host:jobs/run";
 /// The event that a job copy raises with its result.
 pub(crate) const DONE_EVENT: &str = "host:jobs/done";
 
-/// The end of a job that this copy started.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Done {
-    /// The ticket that [`crate::Ctx::start_job`] returned.
-    pub ticket: Ticket,
-    /// What the job returned, or why there is nothing.
-    pub result: Result<Vec<u8>, Error>,
-}
-
 // The result of a job travels in the same form as a rendered picture: a tag byte, then the
 // bytes or the error text.
-pub(crate) fn done(ticket: u64, bytes: &[u8]) -> Done {
+pub(crate) fn done(ticket: u64, bytes: &[u8]) -> Answer<Vec<u8>> {
     let result = match decode_rendered(bytes) {
         Some(answer) => answer.map_err(Error::from),
         None => Err(Error::new("the result of the job is not valid")),
     };
-    Done {
-        ticket: Ticket(ticket),
-        result,
-    }
+    Answer::new(ticket, result)
 }
 
-pub(crate) fn answer(result: Result<Vec<u8>, Error>) -> Vec<u8> {
+pub(crate) fn encoded(result: Result<Vec<u8>, Error>) -> Vec<u8> {
     encode_rendered(&result.map_err(|e| String::from(e.message())))
 }
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use super::Ticket;
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::world::host::jobs::run;

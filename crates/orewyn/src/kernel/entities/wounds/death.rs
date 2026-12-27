@@ -7,7 +7,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::effects::show;
 use crate::kernel::blocks::asked::decided_experience;
 use crate::kernel::combat::DamageKind;
-use crate::kernel::entities::event_entity;
+use crate::kernel::entities::{Cube, event_entity};
 use crate::kernel::entity_acts::totals;
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::resolve::Resolution;
@@ -64,7 +64,10 @@ impl State {
             return spoils;
         }
         spoils.drops.extend(self.mob_loot(&world, id, killer));
-        if credited {
+        let cube = self.entities.all.get(&id).and_then(Cube::of);
+        if let Some(cube) = cube.filter(|_| credited) {
+            spoils.experience = u32::from(cube.size);
+        } else if credited {
             let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
             spoils.experience = monster.map_or_else(
                 || 1 + random.next_below(3),

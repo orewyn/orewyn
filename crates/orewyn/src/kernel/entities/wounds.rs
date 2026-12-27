@@ -104,6 +104,7 @@ impl State {
             if gone {
                 let world = e.world().clone();
                 self.tracking.status(world, id, POOF);
+                self.split_cube(id);
                 self.remove_entity(id);
             }
         }
