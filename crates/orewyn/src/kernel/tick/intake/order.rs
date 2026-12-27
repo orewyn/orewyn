@@ -47,7 +47,8 @@ impl Takes {
 }
 
 /// Whether an intake takes the event in: a join, a leave, a client change or a console
-/// line. The rest wait for the tick.
+/// line. The rest wait for the tick. A console completion is one of the rest: it is not
+/// recorded, so it must not move what a tick does.
 pub(super) fn of_player(event: &EdgeEvent) -> bool {
     matches!(
         event,
@@ -56,7 +57,6 @@ pub(super) fn of_player(event: &EdgeEvent) -> bool {
             | EdgeEvent::LoginAbandoned { .. }
             | EdgeEvent::Client { .. }
             | EdgeEvent::Console { .. }
-            | EdgeEvent::Complete { .. }
     )
 }
 

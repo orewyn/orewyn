@@ -51,7 +51,13 @@ impl EdgeEvents {
     /// Every player event queued since the last call, in order.
     #[must_use]
     pub fn drain_presence(&self) -> Vec<EdgeEvent> {
-        let events = drain(&self.presence, usize::MAX);
+        self.drain_some_presence(usize::MAX)
+    }
+
+    /// Up to `max` player events, in order. The rest wait in the queue.
+    #[must_use]
+    pub(crate) fn drain_some_presence(&self, max: usize) -> Vec<EdgeEvent> {
+        let events = drain(&self.presence, max);
         let taken = u64::try_from(events.len()).unwrap_or(u64::MAX);
         self.acts.presence.fetch_sub(taken, Ordering::Release);
         self.acts

@@ -4,7 +4,9 @@
 use std::time::Duration;
 
 use orewyn::kernel::{EventSettings, Kernel, KernelParts};
-use orewyn::model::{Acted, ClientAction, ClientChange, EdgeLink, PlayerCommand, WorldSet};
+use orewyn::model::{
+    Acted, ClientAction, ClientChange, EdgeLink, HostReply, PlayerCommand, WorldSet,
+};
 use tokio::sync::mpsc::Receiver;
 use uuid::Uuid;
 
@@ -140,5 +142,26 @@ async fn what_a_player_said_before_leaving_is_heard() {
     link.left(bob);
     let kernel = Kernel::start(parts).unwrap();
     assert!(hears(&mut seen, "goodbye all").await);
+    drop(kernel);
+}
+
+/// A reply was queued without being counted, so every later event took a wrong place among
+/// the actions, and what a new player did came before their join.
+#[tokio::test]
+async fn a_reply_to_a_plugin_keeps_the_order_of_joins_and_actions() {
+    let (mut parts, link) =
+        parts_full(Vec::new(), WorldSet::default(), 3, EventSettings::default());
+    parts.config.tick = TICK;
+    let (_, mut seen) = join_rx(&link, "Ann");
+    let reply = HostReply {
+        plugin: "t:p".to_owned(),
+        ticket: 1,
+        bytes: Vec::new(),
+    };
+    link.database(Box::new(reply)).unwrap();
+    let bob = join(&link, "Bob");
+    chat(&link, bob, "first words");
+    let kernel = Kernel::start(parts).unwrap();
+    assert!(hears(&mut seen, "first words").await);
     drop(kernel);
 }

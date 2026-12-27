@@ -35,8 +35,23 @@ impl EdgeLink {
         self.presence_event(EdgeEvent::Left { uuid });
     }
 
-    /// Whether the queue took the event.
+    /// Whether the queue took the event, which the kernel needs for its player list.
     pub(super) fn presence_event(&self, event: EdgeEvent) -> bool {
+        let sent = self.queue_event(event);
+        if matches!(&sent, Err(e) if matches!(**e, TrySendError::Full(_)))
+            && self.acts.changes.tell_full()
+        {
+            tracing::error!("the kernel did not take a player event; the player list may be wrong");
+        }
+        sent.is_ok()
+    }
+
+    /// The one way into the presence queue: the kernel tells the order of events and
+    /// actions by the count of what was queued here.
+    pub(in crate::model) fn queue_event(
+        &self,
+        event: EdgeEvent,
+    ) -> Result<(), Box<TrySendError<EdgeEvent>>> {
         let order = self.acts.order.lock();
         let order = order.unwrap_or_else(PoisonError::into_inner);
         // Counted first: a drain must not take an event that is not counted.
@@ -48,13 +63,10 @@ impl EdgeLink {
             self.acts.presence.fetch_sub(1, Ordering::Release);
         }
         drop(order);
-        if matches!(sent, Err(TrySendError::Full(_))) && self.acts.changes.tell_full() {
-            tracing::error!("the kernel did not take a player event; the player list may be wrong");
-        }
         self.bell.notify_one();
         if let Some(reader) = self.acts.reader.get() {
             reader.unpark();
         }
-        sent.is_ok()
+        sent.map_err(Box::new)
     }
 }

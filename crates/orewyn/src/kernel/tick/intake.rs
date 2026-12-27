@@ -17,6 +17,10 @@ use order::{Takes, close_run, of_player, of_player_input};
 /// tick by more than one batch.
 const BATCH: usize = 256;
 
+/// The most events that the intake holds for the tick. Past it the rest stay in their
+/// bounded queue, which refuses more, and nothing is taken in until the tick.
+const HELD: usize = 1024;
+
 /// The inputs that a recording says were taken at a point.
 pub(crate) type Taken = (u32, Vec<Input>);
 
@@ -55,7 +59,7 @@ impl State {
 
     /// Everything that waits, for the start of a tick.
     pub(crate) fn tick_steps(&mut self) -> Vec<Step> {
-        self.pull_events();
+        self.pull_events(usize::MAX);
         let acts = self.arrivals();
         let players = self.intake.waiting.iter().filter(|(_, e)| of_player(e));
         let takes = Takes {
@@ -84,8 +88,8 @@ impl State {
 
     /// Moves what the presence queue holds into the intake. Always before the actions are
     /// drained, so that an action queued before an event is drained with it.
-    fn pull_events(&mut self) {
-        for event in self.events.drain_presence() {
+    fn pull_events(&mut self, max: usize) {
+        for event in self.events.drain_some_presence(max) {
             self.intake.pulled += 1;
             self.intake.waiting.push_back((self.intake.pulled, event));
         }
@@ -98,7 +102,7 @@ impl State {
         if !self.can_take_now() {
             return Vec::new();
         }
-        self.pull_events();
+        self.pull_events(HELD.saturating_sub(self.intake.waiting.len()));
         let mut acts = std::mem::take(&mut self.intake.later);
         let arrived = self.arrivals_now(BATCH);
         let more = arrived.len() == BATCH;
@@ -115,7 +119,7 @@ impl State {
         let Some((_, inputs)) = here.and_then(VecDeque::pop_front) else {
             return Vec::new();
         };
-        self.pull_events();
+        self.pull_events(usize::MAX);
         let (mut steps, mut run, mut takes) = (Vec::new(), Vec::new(), Takes::BETWEEN);
         for input in inputs {
             if of_player_input(&input) {
@@ -131,7 +135,8 @@ impl State {
 
     /// Whether something waits that need not wait for the next tick.
     pub(crate) fn can_take_now(&self) -> bool {
-        self.events.has_actions() || self.events.has_presence()
+        self.intake.waiting.len() < HELD
+            && (self.events.has_actions() || self.events.has_presence())
     }
 
     /// Posts to plugins what has been raised since the last post, and applies what they ask
