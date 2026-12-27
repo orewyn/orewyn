@@ -5,6 +5,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::EntityId;
 use crate::kernel::worlds::{Reading, WorldLimits, Worlds};
+use crate::model::statistics::StatType;
 
 const AT: ChunkPos = ChunkPos { x: 0, z: 0 };
 
@@ -126,4 +127,37 @@ fn a_plugin_is_told_of_the_first_view_after_its_writes_were_taken() {
     let told = worlds.publish_applied();
     assert_eq!(told, [("a:b".to_owned(), "done".to_owned())]);
     assert!(worlds.publish_applied().is_empty());
+}
+
+#[test]
+fn a_view_keeps_the_progress_of_its_publication_once_a_plugin_reads_it() {
+    let worlds = worlds();
+    let player = EntityId(1);
+    worlds.place(player, "w");
+    let handle = worlds.handles().ensure(player);
+    let jumps = (StatType::Custom, "minecraft:jump");
+    let count = || {
+        if let Some(row) = worlds.client_of(player) {
+            row.statistics.lock().add(jumps.0, jumps.1, 1);
+        }
+    };
+    count();
+    worlds.publish_view();
+    assert!(
+        worlds.latest_view().progress_of(handle).is_none(),
+        "nobody asked"
+    );
+    worlds.want_progress();
+    worlds.publish_view();
+    let first = worlds.latest_view();
+    worlds.publish_view();
+    assert!(
+        Arc::ptr_eq(&first, &worlds.latest_view()),
+        "nothing changed"
+    );
+    count();
+    let held = |view: &Worlds| view.progress_of(handle).unwrap().statistics;
+    assert_eq!(held(&first).get(jumps.0, jumps.1), 1);
+    worlds.publish_view();
+    assert_eq!(held(&worlds.latest_view()).get(jumps.0, jumps.1), 2);
 }

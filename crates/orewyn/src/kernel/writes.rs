@@ -78,3 +78,6 @@ pub fn apply(store: &mut Store, writes: &[Vec<Checked>]) {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;

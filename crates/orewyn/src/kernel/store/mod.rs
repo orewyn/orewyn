@@ -7,13 +7,16 @@
 mod array;
 mod error;
 mod staged;
+mod view;
 mod write;
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 pub use array::ComponentArray;
 pub use error::StoreError;
 pub(crate) use staged::Staged;
+pub use view::ComponentView;
 
 /// A stable 64-bit entity ID.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -23,16 +26,23 @@ pub struct EntityId(pub u64);
 #[derive(Debug, Default)]
 pub struct Store {
     next: u64,
-    live: Vec<EntityId>,
+    /// Every live entity, in ID order. Shared with the views until it next changes.
+    #[allow(
+        clippy::rc_buffer,
+        reason = "`Arc<[_]>` would copy the list at each spawn, not once after a publication"
+    )]
+    live: Arc<Vec<EntityId>>,
     /// The number of each component that was ever named: its place in `arrays`.
     numbers: BTreeMap<String, usize>,
     /// `None` for a component that is named and not defined.
-    arrays: Vec<Option<ComponentArray>>,
+    arrays: Vec<Option<Arc<ComponentArray>>>,
     layout: u64,
     /// Those whose components changed since [`Store::take_changed`].
     changed: Vec<EntityId>,
     /// A whole component type changed.
     all_changed: bool,
+    /// Entities made since the last [`Store::publish`], which have no handle yet.
+    entered: Vec<EntityId>,
 }
 
 impl Store {
@@ -76,13 +86,13 @@ impl Store {
 
     /// The array of a component, by its number.
     pub(crate) fn column(&self, number: usize) -> Option<&ComponentArray> {
-        self.arrays.get(number)?.as_ref()
+        self.arrays.get(number)?.as_deref()
     }
 
     fn put(&mut self, name: &str, array: Option<ComponentArray>) {
         let number = self.number(name);
         if let Some(slot) = self.arrays.get_mut(number) {
-            *slot = array;
+            *slot = array.map(Arc::new);
         }
     }
 
@@ -106,7 +116,8 @@ impl Store {
     pub fn spawn(&mut self) -> EntityId {
         self.next = self.next.saturating_add(1);
         let id = EntityId(self.next);
-        self.live.push(id);
+        Arc::make_mut(&mut self.live).push(id);
+        self.entered.push(id);
         self.layout = self.layout.wrapping_add(1);
         id
     }
@@ -121,7 +132,8 @@ impl Store {
     /// Makes a reserved ID a live entity. Reserved IDs may enter out of order.
     fn enter(&mut self, id: EntityId) {
         if let Err(at) = self.live.binary_search(&id) {
-            self.live.insert(at, id);
+            Arc::make_mut(&mut self.live).insert(at, id);
+            self.entered.push(id);
             self.layout = self.layout.wrapping_add(1);
         }
     }
@@ -131,10 +143,12 @@ impl Store {
         let Ok(at) = self.live.binary_search(&id) else {
             return false;
         };
-        self.live.remove(at);
+        Arc::make_mut(&mut self.live).remove(at);
         self.changed.push(id);
         for a in self.arrays.iter_mut().flatten() {
-            a.remove(id);
+            if a.get(id).is_some() {
+                Arc::make_mut(a).remove(id);
+            }
         }
         self.layout = self.layout.wrapping_add(1);
         true
