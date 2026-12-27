@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 use orewyn_shared::world::behaviour::Pos;
 
 use super::{Opened, Traveller};
-use crate::kernel::portals::travel::Travel;
 use crate::kernel::entities::{Entity, sizes};
+use crate::kernel::portals::travel::Travel;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -90,7 +90,8 @@ impl State {
         let [x, y, z] = e.position;
         let half = width / 2.0;
         #[expect(clippy::cast_possible_truncation, reason = "positions are bounded")]
-        let span = |low: f64, high: f64| (low + 1.0e-5).floor() as i32..=(high - 1.0e-5).floor() as i32;
+        let span =
+            |low: f64, high: f64| (low + 1.0e-5).floor() as i32..=(high - 1.0e-5).floor() as i32;
         let mut blocks = span(y, y + height).flat_map(|by| {
             span(z - half, z + half)
                 .flat_map(move |bz| span(x - half, x + half).map(move |bx| [bx, by, bz]))

@@ -6,6 +6,7 @@ use crate::handles::PlayerHandle;
 use crate::world::orewyn::plugin::types as t;
 
 /// What is in a gateway.
+// closed: what is no player and no pearl is an entity.
 #[derive(Debug, Clone, PartialEq)]
 pub enum GatewayTraveller {
     /// A player.

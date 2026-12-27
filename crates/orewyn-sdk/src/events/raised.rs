@@ -1,7 +1,6 @@
 //! The events that the SDK knows, as one type for the dispatcher.
 
-use alloc::string::String;
-use alloc::vec::Vec;
+use alloc::{string::String, vec::Vec};
 
 use super::act::{
     PlayerEditBook, PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerStepOnBlock,

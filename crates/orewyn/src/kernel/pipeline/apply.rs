@@ -54,9 +54,7 @@ impl State {
             | Body::Join(_)
             | Body::World(_)
             | Body::Console(_)
-            | Body::Gateway(_) => {
-                Applied::Ok(Vec::new())
-            }
+            | Body::Gateway(_) => Applied::Ok(Vec::new()),
         }
     }
 

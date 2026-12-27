@@ -65,10 +65,7 @@ async fn a_player_waits_for_the_exit_that_a_plugin_sets_and_the_gateway_keeps_it
         [(3.5, 63.0, 0.5), (20.5, 63.0, 20.5)],
         "{got:?}"
     );
-    assert!(
-        !got.contains(&message("a player in a gateway")),
-        "{got:?}"
-    );
+    assert!(!got.contains(&message("a player in a gateway")), "{got:?}");
     instance.shutdown().await;
 }
 

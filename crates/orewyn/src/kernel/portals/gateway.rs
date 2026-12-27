@@ -7,12 +7,14 @@
 use orewyn_shared::world::behaviour::{BlockView, Effect, Pos};
 
 mod entities;
+mod landing;
 mod waiting;
+
+pub(crate) use landing::exit_position;
 
 pub(crate) use waiting::{Traveller, Waiting};
 
 use crate::kernel::blocks::effects::Cue;
-use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GatewayData;
@@ -28,8 +30,6 @@ const COOLDOWN: u32 = 40;
 const SPAWN_TIME: i64 = 200;
 /// Every so many ticks a gateway shows its beam again.
 const ATTENTION: i64 = 2400;
-/// How far around its exit a gateway looks for the block to set a traveller on.
-const SEARCH: i32 = 5;
 
 /// What a gateway does with what enters it.
 pub(crate) enum Opened {
@@ -46,43 +46,6 @@ pub(crate) enum Opened {
 pub(crate) struct Gate {
     age: i64,
     cooldown: u32,
-}
-
-/// Where a traveller through a gateway with this exit comes out.
-pub(crate) fn exit_position(chunks: &WorldChunks, exit: Pos, exact: bool) -> [f64; 3] {
-    let [x, y, z] = if exact { exit } else { landing(chunks, exit) };
-    [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5]
-}
-
-/// The block above the highest full block near `exit`, bedrock and the column of the exit
-/// itself aside.
-fn landing(chunks: &WorldChunks, [x, y, z]: Pos) -> Pos {
-    let dimension = chunks.dimension();
-    let top = dimension
-        .min_y
-        .saturating_add(dimension.height)
-        .saturating_sub(1);
-    let full = |pos: Pos| {
-        chunks
-            .state(pos)
-            .and_then(|s| chunks.traits(s))
-            .is_some_and(|t| t.full_cube)
-            && chunks.block_name_at(pos) != Some("minecraft:bedrock")
-    };
-    let mut tallest: Option<Pos> = None;
-    for dx in -SEARCH..=SEARCH {
-        for dz in -SEARCH..=SEARCH {
-            if (dx, dz) == (0, 0) {
-                continue;
-            }
-            let above = tallest.map_or(dimension.min_y, |t| t[1]);
-            let column = (above.saturating_add(1)..=top).rev();
-            let mut found = column.map(|y| [x.saturating_add(dx), y, z.saturating_add(dz)]);
-            tallest = found.find(|p| full(*p)).or(tallest);
-        }
-    }
-    let [x, y, z] = tallest.unwrap_or_else(|| [x, y.saturating_add(2), z]);
-    [x, y.saturating_add(1), z]
 }
 
 impl State {
@@ -107,7 +70,11 @@ impl State {
         }
         let format = self.container_format(world)?;
         // A gateway that a command placed may have no block entity, which is one without an exit.
-        Some(chunks.block_entity(pos).map_or_else(Default::default, |nbt| format.gateway(nbt)))
+        Some(
+            chunks
+                .block_entity(pos)
+                .map_or_else(Default::default, |nbt| format.gateway(nbt)),
+        )
     }
 
     /// One tick of every gateway that a player keeps active.

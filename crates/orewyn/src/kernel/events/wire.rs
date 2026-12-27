@@ -23,9 +23,9 @@ pub(crate) use super::entity_act_call::{
     BREAK_HANGING, EDIT_STAND, FISH, LEASH, PLACE_HANGING, PROJECTILE_HIT, SHEAR, SHOOT, UNLEASH,
 };
 pub use super::entity_act_call::{EntityAct, EntityActCall, FishState, Impact, StandAction};
+pub use super::gateway_call::{GatewayCall, GatewayTraveller};
 pub use super::item_call::{ItemActKind, ItemCall};
 pub use super::life_call::LifeCall;
-pub use super::gateway_call::{GatewayCall, GatewayTraveller};
 pub use super::lightning_call::{LightningCall, LightningCause};
 pub use super::portal_call::{PortalKind, PortalTravel};
 pub use super::rest_call::{RestAct, RestCall, WakeReason};

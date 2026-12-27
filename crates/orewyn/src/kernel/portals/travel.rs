@@ -2,14 +2,12 @@
 //! stood there, then the portal back is found or built and the player moved.
 
 use crate::model::{PlayerCommand, WorldEffect};
-use orewyn_shared::world::behaviour::{BlockView, Pos};
-use orewyn_shared::world::behaviour::{Effect, TRAVEL};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Pos, TRAVEL};
 use orewyn_shared::world::border::Bounds;
 use orewyn_shared::world::poi::poi_type;
 use orewyn_shared::world::{ChunkPos, Dimension};
 
-use super::arrive::{Entry, scaled};
-use super::{Kind, forcer};
+use super::{Kind, arrive::Entry, arrive::scaled, forcer};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::NETHER_PORTAL;
 use crate::kernel::chunks::WorldChunks;

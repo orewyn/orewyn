@@ -13,8 +13,8 @@ use super::act_events::act_to_wit;
 use super::build_events::build_to_wit;
 use super::changes::change_to_wit;
 use super::client::{
-    block_to_wit, client_to_wit, console_to_wit, hit_to_wit, lightning_to_wit, portal_to_wit,
-    gateway_to_wit,
+    block_to_wit, client_to_wit, console_to_wit, gateway_to_wit, hit_to_wit, lightning_to_wit,
+    portal_to_wit,
 };
 use super::effect_events::effect_to_wit;
 use super::entity_act_events::entity_act_to_wit;
