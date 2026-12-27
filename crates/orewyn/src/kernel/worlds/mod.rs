@@ -41,7 +41,9 @@ struct Directory {
 
 #[derive(Debug, Default)]
 struct Queue {
-    ops: Vec<((String, u64), Op)>,
+    /// Each change with its plugin, its place among that plugin's changes of the tick and
+    /// the number of the call that asked for it.
+    ops: Vec<((String, u64, u64), Op)>,
     op_seq: BTreeMap<String, u64>,
     /// Worlds that this tick creates, and whether each is a copy of a template.
     pending: BTreeMap<String, bool>,

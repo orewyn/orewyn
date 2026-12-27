@@ -1,5 +1,6 @@
 //! Deciding: read-only calls with the batch, one call for each subscribed copy.
 
+use crate::kernel::slot::port::PluginCall;
 use crate::plugin::logs::{self, Quote};
 use std::collections::BTreeMap;
 
@@ -62,6 +63,7 @@ impl State {
             );
             jobs.push(Job {
                 slot: i,
+                kind: PluginCall::Tick,
                 fill: Box::new(move |input| input.decide = vec![batch]),
             });
         }

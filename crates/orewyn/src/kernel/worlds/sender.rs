@@ -6,4 +6,7 @@
 pub struct Sender<'a> {
     /// The plugin.
     pub plugin: &'a str,
+    /// The number of the call of the plugin that asks, which a queued change carries; 0
+    /// outside a call.
+    pub call: u64,
 }

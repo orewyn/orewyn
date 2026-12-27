@@ -53,6 +53,7 @@ pub(crate) fn checked(
 fn sender(caller: &Caller) -> Sender<'_> {
     Sender {
         plugin: &caller.plugin,
+        call: caller.call,
     }
 }
 

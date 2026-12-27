@@ -94,6 +94,8 @@ What runs in parallel:
 - I/O threads encode and compress packets.
 - Plugins cannot start threads.
 
+The kernel reaches a plugin only with a message that gets an answer: the tick and its events, the calls of claimed blocks, the mobs and the calls of a reload. Each call into a plugin has a number that rises, and a change that the plugin queues carries it ([ADR-0659](../adr/ADR-0659-a-call-to-a-plugin-is-a-message.md)). The messages run on the thread that sends them.
+
 One plugin handles its calls one at a time, so a plugin with heavy work for many worlds does it on one core. Generators and jobs are the exception: they run in copies of their own beside the ticks.
 
 Tick phases. A barrier separates each phase: prepare (on the tick thread: positions, active sections), decide, apply (on the tick thread) and react. Each phase reads a snapshot and applies its writes after it ends, in plugin-ID order, so a phase gives the same result on one worker and on many. A replay recorded with one `tick.workers` plays back with any other.

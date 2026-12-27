@@ -66,7 +66,10 @@ fn move_latency(moves: u32) {
                 .row(if there { "t:w1" } else { "t:w0" })
                 .unwrap()
                 .handle;
-            let by = Sender { plugin: "t:move" };
+            let by = Sender {
+                plugin: "t:move",
+                call: 0,
+            };
             *at.lock().unwrap() = Some(Instant::now());
             worlds.move_player(&by, p, to, None).unwrap();
         }

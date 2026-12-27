@@ -5,9 +5,9 @@ use super::{Op, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 
 /// By sender, then in the order that sender asked, whatever thread ran first.
-fn in_order(mut ops: Vec<((String, u64), Op)>) -> Vec<(String, Op)> {
+fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
     ops.sort_by(|a, b| a.0.cmp(&b.0));
-    ops.into_iter().map(|((by, _), op)| (by, op)).collect()
+    ops.into_iter().map(|((by, _, _), op)| (by, op)).collect()
 }
 
 impl Worlds {

@@ -4,11 +4,10 @@
 use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::calls;
 use super::level::Level;
 use super::table::Start;
 use crate::kernel::plugin::PluginFault;
-use crate::kernel::slot::PluginSlot;
+use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
 use crate::plugin::{BlockHook, PluginId};
 
@@ -50,18 +49,15 @@ impl State {
             .flat_map(|s| [Some(s.at), s.data])
             .flatten()
             .collect();
-        self.lend(world, owner, |slot, level, seed| {
-            calls::of(slot)?.block_hook(level, hook, seed, &words)
-        });
+        let ask = Ask::Hook {
+            hook,
+            starts: words,
+        };
+        self.lend(world, owner, ask);
     }
 
-    /// Runs `call` with the blocks of a world lent to the plugin of the number `owner`.
-    pub(super) fn lend<T>(
-        &mut self,
-        world: &str,
-        owner: u16,
-        call: impl FnOnce(&mut PluginSlot, &mut Option<Box<Level>>, u64) -> Result<T, PluginFault>,
-    ) -> Option<T> {
+    /// Asks the plugin of the number `owner` with the blocks of a world lent to it.
+    pub(super) fn lend(&mut self, world: &str, owner: u16, ask: Ask) -> Option<Done> {
         let id: PluginId = self.claims.id(owner).cloned()?;
         let handle = self.handles.ensure_world(world);
         // The hook reads what was applied so far, as the other calls of a phase do.
@@ -82,7 +78,7 @@ impl State {
         let mut level = Box::new(Level::new(handle, chunks, changed, held));
         let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);
         let mut lent = Some(level);
-        let result = call(slot, &mut lent, seed);
+        let result = slot.claimed(&mut lent, seed, ask);
         // The call gives back what it was lent.
         let mut level = lent?;
         level.chunks.live.pistons.in_tick = in_tick;
@@ -127,10 +123,14 @@ impl State {
         };
         let at = orewyn_shared::world::packed::block(pos);
         let player = self.handles.ensure(player);
-        let taken = self.lend(&world, owner, |slot, level, seed| {
-            calls::of(slot)?.block_use(level, seed, at, player, face, item)
-        });
+        let ask = Ask::Use {
+            at,
+            player,
+            face,
+            item: item.to_owned(),
+        };
+        let taken = self.lend(&world, owner, ask);
         self.run_claimed();
-        taken == Some(true)
+        matches!(taken, Some(Done::Use(true)))
     }
 }
