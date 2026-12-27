@@ -1,0 +1,112 @@
+//! The looks that the plugin of a world's mobs sets (`test:herd`): a client sees the variant,
+//! flags, collar and pose change, one that joins later sees them too, they are still there
+//! after a restart, and what a type does not have is refused.
+
+#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
+
+use std::path::Path;
+
+use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::{EntityDataValue, Pose};
+use orewyn::tools::testclient::{Other, TestClient};
+
+use crate::common;
+use crate::mobs_hurt::{next, spawned};
+use common::worlds::join;
+use common::{logs, plugins};
+
+const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
+    game-mode = \"creative\"\ngenerator = \"test:flat\"\nphysics = \"vanilla:physics\"\n\
+    mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\nstorage = \"vanilla:anvil\"\n";
+
+/// The indices of the pose of every entity, the flags of a tamable one, its collar and its
+/// variant, and whether a creeper is charged.
+const POSE: u8 = 6;
+const CHARGED: u8 = 17;
+const FLAGS: u8 = 18;
+const COLLAR: u8 = 21;
+const VARIANT: u8 = 23;
+/// Tamed and sitting.
+const TAMED_SITS: i8 = 0x05;
+/// The dye number of blue.
+const BLUE: i32 = 11;
+
+async fn started(world: &Path) -> (Instance, TestClient) {
+    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
+    let config = format!("{WORLD}path = {:?}\n", world.display());
+    let instance = plugins::start(&dir, &config).await;
+    logs::capture();
+    let (ann, _) = join(&instance, "Ann").await;
+    (instance, ann)
+}
+
+/// The last value that the client was told of at an index of a mob.
+fn value(seen: &[Other], mob: i32, index: u8) -> Option<&EntityDataValue> {
+    seen.iter().rev().find_map(|o| match o {
+        Other::Described { id, values } if *id == mob => {
+            values.iter().find(|v| v.0 == index).map(|v| &v.1)
+        }
+        _ => None,
+    })
+}
+
+/// Whether the wolf, the creeper and the fox of `seen` show what the plugin dresses them in.
+fn dressed(seen: &[Other]) -> bool {
+    let one = |kind| spawned(seen, kind).first().copied();
+    let (Some(wolf), Some(creeper), Some(fox)) = (one("wolf"), one("creeper"), one("fox")) else {
+        return false;
+    };
+    matches!(
+        value(seen, wolf, FLAGS),
+        Some(EntityDataValue::Byte { value: TAMED_SITS })
+    ) && matches!(
+        value(seen, wolf, COLLAR),
+        Some(EntityDataValue::Int { value }) if value.0 == BLUE
+    ) && matches!(
+        value(seen, wolf, VARIANT),
+        Some(EntityDataValue::WolfVariant { .. })
+    ) && matches!(
+        value(seen, creeper, CHARGED),
+        Some(EntityDataValue::Boolean { value: true })
+    ) && matches!(
+        value(seen, fox, POSE),
+        Some(EntityDataValue::Pose {
+            value: Pose::Sleeping
+        })
+    )
+}
+
+#[tokio::test]
+async fn every_client_sees_the_looks_that_the_plugin_set_also_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let world = dir.path().join("world");
+    let (instance, mut ann) = started(&world).await;
+    for (kind, x) in [("wolf", -2.5), ("creeper", 1.5), ("fox", 3.5), ("cat", 5.5)] {
+        instance.command(&format!("summon {kind} {x} 63 2.5"));
+    }
+    let mut seen = next(&mut ann, |s| !spawned(s, "cat").is_empty()).await;
+    instance.command("give Ann feather");
+    let before = seen.clone();
+    seen.extend(next(&mut ann, |s| dressed(&[before.as_slice(), s].concat())).await);
+    // The cat's variant is a wolf's, so the cat keeps its own.
+    let refused = "`variant` of a `cat` cannot be that";
+    assert!(
+        logs::lines().iter().any(|l| l.contains(refused)),
+        "{:#?}",
+        logs::lines()
+    );
+    let cat = spawned(&seen, "cat")[0];
+    assert!(value(&seen, cat, 20).is_none(), "{seen:#?}");
+
+    // One who joins later sees the same.
+    let (mut bob, _) = join(&instance, "Bob").await;
+    next(&mut bob, dressed).await;
+
+    // With no feather held, the plugin says nothing, so the looks are what was saved.
+    instance.command("clear Ann");
+    drop((ann, bob));
+    instance.shutdown().await;
+    let (instance, mut ann) = started(&world).await;
+    next(&mut ann, dressed).await;
+    instance.shutdown().await;
+}
