@@ -209,7 +209,7 @@ pub(crate) use slot::deliver::deliver_mobs;
 pub(crate) use slot::port::{PluginAnswer, PluginCall};
 pub use stats::{Gauges, KernelStats, PluginTime};
 pub use step_times::StepTimes;
-pub use store::{ComponentArray, EntityId, Store, StoreError};
+pub use store::{ComponentArray, ComponentView, EntityId, Store, StoreError};
 pub use tick::pool::{Pool, spawn_thread};
 pub use tick::{JOIN, LOGIN, PING};
 pub use ticking::{TickChange, TickSettings};

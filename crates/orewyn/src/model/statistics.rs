@@ -99,7 +99,8 @@ impl StatIds {
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(transparent)]
 pub struct Statistics {
-    counters: BTreeMap<StatType, BTreeMap<String, i32>>,
+    /// Persistent maps, so that [`Statistics::frozen`] copies a pointer.
+    counters: imbl::OrdMap<StatType, imbl::OrdMap<String, i32>>,
     /// What changed since the client last asked.
     #[serde(skip)]
     changed: BTreeMap<StatType, BTreeSet<String>>,
@@ -119,7 +120,8 @@ impl Statistics {
     }
 
     /// Adds to a counter, stopping at the limits of the type. Allocates only for
-    /// a counter that is new or unchanged, as `play_time` counts every tick.
+    /// a counter that is new or unchanged, and for the first change after a view
+    /// took the counters, as `play_time` counts every tick.
     pub fn add(&mut self, kind: StatType, key: &str, amount: i32) {
         let of_kind = self.counters.entry(kind).or_default();
         if let Some(value) = of_kind.get_mut(key) {
@@ -131,6 +133,21 @@ impl Statistics {
         if !changed.contains(key) {
             changed.insert(key.to_owned());
         }
+    }
+
+    /// The counters as they stand, which later changes leave alone.
+    #[cfg(feature = "instance")]
+    pub(crate) fn frozen(&self) -> Self {
+        Self {
+            counters: self.counters.clone(),
+            changed: BTreeMap::new(),
+        }
+    }
+
+    /// Whether no counter changed since `held` was frozen from these.
+    #[cfg(feature = "instance")]
+    pub(crate) fn unchanged_since(&self, held: &Self) -> bool {
+        self.counters.ptr_eq(&held.counters)
     }
 
     /// Puts a counter back to zero.

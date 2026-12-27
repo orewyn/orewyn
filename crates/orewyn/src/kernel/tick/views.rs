@@ -17,8 +17,15 @@ impl State {
             let moved = self.worlds.drop_heavy_views(self.cfg.view_memory);
             self.tell_views(moved);
         }
+        self.publish_components();
         let applied = self.worlds.publish_applied();
         self.tell_views(applied);
+    }
+
+    /// Puts the component store into the next view: one pointer for each array.
+    pub(crate) fn publish_components(&mut self) {
+        let view = self.store.publish(&self.handles);
+        self.worlds.publish_components(view);
     }
 
     fn tell_views(&mut self, names: Vec<(String, String)>) {

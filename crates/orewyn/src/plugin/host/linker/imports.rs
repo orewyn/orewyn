@@ -39,6 +39,9 @@ pub(super) fn link_host(
     ) {
         worlds.want_named_entities();
     }
+    if contract == "host:progress/read" {
+        worlds.want_progress();
+    }
     if let Some(linked) = crate::plugin::host::numbers::link(def, contract, function, worlds) {
         return linked;
     }

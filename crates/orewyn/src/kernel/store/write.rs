@@ -1,5 +1,7 @@
 //! Writing and taking off the components of one entity.
 
+use std::sync::Arc;
+
 use super::{ComponentArray, EntityId, Store, StoreError};
 
 impl Store {
@@ -32,7 +34,9 @@ impl Store {
         self.check_column(number, row)?;
         self.changed.push(id);
         let array = self.arrays.get_mut(number).and_then(Option::as_mut);
-        if array.is_some_and(|a| a.set(id, row)) {
+        // A row that stays as it is must not copy an array that a view shares.
+        let changed = array.filter(|a| a.get(id) != Some(row));
+        if changed.is_some_and(|a| Arc::make_mut(a).set(id, row)) {
             self.layout = self.layout.wrapping_add(1);
         }
         Ok(())
@@ -71,7 +75,7 @@ impl Store {
             .and_then(|&n| self.arrays.get_mut(n)?.as_mut())
             .filter(|a| a.get(id).is_some())
         {
-            a.remove(id);
+            Arc::make_mut(a).remove(id);
             self.changed.push(id);
             self.layout = self.layout.wrapping_add(1);
         }

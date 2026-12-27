@@ -41,7 +41,9 @@ fn render(
     let view = View::decode(view).ok_or_else(|| failed(format!("a view is {VIEW_BYTES} bytes")))?;
     view.check().map_err(failed)?;
     let (low, high) = reach(&view);
-    let scene = worlds.scene(*world, low, high).map_err(failed)?;
+    // From the view of the call, as every read of the world.
+    let seen = data.reading.of(worlds, &caller.plugin);
+    let scene = seen.scene(*world, low, high).map_err(failed)?;
     let reply = later::open(worlds, caller, Job::Render)?;
     let ticket = reply.ticket;
     let picture = Picture { scene, view, reply };
