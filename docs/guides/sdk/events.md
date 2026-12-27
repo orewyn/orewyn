@@ -890,7 +890,7 @@ impl Warps {
         ctx: &mut Ctx,
         _cmd: &Command,
         who: &[PlayerHandle],
-        to: [f64; 3],
+        to: Vec3,
     ) -> Result<Text, Error> {
         for player in who {
             ctx.teleport(*player, to, [0.0, 0.0])?;
@@ -963,7 +963,7 @@ A parameter of the wrong type does not compile. A name that fits no player onlin
 ```rust,ignore
 // skills/orewyn-commands/examples/warps/src/lib.rs
     #[orewyn::command("back [spot:position]")]
-    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<Vec3>) -> Text {
         text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
     }
 ```
