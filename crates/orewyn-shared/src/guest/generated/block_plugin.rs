@@ -29780,7 +29780,7 @@ pub mod exports {
                     /// Asked for a campfire or soul campfire at `at` too: when a player puts an item on it
                     /// (`none` if the campfire does not take it) and again when that item is done, for what
                     /// drops
-                    /// ([ADR-0663](../../../docs/adr/ADR-0663-the-smelt-hook-runs-campfires.md)).
+                    /// ([ADR-0665](../../../docs/adr/ADR-0665-the-smelt-hook-runs-campfires.md)).
                     #[allow(async_fn_in_trait)]
                     fn smelt(
                         target: WorldHandle,

@@ -1,5 +1,5 @@
 //! `host:recipes/read`: what the recipes of the instance make
-//! ([ADR-0664](../../../../../../docs/adr/ADR-0664-plugins-ask-what-recipes-make.md)).
+//! ([ADR-0666](../../../../../../docs/adr/ADR-0666-plugins-ask-what-recipes-make.md)).
 
 use wasmtime::component::{ComponentType, Lower};
 

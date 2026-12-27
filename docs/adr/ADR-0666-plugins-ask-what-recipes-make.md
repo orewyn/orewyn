@@ -1,4 +1,4 @@
-# ADR-0664. Plugins ask what the recipes of the instance make
+# ADR-0666. Plugins ask what the recipes of the instance make
 
 ## Context
 

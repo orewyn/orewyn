@@ -1,4 +1,4 @@
-# ADR-0663. The smelt hook runs campfires
+# ADR-0665. The smelt hook runs campfires
 
 ## Context
 

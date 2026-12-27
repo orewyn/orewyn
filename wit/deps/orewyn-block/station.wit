@@ -29,7 +29,7 @@ interface station {
   /// Asked for a campfire or soul campfire at `at` too: when a player puts an item on it
   /// (`none` if the campfire does not take it) and again when that item is done, for what
   /// drops
-  /// ([ADR-0663](../../../docs/adr/ADR-0663-the-smelt-hook-runs-campfires.md)).
+  /// ([ADR-0665](../../../docs/adr/ADR-0665-the-smelt-hook-runs-campfires.md)).
   smelt: func(target: world-handle, seed: u64, at: u64, input: list<u8>) -> result<option<smelted>, string>;
 
   /// What a brewing stand makes of its bottles.

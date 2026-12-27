@@ -1,6 +1,6 @@
 //! Claimed campfires, and recipes of other plugins in claimed stations
-//! ([ADR-0663](../../../../../../docs/adr/ADR-0663-the-smelt-hook-runs-campfires.md),
-//! [ADR-0664](../../../../../../docs/adr/ADR-0664-plugins-ask-what-recipes-make.md)).
+//! ([ADR-0665](../../../../../../docs/adr/ADR-0665-the-smelt-hook-runs-campfires.md),
+//! [ADR-0666](../../../../../../docs/adr/ADR-0666-plugins-ask-what-recipes-make.md)).
 
 use super::{BLOCK, open, place, put, start_in, stations, stations_and};
 use crate::common::building::{item, joined};
