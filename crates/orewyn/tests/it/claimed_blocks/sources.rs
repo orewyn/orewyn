@@ -15,7 +15,7 @@ use crate::common::plugins::{config, stage};
 /// An instance in which the plugin claims both blocks and `vanilla:crafting` is off.
 async fn start() -> (Instance, TestClient) {
     let manifest = "id = \"test:stations\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:log/write\", \"host:recipes/read\"]\n\
          [blocks]\n\"minecraft:beacon\" = [\"beacon\"]\n\"minecraft:conduit\" = [\"conduit\"]\n";
     let dir = stage(&[("orewyn_test_stations", &[manifest.to_owned()])]);
     let extra = world("survival", 0.5, None)
