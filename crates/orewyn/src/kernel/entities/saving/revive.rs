@@ -113,7 +113,7 @@ impl State {
     /// Adds what the stored NBT says about its looks to what it shows, for one that
     /// another program wrote. What the running world saved itself stays, but for a display
     /// that no plugin owns: its NBT names blocks, which an update numbers anew.
-    fn show_stored(&self, entity: &mut Entity, saved: &SavedEntity) {
+    pub(super) fn show_stored(&self, entity: &mut Entity, saved: &SavedEntity) {
         let Ok(items) = self.worlds.item_data() else {
             return;
         };
@@ -192,7 +192,7 @@ impl State {
 }
 
 /// Gives a new entity what was stored.
-fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
+pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Loose>) {
     entity.velocity = saved.motion;
     entity.rotation = saved.rotation;
     entity.on_ground = saved.on_ground;

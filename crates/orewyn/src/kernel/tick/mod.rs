@@ -123,6 +123,7 @@ pub(crate) struct State {
     pub inventories: crate::kernel::inventory::Inventories,
     /// Who has which filled map.
     pub charts: crate::kernel::maps::Charts,
+    pub command_storage: crate::kernel::nbt_data::CommandStorages,
     /// The answers of host services and the due timers that wait for each plugin.
     pub inboxes: BTreeMap<String, Vec<HostMessage>>,
     /// The path searches of `host:paths`.

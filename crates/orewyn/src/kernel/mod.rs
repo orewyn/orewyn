@@ -69,6 +69,8 @@ mod liveness;
 mod management;
 mod maps;
 mod melee;
+mod nbt_data;
+pub(crate) use nbt_data::NbtTarget;
 mod minecart;
 mod movement;
 mod npcs;
