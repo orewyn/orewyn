@@ -34,16 +34,16 @@
 //! | `<x:bool>` | `bool` | `true` or `false` |
 //! | `<x:player>` | [`PlayerHandle`] | a name, `@s` or `@p` |
 //! | `<x:players>` | `&[PlayerHandle]`, `Vec<PlayerHandle>` | a name, `@s`, `@p` or `@a` |
-//! | `<x:position>` | [`Vec3`](crate::Vec3) | three numbers, `~` for where the player is |
+//! | `<x:position>` | [`Vec3`] | three numbers, `~` for where the player is |
 //! | `<x:decimal>`, `<x:decimal(0.5..2)>` | `f64` | a number |
 //! | `<x:duration>` | [`Duration`] | `90` (ticks), `4.5s` or `2d` |
 //! | `<x:item>`, `<x:block>` | `&str`, `String` | an item ID with any components, or a block state such as `oak_stairs[facing=east]` |
 //! | `<x:world>` | `&str`, `String` | a world ID |
 //! | `<x:entity>`, `<x:entities>` | [`Entity`], `&[Entity]`, `Vec<Entity>` | a name, a UUID or a selector |
 //! | `<x:offline_player>` | [`Profile`] | the name of a player, online or not |
-//! | `<x:block_pos>` | [`BlockPos`](crate::BlockPos) | three whole numbers or `~` |
+//! | `<x:block_pos>` | [`BlockPos`] | three whole numbers or `~` |
 //! | `<x:column_pos>`, `<x:vec2>` | `[i32; 2]`, `[f64; 2]` | `x z` |
-//! | `<x:rotation>`, `<x:angle>` | [`Rotation`](crate::Rotation), `f64` | yaw and pitch, or a yaw, `~` for the source's |
+//! | `<x:rotation>`, `<x:angle>` | [`Rotation`], `f64` | yaw and pitch, or a yaw, `~` for the source's |
 //! | `<x:int_range>`, `<x:float_range>` | [`Range`] | `5`, `1..5`, `..5` or `3..` |
 //! | `<x:message>` (last) | `&str`, `String` | the rest of the line, with selectors as names |
 //! | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` | `&str`, `String` | a namespaced ID. The client completes a registry |
