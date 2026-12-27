@@ -1,13 +1,19 @@
-//! The tests of the changed files, for `cargo xtask check --changed`: the tests
-//! written in or beside each file, and no others. The crate that depends on a
-//! changed one is linted but not tested; the thread that watches main runs
-//! everything ([ADR-0348](../../../../../../docs/adr/ADR-0348-test-only-the-changed-files.md)).
+//! The tests of a change, for `cargo xtask check --changed`: the whole suite of
+//! each changed crate, and for `orewyn` the tests written in or beside each
+//! changed file. The crate that depends on a changed one is linted but not tested
+//! ([ADR-0730](../../../../../../docs/adr/ADR-0730-ci-runs-no-full-suite.md)).
 //! The rules read only paths and file text, so a change always selects the same.
 
 use std::collections::BTreeSet;
 use std::path::Path;
 
 use super::graph::Graph;
+
+mod whole;
+
+// ponytail: its suite takes about 70 minutes on one runner, so it runs only what
+// is beside a changed file. Delete this once its tests moved out into the crates.
+const LARGE: &str = "orewyn";
 
 /// What the selection asks of the checkout.
 pub(super) trait Files {
@@ -67,22 +73,35 @@ pub(super) struct Tests {
 pub(super) fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Tests {
     let mut tests = Tests::default();
     for path in changed {
-        if let Some(plugin) = path.strip_prefix("test/plugins/") {
-            let name = plugin.split_once('/').map_or(plugin, |p| p.0);
-            naming(&mut tests, graph, files, &format!("\"{name}\""));
-        } else if let Some((name, member)) = graph.iter().find(|(_, m)| path.starts_with(&m.dir)) {
-            let inside = &path[member.dir.len()..];
-            if let Some(rest) = inside.strip_prefix("src/") {
-                source(&mut tests, name, member.lib, rest);
-                if member.lib && !rest.starts_with("bin/") && has_doc_test(&files.text(path)) {
-                    tests.docs.insert((*path).to_owned());
-                }
-            } else if let Some(rest) = inside.strip_prefix("tests/") {
-                integration(&mut tests, name, &member.dir, rest, files);
-            }
-        }
+        tests_of(&mut tests, graph, files, path);
     }
     tests
+}
+
+/// The tests that one changed path asks for.
+fn tests_of(tests: &mut Tests, graph: &Graph, files: &dyn Files, path: &str) {
+    if let Some(plugin) = path.strip_prefix("test/plugins/") {
+        let name = plugin.split_once('/').map_or(plugin, |p| p.0);
+        return naming(tests, graph, files, &format!("\"{name}\""));
+    }
+    let Some((name, member)) = graph.iter().find(|(_, m)| path.starts_with(&m.dir)) else {
+        return whole::readers(tests, graph, path);
+    };
+    if name != LARGE {
+        if !is_markdown(path) {
+            whole::suite(tests, graph, name, member);
+        }
+        return;
+    }
+    let inside = &path[member.dir.len()..];
+    if let Some(rest) = inside.strip_prefix("src/") {
+        source(tests, name, member.lib, rest);
+        if member.lib && !rest.starts_with("bin/") && has_doc_test(&files.text(path)) {
+            tests.docs.insert(path.to_owned());
+        }
+    } else if let Some(rest) = inside.strip_prefix("tests/") {
+        integration(tests, name, &member.dir, rest, files);
+    }
 }
 
 /// A file under `src/`: the unit tests of its module and of the `tests` modules in it.
@@ -185,6 +204,10 @@ fn add(tests: &mut Tests, package: &str, target: String, filter: &str) {
     tests
         .filters
         .insert(format!("(package({package}) & {filter})"));
+}
+
+pub(super) fn is_markdown(path: &str) -> bool {
+    Path::new(path).extension().is_some_and(|e| e == "md")
 }
 
 fn has_doc_test(text: &str) -> bool {

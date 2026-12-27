@@ -11,14 +11,20 @@ use std::process::Command;
 use anyhow::{Result, ensure};
 
 use super::graph::{self, Graph, INPUT_DIRS};
-use super::narrow::{self, Checkout, Files, Tests};
+use super::narrow::{self, Checkout, Files, Tests, is_markdown};
 
 /// Folders whose files are compiled into the crates that read them, so the
 /// dependents of those crates change too.
 const COMPILED: [&str; 3] = ["bench", "schema", "wit"];
 
+/// What every plugin builds against, the skill examples too.
+const SDK: [&str; 3] = ["crates/orewyn-sdk/", "crates/orewyn-macros/", "wit/"];
+
 /// The changed paths that the templates step covers.
-const TEMPLATES: [&str; 3] = [
+const TEMPLATES: [&str; 6] = [
+    "crates/orewyn-sdk/",
+    "crates/orewyn-macros/",
+    "wit/",
     "templates/",
     "crates/orewyn/src/bin/cargo-orewyn/",
     "crates/orewyn/src/bin/xtask/templates.rs",
@@ -157,10 +163,6 @@ fn classify(path: &str, graph: &Graph, hit: &mut Hit) {
     }
 }
 
-fn is_markdown(path: &str) -> bool {
-    Path::new(path).extension().is_some_and(|e| e == "md")
-}
-
 /// `seeds` and every crate that depends on one of them, then the crates whose
 /// tests use one of those.
 fn dependents(seeds: BTreeSet<String>, graph: &Graph) -> BTreeSet<String> {
@@ -209,7 +211,7 @@ fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Selection {
         (Step::Templates, touched(&TEMPLATES)),
         (
             Step::SkillExamples,
-            changed.iter().any(|p| is_skill_example(p)),
+            touched(&SDK) || changed.iter().any(|p| is_skill_example(p)),
         ),
     ];
     Selection {

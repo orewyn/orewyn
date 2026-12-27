@@ -23,7 +23,7 @@ Rules:
 
 ## Where the tests run
 
-GitHub Actions runs the tests of the change and the full suite for each pull request once the repository is public ([guide](../guides/github-actions.md)).
+GitHub Actions runs the tests of the change for each pull request, and no job runs every test ([ADR-0730](../adr/ADR-0730-ci-runs-no-full-suite.md), [guide](../guides/github-actions.md)). The tests of the change are the whole suite of each changed crate. For `orewyn` they are the tests written in or beside each changed file.
 
 ## Kinds of test
 
