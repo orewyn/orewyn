@@ -75,7 +75,8 @@ pub(super) fn load(
     let chunked = world_providers::chunked(config, &registries, providers, None)?;
     let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
     hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
-    let mut commands = commands::env(config, access);
+    let packs = crate::instance::data_packs::of(config);
+    let mut commands = commands::env(config, access, &packs);
     let game_mode = commands::restore_default_game_mode(&commands, &worlds.default)?;
     let recording = recording.map(|r| replay::record::with_saved(r, &chunked.seeds, game_mode));
     let names = crate::instance::directory::of(config)?;
@@ -98,7 +99,8 @@ pub(super) fn load(
     let database = services.database.database();
     commands.backups = Some(crate::instance::backup::store(config, database));
     let holds = outbox.map(PlayerHolds::new);
-    let mut players = player_store::settings(config, chunked.physics, &items, holds.as_ref())?;
+    let mut players =
+        player_store::settings(config, chunked.physics, &items, holds.as_ref(), &packs)?;
     let biomes = world_providers::biome_registry(&registries);
     players.hardcore.clone_from(&worlds.hardcore);
     players.advancements = advancements::of(config, &players.items, biomes, holds.as_ref());

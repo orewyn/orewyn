@@ -10,6 +10,7 @@ pub(super) const CRATES: &[ModuleRule] = &[
         "orewyn-contracts",
         &["orewyn-contracts", "orewyn-model", "orewyn-shared"],
     ),
+    ("orewyn-datapack", &[]),
     ("orewyn-model", &["orewyn-shared", "orewyn-telemetry"]),
     // Its tests name the crate itself, to turn on the link.
     (

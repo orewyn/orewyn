@@ -161,6 +161,7 @@ pub(crate) fn settings(
     physics: BTreeMap<String, Arc<dyn Physics>>,
     ids: &BTreeMap<String, i32>,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
+    packs: &Arc<orewyn_datapack::Packs>,
 ) -> anyhow::Result<PlayerSettings> {
     let crafting = Parts::of(&config.plugins.toggles)?.on(Part::Crafting);
     let items = crate::instance::item_data::load(&config.data_dir, ids, crafting)?;
@@ -175,7 +176,7 @@ pub(crate) fn settings(
         },
         maps: maps(config)?,
         map_rules: Arc::new(crate::instance::vanilla::map_rules(&config.data_dir)?),
-        tests: crate::instance::game_tests::of(config)?,
+        tests: crate::instance::game_tests::of(config, packs)?,
         items,
         ..crate::instance::settings::player_settings(config)
     })

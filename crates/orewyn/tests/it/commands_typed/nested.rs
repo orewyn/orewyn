@@ -34,6 +34,7 @@ const FUNCTIONS: [(&str, &str); 7] = [
 ];
 
 fn pack(folder: &Path) {
+    common::folders::pack_meta(folder, "tests");
     let root = folder.join("datapacks/tests/data/t/function");
     std::fs::create_dir_all(&root).unwrap();
     for (name, text) in FUNCTIONS {

@@ -2,23 +2,20 @@
 //! that an operator saves there, as vanilla lays both out.
 //!
 //! The files are read when an operator asks for a test, so a change needs no restart.
-//! `ponytail:` every pack counts, whatever the world's enabled list says. Upgrade path:
-//! data packs as a whole.
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
+use orewyn_datapack::{Found, Packs, read_file};
 use orewyn_shared::world::behaviour::StructureRotation;
 use serde_json::Value;
 
 use crate::config::Config;
 use crate::model::{GameTests, Structure, TestDefinition, plain_id_part};
 use crate::storage::anvil::{parse_structure, parse_structure_json, write_structure};
-use pack::Pack;
 
 mod environment;
-pub(crate) mod pack;
 mod packs;
 
 /// The longest JSON file of a test instance that is read.
@@ -30,6 +27,8 @@ const MAX_STRUCTURE_FILE: u64 = 8 * 1024 * 1024;
 struct Folder {
     /// The folder of the saved default world, if it is saved.
     world: Option<PathBuf>,
+    /// The data packs of that folder.
+    packs: Arc<Packs>,
     /// The extracted vanilla data, whose structures every world has.
     vanilla: PathBuf,
     read_only: bool,
@@ -38,18 +37,17 @@ struct Folder {
     kept: Mutex<BTreeMap<String, Structure>>,
 }
 
-/// The file of `id` under `root`, in the folder `kind` of its namespace. `None` for an ID
-/// that could leave that folder.
-fn file(root: &Path, id: &str, kind: &str, extension: &str) -> Option<PathBuf> {
+/// The name of the file of `id` in a pack. `None` for an ID that could leave its folder.
+fn entry(id: &str, kind: &str, extension: &str) -> Option<String> {
     let (namespace, path) = id.split_once(':').unwrap_or(("minecraft", id));
-    if !plain_id_part(namespace) || !path.split('/').all(plain_id_part) {
-        return None;
-    }
-    Some(
-        root.join(namespace)
-            .join(kind)
-            .join(format!("{path}.{extension}")),
-    )
+    let plain = plain_id_part(namespace) && path.split('/').all(plain_id_part);
+    plain.then(|| format!("data/{namespace}/{kind}/{path}.{extension}"))
+}
+
+/// The file of `id` under `root`, laid out as in a pack without its `data` folder.
+fn file(root: &Path, id: &str, kind: &str, extension: &str) -> Option<PathBuf> {
+    let entry = entry(id, kind, extension)?;
+    Some(root.join(entry.strip_prefix("data/")?))
 }
 
 fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
@@ -87,10 +85,8 @@ fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
 
 impl Folder {
     /// The file of `id` in the last pack that has it.
-    fn packed(&self, id: &str, kind: &str, extension: &str, max: u64) -> Option<pack::Found> {
-        let entry = file(Path::new("data"), id, kind, extension)?;
-        let packs = self.world.as_deref().map(Pack::of_world);
-        packs?.iter().rev().find_map(|p| p.read(&entry, max))
+    fn packed(&self, id: &str, kind: &str, extension: &str, max: u64) -> Option<Found> {
+        self.packs.find(&entry(id, kind, extension)?, max)
     }
 
     /// The text of a pack's JSON file.
@@ -101,12 +97,12 @@ impl Folder {
 
     /// The file of the structure `id`, and the path that names it in errors. A saved one wins
     /// over a pack's, as in vanilla.
-    fn structure_file(&self, id: &str) -> Option<(PathBuf, pack::Found)> {
+    fn structure_file(&self, id: &str) -> Option<(PathBuf, Found)> {
         let saved = file(Path::new("generated"), id, "structure", "nbt")?;
         let found = self
             .world
             .as_ref()
-            .and_then(|w| Pack::Folder(w.clone()).read(&saved, MAX_STRUCTURE_FILE))
+            .and_then(|w| read_file(&w.join(&saved), MAX_STRUCTURE_FILE))
             .or_else(|| self.packed(id, "structure", "nbt", MAX_STRUCTURE_FILE))?;
         Some((saved, found))
     }
@@ -139,6 +135,10 @@ impl Folder {
 impl Folder {
     /// A template of the vanilla data, which `extract-data` keeps as JSON.
     fn vanilla_structure(&self, id: &str) -> Option<Structure> {
+        // A filter names the file as the game has it.
+        if self.packs.hides(&entry(id, "structure", "nbt")?) {
+            return None;
+        }
         let path = file(&self.vanilla.join("data"), id, "structure", "json")?;
         let text = std::fs::read_to_string(&path).ok()?;
         parse_structure_json(&text, &path)
@@ -214,8 +214,9 @@ impl GameTests for Folder {
 /// The test instances and structures of the data packs of `world` alone, for the fuzz
 /// target.
 #[cfg(feature = "bench")]
-pub(super) fn of_world(world: PathBuf) -> impl GameTests {
+pub(super) fn of_world(world: PathBuf, packs: Arc<Packs>) -> impl GameTests {
     Folder {
+        packs,
         vanilla: world.join("vanilla"),
         world: Some(world),
         read_only: true,
@@ -226,7 +227,10 @@ pub(super) fn of_world(world: PathBuf) -> impl GameTests {
 
 /// The test instances of the default world, if a folder keeps it, and the structures: those
 /// of its folder and those of the vanilla data.
-pub(crate) fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn GameTests>>> {
+pub(crate) fn of(
+    config: &Config,
+    packs: &Arc<Packs>,
+) -> anyhow::Result<Option<Arc<dyn GameTests>>> {
     let world = crate::instance::player_store::saved_world(config);
     let vanilla = config.data_dir.join(crate::version::VERSION_NAME);
     // An instance with neither has nothing to read.
@@ -234,6 +238,7 @@ pub(crate) fn of(config: &Config) -> anyhow::Result<Option<Arc<dyn GameTests>>> 
         return Ok(None);
     }
     Ok(Some(Arc::new(Folder {
+        packs: Arc::clone(packs),
         world: world.map(|w| PathBuf::from(&w.path)),
         read_only: world.is_none_or(|w| w.read_only),
         vanilla,
