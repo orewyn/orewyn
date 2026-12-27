@@ -205,6 +205,8 @@ pub use query::{QueryState, matching_rows, pack_column};
 pub use runner::{Kernel, KernelParts, Recording};
 pub use save_health::SaveStats;
 pub use slot::PluginSlot;
+pub(crate) use slot::deliver::deliver_mobs;
+pub(crate) use slot::port::{PluginAnswer, PluginCall};
 pub use stats::{Gauges, KernelStats, PluginTime};
 pub use step_times::StepTimes;
 pub use store::{ComponentArray, EntityId, Store, StoreError};

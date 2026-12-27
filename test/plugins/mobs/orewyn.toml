@@ -18,7 +18,6 @@ request = [
     "host:worlds/read",
 ]
 
-# A system (`#[orewyn::tick]`) runs only for a plugin that declares a query.
 [plugin.queries.players]
 read = ["host:player/profile"]
 

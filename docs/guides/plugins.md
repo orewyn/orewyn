@@ -175,7 +175,7 @@ A trap costs one status answer: the edge answers with the other plugins' values 
 
 ## A plugin that keeps trapping
 
-The third trap within a minute (`traps-before-pause`) pauses the plugin for 1 second. Each further trap doubles the pause, up to 30 seconds. After 10 minutes without a trap, or a reload of the plugin, the count starts again. Each pause logs an error with the target `orewyn::alert`, and the status shows the plugin as paused and for how long ([ADR-0661](../adr/ADR-0661-a-plugin-that-keeps-trapping-is-paused.md)).
+The third trap within a minute (`traps-before-pause`) pauses the plugin for 1 second. Each further trap doubles the pause, up to 30 seconds. After 10 minutes without a trap, or a reload of the plugin, the count starts again. Each pause logs an error with the target `orewyn::alert`, and the status shows the plugin as paused and for how long ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
 
 During a pause:
 

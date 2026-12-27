@@ -3,6 +3,7 @@
 //! plugin commands that the lines run
 //! ([ADR-0640](../../../../docs/adr/ADR-0640-plugin-commands-of-lines-have-a-share.md)).
 
+use crate::kernel::slot::port::PluginCall;
 use std::collections::VecDeque;
 
 use super::asked::Asked;
@@ -82,7 +83,9 @@ impl State {
             return;
         }
         *self.asked.answered.entry(plugin.to_owned()).or_default() += 1;
-        if let Ok(out) = self.call_with(slot, |input| input.messages = vec![message]) {
+        if let Ok(out) = self.call_with(slot, PluginCall::Tick, |input| {
+            input.messages = vec![message];
+        }) {
             let raised = self.accept(slot, out);
             self.defer_raised(raised);
         }

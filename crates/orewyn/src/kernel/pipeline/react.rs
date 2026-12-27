@@ -1,5 +1,6 @@
 //! Reacting: handlers see the result and queue effects; they cannot change it.
 
+use crate::kernel::slot::port::PluginCall;
 use crate::plugin::EventDef;
 
 use super::jobs::Job;
@@ -49,6 +50,7 @@ impl State {
             }
             jobs.push(Job {
                 slot: i,
+                kind: PluginCall::Tick,
                 fill: Box::new(move |input| {
                     input.events = events;
                     input.react = reactions;

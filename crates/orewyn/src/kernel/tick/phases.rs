@@ -5,6 +5,7 @@
 //!
 //! Which sections are active does not change inside a tick.
 
+use crate::kernel::slot::port::PluginCall;
 use std::collections::BTreeSet;
 
 use crate::kernel::events::chain::New;
@@ -89,7 +90,7 @@ impl State {
         }));
     }
 
-    /// Calls each plugin that has queries, a message or a due timer, once.
+    /// Calls each plugin that has queries, a tick system, a message or a due timer, once.
     pub(crate) fn run_systems(&mut self) {
         self.deliver_timers();
         let mut due: BTreeSet<usize> = self.routes.systems().iter().copied().collect();
@@ -105,6 +106,7 @@ impl State {
                 .unwrap_or_default();
             jobs.push(Job {
                 slot: i,
+                kind: PluginCall::Tick,
                 fill: Box::new(move |input| input.messages = messages),
             });
         }

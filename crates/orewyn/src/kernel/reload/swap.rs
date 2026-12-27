@@ -6,7 +6,6 @@ use std::collections::BTreeMap;
 use crate::plugin::PluginId;
 
 use super::Change;
-use crate::kernel::plugin::PluginInstance;
 use crate::kernel::slot::PluginSlot;
 use crate::kernel::tick::State;
 
@@ -27,10 +26,10 @@ pub(super) type Parked = (PluginId, String, Vec<u8>);
 fn unpark(
     parked: &mut BTreeMap<PluginId, (String, Vec<u8>)>,
     id: &PluginId,
-    instance: &mut dyn PluginInstance,
+    slot: &mut PluginSlot,
 ) {
     if let Some((from, state)) = parked.remove(id)
-        && let Err(e) = instance.restore_state(&from, state)
+        && let Err(e) = slot.restore_state(&from, state)
     {
         tracing::warn!(
             plugin.id = %id,
@@ -57,13 +56,13 @@ impl State {
                 self.store.drop_component(name);
             }
             if let Some(slot) = self.slots.get_mut(s.slot) {
-                slot.instance.commit(s.prepared);
+                slot.commit(s.prepared);
                 if let Some(m) = manifests.get(slot.id()) {
                     slot.manifest = m.clone();
                 }
                 slot.state.reset();
                 slot.pause.forgive();
-                slot.instance.pause(false);
+                slot.set_paused(false);
                 slot.traps = 0;
             }
         }
@@ -95,7 +94,7 @@ impl State {
         self.slots.retain_mut(|s| {
             let gone = s.id() == id;
             if gone {
-                s.instance.disabled();
+                s.stop();
             }
             !gone
         });
@@ -115,7 +114,7 @@ impl State {
 
     fn add_plugin(&mut self, mut slot: PluginSlot) {
         let id = slot.id().clone();
-        unpark(&mut self.parked, &id, slot.instance.as_mut());
+        unpark(&mut self.parked, &id, &mut slot);
         let at = self.slots.partition_point(|s| s.id() < &id);
         self.slots.insert(at, slot);
         tracing::info!(plugin.id = %id, "plugin added by a reload");

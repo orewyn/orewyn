@@ -49,6 +49,7 @@ impl<'a> Call<'a> {
     pub(super) fn by(&self) -> (&'a Worlds, Sender<'a>) {
         let by = Sender {
             plugin: &self.caller.plugin,
+            call: self.caller.call,
         };
         (self.worlds, by)
     }

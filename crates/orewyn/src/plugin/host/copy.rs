@@ -2,6 +2,7 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 use std::time::Instant;
 
 use crate::kernel::{PluginFault, TickInput, TickOutput};
@@ -62,6 +63,7 @@ impl Copy {
                 shared: Arc::clone(shared),
                 caller: Caller {
                     plugin: shared.manifest.id.to_string(),
+                    call: 0,
                     components: shared
                         .manifest
                         .components
@@ -112,6 +114,7 @@ impl Copy {
             .call_init(&mut self.store, &id)
             .map_err(|e| format!("init trapped: {e}"))?
             .map_err(|e| format!("init failed: {e}"))?;
+        self.shared.ticks.store(req.ticks, Ordering::Relaxed);
         let m = &self.shared.manifest;
         for read in &req.reads {
             let declared = m.queries.values().any(|q| q.read.contains(read));

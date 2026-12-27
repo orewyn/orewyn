@@ -1,4 +1,4 @@
-# ADR-0661. A plugin that keeps trapping is paused, not turned off
+# ADR-0663. A plugin that keeps trapping is paused, not turned off
 
 ## Context
 

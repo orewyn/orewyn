@@ -5,6 +5,7 @@ use std::time::Duration;
 
 use crate::plugin::PluginId;
 
+use crate::kernel::slot::port::PluginCall;
 use crate::kernel::tick::State;
 use crate::kernel::trap_pause;
 use crate::kernel::worlds::TabChange;
@@ -31,7 +32,7 @@ impl State {
 
     /// Counts the traps of each plugin. Too many pause it, unless it is critical
     /// ([ADR-0592](../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md),
-    /// [ADR-0660](../../../../docs/adr/ADR-0660-a-plugin-that-keeps-trapping-is-paused.md)).
+    /// [ADR-0663](../../../../docs/adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
     pub(crate) fn settle_traps(&mut self) {
         if self
             .trapped
@@ -51,10 +52,10 @@ impl State {
         let tick = self.tick;
         let mut paused = false;
         for slot in &mut self.slots {
-            if slot.instance.revive() {
+            if slot.revive() {
                 slot.state.reset();
             }
-            let n = slot.instance.take_traps();
+            let n = slot.take_traps();
             if n == 0 {
                 continue;
             }
@@ -76,7 +77,7 @@ impl State {
                 let recent = self.diagnostics.recent_traps.entry(id.clone()).or_default();
                 note_kept_trap(recent, &id, n, limit, tick);
             } else if slot.pause.trapped(tick, n, limit) {
-                slot.instance.pause(true);
+                slot.set_paused(true);
                 paused = true;
                 let why = format!("{} traps", slot.traps);
                 tracing::error!(
@@ -104,7 +105,7 @@ impl State {
         let mut waiting = Vec::new();
         for (i, slot) in self.slots.iter_mut().enumerate() {
             if slot.pause.end_when_due(tick) {
-                slot.instance.pause(false);
+                slot.set_paused(false);
                 tracing::info!(plugin.id = %slot.manifest.id, "plugin resumed");
                 ended = true;
             }
@@ -120,7 +121,7 @@ impl State {
             self.publish_paused();
         }
         for (i, (reactions, events)) in waiting {
-            let result = self.call_with(i, |input| {
+            let result = self.call_with(i, PluginCall::Tick, |input| {
                 input.react = reactions;
                 input.events = events;
             });
@@ -137,7 +138,7 @@ impl State {
         for slot in &mut self.slots {
             if slot.pause.is_paused() && critical.contains_key(&slot.manifest.id) {
                 slot.pause.forgive();
-                slot.instance.pause(false);
+                slot.set_paused(false);
                 tracing::info!(plugin.id = %slot.manifest.id, "plugin resumed");
                 ended = true;
             }

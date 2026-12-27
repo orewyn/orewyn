@@ -37,6 +37,7 @@ impl Guest for Scores {
         Ok(Requirements {
             reads: vec![String::from("test:score")],
             contracts: Vec::new(),
+            ticks: false,
         })
     }
 

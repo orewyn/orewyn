@@ -8,7 +8,7 @@ The [instance plugins milestone](../milestones/instance-plugins.md) builds the p
 - A package is a component with an `orewyn:manifest` custom section that holds one or more manifests ([ADR-0024](../adr/ADR-0024-manifest-in-a-custom-section.md)). Each plugin ID gets its own copy of the component, and `init(id)` tells it which plugin it is.
 - The host reads the imports of a component and links only what the manifest declares and the admin approved. `host:log/log` needs `host:log/write`; a contract needs a `requires` or `optional` entry. Each function of an import of a host contract must be one that the contract has: a component declares these names itself. Anything else fails to link, with the reason in the log.
 - `init` returns what the code uses (components it reads, contracts it calls). The host refuses a plugin that uses more than its manifest declares.
-- Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. A plugin that keeps trapping is paused, unless it is critical ([ADR-0661](../adr/ADR-0661-a-plugin-that-keeps-trapping-is-paused.md)).
+- Deadlines: a soft deadline logs, and a hard deadline traps the call. A trap, a memory-limit failure or an error ends in a new copy and a trap count. A plugin that keeps trapping is paused, unless it is critical ([ADR-0663](../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
 - Contracts come from WIT. `cargo xtask contracts` writes a trait, an adapter and a proxy for each contract, so a native provider and a WebAssembly provider look the same to a caller ([ADR-0026](../adr/ADR-0026-contract-generator-output.md)). Every contract function returns `result<_, string>`. A provider that is busy (in a call already) gives its caller an error, so callbacks use events.
 - Native plugins use the same manifest and registry through the `NativePlugin` trait in `orewyn::plugin::host`.
 - Handles are records `{slot, generation}`, not WIT resources ([ADR-0030](../adr/ADR-0030-handles-and-no-std-guests.md)).
@@ -94,6 +94,8 @@ What runs in parallel:
 - Heavy jobs run as pool jobs: compression, pathfinding, loading, saving. Generation and lighting run on threads beside the ticks ([ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 - I/O threads encode and compress packets.
 - Plugins cannot start threads.
+
+The kernel reaches a plugin only with a message that gets an answer: the tick and its events, the calls of claimed blocks, the mobs and the calls of a reload. Each call into a plugin has a number that rises, and a change that the plugin queues carries it ([ADR-0661](../adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)). The messages run on the thread that sends them.
 
 One plugin handles its calls one at a time, so a plugin with heavy work for many worlds does it on one core. Generators and jobs are the exception: they run in copies of their own beside the ticks.
 

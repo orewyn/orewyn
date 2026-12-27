@@ -24,6 +24,7 @@ impl Guest for Scores {
         Ok(Requirements {
             reads: vec![String::from("host:player/profile")],
             contracts: Vec::new(),
+            ticks: false,
         })
     }
 

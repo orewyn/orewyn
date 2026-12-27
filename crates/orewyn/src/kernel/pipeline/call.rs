@@ -4,7 +4,7 @@ use crate::kernel::events::chain::{MAX_PAYLOAD, Raise};
 use crate::kernel::plugin::{Command, PluginFault, TickInput, TickOutput};
 use crate::kernel::tick::State;
 
-use super::jobs::Job;
+use super::jobs::{Job, Kind};
 use crate::kernel::writes::{self, Checked};
 use crate::plugin::logs::{self, Quote};
 
@@ -13,10 +13,12 @@ impl State {
     pub(crate) fn call_with(
         &mut self,
         i: usize,
+        kind: Kind,
         fill: impl FnOnce(&mut TickInput) + Send + 'static,
     ) -> Result<TickOutput, PluginFault> {
         let job = Job {
             slot: i,
+            kind,
             fill: Box::new(fill),
         };
         self.run_jobs(vec![job]).into_iter().next().map_or_else(

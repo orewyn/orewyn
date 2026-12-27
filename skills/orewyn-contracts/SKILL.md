@@ -42,7 +42,7 @@ For state that every game instance shares. The provider is a normal provider who
 
 ## Rules
 
-- A decide handler calls only read-only contracts, and no function of a plugin-defined contract is read only. Call from a `#[orewyn::tick]` system and keep the answer. A system runs only for a plugin that declares a query.
+- A decide handler calls only read-only contracts, and no function of a plugin-defined contract is read only. Call from a `#[orewyn::tick]` system and keep the answer.
 - Handle the error as a value: `orewyn::contracts::call(...)` turns "unavailable" (provider off) and "busy" (the provider is in a call) into an `Error`; never unwrap it.
 - A plugin cannot both provide and require one contract: that is a cycle and the start stops.
 - Two contracts with the same interface name need `orewyn::contract!("...@1.0" as name)`.

@@ -15,15 +15,21 @@ use std::time::Duration;
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput};
 use crate::kernel::routes::Routes;
 use crate::kernel::slot::PluginSlot;
+use crate::kernel::slot::port::PluginCall;
 use crate::kernel::tick::State;
 
 /// What a job adds to the input of its call.
 pub(crate) type Fill = Box<dyn FnOnce(&mut TickInput) + Send>;
 
+/// Makes the call of a job from its input.
+pub(crate) type Kind = fn(Box<TickInput>) -> PluginCall;
+
 /// One call of one plugin.
 pub(crate) struct Job {
     /// The slot to call.
     pub slot: usize,
+    /// What sort of call it is.
+    pub kind: Kind,
     /// Adds the batch, the events or the messages to the input.
     pub fill: Fill,
 }
@@ -34,6 +40,7 @@ pub(crate) type Done = (usize, Result<TickOutput, PluginFault>);
 struct LaneJob<'a> {
     slot: &'a mut PluginSlot,
     index: usize,
+    kind: Kind,
     fill: Option<Fill>,
 }
 
@@ -92,12 +99,15 @@ fn lanes<'a>(
     routes: &Routes,
     jobs: Vec<Job>,
 ) -> BTreeMap<usize, Vec<LaneJob<'a>>> {
-    let by_slot: BTreeMap<usize, Fill> = jobs.into_iter().map(|j| (j.slot, j.fill)).collect();
+    let by_slot: BTreeMap<usize, (Kind, Fill)> = jobs
+        .into_iter()
+        .map(|j| (j.slot, (j.kind, j.fill)))
+        .collect();
     let mut lanes: BTreeMap<usize, Vec<LaneJob<'_>>> = BTreeMap::new();
     // Steps from job to job, so that a plugin without one costs nothing.
     let mut rest = slots.iter_mut();
     let mut next = 0;
-    for (index, fill) in by_slot {
+    for (index, (kind, fill)) in by_slot {
         let Some(slot) = rest.nth(index - next) else {
             break;
         };
@@ -105,6 +115,7 @@ fn lanes<'a>(
         lanes.entry(routes.lane(index)).or_default().push(LaneJob {
             slot,
             index,
+            kind,
             fill: Some(fill),
         });
     }
@@ -131,7 +142,7 @@ impl View<'_> {
         if let Some(fill) = job.fill.take() {
             fill(&mut input);
         }
-        let r = slot.instance.tick(input);
+        let r = slot.call((job.kind)(Box::new(input)));
         log_fault(slot, &r);
         (job.index, r)
     }

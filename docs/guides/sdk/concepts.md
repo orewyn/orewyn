@@ -24,7 +24,7 @@ A crate may hold several `[[plugin]]` tables. Then each plugin struct names its 
 
 ## Handlers and the context
 
-A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writes, log, tell) and the event. The command buffer in `Ctx` runs after the call; a call that traps loses it. Each handler is one call, and every call has a time limit ([limits](limits.md)). A system (`#[orewyn::tick]`) runs once per tick, but only for a plugin whose manifest declares at least one query. To run code later or every so many ticks, schedule a [timer](events.md#timers) instead of counting ticks.
+A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writes, log, tell) and the event. The command buffer in `Ctx` runs after the call; a call that traps loses it. Each handler is one call, and every call has a time limit ([limits](limits.md)). A system (`#[orewyn::tick]`) runs every tick, with or without a query in the manifest. It also runs at the end of each other call of the plugin, so read `ctx.tick()` rather than count its runs. To run code later or every so many ticks, schedule a [timer](events.md#timers) instead of counting ticks.
 
 ## Errors
 

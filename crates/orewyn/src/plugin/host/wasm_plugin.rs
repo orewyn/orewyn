@@ -1,6 +1,7 @@
 //! The kernel's view of a WebAssembly plugin: a cell, called for each tick,
 //! hook and reload.
 
+use std::sync::atomic::Ordering;
 use std::sync::{Arc, Mutex};
 
 use crate::kernel::TrapSignal;
@@ -25,6 +26,12 @@ impl PluginInstance for WasmPlugin {
             Ok(mut c) => c.tick(input),
             Err(_) => Err(PluginFault::Trap("the plugin lock is poisoned".to_owned())),
         }
+    }
+
+    fn ticks(&self) -> bool {
+        self.cell
+            .lock()
+            .is_ok_and(|c| c.shared.ticks.load(Ordering::Relaxed))
     }
 
     fn claimed(&mut self) -> Option<&mut dyn crate::kernel::ClaimedBlocks> {
@@ -72,6 +79,9 @@ impl PluginInstance for WasmPlugin {
         let mut copy =
             Copy::new(&shared).map_err(|e| format!("the new copy did not start: {e}"))?;
         let id = &shared.manifest.id;
+        if let Ok(mut c) = self.cell.lock() {
+            c.number(&mut copy);
+        }
         let saved = if state.is_empty() {
             None
         } else if copy.has_state() {
@@ -103,6 +113,9 @@ impl PluginInstance for WasmPlugin {
         let p = prepared
             .downcast_mut::<Pending>()
             .ok_or_else(|| "the prepared copy is not a WebAssembly copy".to_owned())?;
+        if let Ok(mut c) = self.cell.lock() {
+            c.number(&mut p.copy);
+        }
         p.copy.migrate(component, from, rows, bytes)
     }
 
@@ -125,7 +138,7 @@ impl PluginInstance for WasmPlugin {
             .cell
             .lock()
             .map_err(|_| "the plugin lock is poisoned".to_owned())?;
-        let Some(copy) = c.copy.as_mut() else {
+        let Some(copy) = c.called() else {
             return Err("no live copy".to_owned());
         };
         if state.is_empty() || !copy.has_state() {

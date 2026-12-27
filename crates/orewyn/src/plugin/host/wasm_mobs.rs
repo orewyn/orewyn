@@ -12,7 +12,7 @@ use std::time::Duration;
 use orewyn_shared::world::db::{decode, encode};
 use orewyn_shared::world::mobs::{MobAnswer, MobBatch, MobSense, MobType, RemoteMobs};
 
-use crate::kernel::SharedHandles;
+use crate::kernel::{PluginAnswer, PluginCall, SharedHandles, deliver_mobs};
 use crate::plugin::contracts::generated::orewyn_mobs_api as mobs_api;
 use crate::plugin::contracts::{ContractError, Handle, Registry};
 use crate::plugin::host::BootError;
@@ -45,6 +45,14 @@ pub struct WasmMobs {
 impl std::fmt::Debug for WasmMobs {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         f.debug_tuple("WasmMobs").field(&self.plugin).finish()
+    }
+}
+
+/// Sends one call to the mobs of the plugin, and gives the bytes that it answers.
+fn answered(api: &dyn MobsApi, call: PluginCall) -> Result<Vec<u8>, ContractError> {
+    match deliver_mobs(api, call) {
+        PluginAnswer::Mobs(answer) => answer,
+        _ => Err(ContractError::BadCall("not a call of mobs".to_owned())),
     }
 }
 
@@ -94,7 +102,7 @@ impl WasmMobs {
             )));
         };
         let handle = handles.ensure_world(world);
-        let types = patiently(|| api.types(handle))
+        let types = patiently(|| answered(api.as_ref(), PluginCall::Types { world: handle }))
             .map_err(|e| e.to_string())
             .and_then(|bytes| {
                 decode::<Vec<MobType>>(&bytes).ok_or_else(|| "they are not valid".to_owned())
@@ -128,7 +136,10 @@ impl WasmMobs {
     ) -> Option<Vec<MobAnswer>> {
         batch.mobs = mobs.to_vec();
         let bytes = encode(batch);
-        let answer = patiently(|| bound.api.think(world, bytes.clone()));
+        let answer = patiently(|| {
+            let batch = bytes.clone();
+            answered(bound.api.as_ref(), PluginCall::Think { world, batch })
+        });
         let failed = match answer.map(|b| decode::<Vec<MobAnswer>>(&b)) {
             Ok(Some(answers)) => return Some(answers),
             Ok(None) => "the answers are not valid".to_owned(),

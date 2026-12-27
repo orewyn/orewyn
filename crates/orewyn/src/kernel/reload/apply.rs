@@ -1,5 +1,6 @@
 //! Step 4 and 5 of a reload, on the tick thread, between two ticks.
 
+use crate::kernel::slot::PluginSlot;
 use crate::plugin::logs;
 use std::time::{Duration, Instant};
 
@@ -126,7 +127,7 @@ impl State {
                     if let Some(i) = self.slot_of(id) {
                         let from = self.version_of(i);
                         if let Some(s) = self.slots.get_mut(i)
-                            && let Ok(Some(state)) = s.instance.save_state()
+                            && let Ok(Some(state)) = s.save_state()
                         {
                             parked.push((id.clone(), from, state));
                         }
@@ -136,7 +137,7 @@ impl State {
                     let id = new.id();
                     if let Some(i) = self.slot_of(id) {
                         let from = self.version_of(i);
-                        match self.slots.get_mut(i).map(|s| s.instance.save_state()) {
+                        match self.slots.get_mut(i).map(PluginSlot::save_state) {
                             Some(Ok(Some(state))) => parked.push((id.clone(), from, state)),
                             Some(Err(e)) => return Err(format!("{id}: the save hook failed: {e}")),
                             _ => {}
@@ -163,7 +164,7 @@ impl State {
         let id = manifest.id.to_string();
         let from = self.version_of(i);
         let saved = clock.step(format!("{id}: save"), || {
-            self.slots.get_mut(i).map(|s| s.instance.save_state())
+            self.slots.get_mut(i).map(PluginSlot::save_state)
         });
         let state = match saved {
             Some(Ok(s)) => s,
@@ -174,12 +175,12 @@ impl State {
         let made = clock.step(format!("{id}: restore"), || {
             self.slots
                 .get_mut(i)
-                .map(|s| s.instance.prepare(code, &from, state.unwrap_or_default()))
+                .map(|s| s.prepare(code, &from, state.unwrap_or_default()))
         });
         match made {
-            Some(Ok(mut prepared)) => {
-                let (columns, dropped) = self
-                    .migrate_columns(i, manifest, &mut prepared, clock)
+            Some(Ok(prepared)) => {
+                let (prepared, (columns, dropped)) = self
+                    .migrate_columns(i, manifest, prepared, clock)
                     .map_err(|e| format!("{id}: {e}"))?;
                 staged.push(Staged {
                     slot: i,
@@ -216,7 +217,7 @@ impl State {
             return;
         }
         for slot in &mut self.slots {
-            slot.instance.periodic_save();
+            slot.periodic_save();
         }
     }
 

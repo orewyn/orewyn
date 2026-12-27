@@ -1,6 +1,6 @@
 //! The pause of a plugin that keeps trapping: when it starts, how long it lasts and what
 //! waits for its end
-//! ([ADR-0660](../../../../docs/adr/ADR-0660-a-plugin-that-keeps-trapping-is-paused.md)).
+//! ([ADR-0663](../../../../docs/adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
 
 use std::collections::{BTreeMap, VecDeque};
 use std::sync::PoisonError;

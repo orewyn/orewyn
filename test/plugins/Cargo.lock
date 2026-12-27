@@ -609,6 +609,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-ticker"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-ticks"
 version = "0.0.2"
 dependencies = [

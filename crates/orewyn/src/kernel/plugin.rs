@@ -96,6 +96,11 @@ pub trait PluginInstance: Send {
     /// A trap or an error of the plugin. The kernel treats both as no decision.
     fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault>;
 
+    /// Whether the plugin has a tick system, so that every tick calls it.
+    fn ticks(&self) -> bool {
+        false
+    }
+
     /// The calls of a plugin that claims blocks; `None` for one that cannot.
     fn claimed(&mut self) -> Option<&mut dyn crate::kernel::claims::ClaimedBlocks> {
         None

@@ -2,6 +2,7 @@
 //! called now, so that what it changes and its result are there for the next line
 //! ([ADR-0565](../../../../docs/adr/ADR-0565-plugin-commands-run-where-they-stand.md)).
 
+use crate::kernel::slot::port::PluginCall;
 use crate::model::command::{CommandSpec, Invocation};
 
 use super::Source;
@@ -67,7 +68,9 @@ impl State {
             }),
             fields: Vec::new(),
         };
-        let out = self.call_with(slot, |input| input.react = vec![reaction]);
+        let out = self.call_with(slot, PluginCall::NestedCommand, |input| {
+            input.react = vec![reaction];
+        });
         let ran = out.is_ok();
         if let Ok(out) = out {
             let raised = self.accept(slot, out);
