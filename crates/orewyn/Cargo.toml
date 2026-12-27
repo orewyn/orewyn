@@ -69,7 +69,7 @@ harness = ["instance", "testclient", "dep:tempfile"]
 # The contract generator.
 witgen = ["dep:tempfile", "dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
 cargo-orewyn = ["witgen"]
-xtask = ["witgen", "dep:proc-macro2", "dep:sha1", "dep:syn", "dep:ureq"]
+xtask = ["witgen", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
 # The counting allocator (ADR-0055).
 metrics = ["instance", "dep:stats_alloc"]
 # `Arbitrary` packets, for the codec round trips.
@@ -125,6 +125,7 @@ libm = { workspace = true, optional = true }
 png = { workspace = true, optional = true }
 # The line of a function, for the complexity check of xtask.
 proc-macro2 = { workspace = true, features = ["span-locations"], optional = true }
+quote = { workspace = true, optional = true }
 rayon = { workspace = true, optional = true }
 rcgen = { workspace = true, features = ["crypto", "pem", "aws_lc_rs"], optional = true }
 reqwest = { workspace = true, features = ["rustls", "json", "query"], optional = true }
