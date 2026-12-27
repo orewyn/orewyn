@@ -1,0 +1,154 @@
+//! Bundles: filling one by clicks, scrolling in it, emptying it by use and what a destroyed
+//! one leaves (#1335).
+
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use std::time::Duration;
+
+use crate::common;
+
+use common::building::{dig, item, joined, start, world};
+use common::inventory::{Player, some};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::protocol::generated::types::{
+    ContainerInput, InteractionHand, PlayerActionKind,
+};
+use orewyn::tools::testclient::{Dropped, Seen, Stack};
+
+/// A survival player with the items in its hotbar, from slot 36.
+async fn with_items(instance: &Instance, items: &[&str]) -> Player {
+    let mut ann = Player::new(joined(instance, "Ann").await);
+    for give in items {
+        instance.command(&format!("give Ann {give}"));
+    }
+    ann.wait(500).await;
+    ann
+}
+
+/// What the client was told a slot holds inside, as debug text.
+fn inside(ann: &Player, slot: usize) -> String {
+    let found = ann.own.components.iter().find(|c| c.0 == slot);
+    found.map_or_else(String::new, |c| c.1.clone())
+}
+
+async fn click(ann: &mut Player, slot: i16, button: i8) {
+    ann.click(0, slot, button, ContainerInput::Pickup).await;
+    ann.wait(300).await;
+}
+
+/// Puts the stacks of the slots into the bundle in slot 36, which is empty at the end of it.
+async fn fill(ann: &mut Player, slots: &[i16]) {
+    click(ann, 36, 0).await;
+    for &slot in slots {
+        click(ann, slot, 0).await;
+    }
+    click(ann, 36, 0).await;
+}
+
+/// The stacks that appear on the ground in the next `ms` milliseconds.
+async fn dropped(ann: &mut Player, ms: u64) -> Vec<Stack> {
+    let arrived = ann.client.seen_for(Duration::from_millis(ms)).await;
+    let mut stacks = Vec::new();
+    for event in arrived.unwrap() {
+        match event {
+            Seen::Dropped(Dropped::Item(_, stack)) => stacks.push(stack),
+            Seen::Screen(screen) if screen.window == 0 => ann.own = screen,
+            _ => {}
+        }
+    }
+    stacks
+}
+
+#[tokio::test]
+async fn a_bundle_fills_by_weight_and_gives_back_the_stack_that_was_scrolled_to() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = with_items(
+        &instance,
+        &["bundle", "stone 40", "ender_pearl 16", "shulker_box"],
+    )
+    .await;
+    // 40 stone leave room for 6 pearls, which stack to 16, and then nothing fits.
+    fill(&mut ann, &[37, 38, 39]).await;
+    assert_eq!(ann.own.at(37), None);
+    assert_eq!(ann.own.at(38), some("ender_pearl", 10));
+    assert_eq!(ann.own.at(39), some("shulker_box", 1));
+    assert!(inside(&ann, 36).contains("BundleContents"), "{:?}", ann.own);
+
+    // The pearls went in last, so the stone is the second stack.
+    ann.client.select_in_bundle(36, 1).await.unwrap();
+    click(&mut ann, 36, 1).await;
+    assert_eq!(ann.own.cursor, some("stone", 40));
+    click(&mut ann, 37, 0).await;
+    // With no pick, a right click takes the first stack.
+    click(&mut ann, 36, 1).await;
+    assert_eq!(ann.own.cursor, some("ender_pearl", 6));
+    // A stack on the cursor goes in with a left click on the bundle.
+    click(&mut ann, 36, 0).await;
+    assert_eq!(ann.own.cursor, None);
+    // The bundle on the cursor puts a stack on an empty slot with a right click.
+    click(&mut ann, 36, 0).await;
+    click(&mut ann, 40, 1).await;
+    assert_eq!(ann.own.at(40), some("ender_pearl", 6));
+    click(&mut ann, 36, 0).await;
+    assert_eq!(inside(&ann, 36), "", "{:?}", ann.own);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_bundle_in_a_bundle_weighs_a_sixteenth_and_what_it_holds() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = with_items(&instance, &["bundle", "bundle", "stone 32"]).await;
+    // The second bundle takes the stone, and then goes into the first.
+    click(&mut ann, 37, 0).await;
+    click(&mut ann, 38, 0).await;
+    click(&mut ann, 37, 0).await;
+    fill(&mut ann, &[37]).await;
+    instance.command("give Ann stone 64");
+    ann.wait(500).await;
+    fill(&mut ann, &[37]).await;
+    // 64 - 4 - 32 stone still fit.
+    assert_eq!(ann.own.at(37), some("stone", 36), "{:?}", ann.own);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn using_a_bundle_throws_out_one_stack_and_holding_on_empties_it() {
+    let instance = start(&world("survival", 0.5, None), "stone").await;
+    let mut ann = with_items(&instance, &["bundle", "stone 10", "egg 5"]).await;
+    fill(&mut ann, &[37, 38]).await;
+    ann.client.select_slot(0).await.unwrap();
+
+    // A short use: one stack, the one that went in last.
+    ann.client
+        .use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
+        .await
+        .unwrap();
+    ann.client.release_use_item(2).await.unwrap();
+    let out = dropped(&mut ann, 1000).await;
+    assert_eq!(out.first().copied(), some("egg", 5), "{out:?}");
+    assert!(out.iter().all(|s| s.item == item("egg")), "{out:?}");
+    assert!(inside(&ann, 36).contains("BundleContents"));
+
+    ann.client
+        .use_item(InteractionHand::MainHand, (0.0, 0.0), 3)
+        .await
+        .unwrap();
+    let out = dropped(&mut ann, 1500).await;
+    assert!(out.contains(&some("stone", 10).unwrap()), "{out:?}");
+    assert_eq!(inside(&ann, 36), "", "{:?}", ann.own);
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_struck_bundle_leaves_what_it_held() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = with_items(&instance, &["bundle", "stone 10"]).await;
+    fill(&mut ann, &[37]).await;
+    ann.client.select_slot(0).await.unwrap();
+    dig(&mut ann.client, PlayerActionKind::DropItem, [0, 0, 0], 0).await;
+    ann.wait(1000).await;
+    instance.command("summon lightning_bolt 0.5 63 2.5");
+    let out = dropped(&mut ann, 3000).await;
+    assert!(out.contains(&some("stone", 10).unwrap()), "{out:?}");
+    instance.shutdown().await;
+}

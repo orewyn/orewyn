@@ -46,6 +46,7 @@ impl ClientAction {
             | Self::AnvilName(_)
             | Self::SetBeacon { .. }
             | Self::SelectTrade(_)
+            | Self::SelectInBundle { .. }
             | Self::SetTestBlock { .. }
             | Self::TestInstance { .. }
             | Self::SetStructureBlock(_)

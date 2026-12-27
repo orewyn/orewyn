@@ -6,7 +6,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use super::WORN;
 use super::allowed::{Allowed, Ask};
-use super::click::{Anvil, Board, Drag, Slot};
+use super::click::{Anvil, Board, Bundles, Drag, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::item_events::{DROP, DropFrom};
@@ -67,6 +67,9 @@ impl State {
         let smithed = self.claimed_smithing(player, open.as_ref());
         let trade = self.trading(open.as_ref());
         let inventory = self.inventory(player);
+        // A click resends the screen, which makes the client forget its pick.
+        let picked = inventory.picked.take();
+        let format = data.format.as_deref();
         resume_drag(&mut inventory.drag, click, allowed);
         let cursor = inventory.cursor.clone();
         let mut board = Board {
@@ -82,6 +85,7 @@ impl State {
             creative,
             recipes: &data.recipes,
             items: &data.table,
+            bundles: format.map(|format| Bundles { format, picked }),
             maps: maps.as_deref(),
             unlocked,
             charted: Vec::new(),
