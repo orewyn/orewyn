@@ -22,6 +22,7 @@ use crate::workspace_root;
 struct VersionFile {
     protocol: u32,
     name: String,
+    data_version: i32,
 }
 
 pub fn run(args: &[String]) -> Result<()> {
@@ -67,6 +68,7 @@ pub fn run(args: &[String]) -> Result<()> {
 pub struct Current {
     pub protocol: u32,
     pub version_name: String,
+    pub data_version: i32,
     pub schema: schema::Schema,
 }
 
@@ -78,6 +80,7 @@ pub fn load_current() -> Result<Current> {
     Ok(Current {
         protocol: version.protocol,
         version_name: version.name,
+        data_version: version.data_version,
         schema,
     })
 }
@@ -87,6 +90,7 @@ fn generate(root: &Path) -> Result<(BTreeMap<String, String>, String)> {
     let Current {
         protocol,
         version_name,
+        data_version,
         schema,
     } = load_current()?;
     check_names(&schema)?;
@@ -101,6 +105,6 @@ fn generate(root: &Path) -> Result<(BTreeMap<String, String>, String)> {
     for content in files.values_mut() {
         *content = rustfmt(content)?;
     }
-    let version = rustfmt(&emit::version_file(protocol, &version_name))?;
+    let version = rustfmt(&emit::version_file(protocol, &version_name, data_version))?;
     Ok((files, version))
 }

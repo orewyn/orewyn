@@ -1938,6 +1938,7 @@ dependencies = [
  "opentelemetry-otlp",
  "opentelemetry-prometheus",
  "opentelemetry_sdk",
+ "orewyn-anvil",
  "orewyn-behaviour",
  "orewyn-config",
  "orewyn-contracts",
@@ -1980,6 +1981,23 @@ dependencies = [
  "xxhash-rust",
  "zip",
  "zstd",
+]
+
+[[package]]
+name = "orewyn-anvil"
+version = "0.0.1"
+dependencies = [
+ "flate2",
+ "orewyn-behaviour",
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
+ "rustix",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]

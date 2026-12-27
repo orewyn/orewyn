@@ -1,3 +1,5 @@
 # The variant the generator targets: one Java Edition release.
 name = "26.4.1"
 protocol = 779
+# The `DataVersion` of its world files.
+data_version = 5141

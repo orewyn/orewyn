@@ -73,6 +73,7 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 
 [dependencies]
+orewyn-anvil = { path = "../orewyn-anvil" }
 orewyn-behaviour = { path = "../orewyn-behaviour" }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-contracts = { path = "../orewyn-contracts" }
