@@ -73,10 +73,11 @@ pub(super) fn load(
     let registries = vanilla::load(&config.data_dir)?;
     let items = Arc::new(vanilla::items(&config.data_dir)?);
     let chunked = world_providers::chunked(config, &registries, providers, None)?;
-    let recording = recording.map(|r| replay::record::with_seeds(r, &chunked.seeds));
     let mut worlds = settings::with_spawns(settings::world_set(config), &chunked);
     hardcore::mark(config, &mut worlds, hardcore::Save::Write)?;
     let mut commands = commands::env(config, access);
+    let game_mode = commands::restore_default_game_mode(&commands, &worlds.default)?;
+    let recording = recording.map(|r| replay::record::with_saved(r, &chunked.seeds, game_mode));
     let names = crate::instance::directory::of(config)?;
     commands.directory = names.for_commands();
     commands.seeds = chunked.seeds;

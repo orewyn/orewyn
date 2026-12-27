@@ -1,5 +1,6 @@
 //! The saved files of the world rules: `game_rules.dat`, `weather.dat`, `chunk_tickets.dat` and
-//! `world_border.dat`; what plugins store on a world, `data/orewyn/plugin_data.dat`; and the maps, `maps/<id>.dat` and `maps/last_id.dat`.
+//! `world_border.dat`; what plugins store on a world, `data/orewyn/plugin_data.dat`; the default
+//! game mode that was set, `data/orewyn/default_game_mode.dat`; and the maps, `maps/<id>.dat` and `maps/last_id.dat`.
 //!
 //! In 26.4.1 each is gzip NBT `{data: {...}, DataVersion}` under
 //! `data/minecraft/`, not in `level.dat`. Game rules and weather are one for a
@@ -11,6 +12,7 @@
 // Upgrade path: the saved-data fixes of the upgrade foundation (crate::storage::upgrade).
 
 mod border;
+mod game_mode;
 mod maps;
 mod rules;
 mod tickets;
