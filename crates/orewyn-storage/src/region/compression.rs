@@ -1,10 +1,11 @@
 //! The compression types of chunk data in a region file.
 
+use std::cell::RefCell;
 use std::io::{Read, Write};
 
 use flate2::Compression as Level;
 use flate2::read::{GzDecoder, ZlibDecoder};
-use flate2::write::ZlibEncoder;
+use libdeflater::{CompressionLvl, Compressor};
 
 use super::{RegionError, lz4};
 
@@ -56,12 +57,7 @@ impl Compression {
         match self {
             Self::None => data.to_vec(),
             Self::Lz4 => lz4::compress(data),
-            Self::Zlib => {
-                let mut encoder = ZlibEncoder::new(Vec::new(), Level::default());
-                // Writing to a Vec cannot fail.
-                let _ = encoder.write_all(data);
-                encoder.finish().unwrap_or_default()
-            }
+            Self::Zlib => zlib(data),
             Self::Gzip => {
                 let mut encoder = flate2::write::GzEncoder::new(Vec::new(), Level::default());
                 let _ = encoder.write_all(data);
@@ -84,6 +80,23 @@ impl Compression {
             Self::Gzip => bounded(GzDecoder::new(data)).map_err(corrupt),
         }
     }
+}
+
+/// `data` in the zlib format. libdeflate takes a fraction of the time of a streaming encoder
+/// at the same level.
+fn zlib(data: &[u8]) -> Vec<u8> {
+    thread_local! {
+        static COMPRESSOR: RefCell<Compressor> =
+            RefCell::new(Compressor::new(CompressionLvl::default()));
+    }
+    COMPRESSOR.with_borrow_mut(|compressor| {
+        let mut out = vec![0; compressor.zlib_compress_bound(data.len())];
+        // A buffer of the bound is never too small.
+        let written = compressor.zlib_compress(data, &mut out).unwrap_or_default();
+        out.truncate(written);
+        out.shrink_to_fit();
+        out
+    })
 }
 
 /// Reads a decoder to its end, but never more than the limit.
@@ -119,6 +132,22 @@ mod tests {
                 data,
                 "{c:?}"
             );
+        }
+    }
+
+    /// The output buffer is sized before compressing: data that grows must still fit.
+    #[test]
+    fn zlib_holds_nothing_and_data_that_does_not_compress() {
+        let mut state = 1u32;
+        let noise: Vec<u8> = std::iter::repeat_with(|| {
+            state = state.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+            state.to_le_bytes()[3]
+        })
+        .take(100_000)
+        .collect();
+        for data in [Vec::new(), noise] {
+            let packed = Compression::Zlib.compress(&data);
+            assert_eq!(Compression::Zlib.decompress(&packed, "t").unwrap(), data);
         }
     }
 

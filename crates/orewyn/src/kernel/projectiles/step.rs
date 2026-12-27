@@ -74,18 +74,21 @@ impl State {
         }
     }
 
-    fn step_shot(&mut self, id: EntityId) {
-        let Some(entity) = self.entities.all.get(&id) else {
-            return;
-        };
-        let Some(mut shot) = entity.shot.clone() else {
-            return;
-        };
-        // As vanilla's `NoGravity`, which the clients are told of too.
+    /// The thrown thing and its world, without gravity where vanilla's `NoGravity` says so.
+    fn flying_shot(&self, id: EntityId) -> Option<(Box<Shot>, String)> {
+        let entity = self.entities.all.get(&id)?;
+        let mut shot = entity.shot.clone()?;
+        // The clients are told of it too.
         if entity.no_gravity() {
             shot.flight.numbers.gravity = 0.0;
         }
-        let world = entity.world().clone();
+        Some((shot, entity.world().clone()))
+    }
+
+    fn step_shot(&mut self, id: EntityId) {
+        let Some((mut shot, world)) = self.flying_shot(id) else {
+            return;
+        };
         // It stands where it is until the plugins have decided on its hit.
         if shot.wait.waiting {
             return;
@@ -111,13 +114,7 @@ impl State {
         let Some(physics) = chunks.providers.physics.as_ref().map(Arc::clone) else {
             return;
         };
-        let spent = shot.arrow.as_ref().is_some_and(|a| a.spent);
-        let in_the_way = if spent {
-            Vec::new()
-        } else {
-            self.in_the_way(&world, &shot)
-        };
-        let (targets, boxes): (Vec<EntityId>, Vec<Aabb>) = in_the_way.into_iter().unzip();
+        let (targets, boxes) = self.can_hit(&world, &shot);
         let Some(chunks) = self.chunks.get(&world) else {
             return;
         };
@@ -155,6 +152,14 @@ impl State {
             return;
         }
         self.keep_shot(id, shot);
+    }
+
+    /// The entities that a shot can hit on its way, and their boxes. A spent arrow hits none.
+    fn can_hit(&mut self, world: &str, shot: &Shot) -> (Vec<EntityId>, Vec<Aabb>) {
+        if shot.arrow.as_ref().is_some_and(|a| a.spent) {
+            return Default::default();
+        }
+        self.in_the_way(world, shot).into_iter().unzip()
     }
 
     /// What the block that a shot hit does, and counts for who shot it.
