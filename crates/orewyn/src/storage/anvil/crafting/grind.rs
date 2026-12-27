@@ -130,9 +130,35 @@ impl SpecialRecipe for Grind {
     }
 }
 
+/// Which items fit a grindstone, as the client has it.
+fn fits(stack: &ItemStack) -> bool {
+    wears(stack) || !enchantments(stack).is_empty()
+}
+
+/// The slots of a grindstone with no rule, for an instance with `vanilla:crafting` off: it
+/// takes what a client puts in and makes nothing.
+#[derive(Debug)]
+pub struct BareGrind;
+
+impl SpecialRecipe for BareGrind {
+    fn craft(&self, _grid: &[Option<&ItemStack>], _width: usize) -> Option<Made> {
+        None
+    }
+}
+
+impl Grinding for BareGrind {
+    fn takes(&self, stack: &ItemStack) -> bool {
+        fits(stack)
+    }
+
+    fn experience(&self, _grid: &[Option<&ItemStack>]) -> u32 {
+        0
+    }
+}
+
 impl Grinding for Grind {
     fn takes(&self, stack: &ItemStack) -> bool {
-        wears(stack) || !enchantments(stack).is_empty()
+        fits(stack)
     }
 
     fn experience(&self, grid: &[Option<&ItemStack>]) -> u32 {

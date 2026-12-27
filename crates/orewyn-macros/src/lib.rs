@@ -96,6 +96,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::enchant_offers]` | to ask for the buttons of an enchanting table | `player: PlayerHandle, item: &Item, seed: u32` `-> [Option<EnchantOffer>; 3]` |
 /// | `#[orewyn::smith]` | to ask what a smithing table makes | `items: &[Option<Item>; 3]` `-> Option<Item>` |
 /// | `#[orewyn::forge]` | to ask what an anvil makes | `forging: &Forging` `-> Option<Forged>` |
+/// | `#[orewyn::grind]` | to ask what a grindstone makes | `items: &[Option<Item>; 2]` `-> Option<Ground>` |
 /// | `#[orewyn::beacon]` | to ask what a beacon gives | `beacon: &Beacon, near: &[Nearby]` `-> Vec<Gift>` |
 /// | `#[orewyn::conduit]` | to ask what a conduit gives | `frame: u8, near: &[Nearby]` `-> Vec<Gift>` |
 #[proc_macro_attribute]

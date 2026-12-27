@@ -30743,10 +30743,11 @@ pub mod exports {
 
             /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
             /// `smelt`, `brew`, `enchant`, `smith`,
-            /// `forge`, `beacon` and `conduit`
+            /// `forge`, `grind`, `beacon` and `conduit`
             /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
             /// [ADR-0675](../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md),
-            /// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
+            /// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md),
+            /// [ADR-0717](../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
             /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
             /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
             /// what it costs, and what a beacon or conduit gives to whom. Items are packed as in
@@ -30840,6 +30841,22 @@ pub mod exports {
                             .field("becomes", &self.becomes)
                             .field("levels", &self.levels)
                             .field("used", &self.used)
+                            .finish()
+                    }
+                }
+                /// What a grindstone makes.
+                #[derive(Clone)]
+                pub struct Ground {
+                    /// One entry: the result.
+                    pub becomes: _rt::Vec<u8>,
+                    /// The points of experience that taking it drops as orbs, at most 1000.
+                    pub experience: u32,
+                }
+                impl ::core::fmt::Debug for Ground {
+                    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                        f.debug_struct("Ground")
+                            .field("becomes", &self.becomes)
+                            .field("experience", &self.experience)
                             .finish()
                     }
                 }
@@ -31574,6 +31591,124 @@ pub mod exports {
                 }
                 #[doc(hidden)]
                 #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_grind_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: i64,
+                    arg4: *mut u8,
+                    arg5: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg5;
+                            T_::grind(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                arg3 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg4.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(e) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                                match e {
+                                    Some(e) => {
+                                        *ptr2
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (1i32) as u8;
+                                        let Ground {
+                                            becomes: becomes3,
+                                            experience: experience3,
+                                        } = e;
+                                        let vec4 = <_ as Into<_rt::Vec<_>>>::into(becomes3)
+                                            .into_boxed_slice();
+                                        let ptr4 = vec4.as_ptr().cast::<u8>();
+                                        let len4 = vec4.len();
+                                        ::core::mem::forget(vec4);
+                                        *ptr2
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>() = len4;
+                                        *ptr2
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>() = ptr4.cast_mut();
+                                        *ptr2
+                                            .add(4 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<i32>() = _rt::as_i32(experience3);
+                                    }
+                                    None => {
+                                        *ptr2
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (0i32) as u8;
+                                    }
+                                };
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec5 = (e.into_bytes()).into_boxed_slice();
+                                let ptr5 = vec5.as_ptr().cast::<u8>();
+                                let len5 = vec5.len();
+                                ::core::mem::forget(vec5);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len5;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr5.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_grind<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => {
+                                let l1 = i32::from(
+                                    *arg0.add(::core::mem::size_of::<*const u8>()).cast::<u8>(),
+                                );
+                                match l1 {
+                                    0 => (),
+                                    _ => {
+                                        let l2 = *arg0
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>();
+                                        let l3 = *arg0
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>();
+                                        let base4 = l2;
+                                        let len4 = l3;
+                                        _rt::cabi_dealloc(base4, len4 * 1, 1);
+                                    }
+                                }
+                            }
+                            _ => {
+                                let l5 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l5, l6, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
                 pub unsafe fn _export_beacon_cabi<T_: Guest>(
                     arg0: i32,
                     arg1: i32,
@@ -32005,6 +32140,18 @@ pub mod exports {
                         addition: _rt::Vec<u8>,
                         name: _rt::String,
                     ) -> ::core::result::Result<::core::option::Option<Forged>, _rt::String>;
+                    /// Asked for what the grindstone at `at` makes of the entries of the slots that hold
+                    /// one (0 the top, 1 the bottom), each with its count. `none` if they make nothing. A
+                    /// take uses up both slots. Asked again at each click and each change of the screen, so
+                    /// the same stacks must give the same result; the experience may differ, and the take
+                    /// drops that of the answer for its click.
+                    #[allow(async_fn_in_trait)]
+                    fn grind(
+                        target: WorldHandle,
+                        seed: u64,
+                        at: u64,
+                        items: _rt::Vec<u8>,
+                    ) -> ::core::result::Result<::core::option::Option<Ground>, _rt::String>;
                     /// Asked every 80 ticks while the beacon at `at` has a clear beam and at least one layer of
                     /// its pyramid. `primary` and `secondary` are the powers that a player paid for, such as
                     /// `speed`. `players` are those within 128 blocks in x and z, at any height.
@@ -32083,6 +32230,16 @@ pub mod exports {
     #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23forge"))]
     unsafe extern "C" fn _post_return_forge(arg0: *mut u8,) {
       unsafe { $($path_to_types)*::__post_return_forge::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#grind"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23grind"))]
+    unsafe extern "C" fn export_grind(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: *mut u8,arg5: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_grind_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#grind"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23grind"))]
+    unsafe extern "C" fn _post_return_grind(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_grind::<$ty>(arg0) }
     }
     #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#beacon"))]
     #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23beacon"))]
@@ -49898,8 +50055,8 @@ macro_rules! __export_block_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 28720] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xac\xdf\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 28805] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x81\xe0\x01\x01A\x02\
 \x01A\xae\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -50528,34 +50685,36 @@ e\x03\0\x02\x01pw\x01j\0\x01s\x01@\x03\x06target\x03\x04seedw\x05ticks\x04\0\x05
 apes\x01\x07\x04\0\x08placings\x01\x07\x04\0\x09removings\x01\x07\x04\0\x0cblock\
 -events\x01\x07\x04\0\x0fentity-contacts\x01\x07\x01j\x01\x7f\x01s\x01@\x07\x06t\
 arget\x03\x04seedw\x02atw\x06player\x01\x04face}\x08off-hand\x7f\x04items\0\x08\x04\
-\0\x09use-block\x01\x09\x04\0\x1corewyn:block/behaviour@0.1.0\x05e\x01B.\x02\x03\
+\0\x09use-block\x01\x09\x04\0\x1corewyn:block/behaviour@0.1.0\x05e\x01B4\x02\x03\
 \x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\0\x0cworld-h\
 andle\x03\0\x02\x01p}\x01r\x03\x07becomes\x04\x04time{\x0aexperiencev\x04\0\x07s\
 melted\x03\0\x05\x01r\x02\x07bottles\x04\x04time{\x04\0\x06brewed\x03\0\x07\x01r\
 \x04\x05needsy\x06levelsy\x05lapis}\x07becomes\x04\x04\0\x05offer\x03\0\x09\x01r\
-\x03\x07becomes\x04\x06levelsy\x04used}\x04\0\x06forged\x03\0\x0b\x01r\x05\x06pl\
-ayer\x01\x01xu\x01yu\x01zu\x03wet\x7f\x04\0\x06nearby\x03\0\x0d\x01r\x04\x06play\
-er\x01\x06effects\x09amplifier}\x08durationz\x04\0\x04gift\x03\0\x0f\x01k\x06\x01\
-j\x01\x11\x01s\x01@\x04\x06target\x03\x04seedw\x02atw\x05input\x04\0\x12\x04\0\x05\
-smelt\x01\x13\x01k\x08\x01j\x01\x14\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0a\
-ingredient\x04\x07bottles\x04\0\x15\x04\0\x04brew\x01\x16\x01k\x0a\x01p\x17\x01j\
-\x01\x18\x01s\x01@\x06\x06target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0a\
-enchantingy\0\x19\x04\0\x06offers\x01\x1a\x01k\x04\x01j\x01\x1b\x01s\x01@\x04\x06\
-target\x03\x04seedw\x02atw\x05items\x04\0\x1c\x04\0\x05smith\x01\x1d\x01k\x0c\x01\
-j\x01\x1e\x01s\x01@\x08\x06target\x03\x04seedw\x02atw\x06player\x01\x08creative\x7f\
-\x05input\x04\x08addition\x04\x04names\0\x1f\x04\0\x05forge\x01\x20\x01ks\x01p\x0e\
-\x01p\x10\x01j\x01#\x01s\x01@\x07\x06target\x03\x04seedw\x02atw\x06layers}\x07pr\
-imary!\x09secondary!\x07players\"\0$\x04\0\x06beacon\x01%\x01@\x05\x06target\x03\
-\x04seedw\x02atw\x05frame}\x07players\"\0$\x04\0\x07conduit\x01&\x04\0\x1aorewyn\
-:block/station@0.1.0\x05f\x02\x03\0?\x0crequirements\x02\x03\0?\x0atick-input\x02\
-\x03\0?\x0btick-output\x01B\x0f\x02\x03\x02\x01g\x04\0\x0crequirements\x03\0\0\x02\
-\x03\x02\x01h\x04\0\x0atick-input\x03\0\x02\x02\x03\x02\x01i\x04\0\x0btick-outpu\
-t\x03\0\x04\x01j\x01\x01\x01s\x01@\x01\x02ids\0\x06\x04\0\x04init\x01\x07\x01j\0\
-\x01s\x01@\0\0\x08\x04\0\x05start\x01\x09\x01j\x01\x05\x01s\x01@\x01\x05input\x03\
-\0\x0a\x04\0\x04tick\x01\x0b\x04\0\x19orewyn:plugin/entry@0.4.0\x05j\x04\0\x20or\
-ewyn:plugin/block-plugin@0.4.0\x04\0\x0b\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09\
-producers\x01\x0cprocessed-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rus\
-t\x060.64.1";
+\x03\x07becomes\x04\x06levelsy\x04used}\x04\0\x06forged\x03\0\x0b\x01r\x02\x07be\
+comes\x04\x0aexperiencey\x04\0\x06ground\x03\0\x0d\x01r\x05\x06player\x01\x01xu\x01\
+yu\x01zu\x03wet\x7f\x04\0\x06nearby\x03\0\x0f\x01r\x04\x06player\x01\x06effects\x09\
+amplifier}\x08durationz\x04\0\x04gift\x03\0\x11\x01k\x06\x01j\x01\x13\x01s\x01@\x04\
+\x06target\x03\x04seedw\x02atw\x05input\x04\0\x14\x04\0\x05smelt\x01\x15\x01k\x08\
+\x01j\x01\x16\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0aingredient\x04\x07b\
+ottles\x04\0\x17\x04\0\x04brew\x01\x18\x01k\x0a\x01p\x19\x01j\x01\x1a\x01s\x01@\x06\
+\x06target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0aenchantingy\0\x1b\x04\
+\0\x06offers\x01\x1c\x01k\x04\x01j\x01\x1d\x01s\x01@\x04\x06target\x03\x04seedw\x02\
+atw\x05items\x04\0\x1e\x04\0\x05smith\x01\x1f\x01k\x0c\x01j\x01\x20\x01s\x01@\x08\
+\x06target\x03\x04seedw\x02atw\x06player\x01\x08creative\x7f\x05input\x04\x08add\
+ition\x04\x04names\0!\x04\0\x05forge\x01\"\x01k\x0e\x01j\x01#\x01s\x01@\x04\x06t\
+arget\x03\x04seedw\x02atw\x05items\x04\0$\x04\0\x05grind\x01%\x01ks\x01p\x10\x01\
+p\x12\x01j\x01(\x01s\x01@\x07\x06target\x03\x04seedw\x02atw\x06layers}\x07primar\
+y&\x09secondary&\x07players'\0)\x04\0\x06beacon\x01*\x01@\x05\x06target\x03\x04s\
+eedw\x02atw\x05frame}\x07players'\0)\x04\0\x07conduit\x01+\x04\0\x1aorewyn:block\
+/station@0.1.0\x05f\x02\x03\0?\x0crequirements\x02\x03\0?\x0atick-input\x02\x03\0\
+?\x0btick-output\x01B\x0f\x02\x03\x02\x01g\x04\0\x0crequirements\x03\0\0\x02\x03\
+\x02\x01h\x04\0\x0atick-input\x03\0\x02\x02\x03\x02\x01i\x04\0\x0btick-output\x03\
+\0\x04\x01j\x01\x01\x01s\x01@\x01\x02ids\0\x06\x04\0\x04init\x01\x07\x01j\0\x01s\
+\x01@\0\0\x08\x04\0\x05start\x01\x09\x01j\x01\x05\x01s\x01@\x01\x05input\x03\0\x0a\
+\x04\0\x04tick\x01\x0b\x04\0\x19orewyn:plugin/entry@0.4.0\x05j\x04\0\x20orewyn:p\
+lugin/block-plugin@0.4.0\x04\0\x0b\x12\x01\0\x0cblock-plugin\x03\0\0\0G\x09produ\
+cers\x01\x0cprocessed-by\x02\x0dwit-component\x070.264.0\x10wit-bindgen-rust\x06\
+0.64.1";
 
             #[cfg(not(target_family = "wasm"))]
             const _: () = {

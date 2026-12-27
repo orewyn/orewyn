@@ -146,7 +146,7 @@ fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, stations: &mut Out, 
         "removed" => handlers.push(quote! { fn removed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, old: ::orewyn::blocks::BlockState) { let out = self.#name(ctx, level, at, old); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "block_event" => handlers.push(quote! { fn block_event(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, id: u8, param: u8) { let out = self.#name(ctx, level, at, id, param); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
         "use_block" => handlers.push(quote! { fn use_block(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> bool { self.#name(ctx, level, at, used, item) } }),
-        "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "beacon" | "conduit" => {
+        "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "grind" | "beacon" | "conduit" => {
             stations.push(station(role, name));
         }
         "timer" => handlers.push(quote! { fn timer(&mut self, ctx: &mut ::orewyn::Ctx, name: &str) { let out = self.#name(ctx, name); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),

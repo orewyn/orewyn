@@ -2,7 +2,9 @@
 
 use wasmtime::component::{ComponentType, Lift};
 
-use crate::kernel::{Answer, Brewed, Level, Offered, PluginFault, Question, Reforged, Smelted};
+use crate::kernel::{
+    Answer, Brewed, Level, Offered, PluginFault, Question, Reforged, Reground, Smelted,
+};
 use crate::plugin::BlockHook;
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::claim_call::{STATION, STATION_VERSION};
@@ -40,6 +42,13 @@ struct WitForged {
     becomes: Vec<u8>,
     levels: u32,
     used: u8,
+}
+
+#[derive(ComponentType, Lift)]
+#[component(record)]
+struct WitGround {
+    becomes: Vec<u8>,
+    experience: u32,
 }
 
 pub(super) type Answered<T> = (Result<T, String>,);
@@ -123,6 +132,12 @@ impl Cell {
                 copy.with_level::<_, Answered<Option<WitForged>>>(level, STATIONS, name, params)
                     .map(|(r,)| r.map(|f| Answer::Forged(f.map(reforged))))
             }),
+            Question::Grind { items } => self.claim_call(|copy| {
+                let params = |world: WitWorld| (world, seed, at, items.as_slice());
+                let name = BlockHook::Grind.export();
+                copy.with_level::<_, Answered<Option<WitGround>>>(level, STATIONS, name, params)
+                    .map(|(r,)| r.map(|g| Answer::Ground(g.map(reground))))
+            }),
             Question::Beacon { .. } | Question::Conduit { .. } => {
                 self.giving(level, seed, at, question)
             }
@@ -144,5 +159,12 @@ fn reforged(forged: WitForged) -> Reforged {
         becomes: forged.becomes,
         levels: forged.levels,
         used: forged.used,
+    }
+}
+
+fn reground(ground: WitGround) -> Reground {
+    Reground {
+        becomes: ground.becomes,
+        experience: ground.experience,
     }
 }

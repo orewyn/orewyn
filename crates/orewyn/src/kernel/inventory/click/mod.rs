@@ -23,7 +23,7 @@ pub(crate) use anvil::Anvil;
 pub(crate) use bundle::Bundles;
 pub(crate) use slot::{Rule, Slot};
 
-pub(crate) use make::{Make, Smithed};
+pub(crate) use make::{Ground, Make, Smithed};
 pub(crate) use trade::Trading;
 #[cfg(test)]
 mod tests;
@@ -61,6 +61,8 @@ pub(crate) struct Board<'a> {
     pub anvil: Option<Anvil<'a>>,
     /// The plugin's answer, on a claimed smithing table.
     pub smithed: Option<Smithed>,
+    /// The same for a claimed grindstone.
+    pub ground: Option<Ground>,
     /// The offers, on a villager's screen.
     pub trade: Option<Trading>,
     /// Where a shift click moves a stack from each slot, in order of preference.

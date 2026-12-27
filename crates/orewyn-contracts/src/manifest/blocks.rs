@@ -65,6 +65,8 @@ hooks! {
     Smith = "smith",
     /// An anvil needs to know what its inputs make and what it costs.
     Forge = "forge",
+    /// A grindstone needs to know what its two inputs make and what experience that gives.
+    Grind = "grind",
     /// An active beacon needs to know what it gives to whom.
     Beacon = "beacon",
     /// An active conduit needs to know what it gives to whom.
@@ -83,6 +85,7 @@ impl BlockHook {
                 | Self::Enchant
                 | Self::Smith
                 | Self::Forge
+                | Self::Grind
                 | Self::Beacon
                 | Self::Conduit
         )
@@ -107,6 +110,7 @@ impl BlockHook {
             Self::Enchant => "offers",
             Self::Smith => "smith",
             Self::Forge => "forge",
+            Self::Grind => "grind",
             Self::Beacon => "beacon",
             Self::Conduit => "conduit",
         }

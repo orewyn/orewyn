@@ -69,6 +69,7 @@ impl State {
         let unlocked = self.unlocked_only(player);
         let anvil = self.anvil_forge(player, open.as_ref());
         let smithed = self.claimed_smithing(player, open.as_ref());
+        let ground = self.claimed_grinding(player, open.as_ref());
         let trade = self.trading(open.as_ref());
         let mut board = Board {
             slots: std::mem::take(&mut slots),
@@ -78,6 +79,7 @@ impl State {
             grid: layout.grid.clone(),
             anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
             smithed,
+            ground,
             trade,
             targets: &targets,
             creative: false,

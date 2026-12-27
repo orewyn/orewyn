@@ -192,7 +192,8 @@ pub use chunks::{
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, ClaimedBlocks, Gift, Level, Nearby, Offered, Question, Reforged, Smelted,
+    Answer, Brewed, ClaimedBlocks, Gift, Level, Nearby, Offered, Question, Reforged, Reground,
+    Smelted,
 };
 pub use commands::CommandEnv;
 pub(crate) use commands::{Asked, Success, game_commands};
