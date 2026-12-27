@@ -29,7 +29,7 @@ pub struct Npc {
     pub yaw: f64,
     /// Degrees: -90 looks up, 90 down.
     pub pitch: f64,
-    /// Its skin; `None` gives a default skin.
+    /// Its skin. `None` gives a default skin.
     pub skin: Option<Skin>,
     /// The bits of the visible skin layers.
     pub skin_parts: u8,

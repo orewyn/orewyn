@@ -1,12 +1,15 @@
-//! What a player did that costs food: `orewyn:player/exertion`.
+//! `orewyn:player/exertion`: what one player did since the last event that costs food. Each value
+//! is the exhaustion that vanilla charges for that cause. In vanilla, 4 exhaustion cost one point
+//! of saturation or food. Each player gets at most one event in a tick. There is none in creative
+//! or spectator mode, and none in a tick without such an action. React to it.
 
 use super::{Event, Raised};
 use crate::handles::PlayerHandle;
 
-/// `orewyn:player/exertion`: what one player did since the last event that costs food, as
-/// the exhaustion that vanilla charges for each cause; 4 exhaustion cost one point of
-/// saturation or food there. At most one a tick for each player, none in creative or
-/// spectator mode, and none in a tick without such an action. React to it.
+/// `orewyn:player/exertion`: what one player did since the last event that costs food. Each value
+/// is the exhaustion that vanilla charges for that cause. In vanilla, 4 exhaustion cost one point
+/// of saturation or food. Each player gets at most one event in a tick. There is none in creative
+/// or spectator mode, and none in a tick without such an action. React to it.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerExertion {
     /// The player.

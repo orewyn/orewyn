@@ -9,7 +9,7 @@ use crate::world::host::blocks::write;
 /// How an explosion behaves.
 #[derive(Debug, Clone, Copy)]
 pub struct Explosion {
-    /// Its strength, at most 16; TNT has 4.
+    /// Its strength, at most 16. The strength of TNT is 4.
     pub power: f32,
     /// Whether it lights fires where it reaches.
     pub fire: bool,

@@ -23,7 +23,7 @@ pub enum Policy {
     TryAll,
 }
 
-/// The most a behaviour may weigh, so that the weights of a gate add up.
+/// The largest weight of a behaviour, so that the weights of a gate add up.
 const MAX_WEIGHT: u32 = 1 << 16;
 
 /// Behaviours under one start condition. The gate runs while one of them runs.
@@ -62,7 +62,7 @@ impl<K: Ord + Copy, V, A: Copy + Eq, C: ?Sized> Gate<K, V, A, C> {
         self
     }
 
-    /// Adds a behaviour. The weight matters for [`Order::Shuffled`]; it counts as 1 to 65,536.
+    /// Adds a behaviour. The weight matters for [`Order::Shuffled`]. It counts as 1 to 65,536.
     #[must_use]
     pub fn with(mut self, weight: u32, control: impl Into<Control<K, V, A, C>>) -> Self {
         self.children
@@ -94,7 +94,7 @@ impl<K: Ord + Copy, V, A: Copy + Eq, C: ?Sized> Gate<K, V, A, C> {
         true
     }
 
-    /// Ticks the running behaviours; answers whether one still runs.
+    /// Ticks the running behaviours. The result says whether one still runs.
     pub(crate) fn tick(&mut self, pass: &mut Pass<'_, K, V, A, C>) -> bool {
         for (_, child) in &mut self.children {
             if child.is_running() {

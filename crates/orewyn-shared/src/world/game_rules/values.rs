@@ -61,7 +61,7 @@ impl core::error::Error for RuleError {}
 /// The game rules of one world. A new one holds vanilla's defaults.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct GameRules {
-    /// By the rule's position in the registry; a boolean is 0 or 1.
+    /// By the rule's position in the registry. A boolean is 0 or 1.
     values: [i32; GameRule::ALL.len()],
 }
 

@@ -21,7 +21,7 @@ pub struct EntityState {
 
 impl Ctx {
     /// Spawns an entity in a world. Each plugin numbers its own entities in each
-    /// world. `kind` is a vanilla entity type other than `player`; `rotation` is
+    /// world. `kind` is a vanilla entity type other than `player`. `rotation` is
     /// `[yaw, pitch]`. It appears at the end of the tick. Needs `host:entities/write`.
     ///
     /// ```
@@ -35,9 +35,10 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale, the type is unknown or `player`, the position is
-    /// not finite, the number is in use or the plugin has as many entities as the config
-    /// key `plugin-limits.entities` allows (1024 unless the admin sets another).
+    /// When the handle is stale, the type is unknown or `player`, or the position is
+    /// not finite. Also when the number is in use or the plugin is at
+    /// its entity limit. The config key `plugin-limits.entities` sets the limit (1024 unless the
+    /// admin sets another).
     pub fn spawn_entity(
         &mut self,
         world: WorldHandle,

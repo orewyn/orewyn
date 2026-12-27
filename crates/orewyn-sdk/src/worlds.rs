@@ -68,7 +68,7 @@ mod calls {
             Ok(read::player_count(world.to_wit())?)
         }
 
-        /// Unloads a temporary world; its players go to the default world.
+        /// Unloads a temporary world. Its players go to the default world.
         ///
         /// # Errors
         ///
@@ -77,7 +77,7 @@ mod calls {
             Ok(manage::unload(world.to_wit())?)
         }
 
-        /// Moves a player to a world; the client shows it after this tick.
+        /// Moves a player to a world. The client shows it after this tick.
         ///
         /// # Errors
         ///
@@ -90,7 +90,7 @@ mod calls {
             Ok(manage::move_player(player.to_wit(), world.to_wit())?)
         }
 
-        /// Moves a player to a position of a world, which may be the one the player is in.
+        /// Moves a player to a position of a world, which can be the one the player is in.
         ///
         /// # Errors
         ///

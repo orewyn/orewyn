@@ -15,7 +15,7 @@ pub(crate) const POINTS: &str = "host:blocks/points";
 pub struct Points {
     /// The ticket that the call returned.
     pub ticket: Ticket,
-    /// Where the points are, in no order that matters; or why the search failed.
+    /// Where the points are, in no order that matters. An error says why the search failed.
     pub result: Result<Vec<[i32; 3]>, Error>,
 }
 
@@ -47,8 +47,8 @@ pub(crate) fn points(ticket: u64, bytes: &[u8]) -> Points {
 pub struct Fetched {
     /// The ticket that the call returned.
     pub ticket: Ticket,
-    /// For each chunk, in the order asked, whether it can be read; `false` when it is not
-    /// stored. Or why the fetch failed.
+    /// For each chunk, in the order asked, whether it can be read. It is `false` when the chunk is
+    /// not stored. An error says why the fetch failed.
     pub result: Result<Vec<bool>, Error>,
 }
 
@@ -119,7 +119,7 @@ mod calls {
 
     impl Ctx {
         /// Asks for chunks, by chunk position, whether they are loaded or not. The answer
-        /// arrives in the next tick at `#[orewyn::fetched]`; the reads see the chunks during
+        /// arrives in the next tick at `#[orewyn::fetched]`. The reads see the chunks during
         /// that tick only. A plugin fetches at most 64 chunks in one tick, so spread a large
         /// area over ticks. Nothing is generated, loaded into the world or saved.
         ///
@@ -134,10 +134,10 @@ mod calls {
             Ok(Ticket(read::fetch(world.to_wit(), &columns(at))?))
         }
 
-        /// Asks for the points of interest of `kind` within `radius` blocks of `center` on x
-        /// and z, such as `"minecraft:nether_portal"`, also in chunks that are not loaded.
-        /// The answer arrives in the next tick at `#[orewyn::points_found]`. A radius is at
-        /// most 128, and a plugin searches at most 4 times in one tick.
+        /// Asks for the points of interest of `kind`, such as `"minecraft:nether_portal"`. The
+        /// search covers `radius` blocks around `center` on x and z, also in chunks that are not
+        /// loaded. The answer arrives in the next tick at `#[orewyn::points_found]`. A radius is
+        /// at most 128, and a plugin searches at most 4 times in one tick.
         ///
         /// # Errors
         ///
@@ -155,8 +155,8 @@ mod calls {
             Ok(Ticket(ticket))
         }
 
-        /// The light at positions, in order; `None` where the chunk cannot be read or is not
-        /// lit.
+        /// The light at positions, in order. A position is `None` where the chunk cannot be read or
+        /// is not lit.
         ///
         /// # Errors
         ///

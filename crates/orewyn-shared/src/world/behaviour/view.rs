@@ -18,7 +18,7 @@ pub trait BlockView {
         0
     }
 
-    /// The angle of the sun in degrees, 0 at noon; 0 where the dimension has no day. A view
+    /// The angle of the sun in degrees, 0 at noon. It is 0 where the dimension has no day. A view
     /// that wraps another passes it on.
     fn sun_angle(&self) -> f32 {
         0.0
@@ -35,7 +35,7 @@ pub trait BlockView {
         None
     }
 
-    /// Whether the time of day has eyeblossoms open; `None` in a dimension with no day, where
+    /// Whether the time of day has eyeblossoms open. `None` is in a dimension with no day, where
     /// they stay as they are. A view that wraps another passes it on.
     fn eyeblossom_open(&self) -> Option<bool> {
         None

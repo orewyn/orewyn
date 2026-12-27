@@ -61,8 +61,8 @@ impl SoundCategory {
     }
 }
 
-/// A sound to play: `namespace:path` of vanilla (`minecraft:` may be left
-/// out) or of a resource pack. Volume and pitch are 1, the category is
+/// A sound to play: `namespace:path` of vanilla (you can leave out `minecraft:`)
+/// or of a resource pack. Volume and pitch are 1, the category is
 /// [`SoundCategory::Master`] and the seed 0 until set.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Sound {
@@ -93,7 +93,7 @@ impl Sound {
         self
     }
 
-    /// From 0 to 1000; above 1 it also carries farther.
+    /// From 0 to 1000. Above 1 it also carries farther.
     #[must_use]
     pub const fn volume(mut self, volume: f32) -> Self {
         self.volume = volume;
@@ -141,8 +141,8 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the handle is stale, the name is not a sound name of at most 256
-        /// bytes, the volume or pitch is too high, or the tick's limit is used up.
+        /// When the handle is stale or the name is not a sound name of at most 256
+        /// bytes. Also when the volume or pitch is too high, or the tick's limit is used up.
         pub fn play_sound(
             &mut self,
             player: PlayerHandle,
@@ -207,7 +207,7 @@ mod calls {
             )?)
         }
 
-        /// Stops this player's sounds with this name and category; `None` means
+        /// Stops this player's sounds with this name and category. `None` means
         /// every one.
         ///
         /// # Errors

@@ -9,18 +9,11 @@ Preview: this API can still change.
 
 The guest SDK for orewyn plugins written in Rust. The package is `orewyn-sdk` and the library is `orewyn`, so plugin code reads `use orewyn::prelude::*;`. It is a thin, typed layer over the generated guest bindings in `orewyn_shared::guest` and adds no behaviour that the host does not have.
 
-| Module | What it wraps |
-|---|---|
-| `plugin` | The plugin type and its start |
-| `events` | Typed events and decision builders, one method for each kind a field allows |
-| `contracts` | Typed calls to contracts; every call returns `Result` |
-| `components` | Typed slices over query columns, write columns |
-| `commands` | The command buffer: log lines and raised events |
-| `hooks` | Save and restore hooks |
-| `random` | The seeded generator for an entity or chunk |
-| `text` | Text components and the `text!` macro |
-| `particles` | Particles with options, in frames |
-| `schematic`, `structure_file` | Sponge schematics and vanilla structure files |
+The first page of the rustdoc lists every module. Build it for the world that your plugin uses, because a world with fewer interfaces shows fewer calls:
+
+```sh
+cargo doc -p orewyn-sdk --no-deps --features world-plugin --open
+```
 
 Choose the WIT world with a feature: `plugin`, `logging-plugin` (default), `world-plugin` or `stateful-world-plugin`. A plugin with its own WIT contract is built with `cargo orewyn build`, which supplies the world ([ADR-0071](../../docs/adr/ADR-0071-plugin-defined-contracts-and-where-bindings-go.md)).
 

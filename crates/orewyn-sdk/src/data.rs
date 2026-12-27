@@ -2,9 +2,9 @@
 //! plugins, where they are saved with their owner.
 //!
 //! A key is `<plugin ID>/<name>`, such as `acme:kit/owner`. A value is a [`DataValue`].
-//! Items take them with [`Item::with_data`](crate::items::Item::with_data); worlds, chunks,
-//! blocks, players, named by UUID and online or not, and entities, named by [`EntityName`], need
-//! the permissions `host:data/read` and `host:data/write` and a world-aware plugin world.
+//! Items take them with [`Item::with_data`](crate::items::Item::with_data). Worlds, chunks,
+//! blocks, players, named by UUID and online or not, and entities, named by [`EntityName`],
+//! need `host:data/read`, `host:data/write` and a world-aware plugin world.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -46,7 +46,7 @@ pub enum DataValue {
     Text(String),
     /// Bytes.
     Bytes(Vec<u8>),
-    /// Values in order; they need not be of one kind.
+    /// Values in order. They need not be of one kind.
     List(Vec<Self>),
     /// Named values.
     Group(BTreeMap<String, Self>),
@@ -132,7 +132,7 @@ impl DataValue {
         }
     }
 
-    /// The value of NBT; `None` for a kind that [`DataValue`] does not hold.
+    /// The value of NBT. It is `None` for a kind that [`DataValue`] does not hold.
     pub(crate) fn from_tag(tag: &Tag) -> Option<Self> {
         Some(match tag {
             Tag::Byte(v) => Self::Bool(*v != 0),

@@ -66,9 +66,9 @@ pub struct Ctx {
     /// The large builds that still have blocks to write, oldest first.
     #[cfg(orewyn_worlds)]
     pub(crate) builds: alloc::collections::VecDeque<crate::blocks::build::Job>,
-    /// Writes the next part of the oldest build; set by the first build. The runtime calls
+    /// Writes the next part of the oldest build. The first build sets it. The runtime calls
     /// through it, so that only a plugin that builds imports the write calls of
-    /// `host:blocks`, which the host refuses to link without the permission.
+    /// `host:blocks`. The host refuses to link these calls without the permission.
     #[cfg(orewyn_worlds)]
     pub(crate) advance_builds: Option<fn(&mut Self)>,
 }
@@ -113,9 +113,10 @@ impl Ctx {
     /// When the client's message behind the event of this call reached the instance,
     /// measured from when the tick before took the client messages. Two events
     /// of one tick differ by their real distance, and events of following ticks by
-    /// about 50 ms more. Only client events, those with a `seq`, have one: `None`
-    /// for other events, such as a block break or an item drop, for a client event
-    /// that no message raised, and for a call that is for no event. A replay gives the recorded values.
+    /// about 50 ms more. Only client events, those with a `seq`, have one.
+    /// It is `None` for other events, such as a block break or an item drop. It is also
+    /// `None` for a client event that no message raised, and for a call that is for no event. A
+    /// replay gives the recorded values.
     #[must_use]
     pub const fn arrival(&self) -> Option<core::time::Duration> {
         self.arrival

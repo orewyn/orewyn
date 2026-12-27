@@ -5,8 +5,8 @@ sources = ["docs/guides/sdk/events.md", "crates/orewyn-sdk/src/cmd.rs", "crates/
 
 [fingerprint]
 "crates/orewyn-macros/src/handlers/command.rs" = "fb65771a72aa37ad"
-"crates/orewyn-sdk/src/cmd.rs" = "b17ca9c921dc4fc0"
-"crates/orewyn-sdk/src/events/command.rs" = "1cdd0b492a4bdfc5"
+"crates/orewyn-sdk/src/cmd.rs" = "aadaf15a881b08a3"
+"crates/orewyn-sdk/src/events/command.rs" = "c0c10d28ff826479"
 "crates/orewyn/src/model/command/parse.rs" = "0f36ffa5617f7b1e"
 "crates/orewyn/src/plugin/manifest/commands.rs" = "b5c780ee2954d811"
 "docs/guides/sdk/events.md" = "606134c1b80bebf0"

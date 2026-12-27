@@ -35,10 +35,12 @@ fn build(krate: &Crate, release: bool) -> Result<PathBuf> {
     if release {
         args.push("--release");
     }
+    let folder = build_folder(krate, !env.is_empty());
+    let target_dir = folder.display().to_string();
+    args.extend(["--target-dir", &target_dir]);
     run::cargo(&krate.dir, &args, &env)?;
     let profile = if release { "release" } else { "debug" };
-    let built = krate
-        .target
+    let built = folder
         .join(TARGET)
         .join(profile)
         .join(format!("{}.wasm", krate.name.replace('-', "_")));
@@ -60,6 +62,17 @@ fn build(krate: &Crate, release: bool) -> Result<PathBuf> {
     fs::write(&package, bytes)?;
     eprintln!("package: {}", package.display());
     Ok(package)
+}
+
+/// The target folder of a build. The bindings are an input of the SDK, so in one
+/// folder cargo would compile the SDK and every plugin of the workspace again
+/// each time a crate with bindings of its own follows another crate.
+fn build_folder(krate: &Crate, has_bindings: bool) -> PathBuf {
+    if has_bindings {
+        krate.target.join("orewyn/build").join(&krate.name)
+    } else {
+        krate.target.clone()
+    }
 }
 
 /// Fails early, with the fix, when the standard library of the plugin target is missing.
@@ -91,4 +104,26 @@ pub fn read_manifests(krate: &Crate) -> Result<(PathBuf, String, Vec<Manifest>)>
         .collect::<Result<_, _>>()
         .map_err(|e| anyhow::anyhow!("{}: {e}", file.display()))?;
     Ok((file, documents, manifests))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Crate, PathBuf, build_folder};
+
+    #[test]
+    fn a_crate_with_bindings_builds_in_a_folder_of_its_own() {
+        let krate = Crate {
+            name: "ff".to_owned(),
+            dir: PathBuf::from("/w/ff"),
+            target: PathBuf::from("/w/target"),
+            platform_wit: None,
+            wit: Vec::new(),
+            stateful: false,
+        };
+        assert_eq!(build_folder(&krate, false), krate.target);
+        assert_eq!(
+            build_folder(&krate, true),
+            PathBuf::from("/w/target/orewyn/build/ff")
+        );
+    }
 }

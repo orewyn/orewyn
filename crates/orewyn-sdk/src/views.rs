@@ -1,9 +1,9 @@
-//! The view of the instance that a handler reads (`host:views/read`, which may run in
-//! decide). Needs the permission `host:views/read` and a world-aware plugin world.
+//! The view of the instance that a handler reads (`host:views/read`). You can call it in
+//! decide. Needs the permission `host:views/read` and a world-aware plugin world.
 //!
 //! All reads of one handler come from one view: what it read first still holds, whatever the
 //! instance does meanwhile. The settings files of the plugin, its database and the progress
-//! of players are not part of a view: they are read as they are now.
+//! of players are not part of a view. They are read as they are now.
 //!
 //! [`Ctx::latest_view`](crate::Ctx) moves to the newest one, and
 //! `Ctx::keep_view` keeps one for the handlers that follow.
@@ -37,7 +37,7 @@ mod calls {
     use crate::world::host::views::read;
 
     impl Ctx {
-        /// The number of the view that this handler reads; a later view has a higher one.
+        /// The number of the view that this handler reads. A later view has a higher one. It is
         /// 0 when the host refuses the call.
         #[must_use]
         pub fn view_number(&self) -> u64 {

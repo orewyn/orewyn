@@ -25,7 +25,7 @@ pub use orewyn_shared::world::rays::{
 
 use crate::handles::PlayerHandle;
 
-/// The handle of the player that a ray hit; `None` for another entity.
+/// The handle of the player that a ray hit. It is `None` for another entity.
 #[must_use]
 pub fn player_of(hit: &EntityHit) -> Option<PlayerHandle> {
     hit.player
@@ -49,8 +49,8 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the handle is stale, a point is not finite, the rays are too many or too
-        /// long, the world has no physics or the permission is missing.
+        /// When the handle is stale, a point is not finite, or the rays are too many or too
+        /// long. Also when the world has no physics or the permission is missing.
         pub fn trace(
             &mut self,
             world: WorldHandle,

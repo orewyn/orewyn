@@ -17,8 +17,8 @@ use crate::world::bits::BitStorage;
 
 /// What a container holds now.
 ///
-/// A palette has no lookup table beside it: it has at most 256 entries, and finding a value in
-/// it by looking through it costs less than the table did in every loaded chunk section
+/// A palette has no lookup table beside it. It has at most 256 entries. To look through it costs
+/// less than the table did in every loaded chunk section
 /// ([ADR-0186](../../../../docs/adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md)).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum Repr {
@@ -111,12 +111,12 @@ impl PalettedContainer {
         old
     }
 
-    /// Drops the palette entries that no entry uses, and moves to the storage that vanilla's
-    /// rules give for the values that are left: a container that was filled with one value over
-    /// another becomes a single value again. A generator writes into a container that starts
-    /// with air or a default biome, and that value stays in the palette when nothing has it:
-    /// before chunks were packed, every chunk section of the overworld kept 512 bytes or more of
-    /// biomes, and every one of a single block state 2 KiB.
+    /// Drops the palette entries that no entry uses, and moves to the storage that vanilla's rules
+    /// give for the values that are left. A container that was filled with one value over another
+    /// becomes a single value again. A generator writes into a container that starts with air or a
+    /// default biome. That value stays in the palette when nothing has it. Before chunks were
+    /// packed, every chunk section of the overworld kept 512 bytes or more of biomes. Every section
+    /// of a single block state kept 2 KiB.
     pub fn pack(&mut self) {
         let Repr::Indirect {
             palette, storage, ..

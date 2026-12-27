@@ -36,7 +36,7 @@ pub struct Resolved {
     /// The number that the plugin gave.
     pub tag: u32,
     /// One value for each of the words, in order: [`Arg::Entities`], [`Arg::Players`],
-    /// [`Arg::Position`] or [`Arg::Rotation`]; or why the first that failed did.
+    /// [`Arg::Position`] or [`Arg::Rotation`]. An error says why the first word that failed did.
     pub result: Result<Vec<Arg>, String>,
     /// The waiting command that the words were part of.
     pub console: Option<u32>,
@@ -131,7 +131,7 @@ mod calls {
 
     impl Ctx {
         /// Resolves words as a command of `source` would, after this call and before
-        /// anything else goes on; `#[orewyn::resolved]` gets the values. A selector needs
+        /// anything else goes on. `#[orewyn::resolved]` gets the values. A selector needs
         /// a level of 2, and the level is at most that. Needs `host:commands/run`. Over 128
         /// words, or words that match over 65,536 entities and players together, the
         /// [`Resolved::result`] is an error.

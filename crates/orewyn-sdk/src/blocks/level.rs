@@ -1,5 +1,5 @@
-//! The blocks of one world while the host calls a claim: a copy of each section that is read,
-//! and writes that go to the copy and to the host.
+//! The blocks of one world while the host calls a claim. It holds a copy of each section that
+//! is read. Writes go to the copy and to the host.
 
 use alloc::collections::BTreeMap;
 use alloc::vec::Vec;
@@ -18,7 +18,7 @@ const KEPT: usize = 1024;
 
 /// One section that was read.
 struct Section {
-    /// The host's version of it; 0 when the copy is stale.
+    /// The host's version of it. The version is 0 when the copy is stale.
     version: u64,
     words: Vec<u64>,
     /// The call that last asked the host whether it is current.
@@ -44,8 +44,8 @@ impl Sections {
 }
 
 /// The blocks of the world that a hook of a claimed block is called for. A read copies the
-/// section of the block once and then costs no call to the host; a set applies at once, and
-/// the blocks of the core around it react before it returns.
+/// section of the block once. After that, it costs no call to the host. A set applies at once,
+/// and the blocks of the core around it react before it returns.
 ///
 /// ```ignore
 /// #[orewyn::random_tick]

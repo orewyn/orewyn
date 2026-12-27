@@ -95,7 +95,7 @@ pub fn encode(outcome: &Outcome) -> Vec<u8> {
     out
 }
 
-/// The outcome that `bytes` hold; `None` when they are not one.
+/// The outcome that `bytes` hold. `None` is when they are not one.
 #[must_use]
 pub fn decode(mut bytes: &[u8]) -> Option<Outcome> {
     let outcome = match u32::take(&mut bytes)? {

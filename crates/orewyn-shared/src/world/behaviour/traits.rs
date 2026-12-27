@@ -5,7 +5,7 @@
     reason = "independent facts of a block state"
 )]
 pub struct Traits {
-    /// Vanilla's destroy speed; negative for a block that cannot be broken.
+    /// Vanilla's destroy speed. It is negative for a block that cannot be broken.
     pub hardness: f32,
     /// Whether vanilla needs the right tool to harvest it, which makes the empty hand slower.
     pub needs_tool: bool,

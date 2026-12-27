@@ -16,7 +16,7 @@ pub enum MemoryStatus {
 #[derive(Debug, Clone)]
 struct Slot<V> {
     value: Option<V>,
-    /// Ticks the value has left; `None` for a value that does not expire.
+    /// Ticks the value has left. `None` is for a value that does not expire.
     left: Option<i64>,
 }
 

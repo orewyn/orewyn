@@ -8,7 +8,7 @@ use orewyn_shared::world::tag::{Compound, binary};
 use super::Item;
 use crate::error::Error;
 
-/// Appends one entry; `None` empties the slot.
+/// Appends one entry. `None` empties the slot.
 pub(crate) fn pack(out: &mut Vec<u8>, slot: u8, item: Option<&Item>) -> Result<(), Error> {
     let Some(item) = item else {
         item_stacks::write(out, &Entry { slot, stack: None });

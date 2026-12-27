@@ -6,8 +6,8 @@ use crate::handles::WorldHandle;
 use crate::world::host::entities::write;
 
 impl Ctx {
-    /// Spawns a mob with a body: it is hurt by weapons, fire and potions as vanilla's
-    /// mobs are, dies and drops `loot`, can be led and ridden, wears what a dispenser
+    /// Spawns a mob with a body. Weapons, fire and potions hurt it as they hurt vanilla's
+    /// mobs. It dies and drops `loot`, can be led and ridden, wears what a dispenser
     /// puts on it, and is saved with all of it. Your plugin keeps its mind
     /// ([`crate::mobs`]). Hear and change what happens with `orewyn:world/entity-damage`,
     /// `orewyn:world/entity-death` and the player events that name an entity.

@@ -31,9 +31,9 @@ pub struct RunResult {
     pub paused: Vec<(String, String)>,
 }
 
-/// How long a plugin call may take in a test. An instance allows under half a tick of wall-clock
-/// time, which a busy machine with a debug host passes for plugins that do nothing wrong. A
-/// plugin that never returns still traps.
+/// How long a plugin call can take in a test. An instance allows less than half a tick of
+/// wall-clock time. A busy machine with a debug host needs more, also for plugins that do nothing
+/// wrong. A plugin that never returns still traps.
 const HARD_DEADLINE: Duration = Duration::from_millis(250);
 
 /// Runs the plan once.

@@ -9,7 +9,7 @@ use crate::world::prelude::*;
 /// The parts of a container that go on the wire, borrowed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WireView<'a> {
-    /// Every entry has this value; no words follow.
+    /// Every entry has this value. No words follow.
     Single(u32),
     /// A palette of global IDs, and entries that index it.
     Indirect {
@@ -56,7 +56,7 @@ impl PalettedContainer {
 ///
 /// # Errors
 ///
-/// Fails if the parts do not fit the strategy: a wrong bit count or word count, a palette
+/// Fails if the parts do not fit the strategy. This is a wrong bit count or word count, a palette
 /// that is too long, or an entry that indexes outside the palette.
 pub fn from_wire(
     strategy: Strategy,

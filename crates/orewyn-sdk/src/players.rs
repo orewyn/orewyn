@@ -90,7 +90,7 @@ impl Ctx {
         })
     }
 
-    /// Sets hit points; 0 kills, and more than the maximum gives the maximum.
+    /// Sets hit points. 0 kills, and more than the maximum gives the maximum.
     ///
     /// # Errors
     ///
@@ -178,8 +178,8 @@ impl Ctx {
         Ok(change::reset_attribute(player.to_wit(), name)?)
     }
 
-    /// Hurts a player by `amount` of a damage type such as `starve`, as any hurt: armour and
-    /// effects lower it, and `orewyn:player/damage` can change or cancel it.
+    /// Hurts a player by `amount` of a damage type such as `starve`, as any hurt does. Armour
+    /// and effects lower it, and `orewyn:player/damage` can change or cancel it.
     ///
     /// # Errors
     ///

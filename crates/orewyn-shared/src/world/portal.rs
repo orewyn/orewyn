@@ -1,5 +1,5 @@
-//! The Nether portal frame rule (vanilla's `PortalShape`), shared by the blocks that keep a
-//! portal standing and by the kernel that lights one and travels through it.
+//! The Nether portal frame rule (vanilla's `PortalShape`). The blocks that keep a portal standing
+//! share it with the kernel that lights one and travels through it.
 
 use crate::world::behaviour::Pos;
 
@@ -111,7 +111,8 @@ pub fn find(cell: impl Fn(Pos) -> Cell, pos: Pos, axis_x: bool, min_y: i32) -> S
     shape
 }
 
-/// The blocks from `from` to the frame in one direction, over a floor of frame; 0 without one.
+/// The blocks from `from` to the frame in one direction, over a floor of frame. The result is 0
+/// without a frame.
 fn to_edge(cell: &impl Fn(Pos) -> Cell, from: Pos, step: [i32; 2]) -> i32 {
     for across in 0..=*WIDTH.end() {
         let at = offset(from, step, across, 0);

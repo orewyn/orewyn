@@ -37,14 +37,14 @@ pub trait Facts: Send + Sync + core::fmt::Debug {
     /// When there is no such registry or tag.
     fn tag(&self, registry: &str, tag: &str) -> Result<String, String>;
 
-    /// Whether a block or item is in a tag. A block may be named by a state.
+    /// Whether a block or item is in a tag. A state can name a block.
     ///
     /// # Errors
     ///
     /// When there is no such registry, tag, block or item.
     fn tagged(&self, registry: &str, tag: &str, member: &str) -> Result<bool, String>;
 
-    /// Whether mining the state with the item drops the block; `""` is an empty hand.
+    /// Whether mining the state with the item drops the block. `""` is an empty hand.
     ///
     /// # Errors
     ///
@@ -58,7 +58,7 @@ pub trait Facts: Send + Sync + core::fmt::Debug {
     /// When the block has no such property, or the property no such value.
     fn with_property(&self, state: u32, property: &str, value: &str) -> Result<u32, String>;
 
-    /// The ID of a biome; the `minecraft:` namespace may be left out.
+    /// The ID of a biome. You can leave out the `minecraft:` namespace.
     ///
     /// # Errors
     ///

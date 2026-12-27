@@ -1,4 +1,4 @@
-//! What a handler with no answer of its own may return.
+//! What a handler with no answer of its own can return.
 
 use core::fmt::Display;
 

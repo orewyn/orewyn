@@ -1,10 +1,10 @@
 //! Rendering pictures of a world (`host:images/render`). Needs the permission
 //! `host:images/render` and a world-aware plugin world.
 //!
-//! A picture can cost seconds, so it is drawn beside the tick: the call returns a
+//! A picture can cost seconds, so it is drawn beside the tick. The call returns a
 //! [`Ticket`], and the PNG file arrives in a later tick at `#[orewyn::rendered]`. A plugin has
 //! at most 2 renders open. The picture shows the loaded chunks as the call was made, each block
-//! a cube of one colour; what is not loaded shows as sky.
+//! a cube of one colour. What is not loaded shows as sky.
 //!
 //! ```
 //! use orewyn::prelude::*;

@@ -25,7 +25,7 @@ pub use provider::{NativeMobs, RemoteMobs};
 pub use tame::Tame;
 
 /// The largest size of `side`, `ahead`, `speed` and `flight` of a [`Drive`] that a plugin sends.
-/// Vanilla's mobs stay under 1; the bound keeps the collision sweep of one tick small.
+/// Vanilla's mobs stay under 1. The bound keeps the collision sweep of one tick small.
 pub const MAX_DRIVE: f32 = 4.0;
 
 /// What `host:entities/read.entities` answers for one entity of a plugin, as the last tick
@@ -44,7 +44,7 @@ pub struct MobState {
     pub velocity: [f64; 3],
     /// Whether it stands on a block.
     pub on_ground: bool,
-    /// Its health; `None` for a type that has none.
+    /// Its health. `None` is for a type that has none.
     pub health: Option<f32>,
     /// Its components, by their IDs, each with its row.
     pub components: Vec<(String, Vec<u8>)>,
@@ -77,7 +77,7 @@ pub struct EntityMove {
 pub struct MobDrive {
     /// The mob: an entity that the plugin spawned in the world of the call.
     pub number: u32,
-    /// Where it faces, in degrees; 0 looks towards positive z.
+    /// Where it faces, in degrees. The yaw 0 looks towards positive z.
     pub yaw: f32,
     /// The inputs, speed and jump.
     pub drive: Drive,

@@ -25,25 +25,25 @@ pub enum InteractAction {
     StepOn,
 }
 
-/// A click or a step. `#[orewyn::interact]` handlers get it, once for each hand of a click;
-/// a cancel stops the act.
+/// A click or a step. `#[orewyn::interact]` handlers get it, once for each hand of a click. A
+/// cancel stops the act.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerInteract {
     /// The player.
     pub player: PlayerHandle,
     /// What it did.
     pub action: InteractAction,
-    /// The hand of a click; none for a step.
+    /// The hand of a click. `None` for a step.
     pub hand: Option<Hand>,
-    /// The ID of the item in that hand; none for an empty hand or a step.
+    /// The ID of the item in that hand. `None` for an empty hand or a step.
     pub item: Option<String>,
-    /// The block `[x, y, z]`; none on air.
+    /// The block `[x, y, z]`. `None` on air.
     pub block: Option<[i32; 3]>,
     /// The ID of the block.
     pub block_id: Option<String>,
-    /// The face that was hit; none on air or for a step.
+    /// The face that the click hit. `None` on air or for a step.
     pub face: Option<BlockFace>,
-    /// The point that was hit, in the world; none on air or for a step.
+    /// The point that the click hit, in the world. `None` on air or for a step.
     pub point: Option<[f64; 3]>,
 }
 

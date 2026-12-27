@@ -14,14 +14,14 @@ pub struct AnvilEnchantment {
 
 /// The rules of the enchantments at an anvil.
 pub trait AnvilBook {
-    /// The enchantment `id` on `item`; `None` for an enchantment that the data does not have.
+    /// The enchantment `id` on `item`. `None` is for an enchantment that the data does not have.
     fn anvil_enchantment(&self, item: &str, id: &str) -> Option<AnvilEnchantment>;
 
     /// Whether two different enchantments can be on one item.
     fn compatible(&self, a: &str, b: &str) -> bool;
 }
 
-/// The anvil that the anvil `block` wears down to; `None` for a damaged one, which breaks.
+/// The anvil that the anvil `block` wears down to. `None` is for a damaged one, which breaks.
 #[must_use]
 pub fn worn(block: &str) -> Option<&'static str> {
     match block {

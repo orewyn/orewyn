@@ -64,7 +64,7 @@ impl Ctx {
             .ok_or_else(|| unknown("weather", &text))
     }
 
-    /// Sets the weather of a world for `ticks` ticks; 0 draws a length as `/weather`
+    /// Sets the weather of a world for `ticks` ticks. 0 draws a length as `/weather`
     /// does. It runs on while the game rule `advance_weather` holds. Needs
     /// `host:worlds/manage`.
     ///
@@ -169,7 +169,7 @@ impl Ctx {
         Ok(manage::set_border_center(world.to_wit(), x, z)?)
     }
 
-    /// Changes the width of the world border over `ticks` ticks; 0 is at once. Needs
+    /// Changes the width of the world border over `ticks` ticks. 0 is at once. Needs
     /// `host:worlds/manage`.
     ///
     /// # Errors

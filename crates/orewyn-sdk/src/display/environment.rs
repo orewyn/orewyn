@@ -95,9 +95,9 @@ mod calls {
             Ok(write::reset_player_weather(player.to_wit())?)
         }
 
-        /// Shows this player a world border of their own: `size` blocks wide around
+        /// Shows this player a world border of their own. It is `size` blocks wide around
         /// `center` (x and z), with a red screen edge within `warning` blocks of it.
-        /// The server holds nobody to it; the client itself does not walk through
+        /// The instance holds nobody to it, but the client itself does not walk through
         /// it. It lasts until [`Ctx::reset_player_border`] or the player leaves.
         ///
         /// # Errors

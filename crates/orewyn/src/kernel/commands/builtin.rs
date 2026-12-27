@@ -63,13 +63,13 @@ builtins! {
         "<targets:players> <item:word> <count:int(1..6400)>"
     ];
     "effect" [] 2 effect::effect, "Gives and takes status effects", [
-        "give <targets:players> <effect:word>",
-        "give <targets:players> <effect:word> <seconds:word>",
-        "give <targets:players> <effect:word> <seconds:word> <amplifier:int(0..255)>",
-        "give <targets:players> <effect:word> <seconds:word> <amplifier:int(0..255)> <hide-particles:bool>",
+        "give <targets:entities> <effect:word>",
+        "give <targets:entities> <effect:word> <seconds:word>",
+        "give <targets:entities> <effect:word> <seconds:word> <amplifier:int(0..255)>",
+        "give <targets:entities> <effect:word> <seconds:word> <amplifier:int(0..255)> <hide-particles:bool>",
         "clear",
-        "clear <targets:players>",
-        "clear <targets:players> <effect:word>"
+        "clear <targets:entities>",
+        "clear <targets:entities> <effect:word>"
     ];
     "clear" [] 2 items::clear, "Takes items from players", [
         "",

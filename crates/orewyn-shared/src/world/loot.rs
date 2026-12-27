@@ -24,7 +24,7 @@ pub struct ContainerLoot<'a> {
     pub world_seed: i64,
     /// The loot table.
     pub table: &'a str,
-    /// The loot seed; 0 draws from the table's random sequence.
+    /// The loot seed. The seed 0 draws from the table's random sequence.
     pub seed: i64,
 }
 
@@ -39,14 +39,14 @@ pub struct BlockLoot<'a> {
     pub block: &'a str,
     /// Its property names with their values.
     pub properties: &'a [(&'a str, &'a str)],
-    /// What a player broke it with; `None` for an empty hand or no player.
+    /// What a player broke it with. `None` is for an empty hand or no player.
     pub tool: Option<&'a LootStack>,
     /// Whether a player broke it.
     pub by_player: bool,
     /// The radius of the explosion that took it, where its loot decays.
     pub explosion_radius: Option<f32>,
-    /// What the block entity of the block gives an item, as a JSON object of components;
-    /// the table says which of them the drop keeps.
+    /// What the block entity of the block gives an item, as a JSON object of components. The table
+    /// says which of them the drop keeps.
     pub block_entity: Option<&'a str>,
 }
 
@@ -56,7 +56,7 @@ pub struct BlockLoot<'a> {
 pub struct BlockExperience {
     /// The fewest points.
     pub least: u32,
-    /// The bounds of the two draws that are added; 1 adds nothing.
+    /// The bounds of the two draws that are added. A bound of 1 adds nothing.
     pub spread: [u32; 2],
     /// Whether an enchantment such as silk touch takes it away.
     pub enchantable: bool,
@@ -101,12 +101,11 @@ pub struct EntityLoot<'a> {
     pub sheared: bool,
     /// Whether it burns, which cooks its meat.
     pub on_fire: bool,
-    /// The type of the mob that killed it, such as `minecraft:skeleton`; `None` for a
-    /// player.
+    /// The type of the mob that killed it, such as `minecraft:skeleton`. `None` is for a player.
     pub killer: Option<&'a str>,
     /// What the player who killed it holds.
     pub tool: Option<&'a LootStack>,
-    /// The table to roll instead of the one of `entity`; an empty name rolls none.
+    /// The table to roll instead of the one of `entity`. An empty name rolls none.
     pub table: Option<&'a str>,
 }
 
@@ -140,8 +139,8 @@ pub trait LootBook:
     /// When there is no such table, or the pool is not one the engine can run.
     fn add_pool(&self, plugin: &str, table: &str, name: &str, json: &str) -> Result<(), Refused>;
 
-    /// The stacks of one roll with the loot seed `seed` and no context, one line for
-    /// each: the item, a tab, the count, a tab, the components as JSON.
+    /// The stacks of one roll with the loot seed `seed` and no context. There is one line for each:
+    /// the item, a tab, the count, a tab, the components as JSON.
     ///
     /// # Errors
     /// When there is no such table.
@@ -158,13 +157,13 @@ pub trait LootBook:
         free: alloc::vec::Vec<usize>,
     ) -> Result<alloc::vec::Vec<(usize, LootStack)>, Refused>;
 
-    /// What a broken block drops; nothing for a block without a table.
+    /// What a broken block drops. A block without a table drops nothing.
     ///
     /// # Errors
     /// When the vanilla data cannot be read.
     fn block_drops(&self, loot: BlockLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
-    /// What a mob that a player killed drops; nothing for a type without a table.
+    /// What a mob that a player killed drops. A type without a table drops nothing.
     ///
     /// # Errors
     /// When the vanilla data cannot be read.

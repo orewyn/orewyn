@@ -1,5 +1,5 @@
-//! `orewyn:player/portal`: a travel through a Nether or end portal
-//! ([ADR-0244](../../../../docs/adr/ADR-0244-plugins-decide-portal-travel.md)).
+//! `orewyn:player/portal`: a player is about to travel. A cancel keeps the player in the portal's
+//! world. The event comes again after the player steps out of the portal and back in.
 
 use alloc::string::String;
 
@@ -17,8 +17,8 @@ pub enum PortalKind {
     End,
 }
 
-/// `orewyn:player/portal`: a player is about to travel. A cancel keeps them in the portal's
-/// world; they are asked again after they step out of the portal and back in.
+/// `orewyn:player/portal`: a player is about to travel. A cancel keeps the player in the portal's
+/// world. The event comes again after the player steps out of the portal and back in.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct PlayerPortal {
     /// The player.
@@ -32,7 +32,8 @@ pub struct PlayerPortal {
     pub to: String,
 }
 
-/// The fields of `orewyn:player/portal`.
+/// `orewyn:player/portal`: a player is about to travel. A cancel keeps the player in the portal's
+/// world. The event comes again after the player steps out of the portal and back in.
 pub const PORTAL_FIELDS: &[FieldDef] = &[
     FieldDef {
         field: "cancel",

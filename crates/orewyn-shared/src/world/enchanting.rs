@@ -12,7 +12,7 @@ pub const BUTTONS: usize = 3;
 /// One button of an enchanting table.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct Offer {
-    /// The level that the player needs; 0 for a button that offers nothing.
+    /// The level that the player needs. The level is 0 for a button that offers nothing.
     pub cost: i32,
     /// The enchantment that the button names, as its number in the enchantment
     /// registry, with its level.

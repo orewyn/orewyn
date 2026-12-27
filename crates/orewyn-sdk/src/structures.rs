@@ -1,7 +1,7 @@
 //! Finding structures (`host:structures/query`), as `/locate structure` does. Needs the
 //! permission `host:structures/read` and a world-aware plugin world.
 //!
-//! A search can cost tens of milliseconds, so it runs beside the tick: the call returns a
+//! A search can cost tens of milliseconds, so it runs beside the tick. The call returns a
 //! [`Ticket`], and the answer arrives in a later tick at `#[orewyn::located]`. A plugin has at
 //! most 4 searches open. It answers for chunks that were never generated, and loads none.
 //!
@@ -34,9 +34,10 @@ pub(crate) const SENDER: &str = "host:structures";
 pub struct Located {
     /// The ticket that [`crate::Ctx::locate_structure`] returned.
     pub ticket: Ticket,
-    /// The position of the nearest start, `None` when there is none in reach or the world has
-    /// structures off, or why the search failed (such as a structure that does not exist).
-    /// Vanilla reports y as 0 for most structures, so take the height of the column yourself.
+    /// The position of the nearest start. It is `None` when there is none in reach or the world
+    /// has structures off. An error says why the search failed, such as a structure that does
+    /// not exist. Vanilla reports y as 0 for most structures, so take the height of the column
+    /// yourself.
     pub result: Result<Option<[i32; 3]>, Error>,
 }
 
@@ -65,14 +66,14 @@ mod calls {
 
     impl Ctx {
         /// Asks for the nearest start of `structure`, such as `minecraft:village_plains`,
-        /// from a position, searching `radius` placement cells in each direction (at most
-        /// 100, the radius of `/locate`; strongholds ignore it). Each village type is its own
+        /// from a position. It searches `radius` placement cells in each direction, at most
+        /// 100, the radius of `/locate`. Strongholds ignore the radius. Each village type is its own
         /// structure, so ask for each one that counts.
         ///
         /// # Errors
         ///
-        /// When the handle is stale, the world has no generator, the radius or position is out
-        /// of range, 4 searches are open or the permission is missing.
+        /// When the handle is stale, the world has no generator, or the radius or position is out
+        /// of range. Also when 4 searches are open or the permission is missing.
         pub fn locate_structure(
             &mut self,
             world: WorldHandle,

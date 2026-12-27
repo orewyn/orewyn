@@ -1,0 +1,123 @@
+//! A spawn egg used on a mob of its own type: a baby of that mob appears where it stands,
+//! as in vanilla 26.4.1.
+//!
+//! `ponytail:` a villager's baby is always of the biome's type, a kit never of the biome's
+//! coat, and a fox's kit does not trust the player. Upgrade path: with breeding of
+//! villagers, coats of breeding and the trust of foxes.
+
+use orewyn_shared::world::mobs::{Life, Tame};
+use orewyn_shared::world::ticks::TickRandom;
+
+use super::Entity;
+use super::breeding::{OWN, inherited};
+use super::zombies::FOR_GOOD;
+use crate::kernel::spawners::egg_of;
+use crate::kernel::store::EntityId;
+use crate::kernel::tick::State;
+use crate::model::appearance::AGEABLE;
+use crate::model::{GameMode, Hand, Metadata};
+
+const SALT: u64 = 0x6F66_6673;
+/// The types of [`AGEABLE`] that an egg gets no young one of.
+const BARREN: [&str; 4] = [
+    "camel_husk",
+    "parrot",
+    "wandering_trader",
+    "zombie_nautilus",
+];
+/// The monsters whose baby stays one.
+const STAYS: [&str; 8] = [
+    "drowned",
+    "frostbite",
+    "husk",
+    "piglin",
+    "zoglin",
+    "zombie",
+    "zombie_villager",
+    "zombified_piglin",
+];
+
+/// Whether a baby of the type grows up.
+fn grows(kind: &str) -> bool {
+    // ponytail: the sulfur cube is not in `AGEABLE`, so data cannot make one a baby.
+    // Upgrade path: its entry there, with a test of `summon`.
+    let ageable = kind == "sulfur_cube" || AGEABLE.contains(&kind);
+    ageable && !STAYS.contains(&kind) && !BARREN.contains(&kind)
+}
+
+/// What a baby takes from the looks of the parent: not what the parent is doing.
+fn looks_of(parent: &Entity, kind: &str) -> Vec<Metadata> {
+    let mut looks = inherited(parent);
+    // Whether it is rolled up, sits or carries nectar, and the size of a grown cube.
+    let doing = match kind {
+        "armadillo" | "bee" | "sulfur_cube" => Some(18),
+        "fox" => Some(19),
+        _ => None,
+    };
+    looks.retain(|(index, _)| Some(*index) != doing);
+    looks
+}
+
+impl State {
+    /// Returns whether a spawn egg in the hand made a baby of the mob `target`, whose type
+    /// the egg is of. Creative mode keeps the egg.
+    pub(super) fn egg_on_mob(
+        &mut self,
+        player: EntityId,
+        target: EntityId,
+        hand: Hand,
+        queued: Option<u8>,
+    ) -> bool {
+        let Some(used) = self.used_on_mob(player, target, hand, queued) else {
+            return false;
+        };
+        let grows = grows(used.kind);
+        let Some((slot, item)) = used.held else {
+            return false;
+        };
+        let stack = self.inventory(player).own.get(slot);
+        let egg = stack.and_then(|s| egg_of(s.as_ref()?));
+        let Some((_, data)) = egg.filter(|(kind, _)| kind == used.kind) else {
+            return false;
+        };
+        let Some(parent) = self.entities.all.get(&target) else {
+            return false;
+        };
+        if !grows && !STAYS.contains(&used.kind) {
+            return false;
+        }
+        let (position, tame) = (parent.position, parent.tame);
+        // A villager's baby has no profession, and monsters take nothing over.
+        let looks = (grows && used.kind != "villager").then(|| looks_of(parent, used.kind));
+        let Some(id) = self.egg_mob(&used.world, used.kind, position, 0.0) else {
+            return false;
+        };
+        if let Some(baby) = self.entities.all.get_mut(&id) {
+            if let Some(looks) = looks {
+                baby.metadata.retain(|(index, _)| *index < OWN);
+                baby.metadata.extend(looks);
+                baby.new_kid(&mut TickRandom::new(&[SALT, self.tick, id.0]));
+            }
+            if grows {
+                baby.natural = None;
+                baby.grown_to(Life::newborn());
+            } else {
+                baby.grown_to(FOR_GOOD);
+            }
+            if let Some(tame) = tame {
+                baby.tamed(Tame {
+                    sitting: false,
+                    ..tame
+                });
+            }
+        }
+        if let Some(data) = data {
+            self.dress_from_egg(id, used.kind, &data);
+        }
+        if self.mode_of(player) != GameMode::Creative {
+            self.use_up(player, slot, &item);
+        }
+        self.swing(player, hand);
+        true
+    }
+}

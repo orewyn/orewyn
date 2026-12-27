@@ -1,10 +1,10 @@
 //! Commands: write a method, get a command.
 //!
 //! `#[orewyn::command]` in a `#[orewyn::handlers]` block turns a method into a
-//! command. The instance does the rest: it checks what the player typed,
-//! completes it in the client, shows the command in `/help` only to players
-//! who may run it, and calls the method with typed arguments. What the method
-//! returns is sent back to the player.
+//! command. The instance does the rest. It checks what the player typed and
+//! completes it in the client. It shows the command in `/help` only to players
+//! who are allowed to run it. It calls the method with typed arguments and sends
+//! what the method returns back to the player.
 //!
 //! ```text
 //! /// Goes to a place.
@@ -45,16 +45,16 @@
 //! | `<x:column_pos>`, `<x:vec2>` | `[i32; 2]`, `[f64; 2]` | `x z` |
 //! | `<x:rotation>`, `<x:angle>` | `[f32; 2]`, `f64` | yaw and pitch, or a yaw, `~` for the source's |
 //! | `<x:int_range>`, `<x:float_range>` | [`Range`] | `5`, `1..5`, `..5` or `3..` |
-//! | `<x:message>` (last) | `&str`, `String` | the rest of the line; selectors become names |
-//! | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` | `&str`, `String` | a namespaced ID; the client completes a registry |
+//! | `<x:message>` (last) | `&str`, `String` | the rest of the line, with selectors as names |
+//! | `<x:id>`, `<x:resource(mob_effect)>`, `<x:resource_or_tag(item)>` | `&str`, `String` | a namespaced ID. The client completes a registry |
 //! | `<x:string>`, `<x:uuid>`, `<x:swizzle>` | `&str`, `String` | a word or quoted text, a UUID, axes |
-//! | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>`, `<x:nbt_path>` | `&str`, `String` | SNBT or a path into it; [`crate::values`] turns SNBT into values |
+//! | `<x:component>`, `<x:nbt>`, `<x:nbt_tag>`, `<x:nbt_path>` | `&str`, `String` | SNBT or a path into it. [`crate::values`] turns SNBT into values |
 //! | `<x:block_predicate>`, `<x:item_predicate>`, `<x:structure>`, `<x:biome>`, `<x:poi>`, `<x:slot>`, `<x:slots>`, `<x:particle>` | `&str`, `String` | as vanilla writes them |
 //! | `[x:kind]` (last) | `Option` of the type above | nothing, or what the kind takes |
 //!
 //! To complete an argument with words that the plugin knows only when asked, such as the
-//! names of the warps, write a second method with `#[orewyn::suggests]` and the command's
-//! pattern and argument. It returns the words; the instance shows the player those that
+//! names of the warps, write a second method. Give it `#[orewyn::suggests]` and the command's
+//! pattern and argument. It returns the words. The instance shows the player those that
 //! start with what is typed. Needs `host:display/write`.
 //!
 //! ```text
@@ -88,7 +88,7 @@ use crate::text::Text;
 /// a `#[orewyn::command]` method.
 #[derive(Debug, Clone, Copy)]
 pub struct Command<'a> {
-    /// The player who sent the line; `None` for standard input, RCON and functions that
+    /// The player who sent the line. It is `None` for standard input, RCON and functions that
     /// run by themselves.
     pub sender: Option<PlayerHandle>,
     /// The line without its `/`.
@@ -102,7 +102,7 @@ pub struct Command<'a> {
     /// The sign whose click ran it. [`Command::reply`] then says nothing, as vanilla
     /// runs a sign's command in silence.
     pub sign: Option<[i32; 3]>,
-    /// Who runs it, as whom and where; `None` for a command that has no call.
+    /// Who runs it, as whom and where. It is `None` for a command that has no call.
     source: Option<&'a CommandSource>,
 }
 
@@ -129,7 +129,7 @@ impl<'a> Command<'a> {
         .ok_or_else(|| Error::new("this command needs a player"))
     }
 
-    /// Who runs it: the entity or player that `@s` means; `None` for standard input,
+    /// Who runs it: the entity or player that `@s` means. It is `None` for standard input,
     /// RCON and functions that run by themselves.
     #[must_use]
     pub fn executor(&self) -> Option<&'a Entity> {
@@ -181,7 +181,7 @@ impl<'a> Command<'a> {
 #[cfg(orewyn_worlds)]
 impl Command<'_> {
     /// Sends the sender a message. A method that returns its message does not
-    /// need this; use it to say more than one thing. Needs
+    /// need this. Use it to say more than one thing. Needs
     /// `host:display/write`.
     pub fn reply(&self, ctx: &mut Ctx, message: impl Into<Text>) {
         if self.sign.is_some() || self.heard() == CommandHeard::Nothing {
@@ -196,7 +196,7 @@ impl Command<'_> {
         };
     }
 
-    /// Gives the command the number that `return run` reads; without this a command
+    /// Gives the command the number that `return run` reads. Without this, a command
     /// that returns no error gives 1. Needs `host:display/write`.
     pub fn set_result(&self, ctx: &mut Ctx, value: i32) {
         if let Some(console) = self.console {

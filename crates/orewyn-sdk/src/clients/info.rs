@@ -11,7 +11,7 @@ use alloc::vec::Vec;
     reason = "the flags of the client's settings"
 )]
 pub struct ClientInfo {
-    /// The brand from `minecraft:brand`, such as `vanilla`; empty if none.
+    /// The brand from `minecraft:brand`, such as `vanilla`. It is empty if there is none.
     pub brand: String,
     /// The channels from `minecraft:register`, in the order sent.
     pub channels: Vec<String>,
@@ -25,14 +25,14 @@ pub struct ClientInfo {
     pub chat_colors: bool,
     /// The bits of the visible skin parts.
     pub skin_parts: u8,
-    /// The signed skin the player joined with; `None` without one, as in offline mode
+    /// The signed skin the player joined with. It is `None` without one, as in offline mode
     /// without proxy forwarding.
     pub skin: Option<Skin>,
     /// `left` or `right`.
     pub main_hand: String,
     /// Whether the client filters text.
     pub text_filtering: bool,
-    /// Whether the player may be listed in the server list sample.
+    /// Whether the player allows a listing in the server list sample.
     pub allows_listing: bool,
     /// `all`, `decreased` or `minimal`.
     pub particles: String,

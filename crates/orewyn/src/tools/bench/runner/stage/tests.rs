@@ -19,6 +19,27 @@ fn a_run_keeps_no_plugin_cache() {
     assert!(config.contains("cache-dir = \"\""), "{config}");
 }
 
+/// A constant password would let any local user type operator commands during a run.
+#[test]
+fn each_staging_has_its_own_rcon_password() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let lib = Library::load(&root).unwrap_or_else(|e| panic!("{e}"));
+    let mut scenario = lib
+        .scenarios
+        .values()
+        .find(|s| !s.console.is_empty())
+        .unwrap_or_else(|| panic!("no scenario types a command"))
+        .clone();
+    scenario.instance.plugins.clear();
+    scenario.instance.template_chunks = None;
+    let password = |name: &str| {
+        let dir = root.join("target/orewyn-bench").join(name);
+        let staged = stage(&root, &scenario, 1, &dir).unwrap_or_else(|e| panic!("{e}"));
+        staged.rcon.map(|(_, password)| password)
+    };
+    assert_ne!(password("rcon-a"), password("rcon-b"));
+}
+
 /// A renamed package or config key must break a test, not a benchmark months later. The plugin
 /// packages are not built here, so the config is staged without them, and each name is checked
 /// against the manifests of the test plugins, some of which are workspaces of their own.

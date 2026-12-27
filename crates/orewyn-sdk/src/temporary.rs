@@ -1,4 +1,4 @@
-//! Temporary worlds: void, or a copy of a template; their reset and save.
+//! Temporary worlds: void, or a copy of a template. Also their reset and save.
 //!
 //! ```
 //! use orewyn::prelude::*;
@@ -20,7 +20,7 @@ use alloc::string::String;
 /// What a temporary world is made of. Everything is optional.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct WorldOptions {
-    /// `"x y z"`; empty takes the spawn point of the template, else of the default world.
+    /// `"x y z"`. Empty takes the spawn point of the template, else of the default world.
     pub spawn: String,
     /// The template that the world is a copy of.
     pub template: Option<String>,
@@ -52,7 +52,7 @@ mod calls {
     use crate::world::host::worlds::manage;
 
     impl Ctx {
-        /// Creates a temporary void world; it starts at the next tick. `spawn` is
+        /// Creates a temporary void world. It starts at the next tick. `spawn` is
         /// `"x y z"`, or empty for the spawn of the default world. Needs `host:worlds/manage`.
         ///
         /// # Errors
@@ -104,7 +104,7 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the world is gone, or the plugin holds as many chunks as it may.
+        /// When the world is gone, or the plugin holds as many chunks as it is allowed to.
         pub fn keep_chunk(&mut self, world: WorldHandle, [x, z]: [i32; 2]) -> Result<(), Error> {
             Ok(manage::keep_chunk(world.to_wit(), x, z)?)
         }
@@ -125,7 +125,7 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When the world is not a copy, the ID is taken, or the path may not be written.
+        /// When the world is not a copy, the ID is taken, or the path must not be written.
         pub fn save_template(
             &mut self,
             world: WorldHandle,

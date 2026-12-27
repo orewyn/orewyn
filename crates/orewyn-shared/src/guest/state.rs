@@ -4,9 +4,8 @@ use core::cell::UnsafeCell;
 
 /// A cell for the state of a plugin, in a `static`.
 ///
-/// A plugin is one WebAssembly component: it has no threads, and the host
-/// makes one call at a time and refuses a call into a plugin that is in a
-/// call. So nothing can reach the state twice at once.
+/// A plugin is one WebAssembly component. It has no threads. The host makes one call at a time and
+/// refuses a call into a plugin that is in a call. So nothing can reach the state twice at once.
 pub struct Single<T>(UnsafeCell<Option<T>>);
 
 // SAFETY: see the type's documentation: a plugin copy is single threaded

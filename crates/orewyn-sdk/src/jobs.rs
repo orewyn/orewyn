@@ -2,13 +2,14 @@
 //! and a world-aware plugin world.
 //!
 //! A call of a plugin holds the tick and traps after some milliseconds. A job runs on a thread
-//! of its own instead: [`crate::Ctx::start_job`] takes its input and returns a [`Ticket`],
+//! of its own instead. [`crate::Ctx::start_job`] takes its input and returns a [`Ticket`],
 //! the `#[orewyn::job]` method computes the result, and the result arrives in a later tick at
 //! `#[orewyn::job_done]`.
 //!
-//! The job runs in a fresh copy of the plugin: the fields hold their defaults, `start` has not
-//! run, and every host call except the log and the telemetry traps. All that it needs is in its input. A job that
-//! runs longer than `plugin-limits.job-deadline-ms` is stopped, and the result is an error.
+//! The job runs in a fresh copy of the plugin. The fields hold their defaults, and `start`
+//! has not run. Every host call except the log and the telemetry traps. All that the job
+//! needs is in its input. A job that runs longer than `plugin-limits.job-deadline-ms` is
+//! stopped, and the result is an error.
 //!
 //! ```
 //! # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
