@@ -566,6 +566,9 @@ Version 0.1.0; implemented by the host.
 - `score(holder: String, objective: String) -> Vec<u8>`
 - `scores(objective: String) -> Vec<u8>`
 - `display(slot: String) -> String`
+- `teams() -> Vec<u8>`
+- `team-of(holder: String) -> String`
+- `team-members(team: String) -> Vec<u8>`
 
 ## `host:scoreboard/write`
 
@@ -578,6 +581,10 @@ Version 0.1.0; implemented by the host.
 - `set-trigger(holder: String, objective: String, enabled: bool) -> ()`
 - `take-trigger(holder: String, objective: String, value: i32, add: bool) -> ()`
 - `set-display(slot: String, objective: String) -> ()`
+- `set-team(name: String, title: Vec<u8>, prefix: Vec<u8>, suffix: Vec<u8>, color: String, name_tags: String, collision: String, friendly_fire: bool, see_invisible: bool) -> ()`
+- `remove-team(name: String) -> ()`
+- `join-team(team: String, holder: String) -> ()`
+- `leave-team(holder: String) -> ()`
 
 ## `host:sensors/query`
 

@@ -88,9 +88,10 @@ impl Board {
         send(io, home, TeamChange::Join { players }).await
     }
 
-    /// The plugin's team that a name is on, but for one of its own.
+    /// The team that a name is on, but for one of its own: a plugin's team for this
+    /// player, or else its team of the instance.
     fn home(&self, member: &str) -> Option<(&String, &Team)> {
-        let mut teams = self.teams.iter();
+        let mut teams = self.teams.iter().chain(&self.instance_teams);
         teams.find(|(_, t)| t.members.iter().any(|m| m == member))
     }
 

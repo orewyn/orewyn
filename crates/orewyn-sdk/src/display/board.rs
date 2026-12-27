@@ -51,12 +51,21 @@ pub enum Who {
 
 #[cfg(orewyn_worlds)]
 impl Who {
-    fn wire(self) -> &'static str {
+    pub(crate) fn wire(self) -> &'static str {
         match self {
             Self::Everyone => "always",
             Self::Nobody => "never",
             Self::OwnTeam => "own-team",
             Self::OtherTeams => "other-teams",
+        }
+    }
+
+    pub(crate) fn from_wire(name: &str) -> Self {
+        match name {
+            "never" => Self::Nobody,
+            "own-team" => Self::OwnTeam,
+            "other-teams" => Self::OtherTeams,
+            _ => Self::Everyone,
         }
     }
 }

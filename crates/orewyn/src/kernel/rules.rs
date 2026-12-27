@@ -95,10 +95,20 @@ impl State {
         self.rules.of(&self.commands.rules, &self.cfg, world)
     }
 
-    /// Whether `pvp` being off in `world` keeps `attacker` from hurting a player there:
-    /// only when a player is behind it, themselves included, as in vanilla.
-    pub(crate) fn pvp_forbids(&mut self, attacker: Option<EntityId>, world: &str) -> bool {
-        attacker.is_some_and(|a| self.members.contains_key(&a)) && !self.rules_of(world).bool(PVP)
+    /// Whether `attacker` may not hurt the player `target` in `world`, because `pvp` is
+    /// off there or their team has no friendly fire. Only when a player is behind it,
+    /// themselves included, as in vanilla.
+    pub(crate) fn pvp_forbids(
+        &mut self,
+        attacker: Option<EntityId>,
+        target: EntityId,
+        world: &str,
+    ) -> bool {
+        let Some(attacker) = attacker.filter(|a| self.members.contains_key(a)) else {
+            return false;
+        };
+        let (from, to) = (self.player_name(attacker), self.player_name(target));
+        !self.rules_of(world).bool(PVP) || self.worlds.team_spares(&from, &to)
     }
 
     /// Sets a rule of a world, saves it, and tells what follows it.
