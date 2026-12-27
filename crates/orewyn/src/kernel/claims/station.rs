@@ -4,7 +4,7 @@
 use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::packed;
 
-use super::calls;
+use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::tick::State;
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::Handle;
@@ -145,11 +145,12 @@ impl State {
         world: &str,
         pos: Pos,
         owner: u16,
-        question: &Question,
+        question: Question,
     ) -> Option<Answer> {
         let at = packed::block(pos);
-        self.lend(world, owner, |slot, level, seed| {
-            calls::of(slot)?.station(level, seed, at, question)
-        })
+        match self.lend(world, owner, Ask::Station { at, question })? {
+            Done::Station(answer) => Some(answer),
+            Done::Hook | Done::Use(_) => None,
+        }
     }
 }

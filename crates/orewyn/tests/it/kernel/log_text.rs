@@ -73,6 +73,7 @@ async fn the_id_of_a_world_that_a_plugin_makes_is_cut() {
     let running = start(Vec::new(), 3);
     let id = format!("t:{}", "long".repeat(2000));
     let by = Sender {
+        call: 0,
         plugin: "t:builder",
     };
     running

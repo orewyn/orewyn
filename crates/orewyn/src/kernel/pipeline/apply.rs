@@ -8,6 +8,7 @@ use crate::kernel::events::state::Core;
 use crate::kernel::events::wire::{ApplyRequest, Body, Datum};
 use crate::kernel::plugin::{Command, PluginFault};
 use crate::kernel::plugin_progress::DONE;
+use crate::kernel::slot::port::PluginCall;
 use crate::kernel::tick::State;
 use crate::plugin::logs;
 
@@ -89,7 +90,7 @@ impl State {
             payload: payload.to_vec(),
             fields: res.fields.clone(),
         };
-        match self.call_with(i, |input| input.apply = Some(request)) {
+        match self.call_with(i, PluginCall::Tick, |input| input.apply = Some(request)) {
             Err(PluginFault::Trap(why) | PluginFault::Failed(why)) => {
                 Applied::Refused(format!("the apply hook of {definer} failed: {why}"))
             }

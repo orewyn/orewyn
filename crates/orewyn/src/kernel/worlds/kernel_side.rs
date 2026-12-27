@@ -1,13 +1,14 @@
 //! The kernel's side of the worlds: taking the queue and updating the directory.
 
 use super::plugin_data;
-use super::{Op, WorldRow, Worlds};
+use super::share::Share;
+use super::{Op, Queue, WorldRow, Worlds};
 use crate::kernel::store::EntityId;
 
 /// By sender, then in the order that sender asked, whatever thread ran first.
-fn in_order(mut ops: Vec<((String, u64), Op)>) -> Vec<(String, Op)> {
+fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
     ops.sort_by(|a, b| a.0.cmp(&b.0));
-    ops.into_iter().map(|((by, _), op)| (by, op)).collect()
+    ops.into_iter().map(|((by, _, _), op)| (by, op)).collect()
 }
 
 impl Worlds {
@@ -24,20 +25,13 @@ impl Worlds {
         self.facts.read().ok().and_then(|f| (**f).clone())
     }
 
-    /// The changes asked for since the last call.
+    /// The changes asked for since the last call, which ends the tick's shares of the askers.
     pub(crate) fn take(&self) -> Vec<(String, Op)> {
         let Ok(mut q) = self.queue.lock() else {
             return Vec::new();
         };
-        if let Ok(mut tickets) = self.tickets.lock() {
-            tickets.forget_asked();
-        }
-        q.sounds.clear();
-        q.data = plugin_data::Waiting::default();
-        q.op_seq.clear();
-        q.saving.clear();
-        self.writes_taken();
-        in_order(std::mem::take(&mut q.ops))
+        q.share = Share::default();
+        self.drain(&mut q)
     }
 
     /// The changes asked for so far, without ending the tick of the askers.
@@ -45,8 +39,40 @@ impl Worlds {
         let Ok(mut q) = self.queue.lock() else {
             return Vec::new();
         };
+        self.drain(&mut q)
+    }
+
+    /// Takes the queue. What it held stays readable until [`Worlds::publish_applied`].
+    fn drain(&self, q: &mut Queue) -> Vec<(String, Op)> {
+        let ops = in_order(std::mem::take(&mut q.ops));
+        self.flight.take_in(ops.iter().map(|(_, op)| op));
+        q.data = plugin_data::Waiting::default();
+        // A wake that is taken is delivered, so the next one is a new one.
+        q.share.woken.clear();
+        let saving = std::mem::take(&mut q.saving);
+        q.saving_taken.extend(saving);
+        if let Ok(mut tickets) = self.tickets.lock() {
+            tickets.take_asked();
+        }
         self.writes_taken();
-        in_order(std::mem::take(&mut q.ops))
+        ops
+    }
+
+    /// A view shows all that was taken and applied.
+    pub(super) fn applied_shown(&self) {
+        let Ok(mut q) = self.queue.lock() else {
+            return;
+        };
+        q.added.clear();
+        q.saving_taken.clear();
+        if let Ok(mut tickets) = self.tickets.lock() {
+            tickets.forget_taken();
+        }
+    }
+
+    /// The kernel is about to publish what changed in its tables.
+    pub(crate) fn seal_writes(&self) {
+        self.flight.seal();
     }
 
     /// Where the players of a world appear.
@@ -57,7 +83,11 @@ impl Worlds {
     pub(crate) fn add_world(&self, id: &str, spawn: (f64, f64, f64), persistent: bool) {
         let handle = self.handles.ensure_world(id);
         if let (Ok(mut d), Ok(mut q)) = (self.dir.write(), self.queue.lock()) {
-            let copy = q.pending.remove(id).unwrap_or_default();
+            let copy = q.pending.remove(id);
+            if let Some(copy) = copy {
+                q.added.insert(id.to_owned(), copy);
+            }
+            let copy = copy.unwrap_or_default();
             d.worlds.insert(
                 id.to_owned(),
                 WorldRow {
@@ -109,10 +139,16 @@ impl Worlds {
         if let Ok(mut q) = self.queue.lock() {
             q.pending.remove(id);
         }
-        self.handles.release_world(id);
+        // An older view can ask to create a world that is there: its handle stays.
+        if self.row(id).is_none() {
+            self.handles.release_world(id);
+        }
     }
 
     pub(crate) fn remove_world(&self, id: &str) {
+        if let Ok(mut q) = self.queue.lock() {
+            q.added.remove(id);
+        }
         if let Ok(mut d) = self.dir.write() {
             d.worlds.remove(id);
         }

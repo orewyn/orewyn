@@ -85,8 +85,6 @@ pub enum Op {
         at: [i32; 3],
         /// The entities.
         entities: Vec<crate::model::StructureEntity>,
-        /// How many they are with their riders.
-        count: usize,
     },
     /// Entities to remove, from `host:entities/write.remove-restored`: the world and the mark.
     RemoveRestored(String, String),

@@ -4,6 +4,7 @@
 use crate::model::SchematicEntity;
 use crate::plugin::contracts::Handle;
 
+use super::share::Limit;
 use super::{Op, Sender, Worlds, lock_err};
 
 /// The most bytes of block entities that one plugin writes in one tick, and of saved
@@ -39,18 +40,10 @@ impl Worlds {
         let world = self.known(world)?;
         let asked: usize = entities.iter().map(|(_, nbt)| nbt.len()).sum();
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let waiting: usize = q
-            .ops
-            .iter()
-            .filter(|(k, _)| k.0 == by.plugin)
-            .map(|(_, op)| match op {
-                Op::SetBlockEntities(_, e) => e.iter().map(|(_, nbt)| nbt.len()).sum(),
-                _ => 0,
-            })
-            .sum();
-        if waiting + asked > MAX_WRITE {
+        let (_, written) = q.share.used(by.plugin, Limit::BlockEntities);
+        if written + asked > MAX_WRITE {
             return Err(format!(
-                "a plugin writes at most {MAX_WRITE} bytes of block entities in one tick; {waiting} wait and {asked} more were asked"
+                "a plugin writes at most {MAX_WRITE} bytes of block entities in one tick; {written} so far and {asked} more asked"
             ));
         }
         let format = self.item_data()?.format.clone();
@@ -59,6 +52,7 @@ impl Worlds {
             .into_iter()
             .map(|(at, nbt)| Ok((at, format.check(&nbt)?)))
             .collect::<Result<_, String>>()?;
+        q.share.record(by.plugin, Limit::BlockEntities, 1, asked);
         Self::push_locked(&mut q, by, Op::SetBlockEntities(world, entities));
         Ok(())
     }
@@ -96,25 +90,19 @@ impl Worlds {
             read.push(entity);
         }
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        for (_, op) in q.ops.iter().filter(|(k, _)| k.0 == by.plugin) {
-            if let Op::RestoreEntities {
-                entities,
-                count: waiting,
-                ..
-            } = op
-            {
-                count += waiting;
-                size += entities.iter().map(|e| e.nbt.len()).sum::<usize>();
-            }
-        }
+        let bytes = read.iter().map(|e| e.nbt.len()).sum::<usize>();
+        let (waiting, waiting_bytes) = q.share.used(by.plugin, Limit::Restored);
+        let added = count;
+        count += waiting;
+        size += waiting_bytes;
         if count > MAX_RESTORED || size > MAX_WRITE {
             return Err(too_many());
         }
+        q.share.record(by.plugin, Limit::Restored, added, bytes);
         let restore = Op::RestoreEntities {
             world,
             at,
             entities: read,
-            count,
         };
         Self::push_locked(&mut q, by, restore);
         Ok(())
@@ -142,11 +130,7 @@ impl Worlds {
     /// When the queue cannot be reached.
     pub fn wake_later(&self, by: &Sender<'_>) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let waits = q
-            .ops
-            .iter()
-            .any(|(_, op)| matches!(op, Op::Wake(plugin) if plugin == by.plugin));
-        if !waits {
+        if q.share.woken.insert(by.plugin.to_owned()) {
             Self::push_locked(&mut q, by, Op::Wake(by.plugin.to_owned()));
         }
         Ok(())

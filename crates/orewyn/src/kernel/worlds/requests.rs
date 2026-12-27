@@ -28,13 +28,13 @@ impl Worlds {
     pub(super) fn push_locked(q: &mut Queue, by: &Sender<'_>, op: Op) {
         let n = q.op_seq.entry(by.plugin.to_owned()).or_default();
         *n += 1;
-        let key = (by.plugin.to_owned(), *n);
+        let key = (by.plugin.to_owned(), *n, by.call);
         q.ops.push((key, op));
     }
 
     /// Asks for a change of an entity, at the end of the tick.
     pub(crate) fn entity(&self, op: crate::kernel::entities::EntityOp) {
-        let by = Sender { plugin: "" };
+        let by = Sender::outside_a_call("");
         if let Ok(mut q) = self.queue.lock() {
             Self::push_locked(&mut q, &by, Op::Entity(op));
         }
@@ -109,5 +109,33 @@ impl Worlds {
         let ticket = q.tickets.entry(by.plugin.to_owned()).or_default();
         *ticket += 1;
         *ticket
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::kernel::{SharedHandles, WorldLimits};
+
+    #[test]
+    fn a_queued_change_carries_the_number_of_the_call_that_asked_for_it() {
+        let limits = WorldLimits {
+            max_worlds: 1,
+            entities: 1,
+        };
+        let worlds = Worlds::new(SharedHandles::new(), "t:world".to_owned(), limits);
+        for call in [7, 9] {
+            let by = Sender {
+                plugin: "t:p",
+                call,
+            };
+            let asked = worlds.push(&by, Op::Unload { id: String::new() });
+            assert_eq!(asked, Ok(()));
+        }
+        let q = worlds.queue.lock().map(|q| {
+            let keys = q.ops.iter().map(|(key, _)| (key.1, key.2));
+            keys.collect::<Vec<_>>()
+        });
+        assert_eq!(q.ok(), Some(vec![(1, 7), (2, 9)]));
     }
 }

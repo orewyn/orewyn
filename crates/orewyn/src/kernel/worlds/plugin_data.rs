@@ -18,6 +18,8 @@ pub(crate) use named::NamedValues;
 pub use players::PlayerWrite;
 pub(super) use players::Players;
 
+use super::flight::Owner;
+use super::share::{Limit, Share};
 use super::{Op, Sender, Worlds, lock_err};
 
 /// The most values that one plugin writes in one tick, and the most bytes of them.
@@ -39,33 +41,27 @@ pub struct DataWrite {
     pub entry: Vec<u8>,
 }
 
-/// The writes of this tick as they will leave things: what each written chunk holds, and
-/// what each plugin has used of its limits.
+/// The writes that the kernel has not taken, as they will leave things.
 #[derive(Debug, Default)]
 pub(super) struct Waiting {
     /// The values of each written world.
     pub(super) worlds: BTreeMap<String, Vec<u8>>,
     chunks: BTreeMap<(String, ChunkPos), BTreeMap<Option<BlockPos>, Vec<u8>>>,
     players: BTreeMap<Uuid, Vec<u8>>,
-    /// The values of each written entity; empty also for one spawned in this tick.
+    /// The values of each written entity; empty also for one that is to be spawned.
     pub(super) entities: BTreeMap<EntityTarget, Vec<u8>>,
-    used: BTreeMap<String, (usize, usize)>,
 }
 
-impl Waiting {
-    /// Counts one write of `bytes` against the limits of a plugin's tick, unless it passes them.
-    pub(super) fn spend(&self, plugin: &str, bytes: usize) -> Result<(usize, usize), String> {
-        let (writes, used) = self.used.get(plugin).copied().unwrap_or_default();
+impl Share {
+    /// Says whether one more write of `bytes` is within the limits of a plugin's tick.
+    pub(super) fn write_room(&self, plugin: &str, bytes: usize) -> Result<(), String> {
+        let (writes, used) = self.used(plugin, Limit::Data);
         if writes >= MAX_WRITES || used + bytes > MAX_BYTES {
             return Err(format!(
                 "a plugin writes at most {MAX_WRITES} values and {MAX_BYTES} bytes in one tick"
             ));
         }
-        Ok((writes + 1, used + bytes))
-    }
-
-    pub(super) fn record(&mut self, plugin: &str, used: (usize, usize)) {
-        self.used.insert(plugin.to_owned(), used);
+        Ok(())
     }
 }
 
@@ -123,7 +119,9 @@ impl Worlds {
                     .map(|()| c.data.get(&owner.block).cloned().unwrap_or_default()),
             )
         });
-        found.ok_or("the chunk is not loaded")?
+        let held = found.ok_or("the chunk is not loaded")??;
+        let owner = Owner::Chunk(world, owner.chunk, owner.block);
+        Ok(self.flight.load().over(&owner, held))
     }
 
     /// Asks to set or remove one key of a loaded chunk or block at the end of the tick.
@@ -147,12 +145,13 @@ impl Worlds {
         };
         owner.check(&chunk)?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let waiting = &mut q.data;
-        let used = waiting.spend(by.plugin, entry.len())?;
-        let owners = waiting
+        q.share.write_room(by.plugin, entry.len())?;
+        let flight = self.flight.load();
+        let owners = q
+            .data
             .chunks
             .entry((world.clone(), owner.chunk))
-            .or_insert_with(|| chunk.data.clone());
+            .or_insert_with(|| flight.over_chunk(&world, owner.chunk, chunk.data.clone()));
         let now = owners.get(&owner.block).map_or(&[][..], Vec::as_slice);
         let value = plugin_data::checked(now, by.plugin, key, entry)?;
         let next = plugin_data::with(now, key, value)?;
@@ -162,7 +161,7 @@ impl Worlds {
             return Err(format!("a chunk holds at most {MAX_CHUNK} bytes"));
         }
         owners.insert(owner.block, next);
-        waiting.record(by.plugin, used);
+        q.share.record(by.plugin, Limit::Data, 1, entry.len());
         let write = DataWrite {
             world,
             owner,

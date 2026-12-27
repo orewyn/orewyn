@@ -221,6 +221,7 @@ impl State {
         self.apply_recipe_edits();
         // What entities and systems did to claimed blocks, still in this tick.
         self.run_claimed();
+        self.worlds.seal_writes();
         self.timed("publish", Self::publish_reads);
         self.flush_blocks();
         self.tick_senses();

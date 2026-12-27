@@ -112,7 +112,7 @@ impl Worlds {
         let there = q.entities.kinds.contains_key(&key);
         match &change {
             EntityChange::Spawn { kind, .. } => {
-                if !loaded && !q.pending.contains_key(&key.world) {
+                if !loaded && q.coming(&key.world).is_none() {
                     return Err("unavailable in this world: it is not loaded".to_owned());
                 }
                 if there {

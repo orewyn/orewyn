@@ -2,7 +2,6 @@
 
 use super::{Answer, Level, Question};
 use crate::kernel::plugin::PluginFault;
-use crate::kernel::slot::PluginSlot;
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::Handle;
 
@@ -49,11 +48,4 @@ pub trait ClaimedBlocks {
         at: u64,
         question: &Question,
     ) -> Result<Answer, PluginFault>;
-}
-
-/// The claim calls of the plugin in `slot`.
-pub(super) fn of(slot: &mut PluginSlot) -> Result<&mut dyn ClaimedBlocks, PluginFault> {
-    slot.instance
-        .claimed()
-        .ok_or_else(|| PluginFault::Failed("no behaviour".to_owned()))
 }
