@@ -1,7 +1,11 @@
 //! What the kernel cannot read back is kept for a client that is behind, and sent in order.
 
 use orewyn::kernel::PlayerSettings;
-use orewyn::model::{CombatCommand, EffectCommand, PlayerCommand};
+use orewyn::model::{
+    Acted, ClientAction, CombatCommand, EffectCommand, Face, Hand, PlayerCommand, UseOnBlock,
+    WorldEffect,
+};
+use orewyn_shared::world::behaviour::Effect;
 use tokio::sync::mpsc::error::TryRecvError;
 
 use super::{
@@ -44,6 +48,38 @@ fn a_kick_that_did_not_fit_is_sent_again() {
     kept("kick slow", |c| {
         matches!(c, PlayerCommand::Kick(_) | PlayerCommand::Disconnect(_))
     });
+}
+
+#[test]
+fn a_chest_lid_that_did_not_fit_is_sent_again() {
+    let (mut stepper, edge) = kernel_with(PlayerSettings::default());
+    let (uuid, mut queue) = join_rx(&edge, "slow");
+    let mut ticks = Vec::new();
+    change_until_told(&mut stepper, &edge, &mut ticks);
+    assert!(sends_the_origin(&mut queue), "the chunk was never sent");
+    edge.console("tp slow 0.5 70 0.5".to_owned());
+    edge.console("setblock 2 70 0 chest".to_owned());
+    ticks.push(stepper.step().unwrap());
+    let click = ClientAction::UseOnBlock(UseOnBlock {
+        hand: Hand::Main,
+        block: [2, 70, 0],
+        face: Face::Up,
+        cursor: [0.5, 0.875, 0.5],
+        inside: false,
+        sequence: 1,
+    });
+    // The lid opens with a block event, which the client keeps until the next one.
+    let open = || edge.acted(Acted::new(uuid, click).unwrap());
+    ticks.extend(sent_again(&mut stepper, &edge, &mut queue, open, |c| {
+        matches!(
+            c,
+            PlayerCommand::Effect(WorldEffect {
+                effect: Effect::Block { .. },
+                ..
+            })
+        )
+    }));
+    assert_replays_in(PlayerSettings::default(), &ticks);
 }
 
 #[test]

@@ -22,17 +22,17 @@ default = "orewyn:world"
 view-distance = 10
 [worlds."orewyn:world"]
 spawn = [0.5, 64.0, 0.5]
-generator = "example:flat"
+generator = "test:flat"
 '''
 
 [[instance.plugins]]
-package = "orewyn-example-flat"
-id = "example:flat"
+package = "orewyn-test-flat"
+id = "test:flat"
 
 [[instance.plugins]]
 package = "orewyn-test-flood"
 id = "test:flood"
-config = 'settings = { furnaces = "{size}" }'
+settings = 'furnaces = "{size}"'
 
 [[group]]
 count = 1

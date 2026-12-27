@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 use std::fmt;
 
-use orewyn_shared::world::spawning::{Category, SpawnRule};
+use orewyn_shared::world::spawning::{Category, MAX_GROUP, MAX_WEIGHT, SpawnRule};
 use serde::de::value::{MapAccessDeserializer, SeqAccessDeserializer};
 use serde::de::{MapAccess, SeqAccess, Visitor};
 use serde::{Deserialize, Deserializer};
@@ -17,9 +17,6 @@ const MAX_RULES: usize = 256;
 const MAX_BIOMES: usize = 128;
 const MAX_STRUCTURES: usize = 64;
 const MAX_BLOCKS: usize = 64;
-/// The most of one group, and the largest weight.
-const MAX_GROUP: u32 = 16;
-const MAX_WEIGHT: u32 = 10_000;
 
 /// The rules of one type: one table, or `[[spawns.<type>]]` for several.
 pub(super) struct RawSpawns(Vec<RawSpawn>);

@@ -65,7 +65,7 @@ impl State {
     }
 
     /// Puts a message in the inbox of each plugin that a due timer is for. A one-shot of
-    /// a plugin that is off waits for it.
+    /// a plugin that is not loaded waits for it.
     fn deliver_timers(&mut self) {
         for (seq, (plugin, name, last)) in (0..).zip(self.worlds.fire_timers()) {
             if self.plugin_runs(&plugin) {
@@ -97,7 +97,7 @@ impl State {
         due.extend(self.inboxes.keys().filter_map(|id| self.routes.slot(id)));
         let mut jobs = Vec::new();
         for i in due {
-            let Some(slot) = self.slots.get(i).filter(|s| s.on) else {
+            let Some(slot) = self.slots.get(i).filter(|s| !s.pause.is_paused()) else {
                 continue;
             };
             let messages = self

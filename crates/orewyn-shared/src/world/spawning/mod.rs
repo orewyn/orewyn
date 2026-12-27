@@ -20,6 +20,11 @@ pub use category::Category;
 pub use looks::{Group, Looks};
 pub use structures::{ChunkBounds, StructureBounds};
 
+/// The most of one group of a spawn rule or list.
+pub const MAX_GROUP: u32 = 16;
+/// The largest weight of a spawn rule or of a mob of a list.
+pub const MAX_WEIGHT: u32 = 10_000;
+
 /// The natural spawning that a plugin declares for a mob of its own, as one entry of a
 /// biome's spawn list
 /// ([ADR-0418](../../../../../docs/adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md)).

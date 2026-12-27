@@ -4,7 +4,7 @@ use alloc::boxed::Box;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MobAnswer, MobBatch, MobMind, Monster};
+use super::{MobAnswer, MobBatch, MobMind, Monster, SpawnList};
 
 /// Mobs whose minds are elsewhere and choose all at once, as a plugin's do.
 pub trait RemoteMobs: Send + Sync {
@@ -17,6 +17,11 @@ pub trait RemoteMobs: Send + Sync {
 pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     /// The ID of the plugin that runs the mobs; `None` for the built-in ones.
     fn plugin(&self) -> Option<&str> {
+        None
+    }
+    /// The spawn lists that the spawn cycle reads instead of those of the vanilla data;
+    /// `None` keeps the data's, and also stands for a provider that has not said yet.
+    fn spawns(&self) -> Option<&[SpawnList]> {
         None
     }
     /// The minds, when they are not those of [`NativeMobs::mind`].
