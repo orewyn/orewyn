@@ -12,8 +12,8 @@ use orewyn::kernel::PluginInstance;
 use orewyn::plugin::host::{Idle, NativeContext, NativePlugin};
 
 use crate::common;
+use crate::management::state::until;
 use crate::management::table;
-use crate::management_state::until;
 use common::management::{Client, connect};
 
 /// A plugin that holds up the start until it is let go.

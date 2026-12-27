@@ -98,7 +98,8 @@ pub(crate) enum PluginAnswer {
     },
     Mobs(Result<Vec<u8>, ContractError>),
     Ticks(bool),
-    Traps(u32),
+    /// The new traps, and why the plugin trapped first when there are some.
+    Traps(u32, Option<String>),
     Revived(bool),
     Memory(u64),
     Saved(Result<Option<Vec<u8>>, PluginFault>),

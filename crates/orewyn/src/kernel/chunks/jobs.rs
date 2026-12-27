@@ -220,10 +220,13 @@ impl WorldChunks {
             self.changed(job.pos);
             return;
         }
+        let result = job
+            .result
+            .map(|made| made.map(|c| self.with_heights(Arc::new(c))));
         let Some(e) = self.entries.get_mut(&job.pos) else {
             return;
         };
-        match job.result {
+        match result {
             Some(Ok(chunk)) => {
                 // From `light` on, vanilla's spawn step has run for the chunk.
                 let new = job.center.status < Status::Light && chunk.status == Status::Full;
@@ -233,7 +236,7 @@ impl WorldChunks {
                         self.generated.insert(job.pos);
                     }
                 }
-                e.chunk = Some(Arc::new(chunk));
+                e.chunk = Some(chunk);
                 e.version += 1;
                 self.step_done(job.pos);
                 self.write_around(job.also);
