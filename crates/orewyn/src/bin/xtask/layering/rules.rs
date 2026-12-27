@@ -4,6 +4,7 @@
 /// may depend on. The compiler holds the rest: a crate can name only those
 /// ([ADR-0693](../../../docs/adr/ADR-0693-a-crate-for-each-concern.md)).
 pub(super) const CRATES: &[ModuleRule] = &[
+    ("orewyn-behaviour", &["orewyn-model", "orewyn-shared"]),
     ("orewyn-config", &["orewyn-model", "orewyn-shared"]),
     // Its tests name the crate itself, to turn on the contracts.
     (
@@ -19,7 +20,15 @@ pub(super) const CRATES: &[ModuleRule] = &[
     // Its tests name the crate itself, to turn on the `Arbitrary` packets.
     ("orewyn-protocol", &["orewyn-model", "orewyn-protocol"]),
     ("orewyn-storage", &["orewyn-model", "orewyn-shared"]),
+    (
+        "orewyn-polar",
+        &["orewyn-model", "orewyn-shared", "orewyn-storage"],
+    ),
     ("orewyn-telemetry", &[]),
+    (
+        "orewyn-testclient",
+        &["orewyn-net", "orewyn-protocol", "orewyn-shared"],
+    ),
 ];
 
 /// A crate whose modules have rules of their own in [`MODULES`]: its source
