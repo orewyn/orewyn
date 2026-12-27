@@ -23,7 +23,7 @@ A new push to a pull request ends its older run, and so does its merge. On main 
 
 Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state that nothing reads: of the build before the last, and of crates whose dependencies have changed since. Tests of the change builds the test plugins without link-time optimisation, so that they compile again in seconds. The full suite tests them as they are released. Main starts from nothing when its build has grown past 16 GB.
 
-GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It is the only job of the check that may write, and it runs no code of the repository.
+GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It is the only job of the check that may write, and it runs no code of the repository. The old and the new builds are over 10 GB together until then, so a job downloads the recordings right before it saves a build, and GitHub drops an older build first ([ADR-0693](../adr/ADR-0693-a-build-is-saved-after-the-recordings-are-used.md)).
 
 ## Before the repository is public
 
