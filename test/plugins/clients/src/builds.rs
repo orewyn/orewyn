@@ -49,7 +49,7 @@ impl Builds {
         ctx.fill(world, &at, gold, false)?;
         let chest = ctx.block_state(CHEST)?;
         let data = BlockEntity {
-            at: [2, 63, 0],
+            at: [2, 63, 0].into(),
             nbt: contents(),
         };
         ctx.build(world, vec![([2, 63, 0], chest)], vec![data], false)?;

@@ -69,6 +69,7 @@ impl BarColor {
 mod calls {
 
     use super::{BarColor, particles};
+    use crate::Vec3;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
@@ -202,10 +203,12 @@ mod calls {
             &mut self,
             player: PlayerHandle,
             particle: &str,
-            [x, y, z]: [f64; 3],
-            [dx, dy, dz]: [f64; 3],
+            at: impl Into<Vec3>,
+            spread: impl Into<Vec3>,
             count: u32,
         ) -> Result<(), Error> {
+            let Vec3 { x, y, z } = at.into();
+            let [dx, dy, dz] = <[f64; 3]>::from(spread.into());
             Ok(write::particle(
                 player.to_wit(),
                 particle,

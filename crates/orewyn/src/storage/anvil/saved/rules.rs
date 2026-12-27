@@ -3,8 +3,8 @@
 use std::io;
 use std::path::PathBuf;
 
-use crate::model::Difficulty;
 use crate::model::rules::SavedRules;
+use crate::model::{Difficulty, GameMode};
 use crate::vanilla::rules::game_rules::{GameRule, GameRules, RuleKind, RuleValue};
 use crate::wire::Nbt;
 
@@ -111,6 +111,20 @@ impl SavedRules for AnvilRules {
         }
         WorldFolder::new(&self.folder)
             .write_difficulty(difficulty)
+            .map_err(io::Error::other)
+    }
+
+    fn default_game_mode(&self) -> io::Result<Option<GameMode>> {
+        let folder = WorldFolder::new(&self.folder);
+        folder.read_default_game_mode().map_err(io::Error::other)
+    }
+
+    fn set_default_game_mode(&self, mode: GameMode) -> io::Result<()> {
+        if self.read_only {
+            return Ok(());
+        }
+        WorldFolder::new(&self.folder)
+            .write_default_game_mode(mode)
             .map_err(io::Error::other)
     }
 }

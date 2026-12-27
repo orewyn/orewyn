@@ -149,7 +149,10 @@ impl State {
             self.counts[at].1 += 1;
             tell(
                 e.player,
-                &format!("{} players have entered {}", self.counts[at].1, e.world_name),
+                &format!(
+                    "{} players have entered {}",
+                    self.counts[at].1, e.world_name
+                ),
             );
         }
     }

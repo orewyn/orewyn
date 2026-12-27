@@ -7,6 +7,7 @@ use alloc::vec::Vec;
 use super::build::{self, BlockUpdate, PLACE_FIELDS};
 use super::decisions::{Cancellable, FieldDef};
 use super::{Event, Raised};
+use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -17,7 +18,7 @@ pub struct PlayerUseBucket {
     /// The player.
     pub player: PlayerHandle,
     /// The block that changes.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// Every block that changes.
     pub updates: Vec<BlockUpdate>,
     /// The ID of the held bucket.
@@ -31,7 +32,7 @@ pub struct PlayerIgnite {
     /// The player.
     pub player: PlayerHandle,
     /// The block that changes.
-    pub block: [i32; 3],
+    pub block: BlockPos,
     /// Every block that changes.
     pub updates: Vec<BlockUpdate>,
     /// The ID of the held item.
@@ -58,7 +59,7 @@ macro_rules! use_event {
         pub(super) fn $raised(r: pe::UseRequest) -> Raised {
             Raised::$event($event {
                 player: PlayerHandle::from_wit(r.player),
-                block: [r.block.x, r.block.y, r.block.z],
+                block: BlockPos::new(r.block.x, r.block.y, r.block.z),
                 updates: build::updates(r.updates),
                 item: r.item,
             })

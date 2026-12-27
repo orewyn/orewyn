@@ -22,7 +22,7 @@ impl Actor {
         let Some(world) = self.world else {
             return Ok(());
         };
-        ctx.turn_npc(world, 1, viewer, (yaw, 0.0))
+        ctx.turn_npc(world, 1, viewer, [yaw, 0.0])
     }
 }
 

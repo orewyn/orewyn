@@ -87,7 +87,7 @@ fn refused(ctx: &mut Ctx, player: PlayerHandle) -> String {
 impl Body {
     #[orewyn::react("orewyn:player/push")]
     fn push(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerPush>) {
-        let [x, y, z] = r.event.velocity;
+        let Vec3 { x, y, z } = r.event.velocity;
         let kind = if r.event.adds { "add" } else { "set" };
         let text = format!("push {kind} {x:.2} {y:.2} {z:.2}");
         self.pushed.push(r.event.player);

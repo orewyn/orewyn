@@ -28,11 +28,11 @@ pub(crate) fn census(ctx: &Ctx, cmd: &Command) -> Result<String, Error> {
 }
 
 /// Puts stone at a point.
-pub(crate) fn mark(ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<(), Error> {
+pub(crate) fn mark(ctx: &mut Ctx, cmd: &Command, at: Vec3) -> Result<(), Error> {
     let world = ctx.world(cmd.world())?;
     let stone = ctx.block_state("minecraft:stone")?;
     // Positive in every test, so a cast is the block.
-    let pos = at.map(|v| v as i32);
+    let pos = <[f64; 3]>::from(at).map(|v| v as i32);
     ctx.set_blocks(world, &[(pos, stone)], false)?;
     let [x, y, z] = pos;
     cmd.succeed(ctx, format!("Marked {x} {y} {z}"));
@@ -42,7 +42,7 @@ pub(crate) fn mark(ctx: &mut Ctx, cmd: &Command, at: [f64; 3]) -> Result<(), Err
 /// Says who runs a command and where.
 pub(crate) fn whoami(cmd: &Command) -> String {
     let executor = cmd.executor().map_or("nothing", |e| e.kind.as_str());
-    let [x, y, z] = cmd.position();
+    let Vec3 { x, y, z } = cmd.position();
     format!("{executor} at {x:.1} {y:.1} {z:.1} in {}", cmd.world())
 }
 
