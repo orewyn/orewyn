@@ -453,9 +453,10 @@ jobs:
   # The one result that a ruleset requires. It does not wait for the full suite.
   # It runs even when the gate refused the run, because GitHub counts a skipped
   # job as passed. Main has none: a later commit ends jobs of an earlier one that wait.
+  # It also runs when someone cancels the run, and fails then, for the same reason.
   result:
     name: Result
-    if: ${{ !cancelled() && !github.event.repository.private && github.event_name != 'push' && github.event.action != 'closed' }}
+    if: ${{ always() && !github.event.repository.private && github.event_name != 'push' && github.event.action != 'closed' }}
     needs: [gate, lint, changed]
     runs-on: ubuntu-slim
     timeout-minutes: 5

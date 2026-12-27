@@ -7,7 +7,9 @@ use alloc::vec::Vec;
 #[cfg(orewyn_blocks)]
 use crate::BlockPos;
 #[cfg(orewyn_blocks)]
-use crate::blocks::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted};
+use crate::blocks::{
+    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Ground, Level, Nearby, Smelted,
+};
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
 #[cfg(orewyn_blocks)]
@@ -78,6 +80,19 @@ pub trait StationHandlers {
         _at: BlockPos,
         _forging: &Forging,
     ) -> Option<Forged> {
+        None
+    }
+
+    /// What a claimed grindstone makes and what experience that gives
+    /// (`#[orewyn::grind]`). `items` are the top and the bottom slot, each with its count.
+    #[cfg(orewyn_blocks)]
+    fn grind(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _items: &[Option<Item>; 2],
+    ) -> Option<Ground> {
         None
     }
 

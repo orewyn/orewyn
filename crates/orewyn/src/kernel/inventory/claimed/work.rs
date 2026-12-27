@@ -1,9 +1,10 @@
-//! A claimed smithing table and anvil. A click is worked out without the game, so the plugin
+//! A claimed smithing table, anvil and grindstone. A click is worked out without the game, so the plugin
 //! is asked first, and the answer holds only for what it was asked about
-//! ([ADR-0675](../../../../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md)).
+//! ([ADR-0675](../../../../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md),
+//! [ADR-0717](../../../../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
 
 use super::super::anvil::Forge;
-use super::super::click::Smithed;
+use super::super::click::{Ground, Smithed};
 use super::super::container::Kind;
 use super::super::layout::Open;
 use super::packed;
@@ -13,6 +14,10 @@ use crate::kernel::tick::State;
 use crate::model::GameMode;
 use crate::model::item::{Forged, ItemStack};
 use crate::plugin::BlockHook;
+
+/// The most points that one take from a claimed grindstone drops, so that no answer spawns
+/// orbs without end.
+const MOST_GROUND: u32 = 1000;
 
 impl State {
     /// The plugin that runs `hook` of the block that `open` shows. A station that a plugin
@@ -53,6 +58,36 @@ impl State {
             }
         };
         Some(Smithed { inputs, result })
+    }
+
+    /// What the plugin of a claimed grindstone says it makes now; `None` on any other
+    /// screen.
+    pub(in crate::kernel::inventory) fn claimed_grinding(
+        &mut self,
+        player: EntityId,
+        open: Option<&Open>,
+    ) -> Option<Ground> {
+        let open = open.filter(|o| o.kind == Kind::Grindstone)?;
+        let owner = self.works(open, BlockHook::Grind)?;
+        let inputs = self.inputs::<2>(player);
+        let mut ground = Ground {
+            inputs,
+            result: None,
+            experience: 0,
+        };
+        if ground.inputs.iter().all(Option::is_none) {
+            return Some(ground);
+        }
+        let held = (0..).zip(&ground.inputs);
+        let items = packed(held.filter_map(|(i, s)| Some((i, s.as_ref()?))));
+        let question = Question::Grind { items };
+        if let Some(Answer::Ground(Some(made))) =
+            self.ask_station(&open.world, open.used, owner, question)
+        {
+            ground.result = self.read_one(owner, &made.becomes);
+            ground.experience = made.experience.min(MOST_GROUND);
+        }
+        Some(ground)
     }
 
     /// The anvil of the plugin `owner`, asked about the inputs that it holds now.

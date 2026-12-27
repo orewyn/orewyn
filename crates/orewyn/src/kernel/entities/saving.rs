@@ -12,6 +12,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 mod record;
+mod reload;
 mod revive;
 
 pub(crate) use record::is_mob;

@@ -8,7 +8,7 @@ use orewyn_shared::world::tag::{Compound, Tag, binary};
 use crate::kernel::Worlds;
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entity_tracking::EntityKind;
-use crate::model::appearance::{Packed, villager};
+use crate::model::appearance::{POSES, Packed, villager};
 use crate::model::{Metadata, NpcForm, Pose};
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
@@ -22,9 +22,6 @@ const ITEM_STACK: u8 = 8;
 const SOUTH: i32 = 3;
 /// The range of vanilla's `scale` attribute.
 const SCALE: std::ops::RangeInclusive<f32> = 0.0625..=16.0;
-
-mod poses;
-use poses::POSES;
 
 fn refused(kind: &str, key: &str) -> ContractError {
     failed(format!("`{key}` of a `{kind}` cannot be that"))

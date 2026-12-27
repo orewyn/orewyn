@@ -117,7 +117,7 @@ impl State {
         }
     }
 
-    fn put_at(
+    pub(crate) fn put_at(
         &mut self,
         id: EntityId,
         world: Option<String>,
@@ -174,7 +174,7 @@ impl State {
             .is_some_and(|e| e.wounds.is_dying() || e.wounds.health.is_some_and(|h| h <= 0.0))
     }
 
-    fn kill_entity(&mut self, id: EntityId) {
+    pub(crate) fn kill_entity(&mut self, id: EntityId) {
         if self.mob_at(id).is_some() {
             self.harm_mob(id, "generic_kill", KILL);
         } else if !self.fallen(id) {
@@ -238,7 +238,7 @@ impl State {
 }
 
 /// The change that kills a player, through the same path as `set-health` 0.
-fn killed() -> BodyChange {
+pub(crate) fn killed() -> BodyChange {
     BodyChange::Vitals {
         health: Some(0.0),
         food: None,

@@ -1,12 +1,15 @@
 //! One click on the open screen: the board it changes and what is written back.
 
+mod around;
+
 use crate::model::GameMode;
-use crate::model::item::{ItemStack, Maps, NewMap, SlotClick};
+use crate::model::item::{ItemStack, Maps, SlotClick};
 use orewyn_shared::world::behaviour::Pos;
 
+use self::around::{resume_drag, save_maps};
 use super::WORN;
 use super::allowed::{Allowed, Ask};
-use super::click::{Anvil, Board, Bundles, Drag, Slot};
+use super::click::{Anvil, Board, Bundles, Slot};
 use super::container::Kind;
 use super::layout::{self, Layout, Open, SlotRef};
 use crate::kernel::item_events::{DROP, DropFrom};
@@ -65,6 +68,7 @@ impl State {
         let unlocked = self.unlocked_only(player);
         let anvil = self.anvil_forge(player, open.as_ref());
         let smithed = self.claimed_smithing(player, open.as_ref());
+        let ground = self.claimed_grinding(player, open.as_ref());
         let trade = self.trading(player, open.as_ref());
         let inventory = self.inventory(player);
         // A click resends the screen, which makes the client forget its pick.
@@ -80,6 +84,7 @@ impl State {
             grid: layout.grid.clone(),
             anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
             smithed,
+            ground,
             trade,
             targets: &targets,
             creative,
@@ -135,6 +140,7 @@ impl State {
         self.count_crafted(player, board.taken.as_ref(), board.crafted);
         self.crafted_flow(player, board.taken.as_ref(), layout.grid.as_ref(), before);
         let paid = board.anvil.as_ref().and_then(Anvil::payment);
+        let ground = board.ground.as_ref().map(|g| g.experience);
         let Board {
             slots,
             cursor,
@@ -145,7 +151,7 @@ impl State {
             ..
         } = board;
         self.inventory(player).cursor = cursor;
-        self.took(player, open, taken.as_ref(), layout, before);
+        self.took(player, open, (taken.as_ref(), ground), layout, before);
         self.apply_slots(player, open, layout, before, &slots, (spill, thrown));
         self.anvil_used(player, open, paid);
         if let (Some(Kind::Merchant(villager)), Some(trade)) = (open.map(|o| o.kind), trade) {
@@ -229,22 +235,4 @@ impl State {
             self.throw_item(player, stack);
         }
     }
-}
-
-/// Takes up again the drag that plugins were asked about.
-fn resume_drag(drag: &mut Drag, click: SlotClick, allowed: &Allowed<'_>) {
-    if let Allowed::Drag(slots) = allowed {
-        let over = slots.iter().filter_map(|s| usize::try_from(*s).ok());
-        *drag = Drag::over(click.button >> 2, over.collect());
-    }
-}
-
-/// Saves the new maps of a click, before an item names one. `false` if that failed.
-fn save_maps(maps: Option<&dyn Maps>, new: &[NewMap]) -> bool {
-    let Some(maps) = maps.filter(|_| !new.is_empty()) else {
-        return true;
-    };
-    maps.save(new)
-        .inspect_err(|e| tracing::error!(exception.message = %e, "a map was not saved"))
-        .is_ok()
 }

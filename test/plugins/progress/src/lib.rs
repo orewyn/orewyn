@@ -7,8 +7,7 @@ extern crate alloc;
 use alloc::format;
 
 use orewyn::events::{
-    AdvancementDone, AdvancementLoad, AdvancementRevoke, PlayerHeldSlot, Reaction,
-    StatisticChange,
+    AdvancementDone, AdvancementLoad, AdvancementRevoke, PlayerHeldSlot, Reaction, StatisticChange,
 };
 use orewyn::prelude::*;
 

@@ -72,6 +72,12 @@ impl Tags {
         }
     }
 
+    /// Gives it these tags and no others.
+    pub(crate) fn replace(&mut self, id: EntityId, tags: &[String]) {
+        self.forget(id);
+        self.load(id, tags);
+    }
+
     pub(crate) fn forget(&mut self, id: EntityId) {
         if self.held.remove(&id).is_some() {
             self.changed.insert(id);
