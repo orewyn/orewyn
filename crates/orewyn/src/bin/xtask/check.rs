@@ -127,7 +127,7 @@ fn lints(root: &Path, scope: &Selection) -> Result<()> {
                 .join()
                 .map_err(|_| anyhow!("a compile check panicked"))??;
         }
-        Ok(())
+        anyhow::Ok(())
     })?;
     if scope.touches(&["crates/orewyn-sdk/", "crates/orewyn-macros/", "Cargo."]) {
         sdk_rustdoc(root)?;
