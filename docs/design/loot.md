@@ -61,6 +61,10 @@ Ores, sculk, a monster spawner and a natural creaking heart also give experience
 
 Not built: the drops of a block that a bucket pours fluid over. Mobs roll nothing yet. A catch on a fishing rod rolls `gameplay/fishing` with the rod, the luck, the biome and whether the water is open, from the random sequence of the table in the bobber's world. A plugin that rolls a catch draws from sequences of its own ([ADR-0674](../adr/ADR-0674-what-the-tick-changes-is-read-from-the-view.md)).
 
+## Mobs
+
+A mob that dies rolls `entities/<type>`, or the table that its body names. A player who dealt the killing blow is the attacker, with the item in the main hand, so Looting on it adds to the drops and to the chance of a rare one ([`tests/it/looting.rs`](../../crates/orewyn/tests/it/looting.rs)). Looting also adds 1% for each level to the chance that a mob drops a piece of its gear.
+
 ## Verification
 
 A Java program runs the server's own loot classes for every table and fixed seeds, and the Rust tests compare ([ADR-0127](../adr/ADR-0127-loot-reference-results-without-a-server.md)).
