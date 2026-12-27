@@ -78,6 +78,15 @@ impl State {
                 add(&target.kind, spot);
             }
         }
+        for banner in &map.banners {
+            let (kind, spot) = markers::of_banner(banner);
+            if let Some(&kind) = types.get(&kind).filter(|_| markers::shown(map, spot)) {
+                found.push(Marker {
+                    name: banner.name.clone(),
+                    ..markers::marker(map, kind, spot, time)
+                });
+            }
+        }
         found
     }
 }

@@ -3,7 +3,7 @@
 use crate::model::map::{MapUpdate, Marker};
 use crate::protocol::generated::play::clientbound::MapItemData;
 use crate::protocol::generated::types::{MapColorPatch, MapDecoration};
-use crate::protocol::{PrefixedBytes, PrefixedVec, VarInt, marker};
+use crate::protocol::{PrefixedBytes, PrefixedVec, TextComponent, VarInt, decode_exact, marker};
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
@@ -14,7 +14,7 @@ fn decoration(m: Marker) -> MapDecoration {
         x: m.x,
         y: m.z,
         rot: m.rotation,
-        name: None,
+        name: m.name.and_then(|n| decode_exact::<TextComponent>(&n).ok()),
     }
 }
 

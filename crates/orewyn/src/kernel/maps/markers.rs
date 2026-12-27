@@ -1,6 +1,6 @@
 //! Where a marker stands on a map, as vanilla's `calculateDecorationLocationAndType`.
 
-use crate::model::map::{MapData, Marker};
+use crate::model::map::{MapBanner, MapData, Marker};
 
 /// Half the pixels that a marker's position counts from the middle.
 const HALF: f32 = 63.0;
@@ -86,6 +86,7 @@ pub(super) fn marker(map: &MapData, id: i32, spot: Spot, time: u64) -> Marker {
         x: coordinate(x),
         z: coordinate(z),
         rotation: rotation(map, spot.yaw, time),
+        name: None,
     }
 }
 
@@ -93,6 +94,20 @@ pub(super) fn marker(map: &MapData, id: i32, spot: Spot, time: u64) -> Marker {
 pub(super) fn shown(map: &MapData, spot: Spot) -> bool {
     let [x, z] = offset(map, spot);
     map.unlimited || (x.abs() <= HALF && z.abs() <= HALF)
+}
+
+/// Where the marker of a banner stands, and its type.
+///
+/// `ponytail:` a marked banner stays when its block is broken. Upgrade path: mark and
+/// unmark banners by using a map on them, and drop the marks of broken ones.
+pub(super) fn of_banner(banner: &MapBanner) -> (String, Spot) {
+    let [x, _, z] = banner.pos;
+    let spot = Spot {
+        x: x.into(),
+        z: z.into(),
+        yaw: 180.0,
+    };
+    (format!("minecraft:banner_{}", banner.color), spot)
 }
 
 #[cfg(test)]

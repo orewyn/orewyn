@@ -10,7 +10,7 @@ use std::io::Write as _;
 
 use flate2::Compression;
 use flate2::write::GzEncoder;
-use orewyn::protocol::{Nbt, NbtCompound};
+use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::read_gzip_nbt;
 use orewyn::tools::testclient::protocol::VarInt;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -29,8 +29,10 @@ fn painting() -> Vec<u8> {
 }
 
 /// Writes `maps/<id>.dat` of a save as vanilla does.
-fn saved_map(save: &Path, id: i32, colors: &[u8]) {
+fn saved_map(save: &Path, id: i32, colors: &[u8], banners: Vec<NbtCompound>) {
+    let banners = banners.into_iter().map(Nbt::Compound).collect();
     let data = NbtCompound::new()
+        .with("banners", Nbt::List(NbtList::new(banners).unwrap()))
         .with("dimension", Nbt::String("orewyn:world".into()))
         .with("xCenter", Nbt::Int(0))
         .with("zCenter", Nbt::Int(0))
@@ -141,7 +143,7 @@ async fn an_empty_map_becomes_a_blank_map_that_marks_its_holder() {
 #[tokio::test]
 async fn a_framed_map_marks_its_frame_for_everyone_and_survives_a_restart() {
     let dir = tempfile::tempdir().unwrap();
-    saved_map(dir.path(), 0, &painting());
+    saved_map(dir.path(), 0, &painting(), Vec::new());
     let config = world("creative", 0.5, Some(dir.path()));
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
@@ -183,7 +185,7 @@ async fn a_framed_map_marks_its_frame_for_everyone_and_survives_a_restart() {
 #[tokio::test]
 async fn holders_of_one_map_see_each_other() {
     let dir = tempfile::tempdir().unwrap();
-    saved_map(dir.path(), 0, &painting());
+    saved_map(dir.path(), 0, &painting(), Vec::new());
     let config = world("creative", 0.5, Some(dir.path()));
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
@@ -200,5 +202,27 @@ async fn holders_of_one_map_see_each_other() {
     };
     until(&mut ann, &mut by_ann, both).await;
     until(&mut bob, &mut by_bob, both).await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_map_shows_the_banners_that_its_file_marks() {
+    let dir = tempfile::tempdir().unwrap();
+    let name = NbtCompound::new().with("text", Nbt::String("Home".into()));
+    let banner = NbtCompound::new()
+        .with("pos", Nbt::IntArray(vec![10, 64, -6]))
+        .with("color", Nbt::String("red".into()))
+        .with("name", Nbt::Compound(name));
+    saved_map(dir.path(), 0, &painting(), vec![banner]);
+    let instance = start(&world("creative", 0.5, Some(dir.path())), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    take_map(&mut ann, 0).await;
+    let kind = registry_id("map_decoration_type", "banner_red");
+    let named = |p: &MapPicture| {
+        let found = p.markers.iter().find(|m| m.decoration_type.0 == kind);
+        found.is_some_and(|m| (m.x, m.y, m.rot) == (20, -11, 8) && m.name.is_some())
+    };
+    let mut picture = MapPicture::default();
+    until(&mut ann, &mut picture, named).await;
     instance.shutdown().await;
 }

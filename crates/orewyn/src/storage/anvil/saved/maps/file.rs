@@ -2,10 +2,10 @@
 
 use std::path::Path;
 
-use crate::model::map::{MAX_SCALE, MapData, MapFrame, SIDE};
+use crate::model::map::{MAX_SCALE, MapBanner, MapData, MapFrame, SIDE};
 use crate::storage::anvil::crafting::{list, number};
 use crate::storage::anvil::error::AnvilError;
-use crate::wire::{Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, decode_exact, encode_to_vec};
 
 use super::super::{byte, invalid};
 
@@ -22,6 +22,31 @@ fn frame(value: &Nbt) -> Option<MapFrame> {
         pos: pos.as_slice().try_into().ok()?,
         rotation: number(frame.get("rotation"))?,
         entity: number(frame.get("entity_id"))?,
+    })
+}
+
+fn banner(value: &Nbt) -> Option<MapBanner> {
+    let banner = value.as_compound()?;
+    let Some(Nbt::IntArray(pos)) = banner.get("pos") else {
+        return None;
+    };
+    let color = banner.get("color").and_then(Nbt::as_str);
+    Some(MapBanner {
+        pos: pos.as_slice().try_into().ok()?,
+        color: color.unwrap_or("white").into(),
+        name: banner.get("name").map(encode_to_vec),
+    })
+}
+
+fn saved_banner(banner: &MapBanner) -> Nbt {
+    let compound = NbtCompound::new()
+        .with("color", Nbt::String(banner.color.clone()))
+        .with("pos", Nbt::IntArray(banner.pos.to_vec()));
+    let name = banner.name.as_deref();
+    let name = name.and_then(|n| decode_exact::<Nbt>(n).ok());
+    Nbt::Compound(match name {
+        Some(name) => compound.with("name", name),
+        None => compound,
     })
 }
 
@@ -48,10 +73,10 @@ pub(super) fn decode(path: &Path, data: &NbtCompound) -> Result<MapData, AnvilEr
         locked: flag(data, "locked", false),
         colors: colors.iter().map(|c| c.cast_unsigned()).collect(),
         frames,
-        banners: data
-            .get("banners")
-            .filter(|b| **b != list(Vec::new()))
-            .cloned(),
+        banners: match data.get("banners") {
+            Some(Nbt::List(banners)) => banners.items().iter().filter_map(banner).collect(),
+            _ => Vec::new(),
+        },
     })
 }
 
@@ -64,7 +89,6 @@ pub(super) fn encode(map: &MapData) -> Vec<(&'static str, Nbt)> {
         Nbt::Compound(compound)
     });
     let colors = map.colors.iter().map(|c| c.cast_signed()).collect();
-    let empty = || list(Vec::new());
     vec![
         ("dimension", Nbt::String(map.dimension.clone())),
         ("xCenter", Nbt::Int(map.center[0])),
@@ -74,7 +98,10 @@ pub(super) fn encode(map: &MapData) -> Vec<(&'static str, Nbt)> {
         ("unlimitedTracking", byte(map.unlimited)),
         ("locked", byte(map.locked)),
         ("colors", Nbt::ByteArray(colors)),
-        ("banners", map.banners.clone().unwrap_or_else(empty)),
+        (
+            "banners",
+            list(map.banners.iter().map(saved_banner).collect()),
+        ),
         ("frames", list(frames.collect())),
     ]
 }

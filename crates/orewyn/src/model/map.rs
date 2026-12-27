@@ -2,8 +2,6 @@
 
 use std::collections::BTreeMap;
 
-use crate::wire::Nbt;
-
 /// The pixels along each side of a map.
 pub const SIDE: usize = 128;
 /// The furthest scale of a map: one pixel for 16 by 16 blocks.
@@ -28,8 +26,8 @@ pub struct MapData {
     pub colors: Vec<u8>,
     /// The frames that hold this map.
     pub frames: Vec<MapFrame>,
-    /// Vanilla's banner markers, kept as they were.
-    pub banners: Option<Nbt>,
+    /// The banners marked on the map.
+    pub banners: Vec<MapBanner>,
 }
 
 /// A frame that holds a map, as the save names it.
@@ -63,7 +61,7 @@ impl MapData {
             locked: false,
             colors: vec![0; SIDE * SIDE],
             frames: Vec::new(),
-            banners: None,
+            banners: Vec::new(),
         }
     }
 
@@ -89,8 +87,19 @@ impl MapData {
     }
 }
 
+/// A banner that a map marks.
+#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MapBanner {
+    /// The block of the banner.
+    pub pos: [i32; 3],
+    /// The dye colour, such as `red`.
+    pub color: String,
+    /// The text component of its name, as network NBT.
+    pub name: Option<Vec<u8>>,
+}
+
 /// A marker as a client draws it.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Marker {
     /// The ID in the map decoration type registry.
     pub kind: i32,
@@ -100,6 +109,8 @@ pub struct Marker {
     pub z: i8,
     /// Sixteenths of a turn.
     pub rotation: i8,
+    /// The text component under the marker, as network NBT.
+    pub name: Option<Vec<u8>>,
 }
 
 /// The rectangle of a map that changed.
@@ -118,7 +129,7 @@ pub struct MapPatch {
 }
 
 /// What one client is sent of a map.
-#[derive(Debug, Clone, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+#[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct MapUpdate {
     /// The map.
     pub id: i32,
