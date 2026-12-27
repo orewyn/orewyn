@@ -67,7 +67,8 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
     for part in &plan.without {
         let _ = writeln!(out, "{part:?} = false");
     }
-    for id in ids {
+    // A plugin that is off has its key above; a table of its own would state it twice.
+    for id in ids.iter().filter(|id| !plan.without.contains(id)) {
         let _ = writeln!(
             out,
             "[plugins.{id:?}]
