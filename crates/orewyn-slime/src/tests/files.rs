@@ -11,7 +11,7 @@ fn unpack(bytes: &[u8]) -> (Vec<u8>, Vec<u8>) {
 fn pack(header: &[u8], chunks: &[u8], extra: &[u8]) -> Vec<u8> {
     let mut out = header.to_vec();
     for data in [chunks, extra] {
-        let packed = crate::storage::zstd::compress(data).unwrap();
+        let packed = orewyn_storage::zstd::compress(data).unwrap();
         out.extend(u32::try_from(packed.len()).unwrap().to_be_bytes());
         out.extend(u32::try_from(data.len()).unwrap().to_be_bytes());
         out.extend(packed);
@@ -175,7 +175,7 @@ proptest::proptest! {
             file.push(flags);
         }
         let pack = |file: &mut Vec<u8>, part: &[u8]| {
-            let packed = crate::storage::zstd::compress(part).unwrap();
+            let packed = orewyn_storage::zstd::compress(part).unwrap();
             for size in [packed.len(), part.len()] {
                 file.extend(u32::try_from(size).unwrap().to_be_bytes());
             }

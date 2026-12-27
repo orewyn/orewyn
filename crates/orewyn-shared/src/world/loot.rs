@@ -109,6 +109,8 @@ pub struct EntityLoot<'a> {
     pub entity: &'a str,
     /// The colour of a sheep.
     pub color: Option<&'a str>,
+    /// The variant of a type that has one, such as `warm` for a chicken.
+    pub variant: Option<&'a str>,
     /// Whether a sheep is sheared.
     pub sheared: bool,
     /// The size of a slime or magma cube.

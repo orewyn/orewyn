@@ -42,11 +42,10 @@ impl State {
             entity_type,
             ..Entity::default()
         });
-        let components: Vec<_> = loot
-            .color
-            .map(|c| ("minecraft:sheep/color", c))
-            .into_iter()
-            .collect();
+        let variant_of = format!("{space}:{path}/variant");
+        let color = loot.color.map(|c| ("minecraft:sheep/color", c));
+        let variant = loot.variant.map(|v| (variant_of.as_str(), v));
+        let components: Vec<_> = color.into_iter().chain(variant).collect();
         let dying = Entity {
             entity_type: loot.entity,
             living: true,

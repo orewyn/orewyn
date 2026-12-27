@@ -34,20 +34,36 @@ pub(super) fn item(nbt: &Nbt, regs: &Registries) -> bool {
 
 /// One block predicate, or a list that is not empty.
 pub(super) fn adventure(nbt: &Nbt, regs: &Registries) -> bool {
-    const BLOCK: Shape = Fields(&[("blocks", false, Set("block")), MATCHERS[0], MATCHERS[1]]);
+    const BLOCK: Shape = Fields(&[
+        ("blocks", false, Set("block")),
+        // The load of a block predicate loads its components, so only the names are left.
+        ("components", false, Check(saved)),
+        MATCHERS[1],
+    ]);
     match entries(nbt) {
         Some(list) => !list.is_empty() && list.iter().all(|b| BLOCK.passes(b, regs)),
         None => BLOCK.passes(nbt, regs),
     }
 }
 
-/// Components that are saved: the rest has no codec that vanilla could read it with.
+/// Components that are saved, each with a value that loads: the rest has no codec that
+/// vanilla could read it with. Each value is checked once, because a second look at every
+/// level of nested predicates takes time that doubles with each level.
 fn exact(nbt: &Nbt, regs: &Registries) -> bool {
     nbt.as_compound().is_some_and(|c| {
-        c.iter().all(|(name, value)| {
-            table::load(name, value, regs)
-                .is_some_and(|component| table::save(&component, regs).is_some())
+        c.iter().all(|(name, value)| match name {
+            // Sent as it is stored, so the check is all there is to loading it.
+            "minecraft:lock" => item(value, regs),
+            _ => !table::NEVER_SAVED.contains(&name) && table::load(name, value, regs).is_some(),
         })
+    })
+}
+
+/// A compound that names no component which is never saved.
+fn saved(nbt: &Nbt, _: &Registries) -> bool {
+    nbt.as_compound().is_some_and(|c| {
+        c.iter()
+            .all(|(name, _)| !table::NEVER_SAVED.contains(&name))
     })
 }
 

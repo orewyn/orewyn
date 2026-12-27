@@ -1,6 +1,6 @@
 //! A bounded reader over the big-endian fields of a Slime file.
 
-use crate::wire::NbtCompound;
+use orewyn_model::wire::NbtCompound;
 
 /// What is left of the input.
 pub(super) struct Cursor<'a>(&'a [u8]);
@@ -70,7 +70,7 @@ impl<'a> Cursor<'a> {
     pub fn zstd_within(&mut self, max: usize, what: &str) -> Result<Vec<u8>, String> {
         let packed = self.size(self.0.len(), what)?;
         let size = self.size(max, what)?;
-        let out = crate::storage::zstd::decompress(self.take(packed)?, size)
+        let out = orewyn_storage::zstd::decompress(self.take(packed)?, size)
             .map_err(|e| format!("{what}: {e}"))?;
         if out.len() != size {
             return Err(format!("{what} has {} bytes, not {size}", out.len()));
