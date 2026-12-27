@@ -6,7 +6,7 @@ The module `orewyn::vanilla::loot` is the vanilla loot table engine. It has no p
 
 The tables, predicates, tags, enchantments, smelting recipes and item defaults come from `data/vanilla/<version>/`, read once. Loading is strict: an unknown type of entry, condition, function or number provider, and any unused key, is an error that names it. So a new Minecraft version cannot silently change what drops.
 
-The `loot_table`, `predicate` and `item_modifier` files of the [data packs](../guides/worlds.md#data-packs) lie on top. A condition or a `modifier` can name one of them by its ID. A pack's file that fails the same strict reading is left out instead of stopping the load, and nothing is under its name ([ADR-0730](../adr/ADR-0730-a-broken-loot-file-leaves-nothing.md)).
+The `loot_table`, `predicate` and `item_modifier` files of the [data packs](../guides/worlds.md#data-packs) lie on top. A condition or a `modifier` can name one of them by its ID. A pack's file that fails the same strict reading is left out instead of stopping the load, and nothing is under its name ([ADR-0731](../adr/ADR-0731-a-broken-loot-file-leaves-nothing.md)).
 
 ## A roll
 
