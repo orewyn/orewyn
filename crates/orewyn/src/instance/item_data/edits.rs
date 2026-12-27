@@ -1,6 +1,8 @@
 //! The recipes with the edits of plugins, which `host:recipes` makes
 //! ([ADR-0344](../../../../../docs/adr/ADR-0344-plugins-edit-recipes.md)). An edit is checked
-//! when it is made, and the recipes are read again once for all edits of a tick.
+//! when it is made, and the recipes are read again once for all edits of a tick. A plugin also
+//! turns on whole kinds of vanilla recipes
+//! ([ADR-0709](../../../../../docs/adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
@@ -14,6 +16,9 @@ use serde_json::Value;
 use super::{Tags, load};
 
 mod check;
+mod kind;
+
+pub(super) use kind::Kind;
 
 /// The longest JSON of one recipe, in bytes.
 const MAX_JSON: usize = 16 * 1024;
@@ -23,6 +28,8 @@ const MAX_EDITS: usize = 1024;
 /// What the edits of every plugin come to.
 #[derive(Debug, Default)]
 pub(super) struct Changes {
+    /// The kinds of vanilla recipes that a plugin turned on.
+    pub(super) kinds: BTreeSet<Kind>,
     /// The vanilla recipes that are gone.
     pub(super) removed: BTreeSet<String>,
     /// The new recipes by ID.
@@ -32,6 +39,7 @@ pub(super) struct Changes {
 /// The edits of one plugin.
 #[derive(Debug, Default)]
 struct Own {
+    kinds: BTreeSet<Kind>,
     removed: BTreeSet<String>,
     added: BTreeMap<String, Value>,
 }
@@ -118,6 +126,19 @@ impl RecipeEdits for Editor {
         self.edit(plugin, id, |own| own.removed.insert(id.to_owned()))
     }
 
+    fn turn_on_vanilla(&self, plugin: &str, kind: &str) -> Result<(), String> {
+        let kind = Kind::named(kind)?;
+        // With vanilla's recipes on there is nothing to read again.
+        if !self.vanilla {
+            let mut state = self.state();
+            let own = state.plugins.entry(plugin.to_owned()).or_default();
+            if own.kinds.insert(kind) {
+                state.changed = true;
+            }
+        }
+        Ok(())
+    }
+
     fn forget(&self, plugin: &str) {
         let mut state = self.state();
         if state.plugins.remove(plugin).is_some() {
@@ -132,6 +153,7 @@ impl RecipeEdits for Editor {
         }
         let mut changes = Changes::default();
         for own in state.plugins.values() {
+            changes.kinds.extend(&own.kinds);
             changes.removed.extend(own.removed.iter().cloned());
             changes.added.extend(own.added.clone());
         }

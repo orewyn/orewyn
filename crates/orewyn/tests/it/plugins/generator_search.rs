@@ -12,8 +12,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use crate::common::building::state;
 use crate::common::plugins;
 use crate::common::worlds::{entity_kind, join, seen};
-use crate::storage::anvil_blending_storage::upgraded;
-use crate::storage::anvil_storage::{VERSION, codec, overworld, stone_chunk};
+use crate::storage::anvil_helpers::{VERSION, codec, overworld, stone_chunk, upgraded};
 
 const WORLD: &str =
     "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:landmarks\"\n";

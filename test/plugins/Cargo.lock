@@ -559,6 +559,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-scoreboard"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-screens"
 version = "0.0.2"
 dependencies = [
@@ -638,6 +645,13 @@ dependencies = [
 
 [[package]]
 name = "orewyn-test-vanilla-data"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
+name = "orewyn-test-vanilla-recipes"
 version = "0.0.2"
 dependencies = [
  "orewyn-sdk",

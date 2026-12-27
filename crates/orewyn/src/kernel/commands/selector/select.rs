@@ -150,9 +150,21 @@ impl State {
             Filter::Yaw(range) => range.holds_angle(f64::from(wrap(f64::from(seen.rotation[0])))),
             Filter::Tag(tag) if tag.is_empty() => self.entities.tags.of(seen.id).next().is_none(),
             Filter::Tag(tag) => self.entities.tags.has(seen.id, tag),
+            Filter::Scores(ranges) => {
+                let holder = self.score_holder(seen.id);
+                holder.is_some_and(|h| self.worlds.has_scores(&h, ranges))
+            }
             // No entity has a team, so `team=` holds, and a named one does not.
             Filter::Untagged(team) => team.is_empty(),
         })
+    }
+
+    /// The name under which the scoreboard keeps an entity: a player's name, or a UUID.
+    fn score_holder(&self, id: EntityId) -> Option<String> {
+        match self.entities.all.get(&id) {
+            Some(entity) => Some(entity.uuid.to_string()),
+            None => Some(self.player_name(id)).filter(|name| !name.is_empty()),
+        }
     }
 
     fn passes(&self, seen: &Seen, checks: &[Check]) -> Result<bool, String> {
