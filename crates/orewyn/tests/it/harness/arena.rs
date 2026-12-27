@@ -87,3 +87,22 @@ fn a_scenario_turns_off_a_plugin_of_its_own_packages() {
             assert!(seen.is_empty(), "{seen:?}");
         });
 }
+
+#[test]
+fn bats_and_glow_squid_spawn_in_the_dark_of_the_arena() {
+    Scenario::new()
+        .arena()
+        .seed(1)
+        .player("alice")
+        .watch_entities("alice")
+        // A closed room and a lake under the floor, each within what one fill may change.
+        .console(1, "fill -22 10 -22 22 25 22 minecraft:air")
+        .console(1, "fill -22 -20 -22 22 -5 22 minecraft:water")
+        .steps(200)
+        .assert(|view| {
+            let seen = view.entities("alice");
+            for kind in ["bat", "glow_squid"] {
+                assert!(seen.iter().any(|s| s.kind == kind), "no {kind}: {seen:?}");
+            }
+        });
+}
