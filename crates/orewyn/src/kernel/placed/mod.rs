@@ -44,10 +44,11 @@ impl State {
         let [x, _, z] = [0, 1, 2].map(|a| f64::midpoint(body.min[a], body.max[a]));
         let [width, height] = placed_size(&placed, self.hanging_size(&placed));
         let feet = [x, body.min[1], z];
+        let hit = Aabb::of_entity(feet, width, height);
         let near = if attack {
-            self.attack_reaches(player, Aabb::of_entity(feet, width, height))
+            self.attack_reaches(player, hit)
         } else {
-            self.reaches_box(player, feet, width, height)
+            self.use_reaches(player, hit)
         };
         near.then(|| (world.clone(), placed))
     }
