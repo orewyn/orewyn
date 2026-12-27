@@ -28,7 +28,7 @@ spawn = [0.5, 64.0, 0.5]
 [[instance.plugins]]
 package = "orewyn-test-templates"
 id = "test:templates"
-config = 'settings = { bench = "1" }'
+settings = 'bench = "1"'
 
 [[group]]
 count = "size"
