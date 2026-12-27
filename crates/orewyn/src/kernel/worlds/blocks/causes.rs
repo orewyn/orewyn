@@ -4,6 +4,7 @@
 use crate::plugin::contracts::Handle;
 
 use crate::kernel::Deed;
+use crate::kernel::worlds::share::Limit;
 use crate::kernel::worlds::{Op, Sender, Worlds, lock_err};
 
 /// The most explosions that one plugin causes in one tick; the kernel runs 128 in a tick.
@@ -44,16 +45,13 @@ impl Worlds {
             }
             Deed::Break(_) | Deed::BoneMeal(_) | Deed::GrowTree(_) => false,
         };
-        let most = if explosion { MAX_EXPLOSIONS } else { MAX_OTHER };
+        let (limit, most) = if explosion {
+            (Limit::Explosions, MAX_EXPLOSIONS)
+        } else {
+            (Limit::Causes, MAX_OTHER)
+        };
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let waiting = q
-            .ops
-            .iter()
-            .filter(|(k, op)| {
-                k.0 == by.plugin
-                    && matches!(op, Op::Cause(_, d) if matches!(d, Deed::Explode { .. }) == explosion)
-            })
-            .count();
+        let (waiting, _) = q.share.used(by.plugin, limit);
         if waiting >= most {
             let what = if explosion {
                 "explosions"
@@ -62,6 +60,7 @@ impl Worlds {
             };
             return Err(format!("a plugin causes at most {most} {what} in one tick"));
         }
+        q.share.record(by.plugin, limit, 1, 0);
         Self::push_locked(&mut q, by, Op::Cause(world, deed));
         Ok(())
     }

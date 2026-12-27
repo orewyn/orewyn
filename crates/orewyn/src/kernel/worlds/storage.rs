@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::plugin::contracts::Handle;
 use orewyn_shared::world::ChunkPos;
 
+use super::share::Limit;
 use super::{Op, Sender, Worlds, check_template_path, lock_err};
 use crate::kernel::chunks::{ExportFormat, Region};
 
@@ -102,21 +103,15 @@ impl Worlds {
             .iter()
             .map(|([x, _, z], _)| ChunkPos::of_block(*x, *z))
             .collect();
-        let waiting: usize = {
-            let q = self.queue.lock().map_err(|_| lock_err())?;
-            q.ops
-                .iter()
-                .filter(|(k, _)| k.0 == by.plugin)
-                .map(|(_, op)| match op {
-                    Op::LoadStored { chunks, .. } => chunks.len(),
-                    _ => 0,
-                })
-                .sum()
-        };
-        if waiting + chunks.len() > MAX_STORED_CHUNKS {
-            return Err(format!(
-                "a plugin reaches at most {MAX_STORED_CHUNKS} chunks with stored writes in one tick"
-            ));
+        {
+            let mut q = self.queue.lock().map_err(|_| lock_err())?;
+            let (reached, _) = q.share.used(by.plugin, Limit::Stored);
+            if reached + chunks.len() > MAX_STORED_CHUNKS {
+                return Err(format!(
+                    "a plugin reaches at most {MAX_STORED_CHUNKS} chunks with stored writes in one tick"
+                ));
+            }
+            q.share.record(by.plugin, Limit::Stored, chunks.len(), 0);
         }
         self.push(
             by,

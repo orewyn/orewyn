@@ -98,14 +98,10 @@ impl Worlds {
             .contains(id);
         let dir = self.dir.read().map_err(|_| lock_err())?;
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        if saved
-            || q.saving.contains(id)
-            || dir.worlds.contains_key(id)
-            || q.pending.contains_key(id)
-        {
+        if saved || q.is_saving(id) || dir.worlds.contains_key(id) || q.coming(id).is_some() {
             return Err(format!("world `{id}` exists"));
         }
-        if dir.worlds.len() + q.pending.len() >= self.limits.max_worlds {
+        if dir.worlds.len() + q.coming_beside(&dir.worlds) >= self.limits.max_worlds {
             return Err(format!(
                 "too many worlds: `worlds.max` is {}",
                 self.limits.max_worlds
@@ -156,7 +152,7 @@ impl Worlds {
     fn is_copy(&self, id: &str) -> Option<bool> {
         self.row(id)
             .map(|r| r.copy)
-            .or_else(|| self.queue.lock().ok()?.pending.get(id).copied())
+            .or_else(|| self.queue.lock().ok()?.coming(id))
     }
 
     fn copy_target(&self, world: Handle) -> Result<String, String> {

@@ -98,8 +98,8 @@ impl Worlds {
                 .queue
                 .lock()
                 .map_err(|_| lock_err())?
-                .pending
-                .contains_key(&id);
+                .coming(&id)
+                .is_some();
         if known {
             Ok(id)
         } else {

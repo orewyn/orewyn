@@ -4034,7 +4034,7 @@ pub mod host {
     }
     pub mod data {
         /// Reads the values that plugins store on worlds, chunks, blocks, players and entities. Needs the permission
-        /// `host:data/read`. A read sees the values as the last tick left them and never loads a
+        /// `host:data/read`. A read sees the values as the kernel last took them in and never loads a
         /// chunk: it answers from the loaded and the fetched ones. A player is named by its UUID and is
         /// answered from its saved data, online or not. An entity of a plugin is named by the ID of that
         /// plugin, empty for the calling one, its world and its number. Any entity but a player is
