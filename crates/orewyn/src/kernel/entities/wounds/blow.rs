@@ -193,6 +193,7 @@ impl State {
             },
             credit: if by_player { CREDIT } else { e.wounds.credit },
             by: blow.attacker.filter(|_| by_player).or(e.wounds.by),
+            foe: blow.attacker.or(e.wounds.foe),
             dark: e.wounds.dark,
             dead: (dies && !asked).then_some(0),
             exposure: e.wounds.exposure,

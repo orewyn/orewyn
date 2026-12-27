@@ -34,10 +34,10 @@ impl State {
             return false;
         };
         let source = Source {
-            cause: if hit.attacker.is_some() {
-                Cause::Player
-            } else {
-                Cause::Environment
+            cause: match hit.attacker {
+                Some(a) if self.members.contains_key(&a) => Cause::Player,
+                Some(_) => Cause::Mob,
+                None => Cause::Environment,
             },
             position: Some(behind),
             zero_knocks_back: hit.knocks_back,
@@ -46,13 +46,7 @@ impl State {
         let mut blow = Blow::new(target, source, hit.amount);
         blow.attacker = hit.attacker;
         blow.shove = hit.shove;
-        if let Some(mob) = mob {
-            let data = self.player_settings.combat.clone();
-            return data.is_some_and(|data| self.wound(&data, mob, &blow));
-        }
-        let hurts = self.prepare_blow(&blow).is_some();
-        self.strike(blow);
-        hurts
+        self.strike_if_hurts(blow)
     }
 
     /// The landing of a thrown pearl costs its thrower 5 health and ends their fall.
@@ -73,6 +67,17 @@ impl State {
         } else {
             self.land(&blow, None);
         }
+    }
+
+    /// Deals a blow to a player or a mob, and says whether it counts.
+    pub(crate) fn strike_if_hurts(&mut self, blow: Blow) -> bool {
+        if let Some(mob) = self.mob_at(blow.target) {
+            let data = self.player_settings.combat.clone();
+            return data.is_some_and(|data| self.wound(&data, mob, &blow));
+        }
+        let hurts = self.prepare_blow(&blow).is_some();
+        self.strike(blow);
+        hurts
     }
 
     /// Hurts a player by its surroundings, through the same event and stages as a hit.

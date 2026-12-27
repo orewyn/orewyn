@@ -5,10 +5,9 @@ use orewyn_shared::world::ticks::TickRandom;
 use orewyn_shared::world::vibrations::Vibration;
 use uuid::Uuid;
 
-use super::gateway::Passage;
-use super::{Arrow, Shot, Thrown};
+use super::spawn::NewShot;
+use super::{Arrow, Thrown};
 use crate::kernel::combat::{cos, sin};
-use crate::kernel::entities::{Entity, SPAWNED};
 use crate::kernel::entity_acts::Intent;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
@@ -184,9 +183,7 @@ impl State {
         };
         let start = [at[0], at[1] + eyes - below, at[2]];
         let entity_kind = EntityKind::by_name(launch.entity)?;
-        self.projectiles.made += 1;
-        let made = self.projectiles.made;
-        let mut random = TickRandom::new(&[self.tick, SALT, made]);
+        let (made, mut random) = self.next_shot(SALT);
         let [yaw, pitch] = launch.look;
         let aim = aim(yaw, pitch, launch.lift, launch.speed, &mut random);
         let aim = super::enchanted::turned(aim, [yaw, pitch], launch.turn);
@@ -197,28 +194,20 @@ impl State {
         };
         let velocity = [aim[0] + taken[0], aim[1] + taken[1], aim[2] + taken[2]];
 
-        let hash = crate::model::hash_bytes(world.as_bytes()) ^ SALT;
-        let id = self.staged.spawn(&mut self.store, &world);
-        let uuid = self.free_uuid(Uuid::from_u64_pair(hash, made).into_bytes(), id);
-        let mut entity = Entity::new(world.clone(), uuid, entity_kind, start);
-        entity.velocity = velocity;
-        entity.rotation = super::step::facing(velocity);
-        entity.metadata = launch.metadata;
-        let flight = launch.kind.flight(start, velocity);
-        entity.shot = Some(Box::new(Shot {
+        let new = NewShot {
             kind: launch.kind,
-            flight,
+            entity: entity_kind,
+            start,
+            velocity,
+            metadata: launch.metadata,
             owner: Some(player),
             thrower: self.uuid_of(player),
             left_owner: false,
-            gateway: Passage::default(),
             arrow: launch.arrow,
             rocket: launch.rocket,
             potion: launch.potion,
-            wait: super::impact::Wait::default(),
-        }));
-        self.entities.add(id, entity);
-        self.raise_entity(SPAWNED, id);
+        };
+        let id = self.add_shot(&world, (SALT, made), new);
 
         let (volume, pitch, category) = launch.sound;
         let sound = (volume, pitch(&mut random));

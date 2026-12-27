@@ -87,16 +87,7 @@ impl State {
         let scale = potion.map_or(1.0, |p| p.duration_scale);
         let tipped = potion.into_iter().flat_map(|p| &p.effects);
         let given: Vec<EffectInstance> = tipped.map(|e| scaled(e, scale)).chain(glow).collect();
-        for effect in given {
-            if self.deaths.is_dead(target) {
-                return;
-            }
-            if effect.effect.is_instant() {
-                self.instant(target, shot.owner, shot.flight.position, &effect, 1.0);
-            } else {
-                self.affect(target, effect);
-            }
-        }
+        self.affect_all(target, shot.owner, shot.flight.position, given);
     }
 
     /// A tipped arrow that has stuck for long loses its effects.
