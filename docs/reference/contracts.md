@@ -362,6 +362,7 @@ Version 0.2.0; implemented by the host.
 - `slot-items(player: Handle, menu: u32) -> Vec<u8>`
 - `open-station(player: Handle, station: String) -> ()`
 - `open-trades(player: Handle, menu: u32, mob: u32, title: Vec<u8>, items: Vec<u8>, offers: Vec<u8>, level: u8, xp: u32) -> ()`
+- `open-trades-on(player: Handle, menu: u32, uuid: String, title: Vec<u8>, items: Vec<u8>, offers: Vec<u8>, level: u8, xp: u32) -> ()`
 - `close(player: Handle, menu: u32) -> ()`
 
 ## `host:mobs/ground`
