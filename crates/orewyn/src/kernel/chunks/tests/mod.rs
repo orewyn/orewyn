@@ -6,6 +6,7 @@ mod points;
 mod read_only;
 mod retry;
 mod tickets;
+mod writes;
 
 use std::sync::Arc;
 use std::sync::atomic::Ordering;

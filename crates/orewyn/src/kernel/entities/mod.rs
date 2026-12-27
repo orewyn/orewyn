@@ -16,6 +16,7 @@ mod bucket;
 mod clicks;
 mod cubes;
 mod curling;
+mod deeds;
 mod dispensed;
 mod eggs;
 mod gear;
@@ -58,6 +59,7 @@ use std::sync::Mutex;
 
 pub use act::{Act, Origin};
 pub(crate) use cubes::Cube;
+pub use deeds::EntityDeed;
 pub(crate) use grids::Grids;
 pub use living::walker;
 pub use op::EntityOp;
@@ -89,6 +91,8 @@ pub(crate) struct Entities {
     /// The minds of the vanilla mobs that act.
     pub minds: Mutex<BTreeMap<EntityId, Box<dyn MobMind>>>,
     by_uuid: BTreeMap<Uuid, EntityId>,
+    /// The tick of the last shot of each mob that shot.
+    pub(crate) shots: BTreeMap<EntityId, u64>,
     /// Those that plugins spawned, by their names for them.
     pub owned: BTreeMap<EntityKey, EntityId>,
     /// What one mob of each step on the workers cost so far.

@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use super::parts::{maybe, point, put_id, put_maybe, put_point, take_id};
 use super::{MobForage, MobPeer, MobPlayer};
 use crate::world::db::Wire;
-use crate::world::mobs::MobSenses;
+use crate::world::mobs::{MobNear, MobSenses};
 
 /// The mobs of one world that act in a tick.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -74,12 +74,16 @@ pub struct MobSense {
     pub forage: Option<MobForage>,
     /// It breaks wooden doors now.
     pub breaks_doors: bool,
+    /// The mobs of other types near it.
+    pub near: Vec<MobNear>,
+    /// Who hit it in the last seconds.
+    pub hurt_by: Option<u128>,
 }
 
 impl MobBatch {
     /// The senses of `mob`, which is one of this batch.
     #[must_use]
-    pub fn senses<'a>(&'a self, mob: &MobSense) -> MobSenses<'a> {
+    pub fn senses<'a>(&'a self, mob: &'a MobSense) -> MobSenses<'a> {
         MobSenses {
             feet: mob.feet,
             yaw: mob.yaw,
@@ -108,6 +112,8 @@ impl MobBatch {
             feared: &self.feared,
             forage: mob.forage,
             breaks_doors: mob.breaks_doors,
+            near: &mob.near,
+            hurt_by: mob.hurt_by,
         }
     }
 }
@@ -142,6 +148,11 @@ impl Wire for MobSense {
             put_maybe(at, out);
         }
         self.forage.put(out);
+        self.near.put(out);
+        u8::from(self.hurt_by.is_some()).put(out);
+        if let Some(id) = self.hurt_by {
+            put_id(id, out);
+        }
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -180,6 +191,11 @@ impl Wire for MobSense {
             *at = maybe(input)?;
         }
         mob.forage = Wire::take(input)?;
+        mob.near = Wire::take(input)?;
+        mob.hurt_by = match u8::take(input)? {
+            0 => None,
+            _ => Some(take_id(input)?),
+        };
         Some(mob)
     }
 }

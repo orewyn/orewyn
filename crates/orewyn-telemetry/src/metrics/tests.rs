@@ -1,5 +1,5 @@
 use super::*;
-use crate::telemetry::attributes;
+use crate::attributes;
 
 /// UCUM base units; a `{thing}` counts things.
 fn is_base_unit(unit: &str) -> bool {

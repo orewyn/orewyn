@@ -5,26 +5,33 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
-use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension, SectionLight, Status, Step};
+use orewyn_shared::world::{
+    Chunk, ChunkLight, ChunkPos, Dimension, SectionLight, Status, StatusPlan, Step,
+};
 
 use super::Providers;
 use super::world::WorldChunks;
 use crate::model::lighting::Lighting;
 
 #[derive(Clone, Copy)]
-enum Action {
+pub(super) enum Action {
     Step(Step),
-    Light,
-    Finish,
+    /// The last job of a chunk: the finishing step of the generator, if it has one, then
+    /// its light.
+    Light(Option<Step>),
+    /// The same in a world without lighting.
+    Finish(Option<Step>),
 }
 
 /// One step of one chunk, with everything that it reads.
 pub(super) struct Job {
     pub pos: ChunkPos,
-    action: Action,
+    pub(super) action: Action,
     /// The chunk as the step found it.
     pub center: Arc<Chunk>,
-    nbrs: Vec<(i8, i8, Arc<Chunk>)>,
+    pub(super) nbrs: Vec<(i8, i8, Arc<Chunk>)>,
+    /// The neighbours that a writing step changed.
+    also: Vec<Chunk>,
     result: Option<Result<Chunk, String>>,
 }
 
@@ -61,10 +68,15 @@ impl Job {
     /// nor the instance.
     pub(super) fn run(&mut self, engines: &Engines) {
         let made = catch_unwind(AssertUnwindSafe(|| self.make(engines)));
-        self.result = Some(made.unwrap_or_else(|_| Err("the step panicked".to_owned())));
+        let made = made.unwrap_or_else(|_| Err("the step panicked".to_owned()));
+        self.result = Some(made.map(|(chunk, also)| {
+            self.also = also;
+            chunk
+        }));
     }
 
-    fn make(&self, engines: &Engines) -> Result<Chunk, String> {
+    /// The chunk as the job leaves it, and the neighbours that it changed.
+    fn make(&self, engines: &Engines) -> Result<(Chunk, Vec<Chunk>), String> {
         // ponytail: a step copies its chunk. Upgrade path: move the chunk out of the map when no
         // other job of the tick reads it.
         let mut chunk = (*self.center).clone();
@@ -78,45 +90,71 @@ impl Job {
             })
             .collect();
         let ctx = &engines.ctx;
-        match (self.action, &engines.generator, &engines.lighting) {
-            (Action::Step(s), Some(g), _) => {
-                let mut chunk = g.generate(ctx, chunk, s.status, &refs)?;
+        let generator = engines.generator.as_deref();
+        let missing = || "the provider for this step is missing".to_owned();
+        match self.action {
+            Action::Step(s) => {
+                let g = generator.ok_or_else(missing)?;
+                let mut also = if s.writes {
+                    g.generate_around(ctx, chunk, s.status, &refs)?
+                } else {
+                    vec![g.generate(ctx, chunk, s.status, &refs)?]
+                };
+                let own = also.iter().position(|c| c.pos == self.pos);
+                let mut chunk = also.remove(own.ok_or("the step did not give its chunk")?);
                 chunk.status = s.status;
                 // Whatever the generator left in the palettes, the chunk is kept, copied, lit,
                 // saved and sent in its smallest form.
                 chunk.pack();
-                Ok(chunk)
+                also.iter_mut().for_each(Chunk::pack);
+                Ok((chunk, also))
             }
-            (Action::Light, _, Some(l)) => {
-                let light = l.light(ctx, &chunk, &refs)?;
-                light
+            Action::Light(last) | Action::Finish(last) => {
+                if let Some(s) = last {
+                    let g = generator.ok_or_else(missing)?;
+                    chunk = g.generate(ctx, chunk, s.status, &refs)?;
+                    chunk.pack();
+                }
+                chunk.light = match (self.action, &engines.lighting) {
+                    (Action::Finish(_), _) => default_light(chunk.dimension),
+                    (_, Some(l)) => l.light(ctx, &chunk, &refs)?,
+                    _ => return Err(missing()),
+                };
+                chunk
+                    .light
                     .check(chunk.sections.len())
                     .map_err(|e| e.to_string())?;
-                chunk.light = light;
                 chunk.status = Status::Full;
-                Ok(chunk)
+                Ok((chunk, Vec::new()))
             }
-            (Action::Finish, ..) => {
-                chunk.light = default_light(chunk.dimension);
-                chunk.status = Status::Full;
-                Ok(chunk)
-            }
-            _ => Err("the provider for this step is missing".to_owned()),
         }
     }
 }
 
 impl WorldChunks {
     fn action(&self, status: Status) -> Action {
-        let step = self
-            .pipeline
-            .plan
-            .as_ref()
-            .and_then(|p| p.steps().iter().find(|s| s.status > status));
+        let plan = self.pipeline.plan.as_ref();
+        let step = plan.and_then(|p| {
+            let below = p.steps().iter().filter(|s| s.status < Status::Full);
+            below.copied().find(|s| s.status > status)
+        });
+        let finishing = plan.and_then(StatusPlan::finishing);
         match step {
-            Some(s) => Action::Step(*s),
-            None if self.pipeline.lighting => Action::Light,
-            None => Action::Finish,
+            Some(s) => Action::Step(s),
+            None if self.pipeline.lighting => Action::Light(finishing),
+            None => Action::Finish(finishing),
+        }
+    }
+
+    /// How far a job reads around its chunk, and the status that those chunks must have.
+    fn reads(&self, action: Action) -> (u8, Status) {
+        let shared = self.pipeline.generated();
+        let last = |s: Option<Step>| s.map_or((0, Status::Empty), |s| (s.radius, s.needs));
+        match action {
+            Action::Step(s) => (s.radius, s.needs),
+            Action::Light(s) => (last(s).0.max(1), shared),
+            Action::Finish(s) if self.pipeline.writes() => (last(s).0.max(1), shared),
+            Action::Finish(s) => last(s),
         }
     }
 
@@ -158,22 +196,30 @@ impl WorldChunks {
         }
         let center = self.entries.get(&pos)?.chunk.as_ref()?;
         let action = self.action(center.status);
-        let (radius, needs) = match action {
-            Action::Step(s) => (s.radius, s.needs),
-            Action::Light => (1, self.pipeline.generated()),
-            Action::Finish => (0, Status::Empty),
-        };
+        let (radius, needs) = self.reads(action);
+        if let Action::Step(step) = action
+            && step.writes
+            && self.earlier_writer_waits(pos, step)
+        {
+            return None;
+        }
         Some(Job {
             pos,
             action,
             nbrs: self.neighbours(pos, radius, needs)?,
             center: Arc::clone(center),
+            also: Vec::new(),
             result: None,
         })
     }
 
     /// Puts the result of a step in its chunk.
     pub(super) fn apply(&mut self, job: Job) {
+        // A step before this one in the same tick may have written what this one read.
+        if !self.is_current(&job) {
+            self.changed(job.pos);
+            return;
+        }
         let Some(e) = self.entries.get_mut(&job.pos) else {
             return;
         };
@@ -190,6 +236,7 @@ impl WorldChunks {
                 e.chunk = Some(Arc::new(chunk));
                 e.version += 1;
                 self.step_done(job.pos);
+                self.write_around(job.also);
             }
             Some(Err(why)) => self.step_failed(job.pos, &why),
             None => {}

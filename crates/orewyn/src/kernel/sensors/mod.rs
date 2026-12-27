@@ -128,7 +128,13 @@ impl State {
             .kind
             .info()
             .and_then(|k| Some((k.name, living_size(k.name)?)));
-        let (Some((kind, (.., eyes))), Some((at, _, eye))) = (size, self.box_of(player)) else {
+        let other = || {
+            let target = self.entities.all.get(&player)?;
+            let (.., eyes) = living_size(target.kind.info()?.name)?;
+            Some((target.position, f64::from(eyes * target.scale())))
+        };
+        let of_player = self.box_of(player).map(|(at, _, eye)| (at.block(), eye));
+        let (Some((kind, (.., eyes))), Some((at, eye))) = (size, of_player.or_else(other)) else {
             return false;
         };
         let eyes = eyes * mob.scale();
@@ -139,7 +145,6 @@ impl State {
             physics: chunks.and_then(|c| c.providers.physics.as_deref()),
             blocks: Loaded(chunks),
         };
-        let at = at.block();
         rules::in_range(rules::squared(feet, at), range, Some(shows))
             && ground.open(
                 [feet[0], feet[1] + f64::from(eyes), feet[2]],

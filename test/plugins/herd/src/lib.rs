@@ -1,11 +1,14 @@
 //! `test:herd`: the mobs of a world as a WebAssembly plugin. A cow walks ahead for as long as
 //! the block below it is solid. The mind of a sheep traps while a player holds a stick. Only
-//! husks spawn by themselves, at night in the plains.
+//! husks spawn by themselves, at night in the plains. A skeleton does what the item in the
+//! player's hand says: see [`Hunter`].
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
+
+mod hunter;
 
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
@@ -19,6 +22,8 @@ use orewyn::chunks::spawning::Category;
 use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
+
+use hunter::Hunter;
 
 #[derive(Debug)]
 struct Walker {
@@ -34,8 +39,6 @@ impl MobMind for Walker {
         let [x, y, z] = senses.feet;
         let below = [floor(x), floor(y) - 1, floor(z)];
         MobAction {
-            yaw: 0.0,
-            head: [0.0; 2],
             drive: Drive {
                 side: 0.0,
                 ahead: if world.solid(below) { 0.25 } else { 0.0 },
@@ -44,18 +47,7 @@ impl MobMind for Walker {
                 floats: false,
                 flight: None,
             },
-            mate: None,
-            lays: false,
-            hop: None,
-            teleport: None,
-            bites: false,
-            enter: None,
-            gathered: false,
-            graze: None,
-            door: None,
-            jet: None,
-            curl: None,
-            fuse: None,
+            ..MobAction::facing(0.0)
         }
     }
 }
@@ -93,7 +85,7 @@ impl Herd {
             leashes: true,
             ..MobType::default()
         };
-        Ok(types(&[kind("cow"), kind("sheep")]))
+        Ok(types(&[kind("cow"), kind("sheep"), kind("skeleton")]))
     }
 
     fn spawns(&mut self, _world: WorldHandle) -> Result<Vec<u8>, String> {
@@ -110,9 +102,12 @@ impl Herd {
 
     fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
         self.minds.think(world, &mobs, |kind, _seed| {
-            Some(Box::new(Walker {
-                fragile: kind == "sheep",
-            }))
+            Some(match kind {
+                "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
+                _ => Box::new(Walker {
+                    fragile: kind == "sheep",
+                }),
+            })
         })
     }
 }

@@ -14,6 +14,10 @@ impl State {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
+        // One that an earlier mob of this tick killed does nothing any more.
+        if e.wounds.is_dying() {
+            return;
+        }
         if let Some(to) = action.teleport {
             (e.position, e.velocity) = (to, [0.0; 3]);
         }
@@ -28,6 +32,7 @@ impl State {
         if let Some(body) = &mut e.living {
             body.drive = Some(action.drive);
         }
+        self.choose_target(id, action.target);
         if let Some(mate) = action.mate {
             self.breed(id, mate);
         }
@@ -57,8 +62,8 @@ impl State {
         if let Some(strike) = action.door {
             self.strike_door(id, strike);
         }
-        if action.bites {
-            self.mob_bite(id);
+        if let Some(attack) = action.attack {
+            self.mob_attack(id, attack);
         }
     }
 }

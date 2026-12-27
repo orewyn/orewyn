@@ -113,7 +113,7 @@ interface read {
 ///
 /// orewyn:contract host
 interface write {
-  use host:types/handles@0.2.0.{world-handle};
+  use host:types/handles@0.2.0.{player-handle, world-handle};
 
   /// Sets blocks.
   set: func(target: world-handle, blocks: list<u8>, updates: bool) -> result<_, string>;
@@ -151,6 +151,15 @@ interface write {
   /// Breaks the block into what its loot table gives without a tool, and drops what it
   /// holds. Air is left alone.
   break-naturally: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+
+  /// Primed TNT in the block at `x y z`, which explodes after `fuse` ticks. Vanilla's TNT
+  /// has 80. `by` is who is to blame for the explosion. Nothing where the rules of the world
+  /// let no TNT explode.
+  spawn-tnt: func(target: world-handle, x: s32, y: s32, z: s32, fuse: u16, by: option<player-handle>) -> result<_, string>;
+
+  /// A falling block that looks as the block state `state`, from the block position `x y z`,
+  /// which lands as vanilla's does. The block that is there stays.
+  spawn-falling-block: func(target: world-handle, x: s32, y: s32, z: s32, state: u32) -> result<_, string>;
 
   /// One dose of bone meal. As in vanilla a sapling takes several.
   bone-meal: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;

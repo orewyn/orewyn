@@ -4,9 +4,7 @@
 
 use alloc::string::String;
 
-use super::DoorStrike;
-
-use super::Fuse;
+use super::{DoorStrike, Fuse, MobAttack, MobNear, MobTarget};
 use crate::world::paths::{FoundPath, PathQuery};
 use crate::world::physics::Drive;
 
@@ -122,6 +120,12 @@ pub struct MobSenses<'a> {
     pub forage: Option<MobForage>,
     /// It breaks wooden doors now: one that can, in a hard world.
     pub breaks_doors: bool,
+    /// The mobs of other types near it, the nearest first, at most
+    /// [`MOBS_NEAR`](super::MOBS_NEAR). Only the mobs of a plugin are told.
+    pub near: &'a [MobNear],
+    /// The player or mob that hit it in the last seconds. Only the mobs of a plugin are
+    /// told.
+    pub hurt_by: Option<u128>,
 }
 
 /// The blocks and paths that a mob can ask for.
@@ -175,7 +179,7 @@ pub enum Curl {
 }
 
 /// How a mob moves and looks until its next tick.
-#[derive(Debug, Clone, Copy, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct MobAction {
     /// Where the body faces, in degrees.
     pub yaw: f32,
@@ -191,8 +195,10 @@ pub struct MobAction {
     pub hop: Option<f32>,
     /// Where it jumps to at once, instead of walking there.
     pub teleport: Option<[f64; 3]>,
-    /// It bites whom it is angry at now.
-    pub bites: bool,
+    /// Whom it goes for from now on. Only a plugin's mind sets it.
+    pub target: MobTarget,
+    /// How it attacks now.
+    pub attack: Option<MobAttack>,
     /// The hive that it goes into now.
     pub enter: Option<[i32; 3]>,
     /// It gathered nectar now.
@@ -221,7 +227,8 @@ impl MobAction {
             lays: false,
             hop: None,
             teleport: None,
-            bites: false,
+            target: MobTarget::Keep,
+            attack: None,
             enter: None,
             gathered: false,
             graze: None,

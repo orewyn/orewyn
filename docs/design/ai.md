@@ -215,6 +215,15 @@ Not as in vanilla: trades that run a loot function (enchanted books and gear, dy
 
 A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
+The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world.
+
+| Part | Plugin | Core |
+|---|---|---|
+| Target | A player or mob by its ID, or nobody | Drops one that dies, leaves, goes into creative or spectator, or a player in peaceful |
+| Senses | | Who hit the mob, and up to 8 living mobs of other types near it |
+| Hit | Damage, effects, and when | Difficulty, armour, knockback, the death message |
+| Shot | Arrow, snowball or small fireball, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
+
 ## Vanilla mobs
 
 `vanilla:mobs` (`orewyn::vanilla::mobs`), for a world that names it in `mobs`, gives a mind to each armadillo, bee, chicken, cow, creeper, goat, mooshroom, pig, rabbit, sheep, wolf and zombie, to each slime and magma cube ([slimes](#slimes-and-magma-cubes)), and to each cod, salmon, tropical fish and pufferfish, and to each squid and glow squid, in a world that moves by `vanilla:physics` ([ADR-0240](../adr/ADR-0240-the-vanilla-mobs-are-a-native-module.md)). The kernel hands it the players and the blocks in each tick, and moves it by the drive that it answers (the traits of `orewyn_shared::world::mobs`). `[plugins]` turns all off with `vanilla:mobs`, or one with its own ID, such as `vanilla:mobs/pig`.

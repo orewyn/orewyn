@@ -57,7 +57,6 @@ macro_rules! tables {
                 named: self.named.freeze(),
                 scoreboard: Arc::clone(&self.scoreboard),
                 targets: self.targets.freeze(),
-                placed: self.placed.freeze(),
                 handles: self.handles.clone(),
                 default: self.default.clone(),
                 limits: self.limits,
@@ -83,7 +82,6 @@ macro_rules! tables {
             $(self.$table.same(&view.$table) &&)+
                 self.named.same(&view.named)
                     && self.targets.same(&view.targets)
-                    && self.placed.same(&view.placed)
                     && self.flight.same(&view.flight)
         }
     };
@@ -91,6 +89,9 @@ macro_rules! tables {
 
 impl Worlds {
     tables!(
+        placed,
+        loose,
+        carts,
         dir,
         chunks,
         versions,

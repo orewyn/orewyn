@@ -86,6 +86,27 @@ async fn a_world_that_names_a_generator_that_no_plugin_provides_stops_the_start(
     );
 }
 
+/// What the generator of a chunk wrote into the chunks around it reaches the client, and so
+/// does what its last step wrote.
+#[tokio::test]
+async fn a_writing_step_and_a_finishing_step_reach_the_client() {
+    let dir = plugins::package_of("orewyn_test_spill");
+    let text = plugins::config_text(&dir, &format!("{WORLDS}\"test:spill\"\n"));
+    let config = Config::from_toml(&text).expect("test config");
+    let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
+        .await
+        .expect("instance starts");
+    let client = joined(&instance).await;
+    let air = client.block_at(8, 100, 8);
+    for x in 0..3 {
+        for z in 0..3 {
+            assert_ne!(client.block_at(x, 100, z), air, "block {x} {z}");
+        }
+    }
+    assert_ne!(client.block_at(0, 101, 0), air);
+    instance.shutdown().await;
+}
+
 /// The generator has a copy of its own, which a reload replaces.
 #[tokio::test]
 async fn a_reloaded_generator_still_makes_the_chunks() {

@@ -1,0 +1,11 @@
+# A void world whose features step writes into the chunks around it: the generator of the tests
+# of writing and finishing steps.
+[[plugin]]
+id = "test:spill"
+version = "0.1.0"
+
+[plugin.provides]
+"orewyn:world-gen/api" = "0.2"
+
+[plugin.permissions]
+request = ["host:blocks/read"]

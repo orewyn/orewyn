@@ -5,7 +5,7 @@
 //! Upgrade path: the timer of the goal, and lava in `vanilla:physics`.
 
 use orewyn_shared::ai::block_of;
-use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{MobAction, MobAttack, MobMind, MobSenses, MobTarget, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -105,7 +105,8 @@ impl MobMind for CubeMind {
             drive,
             // The kernel sounds the jump.
             hop: jumps.then_some(0.0),
-            bites,
+            target: MobTarget::Keep,
+            attack: bites.then_some(MobAttack::Bite),
             ..MobAction::facing(yaw)
         }
     }
