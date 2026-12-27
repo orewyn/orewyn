@@ -38,7 +38,7 @@ impl State {
                 .is_some_and(|(m, k)| m.swells(k.name));
             let range = self.monster_of(id).map(|m| m.follow_range);
             let chooses = self.chooses_targets(e.world());
-            let range = range.or(chooses.then_some(NEAR));
+            let range = range.or_else(|| chooses.then_some(NEAR));
             (swells || chooses)
                 && e.anger
                     .zip(range)
