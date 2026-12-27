@@ -21,6 +21,7 @@ mod entity;
 mod parse;
 mod rebuild;
 mod rolls;
+mod source;
 mod table;
 
 use parse::parse;
@@ -99,30 +100,6 @@ impl Book {
             .map_or_else(|| Err("the loot tables are not loaded".to_owned()), call)
     }
 
-    fn vanilla_json(&self, table: &str) -> Result<Option<Value>, Refused> {
-        let table = id(table);
-        let (space, path) = table.split_once(':').unwrap_or_default();
-        // Only plain names: the ID becomes a file path.
-        let plain = |part: &str| {
-            !part.is_empty()
-                && part
-                    .bytes()
-                    .all(|b| matches!(b, b'a'..=b'z' | b'0'..=b'9' | b'_'))
-        };
-        if space != "minecraft" || !path.split('/').all(plain) {
-            return Ok(None);
-        }
-        let file = self.dir.join("data/minecraft/loot_table");
-        let file = file.join(format!("{path}.json"));
-        match std::fs::read(&file) {
-            Ok(bytes) => serde_json::from_slice(&bytes)
-                .map(Some)
-                .map_err(|e| format!("{table}: {e}")),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
-            Err(e) => Err(format!("{table}: {e}")),
-        }
-    }
-
     /// Changes one plugin's edit of a table and rebuilds it. Nothing changes on
     /// an error.
     fn edit(
@@ -132,8 +109,8 @@ impl Book {
         change: impl FnOnce(&mut Edit),
     ) -> Result<(), Refused> {
         let table = id(table);
-        let vanilla = self.vanilla_json(&table)?;
         self.with(|state| {
+            let vanilla = state.vanilla_json(&self.dir, &table)?;
             let count = state
                 .edits
                 .values()
@@ -170,7 +147,7 @@ impl LootBook for Book {
     }
 
     fn vanilla(&self, table: &str) -> Result<String, Refused> {
-        self.vanilla_json(table)?
+        self.with(|state| state.vanilla_json(&self.dir, table))?
             .map(|v| v.to_string())
             .ok_or_else(|| format!("there is no vanilla loot table `{}`", id(table)))
     }
@@ -235,7 +212,7 @@ impl LootBook for Book {
             }
         }
         for table in touched {
-            let vanilla = self.vanilla_json(&table).ok().flatten();
+            let vanilla = state.vanilla_json(&self.dir, &table).ok().flatten();
             let Some(by) = state.edits.get(&table) else {
                 continue;
             };
