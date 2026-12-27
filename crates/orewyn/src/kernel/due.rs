@@ -1,7 +1,7 @@
-//! What a client holds until it is told another. A send of it that finds the player's command
-//! queue full makes it due, and it stays due until the queue takes it, so a full queue only
-//! delays it. Its value is read as it is sent
+//! What a client is still to be told when its command queue was full. A value that the kernel
+//! can read back is due, stays due until the queue takes it, and is read as it is sent
 //! ([ADR-0656](../../../docs/adr/ADR-0656-held-values-are-due-when-their-send-is-dropped.md)).
+//! What it cannot read back is kept as it was sent, in [`behind`].
 
 use crate::model::{CombatCommand, PlayerCommand, WeatherShown};
 use orewyn_shared::world::game_rules::{LIMITED_CRAFTING, REDUCED_DEBUG_INFO};
@@ -9,7 +9,10 @@ use orewyn_shared::world::game_rules::{LIMITED_CRAFTING, REDUCED_DEBUG_INFO};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+mod behind;
 mod classify;
+
+use classify::IfFull;
 
 /// Something that a client holds, in the order in which the due ones are sent.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
@@ -54,13 +57,6 @@ impl State {
     /// Whether the client has not been told the value yet.
     pub(crate) fn owes(&self, player: EntityId, held: Held) -> bool {
         self.play.due.contains(&(player, held))
-    }
-
-    /// A command did not fit: what it told the client of is due.
-    pub(crate) fn owe_dropped(&mut self, player: EntityId, command: &PlayerCommand) {
-        if let Some(held) = classify::held_by(command) {
-            self.owe(player, held);
-        }
     }
 
     /// Queues what is due. What does not fit is due again.

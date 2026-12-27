@@ -17,6 +17,11 @@ pub(crate) struct PlayState {
     pub(crate) distance_changed: bool,
     /// The settings that players' queues have not taken.
     pub(crate) due: std::collections::BTreeSet<(crate::kernel::store::EntityId, Held)>,
+    /// What waits for room in the queue of a client that is behind, oldest first.
+    pub(crate) behind: std::collections::BTreeMap<
+        crate::kernel::store::EntityId,
+        std::collections::VecDeque<crate::model::PlayerCommand>,
+    >,
     /// The players who float, and for how many ticks.
     pub(crate) floating: std::collections::BTreeMap<crate::kernel::store::EntityId, u32>,
 }
@@ -58,6 +63,7 @@ impl Split for PlayState {
             paused,
             distance_changed,
             due,
+            behind,
             floating,
         } = self;
         Self {
@@ -65,6 +71,7 @@ impl Split for PlayState {
             paused: *paused,
             distance_changed: *distance_changed,
             due: due.split(part),
+            behind: behind.split(part),
             floating: floating.split(part),
         }
     }
@@ -75,10 +82,12 @@ impl Split for PlayState {
             paused: _,
             distance_changed,
             due,
+            behind,
             floating,
         } = other;
         self.distance_changed |= distance_changed;
         self.due.join(due);
+        self.behind.join(behind);
         self.floating.join(floating);
     }
 }
