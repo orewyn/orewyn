@@ -11,6 +11,11 @@ use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 mod anvil;
 mod book;
 mod brewing;
+// Only the kernel reads it.
+#[cfg(feature = "instance")]
+mod bundle;
+#[cfg(feature = "instance")]
+pub(crate) use bundle::Bundle;
 mod container;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
@@ -177,6 +182,12 @@ impl ItemTable {
         } else {
             self.by_name.get(&format!("minecraft:{name}"))
         }
+    }
+
+    /// The registry IDs of all the items.
+    #[cfg(feature = "instance")]
+    pub(crate) fn ids(&self) -> impl Iterator<Item = i32> + '_ {
+        self.by_id.keys().copied()
     }
 
     /// The item with a registry ID.

@@ -4,7 +4,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use super::blocks::{pos, with_level};
-use crate::blocks::{Beacon, Gift, Nearby};
+use crate::blocks::{Beacon, Forging, Gift, Nearby};
 use crate::handles::PlayerHandle;
 use crate::items::Item;
 use crate::items::{pack, unpack};
@@ -20,6 +20,17 @@ fn one(bytes: &[u8]) -> Result<Item, String> {
     let item = items(bytes)?.into_iter().next();
     item.map(|i| i.1)
         .ok_or_else(|| "the instance sent no item".to_string())
+}
+
+/// The items of a packed list, each at its own of the first three slots.
+fn three(bytes: &[u8]) -> Result<[Option<Item>; 3], String> {
+    let mut held: [Option<Item>; 3] = [None, None, None];
+    for (slot, item) in items(bytes)? {
+        if let Some(to) = held.get_mut(usize::from(slot)) {
+            *to = Some(item);
+        }
+    }
+    Ok(held)
 }
 
 fn packed(slot: u8, item: &Item) -> Result<Vec<u8>, String> {
@@ -67,12 +78,7 @@ pub fn brew(
     bottles: &[u8],
 ) -> Result<Option<t::Brewed>, String> {
     let ingredient = one(ingredient)?;
-    let mut held: [Option<Item>; 3] = [None, None, None];
-    for (slot, item) in items(bottles)? {
-        if let Some(to) = held.get_mut(usize::from(slot)) {
-            *to = Some(item);
-        }
-    }
+    let held = three(bottles)?;
     let answer = with_level(world, seed, |inst, ctx, level| {
         inst.brew(ctx, level, pos(at), &ingredient, &held)
     })?;
@@ -124,6 +130,59 @@ pub fn offers(
                 .transpose()
         })
         .collect()
+}
+
+/// `smith` of the station export.
+///
+/// # Errors
+///
+/// As for [`smelt`].
+pub fn smith(world: WitWorld, seed: u64, at: u64, bytes: &[u8]) -> Result<Option<Vec<u8>>, String> {
+    let held = three(bytes)?;
+    let answer = with_level(world, seed, |inst, ctx, level| {
+        inst.smith(ctx, level, pos(at), &held)
+    })?;
+    answer.map(|item| packed(0, &item)).transpose()
+}
+
+/// `forge` of the station export.
+///
+/// # Errors
+///
+/// As for [`smelt`].
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the arguments of the WIT function"
+)]
+pub fn forge(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    player: WitPlayer,
+    creative: bool,
+    input: &[u8],
+    addition: &[u8],
+    name: String,
+) -> Result<Option<t::Forged>, String> {
+    let forging = Forging {
+        player: PlayerHandle::from_wit(player),
+        creative,
+        input: one(input)?,
+        addition: items(addition)?.into_iter().next().map(|i| i.1),
+        name,
+    };
+    let answer = with_level(world, seed, |inst, ctx, level| {
+        inst.forge(ctx, level, pos(at), &forging)
+    })?;
+    answer
+        .map(|f| {
+            Ok(t::Forged {
+                becomes: packed(0, &f.becomes)?,
+                levels: f.levels,
+                used: f.used,
+            })
+        })
+        .transpose()
 }
 
 fn near(players: &[t::Nearby]) -> Vec<Nearby> {

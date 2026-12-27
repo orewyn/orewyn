@@ -137,6 +137,7 @@ impl State {
         }
         for id in broken {
             self.entity_destroyed(id);
+            self.spill_bundle(id);
             self.remove_entity(id);
         }
     }

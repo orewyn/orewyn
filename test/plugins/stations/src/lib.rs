@@ -1,9 +1,13 @@
 //! The test plugin of claimed stations: cobblestone smelts into diamonds, a diamond brews
 //! water buckets into lava buckets, an enchanting table offers a stick a blaze rod or an
-//! enchanted sword, a beacon gives luck by its layers and a conduit slow falling.
+//! enchanted sword, a smithing table makes a blaze rod of a stick and a diamond, an anvil of a
+//! stick and a diamond or an emerald, a beacon gives luck by its layers and a conduit slow
+//! falling.
 #![no_std]
 
-use orewyn::blocks::{Beacon, Brewed, EnchantOffer, Gift, Level, Nearby, Smelted};
+use orewyn::blocks::{
+    Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted,
+};
 use orewyn::chunks::tag::{Compound, Tag};
 use orewyn::prelude::*;
 use orewyn::recipe::Cooker;
@@ -66,6 +70,46 @@ impl Stations {
         };
         let changes = brewed.bottles.iter().any(Option::is_some);
         (ingredient.id() == "minecraft:diamond" && changes).then_some(brewed)
+    }
+
+    #[orewyn::smith]
+    fn smith(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        items: &[Option<Item>; 3],
+    ) -> Option<Item> {
+        let id = |i: usize| items.get(i).and_then(Option::as_ref).map(Item::id);
+        let made = id(0) == Some("minecraft:stick") && id(1) == Some("minecraft:diamond");
+        made.then(|| Item::new("minecraft:blaze_rod"))
+    }
+
+    /// Two diamonds and three levels make a named blaze rod; an emerald is kept.
+    #[orewyn::forge]
+    fn forge(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        on: &Forging,
+    ) -> Option<Forged> {
+        let (levels, used) = match on.addition.as_ref()?.id() {
+            "minecraft:diamond" => (3, 2),
+            "minecraft:emerald" => (1, 0),
+            _ => return None,
+        };
+        let rod = Item::new("minecraft:blaze_rod");
+        let becomes = if on.name.is_empty() {
+            rod
+        } else {
+            rod.component("minecraft:custom_name", Tag::String(on.name.clone()))
+        };
+        (on.input.id() == "minecraft:stick").then_some(Forged {
+            becomes,
+            levels,
+            used,
+        })
     }
 
     #[orewyn::enchant_offers]
