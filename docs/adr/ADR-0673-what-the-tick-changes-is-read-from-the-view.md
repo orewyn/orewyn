@@ -1,4 +1,4 @@
-# ADR-0672. What the tick changes is read from the view
+# ADR-0673. What the tick changes is read from the view
 
 ## Context
 
