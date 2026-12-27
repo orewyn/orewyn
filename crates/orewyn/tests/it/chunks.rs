@@ -9,6 +9,7 @@ use std::time::Duration;
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use orewyn_shared::world::HeightmapKind;
 
 const CONFIG: &str = "online-mode = false\n[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
 
@@ -55,6 +56,33 @@ async fn a_player_gets_the_chunks_around_it_with_blocks_and_light() {
     // No lighting provider: full sky light, no block light.
     assert_eq!(client.light_at(true, 5, 100, 5), Some(15));
     assert_eq!(client.light_at(false, 5, 100, 5), Some(0));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_void_world_sends_heightmaps_that_follow_its_blocks() {
+    let cfg = "online-mode = false\n[worlds]\nview-distance = 2\n\
+        [worlds.\"orewyn:world\"]\nphysics = \"vanilla:physics\"\nspawn = [0.5, 63.0, 0.5]\n";
+    let instance = start(cfg).await;
+    let height = |c: &TestClient, x| c.height_at(HeightmapKind::MotionBlocking, x, 0);
+    let mut first = joined(&instance).await;
+    let wait = Duration::from_secs(20);
+    assert!(first.wait_for_chunks(25, wait).await.unwrap());
+    assert_eq!(height(&first, 2), Some(-64));
+    instance.command("setblock 2 63 0 stone");
+    let stone = common::flat::registry().state_id("minecraft:stone", &[]);
+    let deadline = tokio::time::Instant::now() + wait;
+    while first.block_at(2, 63, 0) != stone && tokio::time::Instant::now() < deadline {
+        first.seen_for(Duration::from_millis(100)).await.unwrap();
+    }
+    // A client that joins now gets the chunk as it is.
+    let mut second = TestClient::connect(instance.local_addr()).await.unwrap();
+    second.login("Alex", |_, _| {}).await.unwrap();
+    second.configure(None).await.unwrap();
+    second.join().await.unwrap();
+    assert!(second.wait_for_chunks(25, wait).await.unwrap());
+    assert_eq!(height(&second, 2), Some(64));
+    assert_eq!(height(&second, 3), Some(-64));
     instance.shutdown().await;
 }
 
