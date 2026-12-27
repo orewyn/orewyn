@@ -1,5 +1,6 @@
 //! The mobs of a world run by a plugin (`test:herd`): a client sees its cows walk, sees all
-//! of them again after many traps, and sees the cows walk on while the sheep traps.
+//! of them again after many traps, sees the cows walk on while the sheep traps, and sees only
+//! the mobs of its spawn lists appear by themselves.
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
@@ -18,8 +19,12 @@ const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
     mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\n";
 
 async fn herd() -> (Instance, TestClient) {
+    herd_in(WORLD).await
+}
+
+async fn herd_in(world: &str) -> (Instance, TestClient) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
-    let instance = plugins::start(&dir, WORLD).await;
+    let instance = plugins::start(&dir, world).await;
     common::logs::capture();
     let (ann, _) = join(&instance, "Ann").await;
     (instance, ann)
@@ -84,4 +89,23 @@ async fn the_cows_walk_on_while_the_sheep_trap_and_all_come_back_after_ten_traps
     walk(&mut ann, &[cows, sheep].concat()).await;
     drop(ann);
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn only_the_mobs_that_the_plugin_lists_spawn_by_themselves() {
+    // Mobs appear more than 24 blocks away, so the client looks farther.
+    let world = WORLD.replace("view-distance = 2", "view-distance = 5");
+    let (instance, mut ann) = herd_in(&world).await;
+    instance.command("gamerule advance_time false");
+    instance.command("time set midnight");
+    let husk = entity_kind("husk");
+    let spawned = |o: &Other| match o {
+        Other::Spawned { kind, .. } => Some(*kind),
+        _ => None,
+    };
+    let mut got = others_until(&mut ann, |got| got.iter().any(|o| spawned(o) == Some(husk))).await;
+    // Vanilla's lists of the plains would bring zombies, skeletons and others now.
+    got.extend(ann.others_for(Duration::from_secs(5)).await.unwrap());
+    let kinds: BTreeSet<i32> = got.iter().filter_map(spawned).collect();
+    assert_eq!(kinds, BTreeSet::from([husk]));
 }

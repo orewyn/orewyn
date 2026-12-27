@@ -108,8 +108,8 @@ pub(crate) fn chunked(
         }
         out.worlds.insert(w.id.clone(), world);
     }
-    crate::instance::spawning::add(out.worlds.iter_mut(), p, config, &blocks, &biomes)?;
     out.mobs = crate::instance::mobs::add(out.worlds.iter_mut(), config)?;
+    crate::instance::spawning::add(out.worlds.iter_mut(), p, config, &blocks, &biomes)?;
     // Temporary worlds can also name a generator plugin that a configured world names.
     let mut p = p.clone();
     for (id, g) in &out.generators {
