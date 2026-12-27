@@ -46,7 +46,7 @@ impl State {
 }
 
 fn serves(slot: &PluginSlot) -> bool {
-    slot.on && slot.manifest.permissions.request.contains(HTTP_PERMISSION)
+    !slot.pause.is_paused() && slot.manifest.permissions.request.contains(HTTP_PERMISSION)
 }
 
 /// The path below `/<namespace>/<name>`, for the plugin `namespace:name`.

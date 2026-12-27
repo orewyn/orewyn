@@ -37,6 +37,8 @@ pub(crate) enum PluginCall {
     Revive,
     Memory,
     Stop,
+    /// Starts or ends a pause.
+    Pause(bool),
     Save,
     PeriodicSave,
     Prepare {
@@ -131,6 +133,7 @@ impl PluginCall {
             | Self::ReportTraps(_)
             | Self::Memory
             | Self::Stop
+            | Self::Pause(_)
             | Self::PeriodicSave => false,
         }
     }

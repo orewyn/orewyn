@@ -110,5 +110,5 @@ What the conventions have no name for: `minecraft.*` for the game and its server
 | `plugin.id` | string | A plugin, such as `acme:arena`. |
 | `plugin.ids` | string | Several plugins, separated by commas. |
 | `plugin.package` | string | The file that holds a plugin. |
-| `plugin.state` | string | `running` or `disabled`. |
+| `plugin.state` | string | `running`, `paused` or `failing`. |
 | `plugin.traps` | int | How often a plugin has trapped. |
