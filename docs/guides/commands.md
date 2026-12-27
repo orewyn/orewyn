@@ -91,7 +91,8 @@ A written book from a data pack, a loot table or a vanilla world can hold `selec
 - `@s` is the reader. A lectern fills in the book when a player puts it there: `@s` is that player, and distances count from the lectern.
 - A selector in a used book needs level 2, as in a command. Without it the page stays as written, and the book is marked as `resolved`, as in vanilla. A lectern fills in selectors for every player.
 - A score shows nothing, as the instance has no scoreboard objectives.
-- A lectern that gets its book from block data or from a saved world does not fill it in yet.
+- A lectern also fills in a book that it gets from block data, a structure, an item or a plugin. It has no `@s` then.
+- A lectern of a saved world keeps its book as it is, as in vanilla.
 - `nbt` components are not filled in yet. A book that has one is not marked as `resolved`.
 - A page whose filled text is over 32,767 characters of JSON leaves the whole book as written.
 
