@@ -32,7 +32,7 @@ pub(super) fn pack(records: &[Record]) -> Result<Vec<u8>, String> {
         out.extend_from_slice(&record.timestamp.to_be_bytes());
         out.extend_from_slice(&record.nbt);
     }
-    crate::storage::zstd::compress(&out).map_err(|e| e.to_string())
+    orewyn_storage::zstd::compress(&out).map_err(|e| e.to_string())
 }
 
 /// The `slots` chunk slots of a compressed bucket. Only what the slots need is decompressed,
@@ -42,7 +42,7 @@ pub(super) fn unpack(bucket: &[u8], slots: usize, left: &mut usize) -> Result<Ve
     if bucket.is_empty() {
         return Ok(vec![Record::default(); slots]);
     }
-    let mut input = crate::storage::zstd::reader(bucket).map_err(|e| e.to_string())?;
+    let mut input = orewyn_storage::zstd::reader(bucket).map_err(|e| e.to_string())?;
     let mut records = Vec::with_capacity(slots);
     for _ in 0..slots {
         let size = u32::from_be_bytes(read(&mut input)?);

@@ -1,6 +1,9 @@
 //! One Linear region file (`r.<x>.<z>.linear`). An open region keeps its compressed buckets
 //! in memory, packs again only the buckets that changed, and writes the file whole to a
-//! temporary file that is renamed, so a crash leaves the old file or the new one.
+//! temporary file that is renamed, so a crash leaves the old file or the new one
+//! ([ADR-0251](../../../docs/adr/ADR-0251-linear-region-files.md)).
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 mod bucket;
 mod layout;
@@ -131,7 +134,7 @@ impl LinearRegion {
                 // ponytail: the newest timestamp of the header is that of this write, which
                 // is the newest unless the clock went back.
                 let bytes = layout.encode(region, newest, &stored)?;
-                crate::storage::file::write_atomic(path, &bytes).map_err(|e| e.to_string())?;
+                orewyn_storage::write_atomic(path, &bytes).map_err(|e| e.to_string())?;
                 tracing::debug!(
                     file.path = %path.display(),
                     file.size = bytes.len(),

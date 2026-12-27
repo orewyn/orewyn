@@ -68,7 +68,7 @@ impl Layout {
         take::<8>(&mut input)?;
         let length = usize::try_from(length).map_err(|e| e.to_string())?;
         let data = take_slice(&mut input, length)?;
-        let data = crate::storage::zstd::decompress(data, bucket::MAX_REGION)
+        let data = orewyn_storage::zstd::decompress(data, bucket::MAX_REGION)
             .map_err(|e| e.to_string())?;
         let mut table = data.as_slice();
         let mut chunks = take_slice(&mut table, CHUNKS * 8)?;
@@ -148,7 +148,7 @@ impl Layout {
         for packed in &self.buckets {
             let size = u32::try_from(packed.len()).map_err(|e| e.to_string())?;
             out.extend_from_slice(&size.to_be_bytes());
-            out.push(u8::try_from(crate::storage::zstd::LEVEL).map_err(|e| e.to_string())?);
+            out.push(u8::try_from(orewyn_storage::zstd::LEVEL).map_err(|e| e.to_string())?);
             out.extend_from_slice(&xxh64(packed, 0).to_be_bytes());
         }
         for packed in &self.buckets {
