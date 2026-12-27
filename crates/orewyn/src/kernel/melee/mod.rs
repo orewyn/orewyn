@@ -25,6 +25,7 @@ mod hurt;
 
 mod land;
 mod mace;
+mod on_hit;
 mod reach;
 mod spear;
 mod split;
@@ -33,7 +34,7 @@ mod using;
 mod wear;
 
 pub(crate) use ask::decide;
-pub(crate) use blow::{Blow, Projectile};
+pub(crate) use blow::{Blow, OnHit, Projectile};
 pub(crate) use hurt::MOB_DAMAGE;
 pub(super) use land::{Struck, velocity_of};
 

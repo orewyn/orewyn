@@ -11,6 +11,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{config, next, spawned};
+use crate::potions::mobs::particles;
 use common::building::{joined, providers};
 use common::{logs, plugins};
 
@@ -107,4 +108,32 @@ async fn a_plugin_cancels_a_death() {
     let seen = hit(&instance, &mut ann, "sheep", sheep).await;
     assert!(logs::has_line(&["death sheep"]));
     assert_eq!(health(&seen, sheep).last(), Some(&8.0), "{seen:?}");
+}
+
+#[tokio::test]
+async fn a_cancelled_arrow_gives_an_animal_no_effects() {
+    let (_dir, instance, mut ann) = ranch().await;
+    // Cows take the arrow, pigs do not: the plugin cancels their damage.
+    let cow = dispensed_at(&instance, &mut ann, "cow").await;
+    assert_eq!(particles(&cow.1, cow.0), Some(1), "{:?}", cow.1);
+    instance.command("kill @e[type=cow]");
+    let pig = dispensed_at(&instance, &mut ann, "pig").await;
+    assert!(logs::has_line(&["hit pig minecraft:arrow"]));
+    assert_eq!(particles(&pig.1, pig.0), None, "{:?}", pig.1);
+    instance.shutdown().await;
+}
+
+/// Shoots an arrow of slowness out of a dispenser at a new animal that stands still.
+async fn dispensed_at(instance: &Instance, ann: &mut TestClient, kind: &str) -> (i32, Vec<Other>) {
+    instance.command("setblock 5 63 0 air");
+    let id = summon(instance, ann, kind, "{NoAI:1b}").await;
+    instance.command(
+        "setblock 4 63 0 dispenser[facing=west]{Items:[{Slot:0b,count:1,\
+         id:\"minecraft:tipped_arrow\",\
+         components:{\"minecraft:potion_contents\":{potion:\"minecraft:slowness\"}}}]}",
+    );
+    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    instance.command("setblock 5 63 0 redstone_block");
+    let seen = ann.others_for(Duration::from_secs(1)).await.unwrap();
+    (id, seen)
 }
