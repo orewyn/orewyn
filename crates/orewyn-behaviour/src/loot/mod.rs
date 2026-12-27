@@ -6,6 +6,7 @@
 //! about plugins, the kernel or the protocol.
 
 mod book;
+mod budget;
 mod condition;
 mod context;
 mod data;
@@ -18,6 +19,7 @@ mod fill;
 mod function;
 mod item;
 mod json;
+mod named;
 mod number;
 mod parse;
 mod predicate;

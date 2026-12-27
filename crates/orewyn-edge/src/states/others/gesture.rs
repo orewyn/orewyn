@@ -6,6 +6,7 @@ use crate::protocol::marker;
 
 use super::Others;
 use crate::edge::states::gestures;
+use crate::edge::states::status_effects::send_attributes;
 use crate::edge::{context::EdgeContext, error::EdgeError, io::Io};
 
 impl Others {
@@ -25,6 +26,11 @@ impl Others {
             Tracked::Swing { id, hand } => {
                 if let Some(id) = self.shown_id(id) {
                     gestures::swing(io, id, hand).await?;
+                }
+            }
+            Tracked::Attributes(id, states) => {
+                if let Some(id) = self.shown_id(id) {
+                    send_attributes(io, ctx, id, &states).await?;
                 }
             }
             Tracked::Turn { id, yaw, pitch } => {

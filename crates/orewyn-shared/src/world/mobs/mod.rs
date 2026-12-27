@@ -12,6 +12,7 @@ mod items;
 mod life;
 mod looks;
 mod monster;
+mod mount;
 mod native;
 mod provider;
 mod rules;
@@ -32,6 +33,7 @@ pub use items::{
 pub use life::Life;
 pub use looks::MobLooks;
 pub use monster::{DOOR_BREAKS_IN, DoorStrike, Monster};
+pub use mount::Mount;
 pub use native::{
     Curl, Graze, Jet, MobForage, MobHive, MobMind, MobPeer, MobPlayer, MobSenses, MobSurroundings,
     MobWorld,

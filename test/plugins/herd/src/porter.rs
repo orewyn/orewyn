@@ -30,7 +30,7 @@ impl MobMind for Porter {
             self.held += 1;
             if self.held == HELD {
                 let [x, y, z] = senses.feet;
-                action.throw = Some([x + 4.0, y, z]);
+                action.throw_item = Some([x + 4.0, y, z]);
                 self.thrown = true;
             }
         } else if !self.thrown {

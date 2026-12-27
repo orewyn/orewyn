@@ -226,6 +226,8 @@ The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/
 | Spawn gear | `MobRules::gear`: slot, item and one in how many | Puts it on new mobs of the spawn cycle, new chunks, spawn eggs, spawners and `/summon` without data |
 | Clicks | Names the items that each type answers, then uses up or changes the one in the hand | Sends the click to the mind instead of any other use of the item |
 
+The provider also says how its mobs are ridden, and can throw their riders off ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [riding](riding.md#mounts-of-a-plugins-mobs)).
+
 The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world.
 
 | Part | Plugin | Core |

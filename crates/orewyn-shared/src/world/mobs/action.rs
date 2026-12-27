@@ -40,11 +40,13 @@ pub struct MobAction {
     pub fuse: Option<Fuse>,
     /// What changes of how it looks. Only a plugin's mind sets it.
     pub looks: MobLooks,
+    /// It throws off the players who ride it. Only a plugin's mind sets it.
+    pub throws: bool,
     /// The loose item that it takes into its empty main hand, by the ID of a [`MobItem`].
     /// Only a plugin's mind sets it, as the two below.
     pub take: Option<u128>,
     /// It throws what its main hand holds towards this point. It does so before it takes.
-    pub throw: Option<[f64; 3]>,
+    pub throw_item: Option<[f64; 3]>,
     /// What the click of [`MobSenses::clicked`] does.
     pub answer: Option<ClickAnswer>,
 }
@@ -72,8 +74,9 @@ impl MobAction {
             fuse: None,
             looks: MobLooks::default(),
             take: None,
-            throw: None,
+            throw_item: None,
             answer: None,
+            throws: false,
         }
     }
 }

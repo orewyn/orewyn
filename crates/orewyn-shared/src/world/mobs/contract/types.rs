@@ -46,6 +46,7 @@ impl Wire for MobType {
         self.rules.put(out);
         self.wants.put(out);
         self.clicks.put(out);
+        self.mount.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -61,6 +62,7 @@ impl Wire for MobType {
             rules: Wire::take(input)?,
             wants: Wire::take(input)?,
             clicks: Wire::take(input)?,
+            mount: Wire::take(input)?,
         })
     }
 }

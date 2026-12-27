@@ -78,6 +78,7 @@ impl State {
             && !self.trade_with(player, EntityId(target), hand)
             && !self.use_placed(player, EntityId(target), hand, queued)
             && !self.use_boat(player, target)
+            && !self.ride_mob(player, EntityId(target), hand, queued)
             && !self.mount_body(player, EntityId(target), hand, queued)
         {
             self.use_cart(player, target, hand, queued);

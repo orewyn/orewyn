@@ -204,8 +204,9 @@ impl MobMind for FishMind {
             fuse: None,
             looks: MobLooks::default(),
             take: None,
-            throw: None,
+            throw_item: None,
             answer: None,
+            throws: false,
         }
     }
 }

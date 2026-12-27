@@ -80,6 +80,7 @@ impl Around {
             items: &[],
             held: None,
             clicked: None,
+            riders: &[],
         })
     }
 }
@@ -103,6 +104,7 @@ impl Around {
     pub(super) fn sense(&self, id: EntityId, e: &Entity) -> Option<MobSense> {
         let s = self.senses(id, e)?;
         Some(MobSense {
+            riders: Vec::new(),
             number: id.0,
             kind: e.kind.info()?.name.to_owned(),
             seed: e.uuid.as_u64_pair().1,

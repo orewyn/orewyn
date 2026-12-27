@@ -12,6 +12,12 @@ Players and mobs ride. Riders are not saved: a player who leaves a boat and join
 
 A mob that turns into another, by shears or lightning, gives it its seat and its riders (`hand_over_rides`), as vanilla's `convertTo` does.
 
+## Mounts of a plugin's mobs
+
+The provider of a world's mobs says how each type is ridden: a `Mount` in its `MobType` ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [guide](../guides/sdk/mob-providers.md#mounts)). A player who holds the saddle item and uses a grown mob saddles it. A player with an empty hand, or with the item that steers it, gets on. The mob keeps the saddle and drops it when it dies.
+
+The client of the rider who steers moves the mount, and the kernel does not move it then. It checks each move against the blocks and against the speed, jump and flight of the mount, and puts the client back when a move breaks them. The mind of the mob still runs: it is told who rides it and can throw them off.
+
 ## What plugins see
 
 `ctx.riding(player)` reads what a player sits on: the ID of the vehicle's type, its UUID, its place and whether the player steers it. `orewyn:player/mount` and `orewyn:player/dismount` tell of getting on and off, with why (`sneak`, `submerged`, `thrown`, `teleport`, `vehicle-gone`, `death`, `spectator` or `world-change`); a player that leaves raises only `orewyn:player/leave`. `orewyn:player/vehicle-move` is one move that the client of the rider who steers sends, with the place the instance has the vehicle at, the client's place and rotation, whether it is on the ground, and its arrival. A cancel puts the client's vehicle back and nobody else sees the refused place; the driver's moves then count for nothing until the client is back there ([ADR-0569](../adr/ADR-0569-plugins-see-rides.md)). The checks of the instance itself run after the decisions, as for `orewyn:player/move`.
@@ -39,5 +45,6 @@ The client of the rider who steers moves their boat, as in vanilla, and sends wh
 ## Not built
 
 - A boat takes no fall damage and breaks no lily pads.
+- A mount takes no fall damage from a ride, and a camel's dash and sitting are not there.
 - Mobs sit at the height of the seat, whatever their own build, and get off on top of the boat.
 - A plugin lists boats ([`placed`](worlds.md#entity-and-point-of-interest-files-adr-0221)), but cannot change or keep values on one. A storage plugin and Polar worlds keep none.

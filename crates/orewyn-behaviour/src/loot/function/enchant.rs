@@ -135,7 +135,8 @@ pub(crate) fn select(
         return selected;
     };
     let spread = enchantability / 4 + 1;
-    let cost = cost + 1 + random.int(spread) + random.int(spread);
+    let drawn = random.int(spread) + random.int(spread);
+    let cost = cost.saturating_add(1).saturating_add(drawn);
     let factor = (random.float() + random.float() - 1.0) * 0.15;
     #[expect(clippy::cast_precision_loss, reason = "costs are small")]
     let cost = cost as f32;

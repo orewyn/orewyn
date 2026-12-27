@@ -21,9 +21,24 @@ const THROW: f64 = 0.3;
 const THROWN_DELAY: u32 = 10;
 
 impl State {
+    /// Throws what the mob holds and then takes a loose item, as its mind chose.
+    pub(in crate::kernel::entities) fn mob_carry(
+        &mut self,
+        id: EntityId,
+        throw: Option<[f64; 3]>,
+        take: Option<u128>,
+    ) {
+        if let Some(at) = throw {
+            self.mob_throw(id, at);
+        }
+        if let Some(item) = take {
+            self.mob_take(id, item);
+        }
+    }
+
     /// Takes the loose item `uuid` into the empty main hand of the mob, if it is in reach and
     /// of a type that its own type wants.
-    pub(in crate::kernel::entities) fn mob_take(&mut self, id: EntityId, uuid: u128) {
+    fn mob_take(&mut self, id: EntityId, uuid: u128) {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };
@@ -58,7 +73,7 @@ impl State {
     }
 
     /// Throws what the main hand of the mob holds towards `at`.
-    pub(in crate::kernel::entities) fn mob_throw(&mut self, id: EntityId, at: [f64; 3]) {
+    fn mob_throw(&mut self, id: EntityId, at: [f64; 3]) {
         let Some(e) = self.entities.all.get(&id) else {
             return;
         };

@@ -14,7 +14,7 @@ Public API:
 - `Packs::each`: every file that a reader wants, lowest pack first, within one limit on all bytes.
 - `Packs::warn_unread`: one warning for each pack that holds kinds that nothing reads.
 - `read_file`: one bounded file beside the packs.
-- `Content::load`: the tags and recipes of the vanilla data with those of the packs on top. `Tags`: every registry's tags, nested ones resolved, which every reader of tags shares.
+- `Content::load`: the tags and recipes of the vanilla data with those of the packs on top, and what the packs change of the loot files (`Loot`). `Tags`: every registry's tags, nested ones resolved, which every reader of tags shares.
 
 The files are untrusted input: each file, all files that `each` reads, the files of one pack, `pack.mcmeta` and its patterns are bounded.
 

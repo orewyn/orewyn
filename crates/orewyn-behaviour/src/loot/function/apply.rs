@@ -8,7 +8,7 @@ use super::{Formula, Function, Op};
 use crate::vanilla::loot::condition::level_on;
 use crate::vanilla::loot::item::{Id, ItemStack};
 use crate::vanilla::loot::random::pick;
-use crate::vanilla::loot::roll::Env;
+use crate::vanilla::loot::roll::{Env, MAX_STACK_COUNT};
 
 /// Effects that act at once, so a stew keeps their duration unscaled.
 // ponytail: a list, as the data has no mob effect registry. Upgrade path: the
@@ -131,7 +131,7 @@ impl Function {
 fn decay(stack: &mut ItemStack, env: &mut Env<'_, '_>) {
     if let Some(radius) = env.context.explosion_radius {
         let chance = 1.0 / radius;
-        let survivors = (0..stack.count)
+        let survivors = (0..stack.count.min(MAX_STACK_COUNT))
             .filter(|_| env.random.float() <= chance)
             .count();
         stack.set_count(i32::try_from(survivors).unwrap_or(i32::MAX));
@@ -149,10 +149,11 @@ fn bonus(formula: Formula, count: i32, level: i32, env: &mut Env<'_, '_>) -> i32
             let bound = multiplier.saturating_mul(level).saturating_add(1);
             count.saturating_add(env.random.int(bound))
         }
-        Formula::Binomial { extra, probability } => (0..level.saturating_add(extra))
-            .fold(count, |n, _| {
+        Formula::Binomial { extra, probability } => {
+            (0..level.saturating_add(extra).min(MAX_STACK_COUNT)).fold(count, |n, _| {
                 n.saturating_add(i32::from(env.random.float() < probability))
-            }),
+            })
+        }
     }
 }
 

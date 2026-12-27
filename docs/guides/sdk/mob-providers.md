@@ -70,6 +70,42 @@ let sheep = MobType {
 - In vanilla, a mooshroom becomes a `cow`, one bone or item in three tames, a chicken lays from `minecraft:gameplay/chicken_lay` and an armadillo from `minecraft:gameplay/armadillo_shed`.
 - A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0, a name of over 256 bytes, or more than 64 pieces of gear or names in `wants` or `clicks` stops the instance at start.
 
+## Mounts
+
+A type with a `mount` can be ridden. Without one, players cannot ride it.
+
+```rust,ignore
+use orewyn::chunks::mobs::Mount;
+
+// A horse for two riders.
+let horse = MobType {
+    kind: "horse".into(),
+    mount: Some(Mount {
+        seats: 2,
+        saddle: Some("minecraft:saddle".into()),
+        speed: 0.2,
+        jump: 0.7,
+        ..Mount::default()
+    }),
+    ..MobType::default()
+};
+```
+
+| Field | What it says |
+|---|---|
+| `seats` | How many riders, 1 to 4. The first one steers |
+| `saddle` | The item that saddles it. A player gets on only when it has it. `None` needs no saddle |
+| `steer` | The item that the rider who steers must hold |
+| `speed` | Its `movement_speed` |
+| `jump` | Its `jump_strength` |
+| `flight` | Its `flying_speed`, for a mount that flies |
+
+- A player saddles a grown one with the saddle item, and gets on with an empty hand or with the `steer` item.
+- The client of the rider who steers moves the mount. The instance checks each move against the blocks, the speed, the jump and the flight, and puts the client back.
+- The vanilla client steers only some types: a saddled horse, donkey, mule, skeleton horse, zombie horse or camel, a saddled pig with `minecraft:carrot_on_a_stick`, a saddled strider with `minecraft:warped_fungus_on_a_stick` and a happy ghast with a harness. Riders of another type only sit.
+- Your mind gets the players who ride the mob in `senses.riders`, the one who steers first. Set `throws` to throw them all off.
+- A speed, jump or flight that is not from 0 to 2, seats that are not from 1 to 4 or a name of over 256 bytes stops the instance at start.
+
 ## Fight
 
 The instance picks no target for your mobs. Your mind does it, with two fields of `MobAction`.
@@ -134,7 +170,7 @@ let shot = MobAttack::Shoot(MobShot {
 | `MobAction` | What happens |
 |---|---|
 | `take` | The whole stack of the item with this ID goes into the empty main hand. The item must be wanted and within 1 block of the mob's box, and `mob_griefing` must be on. The stack drops for certain when the mob dies, and the mob no longer despawns |
-| `throw` | The mob throws what its main hand holds toward this point, at 0.3 blocks a tick. Nobody can pick it up for 10 ticks. A `throw` happens before a `take` |
+| `throw_item` | The mob throws what its main hand holds toward this point, at 0.3 blocks a tick. Nobody can pick it up for 10 ticks. A `throw_item` happens before a `take` |
 | `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. Creative mode keeps the item. `None` does nothing |
 
 A click with a listed item goes to your mind and has no other use on the mob. Shears on a leashed mob, a name tag, a spawn egg and a lead still act first. Answer in the same tick that you see `clicked`: the click does not come again.

@@ -8,7 +8,7 @@ use crate::world::mobs::{ClickAnswer, GearSlot, MobClick, MobItem, MobRules, Mob
 use crate::world::mobs::{
     Curl, DoorStrike, Fuse, Graze, Jet, MAX_SHOT_SPEED, MobAction, MobAttack, MobForage, MobHit,
     MobHive, MobLooks, MobNear, MobPeer, MobPlayer, MobProjectile, MobShot, MobSurroundings,
-    MobTarget, Monster,
+    MobTarget, Monster, Mount,
 };
 use crate::world::physics::Drive;
 use crate::world::spawning::Category;
@@ -62,6 +62,7 @@ fn a_batch_round_trips() {
                 player: 8,
                 item: String::from("minecraft:carrot"),
             }),
+            riders: Vec::from([11, 12]),
             target: Some([5.0; 3]),
             forage: Some(MobForage {
                 nectar: true,
@@ -123,8 +124,9 @@ fn an_answer_round_trips() {
                 .flag("charged", true)
                 .number("level", 2),
             take: Some(3),
-            throw: Some([4.0; 3]),
+            throw_item: Some([4.0; 3]),
             answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
+            throws: true,
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));
@@ -154,6 +156,14 @@ fn a_type_round_trips() {
             }]),
             ..MobRules::default()
         },
+        mount: Some(Mount {
+            seats: 2,
+            saddle: Some(String::from("minecraft:saddle")),
+            steer: None,
+            speed: 0.2,
+            jump: 0.7,
+            flight: Some(0.05),
+        }),
         ..MobType::default()
     };
     assert_eq!(decode(&encode(&kind)), Some(kind));

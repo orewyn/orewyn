@@ -10,10 +10,10 @@ use crate::kernel::vehicle::chunk_at;
 use crate::model::{PlayerCommand, Steering, VehicleMove};
 
 /// The square of the distance from the tick's start that a boat may be moved to.
-const TOO_FAST: f64 = 100.0;
+pub(crate) const TOO_FAST: f64 = 100.0;
 /// The square of the distance by which the client's position may differ from what the blocks
 /// allow.
-const WRONG: f64 = 0.0625;
+pub(crate) const WRONG: f64 = 0.0625;
 
 impl State {
     /// The boat that `player` steers: the world, the number and whether it is the first seat.
@@ -23,8 +23,15 @@ impl State {
         self.tracking.boat_world(vehicle).filter(|_| first)
     }
 
+    /// Moves what `player` steers: a mount or a boat.
+    pub(crate) fn steer_vehicle(&mut self, player: EntityId, to: Steering) {
+        if !self.steer_mount(player, to) {
+            self.steer_boat(player, to);
+        }
+    }
+
     /// Moves the boat that `player` steers, or puts the client's back where the kernel has it.
-    pub(crate) fn steer_boat(&mut self, player: EntityId, to: Steering) {
+    fn steer_boat(&mut self, player: EntityId, to: Steering) {
         let Some((world, number)) = self.steered(player) else {
             return;
         };
@@ -87,6 +94,9 @@ impl State {
     /// Puts the client of a driver back where the instance has its vehicle, and holds its
     /// moves until it is there.
     pub(crate) fn put_vehicle_back(&mut self, player: EntityId) {
+        if self.put_mount_back(player) {
+            return;
+        }
         let Some((world, number)) = self.steered(player) else {
             return;
         };
@@ -119,7 +129,7 @@ impl State {
     }
 }
 
-fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(crate) fn squared(a: [f64; 3], b: [f64; 3]) -> f64 {
     a.iter().zip(b).map(|(a, b)| (a - b) * (a - b)).sum()
 }
 

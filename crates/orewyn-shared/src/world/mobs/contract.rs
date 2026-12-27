@@ -4,11 +4,13 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MAX_TYPE_ITEMS, MobForage, MobPeer, MobPlayer, MobRules, Monster};
+use super::{MAX_TYPE_ITEMS, MobForage, MobPeer, MobPlayer, MobRules, Monster, Mount};
 
 mod action;
 mod attack;
+mod batch;
 mod items;
+mod mount;
 mod parts;
 mod rules;
 mod senses;
@@ -44,6 +46,8 @@ pub struct MobType {
     pub wants: Vec<String>,
     /// The items that a player can click it with and get an answer of its mind.
     pub clicks: Vec<String>,
+    /// How players ride it. `None` is for one that nobody rides.
+    pub mount: Option<Mount>,
 }
 
 impl MobType {

@@ -85,6 +85,8 @@ pub struct MobSense {
     pub held: Option<MobStack>,
     /// A player who clicked it since its last tick.
     pub clicked: Option<MobClick>,
+    /// The players who ride it, the one who steers first.
+    pub riders: Vec<u128>,
 }
 
 impl MobBatch {
@@ -124,6 +126,7 @@ impl MobBatch {
             items: &mob.items,
             held: mob.held.as_ref(),
             clicked: mob.clicked.as_ref(),
+            riders: &mob.riders,
         }
     }
 }
@@ -166,6 +169,10 @@ impl Wire for MobSense {
         self.items.put(out);
         self.held.put(out);
         self.clicked.put(out);
+        u8::try_from(self.riders.len()).unwrap_or(0).put(out);
+        for &rider in self.riders.iter().take(usize::from(u8::MAX)) {
+            put_id(rider, out);
+        }
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -212,36 +219,9 @@ impl Wire for MobSense {
         mob.items = Wire::take(input)?;
         mob.held = Wire::take(input)?;
         mob.clicked = Wire::take(input)?;
-        Some(mob)
-    }
-}
-
-impl Wire for MobBatch {
-    fn put(&self, out: &mut Vec<u8>) {
-        self.players.put(out);
-        self.peers.put(out);
-        for points in [&self.undead, &self.feared] {
-            u32::try_from(points.len()).unwrap_or(u32::MAX).put(out);
-            for &p in points {
-                put_point(p, out);
-            }
+        for _ in 0..u8::take(input)? {
+            mob.riders.push(take_id(input)?);
         }
-        self.mobs.put(out);
-    }
-
-    fn take(input: &mut &[u8]) -> Option<Self> {
-        let players = Wire::take(input)?;
-        let peers = Wire::take(input)?;
-        let [undead, feared] = [(); 2].map(|()| {
-            let n = u32::take(input)?;
-            (0..n).map(|_| point(input)).collect::<Option<Vec<_>>>()
-        });
-        Some(Self {
-            players,
-            peers,
-            undead: undead?,
-            feared: feared?,
-            mobs: Wire::take(input)?,
-        })
+        Some(mob)
     }
 }
