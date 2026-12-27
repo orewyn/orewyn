@@ -6,6 +6,18 @@ use super::ModuleRule;
 /// may depend on. The compiler holds the rest: a crate can name only those
 /// ([ADR-0693](../../../../docs/adr/ADR-0693-a-crate-for-each-concern.md)).
 pub(in crate::layering) const CRATES: &[ModuleRule] = &[
+    // Its tests name the crate itself, to use its public API.
+    (
+        "orewyn-anvil",
+        &[
+            "orewyn-anvil",
+            "orewyn-behaviour",
+            "orewyn-datapack",
+            "orewyn-model",
+            "orewyn-shared",
+            "orewyn-storage",
+        ],
+    ),
     ("orewyn-behaviour", &["orewyn-model", "orewyn-shared"]),
     ("orewyn-config", &["orewyn-model", "orewyn-shared"]),
     // Its tests name the crate itself, to turn on the contracts.
@@ -23,6 +35,7 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
             "orewyn-telemetry",
         ],
     ),
+    ("orewyn-datapack", &[]),
     ("orewyn-model", &["orewyn-shared", "orewyn-telemetry"]),
     // Its tests name the crate itself, to turn on the link.
     (

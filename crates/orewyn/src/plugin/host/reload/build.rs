@@ -36,12 +36,13 @@ fn replace(
             "{id} raises a component version but exports no orewyn:lifecycle/migrate"
         ));
     }
-    let shared = start::code(env, component, manifest).map_err(|e| format!("{id}: {e}"))?;
     let provider = live
         .providers
         .get(id)
         .cloned()
         .ok_or_else(|| format!("{id} is not a WebAssembly plugin"))?;
+    let shared = start::code(env, component, manifest, Arc::clone(&provider.traps))
+        .map_err(|e| format!("{id}: {e}"))?;
     let change = Change::Replace {
         manifest: manifest.clone(),
         code: shared,

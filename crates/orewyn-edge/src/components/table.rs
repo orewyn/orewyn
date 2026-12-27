@@ -7,7 +7,8 @@ use crate::protocol::{Nbt, NbtCompound, VarInt};
 
 use super::form::{Form, Std};
 use super::kinds::contents::Typed;
-use super::kinds::saved::{self, Saved};
+use super::kinds::saved::Raw;
+use super::limits;
 use super::refs::{Entry, Holder, Set, Under};
 use super::registries::Registries;
 
@@ -24,6 +25,9 @@ macro_rules! components {
         /// The packet form of a stored component; `None` for one that clients are not told
         /// about, or that is not as vanilla writes it.
         pub(super) fn load(name: &str, nbt: &Nbt, regs: &Registries) -> Option<DataComponent> {
+            if !limits::allows(name, nbt, regs) {
+                return None;
+            }
             match name {
                 $($name => Some(DataComponent::$variant {
                     value: Form::load(&$form, nbt, regs)?,
@@ -48,11 +52,12 @@ macro_rules! components {
             component: &DataComponent,
             regs: &Registries,
         ) -> Option<(&'static str, Nbt)> {
-            Some(match component {
+            let (name, value) = match component {
                 $(DataComponent::$variant { value } => ($name, Form::save(&$form, value, regs)?),)+
                 $(DataComponent::$flag => ($flag_name, Nbt::Compound(NbtCompound::new())),)+
                 $(DataComponent::$unsaved { .. })|+ => return None,
-            })
+            };
+            limits::allows(name, &value, regs).then_some((name, value))
         }
     };
 }
@@ -89,7 +94,7 @@ components! {
         "minecraft:tooltip_display" => TooltipDisplay: Std,
         "minecraft:repair_cost" => RepairCost: Std,
         "minecraft:enchantment_glint_override" => EnchantmentGlintOverride: Std,
-        "minecraft:intangible_projectile" => IntangibleProjectile: Saved(saved::unit),
+        "minecraft:intangible_projectile" => IntangibleProjectile: Raw,
         "minecraft:food" => Food: Std,
         "minecraft:consumable" => Consumable: Std,
         "minecraft:use_remainder" => UseRemainder: Std,
@@ -110,12 +115,12 @@ components! {
         "minecraft:interact_animation" => InteractAnimation: Std,
         "minecraft:block_transformer" => BlockTransformer: Entry("block_transformer"),
         "minecraft:villager_food" => VillagerFood: Under("nutrition", Std),
-        "minecraft:dispense_behavior" => DispenseBehavior: Saved(saved::dispense_behavior),
+        "minecraft:dispense_behavior" => DispenseBehavior: Raw,
         "minecraft:stored_enchantments" => StoredEnchantments: Levels,
         "minecraft:dye" => Dye: Std,
         "minecraft:dyed_color" => DyedColor: Std,
         "minecraft:map_id" => MapId: Std,
-        "minecraft:map_decorations" => MapDecorations: Saved(saved::map_decorations),
+        "minecraft:map_decorations" => MapDecorations: Raw,
         "minecraft:charged_projectiles" => ChargedProjectiles: Std,
         "minecraft:bundle_contents" => BundleContents: Std,
         "minecraft:potion_contents" => PotionContents: Std,
@@ -124,14 +129,14 @@ components! {
         "minecraft:writable_book_content" => WritableBookContent: Listed("pages"),
         "minecraft:written_book_content" => WrittenBookContent: Std,
         "minecraft:trim" => Trim: Std,
-        "minecraft:debug_stick_state" => DebugStickState: Saved(saved::debug_stick_state),
+        "minecraft:debug_stick_state" => DebugStickState: Raw,
         "minecraft:entity_data" => EntityData: Typed("entity_type"),
         "minecraft:bucket_entity_data" => BucketEntityData: Std,
         "minecraft:block_entity_data" => BlockEntityData: Typed("block_entity_type"),
         "minecraft:instrument" => Instrument: Holder("instrument"),
         "minecraft:provides_trim_material" => ProvidesTrimMaterial: Holder("trim_material"),
         "minecraft:ominous_bottle_amplifier" => OminousBottleAmplifier: Std,
-        "minecraft:recipes" => Recipes: Saved(saved::recipes),
+        "minecraft:recipes" => Recipes: Raw,
         "minecraft:jukebox_playable" => JukeboxPlayable: Holder("jukebox_song"),
         "minecraft:provides_banner_patterns" => ProvidesBannerPatterns: Set("banner_pattern"),
         "minecraft:lodestone_tracker" => LodestoneTracker: Std,
@@ -146,8 +151,8 @@ components! {
         "minecraft:block_state" => BlockState: BlockState,
         "minecraft:bees" => Bees: Std,
         "minecraft:sulfur_cube_content" => SulfurCubeContent: Std,
-        "minecraft:lock" => Lock: Saved(saved::lock),
-        "minecraft:container_loot" => ContainerLoot: Saved(saved::container_loot),
+        "minecraft:lock" => Lock: Raw,
+        "minecraft:container_loot" => ContainerLoot: Raw,
         "minecraft:break_sound" => BreakSound: Holder("sound_event"),
         "minecraft:compostable" => Compostable: Under("layers", Std),
         "minecraft:cooking_fuel" => CookingFuel: Std,

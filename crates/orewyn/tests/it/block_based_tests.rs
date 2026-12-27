@@ -3,6 +3,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use crate::common::folders::pack_meta;
 use std::path::{Path, PathBuf};
 
 use crate::common;
@@ -68,6 +69,7 @@ pub(crate) fn wired(mode: &str, message: &str) -> Structure {
 
 /// Writes the pack's test `acme:<name>`, which may take 5 ticks, and its structure.
 pub(crate) fn pack(folder: &Path, name: &str, structure: Option<&Structure>) {
+    pack_meta(folder, "tests");
     let data = folder.join("datapacks/tests/data/acme");
     std::fs::create_dir_all(data.join("test_instance")).unwrap();
     let json = format!(

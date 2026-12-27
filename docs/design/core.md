@@ -21,7 +21,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Worlds | Storage formats, upgrades, light, templates, a flat world, the contract for generators | The vanilla generators, their structures and features |
 | Movement | Physics, collision, move checks, riding, boats, elytra | Rails and minecarts |
 | Blocks | Placing, breaking, support and shape, doors and gates by hand, signs, chests, flowing water and lava, falling blocks, TNT and explosions, the queue of block ticks | Growth, decay, fire spread, oxidation, dripstone; circuits, pistons, hoppers, dispensers |
-| Items | Inventories, containers, screens, menus, dropped items, item components, the recipe matcher | The vanilla recipes; the work of furnaces, brewing stands, enchanting tables, anvils and beacons |
+| Items | Inventories, containers, screens, menus, dropped items, item components, the recipe matcher, looms and cartography tables | The vanilla recipes; the work of furnaces, brewing stands, enchanting tables, smithing tables, anvils, grindstones and beacons |
 | Players | Health, using food and drink, effects, experience, death, respawn, game modes | Hunger, what food gives, healing by food, starving; beds and anchors as respawn points |
 | Combat | Damage stages, armour, enchantments in a fight, shields, melee, projectiles | |
 | Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, leads, riders; the contract for mobs | The mind of a mob, breeding, taming, trading, hives |
@@ -38,7 +38,8 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 - The core never names, links to or tests against a plugin outside this repository. What it lacks for one, it gets as a general capability in the SDK.
 - Vanilla parity stays the goal of what is core: physics, combat and light are still held to recordings.
 - A plugin that brings vanilla behaviour gets no private access. It uses the contracts that every author has.
-- The core may read content of vanilla survival from the extracted data, but only when a plugin turns it on. The crafting and stonecutting recipes will work so: a plugin turns on a whole kind, and other plugins can still remove one recipe (decided, not built: [ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
+- The core may read content of vanilla survival from the extracted data, but only when a plugin turns it on. The crafting and stonecutting recipes work so: a plugin turns on a whole kind, and other plugins can still remove one recipe ([ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
+- Looms and cartography tables are core because the client fixes what they do: which items fit, the patterns of a loom and its limit of six layers, and what paper, an empty map and a glass pane do to a map. The patterns are read from the data with no plugin, as every client is sent them anyway. A grindstone is a plugin's, through the hook `grind` (decided, not built: [ADR-0717](../adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)). Today `vanilla:crafting` still turns all three off.
 - New survival behaviour is not added here.
 
 ## Today

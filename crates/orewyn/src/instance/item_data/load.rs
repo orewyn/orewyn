@@ -8,7 +8,7 @@ use anyhow::Context as _;
 use serde_json::Value;
 
 use super::book::Groups;
-use super::edits::Changes;
+use super::edits::{Changes, Kind};
 use super::recipes::Reader;
 use super::{Tags, json};
 
@@ -33,7 +33,8 @@ impl Built {
 }
 
 /// Reads the recipes of the data with the `changes` of plugins. Without `vanilla` there
-/// are the plugins' recipes only, and no grindstone or loom.
+/// are the plugins' recipes and the vanilla ones of the kinds that they turned on only, and no
+/// grindstone or loom.
 pub(super) fn recipes(
     vanilla: bool,
     version: &Path,
@@ -69,7 +70,8 @@ pub(super) fn recipes(
         .map(|e| Ok(e?.path()))
         .collect::<anyhow::Result<Vec<_>>>()?;
     mixes.sort();
-    for file in files.into_iter().chain(mixes).filter(|_| vanilla) {
+    let any = vanilla || !changes.kinds.is_empty();
+    for file in files.into_iter().chain(mixes).filter(|_| any) {
         let name = file
             .strip_prefix(&dir)
             .unwrap_or(&file)
@@ -81,6 +83,9 @@ pub(super) fn recipes(
             continue;
         }
         let recipe = json(&file)?;
+        if !vanilla && !Kind::of(&recipe).is_some_and(|k| changes.kinds.contains(&k)) {
+            continue;
+        }
         let what = || file.display().to_string();
         reader
             .add(&mut built, &id, &recipe, false)

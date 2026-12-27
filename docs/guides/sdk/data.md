@@ -282,7 +282,7 @@ A call of a plugin holds the tick and traps after some milliseconds. `ctx.start_
 
 The job runs in a fresh copy of the plugin, on a thread of its own: the fields hold their defaults, `#[orewyn::start]` has not run, and every host call except the log and the [telemetry](telemetry.md) traps. The instance log gets the lines that the job writes with `ctx.info`, `ctx.warn` and the other log methods. So the input holds everything that the job needs, such as a list of block positions that the plugin read before it started the job. Input and result are bytes, at most 1 MiB each.
 
-A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR-0355](../../adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
+A job may use as much memory as one copy of the plugin, and runs for at most `plugin-limits.job-deadline-ms` (10 seconds). Over either, or when it traps, the result is an error. It also counts as a trap of the plugin: it fails a [test](testing.md#a-trapping-plugin), and three in a minute [pause the plugin](../../adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md). A plugin has at most 4 jobs open, and the instance runs 2 at a time. A replay runs no job: the recording holds each result and the tick it arrived in ([ADR-0355](../../adr/ADR-0355-jobs-run-plugin-code-beside-the-tick.md)).
 
 ```rust
 use orewyn::prelude::*;
@@ -349,6 +349,23 @@ let line = ctx.fill_placeholders(player, LINE);
 ```
 
 `ctx.placeholders(player, &[key, ...])` gives the values themselves, at most 64 in one call. A read never calls the owner, so a slow or trapping plugin does not break your text, and it may run in decide. A change shows from the next tick. A value is one line of at most 256 bytes, and a plugin has at most 64 names for one player. It stays until the player leaves or its plugin is disabled or reloaded, so set it again at join and after a reload. The filled text is plain: a value comes from another plugin, so do not parse it as MiniMessage. To put a value into a markup text, use the `<placeholder:key:fallback>` tag of [cooper](https://github.com/orewyn/cooper/blob/main/docs/guides/cooper.md#values-of-other-plugins): the value cannot add a tag.
+
+## The scoreboard
+
+The instance has one scoreboard that every player, every selector and every plugin share. Change it with `host:scoreboard/write`, read it with `host:scoreboard/read`:
+
+```rust
+// test/plugins/scoreboard/src/lib.rs
+ctx.set_objective("kills", &Objective::new("Kills"))?;
+ctx.add_score("Ann", "kills", 2)?;
+ctx.set_score_display(&DisplaySlot::Sidebar, "kills")?;
+```
+
+A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` finds the players. A change applies after this tick's calls, so a read in the same call does not see it. One that cannot apply, such as for an objective that is not there, is logged and dropped.
+
+A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
+
+`ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is not saved: set it up again at start.
 
 ## Serve HTTP
 

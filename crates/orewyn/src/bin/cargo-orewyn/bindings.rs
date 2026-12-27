@@ -77,6 +77,8 @@ pub fn base_world(manifests: &[Manifest], stateful: bool) -> &'static str {
         "host:data/write",
         "host:placeholders/read",
         "host:placeholders/write",
+        "host:scoreboard/read",
+        "host:scoreboard/write",
     ]
     .iter()
     .any(|p| wants(p))

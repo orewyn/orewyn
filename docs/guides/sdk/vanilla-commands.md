@@ -53,7 +53,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `recipe` | none; `ctx.add_recipe` changes the recipes, not a player's book | [#1736](https://github.com/orewyn/orewyn/issues/1736) |
 | `ride` | none | [#1735](https://github.com/orewyn/orewyn/issues/1735) |
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
-| `scoreboard`, `trigger` | only what one player sees (`ctx.sidebar`, `below_name`, `list_scores`) | [#1724](https://github.com/orewyn/orewyn/issues/1724) |
+| `scoreboard`, `trigger` | `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn` | |
 | `spawnpoint` | `ctx.set_respawn_point` | |

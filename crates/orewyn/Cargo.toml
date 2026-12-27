@@ -72,6 +72,7 @@ metrics = ["instance", "dep:stats_alloc"]
 proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 
 [dependencies]
+orewyn-anvil = { path = "../orewyn-anvil" }
 orewyn-behaviour = { path = "../orewyn-behaviour" }
 orewyn-config = { path = "../orewyn-config" }
 orewyn-contracts = { path = "../orewyn-contracts" }
@@ -81,6 +82,7 @@ orewyn-net = { path = "../orewyn-net", optional = true }
 orewyn-polar = { path = "../orewyn-polar" }
 orewyn-protocol = { path = "../orewyn-protocol", optional = true }
 orewyn-shared = { path = "../orewyn-shared" }
+orewyn-datapack = { path = "../orewyn-datapack" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 orewyn-testclient = { path = "../orewyn-testclient", optional = true }

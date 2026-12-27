@@ -3,7 +3,7 @@
 
 use crate::kernel::item_flow::Cause;
 use crate::model::CreativeItem;
-use crate::model::item::ItemStack;
+use crate::model::item::{ItemStack, keeps_components};
 
 use super::click::moves::fill;
 use super::click::{Rule, Slot};
@@ -128,7 +128,14 @@ impl State {
         slot: i16,
         item: Option<&CreativeItem>,
     ) {
-        if self.game_mode(player) != crate::model::GameMode::Creative {
+        // -1 is a drop into the world.
+        let at = usize::try_from(slot).ok().filter(|s| (1..OWN).contains(s));
+        // A client that moves a stack empties one slot and fills another, so both are
+        // refused for a stack that cannot be kept: it stays where it is.
+        let there = at.and_then(|at| self.inventory(player).own.get(at)?.as_ref());
+        let refused = there.is_some_and(|s| !keeps_components(&s.components))
+            || item.is_some_and(|c| !keeps_components(&c.components));
+        if refused || self.game_mode(player) != crate::model::GameMode::Creative {
             return self.show_window(player);
         }
         let stack = item.and_then(|c| {
@@ -136,12 +143,9 @@ impl State {
             let count = u8::try_from(c.count.clamp(0, i32::from(kind.max_stack))).ok()?;
             let mut stack = ItemStack::new(kind, count)?;
             stack.damage = c.damage.min(kind.max_damage);
-            if c.components.len() <= crate::model::item::MAX_COMPONENT_BYTES {
-                stack.components = c.components.clone().into();
-            }
+            stack.components = c.components.clone().into();
             Some(stack)
         });
-        // -1 is a drop into the world.
         if slot == -1 {
             // Vanilla throttles these too: a client makes them out of nothing.
             if let Some(stack) = stack
@@ -158,7 +162,6 @@ impl State {
             return;
         }
         self.player_flow(player, None, Cause::Creative);
-        let at = usize::try_from(slot).ok().filter(|s| (1..OWN).contains(s));
         if let Some(s) = at.and_then(|at| self.inventory(player).own.get_mut(at)) {
             *s = stack;
         }

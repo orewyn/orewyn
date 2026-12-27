@@ -1,0 +1,30 @@
+[package]
+name = "orewyn-anvil"
+description = "The Anvil world folder of Java Edition: region files, the chunk codec, players, saved data and structure templates."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-behaviour = { path = "../orewyn-behaviour" }
+orewyn-datapack = { path = "../orewyn-datapack" }
+orewyn-model = { path = "../orewyn-model" }
+orewyn-shared = { path = "../orewyn-shared" }
+orewyn-storage = { path = "../orewyn-storage" }
+flate2 = { workspace = true }
+rustix = { workspace = true, features = ["fs"] }
+serde = { workspace = true, features = ["derive", "std"] }
+serde_json = { workspace = true, features = ["preserve_order", "std"] }
+thiserror = { workspace = true, features = ["default"] }
+tracing = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+proptest = { workspace = true }
+tempfile = { workspace = true }
+
+[lints]
+workspace = true

@@ -81,7 +81,7 @@ impl Player {
             match event {
                 Seen::Screen(s) if s.window == 0 => self.own = s,
                 Seen::Screen(s) => self.open = Some(s),
-                Seen::ScreenOpened { window, menu } => {
+                Seen::ScreenOpened(window, menu) => {
                     self.opened = Some((window, menu));
                     self.open = None;
                 }

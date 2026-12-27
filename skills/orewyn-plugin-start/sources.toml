@@ -6,7 +6,7 @@ sources = ["docs/guides/sdk/getting-started.md", "docs/guides/sdk/concepts.md", 
 [fingerprint]
 "crates/orewyn-contracts/src/manifest.rs" = "1a954da135814d0b"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "ddedd0ad9f13830a"
-"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "4d3001eb456f3c83"
+"crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "b00c87a25a35f922"
 "crates/orewyn/src/bin/cargo-orewyn/data.rs" = "4b2546d68e063cf3"
 "crates/orewyn/src/bin/cargo-orewyn/imports.rs" = "3d0a49184f2c1e1b"
 "crates/orewyn/src/bin/cargo-orewyn/main.rs" = "fe352c366d932075"
