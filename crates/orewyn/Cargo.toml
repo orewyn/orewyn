@@ -74,6 +74,7 @@ proptest = ["java", "dep:proptest"]
 orewyn-config = { path = "../orewyn-config" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
+orewyn-polar = { path = "../orewyn-polar" }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }

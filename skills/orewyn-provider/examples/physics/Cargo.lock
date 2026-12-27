@@ -1927,6 +1927,7 @@ dependencies = [
  "orewyn-config",
  "orewyn-model",
  "orewyn-net",
+ "orewyn-polar",
  "orewyn-shared",
  "orewyn-storage",
  "orewyn-telemetry",
@@ -2038,6 +2039,15 @@ dependencies = [
  "tracing",
  "uuid",
  "x25519-dalek",
+]
+
+[[package]]
+name = "orewyn-polar"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-storage",
 ]
 
 [[package]]

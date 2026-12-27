@@ -31,9 +31,9 @@ impl WorldUpgrader for Rename {
         fn walk(n: &Nbt) -> Nbt {
             match n {
                 Nbt::String(s) if s == "minecraft:stone" => Nbt::String("minecraft:dirt".into()),
-                Nbt::List(l) => Nbt::List(
-                    crate::wire::NbtList::new(l.items().iter().map(walk).collect()).unwrap(),
-                ),
+                Nbt::List(l) => {
+                    Nbt::List(wire::NbtList::new(l.items().iter().map(walk).collect()).unwrap())
+                }
                 Nbt::Compound(c) => {
                     let mut out = NbtCompound::new();
                     c.iter().for_each(|(k, v)| out.insert(k, walk(v)));

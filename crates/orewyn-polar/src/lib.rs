@@ -4,6 +4,8 @@
 //! reference reader and writer of <https://github.com/hollow-cube/polar> at commit
 //! `12568e87680591a036f8e289f2aef4b439969ac1` (2026-12-17), format version 8. The reference is
 //! MIT licensed, "Copyright (c) 2023 Hollow Cube"; the version rules follow its code.
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 mod light;
 mod palette;
@@ -22,10 +24,19 @@ mod tests;
 
 use std::sync::Arc;
 
-use crate::model::world_upgrade::WorldUpgrader;
+use orewyn_model::{model, wire};
 use orewyn_shared::world::{BiomeRegistry, BlockRegistry, Chunk, DimensionType, HeightmapKind};
 
+use crate::model::world_upgrade::WorldUpgrader;
 use crate::storage::whole::{WorldFile, WorldImage};
+
+// The paths that the files here know `orewyn-storage` by.
+mod storage {
+    pub(crate) use orewyn_storage::zstd;
+    pub(crate) mod whole {
+        pub(crate) use orewyn_storage::{WorldFile, WorldImage};
+    }
+}
 
 /// The newest Polar format version that is read, and the one that is written.
 pub const VERSION: i16 = 8;
