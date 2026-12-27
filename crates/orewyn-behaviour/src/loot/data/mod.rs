@@ -8,6 +8,7 @@ mod tags;
 
 use std::path::{Path, PathBuf};
 
+use orewyn_datapack::Content;
 use serde_json::Value;
 
 use crate::vanilla::loot::error::LootError;
@@ -36,17 +37,18 @@ pub struct LootData {
 }
 
 impl LootData {
-    /// The data under `vanilla_dir`, which is `data/vanilla/<version>`.
+    /// The data under `vanilla_dir`, which is `data/vanilla/<version>`, with the tags and
+    /// recipes of `content`.
     ///
     /// # Errors
     /// When a folder or file is missing or has an unexpected shape.
-    pub fn load(vanilla_dir: &Path) -> Result<Self, LootError> {
+    pub fn load(vanilla_dir: &Path, content: &Content) -> Result<Self, LootError> {
         crate::extraction::check(vanilla_dir)?;
-        let tags = Tags::load(vanilla_dir)?;
+        let tags = Tags::of(&content.tags);
         Ok(Self {
             items: Items::load(vanilla_dir)?,
             enchantments: Enchantments::load(vanilla_dir, &tags)?,
-            smelting: Smelting::load(vanilla_dir, &tags)?,
+            smelting: Smelting::of(content, &tags)?,
             tags,
         })
     }

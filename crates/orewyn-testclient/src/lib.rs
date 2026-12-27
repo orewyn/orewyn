@@ -62,7 +62,7 @@ pub use client::{QueryAnswer, TestClient};
 pub use codec::check_frame;
 pub use combat::Fought;
 pub use commands::Sky;
-pub use configuration::{Configured, Hello};
+pub use configuration::{Configured, Hello, TagsOfRegistry};
 pub use dialog::ShownDialog;
 pub use effects::Effected;
 pub use entities::ShownEntity;

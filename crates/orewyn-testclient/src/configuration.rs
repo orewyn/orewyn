@@ -16,6 +16,10 @@ use uuid::Uuid;
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
 
+pub use tags::TagsOfRegistry;
+
+mod tags;
+
 /// What the client saw in the configuration state.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct Configured {
@@ -25,8 +29,8 @@ pub struct Configured {
     pub offered_packs: Vec<KnownPack>,
     /// Each registry sent, with its entry count.
     pub registries: Vec<(String, usize)>,
-    /// How many registries had tags.
-    pub tag_registries: usize,
+    /// Each registry with tags, with the entry IDs of each of its tags.
+    pub tags: Vec<(String, TagsOfRegistry)>,
     /// The disconnect reason, if the server ended the connection.
     pub disconnected: Option<String>,
     /// The links of the pause menu.
@@ -150,7 +154,7 @@ impl TestClient {
                     seen.registries
                         .push((r.registry.to_string(), r.entries.len()));
                 }
-                Clientbound::UpdateTags(t) => seen.tag_registries = t.registries.len(),
+                Clientbound::UpdateTags(t) => seen.tags = tags::read(&t),
                 Clientbound::ServerLinks(l) => seen.links = l.links.to_vec(),
                 Clientbound::CodeOfConduct(c) => {
                     seen.code_of_conduct = Some(c.text.as_str().to_owned());

@@ -1,0 +1,45 @@
+#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
+
+use orewyn_shared::world::tag::{Compound, Tag};
+
+use super::mob_looks;
+use crate::model::{Metadata, MetadataValue};
+
+fn look(key: &str, tag: Tag) -> Compound {
+    Compound::from([(key.to_owned(), tag)])
+}
+
+fn name(n: &str) -> Tag {
+    Tag::String(n.to_owned())
+}
+
+fn bytes(value: i8) -> Vec<Metadata> {
+    vec![(18, MetadataValue::Byte(value))]
+}
+
+#[test]
+fn a_key_keeps_the_bits_that_other_keys_set() {
+    // A sheared white sheep that turns red stays sheared, and grows its wool back red.
+    let red = mob_looks("sheep", &bytes(0x10), &look("color", name("red"))).unwrap();
+    assert_eq!(red, bytes(0x1e));
+    let grown = mob_looks("sheep", &red, &look("sheared", Tag::Byte(0))).unwrap();
+    assert_eq!(grown, bytes(0x0e));
+    // What it shows already changes nothing.
+    let again = mob_looks("sheep", &grown, &look("color", name("red"))).unwrap();
+    assert!(again.is_empty());
+}
+
+#[test]
+fn what_the_type_does_not_have_is_refused() {
+    for (kind, key, tag) in [
+        ("cow", "collar_color", name("red")),
+        ("cow", "variant", name("ashen")),
+        ("cow", "pose", name("flying")),
+        ("cow", "baby", Tag::Byte(1)),
+        ("slime", "size", Tag::Int(4)),
+        ("sheep", "color", Tag::Int(1)),
+    ] {
+        let refused = mob_looks(kind, &[], &look(key, tag));
+        assert_eq!(refused, Err(key.to_owned()), "{kind} {key}");
+    }
+}

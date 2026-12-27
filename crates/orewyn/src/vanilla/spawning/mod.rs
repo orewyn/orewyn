@@ -67,12 +67,13 @@ impl VanillaSpawning {
     /// A file is missing, or does not hold what `cargo xtask extract-data` writes.
     pub fn load(
         dir: &Path,
+        tags: &orewyn_datapack::Tags,
         blocks: Arc<BlockRegistry>,
         biomes: &BiomeRegistry,
         physics: Arc<dyn Physics>,
     ) -> Result<Self, SpawnDataError> {
         Ok(Self {
-            data: Arc::new(Data::load(dir, &blocks, biomes)?),
+            data: Arc::new(Data::load(dir, tags, &blocks, biomes)?),
             listed: None,
             blocks,
             physics,
