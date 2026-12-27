@@ -11,7 +11,7 @@ use crate::kernel::combat::Surroundings;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::MetadataValue;
-use crate::wire::{Nbt, NbtCompound, encode_to_vec};
+use crate::model::item::flag_nbt;
 
 /// The metadata index of the size.
 pub(crate) const SIZE: u8 = 18;
@@ -128,8 +128,7 @@ impl State {
             };
             // As vanilla, the halves of one with `NoAI` have it too.
             if no_ai {
-                let nbt = NbtCompound::new().with("NoAI", Nbt::Byte(1));
-                self.wear(child, kind, encode_to_vec(&nbt));
+                self.wear(child, kind, flag_nbt("NoAI"));
             }
             if let Some(child) = self.entities.all.get_mut(&child) {
                 let half = i32::from(cube.size / 2);

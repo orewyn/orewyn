@@ -3,12 +3,11 @@
 use orewyn_shared::world::spawning::NewMob;
 
 use crate::kernel::combat::Difficulty;
-use crate::kernel::entities::{Kept, living_size};
+use crate::kernel::entities::living_size;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemEntity;
-use crate::model::stored_flag;
 
 impl State {
     /// The mob of a spawn egg. One that the spawn cycle knows despawns like any other; the
@@ -73,15 +72,11 @@ impl State {
             return;
         };
         entity.describe(looks);
-        entity.no_ai = stored_flag(&nbt, "NoAI");
         // What the NBT says nothing of, the new mob keeps.
         if gear.is_some() {
             entity.gear = gear;
         }
-        entity.kept = Some(Box::new(Kept {
-            nbt,
-            passengers: Vec::new(),
-        }));
+        entity.keep(nbt);
     }
 
     pub(crate) fn egg_mob(
