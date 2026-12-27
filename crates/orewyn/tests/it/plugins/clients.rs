@@ -202,3 +202,14 @@ async fn a_key_is_added_and_an_edit_reaches_the_plugin_without_a_restart() {
     assert_eq!(seen(&mut ann, 2000).await, after);
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn every_plugin_of_the_package_starts() {
+    let dir = plugins::package_of("orewyn_test_clients");
+    // Some of them decide the same field, which needs an order to start together.
+    let rank = "[events]\nrank = [\"test:richevents\", \"test:chat\", \"test:traveller\"]\n";
+    let instance = plugins::start(&dir, &format!("{TWO_WORLDS}{rank}")).await;
+    let disabled = &instance.load_report().disabled;
+    assert!(disabled.is_empty(), "{disabled:?}");
+    instance.shutdown().await;
+}
