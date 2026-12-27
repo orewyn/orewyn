@@ -11,7 +11,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::codec::{
-    decode_chunk, decode_neighbours, encode_chunk, encode_chunks, encode_spawn,
+    decode_chunk, decode_chunks, decode_positions, encode_chunk, encode_chunks, encode_spawn,
 };
 use orewyn::chunks::{Chunk, ChunkPos, Status, StatusPlan, Step};
 use orewyn::world::host::blocks::read;
@@ -60,7 +60,7 @@ impl Spill {
         _about: Vec<u8>,
         chunk: Vec<u8>,
         status: u8,
-        neighbours: Vec<u8>,
+        _neighbours: Vec<u8>,
     ) -> Result<Vec<u8>, String> {
         let status = Status::from_u8(status).ok_or("unknown status")?;
         let mut chunk = decode_chunk(&chunk).map_err(|e| e.to_string())?;
@@ -68,14 +68,7 @@ impl Spill {
         let glowstone = read::state_id("minecraft:glowstone")?;
         let from = chunk.pos;
         match status {
-            Status::Features => {
-                let mut made = Vec::from([chunk]);
-                for near in decode_neighbours(&neighbours).map_err(|e| e.to_string())? {
-                    made.push(decode_chunk(&near.chunk).map_err(|e| e.to_string())?);
-                }
-                made.iter_mut().for_each(|to| mark(to, from, glowstone));
-                Ok(encode_chunks(made.iter()))
-            }
+            Status::Features => Err("this step comes as a tile".to_string()),
             Status::Full => {
                 chunk.set_block(from.x * 16, Y + 1, from.z * 16, glowstone);
                 Ok(encode_chunk(&chunk))
@@ -90,5 +83,32 @@ impl Spill {
 
     fn spawn(&mut self, _world: WorldHandle, _about: Vec<u8>) -> Result<Vec<u8>, String> {
         Ok(encode_spawn(Some((8, Y + 2, 8))))
+    }
+}
+
+#[orewyn::provides("orewyn:world-gen/tiles@0.2")]
+impl Spill {
+    fn generate_tile(
+        &mut self,
+        _world: WorldHandle,
+        _about: Vec<u8>,
+        region: Vec<u8>,
+        status: u8,
+        centres: Vec<u8>,
+    ) -> Result<Vec<u8>, String> {
+        let status = Status::from_u8(status).ok_or("unknown status")?;
+        let mut region = decode_chunks(&region).map_err(|e| e.to_string())?;
+        let glowstone = read::state_id("minecraft:glowstone")?;
+        for from in decode_positions(&centres).map_err(|e| e.to_string())? {
+            for to in &mut region {
+                if to.pos == from {
+                    to.status = status;
+                }
+                if to.pos.x.abs_diff(from.x) <= 1 && to.pos.z.abs_diff(from.z) <= 1 {
+                    mark(to, from, glowstone);
+                }
+            }
+        }
+        Ok(encode_chunks(region.iter()))
     }
 }

@@ -174,6 +174,12 @@ impl NpcForm {
         self.flag("standing", true)
     }
 
+    /// A `bat` that hangs from a ceiling.
+    #[must_use]
+    pub fn resting(self) -> Self {
+        self.flag("resting", true)
+    }
+
     /// A small `armor_stand`.
     #[must_use]
     pub fn small(self) -> Self {

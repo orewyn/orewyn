@@ -144,6 +144,22 @@ interface write {
   /// lights fires where it reaches.
   explode: func(target: world-handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> result<_, string>;
 
+  /// Takes one ticket of the point of interest at `x y z` for the mob with the UUID `mob`,
+  /// so that no other mob takes it: a bed, a job block or a bell. The mob keeps it, over
+  /// restarts too, until it is released, the block stops being that point, or the mob dies
+  /// or is removed. It holds at most one bed, one job block and one bell: a claim of
+  /// another gives the first back. Returns a ticket.
+  ///
+  /// The answer is a message from `host:blocks/claims` in the next tick, with the ticket as
+  /// its number: the byte 1 when the mob holds the point, or 0 when no ticket is free, the
+  /// block is no point that takes a claim, its chunk is not loaded or there is no such
+  /// living mob in the world. A plugin claims and releases at most 1024 times in one tick.
+  claim-point: func(target: world-handle, mob: string, x: s32, y: s32, z: s32) -> result<u64, string>;
+
+  /// Gives back the point at `x y z` that the mob holds. Nothing happens when it holds none
+  /// there.
+  release-point: func(target: world-handle, mob: string, x: s32, y: s32, z: s32) -> result<_, string>;
+
   /// A bolt of lightning at `x`, `y`, `z`. A `harmless` one lights no fire and hurts nothing;
   /// like vanilla's, it still powers a lightning rod and cleans copper that it strikes.
   strike-lightning: func(target: world-handle, x: f64, y: f64, z: f64, harmless: bool) -> result<_, string>;

@@ -4,4 +4,6 @@ id = "test:jobs"
 version = "0.1.0"
 
 [plugin.permissions]
-request = ["host:jobs/run", "host:worlds/read"]
+# A command can answer with an error, which is `host:display/write`. Only full link-time
+# optimisation proves that `crunch` never does, and CI builds without it.
+request = ["host:display/write", "host:jobs/run", "host:worlds/read"]

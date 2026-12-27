@@ -14,6 +14,8 @@ pub(super) enum Limit {
     Causes,
     Fetch,
     Searches,
+    /// Claims and releases of points of interest.
+    Holds,
     Stored,
     Items,
     Restored,
