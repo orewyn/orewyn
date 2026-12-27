@@ -10,6 +10,10 @@
 //!
 //! Each macro reads `orewyn.toml` at compile time. The build fails, with the file and the line, in
 //! these cases:
+//!
+//! - The manifest does not parse.
+//! - A handler is for an event that the plugin does not subscribe to.
+//! - The code uses a contract that the manifest does not declare.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -89,6 +93,8 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::smelt]` | to ask what one input becomes | `input: &Item` `-> Option<Smelted>` |
 /// | `#[orewyn::brew]` | to ask what the bottles become | `ingredient: &Item, bottles: &[Option<Item>; 3]` `-> Option<Brewed>` |
 /// | `#[orewyn::enchant_offers]` | to ask for the buttons of an enchanting table | `player: PlayerHandle, item: &Item, seed: u32` `-> [Option<EnchantOffer>; 3]` |
+/// | `#[orewyn::beacon]` | to ask what a beacon gives | `beacon: &Beacon, near: &[Nearby]` `-> Vec<Gift>` |
+/// | `#[orewyn::conduit]` | to ask what a conduit gives | `frame: u8, near: &[Nearby]` `-> Vec<Gift>` |
 #[proc_macro_attribute]
 pub fn handlers(args: TokenStream, item: TokenStream) -> TokenStream {
     done(handlers::expand(args.into(), item.into()))

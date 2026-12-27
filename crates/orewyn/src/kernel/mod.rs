@@ -185,7 +185,7 @@ pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
-pub use claims::{Answer, Brewed, ClaimedBlocks, Level, Offered, Question, Smelted};
+pub use claims::{Answer, Brewed, ClaimedBlocks, Gift, Level, Nearby, Offered, Question, Smelted};
 pub use commands::CommandEnv;
 pub(crate) use commands::{Asked, Success, game_commands};
 pub use config::KernelConfig;
