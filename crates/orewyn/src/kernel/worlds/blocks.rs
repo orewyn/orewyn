@@ -15,7 +15,7 @@ use super::{Op, Sender, Worlds};
 mod causes;
 pub(super) mod sections;
 
-/// The most blocks that one plugin writes in one tick.
+/// The most blocks and biomes that one plugin writes in one tick.
 const MAX_WRITE: usize = 32_768;
 
 /// The `full` chunks of each world, by world ID.
@@ -200,16 +200,41 @@ impl Worlds {
         for (_, state) in &blocks {
             self.state_name(*state)?;
         }
+        let count = blocks.len();
+        self.push_write(by, count, Op::SetBlocks(world, blocks, updates))
+    }
+
+    /// Asks to set the biome of blocks of a world at the end of the tick.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world, a biome that does not exist, or more blocks and biomes than a
+    /// plugin may write in one tick.
+    pub fn set_biomes(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        biomes: Vec<([i32; 3], u32)>,
+    ) -> Result<(), String> {
+        let world = self.known(world)?;
+        if let Some((_, id)) = biomes.iter().find(|(_, id)| self.biome_name(*id).is_none()) {
+            return Err(format!("no biome {id}"));
+        }
+        let count = biomes.len();
+        self.push_write(by, count, Op::SetBiomes(world, biomes))
+    }
+
+    /// Queues a write of `count` blocks or biomes, within the plugin's share of the tick.
+    fn push_write(&self, by: &Sender<'_>, count: usize, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| super::lock_err())?;
         let (written, _) = q.share.used(by.plugin, Limit::Blocks);
-        if written + blocks.len() > MAX_WRITE {
+        if written + count > MAX_WRITE {
             return Err(format!(
-                "a plugin writes at most {MAX_WRITE} blocks in one tick; {written} so far and {} more asked",
-                blocks.len()
+                "a plugin writes at most {MAX_WRITE} blocks and biomes in one tick; {written} so far and {count} more asked"
             ));
         }
-        q.share.record(by.plugin, Limit::Blocks, blocks.len(), 0);
-        Self::push_locked(&mut q, by, Op::SetBlocks(world, blocks, updates));
+        q.share.record(by.plugin, Limit::Blocks, count, 0);
+        Self::push_locked(&mut q, by, op);
         Ok(())
     }
 }

@@ -117,8 +117,8 @@ pub fn call(
         ("host:blocks/write", "set", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {
             crate::plugin::host::host_blocks::write(worlds, &by, *w, b, *updates)
         }
-        ("host:blocks/write", "set-block-entities", [Value::Handle(w), Value::Bytes(b)]) => {
-            crate::plugin::host::host_blocks::write_entities(worlds, &by, *w, b)
+        ("host:blocks/write", f, [Value::Handle(w), Value::Bytes(b)]) => {
+            crate::plugin::host::host_blocks::write_bytes(worlds, &by, f, *w, b)
         }
         ("host:blocks/write", f, [Value::Handle(w), rest @ ..]) => {
             crate::plugin::host::host_causes::call(worlds, &by, f, *w, rest)

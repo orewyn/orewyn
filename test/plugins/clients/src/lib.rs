@@ -5,6 +5,7 @@
 use orewyn::blocks::Fetched;
 use orewyn::prelude::*;
 
+mod biomes;
 mod board;
 mod building;
 mod builds;
@@ -445,6 +446,12 @@ struct Blocks {
 
 #[orewyn::handlers(id = "test:blocks")]
 impl Blocks {
+    /// Turns a box of the world into desert.
+    #[orewyn::command("desert", needs_player)]
+    fn desert(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<String, Error> {
+        biomes::desert(ctx)
+    }
+
     #[orewyn::on_world("orewyn:world/player-entered")]
     fn entered(&mut self, _: &mut Ctx, event: &WorldEvent) {
         if joined(event) {

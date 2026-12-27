@@ -1,7 +1,7 @@
 //! Chunk packet bytes into the chunk model.
 
 use super::block_entities;
-use crate::protocol::generated::play::clientbound::LevelChunkWithLight;
+use crate::protocol::generated::play::clientbound::{ChunksBiomes, LevelChunkWithLight};
 
 use crate::protocol::generated::types::LightData;
 use crate::protocol::{read_varint, take};
@@ -11,7 +11,7 @@ use orewyn_shared::world::{
     PalettedContainer, SectionLight, Status, Strategy,
 };
 
-use super::ChunkFormat;
+use super::{ChunkFormat, View};
 use crate::tools::testclient::error::ClientError;
 
 fn bad(what: &str) -> ClientError {
@@ -96,6 +96,28 @@ pub(super) fn light(data: &LightData, sections: usize, open_above: bool) -> Chun
             SectionLight::Unlit,
         ),
     }
+}
+
+/// Puts the biomes of a `chunks_biomes` packet into the chunks that the client holds.
+pub(super) fn biomes(p: &ChunksBiomes, view: &mut View) -> Result<(), ClientError> {
+    let strategy = Strategy::Biomes {
+        global_bits: view.format.biome_bits,
+    };
+    for data in p.chunks.iter() {
+        let low = data.pos.to_le_bytes();
+        let at = ChunkPos {
+            x: i32::from_le_bytes([low[0], low[1], low[2], low[3]]),
+            z: i32::from_le_bytes([low[4], low[5], low[6], low[7]]),
+        };
+        let Some(chunk) = view.chunks.get_mut(&at) else {
+            continue;
+        };
+        let mut input = &data.buffer[..];
+        for section in &mut chunk.sections {
+            section.biomes = container(&mut input, strategy)?;
+        }
+    }
+    Ok(())
 }
 
 pub(super) fn decode(p: &LevelChunkWithLight, f: ChunkFormat) -> Result<Chunk, ClientError> {

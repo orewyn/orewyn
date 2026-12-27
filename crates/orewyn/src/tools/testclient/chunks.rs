@@ -91,6 +91,7 @@ impl TestClient {
                 let chunk = decode(p, self.view.format)?;
                 self.view.chunks.insert(chunk.pos, chunk);
             }
+            Clientbound::ChunksBiomes(p) => decode::biomes(p, &mut self.view)?,
             Clientbound::ForgetLevelChunk(f) => {
                 let low = i32::try_from(f.pos & 0xffff_ffff).unwrap_or_else(|_| {
                     i32::from_le_bytes(f.pos.to_le_bytes()[..4].try_into().unwrap_or([0; 4]))
