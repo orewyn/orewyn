@@ -10,8 +10,10 @@ use crate::protocol::Uuid;
 
 /// One player in play.
 #[derive(Debug, Clone)]
-pub(crate) struct Member {
+pub struct Member {
+    /// Their entity ID.
     pub entity_id: i32,
+    /// Their name, UUID and properties.
     pub profile: Profile,
     /// The visible skin parts, from the client's settings.
     pub skin_parts: u8,
@@ -23,7 +25,7 @@ pub(crate) struct Member {
 
 /// Who is in play.
 #[derive(Debug, Default)]
-pub(crate) struct Roster {
+pub struct Roster {
     members: Mutex<BTreeMap<Uuid, Member>>,
     /// The players of other proxies that this one has been told of, each with
     /// the number of their stay. They are shown, but not counted or listed to pings.
@@ -42,7 +44,7 @@ impl Roster {
     /// Takes in a player of another proxy. The same stay keeps its entity ID, and
     /// a card of an earlier stay that arrives late changes nothing. The limits of
     /// the player list hold here too: a game instance names these players.
-    pub(crate) fn introduce(&self, stay: u64, member: Member) {
+    pub fn introduce(&self, stay: u64, member: Member) {
         if !fits(&(&member.profile.name, &member.profile.properties)) {
             return;
         }
@@ -55,7 +57,7 @@ impl Roster {
     }
 
     /// Forgets a player of another proxy, unless a later stay of them is known.
-    pub(crate) fn forget(&self, uuid: Uuid, stay: u64) {
+    pub fn forget(&self, uuid: Uuid, stay: u64) {
         let mut others = self.others();
         if others.get(&uuid).is_some_and(|(known, _)| *known == stay) {
             others.remove(&uuid);
@@ -66,7 +68,8 @@ impl Roster {
         self.lock().insert(member.profile.id, member);
     }
 
-    pub(crate) fn get(&self, uuid: Uuid) -> Option<Member> {
+    /// The player `uuid`, of this proxy or another.
+    pub fn get(&self, uuid: Uuid) -> Option<Member> {
         let own = self.lock().get(&uuid).cloned();
         own.or_else(|| self.others().get(&uuid).map(|(_, member)| member.clone()))
     }

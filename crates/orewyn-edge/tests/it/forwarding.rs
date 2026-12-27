@@ -2,10 +2,10 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use orewyn::edge::forwarding::{
+use orewyn_edge::forwarding::{
     Forwarded, ForwardingError, ForwardingSecret, Profile, read, request, sign, write,
 };
-use orewyn::protocol::Uuid;
+use orewyn_protocol::Uuid;
 
 fn secret() -> ForwardingSecret {
     ForwardingSecret::new("a test secret").unwrap()
