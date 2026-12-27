@@ -147,7 +147,7 @@ impl Inventory {
         }
     }
 
-    fn restore(&mut self, saved: &SavedItems) {
+    pub(crate) fn restore(&mut self, saved: &SavedItems) {
         for (slot, stack) in &saved.inventory {
             if let Some(s) = self.own.get_mut(usize::from(*slot)) {
                 *s = Some(stack.clone());

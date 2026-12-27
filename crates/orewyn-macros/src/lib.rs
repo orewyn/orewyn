@@ -71,6 +71,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::sensed]` | with what mobs see | `reply: &Answer<Vec<SenseAnswer>>` |
 /// | `#[orewyn::heard]` | with what the listeners heard | `heard: &[Heard]` |
 /// | `#[orewyn::points_found]` | with the points of interest | `reply: &Answer<Vec<BlockPos>>` |
+/// | `#[orewyn::data_read]` | with the data that the plugin asked for | `reply: &Answer<Vec<Tag>>` |
 /// | `#[orewyn::fetched]` | when the chunks of a fetch can be read | `reply: &Answer<Vec<bool>>` |
 /// | `#[orewyn::save]` | to keep the state before a reload | `-> Result<Vec<u8>, Error>` |
 /// | `#[orewyn::restore]` | to take the state after a reload | `from: &str, state: Vec<u8>` `-> Result<(), Error>` |

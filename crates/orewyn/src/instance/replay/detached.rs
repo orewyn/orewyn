@@ -138,6 +138,10 @@ impl PlayerStore for DetachedPlayers {
         Ok(())
     }
 
+    fn nbt(&self, uuid: Uuid, player: &SavedPlayer) -> Result<Vec<u8>, String> {
+        self.0.nbt(uuid, player)
+    }
+
     fn plugin_data(&self, uuid: Uuid) -> Result<Option<Vec<u8>>, String> {
         self.0.plugin_data(uuid)
     }

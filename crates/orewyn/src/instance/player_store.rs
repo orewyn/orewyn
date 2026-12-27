@@ -8,9 +8,12 @@ use crate::config::Config;
 use crate::kernel::PlayerSettings;
 use crate::model::item::{ItemData, MapStore};
 use crate::model::statistics::Statistics;
-use crate::model::{GameMode, PlayerStore, SavedPlayer};
+use crate::model::{CommandStore, GameMode, PlayerStore, SavedPlayer};
 use crate::plugin::{Part, Parts};
-use crate::storage::anvil::{AnvilMaps, PlayerData, WorldFolder};
+use crate::storage::anvil::{
+    AnvilCommandStorage, AnvilMaps, PlayerData, WorldFolder, player_nbt, player_of_nbt,
+};
+use crate::wire::encode_to_vec;
 use orewyn_shared::world::physics::Physics;
 use uuid::Uuid;
 
@@ -97,6 +100,24 @@ impl PlayerStore for AnvilPlayers {
         kept.map_err(|e| e.to_string())
     }
 
+    fn nbt(&self, uuid: Uuid, p: &SavedPlayer) -> Result<Vec<u8>, String> {
+        let before = self.folder.read_player_bytes(uuid);
+        let before = before.map_err(|e| e.to_string())?;
+        let data = player_data(p);
+        let nbt = player_nbt(before.as_deref(), uuid, &data, self.data_version);
+        Ok(encode_to_vec(&nbt.map_err(|e| e.to_string())?))
+    }
+
+    fn set_nbt(&self, uuid: Uuid, nbt: &[u8]) -> Result<SavedPlayer, String> {
+        let nbt = crate::model::compound(nbt)?;
+        let (file, data) =
+            player_of_nbt(&nbt, uuid, &self.items.table).map_err(|e| e.to_string())?;
+        let kept = self.folder.write_player_bytes(uuid, &file);
+        kept.map_err(|e| e.to_string())?;
+        saved_player(data, self.folder.read_statistics(uuid))
+            .ok_or_else(|| "no such game type".to_owned())
+    }
+
     fn save(&self, uuid: Uuid, p: &SavedPlayer) -> Result<(), String> {
         let data = player_data(p);
         self.folder
@@ -133,6 +154,15 @@ fn maps(config: &Config) -> anyhow::Result<Option<Arc<dyn MapStore>>> {
         None => AnvilMaps::unsaved(version),
     };
     Ok(Some(Arc::new(maps)))
+}
+
+/// The command storage of the save.
+fn command_storage(config: &Config) -> anyhow::Result<Arc<dyn CommandStore>> {
+    let version = crate::instance::first_party::data_version(&config.data_dir)?;
+    let world = saved_world(config);
+    let folder = world.map(|w| w.path.clone().into());
+    let read_only = world.is_some_and(|w| w.read_only);
+    Ok(Arc::new(AnvilCommandStorage::new(folder, version, read_only)))
 }
 
 /// The store of an instance: the folder of the default world. Without one, players are not
@@ -174,6 +204,7 @@ pub(crate) fn settings(
             None => of(config, &items)?,
         },
         maps: maps(config)?,
+        command_storage: Some(command_storage(config)?),
         map_rules: Arc::new(crate::instance::vanilla::map_rules(&config.data_dir)?),
         tests: crate::instance::game_tests::of(config)?,
         items,

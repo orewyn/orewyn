@@ -174,6 +174,7 @@ pub(crate) fn build_state(mut parts: KernelParts, stats: &Arc<KernelStats>) -> S
         blocks: blocks::Blocks::default(),
         inventories: inventories(&parts.players),
         charts: crate::kernel::maps::Charts::default(),
+        command_storage: crate::kernel::nbt_data::CommandStorages::default(),
         player_settings: parts.players,
         play: crate::kernel::pause::PlayState::default(),
         ticking: crate::kernel::ticking::Ticking::default(),

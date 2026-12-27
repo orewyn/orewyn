@@ -117,7 +117,7 @@ impl State {
         }
     }
 
-    fn put_at(
+    pub(crate) fn put_at(
         &mut self,
         id: EntityId,
         world: Option<String>,

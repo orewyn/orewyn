@@ -4,6 +4,7 @@ mod compound;
 mod mutf8;
 mod named;
 mod owned;
+pub mod path;
 mod read;
 pub mod snbt;
 mod write;

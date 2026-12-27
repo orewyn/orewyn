@@ -71,6 +71,7 @@ pub mod manifest;
 pub mod menus;
 pub mod mob_provider;
 pub mod mobs;
+pub mod nbt_data;
 pub mod npcs;
 #[cfg(orewyn_worlds)]
 pub mod old_chunks;

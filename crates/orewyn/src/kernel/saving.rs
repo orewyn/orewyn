@@ -74,16 +74,14 @@ impl State {
         }
     }
 
-    fn save_player(&mut self, uuid: Uuid, entity: EntityId) {
-        let Some(store) = self.player_settings.store.as_ref() else {
-            return;
-        };
+    /// What would be saved of an online player now; `None` for one who is in no world.
+    pub(crate) fn saved_player_now(&self, entity: EntityId) -> Option<SavedPlayer> {
         let (Some(world), Some(p), Some(client)) = (
             self.members.get(&entity),
             self.activity.positions.get(&entity),
             self.worlds.client_of(entity),
         ) else {
-            return;
+            return None;
         };
         // A dead player is saved where it died, with no health, and respawns at its next join;
         // in a hardcore world it joins as the spectator it then becomes.
@@ -93,7 +91,7 @@ impl State {
         }
         let position = self.bedside(entity).unwrap_or_else(|| p.block());
         let (effects, absorption) = self.saved_effects(entity);
-        let saved = SavedPlayer {
+        Some(SavedPlayer {
             dimension: world.clone(),
             position,
             rotation: [p.yaw, p.pitch],
@@ -116,6 +114,15 @@ impl State {
             absorption,
             food: self.saved_food(entity),
             exposure: self.saved_exposure(entity),
+        })
+    }
+
+    fn save_player(&mut self, uuid: Uuid, entity: EntityId) {
+        let Some(store) = self.player_settings.store.as_ref() else {
+            return;
+        };
+        let Some(saved) = self.saved_player_now(entity) else {
+            return;
         };
         let kept = store.save(uuid, &saved);
         if let Err(e) = kept.and_then(|()| self.save_advancements(entity)) {
@@ -156,6 +163,7 @@ impl State {
         failed.extend(self.save_tickets());
         failed.extend(self.save_values());
         failed.extend(self.save_maps());
+        failed.extend(self.save_command_storage());
         failed.extend(self.checkpoint_pregeneration());
         self.watch_saves();
         self.notify(Notice::Saved);

@@ -5,6 +5,7 @@ mod read;
 mod tests;
 mod write;
 
+pub(crate) use read::parse_prefix;
 pub use read::{ParseError, parse};
 pub use write::write;
 

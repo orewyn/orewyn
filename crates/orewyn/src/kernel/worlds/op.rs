@@ -112,6 +112,8 @@ pub enum Op {
     Fetch(Fetch),
     /// A search of points of interest, from `host:blocks/read.find-points`.
     FindPoints(FindPoints),
+    /// A call of `host:nbt`.
+    Nbt(Box<crate::kernel::nbt_data::NbtCall>),
     /// Put a copy back to its template.
     Reset {
         /// The world ID.

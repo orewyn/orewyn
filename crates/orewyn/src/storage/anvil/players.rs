@@ -73,7 +73,7 @@ mod tags;
 
 #[cfg(feature = "instance")]
 pub(crate) use bytes::{
-    ProgressFile, decode_player, encode_player, player_values, progress_text, with_player_values,
+    ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values, progress_text, with_player_values,
     with_progress_text,
 };
 use inventory::{read_items, write_items};
@@ -187,6 +187,16 @@ impl WorldFolder {
         };
         write(&mut root, data, data_version);
         write_gzip_nbt(&path, &root)
+    }
+
+    /// Replaces a player's file.
+    ///
+    /// # Errors
+    ///
+    /// The file cannot be written.
+    pub(crate) fn write_player_bytes(&self, uuid: Uuid, bytes: &[u8]) -> Result<(), AnvilError> {
+        let path = self.player_dat(uuid);
+        orewyn_storage::file::write_atomic(&path, bytes).map_err(|e| AnvilError::io(&path, e))
     }
 
     /// The bytes of a player's file, or `None` if the world has none.

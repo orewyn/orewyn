@@ -377,6 +377,8 @@ world world-plugin {
   import host:entities/read@0.1.0;
   import host:entities/write@0.1.0;
   import host:entities/any@0.1.0;
+  import host:nbt/read@0.1.0;
+  import host:nbt/write@0.1.0;
   import host:blocks/read@0.2.0;
   import host:blocks/write@0.2.0;
   import host:loot/tables@0.1.0;

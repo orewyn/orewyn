@@ -65,6 +65,7 @@ pub trait ContainerFormat:
     + crate::model::AppearanceFormat
     + crate::model::DisplayFormat
     + crate::model::JigsawBlockFormat
+    + crate::model::EntityNbtFormat
 {
     /// One stack from its network NBT compound, as an entity keeps it. `None` for no stack
     /// or an item that the table does not have.

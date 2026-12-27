@@ -20,15 +20,22 @@ pub enum ParseError {
 ///
 /// The text is not one compound, or nests too deeply.
 pub fn parse(text: &str) -> Result<NbtCompound, ParseError> {
+    let (compound, rest) = parse_prefix(text)?;
+    if rest.trim().is_empty() {
+        Ok(compound)
+    } else {
+        Err(ParseError::Syntax(text.len() - rest.len()))
+    }
+}
+
+/// The compound at the start of a text, and the text after it.
+pub(crate) fn parse_prefix(text: &str) -> Result<(NbtCompound, &str), ParseError> {
     let mut reader = Reader {
         rest: text,
         deep: false,
     };
-    let value = reader.value(0);
-    if let Some(Nbt::Compound(compound)) = value
-        && reader.rest.trim().is_empty()
-    {
-        return Ok(compound);
+    if let Some(Nbt::Compound(compound)) = reader.value(0) {
+        return Ok((compound, reader.rest));
     }
     Err(if reader.deep {
         ParseError::TooDeep

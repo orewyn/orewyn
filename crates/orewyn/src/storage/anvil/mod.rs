@@ -23,6 +23,7 @@ mod linear;
 mod links;
 mod locator_icon;
 mod lock;
+mod nbt_data;
 mod players;
 pub mod poi;
 mod read_only;
@@ -55,13 +56,14 @@ pub use linear::LinearRegion;
 #[cfg(feature = "instance")]
 pub(crate) use links::check as check_links;
 pub use lock::SessionLock;
+pub use nbt_data::AnvilCommandStorage;
 pub use orewyn_storage::region::{
     Compression, MAX_DECOMPRESSED, RegionContainer, RegionError as AnvilError,
 };
 pub use players::PlayerData;
 #[cfg(feature = "instance")]
 pub(crate) use players::{
-    ProgressFile, decode_player, encode_player, player_values, progress_text, with_player_values,
+    ProgressFile, decode_player, encode_player, player_nbt, player_of_nbt, player_values, progress_text, with_player_values,
     with_progress_text,
 };
 pub use region::{ChunkData, REGION_CHUNKS, RegionFile, SECTOR_BYTES};

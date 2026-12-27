@@ -41,12 +41,35 @@ pub(crate) fn encode_player(
     data: &PlayerData,
     data_version: i32,
 ) -> Result<Vec<u8>, AnvilError> {
+    pack(&player_nbt(before, uuid, data, data_version)?, uuid)
+}
+
+/// The compound that keeping `data` would write over the file `before`.
+pub(crate) fn player_nbt(
+    before: Option<&[u8]>,
+    uuid: Uuid,
+    data: &PlayerData,
+    data_version: i32,
+) -> Result<NbtCompound, AnvilError> {
     let mut merged = before
         .map(|b| root(b, uuid))
         .transpose()?
         .unwrap_or_default();
     write(&mut merged, data, data_version);
-    pack(&merged, uuid)
+    Ok(merged)
+}
+
+/// The file of `compound` and the player that it holds.
+pub(crate) fn player_of_nbt(
+    compound: &NbtCompound,
+    uuid: Uuid,
+    items: &ItemTable,
+) -> Result<(Vec<u8>, PlayerData), AnvilError> {
+    let data = read(compound, items).ok_or_else(|| AnvilError::Nbt {
+        what: name(uuid),
+        reason: "a player cannot be read from it".to_owned(),
+    })?;
+    Ok((pack(compound, uuid)?, data))
 }
 
 /// The values that plugins stored on the player of `bytes`.

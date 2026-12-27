@@ -358,6 +358,20 @@ Version 0.1.0; implemented by the host.
 - `find-path(target: Handle, query: Vec<u8>) -> Vec<u8>`
 - `block(target: Handle, x: i32, y: i32, z: i32) -> u8`
 
+## `host:nbt/read`
+
+Version 0.1.0; implemented by the host.
+
+- `get(storage: bool, target: String, path: String) -> u64`
+
+## `host:nbt/write`
+
+Version 0.1.0; implemented by the host.
+
+- `merge(storage: bool, target: String, path: String, value: Vec<u8>) -> ()`
+- `set(storage: bool, target: String, path: String, value: Vec<u8>) -> ()`
+- `remove(storage: bool, target: String, path: String) -> ()`
+
 ## `host:npcs/write`
 
 Version 0.1.0; implemented by the host.

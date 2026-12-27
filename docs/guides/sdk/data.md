@@ -694,6 +694,35 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
 
+## NBT of entities, players and storage
+
+What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
+
+```rust
+use orewyn::nbt_data::{DataTarget, Tag};
+use orewyn::prelude::*;
+
+fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
+    ctx.data_merge(DataTarget::Entity(uuid), "", "{Health:20f}")?;
+    ctx.data_set(DataTarget::Storage("acme:arena"), "round", Tag::Int(1))?;
+    ctx.data_remove(DataTarget::Entity(uuid), "Tags")?;
+    ctx.data_get(DataTarget::Entity(uuid), "Pos")?;
+    Ok(())
+}
+```
+
+| Method | What it does |
+|---|---|
+| `data_get` | Returns a ticket. The answer arrives at `#[orewyn::data_read]` as `Answer<Vec<Tag>>`, every match; empty when nothing matches. |
+| `data_merge`, `data_merge_tag` | Deep-merges a compound into every compound at the path. `data_merge` takes SNBT and needs `host:registry/read` too. |
+| `data_set` | Puts a value in every place at the path. |
+| `data_remove` | Takes away what the path selects. |
+
+- A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
+- An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
+- A player's changes are also written to the player file. Keys that orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
+- Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
+
 ## Any entity
 
 A command that takes `<targets:entities>` can act on every entity that the selector names, also one that your plugin did not spawn. Ask for the permission `host:entities/any` and pass the `uuid` of the entity:
