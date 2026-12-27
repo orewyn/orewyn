@@ -41,6 +41,8 @@ pub(crate) enum Quote {
     Report,
     /// A refusal or failure of something that a plugin asked for, which repeats its names.
     Refusal,
+    /// The error in an alert to the operator, which other errors do not use up.
+    Alert,
 }
 
 impl Quote {
@@ -50,6 +52,7 @@ impl Quote {
             Self::Fault => (5, FAULTS),
             Self::Report => (6, LINES),
             Self::Refusal => (7, FAULTS),
+            Self::Alert => (8, FAULTS),
         }
     }
 }

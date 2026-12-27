@@ -70,6 +70,12 @@ impl Portals {
         self.travels.remove(&player);
     }
 
+    /// Keeps a player that a plugin put into a portal from travelling back: like one that
+    /// came through it, it travels again only after it left.
+    pub(crate) fn rest(&mut self, player: EntityId) {
+        self.visits.entry(player).or_default().cooldown = COOLDOWN;
+    }
+
     /// The chunks that travellers wait for, which are loaded as if a player stood there.
     pub(crate) fn awaited(&self) -> impl Iterator<Item = (&str, ChunkPos)> {
         self.travels.values().map(travel::Travel::awaited)

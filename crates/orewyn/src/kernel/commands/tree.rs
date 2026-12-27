@@ -14,9 +14,15 @@ impl State {
     pub(crate) fn send_tree(&mut self, player: EntityId) {
         let level = self.level_of(player);
         self.send_command(player, PlayerCommand::OperatorLevel(level));
-        let mut tree = command::tree(&self.specs(level));
-        command::restrict(&mut tree, &command::tree(&self.specs(0)));
+        let tree = self.command_tree(player);
         self.send_command(player, PlayerCommand::CommandTree(tree));
+    }
+
+    /// The tree of what a player may run.
+    pub(crate) fn command_tree(&self, player: EntityId) -> Vec<command::Node> {
+        let mut tree = command::tree(&self.specs(self.level_of(player)));
+        command::restrict(&mut tree, &command::tree(&self.specs(0)));
+        tree
     }
 
     /// Sends every player its tree again, and publishes the permission levels

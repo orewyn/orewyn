@@ -69,11 +69,13 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `shape` | `#[orewyn::shape_changed]` | |
 | `placing` | `#[orewyn::placed]` | `old: BlockState` |
 | `removing` | `#[orewyn::removed]` | `old: BlockState` |
-| `use` | `#[orewyn::use_block]`, returns `true` to take the use | `player: PlayerHandle, face: u8, item: &str` |
+| `use` | `#[orewyn::use_block]`, returns `true` to take the use | `used: BlockUse, item: &str` |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 
 The hooks `smelt`, `brew` and `enchant` are the [station blocks](#station-blocks).
+
+`used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
 Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot.
 

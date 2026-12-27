@@ -59,6 +59,8 @@ pub trait Instance: Any + BlockInstance {
     fn http(&mut self, ctx: &mut Ctx, request: &crate::http::Incoming);
     /// See [`Handlers::fetched`].
     fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Fetched);
+    /// See [`Handlers::points_found`].
+    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Points);
     /// See [`Handlers::tick`].
     fn tick(&mut self, ctx: &mut Ctx);
     /// See [`StateHooks::save`].
@@ -134,6 +136,9 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
 
     fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Fetched) {
         Handlers::fetched(self, ctx, reply);
+    }
+    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::blocks::Points) {
+        Handlers::points_found(self, ctx, reply);
     }
     fn tick(&mut self, ctx: &mut Ctx) {
         Handlers::tick(self, ctx);

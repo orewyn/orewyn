@@ -1,4 +1,4 @@
-# ADR-0655. Plugins name where damage comes from
+# ADR-0658. Plugins name where damage comes from
 
 ## Context
 

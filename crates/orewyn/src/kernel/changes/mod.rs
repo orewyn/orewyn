@@ -120,6 +120,8 @@ impl State {
                 }
                 self.worlds
                     .set_client(player, |r| r.abilities.flying = *flying);
+                // Abilities that were due may have gone out while this waited.
+                self.tell_abilities(player);
             }
             Change::Glide(_) => {
                 if !self.can_glide(player) {

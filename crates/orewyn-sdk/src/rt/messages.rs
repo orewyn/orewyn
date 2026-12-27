@@ -41,8 +41,8 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
         if let Some(advance) = ctx.advance_builds {
             advance(ctx);
         }
-    } else if m.sender == crate::blocks::SENDER {
-        inst.fetched(ctx, &crate::blocks::reply(m.seq, &m.payload));
+    } else if m.sender.starts_with(crate::blocks::SENDER) {
+        blocks(inst, ctx, m);
     }
 }
 
@@ -66,5 +66,14 @@ fn pathed(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
 fn sensed(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     if let Some(reply) = crate::sensors::reply(m.seq, &m.payload) {
         inst.sensed(ctx, &reply);
+    }
+}
+
+/// The answers of `host:blocks/read`: a search for points, or a fetch.
+fn blocks(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
+    if m.sender == crate::blocks::POINTS {
+        inst.points_found(ctx, &crate::blocks::points(m.seq, &m.payload));
+    } else {
+        inst.fetched(ctx, &crate::blocks::reply(m.seq, &m.payload));
     }
 }

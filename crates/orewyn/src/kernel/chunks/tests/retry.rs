@@ -2,8 +2,8 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex};
 
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan};
@@ -11,6 +11,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, Status, StatusPlan};
 use super::mock::{Memory, Test};
 use super::{Providers, run, settings, world};
 use crate::kernel::tick::pool::Pool;
+use crate::plugin::logs::{self, Quote};
 
 /// The mock generator, but the last step of the chunk 0 0 always fails.
 struct Flaky {
@@ -40,10 +41,13 @@ impl WorldGenerator for Flaky {
     fn spawn(&self, ctx: &WorldCtx) -> Option<(i32, i32, i32)> {
         self.inner.spawn(ctx)
     }
+
+    fn plugin(&self) -> Option<&str> {
+        Some("t:flaky-chunk")
+    }
 }
 
-#[test]
-fn a_chunk_that_keeps_failing_waits_and_holds_up_only_what_needs_it() {
+fn flaky() -> (Arc<Flaky>, Providers) {
     let generator = Arc::new(Flaky {
         inner: Test {
             calls: AtomicUsize::new(0),
@@ -55,6 +59,12 @@ fn a_chunk_that_keeps_failing_waits_and_holds_up_only_what_needs_it() {
         storage: Some(Arc::new(Memory::default())),
         ..Providers::default()
     };
+    (generator, providers)
+}
+
+#[test]
+fn a_chunk_that_keeps_failing_waits_and_holds_up_only_what_needs_it() {
+    let (generator, providers) = flaky();
     let mut w = world(providers, settings());
     let pool = Pool::new(1).unwrap();
     let origin = ChunkPos { x: 0, z: 0 };
@@ -66,4 +76,38 @@ fn a_chunk_that_keeps_failing_waits_and_holds_up_only_what_needs_it() {
     let beside = ChunkPos { x: 1, z: 0 };
     assert!(w.full(beside).is_some(), "its neighbour is made");
     assert!(!w.held_up(beside));
+}
+
+/// The lines with the errors of a plugin run out; the alert of a stuck chunk still comes.
+#[test]
+fn a_plugin_whose_errors_are_left_out_still_raises_the_alert() {
+    while logs::quote("t:flaky-chunk", Quote::Fault, "spent").is_some() {}
+    let sink = Sink::default();
+    let to = sink.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .with_ansi(false)
+        .with_writer(move || to.clone())
+        .finish();
+    let mut w = world(flaky().1, settings());
+    let pool = Pool::new(1).unwrap();
+    tracing::subscriber::with_default(subscriber, || {
+        run(&mut w, &pool, &[ChunkPos { x: 0, z: 0 }], 200);
+    });
+    let printed = String::from_utf8(sink.0.lock().unwrap().clone()).unwrap();
+    assert!(printed.contains("a chunk keeps failing"), "{printed}");
+}
+
+/// An output that keeps what is written.
+#[derive(Clone, Default)]
+struct Sink(Arc<Mutex<Vec<u8>>>);
+
+impl std::io::Write for Sink {
+    fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(buf);
+        Ok(buf.len())
+    }
+
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
 }

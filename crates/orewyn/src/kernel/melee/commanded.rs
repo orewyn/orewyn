@@ -1,5 +1,5 @@
 //! A hit that a plugin asked for, with the point or the entity that it comes from
-//! ([ADR-0655](../../../../../docs/adr/ADR-0655-plugins-name-where-damage-comes-from.md)).
+//! ([ADR-0658](../../../../../docs/adr/ADR-0658-plugins-name-where-damage-comes-from.md)).
 
 use crate::kernel::combat::{Cause, Source};
 use crate::kernel::entities::Origin;

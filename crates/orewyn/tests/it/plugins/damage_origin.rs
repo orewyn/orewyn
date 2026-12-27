@@ -1,5 +1,5 @@
 //! `host:entities/any.damage-at` and `damage-by`: the knockback comes from the point or the
-//! entity, and the death message names who caused the hit (ADR-0655).
+//! entity, and the death message names who caused the hit (ADR-0658).
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
