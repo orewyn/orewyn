@@ -2,7 +2,7 @@
 //!
 //! A save holds that lock while it compresses and writes, and a generator asks for old chunks
 //! for every chunk that it makes, so the threads that make chunks would wait for each save
-//! ([ADR-0690](../../../../../../docs/adr/ADR-0690-old-chunk-reads-skip-new-regions.md)).
+//! ([ADR-0703](../../../../../../docs/adr/ADR-0703-old-chunk-reads-skip-new-regions.md)).
 
 use std::collections::BTreeSet;
 use std::sync::{Arc, PoisonError, RwLock};

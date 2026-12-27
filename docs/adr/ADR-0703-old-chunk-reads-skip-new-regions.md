@@ -1,4 +1,4 @@
-# ADR-0690. A read of an old chunk skips the regions that cannot hold one
+# ADR-0703. A read of an old chunk skips the regions that cannot hold one
 
 ## Context
 
