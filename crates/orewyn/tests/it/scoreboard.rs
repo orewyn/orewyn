@@ -111,7 +111,7 @@ async fn the_scores_and_team_of_an_entity_end_when_it_dies_or_is_removed() {
         instance.command("mark @e[type=cow]");
         let holder = marked(&see(&mut ann, |s| marked(s).is_some()).await).unwrap();
         instance.command(&format!("any {end} @e[type=cow]"));
-        let left = Seen::TeamLeft("marked".into(), vec![holder.clone()]);
+        let left = Seen::TeamLeft("team_marked".into(), vec![holder.clone()]);
         let gone = Seen::Scoreboard(SeenScoreboard::ScoreRemoved("kills".into(), holder));
         see(&mut ann, |s| s.contains(&left) && s.contains(&gone)).await;
     }
