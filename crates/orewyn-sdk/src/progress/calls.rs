@@ -1,6 +1,7 @@
 //! The methods of `Ctx` for a player's progress.
 
 use super::{Advancement, Frame, StatKind, advancement_of};
+use crate::BlockPos;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
@@ -61,6 +62,22 @@ impl Ctx {
         criterion: &str,
     ) -> Result<(), Error> {
         Ok(write::revoke(player.to_wit(), id, criterion)?)
+    }
+
+    /// Raises the `minecraft:used_ender_eye` trigger for a player whose eye of ender flies
+    /// towards `target`, such as the stronghold that [`Ctx::locate_structure`] found. A
+    /// criterion measures its `distance` on the ground from the player to `target`. The
+    /// height of `target` does not count.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, or the permission is missing.
+    pub fn raise_used_ender_eye(
+        &mut self,
+        player: PlayerHandle,
+        target: BlockPos,
+    ) -> Result<(), Error> {
+        Ok(write::used_ender_eye(player.to_wit(), target.x, target.z)?)
     }
 
     /// The value of a statistic.
