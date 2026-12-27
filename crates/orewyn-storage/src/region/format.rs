@@ -1,5 +1,5 @@
 //! A region file format: the name of its files and how one is opened
-//! ([ADR-0717](../../../../docs/adr/ADR-0717-a-region-format-is-a-value-that-the-caller-hands-over.md)).
+//! ([ADR-0718](../../../../docs/adr/ADR-0718-a-region-format-is-a-value-that-the-caller-hands-over.md)).
 
 use std::path::Path;
 
