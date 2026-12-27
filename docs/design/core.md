@@ -39,7 +39,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 - Vanilla parity stays the goal of what is core: physics, combat and light are still held to recordings.
 - A plugin that brings vanilla behaviour gets no private access. It uses the contracts that every author has.
 - The core may read content of vanilla survival from the extracted data, but only when a plugin turns it on. The crafting and stonecutting recipes work so: a plugin turns on a whole kind, and other plugins can still remove one recipe ([ADR-0709](../adr/ADR-0709-a-plugin-turns-on-the-recipes-of-the-data.md)).
-- Looms and cartography tables are core because the client fixes what they do: which items fit, the patterns of a loom and its limit of six layers, and what paper, an empty map and a glass pane do to a map. The patterns are read from the data with no plugin, as every client is sent them anyway. A grindstone is a plugin's, through the hook `grind` ([ADR-0717](../adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)). Today `vanilla:crafting` still turns looms, cartography tables and the vanilla rule of an unclaimed grindstone off.
+- Looms and cartography tables are core because the client fixes what they do: which items fit, the patterns of a loom and its limit of six layers, and what paper, an empty map and a glass pane do to a map. The patterns are read from the data with no plugin, as every client is sent them anyway. A grindstone is a plugin's, through the hook `grind` ([ADR-0717](../adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)). Today `vanilla:crafting` still turns the vanilla rule of an unclaimed grindstone off.
 - New survival behaviour is not added here.
 
 ## Today

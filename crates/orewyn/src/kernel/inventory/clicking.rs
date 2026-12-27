@@ -60,7 +60,7 @@ impl State {
         let before = self.assemble(player, open.as_ref(), &layout);
         let creative = mode == GameMode::Creative;
         let data = std::sync::Arc::clone(&self.inventories.data);
-        let maps = self.working_maps().cloned();
+        let maps = self.inventories.maps.clone();
         let visible = layout.visible;
         let targets = |from: usize, stack: &ItemStack| {
             layout::targets(open.as_ref(), visible, &data.recipes, from, stack)

@@ -4,26 +4,14 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use crate::model::item::{Ingredient, ItemTable, Recipes};
+use crate::model::item::{Ingredient, ItemTable};
 use crate::storage::anvil::crafting::{Grind, Loom};
 use anyhow::Context as _;
 use serde_json::Value;
 
 use super::{Tags, json};
 
-/// Reads both stations into `recipes`.
-pub(super) fn load(
-    version: &Path,
-    items: &ItemTable,
-    tags: &orewyn_datapack::Tags,
-    recipes: &mut Recipes,
-) -> anyhow::Result<()> {
-    recipes.grinding = Some(Arc::new(grindstone(version, items)?));
-    recipes.weaving = Some(Arc::new(loom(version, items, tags)?));
-    Ok(())
-}
-
-fn grindstone(version: &Path, items: &ItemTable) -> anyhow::Result<Grind> {
+pub(super) fn grindstone(version: &Path, items: &ItemTable) -> anyhow::Result<Grind> {
     let dir = version.join("data/minecraft/enchantment");
     let mut costs = BTreeMap::new();
     let files = std::fs::read_dir(&dir).with_context(|| format!("reading {}", dir.display()))?;
@@ -48,7 +36,11 @@ fn grindstone(version: &Path, items: &ItemTable) -> anyhow::Result<Grind> {
     })
 }
 
-fn loom(version: &Path, items: &ItemTable, all: &orewyn_datapack::Tags) -> anyhow::Result<Loom> {
+pub(super) fn loom(
+    version: &Path,
+    items: &ItemTable,
+    all: &orewyn_datapack::Tags,
+) -> anyhow::Result<Loom> {
     let tags = Tags {
         all,
         registry: "item",

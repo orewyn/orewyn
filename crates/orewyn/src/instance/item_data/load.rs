@@ -32,8 +32,8 @@ impl Built {
 }
 
 /// Reads the recipes of the data and the packs with the `changes` of plugins. Without
-/// `vanilla` there are no recipes of vanilla but those of the kinds that plugins turned on, a
-/// grindstone that makes nothing and no loom.
+/// `vanilla` there are no recipes of vanilla but those of the kinds that plugins turned on, and
+/// a grindstone that makes nothing. The loom is the core's and always there.
 pub(super) fn recipes(
     vanilla: bool,
     version: &Path,
@@ -90,10 +90,15 @@ pub(super) fn recipes(
             .with_context(|| id.clone())?;
     }
     built.recipes.format = Some(Arc::clone(format));
-    if vanilla {
-        super::stations::load(version, items, &content.tags, &mut built.recipes)?;
+    built.recipes.weaving = Some(Arc::new(super::stations::loom(
+        version,
+        items,
+        &content.tags,
+    )?));
+    built.recipes.grinding = Some(if vanilla {
+        Arc::new(super::stations::grindstone(version, items)?)
     } else {
-        built.recipes.grinding = Some(Arc::new(BareGrind));
-    }
+        Arc::new(BareGrind)
+    });
     Ok(built.finish())
 }

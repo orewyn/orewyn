@@ -20,7 +20,7 @@ use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 use super::{ann_with, place_and_open};
 
 /// Writes the map `id` of a save, as vanilla does, and takes its ID.
-fn saved_map(save: &Path, id: i32) {
+pub(crate) fn saved_map(save: &Path, id: i32) {
     let data = NbtCompound::new()
         .with("dimension", Nbt::String("minecraft:overworld".into()))
         .with("xCenter", Nbt::Int(0))
@@ -46,7 +46,7 @@ fn read_map(save: &Path, id: i32) -> NbtCompound {
 }
 
 /// A creative client puts the map `id` in a slot of its own window.
-fn map_in_hotbar(slot: i16, id: i32) -> SetCreativeModeSlot {
+pub(crate) fn map_in_hotbar(slot: i16, id: i32) -> SetCreativeModeSlot {
     let map = Delimited(DataComponent::MapId { value: VarInt(id) });
     SetCreativeModeSlot {
         slot,
@@ -65,9 +65,14 @@ fn map_in_hotbar(slot: i16, id: i32) -> SetCreativeModeSlot {
 
 #[tokio::test]
 async fn a_cartography_table_copies_a_saved_map() {
+    copies("").await;
+}
+
+/// Copies a map on a table of an instance with `extra` in its config.
+pub(super) async fn copies(extra: &str) {
     let dir = tempfile::tempdir().unwrap();
     saved_map(dir.path(), 0);
-    let config = world("creative", 0.5, Some(dir.path()));
+    let config = world("creative", 0.5, Some(dir.path())) + extra;
     let instance = start(&config, "stone").await;
     let mut ann = ann_with(&instance, &["cartography_table"]).await;
     ann.client.send_packet(&map_in_hotbar(37, 0)).await.unwrap();
@@ -110,9 +115,14 @@ async fn a_map_without_saved_data_is_not_copied() {
 
 #[tokio::test]
 async fn a_cartography_table_scales_and_locks_a_saved_map() {
+    scales_and_locks("").await;
+}
+
+/// Scales and locks a map on a table of an instance with `extra` in its config.
+pub(super) async fn scales_and_locks(extra: &str) {
     let dir = tempfile::tempdir().unwrap();
     saved_map(dir.path(), 0);
-    let config = world("creative", 0.5, Some(dir.path()));
+    let config = world("creative", 0.5, Some(dir.path())) + extra;
     let instance = start(&config, "stone").await;
     let mut ann = ann_with(&instance, &["cartography_table"]).await;
     // `give` takes no components, so a creative slot brings the map of the save.

@@ -3,9 +3,10 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
-mod cartography;
+pub(crate) mod cartography;
 mod grindstone;
 mod loom;
+mod without_crafting;
 
 use crate::common;
 
