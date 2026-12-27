@@ -46,7 +46,10 @@ impl Board<'_> {
                 let cut = self.recipes.cuts(input.kind.id).nth(choice?.into())?;
                 Some(cut.result.clone().into())
             }
-            Make::Smith => self.recipes.smith(&inputs),
+            Make::Smith => match &self.smithed {
+                Some(smithed) => smithed.made(&inputs),
+                None => self.recipes.smith(&inputs),
+            },
             Make::Grind => self.recipes.grinding.as_ref()?.craft(&inputs, 2),
             Make::Weave(chosen) => self.recipes.weaving.as_ref()?.weave(&inputs, chosen),
             Make::Anvil | Make::Trade => None,

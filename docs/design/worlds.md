@@ -100,7 +100,7 @@ Plugins play and stop sounds of their own through `host:display` ([ADR-0338](../
 
 A piston plays its sound when it extends or retracts, and the clients move its arm from the block event.
 
-Not built: note blocks and dispensers, steps and hits, and the smoke of water that boils away.
+Not built: steps and hits, and the smoke of water that boils away.
 
 ## Ticks ([ADR-0188](../adr/ADR-0188-scheduled-and-random-ticks.md))
 
@@ -135,7 +135,7 @@ The kernel has one explosion service ([ADR-0271](../adr/ADR-0271-explosions.md))
 
 TNT is primed by a redstone signal, flint and steel, a fire charge, fire that burns it, and another explosion, which gives it a short fuse of 10 to 29 ticks in place of 80. The [TNT minecart](redstone.md#minecarts) explodes through the same service. With the `tnt_explodes` rule off, TNT is not primed. Primed TNT moves with the falling blocks and is saved with its chunk as vanilla's `minecraft:tnt`.
 
-Not built: dispensers, flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
+Not built: flaming arrows, priming `unstable` TNT by breaking it, blast protection against the knockback, destroying armour stands and item frames, netherite items that survive, and pistons or water that push primed TNT. Only players and [minecarts](redstone.md#minecarts) take damage, and every other entity but a dropped item or an experience orb is pushed as if it had a player's size.
 
 ### End crystals
 
@@ -193,6 +193,14 @@ Distances are in chunks, as vanilla's ticket levels give them. The sections of t
 Worlds with the same `storage` and `path` are the dimensions of one save, and their portals link them: overworld with Nether, overworld with End. An overworld can name other worlds with `nether` and `end`, and the way back is the same link reversed. A fire in an obsidian frame of 2 by 3 to 21 by 21 fills it with portal blocks. A player in survival travels after 80 ticks in the portal, in creative at once. The destination is loaded first; then the nearest portal within 16 blocks of the scaled position in the Nether, or 128 in the overworld, is used, and without one a portal is built as vanilla builds it. Loaded chunks are searched as they are, the others through the storage's [points of interest](#entity-and-point-of-interest-files-adr-0221). Twelve eyes of ender in a ring of frames open an end portal. It leads to the obsidian platform at 100, 49, 0 of the End, and an end portal there leads back to the spawn point.
 
 Not as vanilla: a player that joins inside a portal has no cooldown, an End arrival shows no credits and there are no beds to return to, only players travel. A plugin can cancel a travel or change its target with `orewyn:player/portal` ([ADR-0244](../adr/ADR-0244-plugins-decide-portal-travel.md)); a travel that a plugin watches starts one tick later than in vanilla.
+
+## End gateways ([ADR-0677](../adr/ADR-0677-the-core-carries-through-end-gateways.md))
+
+A player that touches an end gateway with an `exit_portal` comes out there, in the same world, after the chunks around the exit are loaded. With `ExactTeleport` it comes out at that block. Without it, it comes out on the highest full block within 5 blocks, bedrock and the column of the exit itself aside. An ender pearl goes through too: it comes out with no speed, falls, and takes its thrower to where it lands.
+
+A gateway that something entered rests for 40 ticks and shows its beam (block event 1), and it shows the beam again every 2400 ticks of its age. The block entity holds `Age`, which is written when the gateway shows its beam and at 200 ticks, the end of the beam of a new gateway.
+
+Not as vanilla: a gateway with no exit leads nowhere, because finding or making one is a plugin's ([#2115](https://github.com/orewyn/orewyn/issues/2115)). Only players and ender pearls go through, a player loses its speed on the way, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
 
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 

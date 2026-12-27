@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 #[cfg(orewyn_blocks)]
 use crate::BlockPos;
 #[cfg(orewyn_blocks)]
-use crate::blocks::{Beacon, Brewed, EnchantOffer, Gift, Level, Nearby, Smelted};
+use crate::blocks::{Beacon, Brewed, EnchantOffer, Forged, Forging, Gift, Level, Nearby, Smelted};
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
 #[cfg(orewyn_blocks)]
@@ -54,6 +54,31 @@ pub trait StationHandlers {
         _seed: u32,
     ) -> [Option<EnchantOffer>; 3] {
         [None, None, None]
+    }
+
+    /// What a claimed smithing table makes (`#[orewyn::smith]`). `items` are the template,
+    /// the base and the addition, one of each.
+    #[cfg(orewyn_blocks)]
+    fn smith(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _items: &[Option<Item>; 3],
+    ) -> Option<Item> {
+        None
+    }
+
+    /// What a claimed anvil makes and what it costs (`#[orewyn::forge]`).
+    #[cfg(orewyn_blocks)]
+    fn forge(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        _forging: &Forging,
+    ) -> Option<Forged> {
+        None
     }
 
     /// What a claimed beacon gives to whom (`#[orewyn::beacon]`).

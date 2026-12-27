@@ -93,6 +93,7 @@ impl State {
     pub(crate) fn release_item(&mut self, player: EntityId) {
         self.lower_shield(player);
         self.release_food(player);
+        self.inventory(player).emptying = None;
         let Some(draw) = self.projectiles.draws.remove(&player) else {
             return;
         };

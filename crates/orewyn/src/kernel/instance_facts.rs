@@ -5,8 +5,7 @@ use std::collections::{BTreeMap, VecDeque};
 use std::time::Duration;
 
 use crate::kernel::tick::State;
-use crate::kernel::{KernelParts, PluginSlot};
-use crate::model::InstanceFacts;
+use crate::kernel::{KernelParts, PluginSlot, Worlds};
 
 /// Vanilla averages the tick time over this many ticks.
 const WINDOW: usize = 100;
@@ -44,32 +43,38 @@ impl State {
     pub(crate) fn begin_tick(&mut self) {
         self.apply_waiting_reload();
         let average = self.tick_times.average();
-        self.facts.set_tick(average, self.max_players());
+        let max_players = self.max_players();
         let set = self.ticking.set;
-        self.facts
-            .set_ticking(set.rate, set.frozen, set.step, set.sprint);
+        self.worlds.set_instance_facts(|facts| {
+            facts.tick_micros = average;
+            facts.max_players = max_players;
+            facts.tick_rate = set.rate;
+            facts.frozen = set.frozen;
+            facts.step_ticks = set.step;
+            facts.sprint_ticks = set.sprint;
+        });
         self.note_tick_time(average);
     }
 
     /// Lists the plugins that are on, for `host:instance`.
     pub(crate) fn publish_running(&self) {
-        publish(&self.slots, &self.facts);
+        publish(&self.slots, &self.worlds);
     }
 }
 
 impl KernelParts {
     /// The same list before the kernel runs, for a provider that is asked at load.
     pub(crate) fn publish_running(&self) {
-        publish(&self.slots, &self.facts);
+        publish(&self.slots, &self.worlds);
     }
 }
 
-fn publish(slots: &[PluginSlot], facts: &InstanceFacts) {
+fn publish(slots: &[PluginSlot], worlds: &Worlds) {
     let loaded = slots.iter().map(|s| &s.manifest);
     let running: BTreeMap<String, String> = loaded
         .map(|m| (m.id.to_string(), m.version.to_string()))
         .collect();
-    facts.set_plugins(&running);
+    worlds.set_instance_facts(|facts| facts.set_plugins(&running));
 }
 
 #[cfg(test)]

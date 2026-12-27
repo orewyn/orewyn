@@ -76,6 +76,8 @@ pub(crate) fn targets(
             std::iter::once(0).chain(other).collect()
         }
         Kind::Anvil => [0, 1].into_iter().chain(other).collect(),
+        // What a plugin smiths is not listed.
+        Kind::Smithing if open.claimed => [0, 1, 2].into_iter().chain(other).collect(),
         Kind::Smithing => {
             let place = (0..3).find(|at| recipes.smiths(*at, stack.kind.id));
             place.map_or(other, |at| vec![at])

@@ -22,6 +22,7 @@ use crate::plugin::contracts::Handle;
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::EntityId;
+use crate::model::InstanceFacts;
 
 /// One world in the directory.
 #[derive(Debug, Clone)]
@@ -61,7 +62,11 @@ pub struct Worlds {
     dir: Table<Directory>,
     queue: Arc<Mutex<Queue>>,
     /// The folder of each plugin ID.
+    folder_files: Table<settings::FolderFiles>,
+    /// The keys that plugins add to their folders.
     folders: Arc<settings::Folders>,
+    /// What plugins read about the running instance.
+    instance: Table<InstanceFacts>,
     /// The chunks that plugins read, published by the kernel.
     chunks: Table<blocks::Snapshot>,
     /// The version of each section of `chunks`.

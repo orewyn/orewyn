@@ -4,13 +4,28 @@
 
 extern crate alloc;
 
+use alloc::format;
+use alloc::string::String;
+
 use orewyn::prelude::*;
 
 #[orewyn::plugin(id = "test:instance")]
-struct Instance;
+struct Instance {
+    /// The `greeting` setting, as `start` read it.
+    greeting: String,
+}
 
 #[orewyn::handlers(id = "test:instance")]
 impl Instance {
+    /// For the reload test: keeps the greeting that the folder holds at the start.
+    #[orewyn::start]
+    fn start(&mut self, ctx: &mut Ctx) -> Result<(), Error> {
+        if let Some(greeting) = ctx.setting("greeting") {
+            self.greeting = format!("born with {greeting};");
+        }
+        Ok(())
+    }
+
     #[orewyn::on("orewyn:status/ping")]
     fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
         let offline = ctx.offline_mode();
@@ -27,8 +42,9 @@ impl Instance {
             .collect();
         let versions = versions.join(",");
         let name = ctx.instance_name();
+        let greeting = &self.greeting;
         Decisions::new().set_motd(text!(
-            "offline mode: {offline};{ours};{game};{max};{micros};{rate:.1};{plugins};{versions};{name};"
+            "offline mode: {offline};{ours};{game};{max};{micros};{rate:.1};{plugins};{versions};{name};{greeting}"
         ))
     }
 }

@@ -38,6 +38,12 @@ impl Board<'_> {
         if slot.rule == Rule::Result {
             return self.take_result();
         }
+        if self.bundle_click(at, button) {
+            return;
+        }
+        let Some(slot) = self.slots.get(at) else {
+            return;
+        };
         let left = button == 0;
         match (slot.stack.clone(), self.cursor.take()) {
             (Some(there), None) => {
@@ -139,7 +145,7 @@ impl Board<'_> {
         }
     }
 
-    fn set(&mut self, at: usize, stack: Option<ItemStack>) {
+    pub(super) fn set(&mut self, at: usize, stack: Option<ItemStack>) {
         if let Some(slot) = self.slots.get_mut(at) {
             slot.stack = stack;
         }

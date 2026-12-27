@@ -170,18 +170,21 @@ impl Worlds {
         self.push_items(by, Op::Inventory { entity, op })
     }
 
-    /// Asks to set slots of a player at the end of the tick.
+    /// Asks to set slots of a player at the end of the tick. A slot is left as it is when
+    /// it no longer holds what `shown`, the view of the call, shows in it.
     ///
     /// # Errors
     ///
     /// A stale handle, or too many changes in one tick.
     pub fn set_slots(
         &self,
+        shown: &Self,
         by: &Sender<'_>,
         player: Handle,
         slots: SlotStacks,
     ) -> Result<(), String> {
-        let shown = self.carried(player)?.slots;
+        // Empty for a player who joined after a kept view.
+        let shown = shown.carried(player).map(|c| c.slots).unwrap_or_default();
         self.inventory_op(by, player, InventoryOp::Set(writes(slots, &shown)))
     }
 
@@ -192,6 +195,7 @@ impl Worlds {
     /// A handle that is no world, or too many changes in one tick.
     pub fn set_container(
         &self,
+        shown: &Self,
         by: &Sender<'_>,
         world: Handle,
         pos: [i32; 3],
@@ -199,7 +203,7 @@ impl Worlds {
     ) -> Result<(), String> {
         // A container that cannot be read yet, such as one placed in this tick, was shown as
         // empty.
-        let shown: Vec<(u8, ItemStack)> = self
+        let shown: Vec<(u8, ItemStack)> = shown
             .container(world, pos)
             .map(|(_, slots)| slots)
             .unwrap_or_default()

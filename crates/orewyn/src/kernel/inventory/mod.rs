@@ -15,6 +15,7 @@ mod allowed;
 pub(crate) mod anvil;
 mod book;
 mod brewing;
+mod bundle;
 mod campfire;
 mod claimed;
 pub(crate) mod click;
@@ -79,6 +80,10 @@ pub(crate) struct Inventory {
     pub table: Vec<Option<ItemStack>>,
     pub cursor: Option<ItemStack>,
     pub selected: u8,
+    /// The bundle that the player scrolled in, as it was then, and the stack it picked.
+    pub picked: Option<(ItemStack, usize)>,
+    /// The bundle that is being emptied by using it.
+    pub emptying: Option<bundle::Emptying>,
     /// What the player typed in the name field of an anvil.
     pub anvil_name: String,
     pub open: Option<Open>,
@@ -104,6 +109,8 @@ impl Default for Inventory {
             table: vec![None; 10],
             cursor: None,
             selected: 0,
+            picked: None,
+            emptying: None,
             anvil_name: String::new(),
             open: None,
             drag: click::Drag::default(),

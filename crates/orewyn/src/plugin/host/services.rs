@@ -14,15 +14,13 @@ use crate::plugin::host::locate::Locator;
 use crate::plugin::host::render::Renderer;
 use crate::plugin::host::telemetry::PluginTelemetry;
 
-/// The database, the structure search, the renderer and the facts of an instance.
+/// The database, the structure search, the renderer and the other services of an instance.
 #[derive(Default)]
 pub struct HostServices {
     /// `host:instance`: players join without an account.
     pub offline_mode: bool,
     /// `host:instance`: `cluster.name`, empty when unset.
     pub instance_name: String,
-    /// `host:instance`: what the kernel says about the running instance.
-    pub facts: std::sync::Arc<crate::model::InstanceFacts>,
     /// `host:database`.
     pub database: PluginDb,
     /// `host:structures`.

@@ -2,6 +2,7 @@
 //! them.
 
 mod anvil;
+mod bundles;
 mod chests;
 pub(crate) mod enchanting;
 mod experience;

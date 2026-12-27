@@ -155,12 +155,13 @@ async fn the_packs_go_with_the_plugin_that_is_removed() {
 }
 
 #[tokio::test]
-async fn a_pack_offered_in_the_call_that_disables_the_plugin_does_not_stay() {
-    let config = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-disable = 1\n");
+async fn a_pack_offered_in_the_call_that_pauses_the_plugin_stays() {
+    let config = format!("{TWO_WORLDS}\n[plugin-limits]\ntraps-before-pause = 1\n");
     let instance = plugins::start(&only("test:packs"), &config).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     seen(&mut ann, 300).await;
     ann.say("boom").await.unwrap();
-    assert!(offers(&seen(&mut ann, 600).await).is_empty());
+    // A paused plugin keeps what it made (ADR-0663).
+    assert!(!offers(&seen(&mut ann, 600).await).is_empty());
     instance.shutdown().await;
 }
