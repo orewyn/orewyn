@@ -1,5 +1,5 @@
 //! The points of interest that mobs hold: a ticket of the chunk, and the memory of the mob
-//! that says which ([ADR-0732](../../../../../docs/adr/ADR-0732-plugins-claim-points-of-interest.md)).
+//! that says which ([ADR-0734](../../../../../docs/adr/ADR-0734-plugins-claim-points-of-interest.md)).
 
 use orewyn_shared::world::poi::PoiType;
 use uuid::Uuid;
