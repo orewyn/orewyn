@@ -28,7 +28,9 @@ impl State {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
-        for (pos, stored) in chunks.take_arrived() {
+        let arrived = chunks.take_arrived();
+        let any = !arrived.is_empty();
+        for (pos, stored) in arrived {
             let dormant = self
                 .settle_structure(world, pos, stored)
                 .into_iter()
@@ -38,6 +40,9 @@ impl State {
             if let Some(chunks) = self.chunks.get_mut(world) {
                 chunks.keep_entities(pos, dormant);
             }
+        }
+        if any {
+            self.move_points_into_copy(world);
         }
     }
 

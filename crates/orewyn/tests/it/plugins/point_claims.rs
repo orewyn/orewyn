@@ -39,7 +39,10 @@ async fn claim(ann: &mut TestClient, mob: &str, answer: &str) {
         }
         got.extend(seen(ann, 100).await);
     }
-    assert!(got.contains(&message(answer)), "{mob}: no {answer}: {got:?}");
+    assert!(
+        got.contains(&message(answer)),
+        "{mob}: no {answer}: {got:?}"
+    );
 }
 
 #[tokio::test]

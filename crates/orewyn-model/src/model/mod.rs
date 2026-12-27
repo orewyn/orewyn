@@ -49,6 +49,7 @@ mod look;
 mod management;
 pub mod map;
 mod marks;
+pub mod memories;
 mod menu;
 mod movement;
 pub(crate) mod nbt_path;

@@ -200,6 +200,29 @@ impl Beacons {
 - `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
 - A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
 
+## Beds, job blocks and bells
+
+A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0721](../../adr/ADR-0721-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.
+
+```rust
+use orewyn::prelude::*;
+
+fn take_bed(ctx: &mut Ctx, world: WorldHandle, mob: &str, head: BlockPos) -> Result<Ticket, Error> {
+    ctx.claim_point(world, mob, head)
+}
+```
+
+The answer arrives in the next tick at `#[orewyn::point_claimed]` as an `Answer<bool>` with the same ticket. It is `false` when another mob holds the point, the block takes no claim, its chunk is not loaded or there is no such living mob in that world. A bell takes 32 mobs.
+
+The mob keeps the point over restarts, in the form that a villager of vanilla reads. It is free again when:
+
+- you call `ctx.release_point(world, mob, at)`
+- the mob dies or is removed
+- the block stops being that point
+- the mob takes another of the same sort: it holds at most one bed, one job block and one bell
+
+A mob that leaves memory with its chunk keeps its point. A plugin claims and releases at most 1024 times in one tick.
+
 ## Cost
 
 The cost of 10,000 crops against the native rules is in [performance](../../design/performance.md#crops-that-a-plugin-grows).

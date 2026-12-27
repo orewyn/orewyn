@@ -37,7 +37,6 @@ mod noticed;
 mod offspring;
 mod op;
 mod parts;
-mod memories;
 mod plugins;
 mod points;
 pub(crate) mod saving;

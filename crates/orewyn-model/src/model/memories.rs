@@ -1,12 +1,10 @@
 //! The memories of vanilla's brain that name the points of interest of a mob, in the NBT that
 //! is saved with it. A villager of vanilla reads what this writes, and the other way round.
 
-use orewyn_shared::world::poi::PoiType;
-
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 /// Every memory whose point holds a ticket for the mob.
-pub(crate) const KEYS: [&str; 4] = [
+pub const KEYS: [&str; 4] = [
     "minecraft:home",
     "minecraft:job_site",
     "minecraft:meeting_point",
@@ -15,18 +13,11 @@ pub(crate) const KEYS: [&str; 4] = [
 
 /// A block of a world, as a memory names it.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct Place {
+pub struct Place {
+    /// The world.
     pub dimension: String,
+    /// The block.
     pub pos: [i32; 3],
-}
-
-/// The memory that holds a claimed point of `kind`; `None` for one that takes no claim.
-pub(crate) fn key_of(kind: &PoiType) -> Option<&'static str> {
-    match kind.name {
-        "home" => Some("minecraft:home"),
-        "meeting" => Some("minecraft:meeting_point"),
-        _ => (kind.max_tickets > 0).then_some("minecraft:job_site"),
-    }
 }
 
 fn decode(mut nbt: &[u8]) -> NbtCompound {
@@ -39,7 +30,8 @@ fn child(of: &NbtCompound, key: &str) -> NbtCompound {
 }
 
 /// What the entity of `nbt` remembers under `key`.
-pub(crate) fn recall(nbt: &[u8], key: &str) -> Option<Place> {
+#[must_use]
+pub fn recall(nbt: &[u8], key: &str) -> Option<Place> {
     let entity = decode(nbt);
     let memory = child(&child(&entity, "Brain"), "memories");
     let value = child(&child(&memory, key), "value");
@@ -52,7 +44,8 @@ pub(crate) fn recall(nbt: &[u8], key: &str) -> Option<Place> {
 }
 
 /// The NBT with `place` under `key`, or without the memory. Every other key stays.
-pub(crate) fn remember(nbt: &[u8], key: &str, place: Option<&Place>) -> Vec<u8> {
+#[must_use]
+pub fn remember(nbt: &[u8], key: &str, place: Option<&Place>) -> Vec<u8> {
     let mut entity = decode(nbt);
     let mut brain = child(&entity, "Brain");
     let mut memories = child(&brain, "memories");

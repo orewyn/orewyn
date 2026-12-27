@@ -52,8 +52,8 @@ mod station;
 use crate::Vec3;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
-pub use fetch::{BlockEntity, Light};
 pub(crate) use claims::{CLAIMS, claimed};
+pub use fetch::{BlockEntity, Light};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;

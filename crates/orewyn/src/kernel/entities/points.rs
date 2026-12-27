@@ -1,12 +1,23 @@
 //! The points of interest that mobs hold: a ticket of the chunk, and the memory of the mob
 //! that says which ([ADR-0721](../../../../../docs/adr/ADR-0721-plugins-claim-points-of-interest.md)).
 
+use orewyn_shared::world::poi::PoiType;
 use uuid::Uuid;
 
-use super::memories::{KEYS, Place, key_of, recall, remember};
 use super::saving::record::is_mob;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::memories::{KEYS, Place, recall, remember};
+
+/// The memory that holds a claimed point of `kind`; `None` for one that takes no claim.
+pub fn key_of(kind: &PoiType) -> Option<&'static str> {
+    match kind.name {
+        "home" => Some("minecraft:home"),
+        "meeting" => Some("minecraft:meeting_point"),
+        _ => (kind.max_tickets > 0).then_some("minecraft:job_site"),
+    }
+}
 
 impl State {
     /// Takes a ticket of the point at `pos` for a mob of the world. It gives back the one that
@@ -78,13 +89,39 @@ impl State {
         }
         // `ponytail:` every entity is looked at; a mob that is not loaded keeps its memory, as
         // in vanilla. Upgrade path: an index of the holders by point.
+        self.forget_memories(|p| p.dimension == world && lost.contains(&p.pos));
+    }
+
+    /// Makes every mob forget its points of a world, without giving a ticket back: a reset of
+    /// the world has taken the claims.
+    pub(crate) fn forget_points_of(&mut self, world: &str) {
+        self.forget_memories(|p| p.dimension == world);
+    }
+
+    /// Makes the mobs that a copy took up from its template hold their points in the copy,
+    /// not in the world that the template was saved from.
+    pub(crate) fn move_points_into_copy(&mut self, world: &str) {
+        if !self.chunks.get(world).is_some_and(WorldChunks::is_copy) {
+            return;
+        }
+        let ids: Vec<EntityId> = self.entities.all.of(world).map(|(&id, _)| id).collect();
+        for id in ids {
+            for key in KEYS {
+                if let Some(mut place) = self.recalled(id, key)
+                    && place.dimension != world
+                {
+                    world.clone_into(&mut place.dimension);
+                    self.write_memory(id, key, Some(&place));
+                }
+            }
+        }
+    }
+
+    fn forget_memories(&mut self, gone: impl Fn(&Place) -> bool) {
         let ids: Vec<EntityId> = self.entities.all.iter().map(|(&id, _)| id).collect();
         for id in ids {
             for key in KEYS {
-                let gone = self
-                    .recalled(id, key)
-                    .is_some_and(|p| p.dimension == world && lost.contains(&p.pos));
-                if gone {
+                if self.recalled(id, key).is_some_and(|p| gone(&p)) {
                     self.write_memory(id, key, None);
                 }
             }

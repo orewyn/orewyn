@@ -24,11 +24,11 @@ mod calls {
     use crate::world::host::blocks::write;
 
     impl Ctx {
-        /// Takes the point of interest at `at`, such as the head of a bed or a lectern, for
-        /// the mob with the UUID `mob`, so that no other mob takes it. The answer arrives in
-        /// the next tick at `#[orewyn::point_claimed]`: `false` when another mob holds it or
-        /// it cannot be taken. The mob keeps it over restarts, until
-        /// [`Ctx::release_point`], until the block goes or until the mob dies.
+        /// Takes the point of interest at `at` for the mob with the UUID `mob`. Such a point
+        /// is the head of a bed, a job block or a bell, and no other mob takes it then. The
+        /// answer arrives in the next tick at `#[orewyn::point_claimed]`. It is `false` when
+        /// another mob holds the point or it cannot be taken. The mob keeps it over restarts.
+        /// It ends with [`Ctx::release_point`], with the block or with the mob.
         ///
         /// # Errors
         ///

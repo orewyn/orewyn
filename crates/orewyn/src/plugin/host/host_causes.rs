@@ -1,4 +1,5 @@
-//! Answers the calls of `host:blocks/write` that cause something in a world.
+//! Answers the calls of `host:blocks/write` that cause something in a world, and the
+//! claims of points of interest.
 
 use crate::kernel::{Deed, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
@@ -12,6 +13,9 @@ pub(crate) fn call(
     world: Handle,
     args: &[Value],
 ) -> Result<Value, ContractError> {
+    if matches!(function, "claim-point" | "release-point") {
+        return super::host_blocks::points::hold(worlds, by, function, world, args);
+    }
     let deed = match (function, args) {
         ("break-naturally", [Value::S32(x), Value::S32(y), Value::S32(z)]) => {
             Deed::Break([*x, *y, *z])
