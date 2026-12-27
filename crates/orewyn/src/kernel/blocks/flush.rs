@@ -19,6 +19,7 @@ struct Delta {
     entities: Vec<Pos>,
     sky_light: u64,
     block_light: u64,
+    biomes: bool,
 }
 
 type ByChunk = BTreeMap<ChunkPos, Delta>;
@@ -69,15 +70,21 @@ impl State {
                 before_events,
                 events,
                 cues,
+                biomes,
                 ..
             } = all.remove(&world).unwrap_or_default();
             if !events.is_empty() {
                 let relit = std::mem::take(&mut relit);
-                self.send_changes(&world, before_events, BTreeSet::new(), &relit);
+                let early = by_chunk(before_events, BTreeSet::new(), &relit);
+                self.send_changes(&world, early);
                 self.play(&world, events);
             }
             let entities = all_entities.remove(&world).unwrap_or_default();
-            self.send_changes(&world, changed, entities, &relit);
+            let mut late = by_chunk(changed, entities, &relit);
+            for pos in biomes {
+                late.entry(pos).or_default().biomes = true;
+            }
+            self.send_changes(&world, late);
             self.play(&world, cues);
         }
         for (world, pos) in std::mem::take(&mut self.blocks.stored) {
@@ -101,20 +108,14 @@ impl State {
     }
 
     /// Publishes the changed chunks of a world and sends them to the clients that have them.
-    fn send_changes(
-        &mut self,
-        world: &str,
-        changed: BTreeMap<Pos, u32>,
-        entities: BTreeSet<Pos>,
-        relit: &[Relit],
-    ) {
+    fn send_changes(&mut self, world: &str, deltas: ByChunk) {
         let Some(chunks) = self.chunks.get(world) else {
             return;
         };
-        if changed.is_empty() && entities.is_empty() && relit.is_empty() {
+        if deltas.is_empty() {
             return;
         }
-        let messages: Vec<(ChunkPos, ChunkChange)> = by_chunk(changed, entities, relit)
+        let messages: Vec<(ChunkPos, ChunkChange)> = deltas
             .into_iter()
             .filter_map(|(pos, delta)| {
                 let chunk = chunks.full(pos)?;
@@ -124,6 +125,7 @@ impl State {
                     entities: delta.entities,
                     sky_light: delta.sky_light,
                     block_light: delta.block_light,
+                    biomes: delta.biomes,
                 };
                 Some((pos, change))
             })

@@ -8,6 +8,7 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::blocks::{read, write};
+use orewyn_shared::world::BlockPos;
 
 /// The answer of the host for a position that has none.
 const NONE: u32 = u32::MAX;
@@ -172,6 +173,29 @@ impl Ctx {
         Ok(words(&bytes)
             .map(|v| (v != NONE).then_some(BiomeId(v)))
             .collect())
+    }
+
+    /// Sets the biome of blocks at the end of the tick (`host:blocks/write`). Clients see it
+    /// and the chunk is saved. To set the biome of a box, name each of its blocks. The biomes
+    /// count towards the 32768 blocks that a plugin writes in one tick.
+    ///
+    /// Chunks that are not loaded are treated as [`Self::set_blocks`] treats them.
+    ///
+    /// # Errors
+    ///
+    /// When the world handle is stale, a biome does not exist, the limit is passed or the
+    /// permission is missing.
+    pub fn set_biomes(
+        &mut self,
+        world: WorldHandle,
+        biomes: &[(BlockPos, BiomeId)],
+    ) -> Result<(), Error> {
+        let bytes: Vec<u8> = biomes
+            .iter()
+            .flat_map(|(at, b)| [at.x, at.y, at.z, b.0.cast_signed()].map(i32::to_le_bytes))
+            .flatten()
+            .collect();
+        Ok(write::set_biomes(world.to_wit(), &bytes)?)
     }
 
     /// The y of the first free block above the top block of a column, or `None` if its
