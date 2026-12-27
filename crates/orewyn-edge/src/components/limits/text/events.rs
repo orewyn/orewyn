@@ -7,7 +7,7 @@ use crate::protocol::Nbt;
 use super::super::super::registries::Registries;
 use super::super::super::table;
 use super::super::super::values::entries;
-use super::super::Shape::{self, Check, Entry, Fields, Identifier, Text, Within};
+use super::super::Shape::{self, Check, Entry, Fields, Identifier, Number, Text, Within};
 use super::{COMPONENT, dispatch};
 
 /// Vanilla also has `open_file`, which it does not read from data.
@@ -96,29 +96,33 @@ fn item_components(nbt: &Nbt, regs: &Registries) -> bool {
     let known = |name: &str| regs.id("data_component_type", name).is_some();
     nbt.as_compound().is_some_and(|c| {
         c.iter().all(|(key, value)| {
-            if let Some(removed) = key.strip_prefix('!') {
-                return known(removed);
+            let removed = key.strip_prefix('!');
+            let name = full(removed.unwrap_or(key));
+            if !known(&name) || table::NEVER_SAVED.contains(&name.as_str()) {
+                return false;
             }
-            let name = if key.contains(':') {
-                key.to_owned()
-            } else {
-                format!("minecraft:{key}")
-            };
-            known(&name) && (!table::has_form(&name) || table::load(&name, value, regs).is_some())
+            match removed {
+                Some(_) => value.as_compound().is_some(),
+                None => !table::has_form(&name) || table::load(&name, value, regs).is_some(),
+            }
         })
     })
 }
 
+fn full(name: &str) -> String {
+    if name.contains(':') {
+        name.to_owned()
+    } else {
+        format!("minecraft:{name}")
+    }
+}
+
 /// Four whole numbers, or the text form.
-fn uuid(nbt: &Nbt, _: &Registries) -> bool {
+fn uuid(nbt: &Nbt, regs: &Registries) -> bool {
     let hex = |part: &str| !part.is_empty() && part.bytes().all(|b| b.is_ascii_hexdigit());
     match nbt.as_str() {
         Some(text) => text.len() <= 36 && text.split('-').count() == 5 && text.split('-').all(hex),
-        None => entries(nbt).is_some_and(|parts| {
-            parts.len() == 4
-                && parts
-                    .iter()
-                    .all(|p| matches!(p, Nbt::Byte(_) | Nbt::Short(_) | Nbt::Int(_)))
-        }),
+        None => entries(nbt)
+            .is_some_and(|parts| parts.len() == 4 && parts.iter().all(|p| Number.passes(p, regs))),
     }
 }

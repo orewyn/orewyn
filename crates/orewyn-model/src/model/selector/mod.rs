@@ -6,7 +6,7 @@ mod readable;
 
 pub use parse::parse;
 pub use range::Range;
-pub use readable::readable;
+pub use readable::{KnownType, readable};
 
 /// Which of `@p`, `@n`, `@r`, `@a`, `@e` and `@s` was written.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

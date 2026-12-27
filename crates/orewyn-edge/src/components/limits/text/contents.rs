@@ -62,7 +62,7 @@ pub(super) fn fits(nbt: &Nbt, regs: &Registries) -> bool {
 /// The arguments of a translation: numbers, strings and components.
 fn arguments(nbt: &Nbt, regs: &Registries) -> bool {
     match nbt {
-        Nbt::IntArray(_) | Nbt::ByteArray(_) => true,
+        Nbt::IntArray(_) | Nbt::ByteArray(_) | Nbt::LongArray(_) => true,
         Nbt::List(list) => list
             .items()
             .iter()
@@ -72,8 +72,10 @@ fn arguments(nbt: &Nbt, regs: &Registries) -> bool {
     }
 }
 
-fn entity_selector(nbt: &Nbt, _: &Registries) -> bool {
-    nbt.as_str().is_some_and(selector::readable)
+fn entity_selector(nbt: &Nbt, regs: &Registries) -> bool {
+    let known = |name: &str| regs.id("entity_type", name).is_some();
+    nbt.as_str()
+        .is_some_and(|word| selector::readable(word, &known))
 }
 
 /// A value read from an entity, a block or a storage.
@@ -101,15 +103,23 @@ fn zero(nbt: &Nbt) -> bool {
 
 fn path(nbt: &Nbt, _: &Registries) -> bool {
     nbt.as_str()
-        .is_some_and(|p| !p.is_empty() && NbtPath::parse(p).is_ok())
+        .is_some_and(|p| // Vanilla reads one dot at the end.
+        {
+            let p = p.strip_suffix('.').unwrap_or(p);
+            !p.is_empty() && NbtPath::parse(p).is_ok()
+        })
 }
 
 /// `x y z`: whole numbers or `~` offsets, or three `^` offsets.
 fn block_position(nbt: &Nbt, _: &Registries) -> bool {
-    let number = |s: &str| s.is_empty() || s.parse::<f64>().is_ok_and(f64::is_finite);
+    let digits = |s: &str| {
+        s.chars()
+            .all(|c| c.is_ascii_digit() || c == '.' || c == '-')
+    };
+    let number = |s: &str| s.is_empty() || digits(s) && s.parse::<f64>().is_ok_and(f64::is_finite);
     let world = |s: &str| match s.strip_prefix('~') {
         Some(offset) => number(offset),
-        None => s.parse::<i32>().is_ok(),
+        None => digits(s) && s.parse::<i32>().is_ok(),
     };
     let local = |s: &str| s.strip_prefix('^').is_some_and(number);
     nbt.as_str().is_some_and(|text| {

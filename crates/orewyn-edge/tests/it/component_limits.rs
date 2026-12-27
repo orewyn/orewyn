@@ -138,6 +138,14 @@ fn every_place_of_a_text_is_checked() {
             "minecraft:entity_data",
             r#"{id:"minecraft:armor_stand",CustomName:TEXT}"#,
         ),
+        (
+            "minecraft:sign_text_front",
+            r#"{messages:[TEXT,"","",""],color:"black",has_glowing_text:0b}"#,
+        ),
+        (
+            "minecraft:lock",
+            r#"{predicates:{"minecraft:written_book_content":{pages:{contains:[TEXT]}}}}"#,
+        ),
     ];
     for (name, place) in places {
         let good = place.replace("TEXT", r#"{text:"b"}"#);
@@ -145,6 +153,13 @@ fn every_place_of_a_text_is_checked() {
         assert!(kept(name, &good), "{name} {good}");
         assert!(!kept(name, &bad), "{name} {bad}");
     }
+}
+
+#[test]
+fn a_selector_of_many_tags_does_not_overflow_the_stack() {
+    let selector = format!(r#"{{selector:"@e[predicate={}]"}}"#, "#".repeat(60_000));
+    let components = NbtCompound::new().with("minecraft:custom_name", parsed(&selector));
+    assert!(codec().patch(&components).changes.added.is_empty());
 }
 
 fn parsed(text: &str) -> Nbt {

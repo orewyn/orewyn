@@ -169,3 +169,119 @@ no {text:"a",hover_event:{action:"show_entity",id:"pig"}}
 no [{text:"a"},{nonsense:1}]
 ok [["a"]]
 no [[]]
+ok {selector:"@a[]"}
+ok {selector:"@a[x=1,]"}
+no {selector:"@a[,]"}
+ok {selector:"@a[type=cow]"}
+ok {selector:"@r[type=cow]"}
+ok {selector:"@s[type=cow]"}
+no {selector:"@e[type=cow,type=!pig]"}
+no {selector:"@e[type=!pig,type=cow]"}
+ok {selector:"@e[type=!pig,type=!cow]"}
+no {selector:"@e[type=#a,type=cow]"}
+no {selector:"@e[type=cow,type=#a]"}
+ok {selector:"@e[type=#a,type=!pig]"}
+no {selector:"@a[type=!pig,type=cow]"}
+no {selector:"@e[name=a,name=!b]"}
+ok {selector:"@e[name=!a,name=!b]"}
+no {selector:"@e[team=a,team=!b]"}
+ok {selector:"@e[gamemode=!creative,gamemode=!survival]"}
+no {selector:"@e[gamemode=survival,gamemode=!creative]"}
+ok {selector:"@e[tag=a,tag=a]"}
+ok {selector:"@e[tag=]"}
+ok {selector:"@e[name=]"}
+ok {selector:"@e[team=]"}
+ok {selector:"@e[name=\"\"]"}
+ok {selector:"@e[x=.5]"}
+ok {selector:"@e[x=1.]"}
+no {selector:"@e[x=-]"}
+no {selector:"@e[distance=..]"}
+ok {selector:"@e[distance=1..]"}
+ok {selector:"@e[distance=1]"}
+ok {selector:"@e[x_rotation=5..1]"}
+ok {selector:"@e[level=1..5]"}
+ok {selector:"@e[limit=01]"}
+no {selector:"@s[limit=1]"}
+no {selector:"@s[sort=nearest]"}
+ok {selector:"@e[scores={}]"}
+ok {selector:"@e[scores={a=1,}]"}
+ok {selector:"@e[scores={a=-5..1}]"}
+ok {selector:"@e[advancements={}]"}
+ok {selector:"@e[advancements={a:b=true,c={d=false,}}]"}
+ok {selector:"@e[nbt=!{}]"}
+ok {selector:"@e[predicate=!a:b]"}
+no {selector:"@e[x=1,x=2]"}
+ok {selector:"@a[gamemode=creative,level=1]"}
+ok {selector:"@e[level=1]"}
+ok {selector:"@e[gamemode=creative]"}
+ok {selector:"@n[limit=2]"}
+no {selector:"@a[distance=..-1]"}
+ok {selector:"@a"}
+ok {selector:"@e[type=!#a:b]"}
+ok {selector:"@a[x = 1 , y = 2 ]"}
+ok {selector:"@e[name=\"a b\"]"}
+ok {selector:"@e[name=!'a\\'b']"}
+ok {selector:"@a[ x=1]"}
+ok {selector:"@a[x=1 ]"}
+no {selector:"@e[x=+1]"}
+no {selector:"@e[x=1e3]"}
+no {selector:"@e[distance=+1]"}
+no {selector:"@e[limit=+1]"}
+no {selector:"@e[type=A]"}
+no {selector:"@e[type=]"}
+no {selector:"@e[type=nonsense]"}
+no {selector:"@e[tag=a b]"}
+no {selector:"@e[name=a b]"}
+no {selector:"@e[name=a]b]"}
+no {selector:"@e[name=\"a]"}
+no {selector:"@e[name='a'b]"}
+no {selector:"@e[name=\"a\\q\"]"}
+no {selector:"@e[team=a!]"}
+no {selector:"@e[tag=\"\"]"}
+no {selector:"@e[type=\"cow\"]"}
+no {selector:"@e[level=-1]"}
+no {selector:"@e[level=1.5]"}
+no {selector:"@e[level=5..1]"}
+no {selector:"@e[distance=5..1]"}
+no {selector:"@e[scores={a=5..1}]"}
+no {selector:"@e[scores={a=+1}]"}
+no {selector:"@e[scores={a=1.0}]"}
+no {selector:"@e[scores={a b=1}]"}
+no {selector:"@e[scores={,}]"}
+no {selector:"@e[limit=1,limit=2]"}
+no {selector:"@e[sort=random,sort=random]"}
+no {selector:"@e[limit=3000000000]"}
+no {selector:"@e[advancements={x}]"}
+no {selector:"@e[advancements={a=yes}]"}
+no {selector:"@e[advancements={},advancements={}]"}
+no {selector:"@e[predicate=####################]"}
+no {selector:"aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaag"}
+ok {selector:"Steve"}
+ok {selector:"\"two words\""}
+no {selector:"@a "}
+ok {nbt:"a.",entity:"@s"}
+ok {nbt:"a[0].",entity:"@s"}
+no {nbt:"a",block:"+1 2 3"}
+no {nbt:"a",block:"~+1 ~ ~"}
+no {nbt:"a",block:"~1e3 ~ ~"}
+no {nbt:"a",block:"^1e1 ^ ^"}
+no {text:"a",click_event:{action:"open_url",url:"https://["}}
+no {text:"a",click_event:{action:"open_url",url:"https://a]/"}}
+no {text:"a",click_event:{action:"open_url",url:"https://[zz]/"}}
+no {text:"a",click_event:{action:"open_url",url:"https://[::1]x/"}}
+no {text:"a",click_event:{action:"open_url",url:"https://a[1]@b/"}}
+ok {text:"a",click_event:{action:"open_url",url:"https://?q"}}
+ok {text:"a",click_event:{action:"open_url",url:"https://#f"}}
+ok {text:"a",click_event:{action:"open_url",url:"https:a[1]"}}
+no {text:"a",click_event:{action:"open_url",url:"https:/a[1]"}}
+ok {text:"a",click_event:{action:"open_url",url:"https://u@[::1]:8/"}}
+ok {text:"a",click_event:{action:"open_url",url:"https://a?x=["}}
+ok {translate:"a",with:[L;1L]}
+no {text:"a",hover_event:{action:"show_item",id:"stone",components:{"creative_slot_lock":{}}}}
+no {text:"a",hover_event:{action:"show_item",id:"stone",components:{"additional_trade_cost":1}}}
+no {text:"a",hover_event:{action:"show_item",id:"stone",components:{"map_post_processing":0}}}
+no {text:"a",hover_event:{action:"show_item",id:"stone",components:{"!creative_slot_lock":{}}}}
+no {text:"a",hover_event:{action:"show_item",id:"stone",components:{"!custom_name":1}}}
+ok {text:"a",hover_event:{action:"show_item",id:"stone",components:{"!custom_name":{}}}}
+ok {text:"a",hover_event:{action:"show_item",id:"stone",components:{"custom_name":"b"}}}
+ok {text:"a",hover_event:{action:"show_entity",id:"pig",uuid:[1L,2L,3L,4L]}}

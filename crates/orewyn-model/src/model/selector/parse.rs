@@ -1,6 +1,5 @@
 //! Reads a selector, with vanilla's rules about which option may stand where.
 
-use super::readable::unapplied;
 use super::{Base, Check, Filter, Range, Selector, Sort};
 
 fn base(letter: &str) -> Option<Selector> {
@@ -65,12 +64,14 @@ fn unquoted(text: &str) -> String {
     }
 }
 
-pub(super) fn full_type(value: &str) -> String {
-    match value.strip_prefix('#') {
-        Some(tag) => format!("#{}", full_type(tag)),
-        None if value.contains(':') => value.to_owned(),
-        None => format!("minecraft:{value}"),
-    }
+// Without recursion: a text of many `#` would overflow the stack.
+fn full_type(value: &str) -> String {
+    let (tag, name) = match value.strip_prefix('#') {
+        Some(name) => ("#", name),
+        None => ("", value),
+    };
+    let namespace = if name.contains(':') { "" } else { "minecraft:" };
+    format!("{tag}{namespace}{name}")
 }
 
 /// The condition that `key=value` writes.
@@ -203,11 +204,6 @@ fn set(s: &mut Selector, key: &str, value: &str) -> Result<(), String> {
 ///
 /// What the sender is told.
 pub fn parse(word: &str) -> Result<Selector, String> {
-    read(word, false)
-}
-
-/// With `unapplied_too`, an option that orewyn does not apply is checked and left out.
-pub(super) fn read(word: &str, unapplied_too: bool) -> Result<Selector, String> {
     let rest = word.strip_prefix('@').ok_or("Expected a selector")?;
     let (letter, inside) = match rest.split_once('[') {
         Some((letter, inside)) => (
@@ -221,12 +217,7 @@ pub(super) fn read(word: &str, unapplied_too: bool) -> Result<Selector, String> 
         let (key, value) = option
             .split_once('=')
             .ok_or_else(|| format!("Expected value for option '{}'", option.trim()))?;
-        let (key, value) = (key.trim(), value.trim());
-        match unapplied(key, value).filter(|_| unapplied_too) {
-            Some(true) => {}
-            Some(false) => return Err(format!("Invalid value of the option '{key}'")),
-            None => set(&mut selector, key, value)?,
-        }
+        set(&mut selector, key.trim(), value.trim())?;
     }
     Ok(selector)
 }

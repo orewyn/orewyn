@@ -175,6 +175,9 @@ fn shown(name: &str) -> Option<Shape> {
             ("material", false, Check(described)),
             ("pattern", false, Check(described)),
         ]),
+        "sign_text_front" | "sign_text_back" => SIGN_SIDE,
+        "jukebox_playable" | "provides_trim_material" => Check(described),
+        "painting/variant" => Check(painting),
         "block_entity_data" => Fields(&[
             ("CustomName", false, COMPONENT),
             ("front_text", false, SIGN_SIDE),
@@ -184,6 +187,11 @@ fn shown(name: &str) -> Option<Shape> {
         "entity_data" => Fields(&[("CustomName", false, COMPONENT), ("text", false, COMPONENT)]),
         _ => return None,
     })
+}
+
+fn painting(nbt: &Nbt, regs: &Registries) -> bool {
+    const INLINE: Shape = Fields(&[("title", false, COMPONENT), ("author", false, COMPONENT)]);
+    nbt.as_str().is_some() || INLINE.passes(nbt, regs)
 }
 
 /// A registry entry by name, or one written out with its description.
