@@ -485,6 +485,7 @@ Version 0.1.0; implemented by the host.
 
 - `add(recipe: String, json: String) -> ()`
 - `remove(recipe: String) -> ()`
+- `turn-on-vanilla(kind: String) -> ()`
 
 ## `host:recipes/read`
 

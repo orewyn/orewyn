@@ -134,10 +134,7 @@ impl EdgeContext {
                     .compression
                     .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
             )?,
-            // A synchronized registry replaces a built-in one: the client has its order.
-            components: ComponentCodec::new(
-                registries.builtin.iter().chain(&registries.registries),
-            ),
+            components: ComponentCodec::new(registries),
             shared: Arc::new(Shared::new(settings.max_logins_per_address_per_minute)),
             game: None,
             settings,
