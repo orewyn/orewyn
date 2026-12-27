@@ -1,4 +1,4 @@
-# ADR-0717. A plugin opens the trade screen of its mob, and the core moves the items
+# ADR-0720. A plugin opens the trade screen of its mob, and the core moves the items
 
 ## Context
 

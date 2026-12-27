@@ -1,6 +1,6 @@
 //! The trade screen that a plugin opens on one of its mobs. The kernel holds the offers,
 //! moves the items as on a villager's screen, counts the uses and tells the plugin what
-//! the player took ([ADR-0717](../../../../docs/adr/ADR-0717-plugins-open-the-trade-screen-of-a-mob.md)).
+//! the player took ([ADR-0720](../../../../docs/adr/ADR-0720-plugins-open-the-trade-screen-of-a-mob.md)).
 
 use crate::model::item::{MerchantScreen, Offer};
 use crate::model::{ClientAction, GameMode, MenuId, MenuTrade, Text, TradeMenu};
