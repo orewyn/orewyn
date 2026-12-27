@@ -6,11 +6,13 @@
 use std::time::Duration;
 
 use crate::common;
+use crate::mobs_hurt::{config, next, ranch};
 use common::building::{joined, start, world};
 use common::worlds::join;
 use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
-use orewyn::tools::testclient::{Effected, TestClient};
+use orewyn::tools::testclient::{Effected, Other, TestClient};
 
 // IDs in vanilla's registries.
 const SPEED: i32 = 0;
@@ -161,5 +163,45 @@ async fn a_golden_apple_gives_its_effects_and_they_show() {
     let got = watch(&mut ann, 2_500).await;
     assert!(started(&got, REGENERATION).is_some(), "{got:?}");
     assert!(got.contains(&Effected::Absorption(4.0)), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// The metadata indices of the shared flags and the health, and the flag of invisibility.
+const FLAGS: u8 = 0;
+const HEALTH: u8 = 9;
+const INVISIBLE: i8 = 0x20;
+
+/// The last value of the metadata `index` of `id` that was seen.
+fn described(seen: &[Other], id: i32, index: u8) -> Option<&EntityDataValue> {
+    let values = seen.iter().filter_map(|o| match o {
+        Other::Described { id: of, values } if *of == id => Some(values),
+        _ => None,
+    });
+    let mut wanted = values.flatten().filter(|(i, _)| *i == index);
+    wanted.next_back().map(|(_, value)| value)
+}
+
+#[tokio::test]
+async fn effect_gives_a_mob_effects_takes_them_away_and_kills_it() {
+    let (instance, mut ann, cow) = ranch(&config(None)).await;
+    let flags = |seen: &[Other], wanted: i8| {
+        let value = described(seen, cow, FLAGS);
+        matches!(value, Some(EntityDataValue::Byte { value }) if *value & INVISIBLE == wanted)
+    };
+
+    instance.command("effect give @e[type=cow] invisibility infinite");
+    next(&mut ann, |s| flags(s, INVISIBLE)).await;
+    // Without targets it acts on who runs it, a mob too.
+    instance.command("execute as @e[type=cow] run effect clear");
+    next(&mut ann, |s| flags(s, 0)).await;
+
+    instance.command("effect give @e[type=cow] instant_damage 1 0");
+    next(&mut ann, |s| {
+        matches!(described(s, cow, HEALTH), Some(EntityDataValue::Float { value }) if *value < 10.0)
+    })
+    .await;
+    instance.command("effect give @e[type=cow] instant_damage 1 10");
+    let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&cow));
+    next(&mut ann, |s| s.iter().any(gone)).await;
     instance.shutdown().await;
 }

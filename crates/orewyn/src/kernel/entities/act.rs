@@ -183,9 +183,15 @@ impl State {
                     (e.velocity, e.pushed) = (velocity, true);
                 }
             }
-            BodyChange::AddEffect(effect) => self.give_mob_effect(id, effect),
-            BodyChange::RemoveEffect(effect) => self.take_mob_effects(id, Some(effect)),
-            BodyChange::ClearEffects => self.take_mob_effects(id, None),
+            BodyChange::AddEffect(effect) => {
+                self.give_mob_effect(id, effect);
+            }
+            BodyChange::RemoveEffect(effect) => {
+                self.take_mob_effects(id, Some(effect));
+            }
+            BodyChange::ClearEffects => {
+                self.take_mob_effects(id, None);
+            }
             BodyChange::Attribute(name, value) => self.set_mob_attribute(id, name, value),
             // What only a player has.
             BodyChange::Vitals { .. } | BodyChange::Experience(_) => {}

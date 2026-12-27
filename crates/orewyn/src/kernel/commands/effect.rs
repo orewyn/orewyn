@@ -4,7 +4,7 @@ use super::Source;
 use crate::kernel::combat::{Effect, EffectInstance, INFINITE};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::command::Invocation;
+use crate::model::command::{ArgKind, Invocation};
 
 /// The longest time that a command takes, in seconds.
 const LONGEST: i32 = 1_000_000;
@@ -42,11 +42,34 @@ fn described(i: &Invocation) -> Result<EffectInstance, String> {
 }
 
 impl State {
+    fn is_player(&self, id: EntityId) -> bool {
+        self.players.values().any(|&p| p == id)
+    }
+
     /// How a message names `who`.
     fn named_targets(&self, who: &[EntityId]) -> String {
         match who {
-            [one] => self.player_name(*one),
+            [one] if self.is_player(*one) => self.player_name(*one),
+            [one] => self.entity_name(*one),
             many => format!("{} targets", many.len()),
+        }
+    }
+
+    /// Gives a player or a mob the effect, and says whether that changed anything.
+    fn give_either(&mut self, id: EntityId, new: EffectInstance) -> bool {
+        if self.is_player(id) {
+            self.give_effect_to(id, new)
+        } else {
+            self.give_mob_effect(id, new)
+        }
+    }
+
+    /// Takes one effect, or all of them, off a player or a mob, and says whether it had any.
+    fn take_either(&mut self, id: EntityId, only: Option<Effect>) -> bool {
+        if self.is_player(id) {
+            self.take_effects(id, only)
+        } else {
+            self.take_mob_effects(id, only)
         }
     }
 
@@ -54,7 +77,7 @@ impl State {
         let changed: Vec<EntityId> = who
             .iter()
             .copied()
-            .filter(|&p| self.give_effect_to(p, new.clone()))
+            .filter(|&e| self.give_either(e, new.clone()))
             .collect();
         if changed.is_empty() {
             let why = "Unable to apply this effect (target is either immune to effects, or has \
@@ -69,7 +92,7 @@ impl State {
         let changed: Vec<EntityId> = who
             .iter()
             .copied()
-            .filter(|&p| self.take_effects(p, only))
+            .filter(|&e| self.take_either(e, only))
             .collect();
         let message = match (only, changed.is_empty()) {
             (None, true) => "Target has no effects to remove".to_owned(),
@@ -91,10 +114,10 @@ impl State {
 
 pub(super) fn effect(st: &mut State, by: &Source, i: &Invocation) {
     let who = match i.args.get("targets") {
-        Some(word) => st.targets(by, word),
-        None => match by.executor.filter(|e| st.players.values().any(|p| p == e)) {
-            Some(p) => vec![p],
-            None => return st.reply(by, "A player is required to run this command here"),
+        Some(word) => st.some_of(by, &ArgKind::Entities, word),
+        None => match by.executor {
+            Some(e) => vec![e],
+            None => return st.reply(by, "An entity is required to run this command here"),
         },
     };
     if who.is_empty() {
