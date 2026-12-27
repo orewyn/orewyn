@@ -176,6 +176,8 @@ pub struct Mover {
     pub keys: Keys,
     /// What steers it when it is no player.
     pub drive: Option<Drive>,
+    /// Gravity is off for it, as vanilla's `NoGravity`.
+    pub no_gravity: bool,
     /// For a mob that flies, its vertical input (`yya`): no gravity pulls it. For a
     /// swimmer, what it adds to its speed upwards while in water.
     pub flight: Option<f32>,
@@ -226,6 +228,7 @@ impl Mover {
             pose: Pose::Standing,
             keys: Keys::default(),
             drive: None,
+            no_gravity: false,
             flight: None,
             swims: false,
             drifts: false,

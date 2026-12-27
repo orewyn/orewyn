@@ -116,6 +116,7 @@ impl State {
         (body.pos, body.velocity) = (e.position, e.velocity);
         [body.yaw, body.pitch] = e.rotation;
         body.effects = move_effects(&e.wounds.effects);
+        body.no_gravity = e.no_gravity();
         let mut drive = body.drive.unwrap_or_default();
         let kind = e.kind.info().map(|k| k.name);
         if !body.swims && !kind.is_some_and(|k| FLYERS.contains(&k)) {
