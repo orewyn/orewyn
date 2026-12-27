@@ -2,6 +2,7 @@
 
 use crate::protocol::generated::types::SoundSource;
 use crate::tools::testclient::packs::PackShown;
+use crate::tools::testclient::seen_scoreboard::SeenScoreboard;
 
 /// Something the instance showed the client.
 #[derive(Debug, Clone, PartialEq)]
@@ -109,16 +110,8 @@ pub enum Seen {
     Score(&'static str, String, i32),
     /// A name lost its number in a place.
     ScoreRemoved(&'static str, String),
-    /// An objective of the scoreboard of the instance, with its title.
-    Objective(String, String),
-    /// An objective of the scoreboard of the instance is gone.
-    ObjectiveRemoved(String),
-    /// The objective that a slot shows, empty for none.
-    Display(i32, String),
-    /// A score of the scoreboard of the instance: objective, holder and number.
-    ObjectiveScore(String, String, i32),
-    /// A score of the scoreboard of the instance is gone: objective and holder.
-    ObjectiveScoreRemoved(String, String),
+    /// What the scoreboard of the instance shows.
+    Scoreboard(SeenScoreboard),
     /// A team was added or changed: its prefix and suffix as markup, and its colour, such as `Red`.
     Team {
         /// The team's name on the client.
@@ -217,12 +210,7 @@ pub enum Seen {
     /// The instance closed the dialog.
     DialogCleared,
     /// A container screen opened: its window and its ID in the menu registry.
-    ScreenOpened {
-        /// The window.
-        window: i32,
-        /// The ID in the menu registry.
-        menu: i32,
-    },
+    ScreenOpened(i32, i32),
     /// The contents of the inventory or of a container.
     Screen(crate::tools::testclient::inventory::Screen),
     /// A number of a screen, such as the progress of a furnace.

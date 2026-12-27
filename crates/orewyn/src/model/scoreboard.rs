@@ -3,6 +3,7 @@
 //! ([ADR-0688](../../../docs/adr/ADR-0688-the-instance-keeps-the-scoreboard.md)).
 
 mod apply;
+mod slot;
 #[cfg(test)]
 mod tests;
 
@@ -10,6 +11,8 @@ use std::collections::BTreeMap;
 
 use crate::model::Text;
 use crate::model::selector::Range;
+
+pub use slot::Slot;
 
 /// The most objectives that the scoreboard holds.
 pub const MAX_OBJECTIVES: usize = 256;
@@ -21,46 +24,6 @@ const MAX_OBJECTIVE_NAME: usize = 128;
 const MAX_HOLDER: usize = 256;
 /// Names that start so belong to what `host:display` shows one player.
 const RESERVED: &str = "orewyn_";
-
-/// Where a client shows an objective: vanilla's number of the slot.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
-pub struct Slot(u8);
-
-impl Slot {
-    /// Beside the names in the tab list.
-    pub const LIST: Self = Self(0);
-    /// At the side of the screen.
-    pub const SIDEBAR: Self = Self(1);
-    /// Under the name tags.
-    pub const BELOW_NAME: Self = Self(2);
-    /// The number of the sidebar of the first team colour.
-    const FIRST_TEAM: u8 = 3;
-
-    /// The slot that vanilla names `list`, `sidebar`, `below_name` or `sidebar.team.red`.
-    ///
-    /// # Errors
-    ///
-    /// No slot has the name.
-    pub fn parse(name: &str) -> Result<Self, String> {
-        let team = || {
-            let color = name.strip_prefix("sidebar.team.")?;
-            let at = crate::model::TEAM_COLORS.iter().position(|c| *c == color)?;
-            u8::try_from(at).ok().map(|at| Self(Self::FIRST_TEAM + at))
-        };
-        match name {
-            "list" => Ok(Self::LIST),
-            "sidebar" => Ok(Self::SIDEBAR),
-            "below_name" => Ok(Self::BELOW_NAME),
-            _ => team().ok_or_else(|| format!("no display slot `{name}`")),
-        }
-    }
-
-    /// The number that the client knows the slot by.
-    #[must_use]
-    pub fn number(self) -> i32 {
-        i32::from(self.0)
-    }
-}
 
 /// One named set of scores.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
@@ -249,7 +212,9 @@ pub fn objective_name(name: &str) -> Result<(), String> {
         ));
     }
     if name.starts_with(RESERVED) {
-        return Err(format!("objective names that start `{RESERVED}` are reserved"));
+        return Err(format!(
+            "objective names that start `{RESERVED}` are reserved"
+        ));
     }
     Ok(())
 }

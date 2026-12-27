@@ -10,7 +10,10 @@ fn objective(trigger: bool) -> Objective {
 
 fn board(trigger: bool) -> Scoreboard {
     let mut board = Scoreboard::default();
-    let added = board.apply(ScoreChange::SetObjective("kills".into(), objective(trigger)));
+    let added = board.apply(ScoreChange::SetObjective(
+        "kills".into(),
+        objective(trigger),
+    ));
     assert_eq!(added, Ok(Vec::new()));
     board
 }
@@ -75,7 +78,11 @@ fn selector_ranges_need_every_score_and_removal_ends_them() {
     assert!(board.apply(score(4, false)).is_ok());
     assert!(board.matches("Ann", &ranges(Some(4.0), Some(4.0))));
     assert!(!board.matches("Ann", &ranges(Some(5.0), None)));
-    assert!(board.apply(ScoreChange::RemoveObjective("kills".into())).is_ok());
+    assert!(
+        board
+            .apply(ScoreChange::RemoveObjective("kills".into()))
+            .is_ok()
+    );
     assert!(!board.matches("Ann", &ranges(None, Some(9.0))));
     assert!(board.apply(score(1, false)).is_err());
 }

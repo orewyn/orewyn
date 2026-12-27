@@ -9,6 +9,7 @@ use crate::protocol::generated::types::{
 
 use crate::tools::testclient::markup::markup;
 use crate::tools::testclient::seen::Seen;
+use crate::tools::testclient::seen_scoreboard::SeenScoreboard;
 
 /// The place of a score objective; `None` for the sidebar.
 fn place(objective: &str) -> Option<&'static str> {
@@ -21,22 +22,22 @@ fn place(objective: &str) -> Option<&'static str> {
 
 /// What a packet shows of an objective of the scoreboard of the instance. The ones that a
 /// plugin shows one player have names that start `orewyn_`.
-fn shared(packet: &Clientbound) -> Option<Seen> {
+fn shared(packet: &Clientbound) -> Option<SeenScoreboard> {
     let own = |name: &str| name.starts_with("orewyn_");
     Some(match packet {
         Clientbound::SetObjective(o) if !own(o.name.as_str()) => {
             let name = o.name.as_str().to_owned();
             match &o.change {
                 ObjectiveChange::Add { display } | ObjectiveChange::Change { display } => {
-                    Seen::Objective(name, markup(&display.display_name))
+                    SeenScoreboard::Objective(name, markup(&display.display_name))
                 }
-                ObjectiveChange::Remove => Seen::ObjectiveRemoved(name),
+                ObjectiveChange::Remove => SeenScoreboard::ObjectiveRemoved(name),
             }
         }
         Clientbound::SetDisplayObjective(d) if !own(d.objective_name.as_str()) => {
-            Seen::Display(d.slot.0, d.objective_name.as_str().to_owned())
+            SeenScoreboard::Display(d.slot.0, d.objective_name.as_str().to_owned())
         }
-        Clientbound::SetScore(s) if !own(s.objective.as_str()) => Seen::ObjectiveScore(
+        Clientbound::SetScore(s) if !own(s.objective.as_str()) => SeenScoreboard::Score(
             s.objective.as_str().to_owned(),
             s.owner.as_str().to_owned(),
             s.score.0,
@@ -45,7 +46,7 @@ fn shared(packet: &Clientbound) -> Option<Seen> {
             let objective = r.objective_name.as_ref()?.as_str();
             (!own(objective)).then(|| {
                 let holder = r.owner.as_str().to_owned();
-                Seen::ObjectiveScoreRemoved(objective.to_owned(), holder)
+                SeenScoreboard::ScoreRemoved(objective.to_owned(), holder)
             })?
         }
         _ => return None,
@@ -54,7 +55,7 @@ fn shared(packet: &Clientbound) -> Option<Seen> {
 
 pub(super) fn shown(packet: &Clientbound) -> Option<Seen> {
     if let Some(seen) = shared(packet) {
-        return Some(seen);
+        return Some(Seen::Scoreboard(seen));
     }
     Some(match packet {
         Clientbound::SetObjective(o) => {

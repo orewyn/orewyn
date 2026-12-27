@@ -54,11 +54,7 @@ impl Scoreboard {
         }
     }
 
-    fn set_objective(
-        &mut self,
-        name: String,
-        objective: Objective,
-    ) -> Result<Vec<Update>, String> {
+    fn set_objective(&mut self, name: String, objective: Objective) -> Result<Vec<Update>, String> {
         if !self.objectives.contains_key(&name) && self.objectives.len() >= MAX_OBJECTIVES {
             return Err(format!("at most {MAX_OBJECTIVES} objectives"));
         }

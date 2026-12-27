@@ -45,7 +45,6 @@ impl Worlds {
 
     /// Whether a holder has a score in every range.
     pub(in crate::kernel) fn has_scores(&self, holder: &str, ranges: &[(String, Range)]) -> bool {
-        self.scoreboard()
-            .is_ok_and(|s| s.matches(holder, ranges))
+        self.scoreboard().is_ok_and(|s| s.matches(holder, ranges))
     }
 }

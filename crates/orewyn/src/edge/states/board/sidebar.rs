@@ -1,7 +1,6 @@
 //! The sidebar.
 
 use crate::model::Text;
-use crate::model::scoreboard::Slot;
 use crate::protocol::generated::play::clientbound::{ResetScore, SetScore};
 use crate::protocol::generated::types::{NumberFormat, ObjectiveDisplay, ObjectiveRenderType};
 use crate::protocol::{BoundedString, VarInt, marker};
@@ -36,6 +35,9 @@ impl Board {
         };
         let old = self.sidebar.replace(lines.len());
         objective(io, OBJECTIVE, SLOT, display, old.is_some()).await?;
+        if old.is_none() {
+            self.hide_team_sidebars(io).await?;
+        }
         // The sidebar sorts by score, highest first.
         for ((i, (line, text)), score) in lines.iter().enumerate().zip((1..=lines.len()).rev()) {
             let number_format = match text {
@@ -72,6 +74,6 @@ impl Board {
             return Ok(());
         }
         remove_objective(io, OBJECTIVE).await?;
-        self.give_back(io, Slot::SIDEBAR).await
+        self.give_back_sidebars(io).await
     }
 }

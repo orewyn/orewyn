@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use orewyn::tools::testclient::Seen;
+use orewyn::tools::testclient::{Seen, SeenScoreboard};
 
 use crate::common;
 use common::lists::run;
@@ -11,7 +11,8 @@ use common::rcon::Rcon;
 use common::worlds::{join, message, seen};
 
 fn score(holder: &str, value: i32) -> Seen {
-    Seen::ObjectiveScore("kills".into(), holder.into(), value)
+    let score = SeenScoreboard::Score("kills".into(), holder.into(), value);
+    Seen::Scoreboard(score)
 }
 
 #[tokio::test]
@@ -24,9 +25,9 @@ async fn a_plugin_scores_a_player_that_selectors_find_and_the_sidebar_shows() {
     let (mut ann, _) = join(&instance, "Ann").await;
 
     let shown = run(&mut ann, "setup").await;
-    let sidebar = Seen::Display(1, "kills".into());
+    let sidebar = Seen::Scoreboard(SeenScoreboard::Display(1, "kills".into()));
     for wanted in [
-        Seen::Objective("kills".into(), "Kills".into()),
+        Seen::Scoreboard(SeenScoreboard::Objective("kills".into(), "Kills".into())),
         score("Ann", 3),
         sidebar.clone(),
     ] {
@@ -62,7 +63,9 @@ async fn a_plugin_scores_a_player_that_selectors_find_and_the_sidebar_shows() {
 
     let dropped = run(&mut ann, "drop").await;
     assert!(
-        dropped.contains(&Seen::ObjectiveRemoved("kills".into())),
+        dropped.contains(&Seen::Scoreboard(SeenScoreboard::ObjectiveRemoved(
+            "kills".into()
+        ))),
         "{dropped:?}"
     );
     assert_eq!(

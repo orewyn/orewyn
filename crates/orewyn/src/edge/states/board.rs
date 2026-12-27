@@ -113,7 +113,12 @@ impl Board {
                 scores,
             } => self.scores(io, slot, &title, &scores).await,
             BoardCommand::ClearScores(slot) => self.clear_scores(io, slot).await,
-            BoardCommand::Shared(update) => self.shared(io, update).await,
+            BoardCommand::Shared(updates) => {
+                for update in updates {
+                    self.shared(io, update).await?;
+                }
+                Ok(())
+            }
         }
     }
 }

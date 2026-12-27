@@ -69,9 +69,32 @@ impl Board {
     /// Whether what a plugin shows this player is in the slot.
     fn takes(&self, slot: Slot) -> bool {
         let beside = |s| self.scores.contains_key(&s);
-        (slot == Slot::SIDEBAR && self.sidebar.is_some())
+        (slot.is_sidebar() && self.sidebar.is_some())
             || (slot == Slot::LIST && beside(ScoreSlot::List))
             || (slot == Slot::BELOW_NAME && beside(ScoreSlot::BelowName))
+    }
+
+    /// Empties the team sidebars, which a client draws over the plain one.
+    pub(super) async fn hide_team_sidebars(
+        &self,
+        io: &mut Io<marker::Play>,
+    ) -> Result<(), EdgeError> {
+        let teams = self.shared.keys().copied();
+        for slot in teams.filter(|s| s.is_sidebar() && *s != Slot::SIDEBAR) {
+            show(io, slot, "").await?;
+        }
+        Ok(())
+    }
+
+    /// Gives the sidebars back once the player's own is gone.
+    pub(super) async fn give_back_sidebars(
+        &self,
+        io: &mut Io<marker::Play>,
+    ) -> Result<(), EdgeError> {
+        for &slot in self.shared.keys().filter(|s| s.is_sidebar()) {
+            self.restore(io, slot).await?;
+        }
+        Ok(())
     }
 
     /// Points a slot at the shared objective, or empties it.
@@ -81,11 +104,7 @@ impl Board {
         slot: Slot,
     ) -> Result<(), EdgeError> {
         let objective = self.shared.get(&slot).map_or("", String::as_str);
-        io.send(&SetDisplayObjective {
-            slot: VarInt(slot.number()),
-            objective_name: name(objective),
-        })
-        .await
+        show(io, slot, objective).await
     }
 
     /// Gives a slot back once what the player alone was shown is gone.
@@ -99,6 +118,14 @@ impl Board {
         }
         Ok(())
     }
+}
+
+async fn show(io: &mut Io<marker::Play>, slot: Slot, objective: &str) -> Result<(), EdgeError> {
+    io.send(&SetDisplayObjective {
+        slot: VarInt(slot.number()),
+        objective_name: name(objective),
+    })
+    .await
 }
 
 fn display(objective: &Objective) -> Result<ObjectiveDisplay, EdgeError> {
