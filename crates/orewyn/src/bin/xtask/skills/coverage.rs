@@ -57,7 +57,7 @@ pub fn check(root: &Path, skills: &[Skill], commands: &[String], problems: &mut 
             &[item.to_owned()],
         );
     }
-    let manifest_rs = read("crates/orewyn/src/plugin/manifest.rs");
+    let manifest_rs = read("crates/orewyn-contracts/src/manifest.rs");
     let raw = manifest_rs.split("struct Raw {").nth(1).unwrap_or_default();
     let raw = raw.split("\n}").next().unwrap_or_default();
     let mut rename = None;

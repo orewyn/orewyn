@@ -2205,6 +2205,7 @@ dependencies = [
  "orewyn",
  "orewyn-behaviour",
  "orewyn-config",
+ "orewyn-contracts",
  "orewyn-model",
  "orewyn-net",
  "orewyn-protocol",
@@ -2289,6 +2290,24 @@ dependencies = [
  "toml",
  "toml_edit",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-contracts"
+version = "0.0.1"
+dependencies = [
+ "orewyn-contracts",
+ "orewyn-model",
+ "orewyn-shared",
+ "proptest",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
+ "wasmparser",
 ]
 
 [[package]]

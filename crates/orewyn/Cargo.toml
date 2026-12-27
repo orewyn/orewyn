@@ -52,6 +52,7 @@ instance = [
     "dep:tracing-subscriber",
     "dep:wasmtime",
     "orewyn-behaviour/instance",
+    "orewyn-contracts/instance",
     "orewyn-model/instance",
     "orewyn-net/instance",
     "orewyn-telemetry/propagation",
@@ -74,6 +75,7 @@ proptest = ["java", "dep:proptest", "orewyn-protocol/proptest"]
 [dependencies]
 orewyn-behaviour = { path = "../orewyn-behaviour" }
 orewyn-config = { path = "../orewyn-config" }
+orewyn-contracts = { path = "../orewyn-contracts" }
 orewyn-model = { path = "../orewyn-model" }
 orewyn-net = { path = "../orewyn-net", optional = true }
 orewyn-protocol = { path = "../orewyn-protocol", optional = true }
