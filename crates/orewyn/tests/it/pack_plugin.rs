@@ -72,7 +72,7 @@ async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
         ("pack-run function t:deep", "ran 2"),
         ("pack-run function t:none", "ran 0"),
         // A line that runs while a function does is answered when its own call ended.
-        ("function t:outer", "[Server] ran 7"),
+        ("function t:outer", "ran 7"),
         ("pack-list data/t", "list dialog/ function/ tags/"),
         ("pack-read data/t/dialog/hi.json", "read over of base,over"),
         ("pack-read data/t/dialog/no.json", "read none of "),

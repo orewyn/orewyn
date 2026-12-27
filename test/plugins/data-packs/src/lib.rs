@@ -40,7 +40,7 @@ impl Packs {
         let Some(source) = at.and_then(|at| self.asked.get(at)).cloned() else {
             return Ok(());
         };
-        // A line that a function ran has no player to tell, so it is said.
+        // A line with no player behind it has nobody to tell, so it is said.
         match source.executor.as_ref().and_then(|e| e.player) {
             Some(player) => ctx.tell(player, &format!("ran {}", ran.result)),
             None => ctx.run_command(&source, &format!("say ran {}", ran.result), 0),
