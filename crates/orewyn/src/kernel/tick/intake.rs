@@ -1,45 +1,44 @@
 //! What arrives between two ticks, or between two steps of one, is applied then and not at
-//! the next tick ([ADR-0582](../../../../../docs/adr/ADR-0582-actions-apply-when-they-arrive.md)).
+//! the next tick: client actions and player events, in the order the edge queued them
+//! ([ADR-0672](../../../../../docs/adr/ADR-0672-player-events-apply-when-they-arrive.md)).
 
 use std::collections::VecDeque;
 
 use crate::kernel::events::chain::New;
 use crate::kernel::tick::State;
-use crate::model::{Acted, Input};
+use crate::model::{Acted, EdgeEvent, Input};
+
+mod order;
+
+use order::{Takes, close_run, of_player, of_player_input};
+pub(crate) use order::{Intake, Step};
 
 /// The most actions of one batch. A flood waits for the next point, so it cannot delay a
 /// tick by more than one batch.
 const BATCH: usize = 256;
 
-/// One batch of actions that a recording says was taken at a point.
-pub(crate) type Taken = (u32, Vec<Acted>);
-
-/// What the kernel keeps for its intakes.
-#[derive(Debug, Default)]
-pub(crate) struct Intake {
-    /// The point of the tick that runs: 0 between ticks, then one for each place between
-    /// two steps.
-    pub(crate) point: u32,
-    /// What a replay takes, and where. `None` outside a replay.
-    pub(crate) script: Option<VecDeque<Taken>>,
-    /// Actions of players whose join the next tick takes in.
-    pub(crate) later: Vec<Acted>,
-}
+/// The inputs that a recording says were taken at a point.
+pub(crate) type Taken = (u32, Vec<Input>);
 
 impl State {
-    /// Takes in the actions that wait, applies them and tells clients what they changed.
-    /// Costs one read of a counter when nothing waits.
+    /// Takes in what waits, applies it and tells clients what it changed. Costs two reads
+    /// of a counter when nothing waits.
     pub(crate) fn intake(&mut self) {
-        let acts = self.batch();
-        if acts.is_empty() {
+        let steps = self.batch();
+        if steps.is_empty() {
             return;
         }
-        let point = self.intake.point;
-        self.note(|| Input::Taken {
-            point,
-            acts: acts.clone(),
-        });
-        self.apply_acts(acts);
+        let from = self.noted();
+        let mut acted = false;
+        for step in steps {
+            // What the actions raised is heard while their player is still there.
+            if acted && matches!(&step, Step::Event(e) if matches!(**e, EdgeEvent::Left { .. })) {
+                self.post_raised();
+            }
+            acted |= matches!(step, Step::Acts(_));
+            self.apply_step(step);
+        }
+        self.taken_at(from, self.intake.point);
         self.post_raised();
         if self.blocks.waits_to_flush() {
             self.flush_blocks();
@@ -54,30 +53,85 @@ impl State {
         self.intake();
     }
 
-    fn batch(&mut self) -> Vec<Acted> {
-        if let Some(script) = &mut self.intake.script {
-            let here = script.front().is_some_and(|(p, _)| *p == self.intake.point);
-            let batch = here.then(|| script.pop_front()).flatten();
-            return batch.map(|(_, acts)| acts).unwrap_or_default();
+    /// Everything that waits, for the start of a tick.
+    pub(crate) fn tick_steps(&mut self) -> Vec<Step> {
+        self.pull_events();
+        let acts = self.arrivals();
+        let players = self.intake.waiting.iter().filter(|(_, e)| of_player(e));
+        let takes = Takes {
+            replies: true,
+            players: players.count().saturating_sub(self.intake.reserved()),
+        };
+        let mut steps = self.intake.merge(acts, false, takes);
+        let figures = self.connection_figures();
+        if !figures.is_empty() {
+            steps.push(Step::Acts(figures));
         }
-        // What waits for the next tick goes first: an action must not overtake it.
+        steps
+    }
+
+    pub(crate) fn apply_step(&mut self, step: Step) {
+        match step {
+            Step::Event(event) => self.take_event(*event),
+            Step::Acts(acts) => {
+                for a in &acts {
+                    self.note(|| Input::Acted(a.clone()));
+                }
+                self.apply_acts(acts);
+            }
+        }
+    }
+
+    /// Moves what the presence queue holds into the intake. Always before the actions are
+    /// drained, so that an action queued before an event is drained with it.
+    fn pull_events(&mut self) {
+        for event in self.events.drain_presence() {
+            self.intake.pulled += 1;
+            self.intake.waiting.push_back((self.intake.pulled, event));
+        }
+    }
+
+    fn batch(&mut self) -> Vec<Step> {
+        if self.intake.script.is_some() {
+            return self.scripted();
+        }
         if !self.can_take_now() {
             return Vec::new();
         }
-        let acts = self.arrivals_now(BATCH);
-        // Read after the drain: an event sent before one of these actions is counted by now.
-        let early =
-            self.events.has_presence() || acts.iter().any(|a| !self.players.contains_key(&a.uuid));
-        if early {
-            self.intake.later.extend(acts);
-            return Vec::new();
-        }
-        acts
+        self.pull_events();
+        let mut acts = std::mem::take(&mut self.intake.later);
+        let arrived = self.arrivals_now(BATCH);
+        let more = arrived.len() == BATCH;
+        acts.extend(arrived);
+        self.intake.merge(acts, more, Takes::BETWEEN)
     }
 
-    /// Whether actions wait that need not wait for the next tick.
+    /// What the recording took at this point. Its player events are taken from the queue,
+    /// where the replay has put them.
+    fn scripted(&mut self) -> Vec<Step> {
+        let point = self.intake.point;
+        let script = self.intake.script.as_mut();
+        let here = script.and_then(|s| s.front().is_some_and(|b| b.0 == point).then_some(s));
+        let Some((_, inputs)) = here.and_then(VecDeque::pop_front) else {
+            return Vec::new();
+        };
+        self.pull_events();
+        let (mut steps, mut run, mut takes) = (Vec::new(), Vec::new(), Takes::BETWEEN);
+        for input in inputs {
+            if of_player_input(&input) {
+                close_run(&mut run, &mut steps);
+                steps.extend(self.intake.next_event(u64::MAX, &mut takes));
+            } else if let Input::Acted(acted) = input {
+                run.push(acted);
+            }
+        }
+        close_run(&mut run, &mut steps);
+        steps
+    }
+
+    /// Whether something waits that need not wait for the next tick.
     pub(crate) fn can_take_now(&self) -> bool {
-        self.events.has_actions() && !self.events.has_presence() && self.intake.later.is_empty()
+        self.events.has_actions() || self.events.has_presence()
     }
 
     /// Posts to plugins what has been raised since the last post, and applies what they ask

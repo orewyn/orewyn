@@ -1,5 +1,6 @@
 //! Joins, leaves and what clients say of themselves, which share the presence queue.
 
+use std::sync::PoisonError;
 use std::sync::atomic::Ordering;
 use std::sync::mpsc::TrySendError;
 
@@ -36,16 +37,24 @@ impl EdgeLink {
 
     /// Whether the queue took the event.
     pub(super) fn presence_event(&self, event: EdgeEvent) -> bool {
-        // Counted first: an action sent after this event must find it counted.
+        let order = self.acts.order.lock();
+        let order = order.unwrap_or_else(PoisonError::into_inner);
+        // Counted first: a drain must not take an event that is not counted.
         self.acts.presence.fetch_add(1, Ordering::Release);
         let sent = self.presence.try_send(event);
-        if sent.is_err() {
+        if sent.is_ok() {
+            self.acts.sent.fetch_add(1, Ordering::Release);
+        } else {
             self.acts.presence.fetch_sub(1, Ordering::Release);
         }
+        drop(order);
         if matches!(sent, Err(TrySendError::Full(_))) && self.acts.changes.tell_full() {
             tracing::error!("the kernel did not take a player event; the player list may be wrong");
         }
         self.bell.notify_one();
+        if let Some(reader) = self.acts.reader.get() {
+            reader.unpark();
+        }
         sent.is_ok()
     }
 }
