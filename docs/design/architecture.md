@@ -52,7 +52,7 @@ xtask (a binary of orewyn) ──> orewyn::config, orewyn::protocol (docs); sche
 - `orewyn::protocol` knows Java packets. It has no I/O.
 - `orewyn::net` moves frames of bytes. It knows Java framing, compression and encryption, but no packet types.
 - `orewyn::net::auth` checks a player with the session server and returns a neutral profile. It was the crate `orewyn-auth` until [ADR-0312](../adr/ADR-0312-four-crates.md).
-- `orewyn::edge` is the Java adapter: the state machine for one connection, on top of `orewyn::net` and `orewyn::protocol`.
+- `orewyn::edge` (the crate `orewyn-edge`) is the Java adapter: the state machine for one connection, on top of `orewyn::net` and `orewyn::protocol`.
 - `orewyn::config` parses the TOML config into typed values.
 - `orewyn` is the instance binary. It wires config, listener and edge together, and handles shutdown.
 

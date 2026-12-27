@@ -14,7 +14,7 @@ use crate::edge::io::Io;
 use crate::edge::states::control::Control;
 
 /// What [`Moves::wait`] waited for.
-pub(in crate::edge::states) enum Event {
+pub(in crate::states) enum Event {
     /// Time to ask the next instance of a rescue.
     Attempt,
     /// An instance answered.
@@ -22,14 +22,14 @@ pub(in crate::edge::states) enum Event {
 }
 
 /// The moves of one player on a game instance.
-pub(in crate::edge::states) struct Moves {
+pub(in crate::states) struct Moves {
     switching: Option<Switching>,
     rescue: Option<Rescue>,
     retry: tokio::time::Interval,
 }
 
 impl Moves {
-    pub(in crate::edge::states) fn new() -> Self {
+    pub(in crate::states) fn new() -> Self {
         Self {
             switching: None,
             rescue: None,
@@ -38,12 +38,12 @@ impl Moves {
     }
 
     /// Whether the game instance of the player is lost: nothing answers for it.
-    pub(in crate::edge::states) const fn lost(&self) -> bool {
+    pub(in crate::states) const fn lost(&self) -> bool {
         self.rescue.is_some()
     }
 
     /// Asks the instance `name` to take the player.
-    pub(in crate::edge::states) async fn ask(
+    pub(in crate::states) async fn ask(
         &mut self,
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
@@ -54,14 +54,14 @@ impl Moves {
     }
 
     /// Passes on the client's answer to a cookie request.
-    pub(in crate::edge::states) fn cookie(&self, response: &CookieResponse) {
+    pub(in crate::states) fn cookie(&self, response: &CookieResponse) {
         if let Some(moving) = &self.switching {
             moving.cookie(response);
         }
     }
 
     /// Acts on a closed command queue: see [`Rescue::begin`].
-    pub(in crate::edge::states) async fn dropped(
+    pub(in crate::states) async fn dropped(
         &mut self,
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
@@ -71,7 +71,7 @@ impl Moves {
     }
 
     /// Waits until there is something to do for a move, forever without one.
-    pub(in crate::edge::states) async fn wait(&mut self) -> Event {
+    pub(in crate::states) async fn wait(&mut self) -> Event {
         if self.switching.is_none() && self.rescue.is_some() {
             self.retry.tick().await;
             return Event::Attempt;
@@ -80,7 +80,7 @@ impl Moves {
     }
 
     /// Acts on it, and returns where the player goes once that is settled.
-    pub(in crate::edge::states) async fn handle(
+    pub(in crate::states) async fn handle(
         &mut self,
         event: Event,
         io: &mut Io<marker::Play>,

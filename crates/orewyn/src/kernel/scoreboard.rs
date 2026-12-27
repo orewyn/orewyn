@@ -1,5 +1,5 @@
 //! The scoreboard of the instance: changes it and tells every client
-//! ([ADR-0712](../../../docs/adr/ADR-0712-the-instance-keeps-the-scoreboard.md)).
+//! ([ADR-0713](../../../docs/adr/ADR-0713-the-instance-keeps-the-scoreboard.md)).
 
 use crate::model::PlayerCommand;
 use crate::model::board::BoardCommand;

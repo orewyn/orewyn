@@ -27,7 +27,7 @@ type Games = BTreeMap<String, BTreeMap<Uuid, ListedPlayer>>;
 
 /// Who is listed on which game instance.
 #[derive(Debug, Default)]
-pub(crate) struct Directory {
+pub struct Directory {
     games: Mutex<Games>,
     changed: watch::Sender<()>,
 }
@@ -42,7 +42,7 @@ impl Directory {
     }
 
     /// Takes in an entry. One over [`MAX_ENTRY_BYTES`], or past [`MAX_LISTED`], is left out.
-    pub(crate) fn list(&self, game: &str, player: ListedPlayer) {
+    pub fn list(&self, game: &str, player: ListedPlayer) {
         if !fits(&player) {
             return;
         }
@@ -56,7 +56,8 @@ impl Directory {
         self.changed.send_replace(());
     }
 
-    pub(crate) fn unlist(&self, game: &str, uuid: Uuid) {
+    /// Takes a player out of the list of a game instance.
+    pub fn unlist(&self, game: &str, uuid: Uuid) {
         if let Some(listed) = self.games().get_mut(game) {
             listed.remove(&uuid);
         }
@@ -64,7 +65,7 @@ impl Directory {
     }
 
     /// Forgets a game instance whose link ended.
-    pub(crate) fn forget(&self, game: &str) {
+    pub fn forget(&self, game: &str) {
         self.games().remove(game);
         self.changed.send_replace(());
     }

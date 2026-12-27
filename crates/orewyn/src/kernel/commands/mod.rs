@@ -9,6 +9,7 @@ mod beside;
 mod block_arg;
 mod block_data;
 mod blocks;
+mod book_data;
 mod book_text;
 mod builtin;
 mod call;
