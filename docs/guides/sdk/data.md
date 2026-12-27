@@ -173,14 +173,14 @@ fn look(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## Hear vibrations
 
-`ctx.set_listeners(world, &listeners)` puts ears in a world, as vanilla's sculk sensor, shrieker, warden and allay have them (permission `host:vibrations/read`, [ADR-0685](../../adr/ADR-0685-a-kernel-service-for-vibrations.md)). `Listener::block(id, position)` hears from a block's centre, 8 blocks far; `Listener::mob(id, number)` hears from the head of an entity that the plugin spawned, 16 blocks far. Set `range` to 1 to 32. A plugin has at most 4,096 listeners; a number in use replaces that listener, and `ctx.remove_listeners(&ids)` takes them away. What they hear arrives at `#[orewyn::heard]`, one tick later for each block of distance, while clients see the particle fly. Each `Heard` has the listener, the `Vibration` with vanilla's `frequency()`, where it was made, how far that is and who caused it.
+`ctx.set_listeners(world, &listeners)` puts ears in a world, as vanilla's sculk sensor, shrieker, warden and allay have them (permission `host:vibrations/read`, [ADR-0687](../../adr/ADR-0687-a-kernel-service-for-vibrations.md)). `Listener::block(id, position)` hears from a block's centre, 8 blocks far; `Listener::mob(id, number)` hears from the head of an entity that the plugin spawned, 16 blocks far. Set `range` to 1 to 32. A plugin has at most 4,096 listeners; a number in use replaces that listener, and `ctx.remove_listeners(&ids)` takes them away. What they hear arrives at `#[orewyn::heard]`, one tick later for each block of distance, while clients see the particle fly. Each `Heard` has the listener, the `Vibration` with vanilla's `frequency()`, where it was made, how far that is and who caused it.
 
 ```rust
 use orewyn::prelude::*;
 use orewyn::vibrations::{Heard, Listener, Vibration};
 
 fn listen(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
-    ctx.set_listeners(world, &[Listener::block(1, [0, 64, 0])])
+    ctx.set_listeners(world, &[Listener::block(1, BlockPos::new(0, 64, 0))])
 }
 
 fn heard(heard: &[Heard]) -> usize {
@@ -237,9 +237,9 @@ fn search(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     Ok(())
 }
 
-fn found(ctx: &mut Ctx, answer: &Answer<Option<[i32; 3]>>) {
+fn found(ctx: &mut Ctx, answer: &Answer<Option<BlockPos>>) {
     match &answer.result {
-        Ok(Some([x, _, z])) => ctx.info(format!("nearest at {x} {z}")),
+        Ok(Some(BlockPos { x, z, .. })) => ctx.info(format!("nearest at {x} {z}")),
         Ok(None) => ctx.info("none within the radius"),
         Err(why) => ctx.warn(why.message()),
     }
@@ -497,7 +497,7 @@ A plugin stores values where they are saved: on an item, a world, a chunk, a blo
 use orewyn::prelude::*;
 
 # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
-fn claim(ctx: &mut Ctx, world: WorldHandle, at: [i32; 3]) -> Result<(), Error> {
+fn claim(ctx: &mut Ctx, world: WorldHandle, at: BlockPos) -> Result<(), Error> {
     let owner = ctx.block_data(world, at)?.get("acme:claims/owner");
     if owner.as_ref().and_then(DataValue::as_text).is_none() {
         ctx.set_block_data(world, at, "acme:claims/owner", "Ann")?;
@@ -717,7 +717,7 @@ fn guard(ctx: &mut Ctx, world: WorldHandle, viewer: PlayerHandle) -> Result<(), 
     ctx.show_npc_name(world, 1, false)?;
     ctx.npc_viewer_skin(world, 1, true)?;
     ctx.animate_npc(world, 1, NpcAnimation::Swing)?;
-    ctx.turn_npc(world, 1, viewer, (90.0, 0.0))
+    ctx.turn_npc(world, 1, viewer, [90.0, 0.0])
 }
 # let _ = guard;
 ```

@@ -43,7 +43,7 @@ impl Ears {
         self.remove(&key);
         let room = self.rooms.entry(world.clone()).or_default();
         let keys = match listener.ear {
-            Ear::Block(at) => room.blocks.entry(column(at)).or_default(),
+            Ear::Block(at) => room.blocks.entry(column(at.into())).or_default(),
             Ear::Mob(number) => room.mobs.entry((key.0.clone(), number)).or_default(),
         };
         keys.push(key.clone());
@@ -58,7 +58,7 @@ impl Ears {
             return;
         };
         match listener.ear {
-            Ear::Block(at) => take_from(&mut room.blocks, &column(at), key),
+            Ear::Block(at) => take_from(&mut room.blocks, &column(at.into()), key),
             Ear::Mob(number) => take_from(&mut room.mobs, &(key.0.clone(), number), key),
         }
         if room.blocks.is_empty() && room.mobs.is_empty() {
@@ -84,11 +84,16 @@ impl Ears {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use orewyn_shared::world::BlockPos;
 
     #[test]
     fn a_world_without_listeners_has_no_room() {
         let mut ears = Ears::default();
-        ears.set("a:b".into(), "w".into(), Listener::block(1, [-1, 0, 40]));
+        ears.set(
+            "a:b".into(),
+            "w".into(),
+            Listener::block(1, BlockPos::new(-1, 0, 40)),
+        );
         ears.set("a:b".into(), "w".into(), Listener::mob(1, 3));
         let room = &ears.rooms["w"];
         assert!(room.blocks.is_empty(), "the number moved to the mob");

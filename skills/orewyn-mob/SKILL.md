@@ -44,7 +44,7 @@ read = ["host:player/profile"]
 let step = pig
     .walk
     .as_mut()
-    .and_then(|w| w.steer(state.position, WIDTH, SPEED));
+    .and_then(|w| w.steer(state.position.into(), WIDTH, SPEED));
 ```
 
 ## Traps

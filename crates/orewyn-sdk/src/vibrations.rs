@@ -14,7 +14,7 @@
 //! use orewyn::vibrations::{Heard, Listener};
 //!
 //! fn listen(ctx: &mut orewyn::Ctx, world: orewyn::WorldHandle) -> Result<(), orewyn::Error> {
-//!     ctx.set_listeners(world, &[Listener::block(1, [0, 64, 0]), Listener::mob(2, 7)])
+//!     ctx.set_listeners(world, &[Listener::block(1, BlockPos::new(0, 64, 0)), Listener::mob(2, 7)])
 //! }
 //!
 //! fn heard(heard: &[Heard]) {

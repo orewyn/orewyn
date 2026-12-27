@@ -55,6 +55,7 @@ impl State {
                 let Ear::Block(block) = listener.ear else {
                     continue;
                 };
+                let block = <[i32; 3]>::from(block);
                 let at = centre(block);
                 if within(source, at, listener.range) {
                     near.push(Near {

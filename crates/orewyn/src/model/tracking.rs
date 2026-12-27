@@ -33,6 +33,9 @@ pub struct Stance {
     /// says so; others are not shown it.
     #[serde(default)]
     pub using_item: bool,
+    /// The hand that holds an item whose use others are shown, such as a goat horn.
+    #[serde(default)]
+    pub hand: Option<Hand>,
     /// Shows flames.
     #[serde(default)]
     pub burning: bool,
@@ -65,6 +68,8 @@ pub struct EffectLook {
 /// The index of a living entity's flags in its data, and the flag of a spin.
 const LIVING_FLAGS: u8 = 8;
 const SPINNING: i8 = 4;
+const HAND_ACTIVE: i8 = 1;
+const OFF_HAND_ACTIVE: i8 = 2;
 /// The index of a living entity's sleeping position in its data.
 const SLEEPING_POS: u8 = 14;
 
@@ -90,13 +95,16 @@ impl Stance {
         } else {
             Pose::Standing
         };
+        let hand = match self.hand {
+            Some(Hand::Main) => HAND_ACTIVE,
+            Some(Hand::Off) => HAND_ACTIVE | OFF_HAND_ACTIVE,
+            None => 0,
+        };
+        let spin = if self.spinning { SPINNING } else { 0 };
         vec![
             (0, MetadataValue::Byte(flags)),
             (6, MetadataValue::Pose(pose)),
-            (
-                LIVING_FLAGS,
-                MetadataValue::Byte(if self.spinning { SPINNING } else { 0 }),
-            ),
+            (LIVING_FLAGS, MetadataValue::Byte(hand | spin)),
             (
                 10,
                 MetadataValue::EffectParticles {

@@ -10,6 +10,7 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::world::host::entities::{read, write};
+use crate::{Rotation, Vec3};
 
 fn answered<T: db::Wire>(bytes: &[u8]) -> Result<T, Error> {
     db::decode(bytes).ok_or_else(|| Error::new("the entities are not readable"))
@@ -33,8 +34,8 @@ impl Ctx {
         let states = places.into_iter().map(|p| {
             p.map(|p| EntityState {
                 kind: p.kind,
-                position: p.position,
-                rotation: p.rotation,
+                position: p.position.into(),
+                rotation: p.rotation.into(),
             })
         });
         Ok(states.collect())
@@ -59,14 +60,14 @@ impl Ctx {
     pub fn teleport_entities(
         &mut self,
         world: WorldHandle,
-        moves: &[(u32, [f64; 3], [f32; 2])],
+        moves: &[(u32, impl Into<Vec3> + Copy, impl Into<Rotation> + Copy)],
     ) -> Result<(), Error> {
         let moves: Vec<EntityMove> = moves
             .iter()
             .map(|&(number, position, rotation)| EntityMove {
                 number,
-                position,
-                rotation,
+                position: position.into().into(),
+                rotation: rotation.into().into(),
             })
             .collect();
         Ok(write::teleport_many(world.to_wit(), &db::encode(&moves))?)

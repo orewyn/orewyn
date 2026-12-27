@@ -121,6 +121,7 @@ impl State {
         ("environment", Self::tick_environment, Goes),
         ("status_effects", Self::tick_status_effects, Goes),
         ("hunger", Self::tick_hunger, Goes),
+        ("held_uses", Self::tick_held_uses, Goes),
         ("flight", Self::tick_flight, Goes),
     ];
 

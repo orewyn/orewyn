@@ -7,6 +7,8 @@ use alloc::vec::Vec;
 
 mod wire;
 
+use crate::world::BlockPos;
+
 /// The most listeners that one plugin has.
 pub const MAX_LISTENERS: usize = 4096;
 
@@ -17,7 +19,7 @@ pub const MAX_LISTEN_RANGE: u8 = 32;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Ear {
     /// In a block: it hears from the block's centre, as a sculk sensor does.
-    Block([i32; 3]),
+    Block(BlockPos),
     /// In the head of an entity that the plugin spawned in the world, by its number.
     Mob(u32),
 }
@@ -36,7 +38,7 @@ pub struct Listener {
 impl Listener {
     /// A listener in a block with the range of a sculk sensor.
     #[must_use]
-    pub const fn block(id: u32, position: [i32; 3]) -> Self {
+    pub const fn block(id: u32, position: BlockPos) -> Self {
         Self {
             id,
             ear: Ear::Block(position),
@@ -145,7 +147,10 @@ mod tests {
 
     #[test]
     fn listeners_and_what_they_hear_round_trip() {
-        let listeners = Vec::from([Listener::block(1, [-3, 64, 9]), Listener::mob(2, 7)]);
+        let listeners = Vec::from([
+            Listener::block(1, BlockPos::new(-3, 64, 9)),
+            Listener::mob(2, 7),
+        ]);
         assert_eq!(decode(&encode_listeners(&listeners)), Some(listeners));
         let heard = Vec::from(Vibration::ALL.map(|vibration| Heard {
             listener: 3,

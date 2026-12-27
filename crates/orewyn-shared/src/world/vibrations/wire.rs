@@ -4,6 +4,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{Cause, Ear, Heard, Listener, Vibration};
+use crate::world::BlockPos;
 use crate::world::db::Wire;
 
 impl Wire for Listener {
@@ -13,7 +14,7 @@ impl Wire for Listener {
         match self.ear {
             Ear::Block(position) => {
                 0u8.put(out);
-                for v in position {
+                for v in <[i32; 3]>::from(position) {
                     v.cast_unsigned().put(out);
                 }
             }
@@ -29,7 +30,7 @@ impl Wire for Listener {
         let ear = match u8::take(input)? {
             0 => {
                 let mut at = || u32::take(input).map(u32::cast_signed);
-                Ear::Block([at()?, at()?, at()?])
+                Ear::Block(BlockPos::new(at()?, at()?, at()?))
             }
             1 => Ear::Mob(u32::take(input)?),
             _ => return None,

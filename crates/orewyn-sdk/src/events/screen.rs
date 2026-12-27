@@ -15,7 +15,7 @@ pub(super) fn raised(player: PlayerHandle, seq: u64, action: pe::ClientAction) -
             player,
             seq,
             window: k.window,
-            block: k.block.map(|b| [b.x, b.y, b.z]),
+            block: k.block.map(|b| [b.x, b.y, b.z]).map(Into::into),
             slot: k.slot,
             button: k.button,
             mode: k.mode,
@@ -23,13 +23,13 @@ pub(super) fn raised(player: PlayerHandle, seq: u64, action: pe::ClientAction) -
         pe::ClientAction::ContainerOpen(b) => Raised::PlayerContainerOpen(PlayerContainerOpen {
             player,
             seq,
-            block: [b.x, b.y, b.z],
+            block: [b.x, b.y, b.z].into(),
         }),
         pe::ClientAction::ContainerCraft(c) => Raised::PlayerContainerCraft(PlayerContainerCraft {
             player,
             seq,
             window: c.window,
-            block: c.block.map(|b| [b.x, b.y, b.z]),
+            block: c.block.map(|b| [b.x, b.y, b.z]).map(Into::into),
             item: c.item,
             count: c.count,
             all: c.all,
@@ -38,14 +38,14 @@ pub(super) fn raised(player: PlayerHandle, seq: u64, action: pe::ClientAction) -
             player,
             seq,
             window: d.window,
-            block: d.block.map(|b| [b.x, b.y, b.z]),
+            block: d.block.map(|b| [b.x, b.y, b.z]).map(Into::into),
             slots: d.slots,
         }),
         pe::ClientAction::ContainerClose(c) => Raised::PlayerContainerClose(PlayerContainerClose {
             player,
             seq,
             window: c.window,
-            block: [c.block.x, c.block.y, c.block.z],
+            block: [c.block.x, c.block.y, c.block.z].into(),
         }),
         // The caller passes only the screen's actions above.
         _ => Raised::PlayerSwing(PlayerSwing {

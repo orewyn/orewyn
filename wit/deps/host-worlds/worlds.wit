@@ -116,7 +116,8 @@ interface manage {
 
   /// Sets `survival`, `creative`, `adventure` or `spectator` as the game mode of new players
   /// of the instance, as `/defaultgamemode` does: with `force-gamemode` the players who are
-  /// online take it too. It lasts until the instance stops.
+  /// online take it too. The save of the default world keeps it over a restart, where it
+  /// replaces the config's `gamemode`.
   set-default-game-mode: func(mode: string) -> result<_, string>;
 
   /// Sets a game rule to `true`, `false` or a number.

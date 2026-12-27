@@ -172,7 +172,7 @@ pub trait Handlers: StationHandlers {
     fn heard(&mut self, _ctx: &mut Ctx, _heard: &[crate::vibrations::Heard]) {}
 
     /// A structure search of this copy ended.
-    fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Option<[i32; 3]>>) {}
+    fn located(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Option<crate::BlockPos>>) {}
 
     /// The picture of a render of this copy ([`crate::images`]).
     fn rendered(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<u8>>) {}
@@ -212,7 +212,7 @@ pub trait Handlers: StationHandlers {
     fn fetched(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<bool>>) {}
 
     /// Points of interest that this copy asked for were found (`#[orewyn::points_found]`).
-    fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<[i32; 3]>>) {}
+    fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::BlockPos>>) {}
 
     /// Runs once a tick without decide work, for systems on queries and columns. The host
     /// ticks a copy only if it has a query, or a message or a due timer waits for it.

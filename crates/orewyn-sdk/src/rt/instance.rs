@@ -43,7 +43,7 @@ pub trait Instance: Any + BlockInstance {
     /// See [`Handlers::heard`].
     fn heard(&mut self, ctx: &mut Ctx, heard: &[crate::vibrations::Heard]);
     /// See [`Handlers::located`].
-    fn located(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<[i32; 3]>>);
+    fn located(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<crate::BlockPos>>);
     /// Gives the plugin a rendered picture.
     fn rendered(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<u8>>);
     /// See [`Handlers::job`].
@@ -63,7 +63,7 @@ pub trait Instance: Any + BlockInstance {
     /// See [`Handlers::fetched`].
     fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<bool>>);
     /// See [`Handlers::points_found`].
-    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<[i32; 3]>>);
+    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>);
     /// See [`Handlers::tick`].
     fn tick(&mut self, ctx: &mut Ctx);
     /// See [`StateHooks::save`].
@@ -111,7 +111,7 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
     fn heard(&mut self, ctx: &mut Ctx, heard: &[crate::vibrations::Heard]) {
         Handlers::heard(self, ctx, heard);
     }
-    fn located(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<[i32; 3]>>) {
+    fn located(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Option<crate::BlockPos>>) {
         Handlers::located(self, ctx, reply);
     }
 
@@ -143,7 +143,7 @@ impl<P: Plugin + Handlers + StateHooks> Instance for P {
     fn fetched(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<bool>>) {
         Handlers::fetched(self, ctx, reply);
     }
-    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<[i32; 3]>>) {
+    fn points_found(&mut self, ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>) {
         Handlers::points_found(self, ctx, reply);
     }
     fn tick(&mut self, ctx: &mut Ctx) {

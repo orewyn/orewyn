@@ -22,9 +22,9 @@ impl Vibrations {
         ctx.set_listeners(
             world,
             &[
-                Listener::block(1, [7, 63, 0]),
+                Listener::block(1, BlockPos::new(7, 63, 0)),
                 Listener::mob(2, 7),
-                Listener::block(3, [40, 63, 0]),
+                Listener::block(3, BlockPos::new(40, 63, 0)),
             ],
         )
     }

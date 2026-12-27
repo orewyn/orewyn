@@ -168,6 +168,11 @@ impl View {
                 self.set(at, u.block_state.0.cast_unsigned());
             }
             Clientbound::BlockEntityData(p) => block_entities::apply(&mut self.chunks, p),
+            Clientbound::SetSimulationDistance(d) => self.simulation = Some(d.distance.0),
+            Clientbound::Cooldown(c) => {
+                let group = c.cooldown_group.to_string();
+                self.cooldowns.insert(group, c.duration.0);
+            }
             Clientbound::SectionBlocksUpdate(u) => {
                 // x in bits 42 to 63, z in bits 20 to 41, y in bits 0 to 19, each signed.
                 let p = u.section_pos;

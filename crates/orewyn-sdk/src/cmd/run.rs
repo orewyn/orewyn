@@ -100,8 +100,8 @@ pub(super) fn uuids(source: &CommandSource) -> [alloc::string::String; 2] {
 /// `x`, `y`, `z`, yaw and pitch of the source, as the host reads them.
 #[cfg(orewyn_worlds)]
 pub(super) fn place(source: &CommandSource) -> alloc::vec::Vec<u8> {
-    let [x, y, z] = source.position;
-    let [yaw, pitch] = source.rotation.map(f64::from);
+    let crate::Vec3 { x, y, z } = source.position;
+    let [yaw, pitch] = <[f32; 2]>::from(source.rotation).map(f64::from);
     [x, y, z, yaw, pitch]
         .into_iter()
         .flat_map(f64::to_le_bytes)

@@ -4,18 +4,18 @@
 sources = ["docs/guides/sdk/mobs.md", "crates/orewyn-sdk/src/mobs.rs", "templates/mob/**", "skills/orewyn-mob/examples/**"]
 
 [fingerprint]
-"crates/orewyn-sdk/src/mobs.rs" = "b78d86f4d13e1b7d"
-"docs/guides/sdk/mobs.md" = "68e7a1243fa1fcca"
+"crates/orewyn-sdk/src/mobs.rs" = "e3ff8b261a622ca1"
+"docs/guides/sdk/mobs.md" = "ceb533dea416192a"
 "skills/orewyn-mob/examples/herd/Cargo.toml" = "d6776b08d693a63c"
 "skills/orewyn-mob/examples/herd/README.md" = "b5c2bc28b4b73e24"
 "skills/orewyn-mob/examples/herd/clippy.toml" = "ed22a16db49a56e0"
 "skills/orewyn-mob/examples/herd/orewyn.toml" = "29f46bfd84d9e6e8"
-"skills/orewyn-mob/examples/herd/src/lib.rs" = "5ceef378153db862"
+"skills/orewyn-mob/examples/herd/src/lib.rs" = "988b13a781573a13"
 "skills/orewyn-mob/examples/herd/tests/scenario.rs" = "d2a6f7368049db27"
 "templates/mob/Cargo.toml" = "066df775bac7d78d"
 "templates/mob/README.md" = "ce41edf4a0c0b28d"
 "templates/mob/clippy.toml" = "ed22a16db49a56e0"
 "templates/mob/orewyn.toml" = "386dce51baa75ebf"
-"templates/mob/src/lib.rs" = "e8cc0d85d54c66c8"
+"templates/mob/src/lib.rs" = "8c048c527b6022f3"
 "templates/mob/src/worm.rs" = "dc38528460edd792"
 "templates/mob/tests/scenario.rs" = "ce4f2bc4e868557e"

@@ -1,4 +1,4 @@
-# ADR-0685. One kernel service tells plugins the vibrations of a world
+# ADR-0687. One kernel service tells plugins the vibrations of a world
 
 ## Context
 
