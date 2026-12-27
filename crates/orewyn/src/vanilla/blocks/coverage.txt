@@ -89,7 +89,7 @@ DropExperienceBlock plain
 DropperBlock DispenserBlock 0.4.1 moving and powered parts
 DryVegetationBlock plain
 EnchantingTableBlock plain 0.5.0 opening
-EndGatewayBlock plain 0.5.2 its own shapes and uses
+EndGatewayBlock plain
 EndPortalBlock plain
 EndPortalFrameBlock EndPortalFrameBlock
 EndRodBlock RodBlock
