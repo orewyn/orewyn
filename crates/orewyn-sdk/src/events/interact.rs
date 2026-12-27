@@ -38,7 +38,7 @@ pub struct PlayerInteract {
     pub hand: Option<Hand>,
     /// The ID of the item in that hand. `None` for an empty hand or a step.
     pub item: Option<String>,
-    /// The block `[x, y, z]`. `None` on air.
+    /// The block. `None` on air.
     pub block: Option<BlockPos>,
     /// The ID of the block.
     pub block_id: Option<String>,

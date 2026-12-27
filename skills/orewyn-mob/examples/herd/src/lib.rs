@@ -58,7 +58,7 @@ impl Herd {
                 paths.push(PathQuery::new(
                     pig.number,
                     PathMode::Walk,
-                    state.position,
+                    state.position.into(),
                     WIDTH,
                     HEIGHT,
                     HOME,
@@ -67,8 +67,8 @@ impl Herd {
             let step = pig
                 .walk
                 .as_mut()
-                .and_then(|w| w.steer(state.position, WIDTH, SPEED));
-            let (yaw, drive) = step.unwrap_or((state.rotation[0], Drive::default()));
+                .and_then(|w| w.steer(state.position.into(), WIDTH, SPEED));
+            let (yaw, drive) = step.unwrap_or((state.rotation.yaw, Drive::default()));
             drives.push(MobDrive {
                 number: pig.number,
                 yaw,

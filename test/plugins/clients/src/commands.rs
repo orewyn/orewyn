@@ -288,7 +288,8 @@ impl Commands {
     #[orewyn::react("orewyn:player/custom-click")]
     fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerCustomClick>) {
         let c = &r.event;
-        let said = format!("custom {} {:?} {:?}", c.id, c.payload, c.sign);
+        let sign = c.sign.map(<[i32; 3]>::from);
+        let said = format!("custom {} {:?} {sign:?}", c.id, c.payload);
         let _ = ctx.tell(c.player, &said);
     }
 }

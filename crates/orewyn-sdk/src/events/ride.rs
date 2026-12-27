@@ -63,9 +63,9 @@ pub struct PlayerVehicleMove {
     /// The vehicle, where the instance had it when the move arrived. Several moves that one
     /// tick takes see the same place.
     pub vehicle: Ride,
-    /// `[x, y, z]`, where the client says the vehicle is now.
+    /// Where the client says the vehicle is now.
     pub to: Vec3,
-    /// `[yaw, pitch]` of the vehicle.
+    /// Where the vehicle looks.
     pub rotation: Rotation,
     /// The client says that the vehicle stands on a block.
     pub on_ground: bool,

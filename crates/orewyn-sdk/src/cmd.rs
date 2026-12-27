@@ -149,7 +149,7 @@ impl<'a> Command<'a> {
         self.source.map(|s| s.position).unwrap_or_default()
     }
 
-    /// `[yaw, pitch]` of the source.
+    /// Where the source looks.
     #[must_use]
     pub fn rotation(&self) -> Rotation {
         self.source.map(|s| s.rotation).unwrap_or_default()

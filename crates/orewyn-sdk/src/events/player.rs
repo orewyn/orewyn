@@ -64,9 +64,9 @@ pub struct PlayerMove {
     pub player: PlayerHandle,
     /// Orders this against other client events, such as pongs.
     pub seq: u64,
-    /// `[x, y, z]`, when the packet moves.
+    /// Where the player is, when the packet moves.
     pub position: Option<Vec3>,
-    /// `[yaw, pitch]`, when the packet turns.
+    /// Where the player looks, when the packet turns.
     pub rotation: Option<Rotation>,
     /// The client says it stands on the ground.
     pub on_ground: bool,

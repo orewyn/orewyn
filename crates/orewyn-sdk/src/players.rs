@@ -194,14 +194,18 @@ impl Ctx {
         Ok(change::damage(player.to_wit(), kind, amount)?)
     }
 
-    /// Launches a player with `[x, y, z]` blocks per tick, each from -3.9 to
-    /// 3.9.
+    /// Launches a player at `velocity`, in blocks per tick, each part from -3.9
+    /// to 3.9.
     ///
     /// # Errors
     ///
     /// When the handle is stale or a value is out of range.
-    pub fn set_velocity(&mut self, player: PlayerHandle, at: impl Into<Vec3>) -> Result<(), Error> {
-        let Vec3 { x, y, z } = at.into();
+    pub fn set_velocity(
+        &mut self,
+        player: PlayerHandle,
+        velocity: impl Into<Vec3>,
+    ) -> Result<(), Error> {
+        let Vec3 { x, y, z } = velocity.into();
         Ok(change::set_velocity(player.to_wit(), x, y, z)?)
     }
 }

@@ -49,6 +49,9 @@ impl KeepInBed {
 
     #[orewyn::react("orewyn:player/respawn-point")]
     fn kept(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerRespawnPoint>) {
-        let _ = ctx.tell(r.event.player, &format!("point {:?}", r.event.block));
+        let _ = ctx.tell(
+            r.event.player,
+            &format!("point {:?}", <[i32; 3]>::from(r.event.block)),
+        );
     }
 }

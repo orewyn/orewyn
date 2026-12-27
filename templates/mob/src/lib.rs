@@ -96,8 +96,14 @@ impl Worms {
             senses.push(sense);
             if let Some(target) = worm.mind.wants {
                 let id = worm.number;
-                let mut path =
-                    PathQuery::new(id, PathMode::Walk, state.position.into(), WIDTH, HEIGHT, target);
+                let mut path = PathQuery::new(
+                    id,
+                    PathMode::Walk,
+                    state.position.into(),
+                    WIDTH,
+                    HEIGHT,
+                    target,
+                );
                 path.follow_range = 32.0;
                 paths.push(path);
             }

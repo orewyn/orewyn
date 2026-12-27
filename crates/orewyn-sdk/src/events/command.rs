@@ -75,7 +75,7 @@ pub struct CommandSource {
     pub world: String,
     /// The point that `~` counts from, at the feet.
     pub position: Vec3,
-    /// `[yaw, pitch]`.
+    /// Where it looks.
     pub rotation: Rotation,
     /// The operator level, 0 to 4.
     pub level: u8,

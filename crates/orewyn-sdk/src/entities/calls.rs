@@ -16,14 +16,13 @@ pub struct EntityState {
     pub kind: String,
     /// Where it is.
     pub position: Vec3,
-    /// `[yaw, pitch]`.
+    /// Where it looks.
     pub rotation: Rotation,
 }
 
 impl Ctx {
     /// Spawns an entity in a world. Each plugin numbers its own entities in each
-    /// world. `kind` is a vanilla entity type other than `player`. `rotation` is
-    /// `[yaw, pitch]`. It appears at the end of the tick. Needs `host:entities/write`.
+    /// world. `kind` is a vanilla entity type other than `player`. It appears at the end of the tick. Needs `host:entities/write`.
     ///
     /// ```
     /// use orewyn::prelude::*;

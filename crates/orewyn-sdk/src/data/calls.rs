@@ -114,7 +114,7 @@ impl Ctx {
         Ok(write::set_world(world.to_wit(), key, &[])?)
     }
 
-    /// The values of the chunk at chunk coordinates `[x, z]`.
+    /// The values of the chunk at `at`.
     ///
     /// # Errors
     ///

@@ -144,14 +144,15 @@ impl Hands {
 
     #[orewyn::react("orewyn:player/container-close")]
     fn closed(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerContainerClose>) {
-        let text = format!("closed {:?}", r.event.block);
+        let text = format!("closed {:?}", <[i32; 3]>::from(r.event.block));
         self.say(ctx, r.event.player, r.event.seq, &text);
     }
 
     #[orewyn::react("orewyn:player/container-click")]
     fn clicked(&mut self, ctx: &mut Ctx, r: &Reaction<PlayerContainerClick>) {
         let e = &r.event;
-        let text = format!("click {} {:?} {:?}", e.slot, e.mode, e.block);
+        let block = e.block.map(<[i32; 3]>::from);
+        let text = format!("click {} {:?} {block:?}", e.slot, e.mode);
         self.say(ctx, e.player, e.seq, &text);
     }
 

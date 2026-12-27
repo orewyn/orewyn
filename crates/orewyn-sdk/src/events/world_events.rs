@@ -103,7 +103,7 @@ pub struct WorldEvent {
     /// The entity of an entity event, such as a dropped item or an entity that a plugin spawned. It
     /// is never a player, an NPC or a falling block.
     pub entity: Option<EventEntity>,
-    /// The chunk of a chunk event, as `[x, z]` in chunk coordinates.
+    /// The chunk of a chunk event.
     pub chunk: Option<ChunkPos>,
 }
 

@@ -11,7 +11,7 @@ pub struct Ride {
     pub kind: String,
     /// The UUID that clients know it by, as text.
     pub uuid: String,
-    /// `[x, y, z]`, where the instance has it.
+    /// Where the instance has it.
     pub position: Vec3,
     /// Whether this player steers it.
     pub steering: bool,

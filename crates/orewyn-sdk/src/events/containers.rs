@@ -17,7 +17,7 @@ pub struct PlayerContainerOpen {
     pub player: PlayerHandle,
     /// Orders this against other client events.
     pub seq: u64,
-    /// The block `[x, y, z]`.
+    /// The block.
     pub block: BlockPos,
 }
 
@@ -31,7 +31,7 @@ pub struct PlayerContainerCraft {
     pub seq: u64,
     /// The window, 0 for the player's own inventory.
     pub window: i32,
-    /// The block `[x, y, z]` of the open container. `None` for the player's own inventory.
+    /// The block of the open container. `None` for the player's own inventory.
     pub block: Option<BlockPos>,
     /// The item that is made, such as `minecraft:chest`.
     pub item: String,
@@ -51,7 +51,7 @@ pub struct PlayerContainerDrag {
     pub seq: u64,
     /// The window, 0 for the player's own inventory.
     pub window: i32,
-    /// The block `[x, y, z]` of the open container. `None` for the player's own inventory.
+    /// The block of the open container. `None` for the player's own inventory.
     pub block: Option<BlockPos>,
     /// The slots of the window that were dragged over, in order.
     pub slots: Vec<i16>,
@@ -67,7 +67,7 @@ pub struct PlayerContainerClose {
     pub seq: u64,
     /// The window.
     pub window: i32,
-    /// The block `[x, y, z]`.
+    /// The block.
     pub block: BlockPos,
 }
 

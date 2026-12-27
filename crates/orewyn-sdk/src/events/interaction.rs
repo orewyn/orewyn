@@ -33,7 +33,7 @@ pub struct PlayerDig {
     pub seq: u64,
     /// Start, abort or finish.
     pub stage: DigStage,
-    /// The block `[x, y, z]`, as the client says: check the reach.
+    /// The block, as the client says: check the reach.
     pub block: BlockPos,
     /// The face that the client hits.
     pub face: BlockFace,
@@ -55,7 +55,7 @@ pub struct PlayerUseOnBlock {
     pub seq: u64,
     /// Which hand.
     pub hand: Hand,
-    /// The clicked block `[x, y, z]`.
+    /// The clicked block.
     pub block: BlockPos,
     /// The clicked face.
     pub face: BlockFace,
@@ -78,7 +78,7 @@ pub struct PlayerUseItem {
     pub seq: u64,
     /// Which hand.
     pub hand: Hand,
-    /// Where the client looked, `[yaw, pitch]`.
+    /// Where the client looked.
     pub rotation: Rotation,
     /// The ID of the item in the using hand.
     pub item: Option<String>,
@@ -122,7 +122,7 @@ pub struct PlayerContainerClick {
     pub seq: u64,
     /// The window, 0 for the player's own inventory.
     pub window: i32,
-    /// The block `[x, y, z]` of the open container. `None` for the player's own inventory.
+    /// The block of the open container. `None` for the player's own inventory.
     pub block: Option<BlockPos>,
     /// The slot of the window. -999 is outside of the window.
     pub slot: i16,

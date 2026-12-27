@@ -17,7 +17,7 @@ pub use crate::world::orewyn::player::events::ExperienceCause;
 pub struct PlayerStepOnBlock {
     /// The player.
     pub player: PlayerHandle,
-    /// The block `[x, y, z]`.
+    /// The block.
     pub block: BlockPos,
     /// Its ID, such as `minecraft:farmland`.
     pub block_id: String,

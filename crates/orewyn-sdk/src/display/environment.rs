@@ -8,7 +8,7 @@
 //!     ctx.player_time(player, 18_000, false)?;
 //!     ctx.player_weather(player, Weather::Thunder)?;
 //!     // A red screen edge within 10 blocks of a square 40 blocks wide.
-//!     ctx.player_border(player, (0.5, 0.5), 40.0, 10)?;
+//!     ctx.player_border(player, [0.5, 0.0, 0.5], 40.0, 10)?;
 //!     ctx.reset_player_border(player)
 //! }
 //! # let _ = warn;

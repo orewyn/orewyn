@@ -19,7 +19,7 @@ impl Warps {
     }
 
     #[orewyn::command("back [spot:position]")]
-    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<[f64; 3]>) -> Text {
+    fn back(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Option<Vec3>) -> Text {
         text!("Back to {}", if spot.is_some() { "there" } else { "spawn" })
     }
 
@@ -44,7 +44,7 @@ impl Warps {
         ctx: &mut Ctx,
         _cmd: &Command,
         who: &[PlayerHandle],
-        to: [f64; 3],
+        to: Vec3,
     ) -> Result<Text, Error> {
         for player in who {
             ctx.teleport(*player, to, [0.0, 0.0])?;

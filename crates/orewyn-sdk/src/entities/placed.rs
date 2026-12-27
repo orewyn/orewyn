@@ -39,7 +39,7 @@ pub struct Placed {
     pub kind: String,
     /// Where it is saved: the feet of a stand, a cart or a boat, the middle of what hangs.
     pub position: Vec3,
-    /// `[yaw, pitch]`.
+    /// Where it looks.
     pub rotation: Rotation,
     /// The eighths that the item of a frame is turned by.
     pub turn: u8,
@@ -114,7 +114,7 @@ impl Ctx {
         rows.into_iter().map(Placed::read).collect()
     }
 
-    /// Turns an armour stand to `[yaw, pitch]` at the end of the tick. Nothing happens when
+    /// Turns an armour stand to `rotation` at the end of the tick. Nothing happens when
     /// it is gone or `uuid` names something else. Needs `host:entities/write`.
     ///
     /// # Errors

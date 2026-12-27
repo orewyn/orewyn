@@ -15,7 +15,7 @@
 //! }
 //!
 //! fn found(ctx: &mut Ctx, reply: &Located) {
-//!     if let Ok(Some([x, _, z])) = reply.result {
+//!     if let Ok(Some(BlockPos { x, z, .. })) = reply.result {
 //!         ctx.info(format!("search {}: {x} {z}", reply.ticket.0));
 //!     }
 //! }

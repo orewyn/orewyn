@@ -96,7 +96,7 @@ pub struct PlayerSettings {
 pub struct PlayerPush {
     /// The player.
     pub player: PlayerHandle,
-    /// `[x, y, z]`, in blocks per tick.
+    /// In blocks per tick.
     pub velocity: Vec3,
     /// Whether the client adds it to its own velocity. If not, it replaces that velocity.
     pub adds: bool,
@@ -121,7 +121,7 @@ pub struct PlayerTeleport {
     pub world: String,
     /// Where the player arrives.
     pub position: Vec3,
-    /// `[yaw, pitch]`.
+    /// Where it looks.
     pub rotation: Rotation,
     /// Who asks.
     pub cause: TeleportCause,

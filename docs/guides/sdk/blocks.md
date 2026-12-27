@@ -161,7 +161,7 @@ impl Beacons {
         };
         let range = f64::from(beacon.layers) * 10.0 + 10.0;
         near.iter()
-            .filter(|n| (n.feet[0] - f64::from(at.x)).abs() <= range && (n.feet[2] - f64::from(at.z)).abs() <= range)
+            .filter(|n| (n.feet.x - f64::from(at.x)).abs() <= range && (n.feet.z - f64::from(at.z)).abs() <= range)
             .map(|n| Gift::new(n.player, power, 0, 220))
             .collect()
     }

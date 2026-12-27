@@ -106,8 +106,7 @@ mod calls {
             Ok(manage::kick(player.to_wit(), reason)?)
         }
 
-        /// Moves a player within its world: a setback. `rotation` is
-        /// `[yaw, pitch]`. The host drops the client's moves until the client
+        /// Moves a player within its world: a setback. The host drops the client's moves until the client
         /// confirms, and the player's position is the target from this tick.
         ///
         /// # Errors
