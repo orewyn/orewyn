@@ -14,12 +14,17 @@ use crate::plugin::contracts::Handle;
 /// What each entity of a world holds, by its world and UUID.
 pub(crate) type NamedValues = imbl::OrdMap<(String, Uuid), Arc<[u8]>>;
 
+/// The tags of each player and entity that has one, sorted.
+pub(crate) type NamedTags = imbl::OrdMap<Uuid, Arc<[String]>>;
+
 /// What plugins read of entities that they name by UUID, published by the kernel while a
 /// plugin may ask.
 #[derive(Debug, Default)]
 pub(crate) struct NamedEntities {
     pub(in super::super) wanted: AtomicBool,
     pub(in super::super) values: Table<NamedValues>,
+    /// Published whether wanted or not: only what changes costs anything.
+    pub(in super::super) tags: Table<NamedTags>,
 }
 
 impl Worlds {
@@ -37,6 +42,23 @@ impl Worlds {
         if let Ok(mut held) = self.named.values.write() {
             change(&mut held);
         }
+    }
+
+    /// Changes what plugins read of the tags.
+    pub(crate) fn update_named_tags(&self, change: impl FnOnce(&mut Writer<'_, NamedTags>)) {
+        if let Ok(mut held) = self.named.tags.write() {
+            change(&mut held);
+        }
+    }
+
+    /// The tags of the player or entity with a UUID, as the last tick left them.
+    ///
+    /// # Errors
+    ///
+    /// A poisoned lock.
+    pub(crate) fn named_tags(&self, uuid: Uuid) -> Result<Vec<String>, String> {
+        let tags = self.named.tags.read().map_err(|_| lock_err())?;
+        Ok(tags.get(&uuid).map(|t| t.to_vec()).unwrap_or_default())
     }
 
     /// The world and UUID that name an entity, and what it held after the last tick.

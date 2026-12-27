@@ -1,5 +1,5 @@
 //! A claimed smithing table and anvil: a client gets what `test:stations` says and pays what
-//! it asks ([ADR-0672](../../../../../../docs/adr/ADR-0672-plugins-run-smithing-tables-and-anvils.md)).
+//! it asks ([ADR-0673](../../../../../../docs/adr/ADR-0673-plugins-run-smithing-tables-and-anvils.md)).
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::RenameItem;
