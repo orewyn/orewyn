@@ -42,7 +42,7 @@ impl State {
             return false;
         };
         let (position, holder) = (t.position, t.holder);
-        if !self.reaches_box(player, position, width, height) {
+        if !self.use_reaches(player, Aabb::of_entity(position, width, height)) {
             return false;
         }
         if holder == Some(player) {
@@ -88,7 +88,7 @@ impl State {
         let Some(position) = self.entities.all.get(&knot).map(|k| k.position) else {
             return;
         };
-        if !self.reaches_box(player, position, KNOT_WIDTH, KNOT_HEIGHT) {
+        if !self.use_reaches(player, Aabb::of_entity(position, KNOT_WIDTH, KNOT_HEIGHT)) {
             return;
         }
         let fence = Tie::Fence(crate::kernel::drops::block_of(position));

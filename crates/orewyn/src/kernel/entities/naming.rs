@@ -14,6 +14,8 @@ const NAME_TAG: &str = "minecraft:name_tag";
 const NAME: u8 = 2;
 /// The metadata index of whether gravity is off.
 const NO_GRAVITY: u8 = 5;
+/// What the clients are told of what has no gravity.
+pub(super) const FLOATS: Metadata = (NO_GRAVITY, MetadataValue::Bool(true));
 /// The metadata indices of a custom name, of whether it shows, and of silence and gravity.
 const NAMES: std::ops::Range<u8> = 2..NO_GRAVITY + 1;
 
@@ -26,8 +28,7 @@ pub(crate) struct Name {
 impl Entity {
     /// Whether gravity is off, as the clients are told.
     pub(crate) fn no_gravity(&self) -> bool {
-        let off = |m: &Metadata| *m == (NO_GRAVITY, MetadataValue::Bool(true));
-        self.metadata.iter().any(off)
+        self.metadata.contains(&FLOATS)
     }
 
     /// The custom name, if it has one.

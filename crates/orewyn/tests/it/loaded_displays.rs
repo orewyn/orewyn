@@ -159,7 +159,7 @@ async fn a_client_sees_the_displays_of_a_vanilla_world_and_clicks_its_interactio
         ] {
             assert!(size.contains(&want), "{want:?} in {size:?}");
         }
-        // Beyond the reach of survival, within that of creative mode.
+        // Beyond the range of the client, within what the server allows.
         instance.command("tp Ann 6 63 3.5");
         ann.others_for(Duration::from_secs(1)).await.unwrap();
         if round == 0 {

@@ -40,7 +40,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
          complexity, copied code, unused code, test layout, ADR numbers, lock files, recording \
          skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
-         the oldest link version)"
+         the oldest link version, conflict markers)"
     );
     let mut problems = Vec::new();
     let sources = sources::read(root)?;
@@ -78,6 +78,12 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     naming::check(root, &mut problems)?;
     independence::check(root, &mut problems)?;
     releases::check(root, full, &mut problems)?;
+    let found = crate::markers::find(root, None, &[])?;
+    problems.extend(
+        found
+            .iter()
+            .map(|line| format!("{line} (a merge conflict marker)")),
+    );
     if !problems.is_empty() {
         bail!(
             "the coding standards are broken (docs/design/coding-standards.md):\n  {}",
@@ -88,7 +94,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
 }
 
 /// Git in `root`, also from a hook, which names its own repository in the environment.
-fn git(root: &Path) -> Command {
+pub(crate) fn git(root: &Path) -> Command {
     let mut command = Command::new("git");
     command.arg("-C").arg(root);
     for name in ["GIT_DIR", "GIT_WORK_TREE", "GIT_INDEX_FILE"] {

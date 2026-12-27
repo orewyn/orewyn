@@ -2,7 +2,6 @@
 
 use crate::kernel::item_flow::Cause;
 use crate::model::command::Invocation;
-use crate::model::item::ItemStack;
 
 use super::Source;
 use crate::kernel::store::EntityId;
@@ -21,25 +20,20 @@ fn who(st: &mut State, by: &Source, i: &Invocation) -> Vec<EntityId> {
 }
 
 pub(super) fn give(st: &mut State, by: &Source, i: &Invocation) {
-    let name = i.arg("item");
-    let Some(kind) = st
-        .inventories
-        .data
-        .table
-        .get(name)
-        .map(std::sync::Arc::clone)
-    else {
-        return st.reply(by, &format!("Unknown item '{name}'"));
+    let rules = st.commands.components.as_deref();
+    let item = match st.inventories.data.written(i.arg("item"), rules) {
+        Ok(item) => item,
+        Err(error) => return st.reply(by, &error),
     };
+    let kind = std::sync::Arc::clone(&item.kind);
     let count = i.arg("count").parse::<u32>().unwrap_or(1);
     let players = who(st, by, i);
     for &player in &players {
         let mut left = count;
         while left > 0 {
             let take = u8::try_from(left).unwrap_or(u8::MAX).min(kind.max_stack);
-            let Some(stack) = ItemStack::new(&kind, take) else {
-                break;
-            };
+            let mut stack = item.clone();
+            stack.count = take;
             st.player_flow(player, Some(&kind.name), Cause::Command);
             st.command_made(&stack);
             // What does not fit is dropped, and is as new.

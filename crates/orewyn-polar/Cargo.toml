@@ -1,0 +1,20 @@
+[package]
+name = "orewyn-polar"
+description = "The Polar world format of Hollow Cube, one small file for a whole world."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-model = { path = "../orewyn-model" }
+orewyn-shared = { path = "../orewyn-shared" }
+orewyn-storage = { path = "../orewyn-storage" }
+
+[dev-dependencies]
+proptest = { workspace = true }
+
+[lints]
+workspace = true
