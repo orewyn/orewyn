@@ -37,7 +37,7 @@ Trusted: the admin, the config file, the operating system user of the instance, 
 
 The code does not meet the model in these places yet. The change that closes one removes its line.
 
-- The MySQL and PostgreSQL drivers receive a whole row, whatever its size, before the host sees it ([#1964](https://github.com/orewyn/orewyn/issues/1964)).
+None.
 
 ## Rules
 
@@ -453,6 +453,7 @@ A change that adds a packet handler, a host import, a file reader, a listener, a
 
 | Date | Scope | Result |
 |---|---|---|
+| 2026-12-27 | Long fuzz runs that close the review of [#292](https://github.com/orewyn/orewyn/issues/292): every target for 600 s on 4 cores, one job each, from an empty corpus, with `-malloc_limit_mb=128`; 47 targets at 715ac94, then `decision_lists` (which did not build there), `stored_nbt` and `anvil_region` at 2aefbb3 | No crash, hang or memory finding in orewyn. Two targets were wrong. `anvil_region` never got past the 8 KiB header with inputs of at most 4 KiB, so it read no chunk; it now also puts the input behind a header. `stored_nbt` built lists whose one allocation passed the limit while inside the 100 MiB budget, which [ADR-0527](../adr/ADR-0527-stored-nbt-has-a-memory-budget.md) accepts as an estimate; its lists are now half as long and come only from a four-byte input, and it ran again for 600 s. Those lists are slow to check, so it tried only about 9,000 inputs, far fewer than the other targets. No high or medium finding of the review is open. |
 | 2026-12-27 | Commands kept for a player whose queue is full, a new queue ([#2010](https://github.com/orewyn/orewyn/issues/2010)) | At most 1,024 commands wait for one player, and one more disconnects that player only; the queue is the player's own, so no peer pays for another; what fills it is the kernel's own news to that client, which plugin budgets and the packet budget already bound; nothing waits on a peer; no parser, listener or config key; the log line is constant and names nobody ([ADR-0659](../adr/ADR-0659-commands-that-cannot-be-told-again-are-kept-in-order.md)). |
 | 2026-12-26 | `host:instance/manage` and `ticking` of `host:instance/read`, new host imports ([#1739](https://github.com/orewyn/orewyn/issues/1739)) | Only a plugin with `host:instance/manage`, which the admin approves, sets the ticks; the arguments are numbers, a rate outside 1 to 10000 is refused; each change is one entry of the queue of the tick; nothing waits on a peer; no parser, listener or config key. A sprint or a high rate takes a core, and a freeze stops the game for everyone: that is what the permission allows. Nothing is saved or logged. |
 | 2026-12-26 | Events of a plugin that is off ([#1875](https://github.com/orewyn/orewyn/issues/1875)) | An event in two installed manifests stops a start and a reload, so turning a plugin off does not free its events. Reproduced and tested ([ADR-0632](../adr/ADR-0632-an-installed-plugin-keeps-its-events.md)). No new parser, key, listener, queue or log line. |

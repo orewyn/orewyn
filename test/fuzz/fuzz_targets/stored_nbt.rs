@@ -25,12 +25,15 @@ fn check(bytes: &[u8]) {
 
 fuzz_target!(|data: &[u8]| {
     check(data);
-    // A list of up to 4 million elements of one type, whose payloads are zeros: the input
-    // alone is too small to reach the budget.
-    let [element @ 1..=12, a, b, c, ..] = *data else {
+    // Four bytes also name a list of up to 2 million elements of one type, whose payloads are
+    // zeros: the input alone is too small to reach the budget, which 2 million empty compounds
+    // are over. Only four, since each such list is slow to check. A longer list of small values
+    // grows past the allocation limit of `cargo xtask fuzz`, within the budget, which is an
+    // estimate (ADR-0527).
+    let [element @ 1..=12, a, b, c] = *data else {
         return;
     };
-    let len = u32::from_be_bytes([0, a % 64, b, c]);
+    let len = u32::from_be_bytes([0, a % 32, b, c]);
     let mut list = vec![10, 0, 0, 9, 0, 1, b'l', element];
     list.extend_from_slice(&len.to_be_bytes());
     list.resize(list.len() + len as usize * 8 + 1, 0);
