@@ -34,6 +34,12 @@ pub struct LootStack {
 }
 
 #[cfg(orewyn_worlds)]
+pub use context::{LootContext, LootMob};
+
+#[cfg(orewyn_worlds)]
+mod context;
+
+#[cfg(orewyn_worlds)]
 mod calls {
     use alloc::string::{String, ToString};
     use alloc::vec::Vec;
