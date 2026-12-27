@@ -1,5 +1,6 @@
 //! A spawn egg in a player's or a dispenser's hand: its mob appears beside a clicked block or
 //! in the water or lava that the player looks at, and a spawner takes the mob as its own.
+//! An egg used on a mob is [`crate::kernel::entities`]'s.
 
 use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
 use orewyn_shared::world::game_rules::SPAWNER_BLOCKS_WORK;
@@ -102,9 +103,6 @@ impl State {
 
     /// A spawn egg used in the air: its mob appears in the water or lava source that the
     /// player looks at. Returns whether it did.
-    ///
-    /// `ponytail:` an egg used on a mob of its own type makes no baby. Upgrade path: a use
-    /// of an entity that spawns a young one of it.
     pub(crate) fn egg_on_fluid(
         &mut self,
         player: EntityId,

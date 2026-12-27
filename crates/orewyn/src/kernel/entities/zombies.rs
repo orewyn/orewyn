@@ -21,7 +21,7 @@ const BABY: u32 = 50;
 /// issue 1325.
 const BREAKER: u32 = 12;
 /// A baby that no tick of its life grows up.
-const FOR_GOOD: Life = Life {
+pub(super) const FOR_GOOD: Life = Life {
     age: i32::MIN,
     love: 0,
 };

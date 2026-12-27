@@ -39,15 +39,20 @@ impl State {
             return false;
         };
         if let Some(data) = data {
-            self.wear(id, kind, data.nbt.clone());
-            // A named mob never despawns.
-            if data.named
-                && let Some(entity) = self.entities.all.get_mut(&id)
-            {
-                entity.natural = None;
-            }
+            self.dress_from_egg(id, kind, data);
         }
         true
+    }
+
+    /// Gives a new mob what its egg says of it beyond the type.
+    pub(crate) fn dress_from_egg(&mut self, id: EntityId, kind: &str, data: &ItemEntity) {
+        self.wear(id, kind, data.nbt.clone());
+        // A named mob never despawns.
+        if data.named
+            && let Some(entity) = self.entities.all.get_mut(&id)
+        {
+            entity.natural = None;
+        }
     }
 
     /// Gives a new mob the looks, name and gear of `nbt`, entity NBT that is also kept for when it
