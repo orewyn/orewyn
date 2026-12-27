@@ -15,6 +15,7 @@ use crate::edge::io::Io;
 mod glow;
 mod scores;
 mod shared;
+mod shared_team;
 mod sidebar;
 mod team;
 
@@ -25,6 +26,9 @@ pub(crate) struct Board {
     sidebar: Option<usize>,
     /// The teams of plugins that the client knows: each name on one team.
     teams: BTreeMap<String, team::Team>,
+    /// The teams of the instance, with all their members: a name that a plugin's team or
+    /// one of its own holds is not on them on the client until that ends.
+    instance_teams: BTreeMap<String, team::Team>,
     /// The colour, a place in the team colours, of each outlined name.
     glows: BTreeMap<String, u8>,
     /// The names whose name tags are hidden.

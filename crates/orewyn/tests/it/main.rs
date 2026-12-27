@@ -223,6 +223,7 @@ mod structure_mobs;
 #[path = "upgrade_world/support.rs"]
 mod support;
 mod swarm;
+mod teams;
 mod templates;
 mod templates_far;
 mod test_command;

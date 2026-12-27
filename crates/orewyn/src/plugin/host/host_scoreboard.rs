@@ -4,8 +4,10 @@
 use crate::kernel::{Sender, Worlds};
 use crate::model::scoreboard::{self, Objective, ScoreChange, Scoreboard, Slot};
 use crate::plugin::contracts::{ContractError, Value};
-use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
+
+mod teams;
 
 /// Appends a text of a packed list.
 fn pack(out: &mut Vec<u8>, text: &str) {
@@ -43,7 +45,7 @@ pub(crate) fn read(
             let slot = Slot::parse(slot).map_err(failed)?;
             Value::Str(board.shown(slot).unwrap_or_default().to_owned())
         }
-        (f, _) => return Err(bad(f)),
+        _ => return teams::read(&board, function, args),
     })
 }
 
@@ -153,6 +155,6 @@ fn change(worlds: &Worlds, function: &str, args: &[Value]) -> Result<ScoreChange
             };
             ScoreChange::Display(Slot::parse(slot).map_err(failed)?, objective)
         }
-        (f, _) => return Err(bad(f)),
+        _ => ScoreChange::Team(teams::change(worlds, function, args)?),
     })
 }

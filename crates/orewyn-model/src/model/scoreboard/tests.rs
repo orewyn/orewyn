@@ -1,4 +1,5 @@
 use super::*;
+use crate::model::board::TeamRules;
 
 fn objective(trigger: bool) -> Objective {
     Objective {
@@ -95,4 +96,40 @@ fn names_of_slots_and_objectives() {
     for bad in ["", "two words", "orewyn_list"] {
         assert!(objective_name(bad).is_err(), "{bad}");
     }
+}
+
+#[test]
+fn a_holder_is_on_one_team_and_leaves_it_with_the_team() {
+    let team = Box::new(Team {
+        title: Text::plain("Red"),
+        prefix: Text::plain(""),
+        suffix: Text::plain(""),
+        color: "red".into(),
+        friendly_fire: false,
+        rules: TeamRules::default(),
+    });
+    let mut board = Scoreboard::default();
+    let set = |name: &str| ScoreChange::Team(TeamChange::Set(name.into(), team.clone()));
+    let join = |name: &str| {
+        ScoreChange::Team(TeamChange::Join {
+            team: name.into(),
+            holder: "Ann".into(),
+        })
+    };
+    assert!(board.apply(join("red")).is_err());
+    board.apply(set("red")).unwrap();
+    board.apply(set("blue")).unwrap();
+    board.apply(join("red")).unwrap();
+    assert!(board.teams().spares("Ann", "Ann"));
+    let moved = board.apply(join("blue")).unwrap();
+    assert_eq!(
+        moved,
+        [
+            ScoreboardUpdate::Team(TeamUpdate::Leave("red".into(), "Ann".into())),
+            ScoreboardUpdate::Team(TeamUpdate::Join("blue".into(), vec!["Ann".into()])),
+        ]
+    );
+    let gone = ScoreChange::Team(TeamChange::Remove("blue".into()));
+    board.apply(gone).unwrap();
+    assert_eq!(board.teams().of("Ann"), None);
 }

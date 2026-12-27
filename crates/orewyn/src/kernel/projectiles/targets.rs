@@ -44,10 +44,13 @@ impl State {
     /// The players, mobs, carts, boats and end crystals that a thing can hit, with their boxes.
     pub(super) fn in_the_way(&mut self, world: &str, shot: &Shot) -> Vec<(EntityId, Aabb)> {
         // As in vanilla, arrows and tridents fly past whom their owner may not hurt.
-        let past = shot.arrow.is_some() && self.pvp_forbids(shot.owner, world);
-        let players = self.players.values().filter_map(|&p| {
+        let mut met: Vec<EntityId> = self.players.values().copied().collect();
+        if shot.arrow.is_some() {
+            met.retain(|&p| !self.pvp_forbids(shot.owner, p, world));
+        }
+        let players = met.into_iter().filter_map(|p| {
             let own = shot.owner == Some(p) && !shot.left_owner;
-            if past || own || shot.has_passed(p) {
+            if own || shot.has_passed(p) {
                 return None;
             }
             Some((p, self.player_box(world, p)?))
