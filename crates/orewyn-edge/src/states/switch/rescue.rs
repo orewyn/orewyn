@@ -27,7 +27,7 @@ const RESTARTING: &str = "The instance that you were on is restarting. Moving yo
 const NOWHERE: &str = "The instance that you were on is gone, and no other one can take you.";
 
 /// A player whose game instance is lost and who is not yet on another.
-pub(in crate::edge::states) struct Rescue {
+pub(in crate::states) struct Rescue {
     /// The instances of this round that were not asked yet.
     left: VecDeque<String>,
     until: Instant,
@@ -35,12 +35,12 @@ pub(in crate::edge::states) struct Rescue {
 
 impl Rescue {
     /// How long to wait before the next instance is asked.
-    pub(in crate::edge::states) const RETRY: Duration = Duration::from_millis(500);
+    pub(in crate::states) const RETRY: Duration = Duration::from_millis(500);
 
     /// Starts to move a player whom the kernel dropped, if `ctx` is the edge of
     /// a game instance of a proxy and its link ended. Any other drop ends the
     /// connection.
-    pub(in crate::edge::states) async fn begin(
+    pub(in crate::states) async fn begin(
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,
     ) -> Result<Self, EdgeError> {
@@ -66,7 +66,7 @@ impl Rescue {
 
     /// Asks the next instance to take the player, or `None` if it cannot be
     /// asked. Once the time is up, the player is told and disconnected.
-    pub(in crate::edge::states) async fn attempt(
+    pub(in crate::states) async fn attempt(
         &mut self,
         io: &mut Io<marker::Play>,
         ctx: &EdgeContext,

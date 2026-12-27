@@ -64,6 +64,7 @@ pub struct PlayerData {
 }
 
 mod bytes;
+mod from_saved;
 mod inventory;
 mod last_death;
 mod plugin_data;
@@ -199,6 +200,16 @@ impl WorldFolder {
             Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
             Err(e) => Err(AnvilError::io(&path, e)),
         }
+    }
+}
+
+impl PlayerData {
+    /// The keys of a player's compound, without what only a file has.
+    pub(crate) fn to_nbt(&self) -> NbtCompound {
+        let mut root = NbtCompound::new();
+        write(&mut root, self, 0);
+        root.remove("DataVersion");
+        root
     }
 }
 

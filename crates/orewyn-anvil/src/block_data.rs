@@ -41,28 +41,9 @@ pub(super) fn block_entity(kind: &str, data: &[u8]) -> Vec<u8> {
     out
 }
 
-/// A comparison with partial lists, as in vanilla: every key of `want` matches, every item of a
-/// list matches some item, and an empty list matches only an empty list.
-fn holds(have: &Nbt, want: &Nbt) -> bool {
-    match (have, want) {
-        (Nbt::Compound(have), Nbt::Compound(want)) => compound_holds(have, want),
-        (Nbt::List(have), Nbt::List(want)) if want.items().is_empty() => have.items().is_empty(),
-        (Nbt::List(have), Nbt::List(want)) => want
-            .items()
-            .iter()
-            .all(|w| have.items().iter().any(|h| holds(h, w))),
-        _ => have == want,
-    }
-}
-
-fn compound_holds(have: &NbtCompound, want: &NbtCompound) -> bool {
-    want.iter()
-        .all(|(key, want)| have.get(key).is_some_and(|have| holds(have, want)))
-}
-
 /// Whether a block entity holds all that `data` names.
 pub(super) fn matches(block_entity: &[u8], data: &[u8]) -> bool {
-    compound_holds(&stored(block_entity), &stored(data))
+    stored(block_entity).holds(&stored(data))
 }
 
 #[cfg(test)]

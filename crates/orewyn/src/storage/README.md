@@ -15,4 +15,4 @@ Tests: unit tests of the Slime reader and writer and the converter, with a Slime
 
 ## `linear`
 
-Linear ([ADR-0251](../../../../docs/adr/ADR-0251-linear-region-files.md)): `RegionContainer` is what a region file does, `RegionFile` and `LinearRegion` are its two implementations, and `AnvilStorage::with_region_format(LinearRegion::FORMAT)` is `linear:storage`. `tests/storage/fixtures/linear/` holds files that the tools of the format's author wrote (`make.py`). The Anvil storage knows no Linear until a caller hands it that format ([ADR-0712](../../../../docs/adr/ADR-0712-a-region-format-is-a-value-that-the-caller-hands-over.md)).
+Linear ([ADR-0251](../../../../docs/adr/ADR-0251-linear-region-files.md)): `RegionContainer` is what a region file does, `RegionFile` and `LinearRegion` are its two implementations, and `AnvilStorage::with_region_format(LinearRegion::FORMAT)` is `linear:storage`. `tests/storage/fixtures/linear/` holds files that the tools of the format's author wrote (`make.py`). The Anvil storage knows no Linear until a caller hands it that format ([ADR-0714](../../../../docs/adr/ADR-0714-a-region-format-is-a-value-that-the-caller-hands-over.md)).

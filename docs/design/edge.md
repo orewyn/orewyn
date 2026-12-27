@@ -28,7 +28,7 @@ Mixed clients in one world (after the stable release):
 
 ## The Java adapter
 
-The adapter lives in `orewyn::edge`. It speaks Java Edition 26.4.1 (protocol 779). Each state is a type with a method that consumes it and returns the next state ([ADR-0006](../adr/ADR-0006-typestate-connection.md)).
+The adapter is the crate `orewyn-edge`, which `orewyn` re-exports as `orewyn::edge`. It speaks Java Edition 26.4.1 (protocol 779). Each state is a type with a method that consumes it and returns the next state ([ADR-0006](../adr/ADR-0006-typestate-connection.md)).
 
 | State | What the instance does |
 |---|---|
