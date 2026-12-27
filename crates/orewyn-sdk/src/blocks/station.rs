@@ -5,6 +5,7 @@
 
 use alloc::string::String;
 
+use crate::Vec3;
 use crate::handles::PlayerHandle;
 use crate::items::Item;
 
@@ -112,7 +113,7 @@ pub struct Nearby {
     /// Who.
     pub player: PlayerHandle,
     /// Where the player's feet are.
-    pub feet: [f64; 3],
+    pub feet: Vec3,
     /// Whether the player is in water or rain.
     pub wet: bool,
 }

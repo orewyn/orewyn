@@ -82,9 +82,18 @@ async fn a_session_that_floods_burns_and_grows_replays() {
 
     // The comparison sees the world: without the sand, the replay differs.
     for tick in &mut file.ticks {
-        tick.inputs
-            .retain(|i| !matches!(i, Input::Console(line) if line.ends_with(" sand")));
+        drop_sand(&mut tick.inputs);
     }
     let outcome = run(&config, &file, Vec::new(), false).unwrap();
     assert!(outcome.divergence.is_some(), "the replay missed the sand");
+}
+
+/// Takes out the console lines that place sand, also from what was taken in between ticks.
+fn drop_sand(inputs: &mut Vec<Input>) {
+    inputs.retain(|i| !matches!(i, Input::Console(line) if line.ends_with(" sand")));
+    for input in inputs {
+        if let Input::Taken { inputs, .. } = input {
+            drop_sand(inputs);
+        }
+    }
 }

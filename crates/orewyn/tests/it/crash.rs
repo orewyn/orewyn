@@ -118,7 +118,7 @@ fn assert_request_hidden(recorded: &ReplayFile) {
     let requests: Vec<_> = recorded
         .ticks
         .iter()
-        .flat_map(|t| &t.inputs)
+        .flat_map(|t| t.inputs.iter().flat_map(Input::flat))
         .filter_map(|i| match i {
             Input::Http(request) => Some(request),
             _ => None,
@@ -202,7 +202,7 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
     let joined: Vec<_> = recorded
         .ticks
         .iter()
-        .flat_map(|t| &t.inputs)
+        .flat_map(|t| t.inputs.iter().flat_map(Input::flat))
         .filter_map(|i| match i {
             Input::Joined { connection, .. } => Some(connection.remote_ip),
             _ => None,

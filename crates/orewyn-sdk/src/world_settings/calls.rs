@@ -5,6 +5,7 @@ use alloc::string::{String, ToString};
 use core::fmt::Display;
 
 use super::{BorderHarm, Difficulty, WorldBorder, WorldClock};
+use crate::Vec3;
 use crate::clients::GameMode;
 use crate::ctx::Ctx;
 use crate::display::Weather;
@@ -151,7 +152,7 @@ impl Ctx {
     pub fn world_border(&self, world: WorldHandle) -> Result<WorldBorder, Error> {
         let b = read::border(world.to_wit())?;
         Ok(WorldBorder {
-            center: [b.center_x, b.center_z],
+            center: Vec3::new(b.center_x, 0.0, b.center_z),
             size: b.size,
             target_size: b.target_size,
             ticks_left: u64::try_from(b.ticks_left).unwrap_or(0),
@@ -169,7 +170,12 @@ impl Ctx {
     /// # Errors
     ///
     /// When the centre is too far out.
-    pub fn set_border_center(&mut self, world: WorldHandle, x: f64, z: f64) -> Result<(), Error> {
+    pub fn set_border_center(
+        &mut self,
+        world: WorldHandle,
+        center: impl Into<Vec3>,
+    ) -> Result<(), Error> {
+        let Vec3 { x, z, .. } = center.into();
         Ok(manage::set_border_center(world.to_wit(), x, z)?)
     }
 

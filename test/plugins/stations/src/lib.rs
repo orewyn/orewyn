@@ -173,7 +173,14 @@ impl Stations {
         near: &[Nearby],
     ) -> Vec<Gift> {
         near.iter()
-            .map(|n| Gift::new(n.player, "slow_falling", u8::from(n.wet), i32::from(frame) * 10))
+            .map(|n| {
+                Gift::new(
+                    n.player,
+                    "slow_falling",
+                    u8::from(n.wet),
+                    i32::from(frame) * 10,
+                )
+            })
             .collect()
     }
 }

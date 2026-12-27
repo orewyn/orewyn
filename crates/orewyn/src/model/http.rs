@@ -43,8 +43,8 @@ impl EdgeLink {
             request,
             answer: HttpAnswer(answer),
         };
-        match self.presence.try_send(EdgeEvent::Http(Box::new(call))) {
-            Err(TrySendError::Full(_)) => None,
+        match self.queue_event(EdgeEvent::Http(Box::new(call))) {
+            Err(refused) if matches!(*refused, TrySendError::Full(_)) => None,
             _ => Some(response),
         }
     }

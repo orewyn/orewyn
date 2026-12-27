@@ -40,12 +40,19 @@ impl Stand {
         }
         self.spawned = next;
         // What makes the host publish the boxes of rays and the values of entities.
-        let _ = ctx.trace(world, &[Ray::new([0.0, 200.0, 0.0], [1.0, 200.0, 0.0]).and_entities()]);
+        let _ = ctx.trace(
+            world,
+            &[Ray::new([0.0, 200.0, 0.0], [1.0, 200.0, 0.0]).and_entities()],
+        );
         let _ = ctx.entity_data(world, orewyn::data::EntityName::Uuid(0));
     }
 }
 
 fn at(number: u32, step: u64) -> [f64; 3] {
     let y = if step == 0 { 64.0 } else { 65.0 };
-    [f64::from(number % 200) * 2.0, y, f64::from(number / 200) * 2.0]
+    [
+        f64::from(number % 200) * 2.0,
+        y,
+        f64::from(number / 200) * 2.0,
+    ]
 }

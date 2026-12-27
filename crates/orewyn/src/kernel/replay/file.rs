@@ -1,4 +1,4 @@
-//! The replay file: the magic `OREWRPL2`, then records, each a little-endian
+//! The replay file: the magic `OREWRPL3`, then records, each a little-endian
 //! `u32` length and that many bytes of JSON. The first record is the
 //! [`Header`], every other one a [`TickRecord`].
 
@@ -10,7 +10,7 @@ use crate::model::Input;
 use serde::{Deserialize, Serialize};
 
 /// The first eight bytes of a replay file.
-pub const MAGIC: &[u8; 8] = b"OREWRPL2";
+pub const MAGIC: &[u8; 8] = b"OREWRPL3";
 
 /// The largest record the reader accepts.
 const MAX_RECORD: usize = 256 * 1024 * 1024;

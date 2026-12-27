@@ -6,7 +6,7 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use crate::advancements::{earned, saved};
+use super::{earned, saved};
 use crate::common::building::{joined, start, world};
 use crate::common::inventory::Player;
 

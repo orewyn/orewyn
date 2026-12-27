@@ -49,7 +49,7 @@ pub(crate) fn place(ctx: &mut Ctx, world: &str, at: &[[i32; 3]]) -> Result<(), E
     let entities: Vec<_> = at
         .iter()
         .map(|at| BlockEntity {
-            at: *at,
+            at: (*at).into(),
             nbt: nbt.clone(),
         })
         .collect();

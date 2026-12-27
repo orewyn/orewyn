@@ -9,6 +9,7 @@ use super::decisions::{Cancellable, FieldDef};
 use super::interaction::{BlockFace, DigStage, Hand};
 use super::{Event, Raised};
 use crate::handles::PlayerHandle;
+use crate::{BlockPos, Vec3};
 
 /// What a player did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -37,14 +38,14 @@ pub struct PlayerInteract {
     pub hand: Option<Hand>,
     /// The ID of the item in that hand. `None` for an empty hand or a step.
     pub item: Option<String>,
-    /// The block `[x, y, z]`. `None` on air.
-    pub block: Option<[i32; 3]>,
+    /// The block. `None` on air.
+    pub block: Option<BlockPos>,
     /// The ID of the block.
     pub block_id: Option<String>,
     /// The face that the click hit. `None` on air or for a step.
     pub face: Option<BlockFace>,
     /// The point that the click hit, in the world. `None` on air or for a step.
-    pub point: Option<[f64; 3]>,
+    pub point: Option<Vec3>,
 }
 
 impl PlayerInteract {
@@ -88,9 +89,7 @@ impl PlayerInteract {
                 block: Some(e.block),
                 block_id: e.block_id.clone(),
                 face: Some(e.face),
-                point: Some(core::array::from_fn(|i| {
-                    f64::from(e.block[i]) + e.cursor[i]
-                })),
+                point: Some(Vec3::from(<[i32; 3]>::from(e.block).map(f64::from)) + e.cursor),
                 ..Self::air(
                     e.player,
                     InteractAction::RightClickBlock,
