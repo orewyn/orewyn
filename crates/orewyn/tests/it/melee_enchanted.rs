@@ -31,19 +31,24 @@ pub(crate) async fn equip(
     enchantment: i32,
     level: i32,
 ) {
+    let levels = vec![EnchantmentLevel {
+        enchantment: VarInt(enchantment),
+        level: VarInt(level),
+    }];
+    let component = DataComponent::Enchantments {
+        value: levels.try_into().unwrap(),
+    };
+    give(d, who, slot, name, component).await;
+}
+
+/// Gives `who` the item with one component, in a slot of its window.
+pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, component: DataComponent) {
     d.instance.command(&format!("gamemode creative {who}"));
     let client: &mut TestClient = if who == "Ann" { &mut d.ann } else { &mut d.bob };
     client
         .fought_for(std::time::Duration::from_millis(300))
         .await
         .unwrap();
-    let levels = vec![EnchantmentLevel {
-        enchantment: VarInt(enchantment),
-        level: VarInt(level),
-    }];
-    let component = Delimited(DataComponent::Enchantments {
-        value: levels.try_into().unwrap(),
-    });
     client
         .send_packet(&SetCreativeModeSlot {
             slot,
@@ -52,7 +57,7 @@ pub(crate) async fn equip(
                 item: VarInt(item_id(name)),
                 components: UntrustedComponentPatch {
                     changes: Patch {
-                        added: vec![component],
+                        added: vec![Delimited(component)],
                         removed: Vec::new(),
                     },
                 },

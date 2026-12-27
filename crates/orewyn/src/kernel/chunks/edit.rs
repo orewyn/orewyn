@@ -179,6 +179,9 @@ impl WorldChunks {
         }
         let at = BlockPos { x, y, z };
         let names = (registry.block_name(old), registry.block_name(state));
+        if !same_block && names.1 == Some("minecraft:end_gateway") {
+            self.live.placed_gateways.push([x, y, z]);
+        }
         if !same_block && !keeps_block_entity(names) {
             chunk.data.remove(&Some(at));
             if let Some(gone) = chunk.block_entities.remove(&at) {

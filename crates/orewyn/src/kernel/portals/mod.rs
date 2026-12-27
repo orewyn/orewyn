@@ -12,7 +12,7 @@ use orewyn_shared::world::game_rules::{
 };
 
 use crate::kernel::chunks::{NETHER_PORTAL, WorldChunks};
-use crate::kernel::events::wire::PortalKind as Kind;
+use crate::kernel::events::wire::{GatewayTraveller, PortalKind as Kind};
 use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -24,7 +24,7 @@ mod gateway;
 pub(crate) mod light;
 mod travel;
 
-pub(crate) use gateway::{Gate, exit_position};
+pub(crate) use gateway::{Gate, Opened, Traveller, exit_position};
 
 /// The ticks outside a portal before a player that travelled can travel again.
 const COOLDOWN: u32 = 10;
@@ -65,12 +65,21 @@ pub(crate) struct Portals {
     travels: BTreeMap<EntityId, travel::Travel>,
     /// The travels that wait for plugins to decide.
     asked: Vec<ask::Asked>,
+    /// The gateways without an exit that travellers wait at.
+    unlinked: BTreeMap<(String, Pos), gateway::Waiting>,
+    /// The gateways that plugins have still to hear of, and who entered each first.
+    entries: Vec<((String, Pos), GatewayTraveller)>,
+    /// The entities that came through a gateway, with the ticks that they still rest.
+    rested: BTreeMap<EntityId, u32>,
 }
 
 impl Portals {
     pub(crate) fn forget(&mut self, player: EntityId) {
         self.visits.remove(&player);
         self.travels.remove(&player);
+        for waiting in self.unlinked.values_mut() {
+            waiting.forget(Traveller::Player(player));
+        }
     }
 
     /// Keeps a player that a plugin put into a portal from travelling back: like one that
@@ -79,13 +88,40 @@ impl Portals {
         self.visits.entry(player).or_default().cooldown = COOLDOWN;
     }
 
+    /// Keeps an entity that goes through a gateway from going back at once.
+    fn rest_entity(&mut self, entity: EntityId) {
+        self.rested.insert(entity, gateway::ENTITY_REST);
+    }
+
+    /// One tick of the rest of the entities; `inside` are those that are in a gateway, which
+    /// start over.
+    fn tick_rested(&mut self, inside: &[(EntityId, String, Pos)]) {
+        for left in self.rested.values_mut() {
+            *left = left.saturating_sub(1);
+        }
+        for (entity, ..) in inside {
+            if let Some(left) = self.rested.get_mut(entity) {
+                *left = gateway::ENTITY_REST;
+            }
+        }
+        self.rested.retain(|_, left| *left > 0);
+    }
+
     fn resting(&self, player: EntityId) -> bool {
         self.visits.get(&player).is_some_and(|v| v.cooldown > 0)
     }
 
     /// The chunks that travellers wait for, which are loaded as if a player stood there.
     pub(crate) fn awaited(&self) -> impl Iterator<Item = (&str, ChunkPos)> {
-        self.travels.values().map(travel::Travel::awaited)
+        // A gateway that waits for its exit stays loaded, so that the plugin can write it.
+        let unlinked = self
+            .unlinked
+            .keys()
+            .map(|(world, [x, _, z])| (world.as_str(), ChunkPos::of_block(*x, *z)));
+        self.travels
+            .values()
+            .map(travel::Travel::awaited)
+            .chain(unlinked)
     }
 }
 

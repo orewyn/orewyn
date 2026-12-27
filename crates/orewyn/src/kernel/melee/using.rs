@@ -1,9 +1,10 @@
-//! Whether a player is using an item: eating, drinking, drawing or blocking.
-//! The client walks slowly meanwhile.
+//! The hand with which a player uses an item: eating, drinking, drawing, blocking and the
+//! like. The client walks slowly meanwhile, and others see the use
+//! ([ADR-0801](../../../../../docs/adr/ADR-0699-others-see-every-item-use.md)).
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::{EquipmentSlot, Hand};
+use crate::model::{EquipmentSlot, GameMode, Hand};
 
 impl State {
     /// The name of the item in a hand, if a use that began in hotbar slot `hotbar` can go
@@ -20,25 +21,33 @@ impl State {
         }
     }
 
-    /// Whether a player uses an item that it still holds. A player who
-    /// switches away sends no release, so the hand is looked at.
-    pub(crate) fn uses_item(&self, player: EntityId) -> bool {
-        let shield = self
-            .melee
-            .fighters
-            .get(&player)
-            .and_then(|f| f.raised)
-            .is_some_and(|(_, hand)| {
-                let slot = match hand {
-                    Hand::Main => EquipmentSlot::MainHand,
-                    Hand::Off => EquipmentSlot::OffHand,
-                };
-                self.item_in(player, slot).as_deref() == Some("minecraft:shield")
-            });
-        shield
-            || self.eats(player)
-            || self.draws(player)
-            || self.empties(player)
-            || self.uses_held(player)
+    /// The hand with which a player uses an item that it still holds. A player who
+    /// switches away sends no release, so the hand is looked at. The dead and spectators
+    /// use nothing.
+    pub(crate) fn used_hand(&self, player: EntityId) -> Option<Hand> {
+        if self.deaths.is_dead(player) || self.mode_of(player) == GameMode::Spectator {
+            return None;
+        }
+        self.eating_hand(player)
+            .or_else(|| self.draw_hand(player))
+            .or_else(|| self.emptying_hand(player))
+            .or_else(|| self.held_use_hand(player))
+            .or_else(|| self.shield_hand(player))
+    }
+
+    /// The hand of the shield that is up and still held.
+    fn shield_hand(&self, player: EntityId) -> Option<Hand> {
+        let (_, hand) = self.melee.fighters.get(&player)?.raised?;
+        let held = self.item_in(player, hand.slot());
+        (held.as_deref() == Some("minecraft:shield")).then_some(hand)
+    }
+
+    /// Notes in each player's stance the hand in use, which tracking shows to others.
+    pub(crate) fn show_used_hands(&mut self) {
+        let players: Vec<EntityId> = self.players.values().copied().collect();
+        for player in players {
+            let hand = self.used_hand(player);
+            self.body(player).stance.hand = hand;
+        }
     }
 }

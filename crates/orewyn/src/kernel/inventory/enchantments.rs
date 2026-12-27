@@ -32,7 +32,7 @@ pub(crate) const ARMOR: [EquipmentSlot; 4] = [
 ];
 
 /// The slots whose enchantments work, with vanilla's names.
-const SLOTS: [(EquipmentSlot, &str); 6] = [
+pub(crate) const SLOTS: [(EquipmentSlot, &str); 6] = [
     (EquipmentSlot::MainHand, "mainhand"),
     (EquipmentSlot::OffHand, "offhand"),
     (EquipmentSlot::Head, "head"),

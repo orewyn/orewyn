@@ -33,6 +33,7 @@ mod events;
 mod facts;
 mod fake_blocks;
 mod fetch;
+mod gateways;
 mod generator;
 mod generator_search;
 mod graph;

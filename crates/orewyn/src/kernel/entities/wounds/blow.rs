@@ -18,6 +18,7 @@ use crate::kernel::melee::{Blow, MOB_DAMAGE, Struck, decide, velocity_of};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hurt};
+use orewyn_shared::world::physics::Aabb;
 
 /// The width and height of a mob; a baby is half as big, and a cube as big as its size.
 pub(crate) fn mob_size(e: &Entity) -> Option<(f64, f64)> {
@@ -56,7 +57,7 @@ impl State {
         let may = mode != GameMode::Spectator
             && !self.deaths.is_dead(attacker)
             && self.members.get(&attacker) == Some(&mob.world)
-            && self.reaches_box(attacker, mob.position, width, height);
+            && self.attack_reaches(attacker, Aabb::of_entity(mob.position, width, height));
         let Some(data) = self.player_settings.combat.clone().filter(|_| may) else {
             return true;
         };

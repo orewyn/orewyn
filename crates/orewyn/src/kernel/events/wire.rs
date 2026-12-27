@@ -23,6 +23,7 @@ pub(crate) use super::entity_act_call::{
     BREAK_HANGING, EDIT_STAND, FISH, LEASH, PLACE_HANGING, PROJECTILE_HIT, SHEAR, SHOOT, UNLEASH,
 };
 pub use super::entity_act_call::{EntityAct, EntityActCall, FishState, Impact, StandAction};
+pub use super::gateway_call::{GatewayCall, GatewayTraveller};
 pub use super::item_call::{ItemActKind, ItemCall};
 pub use super::life_call::LifeCall;
 pub use super::lightning_call::{LightningCall, LightningCause};
@@ -90,6 +91,8 @@ pub enum Body {
     Block(BlockChange),
     /// A player about to travel through a portal.
     Portal(PortalTravel),
+    /// Something in a gateway that has no exit.
+    Gateway(GatewayCall),
     /// A lightning bolt about to come down.
     Lightning(LightningCall),
     /// What a player changed, or is about to.

@@ -140,7 +140,6 @@ async fn vanilla_opens_a_world_with_values_and_keeps_its_own_data() {
     client.login("Ann", |_, _| {}).await.unwrap();
     client.configure(None).await.unwrap();
     client.join().await.unwrap();
-    // The test client reads nothing more: orewyn's codec has no `custom_data` to receive.
     std::thread::sleep(Duration::from_secs(2));
     let pockets = server.reply("data get entity Ann Inventory");
     assert!(pockets.contains("orewyn:data"), "{pockets}");

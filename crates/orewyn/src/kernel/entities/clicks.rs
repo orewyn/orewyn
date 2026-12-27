@@ -1,6 +1,8 @@
 //! What a click leaves on an interaction entity of a world, as vanilla keeps the player
 //! of the last attack and the last use.
 
+use orewyn_shared::world::physics::Aabb;
+
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
@@ -34,7 +36,12 @@ impl State {
         } else {
             REACH
         };
-        if !self.reaches_box_within(reach, player, e.position, width, height) {
+        let near = if attack {
+            self.attack_reaches(player, Aabb::of_entity(e.position, width, height))
+        } else {
+            self.reaches_box_within(reach, player, e.position, width, height)
+        };
+        if !near {
             return;
         }
         let items = self.worlds.item_data().ok();
