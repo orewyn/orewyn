@@ -79,7 +79,7 @@ pub(crate) fn kernel_config(
         parts: crate::plugin::Parts::of(toggles).unwrap_or_default(),
         tick,
         status_batch: 256,
-        traps_before_disable: limits.traps_before_disable,
+        traps_before_pause: limits.traps_before_pause,
         simulation_distance: pipeline.regions.simulation_distance_chunks,
         random_tick_speed: pipeline.regions.random_tick_speed,
         workers: pipeline.regions.workers as usize,

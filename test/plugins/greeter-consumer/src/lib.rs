@@ -28,6 +28,7 @@ impl Guest for Consumer {
         Ok(Requirements {
             reads: vec!["host:player/profile".to_string()],
             contracts: vec!["test:greeter/api".to_string()],
+            ticks: false,
         })
     }
 

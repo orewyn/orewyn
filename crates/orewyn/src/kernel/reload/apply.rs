@@ -216,7 +216,7 @@ impl State {
         if every == 0 || !self.tick.is_multiple_of(every) {
             return;
         }
-        for slot in self.slots.iter_mut().filter(|s| s.on) {
+        for slot in &mut self.slots {
             slot.periodic_save();
         }
     }

@@ -1,86 +1,166 @@
-//! Trap counting and disabling.
+//! Trap counting, pausing and resuming.
 
 use std::collections::{BTreeMap, VecDeque};
+use std::time::Duration;
 
 use crate::plugin::PluginId;
 
+use crate::kernel::slot::port::PluginCall;
 use crate::kernel::tick::State;
+use crate::kernel::trap_pause;
 use crate::kernel::worlds::TabChange;
 
-/// The time in which `traps-before-disable` traps of a critical plugin are
+/// The time in which `traps-before-pause` traps of a critical plugin are
 /// reported: 10 minutes of ticks.
 const WINDOW: u64 = 10 * 60 * 20;
 /// Ticks between two looks at what keeps failing.
 const EACH: u64 = 20;
 
 impl State {
-    /// Applies a change of the tab list, unless its plugin was turned off in the meantime.
+    /// Applies a change of the tab list, unless its plugin was removed in the meantime.
     pub(crate) fn apply_tab(&mut self, plugin: &str, change: TabChange) {
         if self.plugin_runs(plugin) {
             self.tracking.tab.apply(plugin, change);
         }
     }
 
-    /// Whether the plugin is on. What a plugin asked in the tick that stopped it
-    /// must not stay: nothing would take it away again.
+    /// Whether the plugin is in the schedule, paused or not. What a plugin asked in the
+    /// tick that removed it must not stay: nothing would take it away again.
     pub(crate) fn plugin_runs(&self, plugin: &str) -> bool {
-        let slot = self.routes.slot(plugin).and_then(|i| self.slots.get(i));
-        slot.is_some_and(|s| s.on)
+        self.routes.slot(plugin).is_some()
     }
 
-    /// Counts the traps of each plugin. Too many turn it off, unless it is critical
-    /// ([ADR-0592](../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md)).
+    /// Counts the traps of each plugin. Too many pause it, unless it is critical
+    /// ([ADR-0592](../../../../docs/adr/ADR-0592-a-critical-plugin-is-never-stopped.md),
+    /// [ADR-0663](../../../../docs/adr/ADR-0663-a-plugin-that-keeps-trapping-is-paused.md)).
     pub(crate) fn settle_traps(&mut self) {
-        if !self
+        if self
             .trapped
             .swap(false, std::sync::atomic::Ordering::Relaxed)
         {
-            return;
+            self.count_traps();
         }
-        let limit = self.cfg.traps_before_disable;
-        let mut off: Vec<PluginId> = Vec::new();
-        let kept = self.worlds.critical();
+        if self.tick.is_multiple_of(EACH) {
+            self.publish_failing();
+            self.publish_paused();
+        }
+    }
+
+    fn count_traps(&mut self) {
+        let limit = self.cfg.traps_before_pause;
+        let critical = self.worlds.critical();
         let tick = self.tick;
-        for slot in self.slots.iter_mut().filter(|s| s.on) {
+        let mut paused = false;
+        for slot in &mut self.slots {
             if slot.revive() {
                 slot.state.reset();
             }
             let n = slot.take_traps();
-            if n > 0 {
-                let id = slot.manifest.id.clone();
-                let total = self.diagnostics.trap_totals.entry(id.clone()).or_default();
-                *total = total.saturating_add(n);
-                slot.traps = *total;
-                slot.state.reset();
-                if let Some(profiler) = &mut self.diagnostics.profiler {
-                    profiler.trapped(&id, n);
-                }
-                tracing::warn!(
-                    plugin.id = %id,
-                    plugin.traps = *total,
-                    minecraft.operation.limit = limit,
-                    "the plugin trapped; a new copy runs it"
+            if n == 0 {
+                continue;
+            }
+            let id = slot.manifest.id.clone();
+            let total = self.diagnostics.trap_totals.entry(id.clone()).or_default();
+            *total = total.saturating_add(n);
+            slot.traps = *total;
+            slot.state.reset();
+            if let Some(profiler) = &mut self.diagnostics.profiler {
+                profiler.trapped(&id, n);
+            }
+            tracing::warn!(
+                plugin.id = %id,
+                plugin.traps = *total,
+                minecraft.operation.limit = limit,
+                "the plugin trapped; a new copy runs it"
+            );
+            if critical.contains_key(&id) {
+                let recent = self.diagnostics.recent_traps.entry(id.clone()).or_default();
+                note_kept_trap(recent, &id, n, limit, tick);
+            } else if slot.pause.trapped(tick, n, limit) {
+                slot.set_paused(true);
+                paused = true;
+                let why = format!("{} traps", slot.traps);
+                tracing::error!(
+                    target: "orewyn::alert",
+                    {
+                        plugin.id = %id,
+                        exception.message = %why,
+                        minecraft.operation.duration = Duration::from_millis(slot.pause.left(tick) * 50).as_secs_f64(),
+                    },
+                    "plugin paused"
                 );
-                let due = *total >= limit;
-                if kept.contains_key(&id) {
-                    let recent = self.diagnostics.recent_traps.entry(id.clone()).or_default();
-                    note_kept_trap(recent, &id, n, limit, tick);
-                } else if due && !off.contains(&id) {
-                    off.push(id);
-                }
+                self.stats.note_pause(id.to_string(), why);
             }
         }
-        for id in off {
-            self.disable(&id);
+        if paused {
+            self.publish_paused();
         }
-        if tick.is_multiple_of(EACH) {
-            self.publish_failing();
+    }
+
+    /// Ends the pauses whose time is over, and gives each plugin that runs again what
+    /// waited for it.
+    pub(crate) fn resume_paused(&mut self) {
+        let tick = self.tick;
+        let mut ended = false;
+        let mut waiting = Vec::new();
+        for (i, slot) in self.slots.iter_mut().enumerate() {
+            if slot.pause.end_when_due(tick) {
+                slot.set_paused(false);
+                tracing::info!(plugin.id = %slot.manifest.id, "plugin resumed");
+                ended = true;
+            }
+            if slot.pause.is_paused() {
+                if let Some(inbox) = self.inboxes.get_mut(slot.manifest.id.as_str()) {
+                    inbox.truncate(trap_pause::QUEUE);
+                }
+            } else if let Some(held) = slot.pause.release() {
+                waiting.push((i, held));
+            }
         }
+        if ended {
+            self.publish_paused();
+        }
+        for (i, (reactions, events)) in waiting {
+            let result = self.call_with(i, PluginCall::Tick, |input| {
+                input.react = reactions;
+                input.events = events;
+            });
+            if let Ok(out) = result {
+                let raised = self.accept(i, out);
+                self.defer_raised(raised);
+            }
+        }
+    }
+
+    /// Ends the pause of every plugin that is critical now.
+    pub(crate) fn resume_critical(&mut self, critical: &BTreeMap<PluginId, String>) {
+        let mut ended = false;
+        for slot in &mut self.slots {
+            if slot.pause.is_paused() && critical.contains_key(&slot.manifest.id) {
+                slot.pause.forgive();
+                slot.set_paused(false);
+                tracing::info!(plugin.id = %slot.manifest.id, "plugin resumed");
+                ended = true;
+            }
+        }
+        if ended {
+            self.publish_paused();
+        }
+    }
+
+    /// Tells the status which plugins are paused, and for how long.
+    fn publish_paused(&self) {
+        let paused = self.slots.iter().filter(|s| s.pause.is_paused()).map(|s| {
+            let seconds = s.pause.left(self.tick).div_ceil(20);
+            let why = format!("{} traps; paused for {seconds} s more", s.traps);
+            (s.id().to_string(), why)
+        });
+        self.stats.set_paused(paused.collect());
     }
 
     /// Tells the status which plugins run but keep failing.
     fn publish_failing(&mut self) {
-        let (limit, tick) = (self.cfg.traps_before_disable as usize, self.tick);
+        let (limit, tick) = (self.cfg.traps_before_pause as usize, self.tick);
         let mut failing: BTreeMap<String, Vec<String>> = BTreeMap::new();
         for (id, recent) in &mut self.diagnostics.recent_traps {
             recent.retain(|at| at + WINDOW > tick);
@@ -97,53 +177,6 @@ impl State {
         }
         let failing = failing.into_iter().map(|(p, why)| (p, why.join("; ")));
         self.stats.set_failing(failing.collect());
-    }
-
-    /// Turns a plugin off, and every plugin that cannot run without it.
-    fn disable(&mut self, id: &PluginId) {
-        for gone in self.graph.disabling(id) {
-            let mut was_on = false;
-            for slot in self
-                .slots
-                .iter_mut()
-                .filter(|s| s.manifest.id == gone && s.on)
-            {
-                slot.on = false;
-                slot.stop();
-                was_on = true;
-            }
-            if !was_on {
-                continue;
-            }
-            self.registry.remove_plugin(gone.as_str());
-            self.drop_npcs(gone.as_str());
-            self.worlds.drop_placeholders(gone.as_str());
-            self.worlds.drop_views(gone.as_str());
-            self.tracking.drop_plugin(gone.as_str());
-            self.drop_links(gone.as_str());
-            self.drop_packs(gone.as_str());
-            self.drop_fakes(gone.as_str());
-            self.drop_entities_of(gone.as_str());
-            self.worlds.drop_timers(|p| p == gone.as_str());
-            self.drop_chunk_tickets_of(gone.as_str());
-            let total = self.diagnostics.trap_totals.get(id).copied().unwrap_or(0);
-            let why = if &gone == id {
-                format!(
-                    "{total} traps, the limit is {}",
-                    self.cfg.traps_before_disable
-                )
-            } else {
-                format!("it needs {id}, which was disabled")
-            };
-            tracing::error!(
-                target: "orewyn::alert",
-                { plugin.id = %gone, exception.message = %why },
-                "plugin disabled"
-            );
-            self.stats.disabled(gone.to_string(), why);
-            self.publish_running();
-        }
-        self.work_out_critical();
     }
 }
 

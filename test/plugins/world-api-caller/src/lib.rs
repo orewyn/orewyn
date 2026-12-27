@@ -48,6 +48,7 @@ impl Entry for Caller {
         Ok(Requirements {
             reads: Vec::new(),
             contracts: alloc::vec![String::from("test:world-api/api")],
+            ticks: false,
         })
     }
 

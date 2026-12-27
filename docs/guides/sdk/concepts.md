@@ -24,11 +24,11 @@ A crate may hold several `[[plugin]]` tables. Then each plugin struct names its 
 
 ## Handlers and the context
 
-A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writes, log, tell) and the event. The command buffer in `Ctx` runs after the call; a call that traps loses it. Each handler is one call, and every call has a time limit ([limits](limits.md)). A system (`#[orewyn::tick]`) runs once per tick, but only for a plugin whose manifest declares at least one query. To run code later or every so many ticks, schedule a [timer](events.md#timers) instead of counting ticks.
+A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writes, log, tell) and the event. The command buffer in `Ctx` runs after the call; a call that traps loses it. Each handler is one call, and every call has a time limit ([limits](limits.md)). A system (`#[orewyn::tick]`) runs every tick, with or without a query in the manifest. It also runs at the end of each other call of the plugin, so read `ctx.tick()` rather than count its runs. To run code later or every so many ticks, schedule a [timer](events.md#timers) instead of counting ticks.
 
 ## Errors
 
-Calls that can fail return `Result<_, orewyn::Error>`. The error is the host's message text. A handler that returns `Err` or traps is counted against the plugin; a plugin that traps repeatedly is turned off, unless a world uses it ([plugins guide](../plugins.md#plugins-that-a-world-uses)).
+Calls that can fail return `Result<_, orewyn::Error>`. The error is the host's message text. A handler that returns `Err` or traps is counted against the plugin; a plugin that traps repeatedly is [paused](../plugins.md#a-plugin-that-keeps-trapping), unless a world uses it. A pause takes nothing that the plugin made.
 
 ## Preview status
 

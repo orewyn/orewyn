@@ -142,7 +142,7 @@ pub const ALL: &[Attribute] = &[
     text("plugin.id", "A plugin, such as `acme:arena`.").few(),
     text("plugin.ids", "Several plugins, separated by commas."),
     text("plugin.package", "The file that holds a plugin."),
-    text("plugin.state", "`running` or `disabled`.").few(),
+    text("plugin.state", "`running`, `paused` or `failing`.").few(),
     int("plugin.traps", "How often a plugin has trapped."),
     text("rpc.method", "A method of the management protocol."),
     text(

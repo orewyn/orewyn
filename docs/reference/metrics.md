@@ -23,6 +23,6 @@ The metrics of an instance, from the registry in `orewyn::telemetry`: served at 
 | `player.login.duration` | `player_login_duration_seconds` | histogram | `s` | `error.type` | Time from the handshake to the end of the login, with the session check. |
 | `plugin.call.time` | `plugin_call_time_seconds_total` | counter | `s` | `plugin.id` | Time in the tick calls of each plugin, over all its copies. Calls that a plugin makes into another count for the caller. |
 | `plugin.calls` | `plugin_calls_total` | counter | `{call}` | `plugin.id` | Tick calls of each plugin, over all its copies. |
-| `plugin.count` | `plugin_count` | updowncounter | `{plugin}` | `plugin.state` | Plugins, by whether they run or were turned off while running, for example after repeated traps. |
+| `plugin.count` | `plugin_count` | updowncounter | `{plugin}` | `plugin.state` | Plugins, by whether they run, are paused after repeated traps, or keep failing. |
 | `process.cpu.time` | `process_cpu_time_seconds_total` | counter | `s` | `cpu.mode` | Processor time of the process. Linux only. |
 | `process.memory.usage` | `process_memory_usage_bytes` | updowncounter | `By` |  | Physical memory in use by the process. Linux only. |

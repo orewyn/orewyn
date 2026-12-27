@@ -65,8 +65,8 @@ impl KernelParts {
 }
 
 fn publish(slots: &[PluginSlot], facts: &InstanceFacts) {
-    let on = slots.iter().filter(|s| s.on).map(|s| &s.manifest);
-    let running: BTreeMap<String, String> = on
+    let loaded = slots.iter().map(|s| &s.manifest);
+    let running: BTreeMap<String, String> = loaded
         .map(|m| (m.id.to_string(), m.version.to_string()))
         .collect();
     facts.set_plugins(&running);

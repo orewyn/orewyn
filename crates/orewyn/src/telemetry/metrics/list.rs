@@ -159,12 +159,12 @@ pub const PLUGIN_CALLS: Metric = metric(
     "Tick calls of each plugin, over all its copies.",
 )
 .by(&["plugin.id"]);
-/// Plugins, running and turned off.
+/// Plugins, running, paused and failing.
 pub const PLUGINS: Metric = metric(
     "plugin.count",
     UpDownCounter,
     "{plugin}",
-    "Plugins, by whether they run or were turned off while running, for example after repeated traps.",
+    "Plugins, by whether they run, are paused after repeated traps, or keep failing.",
 )
 .by(&["plugin.state"]);
 /// Processor time.
