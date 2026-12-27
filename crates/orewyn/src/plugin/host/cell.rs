@@ -4,7 +4,7 @@
 use crate::plugin::logs::{self, Quote};
 use std::sync::Arc;
 
-use crate::kernel::{PluginFault, TickInput, TickOutput};
+use crate::kernel::{PluginFault, TickInput, TickOutput, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::traps::Traps;
 
@@ -43,8 +43,13 @@ impl Cell {
     /// # Errors
     ///
     /// Why the plugin did not load.
-    pub fn new(shared: Arc<Shared>, traps: Arc<Traps>) -> Result<Self, String> {
-        let mut copy = Copy::new(&shared)?;
+    /// `born` is what `start` reads for a plugin that is not on yet.
+    pub(crate) fn new(
+        shared: Arc<Shared>,
+        traps: Arc<Traps>,
+        born: Option<&Arc<Worlds>>,
+    ) -> Result<Self, String> {
+        let mut copy = Copy::born(&shared, born)?;
         let spares = Arc::new(Spares::new(Arc::clone(&traps)));
         spares.follow(&mut copy);
         Ok(Self {

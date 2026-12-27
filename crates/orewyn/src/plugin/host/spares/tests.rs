@@ -52,12 +52,13 @@ fn flat() -> (Arc<WasmProvider>, Value) {
         raised: &std::collections::BTreeSet::new(),
         registry: &registry,
         worlds: &worlds,
+        born: None,
         state_max: 0,
         services: &services,
     };
     let component = Component::new(engine.engine(), &bytes).expect("compiles");
     let shared = code(&env, &component, &manifests[0]).expect("links");
-    let cell = Cell::new(shared, Arc::default()).expect("starts");
+    let cell = Cell::new(shared, Arc::default(), None).expect("starts");
     let spares = Arc::clone(&cell.spares);
     let provider = WasmProvider {
         cell: Arc::new(Mutex::new(cell)),

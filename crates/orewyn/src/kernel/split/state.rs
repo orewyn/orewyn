@@ -124,7 +124,6 @@ impl State {
             ticking: _,
             cfg: _,
             stats: _,
-            facts: _,
             tick_times: _,
             catalog: _,
             inspector: _,

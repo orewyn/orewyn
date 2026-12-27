@@ -26,8 +26,9 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 f64,
                 f64,
             )| {
-                let (worlds, _) = call.by();
+                let (worlds, by) = call.by();
                 let catch = Catch {
+                    plugin: by.plugin,
                     table: &table,
                     tool: &tool,
                     luck,
@@ -43,6 +44,7 @@ pub(super) fn link(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
 
 /// What one roll is asked for.
 struct Catch<'a> {
+    plugin: &'a str,
     table: &'a str,
     tool: &'a [u8],
     luck: i32,
@@ -69,6 +71,7 @@ fn roll(worlds: &Worlds, world: Handle, catch: &Catch<'_>) -> Result<Vec<u8>, Co
         table: catch.table,
         world: &id,
         world_seed: row.seed,
+        plugin: Some(catch.plugin),
         tool: &rod(&data, catch.tool)?,
         luck: catch.luck as f32,
         open_water: catch.open_water,
