@@ -24079,7 +24079,8 @@ pub mod host {
             #[allow(unused_unsafe, clippy::all)]
             /// Sets `survival`, `creative`, `adventure` or `spectator` as the game mode of new players
             /// of the instance, as `/defaultgamemode` does: with `force-gamemode` the players who are
-            /// online take it too. It lasts until the instance stops.
+            /// online take it too. The save of the default world keeps it over a restart, where it
+            /// replaces the config's `gamemode`.
             #[allow(async_fn_in_trait)]
             pub fn set_default_game_mode(mode: &str) -> ::core::result::Result<(), _rt::String> {
                 unsafe {
