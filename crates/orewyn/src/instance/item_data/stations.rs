@@ -76,8 +76,15 @@ fn loom(version: &Path, items: &ItemTable, all: &orewyn_datapack::Tags) -> anyho
             .and_then(|c| c.get("minecraft:provides_banner_patterns"))
             .and_then(Value::as_str);
         let tag = provided.and_then(|p| p.strip_prefix('#'));
-        let tag = tag.with_context(|| format!("{name} provides no tag of patterns"))?;
-        by_item.insert(item.id, ordered(&patterns, tag)?);
+        // A pack can put any item into the tag.
+        let Some(members) = tag.and_then(|tag| ordered(&patterns, tag).ok()) else {
+            tracing::warn!(
+                minecraft.item.id = %name,
+                "an item of `#loom_patterns` provides no tag of patterns"
+            );
+            continue;
+        };
+        by_item.insert(item.id, members);
     }
     Ok(Loom {
         banners: ids("#minecraft:banners")?,

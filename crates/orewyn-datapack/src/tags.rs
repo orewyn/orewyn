@@ -7,6 +7,9 @@ use serde_json::Value;
 
 /// The deepest nesting of tags that is followed.
 const MAX_DEPTH: usize = 64;
+/// The most members of all tags together, so that tags that name big tags cannot fill the
+/// memory (CWE-400).
+const MAX_MEMBERS: usize = 1 << 21;
 
 /// A registry, such as `block` or `worldgen/biome`, and a tag, such as `minecraft:logs`.
 type Key = (String, String);
@@ -24,6 +27,17 @@ fn full(id: &str) -> String {
     } else {
         format!("minecraft:{id}")
     }
+}
+
+/// Whether `id` is a namespace and a path as vanilla allows them.
+pub(crate) fn valid(id: &str) -> bool {
+    let plain = |c: char| matches!(c, 'a'..='z' | '0'..='9' | '_' | '-' | '.');
+    id.split_once(':').is_some_and(|(namespace, path)| {
+        !namespace.is_empty()
+            && !path.is_empty()
+            && namespace.chars().all(plain)
+            && path.chars().all(|c| plain(c) || c == '/')
+    })
 }
 
 /// The `values` of a tag file and whether it replaces what is below it.
@@ -44,10 +58,12 @@ fn parse(file: &Value) -> Result<(bool, Vec<Entry>), String> {
                 required.ok_or("`required` is no boolean")?,
             )
         };
-        let value = match id.strip_prefix('#') {
-            Some(tag) => format!("#{}", full(tag)),
-            None => full(id),
-        };
+        let tag = id.strip_prefix('#');
+        let id = full(tag.unwrap_or(id));
+        if !valid(&id) {
+            return Err(format!("`{id}` is no ID"));
+        }
+        let value = if tag.is_some() { format!("#{id}") } else { id };
         Ok::<_, String>(Entry { value, required })
     });
     Ok((replace, entries.collect::<Result<_, _>>()?))
@@ -95,51 +111,76 @@ impl Builder {
         Ok(())
     }
 
+    /// The tag is there and has no members, as one that a filter hides is for vanilla.
+    pub(crate) fn hidden(&mut self, registry: String, id: String) {
+        self.0.entry((registry, id)).or_default();
+    }
+
     pub(crate) fn finish(self, digest: u64) -> Tags {
         let mut tags: BTreeMap<String, BTreeMap<String, Vec<String>>> = BTreeMap::new();
+        let mut left = MAX_MEMBERS;
         for key in self.0.keys() {
-            let mut out = Vec::new();
-            self.resolve(key, &mut vec![], &mut BTreeSet::new(), &mut out);
+            let mut walk = Walk::default();
+            self.resolve(key, &mut walk);
+            if let Some(rest) = left.checked_sub(walk.members.len()) {
+                left = rest;
+            } else {
+                tracing::warn!(
+                    minecraft.tag.id = %key.1,
+                    "a tag is left empty, because the tags are too large"
+                );
+                walk.members.clear();
+            }
             let registry = tags.entry(key.0.clone()).or_default();
-            registry.insert(key.1.clone(), out);
+            registry.insert(key.1.clone(), walk.members);
         }
         Tags { tags, digest }
     }
 
-    /// Adds the members of `key` to `out`, nested tags in place and each once.
-    fn resolve(
-        &self,
-        key: &Key,
-        path: &mut Vec<String>,
-        seen: &mut BTreeSet<String>,
-        out: &mut Vec<String>,
-    ) {
-        path.push(key.1.clone());
+    /// Adds the members of `key`, nested tags in place and each once. A nested tag is
+    /// looked into once, however often it is named (CWE-407).
+    fn resolve(&self, key: &Key, walk: &mut Walk) {
+        walk.path.push(key.1.clone());
         for entry in self.0.get(key).into_iter().flatten() {
             let Some(nested) = entry.value.strip_prefix('#') else {
-                if seen.insert(entry.value.clone()) {
-                    out.push(entry.value.clone());
+                if walk.seen.insert(entry.value.clone()) {
+                    walk.members.push(entry.value.clone());
                 }
                 continue;
             };
             let nested = (key.0.clone(), nested.to_owned());
-            let cycle = path.contains(&nested.1) || path.len() >= MAX_DEPTH;
+            let cycle = walk.path.contains(&nested.1) || walk.path.len() >= MAX_DEPTH;
+            if !cycle && walk.expanded.contains(&nested.1) {
+                continue;
+            }
             if !cycle && self.0.contains_key(&nested) {
-                self.resolve(&nested, path, seen, out);
-            } else if entry.required {
+                walk.expanded.insert(nested.1.clone());
+                self.resolve(&nested, walk);
+            } else if entry.required && walk.warned.insert(nested.1.clone()) {
+                let why = if cycle {
+                    "includes itself"
+                } else {
+                    "is not there"
+                };
                 tracing::warn!(
-                    minecraft.tag.id = %path.first().map_or("", String::as_str),
-                    exception.message = %if cycle {
-                        format!("`#{}` includes itself", nested.1)
-                    } else {
-                        format!("there is no tag `#{}`", nested.1)
-                    },
+                    minecraft.tag.id = %walk.path.first().map_or("", String::as_str),
+                    exception.message = %format_args!("`#{}` {why}", nested.1),
                     "a tag leaves out a nested tag"
                 );
             }
         }
-        path.pop();
+        walk.path.pop();
     }
+}
+
+/// What the resolving of one tag has met.
+#[derive(Default)]
+struct Walk {
+    path: Vec<String>,
+    expanded: BTreeSet<String>,
+    warned: BTreeSet<String>,
+    seen: BTreeSet<String>,
+    members: Vec<String>,
 }
 
 /// The tags of every registry. A registry is named by its folder, such as `block` or

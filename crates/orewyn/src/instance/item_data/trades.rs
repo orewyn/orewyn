@@ -73,6 +73,11 @@ impl Reader<'_> {
         for name in names {
             let path = name.split_once(':').map_or(name.as_str(), |n| n.1);
             let file = self.data.join(format!("villager_trade/{path}.json"));
+            // A tag of a pack can name a trade that there is not.
+            if !file.is_file() {
+                tracing::warn!(file.path = %file.display(), "a trade is missing");
+                continue;
+            }
             trades.extend(self.trade(&json(&file)?));
         }
         Ok(TradeSet { amount, trades })

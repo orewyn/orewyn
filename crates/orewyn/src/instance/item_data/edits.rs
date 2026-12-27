@@ -14,7 +14,7 @@ use serde_json::Value;
 
 use super::{Tags, load};
 
-mod check;
+pub(super) mod check;
 
 /// The longest JSON of one recipe, in bytes.
 const MAX_JSON: usize = 16 * 1024;

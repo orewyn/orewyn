@@ -59,7 +59,8 @@ pub(super) fn recipes(
     for (id, document) in kept {
         // A recipe of a pack is read into nothing first, so that a broken one leaves no part.
         let checked = if document.pack {
-            reader.add(&mut Built::default(), id, &document.json, false)
+            super::edits::check::bounds(&document.json)
+                .and_then(|()| reader.add(&mut Built::default(), id, &document.json, false))
         } else {
             Ok(())
         };

@@ -96,6 +96,42 @@ fn pattern(items: &ItemTable, recipe: &Value) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// The most entries of one ingredient of a recipe of a pack.
+const MAX_CHOICES: usize = 64;
+
+/// Whether a recipe of a pack has the shape of one of vanilla. A pack's is not trusted,
+/// and a huge one would fill the memory when it is built.
+pub(in crate::instance::item_data) fn bounds(recipe: &Value) -> anyhow::Result<()> {
+    let list = |key| recipe.get(key).and_then(Value::as_array);
+    let rows = list("pattern");
+    let narrow = |r: &Value| r.as_str().is_some_and(|r| r.chars().count() <= 3);
+    ensure!(
+        rows.is_none_or(|r| r.len() <= 3 && r.iter().all(narrow)),
+        "at most 3 rows of 3 places"
+    );
+    let ingredients = list("ingredients");
+    ensure!(
+        ingredients.is_none_or(|i| i.len() <= 9),
+        "at most 9 ingredients"
+    );
+    let keys = recipe.get("key").and_then(Value::as_object);
+    let places = keys.into_iter().flat_map(|k| k.values());
+    let places = places.chain(ingredients.into_iter().flatten());
+    let single = recipe.as_object().into_iter().flatten();
+    let places = places.chain(single.map(|(_, v)| v));
+    let few = |v: &Value| v.as_array().is_none_or(|a| a.len() <= MAX_CHOICES);
+    ensure!(
+        places.into_iter().all(few),
+        "at most {MAX_CHOICES} items in a place"
+    );
+    let experience = recipe.get("experience").map_or(Some(0.0), Value::as_f64);
+    ensure!(
+        experience.is_some_and(|e| (0.0..=MAX_EXPERIENCE).contains(&e)),
+        "an `experience` of 0 to {MAX_EXPERIENCE}"
+    );
+    Ok(())
+}
+
 pub(super) fn recipe(items: &ItemTable, tags: &Tags<'_>, recipe: &Value) -> anyhow::Result<()> {
     let kind = recipe.get("type").and_then(Value::as_str);
     match kind.context("a recipe has no type")? {

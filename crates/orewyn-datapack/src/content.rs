@@ -10,7 +10,7 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::Packs;
-use crate::tags::{Builder, Tags};
+use crate::tags::{Builder, Tags, valid};
 
 /// The longest tag or recipe file of a pack that is read.
 const MAX_DOCUMENT: u64 = 1 << 20;
@@ -102,10 +102,14 @@ impl Reading {
             let name = format!("data/minecraft/{folder}");
             walk(&version.join(&name), &name, &mut files)?;
         }
-        for (name, path) in files.iter().filter(|(n, _)| !packs.hides(n)) {
+        for (name, path) in &files {
             let Some(file) = classify(name) else {
                 continue;
             };
+            if packs.hides(name) {
+                self.hide(name, file);
+                continue;
+            }
             let json = serde_json::from_slice(&std::fs::read(path)?);
             let bad = |why: String| io::Error::other(format!("{}: {why}", path.display()));
             let json: Value = json.map_err(|e| bad(e.to_string()))?;
@@ -121,13 +125,31 @@ impl Reading {
         Ok(())
     }
 
+    /// A filter hides the vanilla file `name`.
+    fn hide(&mut self, name: &str, file: File) {
+        self.mix(name, None);
+        if let File::Tag { registry, id } = file {
+            self.tags.hidden(registry, id);
+        }
+    }
+
+    /// Takes a file that changes what vanilla gives into the digest.
+    fn mix(&mut self, name: &str, bytes: Option<&Vec<u8>>) {
+        let mut hasher = DefaultHasher::new();
+        (self.digest, name, bytes).hash(&mut hasher);
+        self.digest = hasher.finish().max(1);
+    }
+
     fn pack(&mut self, name: &str, found: io::Result<Vec<u8>>, known: &dyn Fn(&str, &str) -> bool) {
         let Some(file) = classify(name) else {
             return;
         };
-        let mut hasher = DefaultHasher::new();
-        (self.digest, name, found.as_ref().ok()).hash(&mut hasher);
-        self.digest = hasher.finish().max(1);
+        self.mix(name, found.as_ref().ok());
+        let (File::Tag { id, .. } | File::Recipe { id }) = &file;
+        if !valid(id) {
+            left_out(name, "its name is no ID");
+            return;
+        }
         let json = found
             .map_err(|e| e.to_string())
             .and_then(|b| serde_json::from_slice::<Value>(&b).map_err(|e| e.to_string()));
