@@ -1912,7 +1912,6 @@ dependencies = [
  "flate2",
  "futures-util",
  "getrandom 0.4.4",
- "hmac",
  "http-body-util",
  "hyper",
  "hyper-util",
@@ -1924,8 +1923,10 @@ dependencies = [
  "opentelemetry-otlp",
  "opentelemetry-prometheus",
  "opentelemetry_sdk",
+ "orewyn-behaviour",
  "orewyn-config",
  "orewyn-contracts",
+ "orewyn-edge",
  "orewyn-model",
  "orewyn-net",
  "orewyn-polar",
@@ -1933,6 +1934,7 @@ dependencies = [
  "orewyn-shared",
  "orewyn-storage",
  "orewyn-telemetry",
+ "orewyn-testclient",
  "png",
  "prometheus",
  "rayon",
@@ -1967,6 +1969,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-behaviour"
+version = "0.0.1"
+dependencies = [
+ "imbl",
+ "md-5",
+ "orewyn-model",
+ "orewyn-shared",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tracing",
+]
+
+[[package]]
 name = "orewyn-config"
 version = "0.0.1"
 dependencies = [
@@ -1994,6 +2011,30 @@ dependencies = [
  "toml",
  "tracing",
  "wasmparser",
+]
+
+[[package]]
+name = "orewyn-edge"
+version = "0.0.1"
+dependencies = [
+ "base64 0.22.1",
+ "bytes",
+ "getrandom 0.4.4",
+ "hmac",
+ "orewyn-model",
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-shared",
+ "orewyn-telemetry",
+ "rmp-serde",
+ "serde",
+ "serde_json",
+ "sha2 0.11.3",
+ "thiserror",
+ "tokio",
+ "tokio-util",
+ "tracing",
+ "uuid",
 ]
 
 [[package]]
@@ -2105,6 +2146,7 @@ name = "orewyn-storage"
 version = "0.0.1"
 dependencies = [
  "flate2",
+ "libdeflater",
  "lz4_flex",
  "orewyn-model",
  "orewyn-shared",
@@ -2125,6 +2167,19 @@ dependencies = [
  "opentelemetry_sdk",
  "tracing",
  "tracing-opentelemetry",
+]
+
+[[package]]
+name = "orewyn-testclient"
+version = "0.0.1"
+dependencies = [
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-shared",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

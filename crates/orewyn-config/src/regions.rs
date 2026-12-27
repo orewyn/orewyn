@@ -73,6 +73,8 @@ pub struct RegionSettings {
     /// Hands every paced phase to the workers, however small. No config key sets it: a test
     /// does, so that a few mobs prove that the workers change no result.
     pub share_small_phases: bool,
+    /// Runs no tick until the test harness lets the players in. No config key sets it.
+    pub held_start: bool,
 }
 
 impl Default for RegionSettings {
@@ -83,6 +85,7 @@ impl Default for RegionSettings {
             generation_threads: 0,
             random_tick_speed: 3,
             share_small_phases: false,
+            held_start: false,
         }
     }
 }
@@ -130,5 +133,6 @@ pub(crate) fn settings(r: &RegionsFile, t: &TickFile) -> Result<RegionSettings, 
         generation_threads: t.generation_threads,
         random_tick_speed: t.random_tick_speed,
         share_small_phases: false,
+        held_start: false,
     })
 }

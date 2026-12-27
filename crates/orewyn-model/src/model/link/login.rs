@@ -1,5 +1,6 @@
 //! The status pings and logins that wait for the kernel's answer.
 
+use std::sync::atomic::Ordering;
 use std::sync::mpsc::TrySendError;
 use std::time::Duration;
 
@@ -53,7 +54,10 @@ impl EdgeLink {
             trace,
             reply,
         }) {
-            Ok(()) => {}
+            // Counted after it is queued, as a join is.
+            Ok(()) => {
+                self.logins.fetch_add(1, Ordering::SeqCst);
+            }
             Err(TrySendError::Full(_)) => {
                 if self.acts.login_full.tell() {
                     tracing::warn!("the login queue is full; refusing a login");
@@ -76,6 +80,13 @@ impl EdgeLink {
                 answer.try_recv().unwrap_or_else(|_| busy())
             }
         }
+    }
+
+    /// How many logins the edge has queued for the kernel, whether or not it has answered.
+    #[cfg(feature = "harness")]
+    #[must_use]
+    pub fn logins_queued(&self) -> u64 {
+        self.logins.load(Ordering::SeqCst)
     }
 
     /// Tells the kernel that an accepted login ended before play.

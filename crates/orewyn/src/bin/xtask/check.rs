@@ -102,7 +102,12 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
 fn lints(root: &Path, scope: &Selection) -> Result<()> {
     thread::scope(|threads| {
         let game = threads.spawn(|| {
-            if scope.touches(&["crates/orewyn/", "crates/orewyn-shared/", "Cargo."]) {
+            if scope.touches(&[
+                "crates/orewyn/",
+                "crates/orewyn-behaviour/",
+                "crates/orewyn-shared/",
+                "Cargo.",
+            ]) {
                 game::check(root)?;
             }
             anyhow::Ok(())

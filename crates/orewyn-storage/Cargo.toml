@@ -12,6 +12,7 @@ publish.workspace = true
 orewyn-model = { path = "../orewyn-model" }
 orewyn-shared = { path = "../orewyn-shared" }
 flate2 = { workspace = true }
+libdeflater = { workspace = true }
 lz4_flex = { workspace = true, features = ["safe-encode", "safe-decode"] }
 rustix = { workspace = true, features = ["fs"] }
 serde_json = { workspace = true, features = ["preserve_order", "std"] }

@@ -1,0 +1,32 @@
+//! Two runs of one scenario record the same, however late a busy machine makes the harness
+//! (`cargo xtask extract-data` makes the data).
+
+use std::time::Duration;
+
+use crate::tools::harness::prelude::*;
+
+fn pigs_on_a_run_that_lags(lag: Duration) -> Vec<Sighting> {
+    let mut scenario = Scenario::new()
+        .arena()
+        .player("alice")
+        .watch_entities("alice")
+        // Two players: each logs in before the loop runs.
+        .player("bob")
+        .console(1, "summon minecraft:pig 4.5 64 0.5")
+        .console(1, "summon minecraft:pig -4.5 64 0.5")
+        .console(2, "summon minecraft:pig 0.5 64 4.5")
+        .console(3, "summon minecraft:pig 0.5 64 -4.5")
+        .steps(100);
+    scenario.plan.lag = lag;
+    let mut seen = Vec::new();
+    scenario.assert(|view| seen = view.entities("alice"));
+    seen
+}
+
+#[test]
+fn a_vanilla_mob_walks_the_same_way_on_a_busy_machine() {
+    let fast = pigs_on_a_run_that_lags(Duration::ZERO);
+    let slow = pigs_on_a_run_that_lags(Duration::from_millis(700));
+    assert!(!fast.is_empty());
+    assert_eq!(fast, slow);
+}
