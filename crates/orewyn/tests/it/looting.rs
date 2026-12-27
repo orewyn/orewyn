@@ -33,7 +33,10 @@ pub(crate) fn dropped(seen: &[Other], name: &str) -> i32 {
 
 #[tokio::test]
 async fn looting_adds_to_what_a_mob_that_a_player_kills_drops() {
-    let instance = start(&config(None), "stone").await;
+    // A world without a seed gets a random one, and with it other draws of the zombie's loot:
+    // Looting adds a rounded share of its level, which is nothing for one seed in about 70.
+    let seeded = format!("{}seed = \"looting\"\n", config(None));
+    let instance = start(&seeded, "stone").await;
     let mut ann = ann(&instance).await;
     equip(&instance, &mut ann, 36, "diamond_sword", LOOTING, 0).await;
     // In daylight it burns, and a death by fire is nobody's blow, so Looting adds nothing.
@@ -49,7 +52,8 @@ async fn looting_adds_to_what_a_mob_that_a_player_kills_drops() {
             .unwrap(),
     );
     // Without Looting a zombie gives two pieces of flesh at most, and the rare drop that only
-    // a player gets hardly ever comes. Looting III would not make either certain.
+    // a player gets hardly ever comes. At this level the rare drop is certain, and the seed of
+    // the world fixes what Looting adds.
     assert!(dropped(&seen, "rotten_flesh") > 2, "{seen:?}");
     let rare = ["iron_ingot", "carrot", "potato"];
     assert!(rare.iter().any(|n| dropped(&seen, n) > 0), "{seen:?}");
