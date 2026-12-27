@@ -120,3 +120,26 @@ fn no_skills_leaves_the_skills_out() {
         assert!(!krate.join(dir).exists(), "{dir}");
     }
 }
+
+/// `cargo install` copies the binary out of the checkout that built it.
+#[test]
+fn an_installed_binary_finds_the_templates_without_a_setting() {
+    let temp = tempfile::tempdir().unwrap();
+    let installed = temp.path().join("cargo-orewyn");
+    fs::copy(env!("CARGO_BIN_EXE_cargo-orewyn"), &installed).unwrap();
+    let out = Command::new(&installed)
+        .current_dir(temp.path())
+        .env_remove("OREWYN_TEMPLATES")
+        .args(["orewyn", "new", "welcome"])
+        .output()
+        .unwrap();
+    assert!(
+        out.status.success(),
+        "{}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let krate = temp.path().join("welcome");
+    let sdk = format!("{}/crates/orewyn-sdk", checkout().display());
+    assert!(sources(&krate).contains(&sdk));
+    assert!(krate.join("skills/.orewyn-rev").exists());
+}

@@ -41,6 +41,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Block behaviour | The rules of a block for placing it and for both updates, from a provider of `orewyn:block-behaviour/api`. |
 | Status | How far a chunk has come: `empty`, `biomes`, `noise`, `surface`, `carvers`, `features`, `light`, `full`. |
 | Game rule | A vanilla setting of a world, such as `minecraft:keep_inventory`, a boolean or a whole number. |
+| Inhabited time | The ticks that players have stayed near a chunk, vanilla's `InhabitedTime`. |
+| Local difficulty | The difficulty of a place, which grows with the days of the world, the moon and the inhabited time ([world rules](design/world-rules.md#local-difficulty)). |
 | Weather level | How strong rain or thunder is, 0 to 1, fading towards the saved weather. |
 | World border | The square, around a centre, outside which players are hurt; it can shrink or grow. |
 | Collision shape | The boxes of a block state that stop a moving box. `cargo xtask extract-data` takes them from vanilla. |

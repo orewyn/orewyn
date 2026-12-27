@@ -3,13 +3,13 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::{RESTLESS, comes};
 
 fn visits(rested: i32) -> usize {
-    visits_on(rested, 2)
+    visits_on(rested, 1.5)
 }
 
-fn visits_on(rested: i32, hardness: u32) -> usize {
+fn visits_on(rested: i32, local: f32) -> usize {
     let mut random = TickRandom::new(&[1]);
     (0..1000)
-        .filter(|_| comes(rested, hardness, &mut random))
+        .filter(|_| comes(rested, local, &mut random))
         .count()
 }
 
@@ -20,5 +20,5 @@ fn phantoms_leave_the_rested_alone_and_come_more_often_the_longer_one_is_awake()
     let (four_days, ten_days) = (visits(96_000), visits(240_000));
     assert!(four_days > 0, "{four_days}");
     assert!(ten_days > four_days, "{four_days} {ten_days}");
-    assert_eq!(visits_on(240_000, 0), 0, "peaceful");
+    assert_eq!(visits_on(240_000, 0.0), 0, "peaceful");
 }

@@ -63,6 +63,8 @@ jobs:
       contents: read
     outputs:
       tests: ${{ steps.paths.outputs.tests }}
+      # The name of the cache of the recordings.
+      key: ${{ steps.key.outputs.key }}
       # The cache with the vanilla data, and what is in it.
       data: ${{ steps.data.outputs.cache-matched-key || format('{0}-extracted', steps.key.outputs.key) }}
       extracted: ${{ steps.data.outputs.cache-matched-key != '' }}
@@ -156,6 +158,15 @@ jobs:
           cargo xtask commit-msg "$RUNNER_TEMP/title"
       - run: .github/scripts/trim-built.sh
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+      # GitHub drops the least recently used cache when over 10 GB, and the old
+      # and new builds of main are over it together. So the recordings are used
+      # last: an older build goes first.
+      - name: Use the recordings, so that an older build is dropped first
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@v6.1.0
+        with:
+          key: ${{ needs.gate.outputs.key }}
+          path: ${{ env.DATA_PATHS }}
       - name: Keep the build for the pull requests
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0
@@ -247,6 +258,15 @@ jobs:
           cargo nextest run --no-run --workspace --all-features
       - run: .github/scripts/trim-built.sh
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+      # GitHub drops the least recently used cache when over 10 GB, and the old
+      # and new builds of main are over it together. So the recordings are used
+      # last: an older build goes first.
+      - name: Use the recordings, so that an older build is dropped first
+        if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
+        uses: actions/cache/restore@v6.1.0
+        with:
+          key: ${{ needs.gate.outputs.key }}
+          path: ${{ env.DATA_PATHS }}
       - name: Keep the build for the pull requests
         if: ${{ !cancelled() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
         uses: actions/cache/save@v6.1.0

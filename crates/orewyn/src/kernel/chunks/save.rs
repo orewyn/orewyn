@@ -38,6 +38,7 @@ impl WorldChunks {
     pub(super) fn to_save(&self, pos: ChunkPos, chunk: &Chunk) -> Chunk {
         let mut chunk = chunk.clone();
         self.save_ticks(pos, &mut chunk);
+        self.save_inhabited(pos, &mut chunk);
         // Only a chunk that reached `full` has handed its falling blocks to the world.
         if self.entries.get(&pos).is_some_and(|e| e.reported) {
             self.falls.save(pos, &mut chunk);
@@ -49,6 +50,10 @@ impl WorldChunks {
 
     /// Marks the chunks whose ticks wait as changed: their delays count from the save.
     fn touch_waiting(&mut self, chunks: &[ChunkPos]) {
+        // A copy keeps a changed chunk in memory, which the time alone is no reason for.
+        if !self.never_saves() {
+            self.touch_inhabited(chunks);
+        }
         if self.settings.read_only {
             return;
         }
@@ -169,6 +174,7 @@ impl WorldChunks {
                 self.leaving.insert((self.tick, pos));
             } else if let Some(e) = self.entries.remove(&pos) {
                 self.close_ticks(pos);
+                self.close_inhabited(pos);
                 self.close_moving(pos);
                 self.falls.close(pos);
                 self.carts.close(pos);

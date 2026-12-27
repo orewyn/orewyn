@@ -56,7 +56,7 @@ visits()
 
 ## Test a mob in the arena
 
-`.arena()` makes every world (but a `generated_world`) an endless flat floor of stone with `vanilla:physics`, on which players and mobs stand at `y = 64`; players join at `0.5, 64, 0.5`. It takes the place of `generator`. `.console(step, line)` runs a command at the console, typed without its `/`: `fill` and `setblock` build walls and pools, `summon` puts a vanilla mob there, and your plugin's own command makes its mob. `.watch_entities("alice")` makes a player note, at the end of every step, where each entity that is no player stands.
+`.arena()` makes every world (but a `generated_world`) an endless flat floor of stone with `vanilla:physics` and `vanilla:lighting`, on which players and mobs stand at `y = 64`; players join at `0.5, 64, 0.5`. It takes the place of `generator`. `.console(step, line)` runs a command at the console, typed without its `/`: `fill` and `setblock` build walls and pools, `summon` puts a vanilla mob there, and your plugin's own command makes its mob. `.watch_entities("alice")` makes a player note, at the end of every step, where each entity that is no player stands.
 
 ```rust,ignore
 // templates/mob/tests/scenario.rs
@@ -83,6 +83,8 @@ Scenario::new()
 `view.reached(player, kind, target, distance)` is the first step at which the player saw an entity of that type (without `minecraft:`) within that many blocks of the target, or `None`: the time limit of the mob is the number of `steps`. `view.entities(player)` is every sighting, with its `step`, `kind` and position `at` (to a tenth of a block), for what a mob must never do, such as stand in a wall. A vanilla mob that goes to what a player holds needs the item first: `console(2, "give alice minecraft:carrot")`.
 
 A plugin mob that draws its randomness from the tick or its own number, as the worm does, walks the same way in every run. A vanilla mob does not: its choices differ from run to run, so assert where it gets to, and do not compare its way with `reload_at`.
+
+Mobs also spawn by themselves, by vanilla's rules. A room that you hollow out of the stone is dark, so monsters and bats appear in it, and glow squid in dark water at `y = 30` or lower. They appear more than 24 blocks from every player and, on a floor, only on the exact height that the cycle draws, so give a room some space and hundreds of steps. One `fill` changes at most 32768 blocks (the game rule `max_block_modifications`); a larger one changes nothing.
 
 ## Reload
 

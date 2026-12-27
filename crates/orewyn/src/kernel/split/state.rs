@@ -96,6 +96,7 @@ impl State {
             charts: _,
             inventories: _,
             paths: _,
+            vibrations: _,
             clocks: _,
             rules: _,
             borders: _,

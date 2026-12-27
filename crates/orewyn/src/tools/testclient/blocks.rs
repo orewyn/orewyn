@@ -35,13 +35,11 @@ impl TestClient {
     ) -> Result<bool, ClientError> {
         let deadline = tokio::time::Instant::now() + time;
         while self.block_at(x, y, z) != Some(state) {
-            match tokio::time::timeout_at(deadline, self.recv_play()).await {
-                Err(_) => return Ok(false),
-                Ok(packet) => {
-                    if let Clientbound::KeepAlive(k) = packet? {
-                        self.send_packet(&KeepAlive { id: k.id }).await?;
-                    }
-                }
+            let Some(packet) = self.recv_play_by(deadline).await? else {
+                return Ok(false);
+            };
+            if let Clientbound::KeepAlive(k) = packet {
+                self.send_packet(&KeepAlive { id: k.id }).await?;
             }
         }
         Ok(true)

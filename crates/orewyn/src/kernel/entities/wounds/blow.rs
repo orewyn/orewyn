@@ -227,6 +227,7 @@ impl State {
             self.after_smash(attacker, blow.target, (mob.position, mob.on_ground));
         }
         self.answer_blow(blow, dies, by_player.then_some(before));
+        self.on_hit(blow);
         true
     }
 

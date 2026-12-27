@@ -179,8 +179,7 @@ impl State {
             return;
         };
         let kind = e.kind.info().map(|i| i.name);
-        let immune = kind.is_some_and(|name| FALL_IMMUNE.contains(&name));
-        if immune || (e.wounds.exposure.fallen <= 0.0 && drop <= 0.0) {
+        if e.wounds.exposure.fallen <= 0.0 && drop <= 0.0 {
             return;
         }
         let Some((cells, feet, [width, height, _])) = self.mob_body(id) else {
@@ -210,6 +209,11 @@ impl State {
         }
         let fallen = std::mem::take(&mut exposure.fallen);
         if fallen <= 0.0 {
+            return;
+        }
+        let (world, at) = (e.world().clone(), e.position);
+        self.thudded(&world, id, at);
+        if kind.is_some_and(|name| FALL_IMMUNE.contains(&name)) {
             return;
         }
         let Some(data) = self.player_settings.combat.clone() else {

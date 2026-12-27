@@ -5,7 +5,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::launch::{narrow, unit};
 use super::{Shot, Thrown};
-use crate::kernel::melee::Projectile;
+use crate::kernel::melee::{OnHit, Projectile};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::Harm;
@@ -106,14 +106,20 @@ impl State {
             knocks_back: false,
             shove: shove(shot.flight.velocity, enchanted.knockback),
         };
-        if self.projectile_hit(target, &hit) {
+        let on_hit = OnHit {
+            effects: self.arrow_effects(id, &shot),
+            from: shot.flight.position,
+            ignite: if enchanted.burning {
+                FLAME_SECONDS
+            } else {
+                0.0
+            },
+            channels: false,
+        };
+        if self.projectile_hit_then(target, &hit, on_hit) {
             if let Some(owner) = shot.owner.filter(|&o| player && o != target) {
                 self.sound_to(owner, "entity.arrow.hit_player");
             }
-            if enchanted.burning {
-                self.ignite(target, FLAME_SECONDS);
-            }
-            self.arrow_effects(id, &shot, target);
             return self.end_or_pierce(id, shot, pierces);
         }
         // Who cannot be hurt now sends it back.

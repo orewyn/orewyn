@@ -1,0 +1,20 @@
+package host:vibrations@0.1.0;
+
+/// Tells a plugin what happens near its listeners, as vanilla's sculk sensor, shrieker,
+/// warden and allay hear it. Needs the permission `host:vibrations/read`.
+///
+/// What the listeners hear arrives as one message a tick from `host:vibrations`, whose
+/// bytes are a list of `orewyn_world::vibrations::Heard`. A decide handler cannot call it.
+///
+/// orewyn:contract host
+interface listen {
+  use host:types/handles@0.2.0.{world-handle};
+
+  /// Sets listeners in a world. `listeners` is the bytes of a list of
+  /// `orewyn_world::vibrations::Listener`; a number in use replaces that listener,
+  /// wherever it is. A plugin has at most 4096: a call that would pass it takes none.
+  set: func(target: world-handle, listeners: list<u8>) -> result<_, string>;
+
+  /// Takes listeners away. `ids` is the bytes of a list of their numbers.
+  remove: func(ids: list<u8>) -> result<_, string>;
+}

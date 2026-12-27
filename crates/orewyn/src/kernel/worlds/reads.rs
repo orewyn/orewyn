@@ -1,6 +1,8 @@
 //! What plugins read of the directory of worlds and players.
 
 use crate::plugin::contracts::Handle;
+use orewyn_shared::world::ChunkPos;
+use orewyn_shared::world::weather::effective_difficulty;
 
 use super::{WorldRow, Worlds};
 use crate::kernel::handles::Target;
@@ -52,6 +54,18 @@ impl Worlds {
             Err(world) => Some(world),
             Ok(e) => self.dir.read().ok()?.player_world.get(&e).cloned(),
         }
+    }
+
+    /// The local difficulty at a column of the world that a handle names, as the start of
+    /// this tick had it.
+    pub(crate) fn local_difficulty(&self, handle: Handle, x: i32, z: i32) -> Result<f32, String> {
+        let (id, _) = self.row_of(handle).ok_or("not a live world handle")?;
+        let state = self.state_of(handle)?;
+        let inhabited = self
+            .inhabited_at(&id, ChunkPos::of_block(x, z))
+            .ok_or("the chunk is not loaded")?;
+        let day = self.day_time(&id);
+        Ok(effective_difficulty(state.difficulty as u8, day, inhabited))
     }
 
     /// The players of the world that a world handle names.

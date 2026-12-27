@@ -69,6 +69,7 @@ pub struct Worlds {
     instance: Table<InstanceFacts>,
     /// The chunks that plugins read, published by the kernel.
     chunks: Table<blocks::Snapshot>,
+    inhabited: Table<BTreeMap<String, crate::kernel::chunks::Times>>,
     /// The version of each section of `chunks`.
     versions: Table<blocks::sections::Versions>,
     /// The chunks that `fetch` brought, for the reads of one tick.
@@ -111,6 +112,7 @@ pub struct Worlds {
     paths: Arc<Mutex<paths::PathBooks>>,
     /// The mobs that plugins ask about.
     senses: Arc<Mutex<sensors::SenseBooks>>,
+    ears: Arc<Mutex<vibrations::EarBooks>>,
     /// What rays can hit.
     targets: rays::Targets,
     placed: published::Published<Seen>,
@@ -189,6 +191,7 @@ mod rays;
 mod sensors;
 pub(super) mod table;
 mod timers;
+pub(crate) mod vibrations;
 mod view;
 pub use copies::{Catalog, check_template_path};
 pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op};
@@ -202,6 +205,7 @@ mod queue;
 mod share;
 use queue::Queue;
 mod ground;
+mod inhabited;
 mod inventory;
 mod jobs;
 mod limits;

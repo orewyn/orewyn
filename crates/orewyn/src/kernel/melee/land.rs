@@ -55,6 +55,9 @@ impl State {
         if died {
             self.die(blow.target, blow.source.kind, blow.attacker);
         }
+        if outcome.success {
+            self.on_hit(blow);
+        }
     }
 
     /// The victim and everyone who sees it get the flash and the sound.

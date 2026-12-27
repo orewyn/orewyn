@@ -16,7 +16,7 @@ use common::building::{item, start};
 const LOOTING: (i32, i32) = (18, 100);
 
 /// How many of `name` were dropped as items.
-fn dropped(seen: &[Other], name: &str) -> i32 {
+pub(crate) fn dropped(seen: &[Other], name: &str) -> i32 {
     let wanted = item(name);
     let values = seen.iter().filter_map(|o| match o {
         Other::Described { values, .. } => Some(values),
