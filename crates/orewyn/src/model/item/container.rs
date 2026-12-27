@@ -10,6 +10,7 @@ use super::{
     CAMPFIRE_SLOTS, InstrumentRef, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
     PotionContents,
 };
+use crate::model::text::Find;
 pub use times::{BrewingTimes, CookingSlot, FurnaceTimes};
 
 /// What a container block entity holds.
@@ -127,6 +128,10 @@ pub trait ContainerFormat:
         pages: &[String],
         signed: Option<(&str, &str)>,
     ) -> Option<ItemStack>;
+
+    /// The components of a written book that still has to be resolved, with its pages filled
+    /// in and marked as resolved; `None` for any other item.
+    fn resolve_book(&self, components: &[u8], find: &mut Find<'_>) -> Option<Vec<u8>>;
 
     /// How many pages the written book or book and quill of these components has.
     fn pages(&self, components: &[u8]) -> usize;
