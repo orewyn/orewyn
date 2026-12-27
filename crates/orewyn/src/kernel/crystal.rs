@@ -65,6 +65,7 @@ impl State {
             decay: true,
             owner: by,
             mob: None,
+            entity: Some("end_crystal"),
             respawn_point: false,
             spares_rails: false,
             to_blocks: ToBlocks::default(),

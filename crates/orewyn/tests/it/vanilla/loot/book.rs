@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use orewyn::vanilla::loot::Book;
-use orewyn_shared::world::loot::{BlockLoot, FishingLoot, LootBook, LootStack};
+use orewyn_shared::world::loot::{BlockLoot, EntityLoot, FishingLoot, LootBook, LootStack, Slayer};
 
 const DIRT: &str = "minecraft:blocks/dirt";
 
@@ -170,4 +170,38 @@ fn the_catches_of_a_plugin_move_nothing_under_the_game() {
     assert_eq!(beside, game);
     // Its own sequences are seeded as the world's are.
     assert_eq!(plugin, game);
+}
+
+/// What a mob that a player killed drops, for a last blow of `damage` by `direct`.
+fn drops_of(book: &Book, entity: &str, damage: &str, direct: Option<&str>) -> Vec<String> {
+    let loot = EntityLoot {
+        world: "w",
+        world_seed: 1,
+        entity,
+        color: None,
+        sheared: false,
+        size: None,
+        on_fire: false,
+        killer: Some(Slayer::Player(None)),
+        direct,
+        damage: Some(damage),
+        by_player: true,
+        table: None,
+    };
+    let drops = book.entity_drops(loot).unwrap();
+    drops.into_iter().map(|s| s.item).collect()
+}
+
+#[test]
+fn a_table_reads_the_damage_type_and_the_direct_entity_of_the_last_blow() {
+    let Some(book) = book() else { return };
+    let disc = "minecraft:music_disc_tears".to_owned();
+    let ghast = |damage, direct| drops_of(&book, "minecraft:ghast", damage, direct);
+    let returned = ghast("minecraft:fireball", Some("minecraft:fireball"));
+    assert!(returned.contains(&disc), "{returned:?}");
+    assert!(!ghast("minecraft:player_attack", None).contains(&disc));
+    let bowl = "minecraft:bowl".to_owned();
+    let turtle = |damage| drops_of(&book, "minecraft:turtle", damage, None);
+    assert!(turtle("minecraft:lightning_bolt").contains(&bowl));
+    assert!(!turtle("minecraft:player_attack").contains(&bowl));
 }

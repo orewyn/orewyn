@@ -30,6 +30,7 @@ pub(super) fn blow_of(blast: Blast, kind: DamageKind, target: EntityId, damage: 
     let source = Source {
         cause,
         position: Some(blast.center),
+        direct: blast.entity,
         ..Source::environment(kind)
     };
     let mut blow = Blow::new(target, source, damage);

@@ -3,10 +3,12 @@
 use std::time::Duration;
 
 use orewyn::instance::Instance;
+use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use super::{config, next, spawned};
 use crate::common;
+use crate::enchanted_tools::{self, equip};
 use crate::looting::dropped;
 use common::building::{joined, start};
 
@@ -65,4 +67,57 @@ async fn a_mob_that_falls_soon_after_a_players_hit_drops_what_a_players_kill_giv
         }
     }
     panic!("no rabbit foot");
+}
+
+/// Fire Aspect in the enchantment registry.
+const FIRE_ASPECT: (i32, i32) = (10, 2);
+/// A chicken has four health, which one arrow of a full draw takes.
+const SHOTS: u8 = 20;
+
+#[tokio::test]
+async fn an_arrow_cooks_no_meat_for_the_enchantment_of_the_hand_that_shot_it() {
+    let instance = start(&config(None), "stone").await;
+    let mut ann = enchanted_tools::ann(&instance).await;
+    ann.client.move_to(0.5, 63.0, 0.5).await.unwrap();
+    // Vanilla reads Fire Aspect off the entity that hit: the arrow, which holds nothing.
+    equip(&instance, &mut ann, 36, "bow", FIRE_ASPECT, 0).await;
+    instance.command("give Ann arrow 64");
+    ann.wait(600).await;
+    // Facing south and a little down, at a chicken three blocks away.
+    let look = (0.0, 22.0);
+    for _ in 0..SHOTS {
+        ann.client
+            .use_item(InteractionHand::MainHand, look, 1)
+            .await
+            .unwrap();
+        ann.client
+            .seen_for(Duration::from_millis(1200))
+            .await
+            .unwrap();
+        // Summoned at the end of the draw, so that it has no time to walk off.
+        instance.command("summon chicken 0.5 63 3.5");
+        next(&mut ann.client, |s| !spawned(s, "chicken").is_empty()).await;
+        ann.client
+            .dig(
+                PlayerActionKind::ReleaseUseItem,
+                [0, 0, 0],
+                BlockFace::Down,
+                0,
+            )
+            .await
+            .unwrap();
+        let seen = ann
+            .client
+            .others_for(Duration::from_millis(1500))
+            .await
+            .unwrap();
+        assert_eq!(dropped(&seen, "cooked_chicken"), 0, "{seen:?}");
+        if dropped(&seen, "chicken") > 0 {
+            instance.shutdown().await;
+            return;
+        }
+        instance.command("kill @e[type=chicken]");
+        ann.wait(1500).await;
+    }
+    panic!("no arrow killed a chicken");
 }
