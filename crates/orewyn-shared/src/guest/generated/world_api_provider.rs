@@ -14572,6 +14572,70 @@ pub mod host {
 
             use super::super::super::_rt;
             pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
+            /// A mob whose drops are rolled: what the tables of mobs ask about it.
+            #[derive(Clone)]
+            pub struct Mob {
+                /// Its type, such as `minecraft:sheep`.
+                pub kind: _rt::String,
+                pub on_fire: bool,
+                pub sheared: bool,
+                /// The wool colour of a sheep, such as `red`.
+                pub color: ::core::option::Option<_rt::String>,
+                /// The size of a slime or magma cube.
+                pub size: ::core::option::Option<i32>,
+            }
+            impl ::core::fmt::Debug for Mob {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    f.debug_struct("Mob")
+                        .field("kind", &self.kind)
+                        .field("on-fire", &self.on_fire)
+                        .field("sheared", &self.sheared)
+                        .field("color", &self.color)
+                        .field("size", &self.size)
+                        .finish()
+                }
+            }
+            /// The facts of one roll, as far as the caller knows them. A condition that asks for a
+            /// fact that is absent is false, as in vanilla.
+            #[derive(Clone)]
+            pub struct Context {
+                /// Where the loot comes from. Its biome is what the table sees.
+                pub at: ::core::option::Option<(f64, f64, f64)>,
+                /// The broken block, as a block state.
+                pub block: ::core::option::Option<u32>,
+                /// The tool, packed as for `host:inventory` with one entry or none.
+                pub tool: _rt::Vec<u8>,
+                /// The mob that died.
+                pub mob: ::core::option::Option<Mob>,
+                /// The type of the entity that killed `mob`. `minecraft:player` holds `tool`.
+                pub killer: ::core::option::Option<_rt::String>,
+                /// The type of what hit, such as `minecraft:arrow`, when it is not the killer.
+                pub direct: ::core::option::Option<_rt::String>,
+                /// The damage type of the last blow, such as `minecraft:fall`.
+                pub damage: ::core::option::Option<_rt::String>,
+                /// Whether a player broke the block, killed or recently hurt the mob, or opened the loot.
+                pub by_player: bool,
+                /// The looter's luck.
+                pub luck: f32,
+                /// The radius of the explosion that took the block, which loses some of the drops.
+                pub explosion_radius: ::core::option::Option<f32>,
+            }
+            impl ::core::fmt::Debug for Context {
+                fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                    f.debug_struct("Context")
+                        .field("at", &self.at)
+                        .field("block", &self.block)
+                        .field("tool", &self.tool)
+                        .field("mob", &self.mob)
+                        .field("killer", &self.killer)
+                        .field("direct", &self.direct)
+                        .field("damage", &self.damage)
+                        .field("by-player", &self.by_player)
+                        .field("luck", &self.luck)
+                        .field("explosion-radius", &self.explosion_radius)
+                        .finish()
+                }
+            }
             #[allow(unused_unsafe, clippy::all)]
             /// The vanilla table `table`, such as `minecraft:blocks/stone`, as JSON and
             /// without any edit.
@@ -14826,6 +14890,315 @@ pub mod host {
                         _ => _rt::invalid_enum_discriminant(),
                     };
                     result10
+                }
+            }
+            #[allow(unused_unsafe, clippy::all)]
+            /// One roll of `table` with what `context` says, as vanilla rolls a broken block, a dead
+            /// mob or a command. The seed 0 draws from the random sequence of the table, which each
+            /// plugin has of its own for each world. The answer is the stacks, packed as for
+            /// `host:inventory`, with slots from 0. It puts nothing in the world.
+            #[allow(async_fn_in_trait)]
+            pub fn roll_with(
+                target: WorldHandle,
+                table: &str,
+                context: &Context,
+                seed: i64,
+            ) -> ::core::result::Result<_rt::Vec<u8>, _rt::String> {
+                unsafe {
+                    #[repr(align(8))]
+                    struct RetArea(
+                        [::core::mem::MaybeUninit<u8>;
+                            80 + 20 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let mut ret_area = RetArea(
+                        [::core::mem::MaybeUninit::uninit();
+                            80 + 20 * ::core::mem::size_of::<*const u8>()],
+                    );
+                    let ptr0 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    let super::super::super::host::types::handles::WorldHandle {
+                        slot: slot1,
+                        generation: generation1,
+                    } = target;
+                    *ptr0.add(0).cast::<i32>() = _rt::as_i32(slot1);
+                    *ptr0.add(4).cast::<i32>() = _rt::as_i32(generation1);
+                    let vec2 = table;
+                    let ptr2 = vec2.as_ptr().cast::<u8>();
+                    let len2 = vec2.len();
+                    *ptr0
+                        .add(8 + 1 * ::core::mem::size_of::<*const u8>())
+                        .cast::<usize>() = len2;
+                    *ptr0.add(8).cast::<*mut u8>() = ptr2.cast_mut();
+                    let Context {
+                        at: at3,
+                        block: block3,
+                        tool: tool3,
+                        mob: mob3,
+                        killer: killer3,
+                        direct: direct3,
+                        damage: damage3,
+                        by_player: by_player3,
+                        luck: luck3,
+                        explosion_radius: explosion_radius3,
+                    } = context;
+                    match at3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(8 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let (t4_0, t4_1, t4_2) = e;
+                            *ptr0
+                                .add(16 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<f64>() = _rt::as_f64(t4_0);
+                            *ptr0
+                                .add(24 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<f64>() = _rt::as_f64(t4_1);
+                            *ptr0
+                                .add(32 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<f64>() = _rt::as_f64(t4_2);
+                        }
+                        None => {
+                            *ptr0
+                                .add(8 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    match block3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(40 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            *ptr0
+                                .add(44 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<i32>() = _rt::as_i32(e);
+                        }
+                        None => {
+                            *ptr0
+                                .add(40 + 2 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    let vec5 = tool3;
+                    let ptr5 = vec5.as_ptr().cast::<u8>();
+                    let len5 = vec5.len();
+                    *ptr0
+                        .add(48 + 3 * ::core::mem::size_of::<*const u8>())
+                        .cast::<usize>() = len5;
+                    *ptr0
+                        .add(48 + 2 * ::core::mem::size_of::<*const u8>())
+                        .cast::<*mut u8>() = ptr5.cast_mut();
+                    match mob3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(48 + 4 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let Mob {
+                                kind: kind6,
+                                on_fire: on_fire6,
+                                sheared: sheared6,
+                                color: color6,
+                                size: size6,
+                            } = e;
+                            let vec7 = kind6;
+                            let ptr7 = vec7.as_ptr().cast::<u8>();
+                            let len7 = vec7.len();
+                            *ptr0
+                                .add(48 + 6 * ::core::mem::size_of::<*const u8>())
+                                .cast::<usize>() = len7;
+                            *ptr0
+                                .add(48 + 5 * ::core::mem::size_of::<*const u8>())
+                                .cast::<*mut u8>() = ptr7.cast_mut();
+                            *ptr0
+                                .add(48 + 7 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (match on_fire6 {
+                                true => 1,
+                                false => 0,
+                            }) as u8;
+                            *ptr0
+                                .add(49 + 7 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (match sheared6 {
+                                true => 1,
+                                false => 0,
+                            }) as u8;
+                            match color6 {
+                                Some(e) => {
+                                    *ptr0
+                                        .add(48 + 8 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>() = (1i32) as u8;
+                                    let vec8 = e;
+                                    let ptr8 = vec8.as_ptr().cast::<u8>();
+                                    let len8 = vec8.len();
+                                    *ptr0
+                                        .add(48 + 10 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<usize>() = len8;
+                                    *ptr0
+                                        .add(48 + 9 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<*mut u8>() = ptr8.cast_mut();
+                                }
+                                None => {
+                                    *ptr0
+                                        .add(48 + 8 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>() = (0i32) as u8;
+                                }
+                            };
+                            match size6 {
+                                Some(e) => {
+                                    *ptr0
+                                        .add(48 + 11 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>() = (1i32) as u8;
+                                    *ptr0
+                                        .add(52 + 11 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<i32>() = _rt::as_i32(e);
+                                }
+                                None => {
+                                    *ptr0
+                                        .add(48 + 11 * ::core::mem::size_of::<*const u8>())
+                                        .cast::<u8>() = (0i32) as u8;
+                                }
+                            };
+                        }
+                        None => {
+                            *ptr0
+                                .add(48 + 4 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    match killer3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(56 + 11 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let vec9 = e;
+                            let ptr9 = vec9.as_ptr().cast::<u8>();
+                            let len9 = vec9.len();
+                            *ptr0
+                                .add(56 + 13 * ::core::mem::size_of::<*const u8>())
+                                .cast::<usize>() = len9;
+                            *ptr0
+                                .add(56 + 12 * ::core::mem::size_of::<*const u8>())
+                                .cast::<*mut u8>() = ptr9.cast_mut();
+                        }
+                        None => {
+                            *ptr0
+                                .add(56 + 11 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    match direct3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(56 + 14 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let vec10 = e;
+                            let ptr10 = vec10.as_ptr().cast::<u8>();
+                            let len10 = vec10.len();
+                            *ptr0
+                                .add(56 + 16 * ::core::mem::size_of::<*const u8>())
+                                .cast::<usize>() = len10;
+                            *ptr0
+                                .add(56 + 15 * ::core::mem::size_of::<*const u8>())
+                                .cast::<*mut u8>() = ptr10.cast_mut();
+                        }
+                        None => {
+                            *ptr0
+                                .add(56 + 14 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    match damage3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(56 + 17 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            let vec11 = e;
+                            let ptr11 = vec11.as_ptr().cast::<u8>();
+                            let len11 = vec11.len();
+                            *ptr0
+                                .add(56 + 19 * ::core::mem::size_of::<*const u8>())
+                                .cast::<usize>() = len11;
+                            *ptr0
+                                .add(56 + 18 * ::core::mem::size_of::<*const u8>())
+                                .cast::<*mut u8>() = ptr11.cast_mut();
+                        }
+                        None => {
+                            *ptr0
+                                .add(56 + 17 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    *ptr0
+                        .add(56 + 20 * ::core::mem::size_of::<*const u8>())
+                        .cast::<u8>() = (match by_player3 {
+                        true => 1,
+                        false => 0,
+                    }) as u8;
+                    *ptr0
+                        .add(60 + 20 * ::core::mem::size_of::<*const u8>())
+                        .cast::<f32>() = _rt::as_f32(luck3);
+                    match explosion_radius3 {
+                        Some(e) => {
+                            *ptr0
+                                .add(64 + 20 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (1i32) as u8;
+                            *ptr0
+                                .add(68 + 20 * ::core::mem::size_of::<*const u8>())
+                                .cast::<f32>() = _rt::as_f32(e);
+                        }
+                        None => {
+                            *ptr0
+                                .add(64 + 20 * ::core::mem::size_of::<*const u8>())
+                                .cast::<u8>() = (0i32) as u8;
+                        }
+                    };
+                    *ptr0
+                        .add(72 + 20 * ::core::mem::size_of::<*const u8>())
+                        .cast::<i64>() = _rt::as_i64(&seed);
+                    let ptr12 = ret_area.0.as_mut_ptr().cast::<u8>();
+                    wit_bindgen::rt::extern_wasm! {
+                      #[link(wasm_import_module = "host:loot/tables@0.1.0")]
+                      unsafe extern "C" {
+                        #[link_name = "roll-with"]
+                        fn wit_import13(arg0: *mut u8, arg1: *mut u8, );
+                      }
+                    }
+                    wit_import13(ptr0, ptr12);
+                    let l14 = i32::from(*ptr12.add(0).cast::<u8>());
+                    let result21 = match l14 {
+                        0 => {
+                            let e = {
+                                let l15 = *ptr12
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l16 = *ptr12
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len17 = l16;
+
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    l15.cast(),
+                                    len17,
+                                    len17,
+                                ))
+                            };
+                            Ok(e)
+                        }
+                        1 => {
+                            let e = {
+                                let l18 = *ptr12
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l19 = *ptr12
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                let len20 = l19;
+                                let bytes20 = _rt::Vec::from_raw_parts(l18.cast(), len20, len20);
+
+                                _rt::string_lift(bytes20)
+                            };
+                            Err(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                    };
+                    result21
                 }
             }
             #[allow(unused_unsafe, clippy::all)]
@@ -29742,10 +30115,10 @@ pub mod exports {
                                             );
 
                                             super::super::super::super::orewyn::plugin::types::Column{
-                component: _rt::string_lift(bytes15),
-                data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l16.cast(), len18, len18)),
-                unchanged: _rt::bool_lift(l19 as u8),
-              }
+                  component: _rt::string_lift(bytes15),
+                  data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l16.cast(), len18, len18)),
+                  unchanged: _rt::bool_lift(l19 as u8),
+                }
                                         };
                                         result20.push(e20);
                                     }
@@ -29945,38 +30318,38 @@ pub mod exports {
                                                                 let l53 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                 super::super::super::super::orewyn::status::ping::Span{
-                          text: _rt::string_lift(bytes47),
-                          color: match l48 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l49 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                let l50 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                let len51 = l50;
-                                let bytes51 = _rt::Vec::from_raw_parts(l49.cast(), len51, len51);
+                            text: _rt::string_lift(bytes47),
+                            color: match l48 {
+                              0 => None,
+                              1 => {
+                                let e = {
+                                  let l49 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                  let l50 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                  let len51 = l50;
+                                  let bytes51 = _rt::Vec::from_raw_parts(l49.cast(), len51, len51);
 
-                                _rt::string_lift(bytes51)
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          style: l52 as u8,
-                          extra: match l53 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l54 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                let l55 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                let len56 = l55;
+                                  _rt::string_lift(bytes51)
+                                };
+                                Some(e)
+                              }
+                              _ => _rt::invalid_enum_discriminant(),
+                            },
+                            style: l52 as u8,
+                            extra: match l53 {
+                              0 => None,
+                              1 => {
+                                let e = {
+                                  let l54 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                  let l55 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                  let len56 = l55;
 
-                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l54.cast(), len56, len56))
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                        }
+                                  <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l54.cast(), len56, len56))
+                                };
+                                Some(e)
+                              }
+                              _ => _rt::invalid_enum_discriminant(),
+                            },
+                          }
                                                             };
                                                             result57.push(e57);
                                                         }
@@ -30110,9 +30483,9 @@ pub mod exports {
                                                                     );
 
                                                                 super::super::super::super::orewyn::status::ping::SampleEntry{
-                          name: _rt::string_lift(bytes68),
-                          uuid: _rt::string_lift(bytes71),
-                        }
+                            name: _rt::string_lift(bytes68),
+                            uuid: _rt::string_lift(bytes71),
+                          }
                                                             };
                                                             result72.push(e72);
                                                         }
@@ -30138,34 +30511,34 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::status::ping::PingRequest{
-                      client_protocol: l34,
-                      host: _rt::string_lift(bytes37),
-                      port: l38 as u16,
-                      remote_ip: _rt::string_lift(bytes41),
-                      online: l42 as u32,
-                      defaults: super::super::super::super::orewyn::status::ping::StatusView{
-                        motd: result57,
-                        version_name: _rt::string_lift(bytes60),
-                        protocol: l61,
-                        online: l62 as u32,
-                        max: l63 as u32,
-                        sample: result72,
-                        favicon: match l73 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l74 = *base.add(24+17*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l75 = *base.add(24+18*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len76 = l75;
+                        client_protocol: l34,
+                        host: _rt::string_lift(bytes37),
+                        port: l38 as u16,
+                        remote_ip: _rt::string_lift(bytes41),
+                        online: l42 as u32,
+                        defaults: super::super::super::super::orewyn::status::ping::StatusView{
+                          motd: result57,
+                          version_name: _rt::string_lift(bytes60),
+                          protocol: l61,
+                          online: l62 as u32,
+                          max: l63 as u32,
+                          sample: result72,
+                          favicon: match l73 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l74 = *base.add(24+17*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l75 = *base.add(24+18*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len76 = l75;
 
-                              <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l74.cast(), len76, len76))
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l74.cast(), len76, len76))
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
                         },
-                      },
-                    }
+                      }
                                                     };
                                                     V1064::Ping(e1064)
                                                 }
@@ -30362,9 +30735,9 @@ pub mod exports {
                                                                 let len100 = l99;
 
                                                                 super::super::super::super::orewyn::player::events::LoginCookie{
-                          key: _rt::string_lift(bytes97),
-                          data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l98.cast(), len100, len100)),
-                        }
+                            key: _rt::string_lift(bytes97),
+                            data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l98.cast(), len100, len100)),
+                          }
                                                             };
                                                             result101.push(e101);
                                                         }
@@ -30379,16 +30752,16 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::LoginRequest{
-                      uuid: _rt::string_lift(bytes79),
-                      name: _rt::string_lift(bytes82),
-                      client_protocol: l83,
-                      host: _rt::string_lift(bytes86),
-                      port: l87 as u16,
-                      remote_ip: _rt::string_lift(bytes90),
-                      online: l91 as u32,
-                      max: l92 as u32,
-                      cookies: result101,
-                    }
+                        uuid: _rt::string_lift(bytes79),
+                        name: _rt::string_lift(bytes82),
+                        client_protocol: l83,
+                        host: _rt::string_lift(bytes86),
+                        port: l87 as u16,
+                        remote_ip: _rt::string_lift(bytes90),
+                        online: l91 as u32,
+                        max: l92 as u32,
+                        cookies: result101,
+                      }
                                                     };
                                                     V1064::Login(e1064)
                                                 }
@@ -30456,13 +30829,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::JoinRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l102 as u32,
-                        generation: l103 as u32,
-                      },
-                      uuid: _rt::string_lift(bytes106),
-                      name: _rt::string_lift(bytes109),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l102 as u32,
+                          generation: l103 as u32,
+                        },
+                        uuid: _rt::string_lift(bytes106),
+                        name: _rt::string_lift(bytes109),
+                      }
                                                     };
                                                     V1064::Join(e1064)
                                                 }
@@ -30524,43 +30897,43 @@ pub mod exports {
                                                                     let l124 = i32::from(*base.add(93+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::Movement{
-                            position: match l116 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l117 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l118 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l119 = *base.add(72+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                              position: match l116 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l117 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l118 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l119 = *base.add(72+2*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                                  super::super::super::super::orewyn::player::events::Position{
-                                    x: l117,
-                                    y: l118,
-                                    z: l119,
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            rotation: match l120 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l121 = *base.add(84+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                                  let l122 = *base.add(88+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                    super::super::super::super::orewyn::player::events::Position{
+                                      x: l117,
+                                      y: l118,
+                                      z: l119,
+                                    }
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              rotation: match l120 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l121 = *base.add(84+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                    let l122 = *base.add(88+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
 
-                                  super::super::super::super::orewyn::player::events::Rotation{
-                                    yaw: l121,
-                                    pitch: l122,
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            on_ground: _rt::bool_lift(l123 as u8),
-                            horizontal_collision: _rt::bool_lift(l124 as u8),
-                          }
+                                    super::super::super::super::orewyn::player::events::Rotation{
+                                      yaw: l121,
+                                      pitch: l122,
+                                    }
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              on_ground: _rt::bool_lift(l123 as u8),
+                              horizontal_collision: _rt::bool_lift(l124 as u8),
+                            }
                                                                 };
                                                                 V433::Movement(e433)
                                                             }
@@ -30596,27 +30969,27 @@ pub mod exports {
                                                                     let l140 = i32::from(*base.add(112+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::VehicleMove{
-                            vehicle: super::super::super::super::orewyn::player::events::Ride{
-                              kind: _rt::string_lift(bytes127),
-                              uuid: _rt::string_lift(bytes130),
-                              position: super::super::super::super::orewyn::player::events::Position{
-                                x: l131,
-                                y: l132,
-                                z: l133,
+                              vehicle: super::super::super::super::orewyn::player::events::Ride{
+                                kind: _rt::string_lift(bytes127),
+                                uuid: _rt::string_lift(bytes130),
+                                position: super::super::super::super::orewyn::player::events::Position{
+                                  x: l131,
+                                  y: l132,
+                                  z: l133,
+                                },
+                                steering: _rt::bool_lift(l134 as u8),
                               },
-                              steering: _rt::bool_lift(l134 as u8),
-                            },
-                            to: super::super::super::super::orewyn::player::events::Position{
-                              x: l135,
-                              y: l136,
-                              z: l137,
-                            },
-                            rotation: super::super::super::super::orewyn::player::events::Rotation{
-                              yaw: l138,
-                              pitch: l139,
-                            },
-                            on_ground: _rt::bool_lift(l140 as u8),
-                          }
+                              to: super::super::super::super::orewyn::player::events::Position{
+                                x: l135,
+                                y: l136,
+                                z: l137,
+                              },
+                              rotation: super::super::super::super::orewyn::player::events::Rotation{
+                                yaw: l138,
+                                pitch: l139,
+                              },
+                              on_ground: _rt::bool_lift(l140 as u8),
+                            }
                                                                 };
                                                                 V433::VehicleMove(e433)
                                                             }
@@ -30646,32 +31019,32 @@ pub mod exports {
                                                                     let l156 = *base.add(104+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::ConnectionHealth{
-                            moves: l142 as u32,
-                            actions: l143 as u32,
-                            screens: l144 as u32,
-                            chat: l145 as u32,
-                            replies: l146 as u32,
-                            other: l147 as u32,
-                            bytes: l148 as u32,
-                            burst: l149 as u32,
-                            stale_moves: l150 as u32,
-                            unasked_replies: l151 as u32,
-                            invalid: l152 as u32,
-                            budget_used: l153 as u32,
-                            round_trip_ms: match l154 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l155 = *base.add(100+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              moves: l142 as u32,
+                              actions: l143 as u32,
+                              screens: l144 as u32,
+                              chat: l145 as u32,
+                              replies: l146 as u32,
+                              other: l147 as u32,
+                              bytes: l148 as u32,
+                              burst: l149 as u32,
+                              stale_moves: l150 as u32,
+                              unasked_replies: l151 as u32,
+                              invalid: l152 as u32,
+                              budget_used: l153 as u32,
+                              round_trip_ms: match l154 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l155 = *base.add(100+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                  l155 as u32
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            waiting_ms: l156 as u32,
-                          }
+                                    l155 as u32
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              waiting_ms: l156 as u32,
+                            }
                                                                 };
                                                                 V433::Connection(e433)
                                                             }
@@ -30687,9 +31060,9 @@ pub mod exports {
                                                                                 let l159 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                                 super::super::super::super::host::types::handles::PlayerHandle{
-                                  slot: l158 as u32,
-                                  generation: l159 as u32,
-                                }
+                                    slot: l158 as u32,
+                                    generation: l159 as u32,
+                                  }
                                                                             };
                                                                             V174::Player(e174)
                                                                         }
@@ -30717,19 +31090,19 @@ pub mod exports {
                                                                                 let l173 = *base.add(112+6*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                                 super::super::super::super::orewyn::player::events::TargetEntity{
-                                  kind: _rt::string_lift(bytes162),
-                                  plugin: _rt::string_lift(bytes165),
-                                  number: l166 as u32,
-                                  uuid_high: l167 as u64,
-                                  uuid_low: l168 as u64,
-                                  position: super::super::super::super::orewyn::player::events::Position{
-                                    x: l169,
-                                    y: l170,
-                                    z: l171,
-                                  },
-                                  width: l172,
-                                  height: l173,
-                                }
+                                    kind: _rt::string_lift(bytes162),
+                                    plugin: _rt::string_lift(bytes165),
+                                    number: l166 as u32,
+                                    uuid_high: l167 as u64,
+                                    uuid_low: l168 as u64,
+                                    position: super::super::super::super::orewyn::player::events::Position{
+                                      x: l169,
+                                      y: l170,
+                                      z: l171,
+                                    },
+                                    width: l172,
+                                    height: l173,
+                                  }
                                                                             };
                                                                             V174::Entity(e174)
                                                                         }
@@ -30750,9 +31123,9 @@ pub mod exports {
                                                                                 let l177 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                                 super::super::super::super::host::types::handles::PlayerHandle{
-                                  slot: l176 as u32,
-                                  generation: l177 as u32,
-                                }
+                                    slot: l176 as u32,
+                                    generation: l177 as u32,
+                                  }
                                                                             };
                                                                             V192::Player(e192)
                                                                         }
@@ -30780,19 +31153,19 @@ pub mod exports {
                                                                                 let l191 = *base.add(112+6*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                                 super::super::super::super::orewyn::player::events::TargetEntity{
-                                  kind: _rt::string_lift(bytes180),
-                                  plugin: _rt::string_lift(bytes183),
-                                  number: l184 as u32,
-                                  uuid_high: l185 as u64,
-                                  uuid_low: l186 as u64,
-                                  position: super::super::super::super::orewyn::player::events::Position{
-                                    x: l187,
-                                    y: l188,
-                                    z: l189,
-                                  },
-                                  width: l190,
-                                  height: l191,
-                                }
+                                    kind: _rt::string_lift(bytes180),
+                                    plugin: _rt::string_lift(bytes183),
+                                    number: l184 as u32,
+                                    uuid_high: l185 as u64,
+                                    uuid_low: l186 as u64,
+                                    position: super::super::super::super::orewyn::player::events::Position{
+                                      x: l187,
+                                      y: l188,
+                                      z: l189,
+                                    },
+                                    width: l190,
+                                    height: l191,
+                                  }
                                                                             };
                                                                             V192::Entity(e192)
                                                                         }
@@ -30800,9 +31173,9 @@ pub mod exports {
                                                                     let l193 = i32::from(*base.add(120+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::EntityUse{
-                            target: v192,
-                            hand: super::super::super::super::orewyn::player::events::Hand::_lift(l193 as u8),
-                          }
+                              target: v192,
+                              hand: super::super::super::super::orewyn::player::events::Hand::_lift(l193 as u8),
+                            }
                                                                 };
                                                                 V433::InteractEntity(e433)
                                                             }
@@ -30815,14 +31188,14 @@ pub mod exports {
                                                                     let l198 = i32::from(*base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::Dig{
-                            stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l194 as u8),
-                            block: super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l195,
-                              y: l196,
-                              z: l197,
-                            },
-                            face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l198 as u8),
-                          }
+                              stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l194 as u8),
+                              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l195,
+                                y: l196,
+                                z: l197,
+                              },
+                              face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l198 as u8),
+                            }
                                                                 };
                                                                 V433::Dig(e433)
                                                             }
@@ -30839,20 +31212,20 @@ pub mod exports {
                                                                     let l207 = i32::from(*base.add(96+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::UseOnBlock{
-                            hand: super::super::super::super::orewyn::player::events::Hand::_lift(l199 as u8),
-                            block: super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l200,
-                              y: l201,
-                              z: l202,
-                            },
-                            face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l203 as u8),
-                            cursor: super::super::super::super::orewyn::player::events::Position{
-                              x: l204,
-                              y: l205,
-                              z: l206,
-                            },
-                            inside: _rt::bool_lift(l207 as u8),
-                          }
+                              hand: super::super::super::super::orewyn::player::events::Hand::_lift(l199 as u8),
+                              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l200,
+                                y: l201,
+                                z: l202,
+                              },
+                              face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l203 as u8),
+                              cursor: super::super::super::super::orewyn::player::events::Position{
+                                x: l204,
+                                y: l205,
+                                z: l206,
+                              },
+                              inside: _rt::bool_lift(l207 as u8),
+                            }
                                                                 };
                                                                 V433::UseOnBlock(e433)
                                                             }
@@ -30863,12 +31236,12 @@ pub mod exports {
                                                                     let l210 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<f32>();
 
                                                                     super::super::super::super::orewyn::player::events::UseItem{
-                            hand: super::super::super::super::orewyn::player::events::Hand::_lift(l208 as u8),
-                            rotation: super::super::super::super::orewyn::player::events::Rotation{
-                              yaw: l209,
-                              pitch: l210,
-                            },
-                          }
+                              hand: super::super::super::super::orewyn::player::events::Hand::_lift(l208 as u8),
+                              rotation: super::super::super::super::orewyn::player::events::Rotation{
+                                yaw: l209,
+                                pitch: l210,
+                              },
+                            }
                                                                 };
                                                                 V433::UseItem(e433)
                                                             }
@@ -30896,9 +31269,9 @@ pub mod exports {
                                                                     let len217 = l216;
 
                                                                     super::super::super::super::orewyn::player::events::Payload{
-                            channel: _rt::string_lift(bytes214),
-                            data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l215.cast(), len217, len217)),
-                          }
+                              channel: _rt::string_lift(bytes214),
+                              data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l215.cast(), len217, len217)),
+                            }
                                                                 };
                                                                 V433::Payload(e433)
                                                             }
@@ -30919,12 +31292,12 @@ pub mod exports {
                                                                     let l224 = i32::from(*base.add(54+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::MenuClick{
-                            plugin: _rt::string_lift(bytes220),
-                            menu: l221 as u32,
-                            slot: l222 as u8,
-                            button: l223 as u8,
-                            shift: _rt::bool_lift(l224 as u8),
-                          }
+                              plugin: _rt::string_lift(bytes220),
+                              menu: l221 as u32,
+                              slot: l222 as u8,
+                              button: l223 as u8,
+                              shift: _rt::bool_lift(l224 as u8),
+                            }
                                                                 };
                                                                 V433::MenuClick(e433)
                                                             }
@@ -30951,10 +31324,10 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::MenuText{
-                            plugin: _rt::string_lift(bytes227),
-                            menu: l228 as u32,
-                            text: _rt::string_lift(bytes231),
-                          }
+                              plugin: _rt::string_lift(bytes227),
+                              menu: l228 as u32,
+                              text: _rt::string_lift(bytes231),
+                            }
                                                                 };
                                                                 V433::MenuText(e433)
                                                             }
@@ -30972,9 +31345,9 @@ pub mod exports {
                                                                     let l235 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::MenuClosed{
-                            plugin: _rt::string_lift(bytes234),
-                            menu: l235 as u32,
-                          }
+                              plugin: _rt::string_lift(bytes234),
+                              menu: l235 as u32,
+                            }
                                                                 };
                                                                 V433::MenuClosed(e433)
                                                             }
@@ -31059,11 +31432,11 @@ pub mod exports {
                                                                     _rt::cabi_dealloc(base253, len253 * (5*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>());
 
                                                                     super::super::super::super::orewyn::player::events::DialogAnswer{
-                            plugin: _rt::string_lift(bytes238),
-                            dialog: l239 as u32,
-                            button: l240 as u8,
-                            values: result253,
-                          }
+                              plugin: _rt::string_lift(bytes238),
+                              dialog: l239 as u32,
+                              button: l240 as u8,
+                              values: result253,
+                            }
                                                                 };
                                                                 V433::DialogAnswer(e433)
                                                             }
@@ -31090,10 +31463,10 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::MessageClick{
-                            plugin: _rt::string_lift(bytes256),
-                            id: l257 as u32,
-                            data: _rt::string_lift(bytes260),
-                          }
+                              plugin: _rt::string_lift(bytes256),
+                              id: l257 as u32,
+                              data: _rt::string_lift(bytes260),
+                            }
                                                                 };
                                                                 V433::MessageClick(e433)
                                                             }
@@ -31112,10 +31485,10 @@ pub mod exports {
                                                                     let l265 = i32::from(*base.add(49+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::ResourcePack{
-                            plugin: _rt::string_lift(bytes263),
-                            pack: l264 as u8,
-                            state: super::super::super::super::orewyn::player::events::PackState::_lift(l265 as u8),
-                          }
+                              plugin: _rt::string_lift(bytes263),
+                              pack: l264 as u8,
+                              state: super::super::super::super::orewyn::player::events::PackState::_lift(l265 as u8),
+                            }
                                                                 };
                                                                 V433::ResourcePack(e433)
                                                             }
@@ -31134,41 +31507,41 @@ pub mod exports {
                                                                     let l273 = i32::from(*base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::CustomClick{
-                            id: _rt::string_lift(bytes268),
-                            payload: match l269 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l270 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l271 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len272 = l271;
-                                  let bytes272 = _rt::Vec::from_raw_parts(l270.cast(), len272, len272);
+                              id: _rt::string_lift(bytes268),
+                              payload: match l269 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l270 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l271 = *base.add(48+6*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len272 = l271;
+                                    let bytes272 = _rt::Vec::from_raw_parts(l270.cast(), len272, len272);
 
-                                  _rt::string_lift(bytes272)
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            sign: match l273 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l274 = *base.add(52+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l275 = *base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l276 = *base.add(60+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    _rt::string_lift(bytes272)
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              sign: match l273 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l274 = *base.add(52+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l275 = *base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l276 = *base.add(60+7*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                  super::super::super::super::orewyn::player::events::BlockPosition{
-                                    x: l274,
-                                    y: l275,
-                                    z: l276,
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                          }
+                                    super::super::super::super::orewyn::player::events::BlockPosition{
+                                      x: l274,
+                                      y: l275,
+                                      z: l276,
+                                    }
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                            }
                                                                 };
                                                                 V433::CustomClick(e433)
                                                             }
@@ -31203,372 +31576,372 @@ pub mod exports {
                                                                     let l373 = i32::from(*base.add(192+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::CommandEvent{
-                            line: _rt::string_lift(bytes282),
-                            call: match l283 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l284 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l285 = *base.add(56+5*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len286 = l285;
-                                  let bytes286 = _rt::Vec::from_raw_parts(l284.cast(), len286, len286);
-                                  let l287 = *base.add(56+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l288 = *base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let base336 = l287;
-                                  let len336 = l288;
-                                  let mut result336 = _rt::Vec::with_capacity(len336);
-                                  for i in 0..len336 {
-                                    let base = base336.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                                    let e336 = {
-                                      let l289 = i32::from(*base.add(0).cast::<u8>());
-                                      use super::super::super::super::orewyn::player::events::CommandValue as V335;
-                                      let v335 = match l289 {
-                                        0 => {
-                                          let e335 = {
-                                            let l290 = *base.add(8).cast::<*mut u8>();
-                                            let l291 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len292 = l291;
-                                            let bytes292 = _rt::Vec::from_raw_parts(l290.cast(), len292, len292);
+                              line: _rt::string_lift(bytes282),
+                              call: match l283 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l284 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l285 = *base.add(56+5*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len286 = l285;
+                                    let bytes286 = _rt::Vec::from_raw_parts(l284.cast(), len286, len286);
+                                    let l287 = *base.add(56+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l288 = *base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let base336 = l287;
+                                    let len336 = l288;
+                                    let mut result336 = _rt::Vec::with_capacity(len336);
+                                    for i in 0..len336 {
+                                      let base = base336.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                                      let e336 = {
+                                        let l289 = i32::from(*base.add(0).cast::<u8>());
+                                        use super::super::super::super::orewyn::player::events::CommandValue as V335;
+                                        let v335 = match l289 {
+                                          0 => {
+                                            let e335 = {
+                                              let l290 = *base.add(8).cast::<*mut u8>();
+                                              let l291 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len292 = l291;
+                                              let bytes292 = _rt::Vec::from_raw_parts(l290.cast(), len292, len292);
 
-                                            _rt::string_lift(bytes292)
-                                          };
-                                          V335::Text(e335)
-                                        }
-                                        1 => {
-                                          let e335 = {
-                                            let l293 = *base.add(8).cast::<i32>();
+                                              _rt::string_lift(bytes292)
+                                            };
+                                            V335::Text(e335)
+                                          }
+                                          1 => {
+                                            let e335 = {
+                                              let l293 = *base.add(8).cast::<i32>();
 
-                                            l293
-                                          };
-                                          V335::Int(e335)
-                                        }
-                                        2 => {
-                                          let e335 = {
-                                            let l294 = i32::from(*base.add(8).cast::<u8>());
+                                              l293
+                                            };
+                                            V335::Int(e335)
+                                          }
+                                          2 => {
+                                            let e335 = {
+                                              let l294 = i32::from(*base.add(8).cast::<u8>());
 
-                                            _rt::bool_lift(l294 as u8)
-                                          };
-                                          V335::Flag(e335)
-                                        }
-                                        3 => {
-                                          let e335 = {
-                                            let l295 = *base.add(8).cast::<*mut u8>();
-                                            let l296 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len297 = l296;
+                                              _rt::bool_lift(l294 as u8)
+                                            };
+                                            V335::Flag(e335)
+                                          }
+                                          3 => {
+                                            let e335 = {
+                                              let l295 = *base.add(8).cast::<*mut u8>();
+                                              let l296 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len297 = l296;
 
-                                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l295.cast(), len297, len297))
-                                          };
-                                          V335::Players(e335)
-                                        }
-                                        4 => {
-                                          let e335 = {
-                                            let l298 = *base.add(8).cast::<f64>();
-                                            let l299 = *base.add(16).cast::<f64>();
-                                            let l300 = *base.add(24).cast::<f64>();
+                                              <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l295.cast(), len297, len297))
+                                            };
+                                            V335::Players(e335)
+                                          }
+                                          4 => {
+                                            let e335 = {
+                                              let l298 = *base.add(8).cast::<f64>();
+                                              let l299 = *base.add(16).cast::<f64>();
+                                              let l300 = *base.add(24).cast::<f64>();
 
-                                            (l298, l299, l300)
-                                          };
-                                          V335::Position(e335)
-                                        }
-                                        5 => {
-                                          let e335 = {
-                                            let l301 = *base.add(8).cast::<f64>();
+                                              (l298, l299, l300)
+                                            };
+                                            V335::Position(e335)
+                                          }
+                                          5 => {
+                                            let e335 = {
+                                              let l301 = *base.add(8).cast::<f64>();
 
-                                            l301
-                                          };
-                                          V335::Decimal(e335)
-                                        }
-                                        6 => {
-                                          let e335 = {
-                                            let l302 = *base.add(8).cast::<i32>();
+                                              l301
+                                            };
+                                            V335::Decimal(e335)
+                                          }
+                                          6 => {
+                                            let e335 = {
+                                              let l302 = *base.add(8).cast::<i32>();
 
-                                            l302 as u32
-                                          };
-                                          V335::Duration(e335)
-                                        }
-                                        7 => {
-                                          let e335 = {
-                                            let l303 = *base.add(8).cast::<f32>();
-                                            let l304 = *base.add(12).cast::<f32>();
+                                              l302 as u32
+                                            };
+                                            V335::Duration(e335)
+                                          }
+                                          7 => {
+                                            let e335 = {
+                                              let l303 = *base.add(8).cast::<f32>();
+                                              let l304 = *base.add(12).cast::<f32>();
 
-                                            (l303, l304)
-                                          };
-                                          V335::Rotation(e335)
-                                        }
-                                        8 => {
-                                          let e335 = {
-                                            let l305 = *base.add(8).cast::<f64>();
-                                            let l306 = *base.add(16).cast::<f64>();
+                                              (l303, l304)
+                                            };
+                                            V335::Rotation(e335)
+                                          }
+                                          8 => {
+                                            let e335 = {
+                                              let l305 = *base.add(8).cast::<f64>();
+                                              let l306 = *base.add(16).cast::<f64>();
 
-                                            (l305, l306)
-                                          };
-                                          V335::Pair(e335)
-                                        }
-                                        9 => {
-                                          let e335 = {
-                                            let l307 = i32::from(*base.add(8).cast::<u8>());
-                                            let l309 = i32::from(*base.add(24).cast::<u8>());
+                                              (l305, l306)
+                                            };
+                                            V335::Pair(e335)
+                                          }
+                                          9 => {
+                                            let e335 = {
+                                              let l307 = i32::from(*base.add(8).cast::<u8>());
+                                              let l309 = i32::from(*base.add(24).cast::<u8>());
 
-                                            (match l307 {
-                                              0 => None,
-                                              1 => {
-                                                let e = {
-                                                  let l308 = *base.add(16).cast::<f64>();
-
-                                                  l308
-                                                };
-                                                Some(e)
-                                              }
-                                              _ => _rt::invalid_enum_discriminant(),
-                                            }, match l309 {
-                                              0 => None,
-                                              1 => {
-                                                let e = {
-                                                  let l310 = *base.add(32).cast::<f64>();
-
-                                                  l310
-                                                };
-                                                Some(e)
-                                              }
-                                              _ => _rt::invalid_enum_discriminant(),
-                                            })
-                                          };
-                                          V335::Range(e335)
-                                        }
-                                        10 => {
-                                          let e335 = {
-                                            let l311 = *base.add(8).cast::<*mut u8>();
-                                            let l312 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let base325 = l311;
-                                            let len325 = l312;
-                                            let mut result325 = _rt::Vec::with_capacity(len325);
-                                            for i in 0..len325 {
-                                              let base = base325.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                              let e325 = {
-                                                let l313 = *base.add(0).cast::<*mut u8>();
-                                                let l314 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                let len315 = l314;
-                                                let bytes315 = _rt::Vec::from_raw_parts(l313.cast(), len315, len315);
-                                                let l316 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                                let l317 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                                let len318 = l317;
-                                                let bytes318 = _rt::Vec::from_raw_parts(l316.cast(), len318, len318);
-                                                let l319 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                let l320 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                let l321 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                                let l322 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                                super::super::super::super::orewyn::player::events::CommandEntity{
-                                                  uuid: _rt::string_lift(bytes315),
-                                                  kind: _rt::string_lift(bytes318),
-                                                  position: (l319, l320, l321),
-                                                  player: match l322 {
-                                                    0 => None,
-                                                    1 => {
-                                                      let e = {
-                                                        let l323 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                        let l324 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                        super::super::super::super::host::types::handles::PlayerHandle{
-                                                          slot: l323 as u32,
-                                                          generation: l324 as u32,
-                                                        }
-                                                      };
-                                                      Some(e)
-                                                    }
-                                                    _ => _rt::invalid_enum_discriminant(),
-                                                  },
-                                                }
-                                              };
-                                              result325.push(e325);
-                                            }
-                                            _rt::cabi_dealloc(base325, len325 * (40+4*::core::mem::size_of::<*const u8>()), 8);
-
-                                            result325
-                                          };
-                                          V335::Entities(e335)
-                                        }
-                                        11 => {
-                                          let e335 = {
-                                            let l326 = *base.add(8).cast::<*mut u8>();
-                                            let l327 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len328 = l327;
-                                            let bytes328 = _rt::Vec::from_raw_parts(l326.cast(), len328, len328);
-                                            let l329 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                            let l330 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len331 = l330;
-                                            let bytes331 = _rt::Vec::from_raw_parts(l329.cast(), len331, len331);
-                                            let l332 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                            super::super::super::super::orewyn::player::events::CommandProfile{
-                                              uuid: _rt::string_lift(bytes328),
-                                              name: _rt::string_lift(bytes331),
-                                              player: match l332 {
+                                              (match l307 {
                                                 0 => None,
                                                 1 => {
                                                   let e = {
-                                                    let l333 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                    let l334 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                    let l308 = *base.add(16).cast::<f64>();
 
-                                                    super::super::super::super::host::types::handles::PlayerHandle{
-                                                      slot: l333 as u32,
-                                                      generation: l334 as u32,
-                                                    }
+                                                    l308
                                                   };
                                                   Some(e)
                                                 }
                                                 _ => _rt::invalid_enum_discriminant(),
-                                              },
-                                            }
-                                          };
-                                          V335::Profile(e335)
-                                        }
-                                        n => {
-                                          debug_assert_eq!(n, 12, "invalid enum discriminant");
-                                          V335::Absent
-                                        }
+                                              }, match l309 {
+                                                0 => None,
+                                                1 => {
+                                                  let e = {
+                                                    let l310 = *base.add(32).cast::<f64>();
+
+                                                    l310
+                                                  };
+                                                  Some(e)
+                                                }
+                                                _ => _rt::invalid_enum_discriminant(),
+                                              })
+                                            };
+                                            V335::Range(e335)
+                                          }
+                                          10 => {
+                                            let e335 = {
+                                              let l311 = *base.add(8).cast::<*mut u8>();
+                                              let l312 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let base325 = l311;
+                                              let len325 = l312;
+                                              let mut result325 = _rt::Vec::with_capacity(len325);
+                                              for i in 0..len325 {
+                                                let base = base325.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                                let e325 = {
+                                                  let l313 = *base.add(0).cast::<*mut u8>();
+                                                  let l314 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                  let len315 = l314;
+                                                  let bytes315 = _rt::Vec::from_raw_parts(l313.cast(), len315, len315);
+                                                  let l316 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                                  let l317 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                                  let len318 = l317;
+                                                  let bytes318 = _rt::Vec::from_raw_parts(l316.cast(), len318, len318);
+                                                  let l319 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                  let l320 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                  let l321 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                                  let l322 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                                  super::super::super::super::orewyn::player::events::CommandEntity{
+                                                    uuid: _rt::string_lift(bytes315),
+                                                    kind: _rt::string_lift(bytes318),
+                                                    position: (l319, l320, l321),
+                                                    player: match l322 {
+                                                      0 => None,
+                                                      1 => {
+                                                        let e = {
+                                                          let l323 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                          let l324 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                          super::super::super::super::host::types::handles::PlayerHandle{
+                                                            slot: l323 as u32,
+                                                            generation: l324 as u32,
+                                                          }
+                                                        };
+                                                        Some(e)
+                                                      }
+                                                      _ => _rt::invalid_enum_discriminant(),
+                                                    },
+                                                  }
+                                                };
+                                                result325.push(e325);
+                                              }
+                                              _rt::cabi_dealloc(base325, len325 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+
+                                              result325
+                                            };
+                                            V335::Entities(e335)
+                                          }
+                                          11 => {
+                                            let e335 = {
+                                              let l326 = *base.add(8).cast::<*mut u8>();
+                                              let l327 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len328 = l327;
+                                              let bytes328 = _rt::Vec::from_raw_parts(l326.cast(), len328, len328);
+                                              let l329 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                              let l330 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len331 = l330;
+                                              let bytes331 = _rt::Vec::from_raw_parts(l329.cast(), len331, len331);
+                                              let l332 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                              super::super::super::super::orewyn::player::events::CommandProfile{
+                                                uuid: _rt::string_lift(bytes328),
+                                                name: _rt::string_lift(bytes331),
+                                                player: match l332 {
+                                                  0 => None,
+                                                  1 => {
+                                                    let e = {
+                                                      let l333 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                      let l334 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                      super::super::super::super::host::types::handles::PlayerHandle{
+                                                        slot: l333 as u32,
+                                                        generation: l334 as u32,
+                                                      }
+                                                    };
+                                                    Some(e)
+                                                  }
+                                                  _ => _rt::invalid_enum_discriminant(),
+                                                },
+                                              }
+                                            };
+                                            V335::Profile(e335)
+                                          }
+                                          n => {
+                                            debug_assert_eq!(n, 12, "invalid enum discriminant");
+                                            V335::Absent
+                                          }
+                                        };
+
+                                        v335
                                       };
+                                      result336.push(e336);
+                                    }
+                                    _rt::cabi_dealloc(base336, len336 * (24+4*::core::mem::size_of::<*const u8>()), 8);
+                                    let l337 = i32::from(*base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    let l350 = i32::from(*base.add(104+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    let l363 = *base.add(152+16*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l364 = *base.add(152+17*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len365 = l364;
+                                    let bytes365 = _rt::Vec::from_raw_parts(l363.cast(), len365, len365);
+                                    let l366 = *base.add(152+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l367 = *base.add(160+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l368 = *base.add(168+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l369 = *base.add(176+18*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                    let l370 = *base.add(180+18*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                    let l371 = i32::from(*base.add(184+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    let l372 = i32::from(*base.add(185+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                      v335
-                                    };
-                                    result336.push(e336);
-                                  }
-                                  _rt::cabi_dealloc(base336, len336 * (24+4*::core::mem::size_of::<*const u8>()), 8);
-                                  let l337 = i32::from(*base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                  let l350 = i32::from(*base.add(104+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                  let l363 = *base.add(152+16*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l364 = *base.add(152+17*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len365 = l364;
-                                  let bytes365 = _rt::Vec::from_raw_parts(l363.cast(), len365, len365);
-                                  let l366 = *base.add(152+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l367 = *base.add(160+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l368 = *base.add(168+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l369 = *base.add(176+18*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                                  let l370 = *base.add(180+18*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                                  let l371 = i32::from(*base.add(184+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                                  let l372 = i32::from(*base.add(185+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    super::super::super::super::orewyn::player::events::CommandCall{
+                                      pattern: _rt::string_lift(bytes286),
+                                      args: result336,
+                                      source: super::super::super::super::orewyn::player::events::CommandSource{
+                                        sender: match l337 {
+                                          0 => None,
+                                          1 => {
+                                            let e = {
+                                              let l338 = *base.add(64+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                              let l339 = *base.add(64+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len340 = l339;
+                                              let bytes340 = _rt::Vec::from_raw_parts(l338.cast(), len340, len340);
+                                              let l341 = *base.add(64+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                              let l342 = *base.add(64+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len343 = l342;
+                                              let bytes343 = _rt::Vec::from_raw_parts(l341.cast(), len343, len343);
+                                              let l344 = *base.add(64+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l345 = *base.add(72+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l346 = *base.add(80+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l347 = i32::from(*base.add(88+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                  super::super::super::super::orewyn::player::events::CommandCall{
-                                    pattern: _rt::string_lift(bytes286),
-                                    args: result336,
-                                    source: super::super::super::super::orewyn::player::events::CommandSource{
-                                      sender: match l337 {
-                                        0 => None,
-                                        1 => {
-                                          let e = {
-                                            let l338 = *base.add(64+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                            let l339 = *base.add(64+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len340 = l339;
-                                            let bytes340 = _rt::Vec::from_raw_parts(l338.cast(), len340, len340);
-                                            let l341 = *base.add(64+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                            let l342 = *base.add(64+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len343 = l342;
-                                            let bytes343 = _rt::Vec::from_raw_parts(l341.cast(), len343, len343);
-                                            let l344 = *base.add(64+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l345 = *base.add(72+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l346 = *base.add(80+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l347 = i32::from(*base.add(88+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                              super::super::super::super::orewyn::player::events::CommandEntity{
+                                                uuid: _rt::string_lift(bytes340),
+                                                kind: _rt::string_lift(bytes343),
+                                                position: (l344, l345, l346),
+                                                player: match l347 {
+                                                  0 => None,
+                                                  1 => {
+                                                    let e = {
+                                                      let l348 = *base.add(92+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                      let l349 = *base.add(96+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                            super::super::super::super::orewyn::player::events::CommandEntity{
-                                              uuid: _rt::string_lift(bytes340),
-                                              kind: _rt::string_lift(bytes343),
-                                              position: (l344, l345, l346),
-                                              player: match l347 {
-                                                0 => None,
-                                                1 => {
-                                                  let e = {
-                                                    let l348 = *base.add(92+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                    let l349 = *base.add(96+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                      super::super::super::super::host::types::handles::PlayerHandle{
+                                                        slot: l348 as u32,
+                                                        generation: l349 as u32,
+                                                      }
+                                                    };
+                                                    Some(e)
+                                                  }
+                                                  _ => _rt::invalid_enum_discriminant(),
+                                                },
+                                              }
+                                            };
+                                            Some(e)
+                                          }
+                                          _ => _rt::invalid_enum_discriminant(),
+                                        },
+                                        executor: match l350 {
+                                          0 => None,
+                                          1 => {
+                                            let e = {
+                                              let l351 = *base.add(112+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                              let l352 = *base.add(112+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len353 = l352;
+                                              let bytes353 = _rt::Vec::from_raw_parts(l351.cast(), len353, len353);
+                                              let l354 = *base.add(112+14*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                              let l355 = *base.add(112+15*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len356 = l355;
+                                              let bytes356 = _rt::Vec::from_raw_parts(l354.cast(), len356, len356);
+                                              let l357 = *base.add(112+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l358 = *base.add(120+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l359 = *base.add(128+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l360 = i32::from(*base.add(136+16*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                    super::super::super::super::host::types::handles::PlayerHandle{
-                                                      slot: l348 as u32,
-                                                      generation: l349 as u32,
-                                                    }
-                                                  };
-                                                  Some(e)
-                                                }
-                                                _ => _rt::invalid_enum_discriminant(),
-                                              },
-                                            }
-                                          };
-                                          Some(e)
-                                        }
-                                        _ => _rt::invalid_enum_discriminant(),
+                                              super::super::super::super::orewyn::player::events::CommandEntity{
+                                                uuid: _rt::string_lift(bytes353),
+                                                kind: _rt::string_lift(bytes356),
+                                                position: (l357, l358, l359),
+                                                player: match l360 {
+                                                  0 => None,
+                                                  1 => {
+                                                    let e = {
+                                                      let l361 = *base.add(140+16*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                      let l362 = *base.add(144+16*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                      super::super::super::super::host::types::handles::PlayerHandle{
+                                                        slot: l361 as u32,
+                                                        generation: l362 as u32,
+                                                      }
+                                                    };
+                                                    Some(e)
+                                                  }
+                                                  _ => _rt::invalid_enum_discriminant(),
+                                                },
+                                              }
+                                            };
+                                            Some(e)
+                                          }
+                                          _ => _rt::invalid_enum_discriminant(),
+                                        },
+                                        world: _rt::string_lift(bytes365),
+                                        position: (l366, l367, l368),
+                                        rotation: (l369, l370),
+                                        level: l371 as u8,
+                                        heard: super::super::super::super::orewyn::player::events::CommandHeard::_lift(l372 as u8),
                                       },
-                                      executor: match l350 {
-                                        0 => None,
-                                        1 => {
-                                          let e = {
-                                            let l351 = *base.add(112+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                            let l352 = *base.add(112+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len353 = l352;
-                                            let bytes353 = _rt::Vec::from_raw_parts(l351.cast(), len353, len353);
-                                            let l354 = *base.add(112+14*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                            let l355 = *base.add(112+15*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len356 = l355;
-                                            let bytes356 = _rt::Vec::from_raw_parts(l354.cast(), len356, len356);
-                                            let l357 = *base.add(112+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l358 = *base.add(120+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l359 = *base.add(128+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l360 = i32::from(*base.add(136+16*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    }
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              sign: match l373 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l374 = *base.add(196+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l375 = *base.add(200+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l376 = *base.add(204+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                            super::super::super::super::orewyn::player::events::CommandEntity{
-                                              uuid: _rt::string_lift(bytes353),
-                                              kind: _rt::string_lift(bytes356),
-                                              position: (l357, l358, l359),
-                                              player: match l360 {
-                                                0 => None,
-                                                1 => {
-                                                  let e = {
-                                                    let l361 = *base.add(140+16*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                    let l362 = *base.add(144+16*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                    super::super::super::super::host::types::handles::PlayerHandle{
-                                                      slot: l361 as u32,
-                                                      generation: l362 as u32,
-                                                    }
-                                                  };
-                                                  Some(e)
-                                                }
-                                                _ => _rt::invalid_enum_discriminant(),
-                                              },
-                                            }
-                                          };
-                                          Some(e)
-                                        }
-                                        _ => _rt::invalid_enum_discriminant(),
-                                      },
-                                      world: _rt::string_lift(bytes365),
-                                      position: (l366, l367, l368),
-                                      rotation: (l369, l370),
-                                      level: l371 as u8,
-                                      heard: super::super::super::super::orewyn::player::events::CommandHeard::_lift(l372 as u8),
-                                    },
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            sign: match l373 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l374 = *base.add(196+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l375 = *base.add(200+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l376 = *base.add(204+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                  super::super::super::super::orewyn::player::events::BlockPosition{
-                                    x: l374,
-                                    y: l375,
-                                    z: l376,
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                          }
+                                    super::super::super::super::orewyn::player::events::BlockPosition{
+                                      x: l374,
+                                      y: l375,
+                                      z: l376,
+                                    }
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                            }
                                                                 };
                                                                 V433::Command(e433)
                                                             }
@@ -31613,12 +31986,12 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::CommandSuggest{
-                            ticket: l377 as u32,
-                            line: _rt::string_lift(bytes380),
-                            pattern: _rt::string_lift(bytes383),
-                            argument: _rt::string_lift(bytes386),
-                            typed: _rt::string_lift(bytes389),
-                          }
+                              ticket: l377 as u32,
+                              line: _rt::string_lift(bytes380),
+                              pattern: _rt::string_lift(bytes383),
+                              argument: _rt::string_lift(bytes386),
+                              typed: _rt::string_lift(bytes389),
+                            }
                                                                 };
                                                                 V433::CommandSuggest(e433)
                                                             }
@@ -31631,29 +32004,29 @@ pub mod exports {
                                                                     let l397 = i32::from(*base.add(71+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::ContainerClick{
-                            window: l390,
-                            block: match l391 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l392 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l393 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l394 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              window: l390,
+                              block: match l391 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l392 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l393 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l394 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                  super::super::super::super::orewyn::player::events::BlockPosition{
-                                    x: l392,
-                                    y: l393,
-                                    z: l394,
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            slot: l395 as i16,
-                            button: l396 as i8,
-                            mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l397 as u8),
-                          }
+                                    super::super::super::super::orewyn::player::events::BlockPosition{
+                                      x: l392,
+                                      y: l393,
+                                      z: l394,
+                                    }
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              slot: l395 as i16,
+                              button: l396 as i8,
+                              mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l397 as u8),
+                            }
                                                                 };
                                                                 V433::ContainerClick(e433)
                                                             }
@@ -31664,10 +32037,10 @@ pub mod exports {
                                                                     let l400 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l398,
-                            y: l399,
-                            z: l400,
-                          }
+                              x: l398,
+                              y: l399,
+                              z: l400,
+                            }
                                                                 };
                                                                 V433::ContainerOpen(e433)
                                                             }
@@ -31688,29 +32061,29 @@ pub mod exports {
                                                                     let l410 = i32::from(*base.add(65+5*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::ContainerCraft{
-                            window: l401,
-                            block: match l402 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l403 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l404 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l405 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              window: l401,
+                              block: match l402 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l403 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l404 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l405 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                  super::super::super::super::orewyn::player::events::BlockPosition{
-                                    x: l403,
-                                    y: l404,
-                                    z: l405,
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            item: _rt::string_lift(bytes408),
-                            count: l409 as u8,
-                            all: _rt::bool_lift(l410 as u8),
-                          }
+                                    super::super::super::super::orewyn::player::events::BlockPosition{
+                                      x: l403,
+                                      y: l404,
+                                      z: l405,
+                                    }
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              item: _rt::string_lift(bytes408),
+                              count: l409 as u8,
+                              all: _rt::bool_lift(l410 as u8),
+                            }
                                                                 };
                                                                 V433::ContainerCraft(e433)
                                                             }
@@ -31723,27 +32096,27 @@ pub mod exports {
                                                                     let len418 = l417;
 
                                                                     super::super::super::super::orewyn::player::events::ContainerDrag{
-                            window: l411,
-                            block: match l412 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l413 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l414 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l415 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              window: l411,
+                              block: match l412 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l413 = *base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l414 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l415 = *base.add(64+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                  super::super::super::super::orewyn::player::events::BlockPosition{
-                                    x: l413,
-                                    y: l414,
-                                    z: l415,
-                                  }
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                            slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l416.cast(), len418, len418)),
-                          }
+                                    super::super::super::super::orewyn::player::events::BlockPosition{
+                                      x: l413,
+                                      y: l414,
+                                      z: l415,
+                                    }
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                              slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l416.cast(), len418, len418)),
+                            }
                                                                 };
                                                                 V433::ContainerDrag(e433)
                                                             }
@@ -31755,13 +32128,13 @@ pub mod exports {
                                                                     let l422 = *base.add(60+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::OpenedContainer{
-                            window: l419,
-                            block: super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l420,
-                              y: l421,
-                              z: l422,
-                            },
-                          }
+                              window: l419,
+                              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l420,
+                                y: l421,
+                                z: l422,
+                              },
+                            }
                                                                 };
                                                                 V433::ContainerClose(e433)
                                                             }
@@ -31809,10 +32182,10 @@ pub mod exports {
                                                                     _rt::cabi_dealloc(base432, len432 * (2*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>());
 
                                                                     super::super::super::super::orewyn::player::events::SignAnswer{
-                            plugin: _rt::string_lift(bytes425),
-                            editor: l426 as u32,
-                            lines: result432,
-                          }
+                              plugin: _rt::string_lift(bytes425),
+                              editor: l426 as u32,
+                              lines: result432,
+                            }
                                                                 };
                                                                 V433::SignAnswer(e433)
                                                             }
@@ -31830,90 +32203,90 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ClientEvent{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l110 as u32,
-                        generation: l111 as u32,
-                      },
-                      seq: l112 as u64,
-                      arrival: match l113 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l114 = *base.add(36+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l110 as u32,
+                          generation: l111 as u32,
+                        },
+                        seq: l112 as u64,
+                        arrival: match l113 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l114 = *base.add(36+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            l114 as u32
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      action: v433,
-                      click: match l434 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l435 = i32::from(*base.add(216+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                            let l439 = i32::from(*base.add(216+21*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                            let l443 = i32::from(*base.add(216+24*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                            let l447 = i32::from(*base.add(248+24*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                              l114 as u32
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        action: v433,
+                        click: match l434 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l435 = i32::from(*base.add(216+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                              let l439 = i32::from(*base.add(216+21*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                              let l443 = i32::from(*base.add(216+24*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                              let l447 = i32::from(*base.add(248+24*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                            super::super::super::super::orewyn::player::events::ClickFacts{
-                              item: match l435 {
-                                0 => None,
-                                1 => {
-                                  let e = {
-                                    let l436 = *base.add(216+19*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l437 = *base.add(216+20*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len438 = l437;
-                                    let bytes438 = _rt::Vec::from_raw_parts(l436.cast(), len438, len438);
+                              super::super::super::super::orewyn::player::events::ClickFacts{
+                                item: match l435 {
+                                  0 => None,
+                                  1 => {
+                                    let e = {
+                                      let l436 = *base.add(216+19*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l437 = *base.add(216+20*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len438 = l437;
+                                      let bytes438 = _rt::Vec::from_raw_parts(l436.cast(), len438, len438);
 
-                                    _rt::string_lift(bytes438)
-                                  };
-                                  Some(e)
-                                }
-                                _ => _rt::invalid_enum_discriminant(),
-                              },
-                              block: match l439 {
-                                0 => None,
-                                1 => {
-                                  let e = {
-                                    let l440 = *base.add(216+22*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l441 = *base.add(216+23*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len442 = l441;
-                                    let bytes442 = _rt::Vec::from_raw_parts(l440.cast(), len442, len442);
+                                      _rt::string_lift(bytes438)
+                                    };
+                                    Some(e)
+                                  }
+                                  _ => _rt::invalid_enum_discriminant(),
+                                },
+                                block: match l439 {
+                                  0 => None,
+                                  1 => {
+                                    let e = {
+                                      let l440 = *base.add(216+22*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l441 = *base.add(216+23*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len442 = l441;
+                                      let bytes442 = _rt::Vec::from_raw_parts(l440.cast(), len442, len442);
 
-                                    _rt::string_lift(bytes442)
-                                  };
-                                  Some(e)
-                                }
-                                _ => _rt::invalid_enum_discriminant(),
-                              },
-                              point: match l443 {
-                                0 => None,
-                                1 => {
-                                  let e = {
-                                    let l444 = *base.add(224+24*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                    let l445 = *base.add(232+24*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                    let l446 = *base.add(240+24*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      _rt::string_lift(bytes442)
+                                    };
+                                    Some(e)
+                                  }
+                                  _ => _rt::invalid_enum_discriminant(),
+                                },
+                                point: match l443 {
+                                  0 => None,
+                                  1 => {
+                                    let e = {
+                                      let l444 = *base.add(224+24*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      let l445 = *base.add(232+24*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      let l446 = *base.add(240+24*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                                    super::super::super::super::orewyn::player::events::Position{
-                                      x: l444,
-                                      y: l445,
-                                      z: l446,
-                                    }
-                                  };
-                                  Some(e)
-                                }
-                                _ => _rt::invalid_enum_discriminant(),
-                              },
-                              after_click: _rt::bool_lift(l447 as u8),
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                    }
+                                      super::super::super::super::orewyn::player::events::Position{
+                                        x: l444,
+                                        y: l445,
+                                        z: l446,
+                                      }
+                                    };
+                                    Some(e)
+                                  }
+                                  _ => _rt::invalid_enum_discriminant(),
+                                },
+                                after_click: _rt::bool_lift(l447 as u8),
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
                                                     };
                                                     V1064::Client(e1064)
                                                 }
@@ -31973,375 +32346,375 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ConsoleCommand{
-                      console: l448 as u32,
-                      command: super::super::super::super::orewyn::player::events::CommandEvent{
-                        line: _rt::string_lift(bytes451),
-                        call: match l452 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l453 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l454 = *base.add(32+5*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len455 = l454;
-                              let bytes455 = _rt::Vec::from_raw_parts(l453.cast(), len455, len455);
-                              let l456 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l457 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let base505 = l456;
-                              let len505 = l457;
-                              let mut result505 = _rt::Vec::with_capacity(len505);
-                              for i in 0..len505 {
-                                let base = base505.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                                let e505 = {
-                                  let l458 = i32::from(*base.add(0).cast::<u8>());
-                                  use super::super::super::super::orewyn::player::events::CommandValue as V504;
-                                  let v504 = match l458 {
-                                    0 => {
-                                      let e504 = {
-                                        let l459 = *base.add(8).cast::<*mut u8>();
-                                        let l460 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len461 = l460;
-                                        let bytes461 = _rt::Vec::from_raw_parts(l459.cast(), len461, len461);
+                        console: l448 as u32,
+                        command: super::super::super::super::orewyn::player::events::CommandEvent{
+                          line: _rt::string_lift(bytes451),
+                          call: match l452 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l453 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l454 = *base.add(32+5*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len455 = l454;
+                                let bytes455 = _rt::Vec::from_raw_parts(l453.cast(), len455, len455);
+                                let l456 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l457 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let base505 = l456;
+                                let len505 = l457;
+                                let mut result505 = _rt::Vec::with_capacity(len505);
+                                for i in 0..len505 {
+                                  let base = base505.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                                  let e505 = {
+                                    let l458 = i32::from(*base.add(0).cast::<u8>());
+                                    use super::super::super::super::orewyn::player::events::CommandValue as V504;
+                                    let v504 = match l458 {
+                                      0 => {
+                                        let e504 = {
+                                          let l459 = *base.add(8).cast::<*mut u8>();
+                                          let l460 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len461 = l460;
+                                          let bytes461 = _rt::Vec::from_raw_parts(l459.cast(), len461, len461);
 
-                                        _rt::string_lift(bytes461)
-                                      };
-                                      V504::Text(e504)
-                                    }
-                                    1 => {
-                                      let e504 = {
-                                        let l462 = *base.add(8).cast::<i32>();
+                                          _rt::string_lift(bytes461)
+                                        };
+                                        V504::Text(e504)
+                                      }
+                                      1 => {
+                                        let e504 = {
+                                          let l462 = *base.add(8).cast::<i32>();
 
-                                        l462
-                                      };
-                                      V504::Int(e504)
-                                    }
-                                    2 => {
-                                      let e504 = {
-                                        let l463 = i32::from(*base.add(8).cast::<u8>());
+                                          l462
+                                        };
+                                        V504::Int(e504)
+                                      }
+                                      2 => {
+                                        let e504 = {
+                                          let l463 = i32::from(*base.add(8).cast::<u8>());
 
-                                        _rt::bool_lift(l463 as u8)
-                                      };
-                                      V504::Flag(e504)
-                                    }
-                                    3 => {
-                                      let e504 = {
-                                        let l464 = *base.add(8).cast::<*mut u8>();
-                                        let l465 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len466 = l465;
+                                          _rt::bool_lift(l463 as u8)
+                                        };
+                                        V504::Flag(e504)
+                                      }
+                                      3 => {
+                                        let e504 = {
+                                          let l464 = *base.add(8).cast::<*mut u8>();
+                                          let l465 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len466 = l465;
 
-                                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l464.cast(), len466, len466))
-                                      };
-                                      V504::Players(e504)
-                                    }
-                                    4 => {
-                                      let e504 = {
-                                        let l467 = *base.add(8).cast::<f64>();
-                                        let l468 = *base.add(16).cast::<f64>();
-                                        let l469 = *base.add(24).cast::<f64>();
+                                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l464.cast(), len466, len466))
+                                        };
+                                        V504::Players(e504)
+                                      }
+                                      4 => {
+                                        let e504 = {
+                                          let l467 = *base.add(8).cast::<f64>();
+                                          let l468 = *base.add(16).cast::<f64>();
+                                          let l469 = *base.add(24).cast::<f64>();
 
-                                        (l467, l468, l469)
-                                      };
-                                      V504::Position(e504)
-                                    }
-                                    5 => {
-                                      let e504 = {
-                                        let l470 = *base.add(8).cast::<f64>();
+                                          (l467, l468, l469)
+                                        };
+                                        V504::Position(e504)
+                                      }
+                                      5 => {
+                                        let e504 = {
+                                          let l470 = *base.add(8).cast::<f64>();
 
-                                        l470
-                                      };
-                                      V504::Decimal(e504)
-                                    }
-                                    6 => {
-                                      let e504 = {
-                                        let l471 = *base.add(8).cast::<i32>();
+                                          l470
+                                        };
+                                        V504::Decimal(e504)
+                                      }
+                                      6 => {
+                                        let e504 = {
+                                          let l471 = *base.add(8).cast::<i32>();
 
-                                        l471 as u32
-                                      };
-                                      V504::Duration(e504)
-                                    }
-                                    7 => {
-                                      let e504 = {
-                                        let l472 = *base.add(8).cast::<f32>();
-                                        let l473 = *base.add(12).cast::<f32>();
+                                          l471 as u32
+                                        };
+                                        V504::Duration(e504)
+                                      }
+                                      7 => {
+                                        let e504 = {
+                                          let l472 = *base.add(8).cast::<f32>();
+                                          let l473 = *base.add(12).cast::<f32>();
 
-                                        (l472, l473)
-                                      };
-                                      V504::Rotation(e504)
-                                    }
-                                    8 => {
-                                      let e504 = {
-                                        let l474 = *base.add(8).cast::<f64>();
-                                        let l475 = *base.add(16).cast::<f64>();
+                                          (l472, l473)
+                                        };
+                                        V504::Rotation(e504)
+                                      }
+                                      8 => {
+                                        let e504 = {
+                                          let l474 = *base.add(8).cast::<f64>();
+                                          let l475 = *base.add(16).cast::<f64>();
 
-                                        (l474, l475)
-                                      };
-                                      V504::Pair(e504)
-                                    }
-                                    9 => {
-                                      let e504 = {
-                                        let l476 = i32::from(*base.add(8).cast::<u8>());
-                                        let l478 = i32::from(*base.add(24).cast::<u8>());
+                                          (l474, l475)
+                                        };
+                                        V504::Pair(e504)
+                                      }
+                                      9 => {
+                                        let e504 = {
+                                          let l476 = i32::from(*base.add(8).cast::<u8>());
+                                          let l478 = i32::from(*base.add(24).cast::<u8>());
 
-                                        (match l476 {
-                                          0 => None,
-                                          1 => {
-                                            let e = {
-                                              let l477 = *base.add(16).cast::<f64>();
-
-                                              l477
-                                            };
-                                            Some(e)
-                                          }
-                                          _ => _rt::invalid_enum_discriminant(),
-                                        }, match l478 {
-                                          0 => None,
-                                          1 => {
-                                            let e = {
-                                              let l479 = *base.add(32).cast::<f64>();
-
-                                              l479
-                                            };
-                                            Some(e)
-                                          }
-                                          _ => _rt::invalid_enum_discriminant(),
-                                        })
-                                      };
-                                      V504::Range(e504)
-                                    }
-                                    10 => {
-                                      let e504 = {
-                                        let l480 = *base.add(8).cast::<*mut u8>();
-                                        let l481 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let base494 = l480;
-                                        let len494 = l481;
-                                        let mut result494 = _rt::Vec::with_capacity(len494);
-                                        for i in 0..len494 {
-                                          let base = base494.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                          let e494 = {
-                                            let l482 = *base.add(0).cast::<*mut u8>();
-                                            let l483 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len484 = l483;
-                                            let bytes484 = _rt::Vec::from_raw_parts(l482.cast(), len484, len484);
-                                            let l485 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                            let l486 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len487 = l486;
-                                            let bytes487 = _rt::Vec::from_raw_parts(l485.cast(), len487, len487);
-                                            let l488 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l489 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l490 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l491 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                            super::super::super::super::orewyn::player::events::CommandEntity{
-                                              uuid: _rt::string_lift(bytes484),
-                                              kind: _rt::string_lift(bytes487),
-                                              position: (l488, l489, l490),
-                                              player: match l491 {
-                                                0 => None,
-                                                1 => {
-                                                  let e = {
-                                                    let l492 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                    let l493 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                    super::super::super::super::host::types::handles::PlayerHandle{
-                                                      slot: l492 as u32,
-                                                      generation: l493 as u32,
-                                                    }
-                                                  };
-                                                  Some(e)
-                                                }
-                                                _ => _rt::invalid_enum_discriminant(),
-                                              },
-                                            }
-                                          };
-                                          result494.push(e494);
-                                        }
-                                        _rt::cabi_dealloc(base494, len494 * (40+4*::core::mem::size_of::<*const u8>()), 8);
-
-                                        result494
-                                      };
-                                      V504::Entities(e504)
-                                    }
-                                    11 => {
-                                      let e504 = {
-                                        let l495 = *base.add(8).cast::<*mut u8>();
-                                        let l496 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len497 = l496;
-                                        let bytes497 = _rt::Vec::from_raw_parts(l495.cast(), len497, len497);
-                                        let l498 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l499 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len500 = l499;
-                                        let bytes500 = _rt::Vec::from_raw_parts(l498.cast(), len500, len500);
-                                        let l501 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                        super::super::super::super::orewyn::player::events::CommandProfile{
-                                          uuid: _rt::string_lift(bytes497),
-                                          name: _rt::string_lift(bytes500),
-                                          player: match l501 {
+                                          (match l476 {
                                             0 => None,
                                             1 => {
                                               let e = {
-                                                let l502 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l503 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                let l477 = *base.add(16).cast::<f64>();
 
-                                                super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l502 as u32,
-                                                  generation: l503 as u32,
-                                                }
+                                                l477
                                               };
                                               Some(e)
                                             }
                                             _ => _rt::invalid_enum_discriminant(),
-                                          },
-                                        }
-                                      };
-                                      V504::Profile(e504)
-                                    }
-                                    n => {
-                                      debug_assert_eq!(n, 12, "invalid enum discriminant");
-                                      V504::Absent
-                                    }
+                                          }, match l478 {
+                                            0 => None,
+                                            1 => {
+                                              let e = {
+                                                let l479 = *base.add(32).cast::<f64>();
+
+                                                l479
+                                              };
+                                              Some(e)
+                                            }
+                                            _ => _rt::invalid_enum_discriminant(),
+                                          })
+                                        };
+                                        V504::Range(e504)
+                                      }
+                                      10 => {
+                                        let e504 = {
+                                          let l480 = *base.add(8).cast::<*mut u8>();
+                                          let l481 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let base494 = l480;
+                                          let len494 = l481;
+                                          let mut result494 = _rt::Vec::with_capacity(len494);
+                                          for i in 0..len494 {
+                                            let base = base494.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                            let e494 = {
+                                              let l482 = *base.add(0).cast::<*mut u8>();
+                                              let l483 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len484 = l483;
+                                              let bytes484 = _rt::Vec::from_raw_parts(l482.cast(), len484, len484);
+                                              let l485 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                              let l486 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len487 = l486;
+                                              let bytes487 = _rt::Vec::from_raw_parts(l485.cast(), len487, len487);
+                                              let l488 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l489 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l490 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l491 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                              super::super::super::super::orewyn::player::events::CommandEntity{
+                                                uuid: _rt::string_lift(bytes484),
+                                                kind: _rt::string_lift(bytes487),
+                                                position: (l488, l489, l490),
+                                                player: match l491 {
+                                                  0 => None,
+                                                  1 => {
+                                                    let e = {
+                                                      let l492 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                      let l493 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                      super::super::super::super::host::types::handles::PlayerHandle{
+                                                        slot: l492 as u32,
+                                                        generation: l493 as u32,
+                                                      }
+                                                    };
+                                                    Some(e)
+                                                  }
+                                                  _ => _rt::invalid_enum_discriminant(),
+                                                },
+                                              }
+                                            };
+                                            result494.push(e494);
+                                          }
+                                          _rt::cabi_dealloc(base494, len494 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+
+                                          result494
+                                        };
+                                        V504::Entities(e504)
+                                      }
+                                      11 => {
+                                        let e504 = {
+                                          let l495 = *base.add(8).cast::<*mut u8>();
+                                          let l496 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len497 = l496;
+                                          let bytes497 = _rt::Vec::from_raw_parts(l495.cast(), len497, len497);
+                                          let l498 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l499 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len500 = l499;
+                                          let bytes500 = _rt::Vec::from_raw_parts(l498.cast(), len500, len500);
+                                          let l501 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                          super::super::super::super::orewyn::player::events::CommandProfile{
+                                            uuid: _rt::string_lift(bytes497),
+                                            name: _rt::string_lift(bytes500),
+                                            player: match l501 {
+                                              0 => None,
+                                              1 => {
+                                                let e = {
+                                                  let l502 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  let l503 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                  super::super::super::super::host::types::handles::PlayerHandle{
+                                                    slot: l502 as u32,
+                                                    generation: l503 as u32,
+                                                  }
+                                                };
+                                                Some(e)
+                                              }
+                                              _ => _rt::invalid_enum_discriminant(),
+                                            },
+                                          }
+                                        };
+                                        V504::Profile(e504)
+                                      }
+                                      n => {
+                                        debug_assert_eq!(n, 12, "invalid enum discriminant");
+                                        V504::Absent
+                                      }
+                                    };
+
+                                    v504
                                   };
+                                  result505.push(e505);
+                                }
+                                _rt::cabi_dealloc(base505, len505 * (24+4*::core::mem::size_of::<*const u8>()), 8);
+                                let l506 = i32::from(*base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                let l519 = i32::from(*base.add(80+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                let l532 = *base.add(128+16*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l533 = *base.add(128+17*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len534 = l533;
+                                let bytes534 = _rt::Vec::from_raw_parts(l532.cast(), len534, len534);
+                                let l535 = *base.add(128+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l536 = *base.add(136+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l537 = *base.add(144+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l538 = *base.add(152+18*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                let l539 = *base.add(156+18*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                let l540 = i32::from(*base.add(160+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                let l541 = i32::from(*base.add(161+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                  v504
-                                };
-                                result505.push(e505);
-                              }
-                              _rt::cabi_dealloc(base505, len505 * (24+4*::core::mem::size_of::<*const u8>()), 8);
-                              let l506 = i32::from(*base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                              let l519 = i32::from(*base.add(80+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                              let l532 = *base.add(128+16*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l533 = *base.add(128+17*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len534 = l533;
-                              let bytes534 = _rt::Vec::from_raw_parts(l532.cast(), len534, len534);
-                              let l535 = *base.add(128+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l536 = *base.add(136+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l537 = *base.add(144+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l538 = *base.add(152+18*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                              let l539 = *base.add(156+18*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                              let l540 = i32::from(*base.add(160+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                              let l541 = i32::from(*base.add(161+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                super::super::super::super::orewyn::player::events::CommandCall{
+                                  pattern: _rt::string_lift(bytes455),
+                                  args: result505,
+                                  source: super::super::super::super::orewyn::player::events::CommandSource{
+                                    sender: match l506 {
+                                      0 => None,
+                                      1 => {
+                                        let e = {
+                                          let l507 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l508 = *base.add(40+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len509 = l508;
+                                          let bytes509 = _rt::Vec::from_raw_parts(l507.cast(), len509, len509);
+                                          let l510 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l511 = *base.add(40+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len512 = l511;
+                                          let bytes512 = _rt::Vec::from_raw_parts(l510.cast(), len512, len512);
+                                          let l513 = *base.add(40+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l514 = *base.add(48+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l515 = *base.add(56+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l516 = i32::from(*base.add(64+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                              super::super::super::super::orewyn::player::events::CommandCall{
-                                pattern: _rt::string_lift(bytes455),
-                                args: result505,
-                                source: super::super::super::super::orewyn::player::events::CommandSource{
-                                  sender: match l506 {
-                                    0 => None,
-                                    1 => {
-                                      let e = {
-                                        let l507 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l508 = *base.add(40+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len509 = l508;
-                                        let bytes509 = _rt::Vec::from_raw_parts(l507.cast(), len509, len509);
-                                        let l510 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l511 = *base.add(40+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len512 = l511;
-                                        let bytes512 = _rt::Vec::from_raw_parts(l510.cast(), len512, len512);
-                                        let l513 = *base.add(40+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l514 = *base.add(48+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l515 = *base.add(56+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l516 = i32::from(*base.add(64+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                          super::super::super::super::orewyn::player::events::CommandEntity{
+                                            uuid: _rt::string_lift(bytes509),
+                                            kind: _rt::string_lift(bytes512),
+                                            position: (l513, l514, l515),
+                                            player: match l516 {
+                                              0 => None,
+                                              1 => {
+                                                let e = {
+                                                  let l517 = *base.add(68+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  let l518 = *base.add(72+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                        super::super::super::super::orewyn::player::events::CommandEntity{
-                                          uuid: _rt::string_lift(bytes509),
-                                          kind: _rt::string_lift(bytes512),
-                                          position: (l513, l514, l515),
-                                          player: match l516 {
-                                            0 => None,
-                                            1 => {
-                                              let e = {
-                                                let l517 = *base.add(68+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l518 = *base.add(72+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  super::super::super::super::host::types::handles::PlayerHandle{
+                                                    slot: l517 as u32,
+                                                    generation: l518 as u32,
+                                                  }
+                                                };
+                                                Some(e)
+                                              }
+                                              _ => _rt::invalid_enum_discriminant(),
+                                            },
+                                          }
+                                        };
+                                        Some(e)
+                                      }
+                                      _ => _rt::invalid_enum_discriminant(),
+                                    },
+                                    executor: match l519 {
+                                      0 => None,
+                                      1 => {
+                                        let e = {
+                                          let l520 = *base.add(88+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l521 = *base.add(88+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len522 = l521;
+                                          let bytes522 = _rt::Vec::from_raw_parts(l520.cast(), len522, len522);
+                                          let l523 = *base.add(88+14*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l524 = *base.add(88+15*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len525 = l524;
+                                          let bytes525 = _rt::Vec::from_raw_parts(l523.cast(), len525, len525);
+                                          let l526 = *base.add(88+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l527 = *base.add(96+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l528 = *base.add(104+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l529 = i32::from(*base.add(112+16*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l517 as u32,
-                                                  generation: l518 as u32,
-                                                }
-                                              };
-                                              Some(e)
-                                            }
-                                            _ => _rt::invalid_enum_discriminant(),
-                                          },
-                                        }
-                                      };
-                                      Some(e)
-                                    }
-                                    _ => _rt::invalid_enum_discriminant(),
+                                          super::super::super::super::orewyn::player::events::CommandEntity{
+                                            uuid: _rt::string_lift(bytes522),
+                                            kind: _rt::string_lift(bytes525),
+                                            position: (l526, l527, l528),
+                                            player: match l529 {
+                                              0 => None,
+                                              1 => {
+                                                let e = {
+                                                  let l530 = *base.add(116+16*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  let l531 = *base.add(120+16*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                  super::super::super::super::host::types::handles::PlayerHandle{
+                                                    slot: l530 as u32,
+                                                    generation: l531 as u32,
+                                                  }
+                                                };
+                                                Some(e)
+                                              }
+                                              _ => _rt::invalid_enum_discriminant(),
+                                            },
+                                          }
+                                        };
+                                        Some(e)
+                                      }
+                                      _ => _rt::invalid_enum_discriminant(),
+                                    },
+                                    world: _rt::string_lift(bytes534),
+                                    position: (l535, l536, l537),
+                                    rotation: (l538, l539),
+                                    level: l540 as u8,
+                                    heard: super::super::super::super::orewyn::player::events::CommandHeard::_lift(l541 as u8),
                                   },
-                                  executor: match l519 {
-                                    0 => None,
-                                    1 => {
-                                      let e = {
-                                        let l520 = *base.add(88+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l521 = *base.add(88+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len522 = l521;
-                                        let bytes522 = _rt::Vec::from_raw_parts(l520.cast(), len522, len522);
-                                        let l523 = *base.add(88+14*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l524 = *base.add(88+15*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len525 = l524;
-                                        let bytes525 = _rt::Vec::from_raw_parts(l523.cast(), len525, len525);
-                                        let l526 = *base.add(88+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l527 = *base.add(96+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l528 = *base.add(104+16*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l529 = i32::from(*base.add(112+16*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          sign: match l542 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l543 = *base.add(172+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l544 = *base.add(176+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l545 = *base.add(180+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                        super::super::super::super::orewyn::player::events::CommandEntity{
-                                          uuid: _rt::string_lift(bytes522),
-                                          kind: _rt::string_lift(bytes525),
-                                          position: (l526, l527, l528),
-                                          player: match l529 {
-                                            0 => None,
-                                            1 => {
-                                              let e = {
-                                                let l530 = *base.add(116+16*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l531 = *base.add(120+16*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l530 as u32,
-                                                  generation: l531 as u32,
-                                                }
-                                              };
-                                              Some(e)
-                                            }
-                                            _ => _rt::invalid_enum_discriminant(),
-                                          },
-                                        }
-                                      };
-                                      Some(e)
-                                    }
-                                    _ => _rt::invalid_enum_discriminant(),
-                                  },
-                                  world: _rt::string_lift(bytes534),
-                                  position: (l535, l536, l537),
-                                  rotation: (l538, l539),
-                                  level: l540 as u8,
-                                  heard: super::super::super::super::orewyn::player::events::CommandHeard::_lift(l541 as u8),
-                                },
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
+                                super::super::super::super::orewyn::player::events::BlockPosition{
+                                  x: l543,
+                                  y: l544,
+                                  z: l545,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
                         },
-                        sign: match l542 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l543 = *base.add(172+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l544 = *base.add(176+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l545 = *base.add(180+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                              super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l543,
-                                y: l544,
-                                z: l545,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                      },
-                    }
+                      }
                                                     };
                                                     V1064::Console(e1064)
                                                 }
@@ -32405,18 +32778,18 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BlockChange{
-                      from: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l546,
-                        y: l547,
-                        z: l548,
-                      },
-                      to: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l549,
-                        y: l550,
-                        z: l551,
-                      },
-                      state: l552 as u32,
-                    }
+                        from: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l546,
+                          y: l547,
+                          z: l548,
+                        },
+                        to: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l549,
+                          y: l550,
+                          z: l551,
+                        },
+                        state: l552 as u32,
+                      }
                                                     };
                                                     V1064::Block(e1064)
                                                 }
@@ -32497,18 +32870,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::PortalTravel{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l553 as u32,
-                        generation: l554 as u32,
-                      },
-                      portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l555 as u8),
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l556,
-                        y: l557,
-                        z: l558,
-                      },
-                      to: _rt::string_lift(bytes561),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l553 as u32,
+                          generation: l554 as u32,
+                        },
+                        portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l555 as u8),
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l556,
+                          y: l557,
+                          z: l558,
+                        },
+                        to: _rt::string_lift(bytes561),
+                      }
                                                     };
                                                     V1064::Portal(e1064)
                                                 }
@@ -32551,13 +32924,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::LightningStrike{
-                      position: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l562,
-                        y: l563,
-                        z: l564,
-                      },
-                      cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l565 as u8),
-                    }
+                        position: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l562,
+                          y: l563,
+                          z: l564,
+                        },
+                        cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l565 as u8),
+                      }
                                                     };
                                                     V1064::Lightning(e1064)
                                                 }
@@ -32606,9 +32979,9 @@ pub mod exports {
                                                                     let l571 = *base.add(44+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l570 as u32,
-                            generation: l571 as u32,
-                          }
+                              slot: l570 as u32,
+                              generation: l571 as u32,
+                            }
                                                                 };
                                                                 V587::Player(e587)
                                                             }
@@ -32640,15 +33013,15 @@ pub mod exports {
                                                                     let l583 = *base.add(80+6*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                     super::super::super::super::orewyn::plugin::types::EntityInfo{
-                            kind: _rt::string_lift(bytes574),
-                            plugin: _rt::string_lift(bytes577),
-                            number: l578 as u32,
-                            uuid_high: l579 as u64,
-                            uuid_low: l580 as u64,
-                            x: l581,
-                            y: l582,
-                            z: l583,
-                          }
+                              kind: _rt::string_lift(bytes574),
+                              plugin: _rt::string_lift(bytes577),
+                              number: l578 as u32,
+                              uuid_high: l579 as u64,
+                              uuid_low: l580 as u64,
+                              x: l581,
+                              y: l582,
+                              z: l583,
+                            }
                                                                 };
                                                                 V587::Entity(e587)
                                                             }
@@ -32661,34 +33034,34 @@ pub mod exports {
                                                                     let l584 = i32::from(*base.add(40+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     match l584 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l585 = *base.add(44+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                let l586 = *base.add(48+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              0 => None,
+                              1 => {
+                                let e = {
+                                  let l585 = *base.add(44+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                  let l586 = *base.add(48+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                super::super::super::super::host::types::handles::PlayerHandle{
-                                  slot: l585 as u32,
-                                  generation: l586 as u32,
-                                }
-                              };
-                              Some(e)
+                                  super::super::super::super::host::types::handles::PlayerHandle{
+                                    slot: l585 as u32,
+                                    generation: l586 as u32,
+                                  }
+                                };
+                                Some(e)
+                              }
+                              _ => _rt::invalid_enum_discriminant(),
                             }
-                            _ => _rt::invalid_enum_discriminant(),
-                          }
                                                                 };
                                                                 V587::EnderPearl(e587)
                                                             }
                                                         };
 
                                                         super::super::super::super::orewyn::plugin::types::GatewayEntry{
-                      gateway: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l566,
-                        y: l567,
-                        z: l568,
-                      },
-                      traveller: v587,
-                    }
+                        gateway: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l566,
+                          y: l567,
+                          z: l568,
+                        },
+                        traveller: v587,
+                      }
                                                     };
                                                     V1064::Gateway(e1064)
                                                 }
@@ -32736,16 +33109,16 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::SleepRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l588 as u32,
-                        generation: l589 as u32,
-                      },
-                      bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l590,
-                        y: l591,
-                        z: l592,
-                      },
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l588 as u32,
+                          generation: l589 as u32,
+                        },
+                        bed: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l590,
+                          y: l591,
+                          z: l592,
+                        },
+                      }
                                                     };
                                                     V1064::Sleep(e1064)
                                                 }
@@ -32804,17 +33177,17 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::WakeRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l593 as u32,
-                        generation: l594 as u32,
-                      },
-                      bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l595,
-                        y: l596,
-                        z: l597,
-                      },
-                      reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l598 as u8),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l593 as u32,
+                          generation: l594 as u32,
+                        },
+                        bed: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l595,
+                          y: l596,
+                          z: l597,
+                        },
+                        reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l598 as u8),
+                      }
                                                     };
                                                     V1064::Wake(e1064)
                                                 }
@@ -32862,16 +33235,16 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::RespawnPointRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l599 as u32,
-                        generation: l600 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l601,
-                        y: l602,
-                        z: l603,
-                      },
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l599 as u32,
+                          generation: l600 as u32,
+                        },
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l601,
+                          y: l602,
+                          z: l603,
+                        },
+                      }
                                                     };
                                                     V1064::RespawnPoint(e1064)
                                                 }
@@ -32928,28 +33301,28 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::DeathRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l604 as u32,
-                        generation: l605 as u32,
-                      },
-                      killer: match l606 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l607 = *base.add(28+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l608 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l604 as u32,
+                          generation: l605 as u32,
+                        },
+                        killer: match l606 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l607 = *base.add(28+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l608 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l607 as u32,
-                              generation: l608 as u32,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      kind: _rt::string_lift(bytes611),
-                    }
+                              super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l607 as u32,
+                                generation: l608 as u32,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        kind: _rt::string_lift(bytes611),
+                      }
                                                     };
                                                     V1064::Death(e1064)
                                                 }
@@ -32995,12 +33368,12 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::RespawnRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l612 as u32,
-                        generation: l613 as u32,
-                      },
-                      to: _rt::string_lift(bytes616),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l612 as u32,
+                          generation: l613 as u32,
+                        },
+                        to: _rt::string_lift(bytes616),
+                      }
                                                     };
                                                     V1064::Respawn(e1064)
                                                 }
@@ -33113,35 +33486,35 @@ pub mod exports {
                                                             .cast::<i64>();
 
                                                         super::super::super::super::orewyn::player::events::DamageRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l617 as u32,
-                        generation: l618 as u32,
-                      },
-                      attacker: match l619 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l620 = *base.add(28+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l621 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l617 as u32,
+                          generation: l618 as u32,
+                        },
+                        attacker: match l619 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l620 = *base.add(28+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l621 = *base.add(32+2*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l620 as u32,
-                              generation: l621 as u32,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      kind: _rt::string_lift(bytes624),
-                      damage: l625,
-                      armor: l626,
-                      toughness: l627,
-                      armor_effectiveness: l628,
-                      resistance: l629,
-                      protection: l630,
-                      absorption: l631,
-                    }
+                              super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l620 as u32,
+                                generation: l621 as u32,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        kind: _rt::string_lift(bytes624),
+                        damage: l625,
+                        armor: l626,
+                        toughness: l627,
+                        armor_effectiveness: l628,
+                        resistance: l629,
+                        protection: l630,
+                        absorption: l631,
+                      }
                                                     };
                                                     V1064::Damage(e1064)
                                                 }
@@ -33346,47 +33719,47 @@ pub mod exports {
                                                             .cast::<i64>();
 
                                                         super::super::super::super::orewyn::plugin::types::EntityDamageRequest{
-                      entity: super::super::super::super::orewyn::plugin::types::EntityInfo{
-                        kind: _rt::string_lift(bytes634),
-                        plugin: _rt::string_lift(bytes637),
-                        number: l638 as u32,
-                        uuid_high: l639 as u64,
-                        uuid_low: l640 as u64,
-                        x: l641,
-                        y: l642,
-                        z: l643,
-                      },
-                      hit: super::super::super::super::orewyn::player::events::DamageRequest{
-                        player: super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l644 as u32,
-                          generation: l645 as u32,
+                        entity: super::super::super::super::orewyn::plugin::types::EntityInfo{
+                          kind: _rt::string_lift(bytes634),
+                          plugin: _rt::string_lift(bytes637),
+                          number: l638 as u32,
+                          uuid_high: l639 as u64,
+                          uuid_low: l640 as u64,
+                          x: l641,
+                          y: l642,
+                          z: l643,
                         },
-                        attacker: match l646 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l647 = *base.add(76+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l648 = *base.add(80+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        hit: super::super::super::super::orewyn::player::events::DamageRequest{
+                          player: super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l644 as u32,
+                            generation: l645 as u32,
+                          },
+                          attacker: match l646 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l647 = *base.add(76+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l648 = *base.add(80+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                              super::super::super::super::host::types::handles::PlayerHandle{
-                                slot: l647 as u32,
-                                generation: l648 as u32,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
+                                super::super::super::super::host::types::handles::PlayerHandle{
+                                  slot: l647 as u32,
+                                  generation: l648 as u32,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          kind: _rt::string_lift(bytes651),
+                          damage: l652,
+                          armor: l653,
+                          toughness: l654,
+                          armor_effectiveness: l655,
+                          resistance: l656,
+                          protection: l657,
+                          absorption: l658,
                         },
-                        kind: _rt::string_lift(bytes651),
-                        damage: l652,
-                        armor: l653,
-                        toughness: l654,
-                        armor_effectiveness: l655,
-                        resistance: l656,
-                        protection: l657,
-                        absorption: l658,
-                      },
-                    }
+                      }
                                                     };
                                                     V1064::EntityDamage(e1064)
                                                 }
@@ -33571,9 +33944,9 @@ pub mod exports {
                                                                     .cast::<i32>();
 
                                                                 super::super::super::super::orewyn::player::events::BlockDrop{
-                          item: _rt::string_lift(bytes681),
-                          count: l682 as u32,
-                        }
+                            item: _rt::string_lift(bytes681),
+                            count: l682 as u32,
+                          }
                                                             };
                                                             result683.push(e683);
                                                         }
@@ -33597,36 +33970,36 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::plugin::types::EntityDeathRequest{
-                      entity: super::super::super::super::orewyn::plugin::types::EntityInfo{
-                        kind: _rt::string_lift(bytes661),
-                        plugin: _rt::string_lift(bytes664),
-                        number: l665 as u32,
-                        uuid_high: l666 as u64,
-                        uuid_low: l667 as u64,
-                        x: l668,
-                        y: l669,
-                        z: l670,
-                      },
-                      killer: match l671 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l672 = *base.add(68+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l673 = *base.add(72+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        entity: super::super::super::super::orewyn::plugin::types::EntityInfo{
+                          kind: _rt::string_lift(bytes661),
+                          plugin: _rt::string_lift(bytes664),
+                          number: l665 as u32,
+                          uuid_high: l666 as u64,
+                          uuid_low: l667 as u64,
+                          x: l668,
+                          y: l669,
+                          z: l670,
+                        },
+                        killer: match l671 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l672 = *base.add(68+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l673 = *base.add(72+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l672 as u32,
-                              generation: l673 as u32,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      kind: _rt::string_lift(bytes676),
-                      drops: result683,
-                      experience: l684 as u32,
-                    }
+                              super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l672 as u32,
+                                generation: l673 as u32,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        kind: _rt::string_lift(bytes676),
+                        drops: result683,
+                        experience: l684 as u32,
+                      }
                                                     };
                                                     V1064::EntityDeath(e1064)
                                                 }
@@ -33713,16 +34086,16 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::EffectRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l685 as u32,
-                        generation: l686 as u32,
-                      },
-                      effect: _rt::string_lift(bytes689),
-                      action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l690 as u8),
-                      amplifier: l691 as u8,
-                      duration: l692,
-                      particles: _rt::bool_lift(l693 as u8),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l685 as u32,
+                          generation: l686 as u32,
+                        },
+                        effect: _rt::string_lift(bytes689),
+                        action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l690 as u8),
+                        amplifier: l691 as u8,
+                        duration: l692,
+                        particles: _rt::bool_lift(l693 as u8),
+                      }
                                                     };
                                                     V1064::EffectChange(e1064)
                                                 }
@@ -33779,13 +34152,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ItemRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l694 as u32,
-                        generation: l695 as u32,
-                      },
-                      item: _rt::string_lift(bytes698),
-                      count: l699 as u8,
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l694 as u32,
+                          generation: l695 as u32,
+                        },
+                        item: _rt::string_lift(bytes698),
+                        count: l699 as u8,
+                      }
                                                     };
                                                     V1064::DropItem(e1064)
                                                 }
@@ -33842,13 +34215,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ItemRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l700 as u32,
-                        generation: l701 as u32,
-                      },
-                      item: _rt::string_lift(bytes704),
-                      count: l705 as u8,
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l700 as u32,
+                          generation: l701 as u32,
+                        },
+                        item: _rt::string_lift(bytes704),
+                        count: l705 as u8,
+                      }
                                                     };
                                                     V1064::PickupItem(e1064)
                                                 }
@@ -33905,13 +34278,13 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ItemRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l706 as u32,
-                        generation: l707 as u32,
-                      },
-                      item: _rt::string_lift(bytes710),
-                      count: l711 as u8,
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l706 as u32,
+                          generation: l707 as u32,
+                        },
+                        item: _rt::string_lift(bytes710),
+                        count: l711 as u8,
+                      }
                                                     };
                                                     V1064::ConsumeItem(e1064)
                                                 }
@@ -33976,14 +34349,14 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ItemDamageRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l712 as u32,
-                        generation: l713 as u32,
-                      },
-                      item: _rt::string_lift(bytes716),
-                      damage: l717 as u32,
-                      breaks: _rt::bool_lift(l718 as u8),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l712 as u32,
+                          generation: l713 as u32,
+                        },
+                        item: _rt::string_lift(bytes716),
+                        damage: l717 as u32,
+                        breaks: _rt::bool_lift(l718 as u8),
+                      }
                                                     };
                                                     V1064::DamageItem(e1064)
                                                 }
@@ -34110,9 +34483,9 @@ pub mod exports {
                                                                     .cast::<i32>();
 
                                                                 super::super::super::super::orewyn::player::events::BlockDrop{
-                          item: _rt::string_lift(bytes735),
-                          count: l736 as u32,
-                        }
+                            item: _rt::string_lift(bytes735),
+                            count: l736 as u32,
+                          }
                                                             };
                                                             result737.push(e737);
                                                         }
@@ -34136,34 +34509,34 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BreakRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l719 as u32,
-                        generation: l720 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l721,
-                        y: l722,
-                        z: l723,
-                      },
-                      updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l724.cast(), len726, len726)),
-                      tool: match l727 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l728 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l729 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len730 = l729;
-                            let bytes730 = _rt::Vec::from_raw_parts(l728.cast(), len730, len730);
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l719 as u32,
+                          generation: l720 as u32,
+                        },
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l721,
+                          y: l722,
+                          z: l723,
+                        },
+                        updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l724.cast(), len726, len726)),
+                        tool: match l727 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l728 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l729 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let len730 = l729;
+                              let bytes730 = _rt::Vec::from_raw_parts(l728.cast(), len730, len730);
 
-                            _rt::string_lift(bytes730)
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      drops: result737,
-                      experience: l738 as u32,
-                    }
+                              _rt::string_lift(bytes730)
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        drops: result737,
+                        experience: l738 as u32,
+                      }
                                                     };
                                                     V1064::BreakBlock(e1064)
                                                 }
@@ -34250,18 +34623,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::PlaceRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l739 as u32,
-                        generation: l740 as u32,
-                      },
-                      against: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l741,
-                        y: l742,
-                        z: l743,
-                      },
-                      updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l744.cast(), len746, len746)),
-                      item: _rt::string_lift(bytes749),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l739 as u32,
+                          generation: l740 as u32,
+                        },
+                        against: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l741,
+                          y: l742,
+                          z: l743,
+                        },
+                        updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l744.cast(), len746, len746)),
+                        item: _rt::string_lift(bytes749),
+                      }
                                                     };
                                                     V1064::PlaceBlock(e1064)
                                                 }
@@ -34355,15 +34728,15 @@ pub mod exports {
                                                                     let l766 = i32::from(*base.add(56+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::Ride{
-                            kind: _rt::string_lift(bytes759),
-                            uuid: _rt::string_lift(bytes762),
-                            position: super::super::super::super::orewyn::player::events::Position{
-                              x: l763,
-                              y: l764,
-                              z: l765,
-                            },
-                            steering: _rt::bool_lift(l766 as u8),
-                          }
+                              kind: _rt::string_lift(bytes759),
+                              uuid: _rt::string_lift(bytes762),
+                              position: super::super::super::super::orewyn::player::events::Position{
+                                x: l763,
+                                y: l764,
+                                z: l765,
+                              },
+                              steering: _rt::bool_lift(l766 as u8),
+                            }
                                                                 };
                                                                 V794::Mount(e794)
                                                             }
@@ -34394,18 +34767,18 @@ pub mod exports {
                                                                     let l777 = i32::from(*base.add(64+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::Dismount{
-                            vehicle: super::super::super::super::orewyn::player::events::Ride{
-                              kind: _rt::string_lift(bytes769),
-                              uuid: _rt::string_lift(bytes772),
-                              position: super::super::super::super::orewyn::player::events::Position{
-                                x: l773,
-                                y: l774,
-                                z: l775,
+                              vehicle: super::super::super::super::orewyn::player::events::Ride{
+                                kind: _rt::string_lift(bytes769),
+                                uuid: _rt::string_lift(bytes772),
+                                position: super::super::super::super::orewyn::player::events::Position{
+                                  x: l773,
+                                  y: l774,
+                                  z: l775,
+                                },
+                                steering: _rt::bool_lift(l776 as u8),
                               },
-                              steering: _rt::bool_lift(l776 as u8),
-                            },
-                            reason: super::super::super::super::orewyn::player::events::DismountReason::_lift(l777 as u8),
-                          }
+                              reason: super::super::super::super::orewyn::player::events::DismountReason::_lift(l777 as u8),
+                            }
                                                                 };
                                                                 V794::Dismount(e794)
                                                             }
@@ -34418,9 +34791,9 @@ pub mod exports {
                                                                     let l781 = i32::from(*base.add(56+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::PlayerPush{
-                            velocity: (l778, l779, l780),
-                            adds: _rt::bool_lift(l781 as u8),
-                          }
+                              velocity: (l778, l779, l780),
+                              adds: _rt::bool_lift(l781 as u8),
+                            }
                                                                 };
                                                                 V794::Push(e794)
                                                             }
@@ -34443,18 +34816,18 @@ pub mod exports {
                                                                     let l790 = i32::from(*base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::TeleportChange{
-                            world: _rt::string_lift(bytes784),
-                            position: super::super::super::super::orewyn::player::events::Position{
-                              x: l785,
-                              y: l786,
-                              z: l787,
-                            },
-                            rotation: super::super::super::super::orewyn::player::events::Rotation{
-                              yaw: l788,
-                              pitch: l789,
-                            },
-                            cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l790 as u8),
-                          }
+                              world: _rt::string_lift(bytes784),
+                              position: super::super::super::super::orewyn::player::events::Position{
+                                x: l785,
+                                y: l786,
+                                z: l787,
+                              },
+                              rotation: super::super::super::super::orewyn::player::events::Rotation{
+                                yaw: l788,
+                                pitch: l789,
+                              },
+                              cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l790 as u8),
+                            }
                                                                 };
                                                                 V794::Teleport(e794)
                                                             }
@@ -34469,22 +34842,22 @@ pub mod exports {
                                                                     let l793 = i32::from(*base.add(34+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::GameModeChange{
-                            from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l791 as u8),
-                            to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l792 as u8),
-                            cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l793 as u8),
-                          }
+                              from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l791 as u8),
+                              to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l792 as u8),
+                              cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l793 as u8),
+                            }
                                                                 };
                                                                 V794::GameMode(e794)
                                                             }
                                                         };
 
                                                         super::super::super::super::orewyn::player::events::ChangeRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l750 as u32,
-                        generation: l751 as u32,
-                      },
-                      change: v794,
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l750 as u32,
+                          generation: l751 as u32,
+                        },
+                        change: v794,
+                      }
                                                     };
                                                     V1064::Change(e1064)
                                                 }
@@ -34571,18 +34944,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::UseRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l795 as u32,
-                        generation: l796 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l797,
-                        y: l798,
-                        z: l799,
-                      },
-                      updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l800.cast(), len802, len802)),
-                      item: _rt::string_lift(bytes805),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l795 as u32,
+                          generation: l796 as u32,
+                        },
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l797,
+                          y: l798,
+                          z: l799,
+                        },
+                        updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l800.cast(), len802, len802)),
+                        item: _rt::string_lift(bytes805),
+                      }
                                                     };
                                                     V1064::UseBucket(e1064)
                                                 }
@@ -34669,18 +35042,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::UseRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l806 as u32,
-                        generation: l807 as u32,
-                      },
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l808,
-                        y: l809,
-                        z: l810,
-                      },
-                      updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l811.cast(), len813, len813)),
-                      item: _rt::string_lift(bytes816),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l806 as u32,
+                          generation: l807 as u32,
+                        },
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l808,
+                          y: l809,
+                          z: l810,
+                        },
+                        updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l811.cast(), len813, len813)),
+                        item: _rt::string_lift(bytes816),
+                      }
                                                     };
                                                     V1064::Ignite(e1064)
                                                 }
@@ -34717,17 +35090,17 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::StepAct{
-                            player: super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l818 as u32,
-                              generation: l819 as u32,
-                            },
-                            block: super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l820,
-                              y: l821,
-                              z: l822,
-                            },
-                            type_: _rt::string_lift(bytes825),
-                          }
+                              player: super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l818 as u32,
+                                generation: l819 as u32,
+                              },
+                              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l820,
+                                y: l821,
+                                z: l822,
+                              },
+                              type_: _rt::string_lift(bytes825),
+                            }
                                                                 };
                                                                 V875::StepOnBlock(e875)
                                                             }
@@ -34766,18 +35139,18 @@ pub mod exports {
                                                                     _rt::cabi_dealloc(base837, len837 * (2*::core::mem::size_of::<*const u8>()), ::core::mem::size_of::<*const u8>());
 
                                                                     super::super::super::super::orewyn::player::events::SignAct{
-                            player: super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l826 as u32,
-                              generation: l827 as u32,
-                            },
-                            block: super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l828,
-                              y: l829,
-                              z: l830,
-                            },
-                            front: _rt::bool_lift(l831 as u8),
-                            lines: result837,
-                          }
+                              player: super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l826 as u32,
+                                generation: l827 as u32,
+                              },
+                              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l828,
+                                y: l829,
+                                z: l830,
+                              },
+                              front: _rt::bool_lift(l831 as u8),
+                              lines: result837,
+                            }
                                                                 };
                                                                 V875::EditSign(e875)
                                                             }
@@ -34814,28 +35187,28 @@ pub mod exports {
                                                                     let l847 = i32::from(*base.add(32+5*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::BookAct{
-                            player: super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l838 as u32,
-                              generation: l839 as u32,
-                            },
-                            slot: l840 as u8,
-                            pages: result846,
-                            title: match l847 {
-                              0 => None,
-                              1 => {
-                                let e = {
-                                  let l848 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l849 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len850 = l849;
-                                  let bytes850 = _rt::Vec::from_raw_parts(l848.cast(), len850, len850);
+                              player: super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l838 as u32,
+                                generation: l839 as u32,
+                              },
+                              slot: l840 as u8,
+                              pages: result846,
+                              title: match l847 {
+                                0 => None,
+                                1 => {
+                                  let e = {
+                                    let l848 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l849 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len850 = l849;
+                                    let bytes850 = _rt::Vec::from_raw_parts(l848.cast(), len850, len850);
 
-                                  _rt::string_lift(bytes850)
-                                };
-                                Some(e)
-                              }
-                              _ => _rt::invalid_enum_discriminant(),
-                            },
-                          }
+                                    _rt::string_lift(bytes850)
+                                  };
+                                  Some(e)
+                                }
+                                _ => _rt::invalid_enum_discriminant(),
+                              },
+                            }
                                                                 };
                                                                 V875::EditBook(e875)
                                                             }
@@ -34857,17 +35230,17 @@ pub mod exports {
                                                                         );
 
                                                                     super::super::super::super::orewyn::player::events::LecternAct{
-                            player: super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l851 as u32,
-                              generation: l852 as u32,
-                            },
-                            block: super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l853,
-                              y: l854,
-                              z: l855,
-                            },
-                            item: _rt::string_lift(bytes858),
-                          }
+                              player: super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l851 as u32,
+                                generation: l852 as u32,
+                              },
+                              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l853,
+                                y: l854,
+                                z: l855,
+                              },
+                              item: _rt::string_lift(bytes858),
+                            }
                                                                 };
                                                                 V875::TakeLecternBook(e875)
                                                             }
@@ -34892,20 +35265,20 @@ pub mod exports {
                                                                     let l869 = *base.add(48+5*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                     super::super::super::super::orewyn::player::events::EnchantAct{
-                            player: super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l859 as u32,
-                              generation: l860 as u32,
-                            },
-                            block: super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l861,
-                              y: l862,
-                              z: l863,
-                            },
-                            item: _rt::string_lift(bytes866),
-                            button: l867 as u8,
-                            level: l868 as u32,
-                            cost: l869 as u32,
-                          }
+                              player: super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l859 as u32,
+                                generation: l860 as u32,
+                              },
+                              block: super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l861,
+                                y: l862,
+                                z: l863,
+                              },
+                              item: _rt::string_lift(bytes866),
+                              button: l867 as u8,
+                              level: l868 as u32,
+                              cost: l869 as u32,
+                            }
                                                                 };
                                                                 V875::EnchantItem(e875)
                                                             }
@@ -34922,14 +35295,14 @@ pub mod exports {
                                                                     let l874 = i32::from(*base.add(41+2*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                     super::super::super::super::orewyn::player::events::ExperienceAct{
-                            player: super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l870 as u32,
-                              generation: l871 as u32,
-                            },
-                            amount: l872,
-                            levels: _rt::bool_lift(l873 as u8),
-                            cause: super::super::super::super::orewyn::player::events::ExperienceCause::_lift(l874 as u8),
-                          }
+                              player: super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l870 as u32,
+                                generation: l871 as u32,
+                              },
+                              amount: l872,
+                              levels: _rt::bool_lift(l873 as u8),
+                              cause: super::super::super::super::orewyn::player::events::ExperienceCause::_lift(l874 as u8),
+                            }
                                                                 };
                                                                 V875::Experience(e875)
                                                             }
@@ -35078,43 +35451,43 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::LeashRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l876 as u32,
-                        generation: l877 as u32,
-                      },
-                      target: super::super::super::super::orewyn::player::events::TargetEntity{
-                        kind: _rt::string_lift(bytes880),
-                        plugin: _rt::string_lift(bytes883),
-                        number: l884 as u32,
-                        uuid_high: l885 as u64,
-                        uuid_low: l886 as u64,
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l887,
-                          y: l888,
-                          z: l889,
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l876 as u32,
+                          generation: l877 as u32,
                         },
-                        width: l890,
-                        height: l891,
-                      },
-                      fence: match l892 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l893 = *base.add(92+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l894 = *base.add(96+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l895 = *base.add(100+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        target: super::super::super::super::orewyn::player::events::TargetEntity{
+                          kind: _rt::string_lift(bytes880),
+                          plugin: _rt::string_lift(bytes883),
+                          number: l884 as u32,
+                          uuid_high: l885 as u64,
+                          uuid_low: l886 as u64,
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l887,
+                            y: l888,
+                            z: l889,
+                          },
+                          width: l890,
+                          height: l891,
+                        },
+                        fence: match l892 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l893 = *base.add(92+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l894 = *base.add(96+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l895 = *base.add(100+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l893,
-                              y: l894,
-                              z: l895,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                    }
+                              super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l893,
+                                y: l894,
+                                z: l895,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
                                                     };
                                                     V1064::LeashEntity(e1064)
                                                 }
@@ -35246,25 +35619,25 @@ pub mod exports {
                                                             .cast::<f64>();
 
                                                         super::super::super::super::orewyn::player::events::UnleashRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l896 as u32,
-                        generation: l897 as u32,
-                      },
-                      target: super::super::super::super::orewyn::player::events::TargetEntity{
-                        kind: _rt::string_lift(bytes900),
-                        plugin: _rt::string_lift(bytes903),
-                        number: l904 as u32,
-                        uuid_high: l905 as u64,
-                        uuid_low: l906 as u64,
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l907,
-                          y: l908,
-                          z: l909,
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l896 as u32,
+                          generation: l897 as u32,
                         },
-                        width: l910,
-                        height: l911,
-                      },
-                    }
+                        target: super::super::super::super::orewyn::player::events::TargetEntity{
+                          kind: _rt::string_lift(bytes900),
+                          plugin: _rt::string_lift(bytes903),
+                          number: l904 as u32,
+                          uuid_high: l905 as u64,
+                          uuid_low: l906 as u64,
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l907,
+                            y: l908,
+                            z: l909,
+                          },
+                          width: l910,
+                          height: l911,
+                        },
+                      }
                                                     };
                                                     V1064::UnleashEntity(e1064)
                                                 }
@@ -35447,9 +35820,9 @@ pub mod exports {
                                                                     .cast::<i32>();
 
                                                                 super::super::super::super::orewyn::player::events::BlockDrop{
-                          item: _rt::string_lift(bytes932),
-                          count: l933 as u32,
-                        }
+                            item: _rt::string_lift(bytes932),
+                            count: l933 as u32,
+                          }
                                                             };
                                                             result934.push(e934);
                                                         }
@@ -35464,26 +35837,26 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ShearRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l912 as u32,
-                        generation: l913 as u32,
-                      },
-                      target: super::super::super::super::orewyn::player::events::TargetEntity{
-                        kind: _rt::string_lift(bytes916),
-                        plugin: _rt::string_lift(bytes919),
-                        number: l920 as u32,
-                        uuid_high: l921 as u64,
-                        uuid_low: l922 as u64,
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l923,
-                          y: l924,
-                          z: l925,
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l912 as u32,
+                          generation: l913 as u32,
                         },
-                        width: l926,
-                        height: l927,
-                      },
-                      drops: result934,
-                    }
+                        target: super::super::super::super::orewyn::player::events::TargetEntity{
+                          kind: _rt::string_lift(bytes916),
+                          plugin: _rt::string_lift(bytes919),
+                          number: l920 as u32,
+                          uuid_high: l921 as u64,
+                          uuid_low: l922 as u64,
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l923,
+                            y: l924,
+                            z: l925,
+                          },
+                          width: l926,
+                          height: l927,
+                        },
+                        drops: result934,
+                      }
                                                     };
                                                     V1064::ShearEntity(e1064)
                                                 }
@@ -35569,9 +35942,9 @@ pub mod exports {
                                                                     .cast::<i32>();
 
                                                                 super::super::super::super::orewyn::player::events::BlockDrop{
-                          item: _rt::string_lift(bytes942),
-                          count: l943 as u32,
-                        }
+                            item: _rt::string_lift(bytes942),
+                            count: l943 as u32,
+                          }
                                                             };
                                                             result944.push(e944);
                                                         }
@@ -35605,78 +35978,78 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::FishRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l935 as u32,
-                        generation: l936 as u32,
-                      },
-                      state: super::super::super::super::orewyn::player::events::FishState::_lift(l937 as u8),
-                      catch: result944,
-                      experience: l945 as u32,
-                      hooked: match l946 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l947 = i32::from(*base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                            use super::super::super::super::orewyn::player::events::HitTarget as V964;
-                            let v964 = match l947 {
-                              0 => {
-                                let e964 = {
-                                  let l948 = *base.add(40+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l949 = *base.add(44+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l935 as u32,
+                          generation: l936 as u32,
+                        },
+                        state: super::super::super::super::orewyn::player::events::FishState::_lift(l937 as u8),
+                        catch: result944,
+                        experience: l945 as u32,
+                        hooked: match l946 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l947 = i32::from(*base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                              use super::super::super::super::orewyn::player::events::HitTarget as V964;
+                              let v964 = match l947 {
+                                0 => {
+                                  let e964 = {
+                                    let l948 = *base.add(40+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l949 = *base.add(44+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                  super::super::super::super::host::types::handles::PlayerHandle{
-                                    slot: l948 as u32,
-                                    generation: l949 as u32,
-                                  }
-                                };
-                                V964::Player(e964)
-                              }
-                              n => {
-                                debug_assert_eq!(n, 1, "invalid enum discriminant");
-                                let e964 = {
-                                  let l950 = *base.add(40+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l951 = *base.add(40+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len952 = l951;
-                                  let bytes952 = _rt::Vec::from_raw_parts(l950.cast(), len952, len952);
-                                  let l953 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l954 = *base.add(40+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len955 = l954;
-                                  let bytes955 = _rt::Vec::from_raw_parts(l953.cast(), len955, len955);
-                                  let l956 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l957 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                                  let l958 = *base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                                  let l959 = *base.add(64+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l960 = *base.add(72+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l961 = *base.add(80+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l962 = *base.add(88+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l963 = *base.add(96+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    super::super::super::super::host::types::handles::PlayerHandle{
+                                      slot: l948 as u32,
+                                      generation: l949 as u32,
+                                    }
+                                  };
+                                  V964::Player(e964)
+                                }
+                                n => {
+                                  debug_assert_eq!(n, 1, "invalid enum discriminant");
+                                  let e964 = {
+                                    let l950 = *base.add(40+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l951 = *base.add(40+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len952 = l951;
+                                    let bytes952 = _rt::Vec::from_raw_parts(l950.cast(), len952, len952);
+                                    let l953 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l954 = *base.add(40+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len955 = l954;
+                                    let bytes955 = _rt::Vec::from_raw_parts(l953.cast(), len955, len955);
+                                    let l956 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l957 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                    let l958 = *base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                    let l959 = *base.add(64+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l960 = *base.add(72+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l961 = *base.add(80+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l962 = *base.add(88+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l963 = *base.add(96+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                                  super::super::super::super::orewyn::player::events::TargetEntity{
-                                    kind: _rt::string_lift(bytes952),
-                                    plugin: _rt::string_lift(bytes955),
-                                    number: l956 as u32,
-                                    uuid_high: l957 as u64,
-                                    uuid_low: l958 as u64,
-                                    position: super::super::super::super::orewyn::player::events::Position{
-                                      x: l959,
-                                      y: l960,
-                                      z: l961,
-                                    },
-                                    width: l962,
-                                    height: l963,
-                                  }
-                                };
-                                V964::Entity(e964)
-                              }
+                                    super::super::super::super::orewyn::player::events::TargetEntity{
+                                      kind: _rt::string_lift(bytes952),
+                                      plugin: _rt::string_lift(bytes955),
+                                      number: l956 as u32,
+                                      uuid_high: l957 as u64,
+                                      uuid_low: l958 as u64,
+                                      position: super::super::super::super::orewyn::player::events::Position{
+                                        x: l959,
+                                        y: l960,
+                                        z: l961,
+                                      },
+                                      width: l962,
+                                      height: l963,
+                                    }
+                                  };
+                                  V964::Entity(e964)
+                                }
+                              };
+
+                              v964
                             };
-
-                            v964
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                    }
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
                                                     };
                                                     V1064::Fish(e1064)
                                                 }
@@ -35752,14 +36125,14 @@ pub mod exports {
                                                             .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::ShootRequest{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l965 as u32,
-                        generation: l966 as u32,
-                      },
-                      item: _rt::string_lift(bytes969),
-                      projectile: _rt::string_lift(bytes972),
-                      speed: l973 as u32,
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l965 as u32,
+                          generation: l966 as u32,
+                        },
+                        item: _rt::string_lift(bytes969),
+                        projectile: _rt::string_lift(bytes972),
+                        speed: l973 as u32,
+                      }
                                                     };
                                                     V1064::Shoot(e1064)
                                                 }
@@ -35919,131 +36292,131 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::ProjectileImpact{
-                      projectile: super::super::super::super::orewyn::player::events::TargetEntity{
-                        kind: _rt::string_lift(bytes976),
-                        plugin: _rt::string_lift(bytes979),
-                        number: l980 as u32,
-                        uuid_high: l981 as u64,
-                        uuid_low: l982 as u64,
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l983,
-                          y: l984,
-                          z: l985,
+                        projectile: super::super::super::super::orewyn::player::events::TargetEntity{
+                          kind: _rt::string_lift(bytes976),
+                          plugin: _rt::string_lift(bytes979),
+                          number: l980 as u32,
+                          uuid_high: l981 as u64,
+                          uuid_low: l982 as u64,
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l983,
+                            y: l984,
+                            z: l985,
+                          },
+                          width: l986,
+                          height: l987,
                         },
-                        width: l986,
-                        height: l987,
-                      },
-                      shooter: match l988 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l989 = *base.add(84+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l990 = *base.add(88+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                        shooter: match l988 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l989 = *base.add(84+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l990 = *base.add(88+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l989 as u32,
-                              generation: l990 as u32,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      entity: match l991 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l992 = i32::from(*base.add(104+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                            use super::super::super::super::orewyn::player::events::HitTarget as V1009;
-                            let v1009 = match l992 {
-                              0 => {
-                                let e1009 = {
-                                  let l993 = *base.add(112+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l994 = *base.add(116+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                  super::super::super::super::host::types::handles::PlayerHandle{
-                                    slot: l993 as u32,
-                                    generation: l994 as u32,
-                                  }
-                                };
-                                V1009::Player(e1009)
-                              }
-                              n => {
-                                debug_assert_eq!(n, 1, "invalid enum discriminant");
-                                let e1009 = {
-                                  let l995 = *base.add(112+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l996 = *base.add(112+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len997 = l996;
-                                  let bytes997 = _rt::Vec::from_raw_parts(l995.cast(), len997, len997);
-                                  let l998 = *base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                  let l999 = *base.add(112+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                  let len1000 = l999;
-                                  let bytes1000 = _rt::Vec::from_raw_parts(l998.cast(), len1000, len1000);
-                                  let l1001 = *base.add(112+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                  let l1002 = *base.add(120+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                                  let l1003 = *base.add(128+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                                  let l1004 = *base.add(136+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l1005 = *base.add(144+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l1006 = *base.add(152+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l1007 = *base.add(160+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                  let l1008 = *base.add(168+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-
-                                  super::super::super::super::orewyn::player::events::TargetEntity{
-                                    kind: _rt::string_lift(bytes997),
-                                    plugin: _rt::string_lift(bytes1000),
-                                    number: l1001 as u32,
-                                    uuid_high: l1002 as u64,
-                                    uuid_low: l1003 as u64,
-                                    position: super::super::super::super::orewyn::player::events::Position{
-                                      x: l1004,
-                                      y: l1005,
-                                      z: l1006,
-                                    },
-                                    width: l1007,
-                                    height: l1008,
-                                  }
-                                };
-                                V1009::Entity(e1009)
+                              super::super::super::super::host::types::handles::PlayerHandle{
+                                slot: l989 as u32,
+                                generation: l990 as u32,
                               }
                             };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        entity: match l991 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l992 = i32::from(*base.add(104+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                              use super::super::super::super::orewyn::player::events::HitTarget as V1009;
+                              let v1009 = match l992 {
+                                0 => {
+                                  let e1009 = {
+                                    let l993 = *base.add(112+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l994 = *base.add(116+6*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                            v1009
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      block: match l1010 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1011 = *base.add(180+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1012 = *base.add(184+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                            let l1013 = *base.add(188+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    super::super::super::super::host::types::handles::PlayerHandle{
+                                      slot: l993 as u32,
+                                      generation: l994 as u32,
+                                    }
+                                  };
+                                  V1009::Player(e1009)
+                                }
+                                n => {
+                                  debug_assert_eq!(n, 1, "invalid enum discriminant");
+                                  let e1009 = {
+                                    let l995 = *base.add(112+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l996 = *base.add(112+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len997 = l996;
+                                    let bytes997 = _rt::Vec::from_raw_parts(l995.cast(), len997, len997);
+                                    let l998 = *base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                    let l999 = *base.add(112+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                    let len1000 = l999;
+                                    let bytes1000 = _rt::Vec::from_raw_parts(l998.cast(), len1000, len1000);
+                                    let l1001 = *base.add(112+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                    let l1002 = *base.add(120+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                    let l1003 = *base.add(128+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                    let l1004 = *base.add(136+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l1005 = *base.add(144+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l1006 = *base.add(152+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l1007 = *base.add(160+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                    let l1008 = *base.add(168+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                            super::super::super::super::orewyn::player::events::BlockPosition{
-                              x: l1011,
-                              y: l1012,
-                              z: l1013,
-                            }
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      face: match l1014 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1015 = i32::from(*base.add(193+10*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                    super::super::super::super::orewyn::player::events::TargetEntity{
+                                      kind: _rt::string_lift(bytes997),
+                                      plugin: _rt::string_lift(bytes1000),
+                                      number: l1001 as u32,
+                                      uuid_high: l1002 as u64,
+                                      uuid_low: l1003 as u64,
+                                      position: super::super::super::super::orewyn::player::events::Position{
+                                        x: l1004,
+                                        y: l1005,
+                                        z: l1006,
+                                      },
+                                      width: l1007,
+                                      height: l1008,
+                                    }
+                                  };
+                                  V1009::Entity(e1009)
+                                }
+                              };
 
-                            super::super::super::super::orewyn::player::events::BlockFace::_lift(l1015 as u8)
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                    }
+                              v1009
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        block: match l1010 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l1011 = *base.add(180+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l1012 = *base.add(184+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                              let l1013 = *base.add(188+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                              super::super::super::super::orewyn::player::events::BlockPosition{
+                                x: l1011,
+                                y: l1012,
+                                z: l1013,
+                              }
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        face: match l1014 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l1015 = i32::from(*base.add(193+10*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                              super::super::super::super::orewyn::player::events::BlockFace::_lift(l1015 as u8)
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
                                                     };
                                                     V1064::ProjectileHit(e1064)
                                                 }
@@ -36208,27 +36581,27 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::StandEdit{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1016 as u32,
-                        generation: l1017 as u32,
-                      },
-                      target: super::super::super::super::orewyn::player::events::TargetEntity{
-                        kind: _rt::string_lift(bytes1020),
-                        plugin: _rt::string_lift(bytes1023),
-                        number: l1024 as u32,
-                        uuid_high: l1025 as u64,
-                        uuid_low: l1026 as u64,
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l1027,
-                          y: l1028,
-                          z: l1029,
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l1016 as u32,
+                          generation: l1017 as u32,
                         },
-                        width: l1030,
-                        height: l1031,
-                      },
-                      action: super::super::super::super::orewyn::player::events::StandAction::_lift(l1032 as u8),
-                      item: _rt::string_lift(bytes1035),
-                    }
+                        target: super::super::super::super::orewyn::player::events::TargetEntity{
+                          kind: _rt::string_lift(bytes1020),
+                          plugin: _rt::string_lift(bytes1023),
+                          number: l1024 as u32,
+                          uuid_high: l1025 as u64,
+                          uuid_low: l1026 as u64,
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l1027,
+                            y: l1028,
+                            z: l1029,
+                          },
+                          width: l1030,
+                          height: l1031,
+                        },
+                        action: super::super::super::super::orewyn::player::events::StandAction::_lift(l1032 as u8),
+                        item: _rt::string_lift(bytes1035),
+                      }
                                                     };
                                                     V1064::EditStand(e1064)
                                                 }
@@ -36360,25 +36733,25 @@ pub mod exports {
                                                             .cast::<f64>();
 
                                                         super::super::super::super::orewyn::player::events::HangingBreak{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1036 as u32,
-                        generation: l1037 as u32,
-                      },
-                      target: super::super::super::super::orewyn::player::events::TargetEntity{
-                        kind: _rt::string_lift(bytes1040),
-                        plugin: _rt::string_lift(bytes1043),
-                        number: l1044 as u32,
-                        uuid_high: l1045 as u64,
-                        uuid_low: l1046 as u64,
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l1047,
-                          y: l1048,
-                          z: l1049,
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l1036 as u32,
+                          generation: l1037 as u32,
                         },
-                        width: l1050,
-                        height: l1051,
-                      },
-                    }
+                        target: super::super::super::super::orewyn::player::events::TargetEntity{
+                          kind: _rt::string_lift(bytes1040),
+                          plugin: _rt::string_lift(bytes1043),
+                          number: l1044 as u32,
+                          uuid_high: l1045 as u64,
+                          uuid_low: l1046 as u64,
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l1047,
+                            y: l1048,
+                            z: l1049,
+                          },
+                          width: l1050,
+                          height: l1051,
+                        },
+                      }
                                                     };
                                                     V1064::BreakHanging(e1064)
                                                 }
@@ -36459,18 +36832,18 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::player::events::HangingPlace{
-                      player: super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1052 as u32,
-                        generation: l1053 as u32,
-                      },
-                      item: _rt::string_lift(bytes1056),
-                      block: super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l1057,
-                        y: l1058,
-                        z: l1059,
-                      },
-                      face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l1060 as u8),
-                    }
+                        player: super::super::super::super::host::types::handles::PlayerHandle{
+                          slot: l1052 as u32,
+                          generation: l1053 as u32,
+                        },
+                        item: _rt::string_lift(bytes1056),
+                        block: super::super::super::super::orewyn::player::events::BlockPosition{
+                          x: l1057,
+                          y: l1058,
+                          z: l1059,
+                        },
+                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l1060 as u8),
+                      }
                                                     };
                                                     V1064::PlaceHanging(e1064)
                                                 }
@@ -36511,10 +36884,10 @@ pub mod exports {
                                             };
 
                                             super::super::super::super::orewyn::plugin::types::EventItem{
-                id: l29 as u64,
-                world_name: _rt::string_lift(bytes32),
-                body: v1064,
-              }
+                  id: l29 as u64,
+                  world_name: _rt::string_lift(bytes32),
+                  body: v1064,
+                }
                                         };
                                         result1065.push(e1065);
                                     }
@@ -36703,38 +37076,38 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::status::ping::Span{
-                      text: _rt::string_lift(bytes1090),
-                      color: match l1091 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1092 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l1093 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len1094 = l1093;
-                            let bytes1094 = _rt::Vec::from_raw_parts(l1092.cast(), len1094, len1094);
+                        text: _rt::string_lift(bytes1090),
+                        color: match l1091 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l1092 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l1093 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let len1094 = l1093;
+                              let bytes1094 = _rt::Vec::from_raw_parts(l1092.cast(), len1094, len1094);
 
-                            _rt::string_lift(bytes1094)
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                      style: l1095 as u8,
-                      extra: match l1096 {
-                        0 => None,
-                        1 => {
-                          let e = {
-                            let l1097 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                            let l1098 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                            let len1099 = l1098;
+                              _rt::string_lift(bytes1094)
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                        style: l1095 as u8,
+                        extra: match l1096 {
+                          0 => None,
+                          1 => {
+                            let e = {
+                              let l1097 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                              let l1098 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                              let len1099 = l1098;
 
-                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1097.cast(), len1099, len1099))
-                          };
-                          Some(e)
-                        }
-                        _ => _rt::invalid_enum_discriminant(),
-                      },
-                    }
+                              <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1097.cast(), len1099, len1099))
+                            };
+                            Some(e)
+                          }
+                          _ => _rt::invalid_enum_discriminant(),
+                        },
+                      }
                                                     };
                                                     result1100.push(e1100);
                                                 }
@@ -36842,9 +37215,9 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::status::ping::SampleEntry{
-                      name: _rt::string_lift(bytes1111),
-                      uuid: _rt::string_lift(bytes1114),
-                    }
+                        name: _rt::string_lift(bytes1111),
+                        uuid: _rt::string_lift(bytes1114),
+                      }
                                                     };
                                                     result1115.push(e1115);
                                                 }
@@ -36865,34 +37238,34 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::status::ping::PingRequest{
-                  client_protocol: l1077,
-                  host: _rt::string_lift(bytes1080),
-                  port: l1081 as u16,
-                  remote_ip: _rt::string_lift(bytes1084),
-                  online: l1085 as u32,
-                  defaults: super::super::super::super::orewyn::status::ping::StatusView{
-                    motd: result1100,
-                    version_name: _rt::string_lift(bytes1103),
-                    protocol: l1104,
-                    online: l1105 as u32,
-                    max: l1106 as u32,
-                    sample: result1115,
-                    favicon: match l1116 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l1117 = *base.add(24+19*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l1118 = *base.add(24+20*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let len1119 = l1118;
+                    client_protocol: l1077,
+                    host: _rt::string_lift(bytes1080),
+                    port: l1081 as u16,
+                    remote_ip: _rt::string_lift(bytes1084),
+                    online: l1085 as u32,
+                    defaults: super::super::super::super::orewyn::status::ping::StatusView{
+                      motd: result1100,
+                      version_name: _rt::string_lift(bytes1103),
+                      protocol: l1104,
+                      online: l1105 as u32,
+                      max: l1106 as u32,
+                      sample: result1115,
+                      favicon: match l1116 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l1117 = *base.add(24+19*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l1118 = *base.add(24+20*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len1119 = l1118;
 
-                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1117.cast(), len1119, len1119))
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
+                            <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1117.cast(), len1119, len1119))
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
                     },
-                  },
-                }
+                  }
                                             };
                                             V2107::Ping(e2107)
                                         }
@@ -37054,9 +37427,9 @@ pub mod exports {
                                                         let len1143 = l1142;
 
                                                         super::super::super::super::orewyn::player::events::LoginCookie{
-                      key: _rt::string_lift(bytes1140),
-                      data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1141.cast(), len1143, len1143)),
-                    }
+                        key: _rt::string_lift(bytes1140),
+                        data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1141.cast(), len1143, len1143)),
+                      }
                                                     };
                                                     result1144.push(e1144);
                                                 }
@@ -37068,16 +37441,16 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::LoginRequest{
-                  uuid: _rt::string_lift(bytes1122),
-                  name: _rt::string_lift(bytes1125),
-                  client_protocol: l1126,
-                  host: _rt::string_lift(bytes1129),
-                  port: l1130 as u16,
-                  remote_ip: _rt::string_lift(bytes1133),
-                  online: l1134 as u32,
-                  max: l1135 as u32,
-                  cookies: result1144,
-                }
+                    uuid: _rt::string_lift(bytes1122),
+                    name: _rt::string_lift(bytes1125),
+                    client_protocol: l1126,
+                    host: _rt::string_lift(bytes1129),
+                    port: l1130 as u16,
+                    remote_ip: _rt::string_lift(bytes1133),
+                    online: l1134 as u32,
+                    max: l1135 as u32,
+                    cookies: result1144,
+                  }
                                             };
                                             V2107::Login(e2107)
                                         }
@@ -37133,13 +37506,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::JoinRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1145 as u32,
-                    generation: l1146 as u32,
-                  },
-                  uuid: _rt::string_lift(bytes1149),
-                  name: _rt::string_lift(bytes1152),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1145 as u32,
+                      generation: l1146 as u32,
+                    },
+                    uuid: _rt::string_lift(bytes1149),
+                    name: _rt::string_lift(bytes1152),
+                  }
                                             };
                                             V2107::Join(e2107)
                                         }
@@ -37193,43 +37566,43 @@ pub mod exports {
                                                             let l1167 = i32::from(*base.add(93+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Movement{
-                        position: match l1159 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1160 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l1161 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l1162 = *base.add(72+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                          position: match l1159 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1160 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l1161 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l1162 = *base.add(72+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                              super::super::super::super::orewyn::player::events::Position{
-                                x: l1160,
-                                y: l1161,
-                                z: l1162,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        rotation: match l1163 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1164 = *base.add(84+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                              let l1165 = *base.add(88+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                super::super::super::super::orewyn::player::events::Position{
+                                  x: l1160,
+                                  y: l1161,
+                                  z: l1162,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          rotation: match l1163 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1164 = *base.add(84+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                let l1165 = *base.add(88+4*::core::mem::size_of::<*const u8>()).cast::<f32>();
 
-                              super::super::super::super::orewyn::player::events::Rotation{
-                                yaw: l1164,
-                                pitch: l1165,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        on_ground: _rt::bool_lift(l1166 as u8),
-                        horizontal_collision: _rt::bool_lift(l1167 as u8),
-                      }
+                                super::super::super::super::orewyn::player::events::Rotation{
+                                  yaw: l1164,
+                                  pitch: l1165,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          on_ground: _rt::bool_lift(l1166 as u8),
+                          horizontal_collision: _rt::bool_lift(l1167 as u8),
+                        }
                                                         };
                                                         V1476::Movement(e1476)
                                                     }
@@ -37361,27 +37734,27 @@ pub mod exports {
                                                             let l1183 = i32::from(*base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::VehicleMove{
-                        vehicle: super::super::super::super::orewyn::player::events::Ride{
-                          kind: _rt::string_lift(bytes1170),
-                          uuid: _rt::string_lift(bytes1173),
-                          position: super::super::super::super::orewyn::player::events::Position{
-                            x: l1174,
-                            y: l1175,
-                            z: l1176,
+                          vehicle: super::super::super::super::orewyn::player::events::Ride{
+                            kind: _rt::string_lift(bytes1170),
+                            uuid: _rt::string_lift(bytes1173),
+                            position: super::super::super::super::orewyn::player::events::Position{
+                              x: l1174,
+                              y: l1175,
+                              z: l1176,
+                            },
+                            steering: _rt::bool_lift(l1177 as u8),
                           },
-                          steering: _rt::bool_lift(l1177 as u8),
-                        },
-                        to: super::super::super::super::orewyn::player::events::Position{
-                          x: l1178,
-                          y: l1179,
-                          z: l1180,
-                        },
-                        rotation: super::super::super::super::orewyn::player::events::Rotation{
-                          yaw: l1181,
-                          pitch: l1182,
-                        },
-                        on_ground: _rt::bool_lift(l1183 as u8),
-                      }
+                          to: super::super::super::super::orewyn::player::events::Position{
+                            x: l1178,
+                            y: l1179,
+                            z: l1180,
+                          },
+                          rotation: super::super::super::super::orewyn::player::events::Rotation{
+                            yaw: l1181,
+                            pitch: l1182,
+                          },
+                          on_ground: _rt::bool_lift(l1183 as u8),
+                        }
                                                         };
                                                         V1476::VehicleMove(e1476)
                                                     }
@@ -37523,32 +37896,32 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::ConnectionHealth{
-                        moves: l1185 as u32,
-                        actions: l1186 as u32,
-                        screens: l1187 as u32,
-                        chat: l1188 as u32,
-                        replies: l1189 as u32,
-                        other: l1190 as u32,
-                        bytes: l1191 as u32,
-                        burst: l1192 as u32,
-                        stale_moves: l1193 as u32,
-                        unasked_replies: l1194 as u32,
-                        invalid: l1195 as u32,
-                        budget_used: l1196 as u32,
-                        round_trip_ms: match l1197 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1198 = *base.add(100+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          moves: l1185 as u32,
+                          actions: l1186 as u32,
+                          screens: l1187 as u32,
+                          chat: l1188 as u32,
+                          replies: l1189 as u32,
+                          other: l1190 as u32,
+                          bytes: l1191 as u32,
+                          burst: l1192 as u32,
+                          stale_moves: l1193 as u32,
+                          unasked_replies: l1194 as u32,
+                          invalid: l1195 as u32,
+                          budget_used: l1196 as u32,
+                          round_trip_ms: match l1197 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1198 = *base.add(100+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                              l1198 as u32
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        waiting_ms: l1199 as u32,
-                      }
+                                l1198 as u32
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          waiting_ms: l1199 as u32,
+                        }
                                                         };
                                                         V1476::Connection(e1476)
                                                     }
@@ -37564,9 +37937,9 @@ pub mod exports {
                                                                         let l1202 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                         super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l1201 as u32,
-                              generation: l1202 as u32,
-                            }
+                                slot: l1201 as u32,
+                                generation: l1202 as u32,
+                              }
                                                                     };
                                                                     V1217::Player(e1217)
                                                                 }
@@ -37594,19 +37967,19 @@ pub mod exports {
                                                                         let l1216 = *base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                         super::super::super::super::orewyn::player::events::TargetEntity{
-                              kind: _rt::string_lift(bytes1205),
-                              plugin: _rt::string_lift(bytes1208),
-                              number: l1209 as u32,
-                              uuid_high: l1210 as u64,
-                              uuid_low: l1211 as u64,
-                              position: super::super::super::super::orewyn::player::events::Position{
-                                x: l1212,
-                                y: l1213,
-                                z: l1214,
-                              },
-                              width: l1215,
-                              height: l1216,
-                            }
+                                kind: _rt::string_lift(bytes1205),
+                                plugin: _rt::string_lift(bytes1208),
+                                number: l1209 as u32,
+                                uuid_high: l1210 as u64,
+                                uuid_low: l1211 as u64,
+                                position: super::super::super::super::orewyn::player::events::Position{
+                                  x: l1212,
+                                  y: l1213,
+                                  z: l1214,
+                                },
+                                width: l1215,
+                                height: l1216,
+                              }
                                                                     };
                                                                     V1217::Entity(e1217)
                                                                 }
@@ -37627,9 +38000,9 @@ pub mod exports {
                                                                         let l1220 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                         super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l1219 as u32,
-                              generation: l1220 as u32,
-                            }
+                                slot: l1219 as u32,
+                                generation: l1220 as u32,
+                              }
                                                                     };
                                                                     V1235::Player(e1235)
                                                                 }
@@ -37657,19 +38030,19 @@ pub mod exports {
                                                                         let l1234 = *base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
                                                                         super::super::super::super::orewyn::player::events::TargetEntity{
-                              kind: _rt::string_lift(bytes1223),
-                              plugin: _rt::string_lift(bytes1226),
-                              number: l1227 as u32,
-                              uuid_high: l1228 as u64,
-                              uuid_low: l1229 as u64,
-                              position: super::super::super::super::orewyn::player::events::Position{
-                                x: l1230,
-                                y: l1231,
-                                z: l1232,
-                              },
-                              width: l1233,
-                              height: l1234,
-                            }
+                                kind: _rt::string_lift(bytes1223),
+                                plugin: _rt::string_lift(bytes1226),
+                                number: l1227 as u32,
+                                uuid_high: l1228 as u64,
+                                uuid_low: l1229 as u64,
+                                position: super::super::super::super::orewyn::player::events::Position{
+                                  x: l1230,
+                                  y: l1231,
+                                  z: l1232,
+                                },
+                                width: l1233,
+                                height: l1234,
+                              }
                                                                     };
                                                                     V1235::Entity(e1235)
                                                                 }
@@ -37677,9 +38050,9 @@ pub mod exports {
                                                             let l1236 = i32::from(*base.add(120+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::EntityUse{
-                        target: v1235,
-                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l1236 as u8),
-                      }
+                          target: v1235,
+                          hand: super::super::super::super::orewyn::player::events::Hand::_lift(l1236 as u8),
+                        }
                                                         };
                                                         V1476::InteractEntity(e1476)
                                                     }
@@ -37716,14 +38089,14 @@ pub mod exports {
                                                             let l1241 = i32::from(*base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Dig{
-                        stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l1237 as u8),
-                        block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1238,
-                          y: l1239,
-                          z: l1240,
-                        },
-                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l1241 as u8),
-                      }
+                          stage: super::super::super::super::orewyn::player::events::DigStage::_lift(l1237 as u8),
+                          block: super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1238,
+                            y: l1239,
+                            z: l1240,
+                          },
+                          face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l1241 as u8),
+                        }
                                                         };
                                                         V1476::Dig(e1476)
                                                     }
@@ -37788,20 +38161,20 @@ pub mod exports {
                                                             let l1250 = i32::from(*base.add(96+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::UseOnBlock{
-                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l1242 as u8),
-                        block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1243,
-                          y: l1244,
-                          z: l1245,
-                        },
-                        face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l1246 as u8),
-                        cursor: super::super::super::super::orewyn::player::events::Position{
-                          x: l1247,
-                          y: l1248,
-                          z: l1249,
-                        },
-                        inside: _rt::bool_lift(l1250 as u8),
-                      }
+                          hand: super::super::super::super::orewyn::player::events::Hand::_lift(l1242 as u8),
+                          block: super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1243,
+                            y: l1244,
+                            z: l1245,
+                          },
+                          face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l1246 as u8),
+                          cursor: super::super::super::super::orewyn::player::events::Position{
+                            x: l1247,
+                            y: l1248,
+                            z: l1249,
+                          },
+                          inside: _rt::bool_lift(l1250 as u8),
+                        }
                                                         };
                                                         V1476::UseOnBlock(e1476)
                                                     }
@@ -37828,12 +38201,12 @@ pub mod exports {
                                                                 .cast::<f32>();
 
                                                             super::super::super::super::orewyn::player::events::UseItem{
-                        hand: super::super::super::super::orewyn::player::events::Hand::_lift(l1251 as u8),
-                        rotation: super::super::super::super::orewyn::player::events::Rotation{
-                          yaw: l1252,
-                          pitch: l1253,
-                        },
-                      }
+                          hand: super::super::super::super::orewyn::player::events::Hand::_lift(l1251 as u8),
+                          rotation: super::super::super::super::orewyn::player::events::Rotation{
+                            yaw: l1252,
+                            pitch: l1253,
+                          },
+                        }
                                                         };
                                                         V1476::UseItem(e1476)
                                                     }
@@ -37893,9 +38266,9 @@ pub mod exports {
                                                             let len1260 = l1259;
 
                                                             super::super::super::super::orewyn::player::events::Payload{
-                        channel: _rt::string_lift(bytes1257),
-                        data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1258.cast(), len1260, len1260)),
-                      }
+                          channel: _rt::string_lift(bytes1257),
+                          data: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1258.cast(), len1260, len1260)),
+                        }
                                                         };
                                                         V1476::Payload(e1476)
                                                     }
@@ -37940,12 +38313,12 @@ pub mod exports {
                                                             let l1267 = i32::from(*base.add(54+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::MenuClick{
-                        plugin: _rt::string_lift(bytes1263),
-                        menu: l1264 as u32,
-                        slot: l1265 as u8,
-                        button: l1266 as u8,
-                        shift: _rt::bool_lift(l1267 as u8),
-                      }
+                          plugin: _rt::string_lift(bytes1263),
+                          menu: l1264 as u32,
+                          slot: l1265 as u8,
+                          button: l1266 as u8,
+                          shift: _rt::bool_lift(l1267 as u8),
+                        }
                                                         };
                                                         V1476::MenuClick(e1476)
                                                     }
@@ -38012,10 +38385,10 @@ pub mod exports {
                                                                 );
 
                                                             super::super::super::super::orewyn::player::events::MenuText{
-                        plugin: _rt::string_lift(bytes1270),
-                        menu: l1271 as u32,
-                        text: _rt::string_lift(bytes1274),
-                      }
+                          plugin: _rt::string_lift(bytes1270),
+                          menu: l1271 as u32,
+                          text: _rt::string_lift(bytes1274),
+                        }
                                                         };
                                                         V1476::MenuText(e1476)
                                                     }
@@ -38057,9 +38430,9 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::MenuClosed{
-                        plugin: _rt::string_lift(bytes1277),
-                        menu: l1278 as u32,
-                      }
+                          plugin: _rt::string_lift(bytes1277),
+                          menu: l1278 as u32,
+                        }
                                                         };
                                                         V1476::MenuClosed(e1476)
                                                     }
@@ -38207,11 +38580,11 @@ pub mod exports {
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::DialogAnswer{
-                        plugin: _rt::string_lift(bytes1281),
-                        dialog: l1282 as u32,
-                        button: l1283 as u8,
-                        values: result1296,
-                      }
+                          plugin: _rt::string_lift(bytes1281),
+                          dialog: l1282 as u32,
+                          button: l1283 as u8,
+                          values: result1296,
+                        }
                                                         };
                                                         V1476::DialogAnswer(e1476)
                                                     }
@@ -38278,10 +38651,10 @@ pub mod exports {
                                                                 );
 
                                                             super::super::super::super::orewyn::player::events::MessageClick{
-                        plugin: _rt::string_lift(bytes1299),
-                        id: l1300 as u32,
-                        data: _rt::string_lift(bytes1303),
-                      }
+                          plugin: _rt::string_lift(bytes1299),
+                          id: l1300 as u32,
+                          data: _rt::string_lift(bytes1303),
+                        }
                                                         };
                                                         V1476::MessageClick(e1476)
                                                     }
@@ -38316,10 +38689,10 @@ pub mod exports {
                                                             let l1308 = i32::from(*base.add(49+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ResourcePack{
-                        plugin: _rt::string_lift(bytes1306),
-                        pack: l1307 as u8,
-                        state: super::super::super::super::orewyn::player::events::PackState::_lift(l1308 as u8),
-                      }
+                          plugin: _rt::string_lift(bytes1306),
+                          pack: l1307 as u8,
+                          state: super::super::super::super::orewyn::player::events::PackState::_lift(l1308 as u8),
+                        }
                                                         };
                                                         V1476::ResourcePack(e1476)
                                                     }
@@ -38354,41 +38727,41 @@ pub mod exports {
                                                             let l1316 = i32::from(*base.add(48+9*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::CustomClick{
-                        id: _rt::string_lift(bytes1311),
-                        payload: match l1312 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1313 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1314 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len1315 = l1314;
-                              let bytes1315 = _rt::Vec::from_raw_parts(l1313.cast(), len1315, len1315);
+                          id: _rt::string_lift(bytes1311),
+                          payload: match l1312 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1313 = *base.add(48+7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1314 = *base.add(48+8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1315 = l1314;
+                                let bytes1315 = _rt::Vec::from_raw_parts(l1313.cast(), len1315, len1315);
 
-                              _rt::string_lift(bytes1315)
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        sign: match l1316 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1317 = *base.add(52+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1318 = *base.add(56+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1319 = *base.add(60+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                _rt::string_lift(bytes1315)
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          sign: match l1316 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1317 = *base.add(52+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1318 = *base.add(56+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1319 = *base.add(60+9*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                              super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l1317,
-                                y: l1318,
-                                z: l1319,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                      }
+                                super::super::super::super::orewyn::player::events::BlockPosition{
+                                  x: l1317,
+                                  y: l1318,
+                                  z: l1319,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                        }
                                                         };
                                                         V1476::CustomClick(e1476)
                                                     }
@@ -38455,372 +38828,372 @@ pub mod exports {
                                                             let l1416 = i32::from(*base.add(192+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::CommandEvent{
-                        line: _rt::string_lift(bytes1325),
-                        call: match l1326 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1327 = *base.add(56+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1328 = *base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len1329 = l1328;
-                              let bytes1329 = _rt::Vec::from_raw_parts(l1327.cast(), len1329, len1329);
-                              let l1330 = *base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1331 = *base.add(56+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let base1379 = l1330;
-                              let len1379 = l1331;
-                              let mut result1379 = _rt::Vec::with_capacity(len1379);
-                              for i in 0..len1379 {
-                                let base = base1379.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                                let e1379 = {
-                                  let l1332 = i32::from(*base.add(0).cast::<u8>());
-                                  use super::super::super::super::orewyn::player::events::CommandValue as V1378;
-                                  let v1378 = match l1332 {
-                                    0 => {
-                                      let e1378 = {
-                                        let l1333 = *base.add(8).cast::<*mut u8>();
-                                        let l1334 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1335 = l1334;
-                                        let bytes1335 = _rt::Vec::from_raw_parts(l1333.cast(), len1335, len1335);
+                          line: _rt::string_lift(bytes1325),
+                          call: match l1326 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1327 = *base.add(56+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1328 = *base.add(56+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1329 = l1328;
+                                let bytes1329 = _rt::Vec::from_raw_parts(l1327.cast(), len1329, len1329);
+                                let l1330 = *base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1331 = *base.add(56+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let base1379 = l1330;
+                                let len1379 = l1331;
+                                let mut result1379 = _rt::Vec::with_capacity(len1379);
+                                for i in 0..len1379 {
+                                  let base = base1379.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                                  let e1379 = {
+                                    let l1332 = i32::from(*base.add(0).cast::<u8>());
+                                    use super::super::super::super::orewyn::player::events::CommandValue as V1378;
+                                    let v1378 = match l1332 {
+                                      0 => {
+                                        let e1378 = {
+                                          let l1333 = *base.add(8).cast::<*mut u8>();
+                                          let l1334 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1335 = l1334;
+                                          let bytes1335 = _rt::Vec::from_raw_parts(l1333.cast(), len1335, len1335);
 
-                                        _rt::string_lift(bytes1335)
-                                      };
-                                      V1378::Text(e1378)
-                                    }
-                                    1 => {
-                                      let e1378 = {
-                                        let l1336 = *base.add(8).cast::<i32>();
+                                          _rt::string_lift(bytes1335)
+                                        };
+                                        V1378::Text(e1378)
+                                      }
+                                      1 => {
+                                        let e1378 = {
+                                          let l1336 = *base.add(8).cast::<i32>();
 
-                                        l1336
-                                      };
-                                      V1378::Int(e1378)
-                                    }
-                                    2 => {
-                                      let e1378 = {
-                                        let l1337 = i32::from(*base.add(8).cast::<u8>());
+                                          l1336
+                                        };
+                                        V1378::Int(e1378)
+                                      }
+                                      2 => {
+                                        let e1378 = {
+                                          let l1337 = i32::from(*base.add(8).cast::<u8>());
 
-                                        _rt::bool_lift(l1337 as u8)
-                                      };
-                                      V1378::Flag(e1378)
-                                    }
-                                    3 => {
-                                      let e1378 = {
-                                        let l1338 = *base.add(8).cast::<*mut u8>();
-                                        let l1339 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1340 = l1339;
+                                          _rt::bool_lift(l1337 as u8)
+                                        };
+                                        V1378::Flag(e1378)
+                                      }
+                                      3 => {
+                                        let e1378 = {
+                                          let l1338 = *base.add(8).cast::<*mut u8>();
+                                          let l1339 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1340 = l1339;
 
-                                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1338.cast(), len1340, len1340))
-                                      };
-                                      V1378::Players(e1378)
-                                    }
-                                    4 => {
-                                      let e1378 = {
-                                        let l1341 = *base.add(8).cast::<f64>();
-                                        let l1342 = *base.add(16).cast::<f64>();
-                                        let l1343 = *base.add(24).cast::<f64>();
+                                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1338.cast(), len1340, len1340))
+                                        };
+                                        V1378::Players(e1378)
+                                      }
+                                      4 => {
+                                        let e1378 = {
+                                          let l1341 = *base.add(8).cast::<f64>();
+                                          let l1342 = *base.add(16).cast::<f64>();
+                                          let l1343 = *base.add(24).cast::<f64>();
 
-                                        (l1341, l1342, l1343)
-                                      };
-                                      V1378::Position(e1378)
-                                    }
-                                    5 => {
-                                      let e1378 = {
-                                        let l1344 = *base.add(8).cast::<f64>();
+                                          (l1341, l1342, l1343)
+                                        };
+                                        V1378::Position(e1378)
+                                      }
+                                      5 => {
+                                        let e1378 = {
+                                          let l1344 = *base.add(8).cast::<f64>();
 
-                                        l1344
-                                      };
-                                      V1378::Decimal(e1378)
-                                    }
-                                    6 => {
-                                      let e1378 = {
-                                        let l1345 = *base.add(8).cast::<i32>();
+                                          l1344
+                                        };
+                                        V1378::Decimal(e1378)
+                                      }
+                                      6 => {
+                                        let e1378 = {
+                                          let l1345 = *base.add(8).cast::<i32>();
 
-                                        l1345 as u32
-                                      };
-                                      V1378::Duration(e1378)
-                                    }
-                                    7 => {
-                                      let e1378 = {
-                                        let l1346 = *base.add(8).cast::<f32>();
-                                        let l1347 = *base.add(12).cast::<f32>();
+                                          l1345 as u32
+                                        };
+                                        V1378::Duration(e1378)
+                                      }
+                                      7 => {
+                                        let e1378 = {
+                                          let l1346 = *base.add(8).cast::<f32>();
+                                          let l1347 = *base.add(12).cast::<f32>();
 
-                                        (l1346, l1347)
-                                      };
-                                      V1378::Rotation(e1378)
-                                    }
-                                    8 => {
-                                      let e1378 = {
-                                        let l1348 = *base.add(8).cast::<f64>();
-                                        let l1349 = *base.add(16).cast::<f64>();
+                                          (l1346, l1347)
+                                        };
+                                        V1378::Rotation(e1378)
+                                      }
+                                      8 => {
+                                        let e1378 = {
+                                          let l1348 = *base.add(8).cast::<f64>();
+                                          let l1349 = *base.add(16).cast::<f64>();
 
-                                        (l1348, l1349)
-                                      };
-                                      V1378::Pair(e1378)
-                                    }
-                                    9 => {
-                                      let e1378 = {
-                                        let l1350 = i32::from(*base.add(8).cast::<u8>());
-                                        let l1352 = i32::from(*base.add(24).cast::<u8>());
+                                          (l1348, l1349)
+                                        };
+                                        V1378::Pair(e1378)
+                                      }
+                                      9 => {
+                                        let e1378 = {
+                                          let l1350 = i32::from(*base.add(8).cast::<u8>());
+                                          let l1352 = i32::from(*base.add(24).cast::<u8>());
 
-                                        (match l1350 {
-                                          0 => None,
-                                          1 => {
-                                            let e = {
-                                              let l1351 = *base.add(16).cast::<f64>();
-
-                                              l1351
-                                            };
-                                            Some(e)
-                                          }
-                                          _ => _rt::invalid_enum_discriminant(),
-                                        }, match l1352 {
-                                          0 => None,
-                                          1 => {
-                                            let e = {
-                                              let l1353 = *base.add(32).cast::<f64>();
-
-                                              l1353
-                                            };
-                                            Some(e)
-                                          }
-                                          _ => _rt::invalid_enum_discriminant(),
-                                        })
-                                      };
-                                      V1378::Range(e1378)
-                                    }
-                                    10 => {
-                                      let e1378 = {
-                                        let l1354 = *base.add(8).cast::<*mut u8>();
-                                        let l1355 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let base1368 = l1354;
-                                        let len1368 = l1355;
-                                        let mut result1368 = _rt::Vec::with_capacity(len1368);
-                                        for i in 0..len1368 {
-                                          let base = base1368.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                          let e1368 = {
-                                            let l1356 = *base.add(0).cast::<*mut u8>();
-                                            let l1357 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len1358 = l1357;
-                                            let bytes1358 = _rt::Vec::from_raw_parts(l1356.cast(), len1358, len1358);
-                                            let l1359 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                            let l1360 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                            let len1361 = l1360;
-                                            let bytes1361 = _rt::Vec::from_raw_parts(l1359.cast(), len1361, len1361);
-                                            let l1362 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l1363 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l1364 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                            let l1365 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                            super::super::super::super::orewyn::player::events::CommandEntity{
-                                              uuid: _rt::string_lift(bytes1358),
-                                              kind: _rt::string_lift(bytes1361),
-                                              position: (l1362, l1363, l1364),
-                                              player: match l1365 {
-                                                0 => None,
-                                                1 => {
-                                                  let e = {
-                                                    let l1366 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                    let l1367 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                    super::super::super::super::host::types::handles::PlayerHandle{
-                                                      slot: l1366 as u32,
-                                                      generation: l1367 as u32,
-                                                    }
-                                                  };
-                                                  Some(e)
-                                                }
-                                                _ => _rt::invalid_enum_discriminant(),
-                                              },
-                                            }
-                                          };
-                                          result1368.push(e1368);
-                                        }
-                                        _rt::cabi_dealloc(base1368, len1368 * (40+4*::core::mem::size_of::<*const u8>()), 8);
-
-                                        result1368
-                                      };
-                                      V1378::Entities(e1378)
-                                    }
-                                    11 => {
-                                      let e1378 = {
-                                        let l1369 = *base.add(8).cast::<*mut u8>();
-                                        let l1370 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1371 = l1370;
-                                        let bytes1371 = _rt::Vec::from_raw_parts(l1369.cast(), len1371, len1371);
-                                        let l1372 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l1373 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1374 = l1373;
-                                        let bytes1374 = _rt::Vec::from_raw_parts(l1372.cast(), len1374, len1374);
-                                        let l1375 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                        super::super::super::super::orewyn::player::events::CommandProfile{
-                                          uuid: _rt::string_lift(bytes1371),
-                                          name: _rt::string_lift(bytes1374),
-                                          player: match l1375 {
+                                          (match l1350 {
                                             0 => None,
                                             1 => {
                                               let e = {
-                                                let l1376 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l1377 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                let l1351 = *base.add(16).cast::<f64>();
 
-                                                super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l1376 as u32,
-                                                  generation: l1377 as u32,
-                                                }
+                                                l1351
                                               };
                                               Some(e)
                                             }
                                             _ => _rt::invalid_enum_discriminant(),
-                                          },
-                                        }
-                                      };
-                                      V1378::Profile(e1378)
-                                    }
-                                    n => {
-                                      debug_assert_eq!(n, 12, "invalid enum discriminant");
-                                      V1378::Absent
-                                    }
+                                          }, match l1352 {
+                                            0 => None,
+                                            1 => {
+                                              let e = {
+                                                let l1353 = *base.add(32).cast::<f64>();
+
+                                                l1353
+                                              };
+                                              Some(e)
+                                            }
+                                            _ => _rt::invalid_enum_discriminant(),
+                                          })
+                                        };
+                                        V1378::Range(e1378)
+                                      }
+                                      10 => {
+                                        let e1378 = {
+                                          let l1354 = *base.add(8).cast::<*mut u8>();
+                                          let l1355 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let base1368 = l1354;
+                                          let len1368 = l1355;
+                                          let mut result1368 = _rt::Vec::with_capacity(len1368);
+                                          for i in 0..len1368 {
+                                            let base = base1368.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                            let e1368 = {
+                                              let l1356 = *base.add(0).cast::<*mut u8>();
+                                              let l1357 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len1358 = l1357;
+                                              let bytes1358 = _rt::Vec::from_raw_parts(l1356.cast(), len1358, len1358);
+                                              let l1359 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                              let l1360 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                              let len1361 = l1360;
+                                              let bytes1361 = _rt::Vec::from_raw_parts(l1359.cast(), len1361, len1361);
+                                              let l1362 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l1363 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l1364 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                              let l1365 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                              super::super::super::super::orewyn::player::events::CommandEntity{
+                                                uuid: _rt::string_lift(bytes1358),
+                                                kind: _rt::string_lift(bytes1361),
+                                                position: (l1362, l1363, l1364),
+                                                player: match l1365 {
+                                                  0 => None,
+                                                  1 => {
+                                                    let e = {
+                                                      let l1366 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                      let l1367 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                      super::super::super::super::host::types::handles::PlayerHandle{
+                                                        slot: l1366 as u32,
+                                                        generation: l1367 as u32,
+                                                      }
+                                                    };
+                                                    Some(e)
+                                                  }
+                                                  _ => _rt::invalid_enum_discriminant(),
+                                                },
+                                              }
+                                            };
+                                            result1368.push(e1368);
+                                          }
+                                          _rt::cabi_dealloc(base1368, len1368 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+
+                                          result1368
+                                        };
+                                        V1378::Entities(e1378)
+                                      }
+                                      11 => {
+                                        let e1378 = {
+                                          let l1369 = *base.add(8).cast::<*mut u8>();
+                                          let l1370 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1371 = l1370;
+                                          let bytes1371 = _rt::Vec::from_raw_parts(l1369.cast(), len1371, len1371);
+                                          let l1372 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l1373 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1374 = l1373;
+                                          let bytes1374 = _rt::Vec::from_raw_parts(l1372.cast(), len1374, len1374);
+                                          let l1375 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                          super::super::super::super::orewyn::player::events::CommandProfile{
+                                            uuid: _rt::string_lift(bytes1371),
+                                            name: _rt::string_lift(bytes1374),
+                                            player: match l1375 {
+                                              0 => None,
+                                              1 => {
+                                                let e = {
+                                                  let l1376 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  let l1377 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                  super::super::super::super::host::types::handles::PlayerHandle{
+                                                    slot: l1376 as u32,
+                                                    generation: l1377 as u32,
+                                                  }
+                                                };
+                                                Some(e)
+                                              }
+                                              _ => _rt::invalid_enum_discriminant(),
+                                            },
+                                          }
+                                        };
+                                        V1378::Profile(e1378)
+                                      }
+                                      n => {
+                                        debug_assert_eq!(n, 12, "invalid enum discriminant");
+                                        V1378::Absent
+                                      }
+                                    };
+
+                                    v1378
                                   };
+                                  result1379.push(e1379);
+                                }
+                                _rt::cabi_dealloc(base1379, len1379 * (24+4*::core::mem::size_of::<*const u8>()), 8);
+                                let l1380 = i32::from(*base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                let l1393 = i32::from(*base.add(104+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                let l1406 = *base.add(152+18*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1407 = *base.add(152+19*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1408 = l1407;
+                                let bytes1408 = _rt::Vec::from_raw_parts(l1406.cast(), len1408, len1408);
+                                let l1409 = *base.add(152+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l1410 = *base.add(160+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l1411 = *base.add(168+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l1412 = *base.add(176+20*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                let l1413 = *base.add(180+20*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                                let l1414 = i32::from(*base.add(184+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                let l1415 = i32::from(*base.add(185+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                  v1378
-                                };
-                                result1379.push(e1379);
-                              }
-                              _rt::cabi_dealloc(base1379, len1379 * (24+4*::core::mem::size_of::<*const u8>()), 8);
-                              let l1380 = i32::from(*base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                              let l1393 = i32::from(*base.add(104+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                              let l1406 = *base.add(152+18*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1407 = *base.add(152+19*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len1408 = l1407;
-                              let bytes1408 = _rt::Vec::from_raw_parts(l1406.cast(), len1408, len1408);
-                              let l1409 = *base.add(152+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l1410 = *base.add(160+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l1411 = *base.add(168+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l1412 = *base.add(176+20*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                              let l1413 = *base.add(180+20*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                              let l1414 = i32::from(*base.add(184+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                              let l1415 = i32::from(*base.add(185+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                super::super::super::super::orewyn::player::events::CommandCall{
+                                  pattern: _rt::string_lift(bytes1329),
+                                  args: result1379,
+                                  source: super::super::super::super::orewyn::player::events::CommandSource{
+                                    sender: match l1380 {
+                                      0 => None,
+                                      1 => {
+                                        let e = {
+                                          let l1381 = *base.add(64+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l1382 = *base.add(64+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1383 = l1382;
+                                          let bytes1383 = _rt::Vec::from_raw_parts(l1381.cast(), len1383, len1383);
+                                          let l1384 = *base.add(64+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l1385 = *base.add(64+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1386 = l1385;
+                                          let bytes1386 = _rt::Vec::from_raw_parts(l1384.cast(), len1386, len1386);
+                                          let l1387 = *base.add(64+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1388 = *base.add(72+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1389 = *base.add(80+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1390 = i32::from(*base.add(88+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                              super::super::super::super::orewyn::player::events::CommandCall{
-                                pattern: _rt::string_lift(bytes1329),
-                                args: result1379,
-                                source: super::super::super::super::orewyn::player::events::CommandSource{
-                                  sender: match l1380 {
-                                    0 => None,
-                                    1 => {
-                                      let e = {
-                                        let l1381 = *base.add(64+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l1382 = *base.add(64+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1383 = l1382;
-                                        let bytes1383 = _rt::Vec::from_raw_parts(l1381.cast(), len1383, len1383);
-                                        let l1384 = *base.add(64+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l1385 = *base.add(64+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1386 = l1385;
-                                        let bytes1386 = _rt::Vec::from_raw_parts(l1384.cast(), len1386, len1386);
-                                        let l1387 = *base.add(64+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1388 = *base.add(72+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1389 = *base.add(80+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1390 = i32::from(*base.add(88+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                          super::super::super::super::orewyn::player::events::CommandEntity{
+                                            uuid: _rt::string_lift(bytes1383),
+                                            kind: _rt::string_lift(bytes1386),
+                                            position: (l1387, l1388, l1389),
+                                            player: match l1390 {
+                                              0 => None,
+                                              1 => {
+                                                let e = {
+                                                  let l1391 = *base.add(92+14*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  let l1392 = *base.add(96+14*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                        super::super::super::super::orewyn::player::events::CommandEntity{
-                                          uuid: _rt::string_lift(bytes1383),
-                                          kind: _rt::string_lift(bytes1386),
-                                          position: (l1387, l1388, l1389),
-                                          player: match l1390 {
-                                            0 => None,
-                                            1 => {
-                                              let e = {
-                                                let l1391 = *base.add(92+14*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l1392 = *base.add(96+14*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  super::super::super::super::host::types::handles::PlayerHandle{
+                                                    slot: l1391 as u32,
+                                                    generation: l1392 as u32,
+                                                  }
+                                                };
+                                                Some(e)
+                                              }
+                                              _ => _rt::invalid_enum_discriminant(),
+                                            },
+                                          }
+                                        };
+                                        Some(e)
+                                      }
+                                      _ => _rt::invalid_enum_discriminant(),
+                                    },
+                                    executor: match l1393 {
+                                      0 => None,
+                                      1 => {
+                                        let e = {
+                                          let l1394 = *base.add(112+14*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l1395 = *base.add(112+15*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1396 = l1395;
+                                          let bytes1396 = _rt::Vec::from_raw_parts(l1394.cast(), len1396, len1396);
+                                          let l1397 = *base.add(112+16*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l1398 = *base.add(112+17*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1399 = l1398;
+                                          let bytes1399 = _rt::Vec::from_raw_parts(l1397.cast(), len1399, len1399);
+                                          let l1400 = *base.add(112+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1401 = *base.add(120+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1402 = *base.add(128+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1403 = i32::from(*base.add(136+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                                super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l1391 as u32,
-                                                  generation: l1392 as u32,
-                                                }
-                                              };
-                                              Some(e)
-                                            }
-                                            _ => _rt::invalid_enum_discriminant(),
-                                          },
-                                        }
-                                      };
-                                      Some(e)
-                                    }
-                                    _ => _rt::invalid_enum_discriminant(),
+                                          super::super::super::super::orewyn::player::events::CommandEntity{
+                                            uuid: _rt::string_lift(bytes1396),
+                                            kind: _rt::string_lift(bytes1399),
+                                            position: (l1400, l1401, l1402),
+                                            player: match l1403 {
+                                              0 => None,
+                                              1 => {
+                                                let e = {
+                                                  let l1404 = *base.add(140+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  let l1405 = *base.add(144+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                  super::super::super::super::host::types::handles::PlayerHandle{
+                                                    slot: l1404 as u32,
+                                                    generation: l1405 as u32,
+                                                  }
+                                                };
+                                                Some(e)
+                                              }
+                                              _ => _rt::invalid_enum_discriminant(),
+                                            },
+                                          }
+                                        };
+                                        Some(e)
+                                      }
+                                      _ => _rt::invalid_enum_discriminant(),
+                                    },
+                                    world: _rt::string_lift(bytes1408),
+                                    position: (l1409, l1410, l1411),
+                                    rotation: (l1412, l1413),
+                                    level: l1414 as u8,
+                                    heard: super::super::super::super::orewyn::player::events::CommandHeard::_lift(l1415 as u8),
                                   },
-                                  executor: match l1393 {
-                                    0 => None,
-                                    1 => {
-                                      let e = {
-                                        let l1394 = *base.add(112+14*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l1395 = *base.add(112+15*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1396 = l1395;
-                                        let bytes1396 = _rt::Vec::from_raw_parts(l1394.cast(), len1396, len1396);
-                                        let l1397 = *base.add(112+16*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l1398 = *base.add(112+17*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1399 = l1398;
-                                        let bytes1399 = _rt::Vec::from_raw_parts(l1397.cast(), len1399, len1399);
-                                        let l1400 = *base.add(112+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1401 = *base.add(120+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1402 = *base.add(128+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1403 = i32::from(*base.add(136+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          sign: match l1416 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1417 = *base.add(196+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1418 = *base.add(200+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1419 = *base.add(204+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                        super::super::super::super::orewyn::player::events::CommandEntity{
-                                          uuid: _rt::string_lift(bytes1396),
-                                          kind: _rt::string_lift(bytes1399),
-                                          position: (l1400, l1401, l1402),
-                                          player: match l1403 {
-                                            0 => None,
-                                            1 => {
-                                              let e = {
-                                                let l1404 = *base.add(140+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l1405 = *base.add(144+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l1404 as u32,
-                                                  generation: l1405 as u32,
-                                                }
-                                              };
-                                              Some(e)
-                                            }
-                                            _ => _rt::invalid_enum_discriminant(),
-                                          },
-                                        }
-                                      };
-                                      Some(e)
-                                    }
-                                    _ => _rt::invalid_enum_discriminant(),
-                                  },
-                                  world: _rt::string_lift(bytes1408),
-                                  position: (l1409, l1410, l1411),
-                                  rotation: (l1412, l1413),
-                                  level: l1414 as u8,
-                                  heard: super::super::super::super::orewyn::player::events::CommandHeard::_lift(l1415 as u8),
-                                },
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        sign: match l1416 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1417 = *base.add(196+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1418 = *base.add(200+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1419 = *base.add(204+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                              super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l1417,
-                                y: l1418,
-                                z: l1419,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                      }
+                                super::super::super::super::orewyn::player::events::BlockPosition{
+                                  x: l1417,
+                                  y: l1418,
+                                  z: l1419,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                        }
                                                         };
                                                         V1476::Command(e1476)
                                                     }
@@ -38937,12 +39310,12 @@ pub mod exports {
                                                                 );
 
                                                             super::super::super::super::orewyn::player::events::CommandSuggest{
-                        ticket: l1420 as u32,
-                        line: _rt::string_lift(bytes1423),
-                        pattern: _rt::string_lift(bytes1426),
-                        argument: _rt::string_lift(bytes1429),
-                        typed: _rt::string_lift(bytes1432),
-                      }
+                          ticket: l1420 as u32,
+                          line: _rt::string_lift(bytes1423),
+                          pattern: _rt::string_lift(bytes1426),
+                          argument: _rt::string_lift(bytes1429),
+                          typed: _rt::string_lift(bytes1432),
+                        }
                                                         };
                                                         V1476::CommandSuggest(e1476)
                                                     }
@@ -38963,29 +39336,29 @@ pub mod exports {
                                                             let l1440 = i32::from(*base.add(71+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ContainerClick{
-                        window: l1433,
-                        block: match l1434 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1435 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1436 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1437 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          window: l1433,
+                          block: match l1434 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1435 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1436 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1437 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                              super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l1435,
-                                y: l1436,
-                                z: l1437,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        slot: l1438 as i16,
-                        button: l1439 as i8,
-                        mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l1440 as u8),
-                      }
+                                super::super::super::super::orewyn::player::events::BlockPosition{
+                                  x: l1435,
+                                  y: l1436,
+                                  z: l1437,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          slot: l1438 as i16,
+                          button: l1439 as i8,
+                          mode: super::super::super::super::orewyn::player::events::ClickMode::_lift(l1440 as u8),
+                        }
                                                         };
                                                         V1476::ContainerClick(e1476)
                                                     }
@@ -39020,10 +39393,10 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::BlockPosition{
-                        x: l1441,
-                        y: l1442,
-                        z: l1443,
-                      }
+                          x: l1441,
+                          y: l1442,
+                          z: l1443,
+                        }
                                                         };
                                                         V1476::ContainerOpen(e1476)
                                                     }
@@ -39068,29 +39441,29 @@ pub mod exports {
                                                             let l1453 = i32::from(*base.add(65+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ContainerCraft{
-                        window: l1444,
-                        block: match l1445 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1446 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1447 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1448 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          window: l1444,
+                          block: match l1445 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1446 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1447 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1448 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                              super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l1446,
-                                y: l1447,
-                                z: l1448,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        item: _rt::string_lift(bytes1451),
-                        count: l1452 as u8,
-                        all: _rt::bool_lift(l1453 as u8),
-                      }
+                                super::super::super::super::orewyn::player::events::BlockPosition{
+                                  x: l1446,
+                                  y: l1447,
+                                  z: l1448,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          item: _rt::string_lift(bytes1451),
+                          count: l1452 as u8,
+                          all: _rt::bool_lift(l1453 as u8),
+                        }
                                                         };
                                                         V1476::ContainerCraft(e1476)
                                                     }
@@ -39127,27 +39500,27 @@ pub mod exports {
                                                             let len1461 = l1460;
 
                                                             super::super::super::super::orewyn::player::events::ContainerDrag{
-                        window: l1454,
-                        block: match l1455 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1456 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1457 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1458 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          window: l1454,
+                          block: match l1455 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1456 = *base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1457 = *base.add(60+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1458 = *base.add(64+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                              super::super::super::super::orewyn::player::events::BlockPosition{
-                                x: l1456,
-                                y: l1457,
-                                z: l1458,
-                              }
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                        slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1459.cast(), len1461, len1461)),
-                      }
+                                super::super::super::super::orewyn::player::events::BlockPosition{
+                                  x: l1456,
+                                  y: l1457,
+                                  z: l1458,
+                                }
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                          slots: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1459.cast(), len1461, len1461)),
+                        }
                                                         };
                                                         V1476::ContainerDrag(e1476)
                                                     }
@@ -39191,13 +39564,13 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::OpenedContainer{
-                        window: l1462,
-                        block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1463,
-                          y: l1464,
-                          z: l1465,
-                        },
-                      }
+                          window: l1462,
+                          block: super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1463,
+                            y: l1464,
+                            z: l1465,
+                          },
+                        }
                                                         };
                                                         V1476::ContainerClose(e1476)
                                                     }
@@ -39307,10 +39680,10 @@ pub mod exports {
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::SignAnswer{
-                        plugin: _rt::string_lift(bytes1468),
-                        editor: l1469 as u32,
-                        lines: result1475,
-                      }
+                          plugin: _rt::string_lift(bytes1468),
+                          editor: l1469 as u32,
+                          lines: result1475,
+                        }
                                                         };
                                                         V1476::SignAnswer(e1476)
                                                     }
@@ -39326,90 +39699,90 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ClientEvent{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1153 as u32,
-                    generation: l1154 as u32,
-                  },
-                  seq: l1155 as u64,
-                  arrival: match l1156 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1157 = *base.add(36+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1153 as u32,
+                      generation: l1154 as u32,
+                    },
+                    seq: l1155 as u64,
+                    arrival: match l1156 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1157 = *base.add(36+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                        l1157 as u32
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  action: v1476,
-                  click: match l1477 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1478 = i32::from(*base.add(216+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                        let l1482 = i32::from(*base.add(216+23*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                        let l1486 = i32::from(*base.add(216+26*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                        let l1490 = i32::from(*base.add(248+26*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                          l1157 as u32
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    action: v1476,
+                    click: match l1477 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1478 = i32::from(*base.add(216+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                          let l1482 = i32::from(*base.add(216+23*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                          let l1486 = i32::from(*base.add(216+26*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                          let l1490 = i32::from(*base.add(248+26*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                        super::super::super::super::orewyn::player::events::ClickFacts{
-                          item: match l1478 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l1479 = *base.add(216+21*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                let l1480 = *base.add(216+22*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                let len1481 = l1480;
-                                let bytes1481 = _rt::Vec::from_raw_parts(l1479.cast(), len1481, len1481);
+                          super::super::super::super::orewyn::player::events::ClickFacts{
+                            item: match l1478 {
+                              0 => None,
+                              1 => {
+                                let e = {
+                                  let l1479 = *base.add(216+21*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                  let l1480 = *base.add(216+22*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                  let len1481 = l1480;
+                                  let bytes1481 = _rt::Vec::from_raw_parts(l1479.cast(), len1481, len1481);
 
-                                _rt::string_lift(bytes1481)
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          block: match l1482 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l1483 = *base.add(216+24*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                let l1484 = *base.add(216+25*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                let len1485 = l1484;
-                                let bytes1485 = _rt::Vec::from_raw_parts(l1483.cast(), len1485, len1485);
+                                  _rt::string_lift(bytes1481)
+                                };
+                                Some(e)
+                              }
+                              _ => _rt::invalid_enum_discriminant(),
+                            },
+                            block: match l1482 {
+                              0 => None,
+                              1 => {
+                                let e = {
+                                  let l1483 = *base.add(216+24*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                  let l1484 = *base.add(216+25*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                  let len1485 = l1484;
+                                  let bytes1485 = _rt::Vec::from_raw_parts(l1483.cast(), len1485, len1485);
 
-                                _rt::string_lift(bytes1485)
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          point: match l1486 {
-                            0 => None,
-                            1 => {
-                              let e = {
-                                let l1487 = *base.add(224+26*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                let l1488 = *base.add(232+26*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                let l1489 = *base.add(240+26*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                  _rt::string_lift(bytes1485)
+                                };
+                                Some(e)
+                              }
+                              _ => _rt::invalid_enum_discriminant(),
+                            },
+                            point: match l1486 {
+                              0 => None,
+                              1 => {
+                                let e = {
+                                  let l1487 = *base.add(224+26*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                  let l1488 = *base.add(232+26*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                  let l1489 = *base.add(240+26*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                                super::super::super::super::orewyn::player::events::Position{
-                                  x: l1487,
-                                  y: l1488,
-                                  z: l1489,
-                                }
-                              };
-                              Some(e)
-                            }
-                            _ => _rt::invalid_enum_discriminant(),
-                          },
-                          after_click: _rt::bool_lift(l1490 as u8),
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                }
+                                  super::super::super::super::orewyn::player::events::Position{
+                                    x: l1487,
+                                    y: l1488,
+                                    z: l1489,
+                                  }
+                                };
+                                Some(e)
+                              }
+                              _ => _rt::invalid_enum_discriminant(),
+                            },
+                            after_click: _rt::bool_lift(l1490 as u8),
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                  }
                                             };
                                             V2107::Client(e2107)
                                         }
@@ -39460,375 +39833,375 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ConsoleCommand{
-                  console: l1491 as u32,
-                  command: super::super::super::super::orewyn::player::events::CommandEvent{
-                    line: _rt::string_lift(bytes1494),
-                    call: match l1495 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l1496 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l1497 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let len1498 = l1497;
-                          let bytes1498 = _rt::Vec::from_raw_parts(l1496.cast(), len1498, len1498);
-                          let l1499 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l1500 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let base1548 = l1499;
-                          let len1548 = l1500;
-                          let mut result1548 = _rt::Vec::with_capacity(len1548);
-                          for i in 0..len1548 {
-                            let base = base1548.add(i * (24+4*::core::mem::size_of::<*const u8>()));
-                            let e1548 = {
-                              let l1501 = i32::from(*base.add(0).cast::<u8>());
-                              use super::super::super::super::orewyn::player::events::CommandValue as V1547;
-                              let v1547 = match l1501 {
-                                0 => {
-                                  let e1547 = {
-                                    let l1502 = *base.add(8).cast::<*mut u8>();
-                                    let l1503 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1504 = l1503;
-                                    let bytes1504 = _rt::Vec::from_raw_parts(l1502.cast(), len1504, len1504);
+                    console: l1491 as u32,
+                    command: super::super::super::super::orewyn::player::events::CommandEvent{
+                      line: _rt::string_lift(bytes1494),
+                      call: match l1495 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l1496 = *base.add(32+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l1497 = *base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len1498 = l1497;
+                            let bytes1498 = _rt::Vec::from_raw_parts(l1496.cast(), len1498, len1498);
+                            let l1499 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l1500 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let base1548 = l1499;
+                            let len1548 = l1500;
+                            let mut result1548 = _rt::Vec::with_capacity(len1548);
+                            for i in 0..len1548 {
+                              let base = base1548.add(i * (24+4*::core::mem::size_of::<*const u8>()));
+                              let e1548 = {
+                                let l1501 = i32::from(*base.add(0).cast::<u8>());
+                                use super::super::super::super::orewyn::player::events::CommandValue as V1547;
+                                let v1547 = match l1501 {
+                                  0 => {
+                                    let e1547 = {
+                                      let l1502 = *base.add(8).cast::<*mut u8>();
+                                      let l1503 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len1504 = l1503;
+                                      let bytes1504 = _rt::Vec::from_raw_parts(l1502.cast(), len1504, len1504);
 
-                                    _rt::string_lift(bytes1504)
-                                  };
-                                  V1547::Text(e1547)
-                                }
-                                1 => {
-                                  let e1547 = {
-                                    let l1505 = *base.add(8).cast::<i32>();
+                                      _rt::string_lift(bytes1504)
+                                    };
+                                    V1547::Text(e1547)
+                                  }
+                                  1 => {
+                                    let e1547 = {
+                                      let l1505 = *base.add(8).cast::<i32>();
 
-                                    l1505
-                                  };
-                                  V1547::Int(e1547)
-                                }
-                                2 => {
-                                  let e1547 = {
-                                    let l1506 = i32::from(*base.add(8).cast::<u8>());
+                                      l1505
+                                    };
+                                    V1547::Int(e1547)
+                                  }
+                                  2 => {
+                                    let e1547 = {
+                                      let l1506 = i32::from(*base.add(8).cast::<u8>());
 
-                                    _rt::bool_lift(l1506 as u8)
-                                  };
-                                  V1547::Flag(e1547)
-                                }
-                                3 => {
-                                  let e1547 = {
-                                    let l1507 = *base.add(8).cast::<*mut u8>();
-                                    let l1508 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1509 = l1508;
+                                      _rt::bool_lift(l1506 as u8)
+                                    };
+                                    V1547::Flag(e1547)
+                                  }
+                                  3 => {
+                                    let e1547 = {
+                                      let l1507 = *base.add(8).cast::<*mut u8>();
+                                      let l1508 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len1509 = l1508;
 
-                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1507.cast(), len1509, len1509))
-                                  };
-                                  V1547::Players(e1547)
-                                }
-                                4 => {
-                                  let e1547 = {
-                                    let l1510 = *base.add(8).cast::<f64>();
-                                    let l1511 = *base.add(16).cast::<f64>();
-                                    let l1512 = *base.add(24).cast::<f64>();
+                                      <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1507.cast(), len1509, len1509))
+                                    };
+                                    V1547::Players(e1547)
+                                  }
+                                  4 => {
+                                    let e1547 = {
+                                      let l1510 = *base.add(8).cast::<f64>();
+                                      let l1511 = *base.add(16).cast::<f64>();
+                                      let l1512 = *base.add(24).cast::<f64>();
 
-                                    (l1510, l1511, l1512)
-                                  };
-                                  V1547::Position(e1547)
-                                }
-                                5 => {
-                                  let e1547 = {
-                                    let l1513 = *base.add(8).cast::<f64>();
+                                      (l1510, l1511, l1512)
+                                    };
+                                    V1547::Position(e1547)
+                                  }
+                                  5 => {
+                                    let e1547 = {
+                                      let l1513 = *base.add(8).cast::<f64>();
 
-                                    l1513
-                                  };
-                                  V1547::Decimal(e1547)
-                                }
-                                6 => {
-                                  let e1547 = {
-                                    let l1514 = *base.add(8).cast::<i32>();
+                                      l1513
+                                    };
+                                    V1547::Decimal(e1547)
+                                  }
+                                  6 => {
+                                    let e1547 = {
+                                      let l1514 = *base.add(8).cast::<i32>();
 
-                                    l1514 as u32
-                                  };
-                                  V1547::Duration(e1547)
-                                }
-                                7 => {
-                                  let e1547 = {
-                                    let l1515 = *base.add(8).cast::<f32>();
-                                    let l1516 = *base.add(12).cast::<f32>();
+                                      l1514 as u32
+                                    };
+                                    V1547::Duration(e1547)
+                                  }
+                                  7 => {
+                                    let e1547 = {
+                                      let l1515 = *base.add(8).cast::<f32>();
+                                      let l1516 = *base.add(12).cast::<f32>();
 
-                                    (l1515, l1516)
-                                  };
-                                  V1547::Rotation(e1547)
-                                }
-                                8 => {
-                                  let e1547 = {
-                                    let l1517 = *base.add(8).cast::<f64>();
-                                    let l1518 = *base.add(16).cast::<f64>();
+                                      (l1515, l1516)
+                                    };
+                                    V1547::Rotation(e1547)
+                                  }
+                                  8 => {
+                                    let e1547 = {
+                                      let l1517 = *base.add(8).cast::<f64>();
+                                      let l1518 = *base.add(16).cast::<f64>();
 
-                                    (l1517, l1518)
-                                  };
-                                  V1547::Pair(e1547)
-                                }
-                                9 => {
-                                  let e1547 = {
-                                    let l1519 = i32::from(*base.add(8).cast::<u8>());
-                                    let l1521 = i32::from(*base.add(24).cast::<u8>());
+                                      (l1517, l1518)
+                                    };
+                                    V1547::Pair(e1547)
+                                  }
+                                  9 => {
+                                    let e1547 = {
+                                      let l1519 = i32::from(*base.add(8).cast::<u8>());
+                                      let l1521 = i32::from(*base.add(24).cast::<u8>());
 
-                                    (match l1519 {
-                                      0 => None,
-                                      1 => {
-                                        let e = {
-                                          let l1520 = *base.add(16).cast::<f64>();
-
-                                          l1520
-                                        };
-                                        Some(e)
-                                      }
-                                      _ => _rt::invalid_enum_discriminant(),
-                                    }, match l1521 {
-                                      0 => None,
-                                      1 => {
-                                        let e = {
-                                          let l1522 = *base.add(32).cast::<f64>();
-
-                                          l1522
-                                        };
-                                        Some(e)
-                                      }
-                                      _ => _rt::invalid_enum_discriminant(),
-                                    })
-                                  };
-                                  V1547::Range(e1547)
-                                }
-                                10 => {
-                                  let e1547 = {
-                                    let l1523 = *base.add(8).cast::<*mut u8>();
-                                    let l1524 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let base1537 = l1523;
-                                    let len1537 = l1524;
-                                    let mut result1537 = _rt::Vec::with_capacity(len1537);
-                                    for i in 0..len1537 {
-                                      let base = base1537.add(i * (40+4*::core::mem::size_of::<*const u8>()));
-                                      let e1537 = {
-                                        let l1525 = *base.add(0).cast::<*mut u8>();
-                                        let l1526 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1527 = l1526;
-                                        let bytes1527 = _rt::Vec::from_raw_parts(l1525.cast(), len1527, len1527);
-                                        let l1528 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l1529 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len1530 = l1529;
-                                        let bytes1530 = _rt::Vec::from_raw_parts(l1528.cast(), len1530, len1530);
-                                        let l1531 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1532 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1533 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                        let l1534 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                        super::super::super::super::orewyn::player::events::CommandEntity{
-                                          uuid: _rt::string_lift(bytes1527),
-                                          kind: _rt::string_lift(bytes1530),
-                                          position: (l1531, l1532, l1533),
-                                          player: match l1534 {
-                                            0 => None,
-                                            1 => {
-                                              let e = {
-                                                let l1535 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                                let l1536 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                                super::super::super::super::host::types::handles::PlayerHandle{
-                                                  slot: l1535 as u32,
-                                                  generation: l1536 as u32,
-                                                }
-                                              };
-                                              Some(e)
-                                            }
-                                            _ => _rt::invalid_enum_discriminant(),
-                                          },
-                                        }
-                                      };
-                                      result1537.push(e1537);
-                                    }
-                                    _rt::cabi_dealloc(base1537, len1537 * (40+4*::core::mem::size_of::<*const u8>()), 8);
-
-                                    result1537
-                                  };
-                                  V1547::Entities(e1547)
-                                }
-                                11 => {
-                                  let e1547 = {
-                                    let l1538 = *base.add(8).cast::<*mut u8>();
-                                    let l1539 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1540 = l1539;
-                                    let bytes1540 = _rt::Vec::from_raw_parts(l1538.cast(), len1540, len1540);
-                                    let l1541 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l1542 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1543 = l1542;
-                                    let bytes1543 = _rt::Vec::from_raw_parts(l1541.cast(), len1543, len1543);
-                                    let l1544 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
-
-                                    super::super::super::super::orewyn::player::events::CommandProfile{
-                                      uuid: _rt::string_lift(bytes1540),
-                                      name: _rt::string_lift(bytes1543),
-                                      player: match l1544 {
+                                      (match l1519 {
                                         0 => None,
                                         1 => {
                                           let e = {
-                                            let l1545 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                            let l1546 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                            let l1520 = *base.add(16).cast::<f64>();
 
-                                            super::super::super::super::host::types::handles::PlayerHandle{
-                                              slot: l1545 as u32,
-                                              generation: l1546 as u32,
-                                            }
+                                            l1520
                                           };
                                           Some(e)
                                         }
                                         _ => _rt::invalid_enum_discriminant(),
-                                      },
-                                    }
-                                  };
-                                  V1547::Profile(e1547)
-                                }
-                                n => {
-                                  debug_assert_eq!(n, 12, "invalid enum discriminant");
-                                  V1547::Absent
-                                }
+                                      }, match l1521 {
+                                        0 => None,
+                                        1 => {
+                                          let e = {
+                                            let l1522 = *base.add(32).cast::<f64>();
+
+                                            l1522
+                                          };
+                                          Some(e)
+                                        }
+                                        _ => _rt::invalid_enum_discriminant(),
+                                      })
+                                    };
+                                    V1547::Range(e1547)
+                                  }
+                                  10 => {
+                                    let e1547 = {
+                                      let l1523 = *base.add(8).cast::<*mut u8>();
+                                      let l1524 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let base1537 = l1523;
+                                      let len1537 = l1524;
+                                      let mut result1537 = _rt::Vec::with_capacity(len1537);
+                                      for i in 0..len1537 {
+                                        let base = base1537.add(i * (40+4*::core::mem::size_of::<*const u8>()));
+                                        let e1537 = {
+                                          let l1525 = *base.add(0).cast::<*mut u8>();
+                                          let l1526 = *base.add(::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1527 = l1526;
+                                          let bytes1527 = _rt::Vec::from_raw_parts(l1525.cast(), len1527, len1527);
+                                          let l1528 = *base.add(2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l1529 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len1530 = l1529;
+                                          let bytes1530 = _rt::Vec::from_raw_parts(l1528.cast(), len1530, len1530);
+                                          let l1531 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1532 = *base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1533 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                          let l1534 = i32::from(*base.add(24+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                          super::super::super::super::orewyn::player::events::CommandEntity{
+                                            uuid: _rt::string_lift(bytes1527),
+                                            kind: _rt::string_lift(bytes1530),
+                                            position: (l1531, l1532, l1533),
+                                            player: match l1534 {
+                                              0 => None,
+                                              1 => {
+                                                let e = {
+                                                  let l1535 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                                  let l1536 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                                  super::super::super::super::host::types::handles::PlayerHandle{
+                                                    slot: l1535 as u32,
+                                                    generation: l1536 as u32,
+                                                  }
+                                                };
+                                                Some(e)
+                                              }
+                                              _ => _rt::invalid_enum_discriminant(),
+                                            },
+                                          }
+                                        };
+                                        result1537.push(e1537);
+                                      }
+                                      _rt::cabi_dealloc(base1537, len1537 * (40+4*::core::mem::size_of::<*const u8>()), 8);
+
+                                      result1537
+                                    };
+                                    V1547::Entities(e1547)
+                                  }
+                                  11 => {
+                                    let e1547 = {
+                                      let l1538 = *base.add(8).cast::<*mut u8>();
+                                      let l1539 = *base.add(8+1*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len1540 = l1539;
+                                      let bytes1540 = _rt::Vec::from_raw_parts(l1538.cast(), len1540, len1540);
+                                      let l1541 = *base.add(8+2*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l1542 = *base.add(8+3*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len1543 = l1542;
+                                      let bytes1543 = _rt::Vec::from_raw_parts(l1541.cast(), len1543, len1543);
+                                      let l1544 = i32::from(*base.add(8+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                                      super::super::super::super::orewyn::player::events::CommandProfile{
+                                        uuid: _rt::string_lift(bytes1540),
+                                        name: _rt::string_lift(bytes1543),
+                                        player: match l1544 {
+                                          0 => None,
+                                          1 => {
+                                            let e = {
+                                              let l1545 = *base.add(12+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                              let l1546 = *base.add(16+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                              super::super::super::super::host::types::handles::PlayerHandle{
+                                                slot: l1545 as u32,
+                                                generation: l1546 as u32,
+                                              }
+                                            };
+                                            Some(e)
+                                          }
+                                          _ => _rt::invalid_enum_discriminant(),
+                                        },
+                                      }
+                                    };
+                                    V1547::Profile(e1547)
+                                  }
+                                  n => {
+                                    debug_assert_eq!(n, 12, "invalid enum discriminant");
+                                    V1547::Absent
+                                  }
+                                };
+
+                                v1547
                               };
+                              result1548.push(e1548);
+                            }
+                            _rt::cabi_dealloc(base1548, len1548 * (24+4*::core::mem::size_of::<*const u8>()), 8);
+                            let l1549 = i32::from(*base.add(32+10*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                            let l1562 = i32::from(*base.add(80+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                            let l1575 = *base.add(128+18*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                            let l1576 = *base.add(128+19*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                            let len1577 = l1576;
+                            let bytes1577 = _rt::Vec::from_raw_parts(l1575.cast(), len1577, len1577);
+                            let l1578 = *base.add(128+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                            let l1579 = *base.add(136+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                            let l1580 = *base.add(144+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                            let l1581 = *base.add(152+20*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                            let l1582 = *base.add(156+20*::core::mem::size_of::<*const u8>()).cast::<f32>();
+                            let l1583 = i32::from(*base.add(160+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                            let l1584 = i32::from(*base.add(161+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                              v1547
-                            };
-                            result1548.push(e1548);
-                          }
-                          _rt::cabi_dealloc(base1548, len1548 * (24+4*::core::mem::size_of::<*const u8>()), 8);
-                          let l1549 = i32::from(*base.add(32+10*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                          let l1562 = i32::from(*base.add(80+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                          let l1575 = *base.add(128+18*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                          let l1576 = *base.add(128+19*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                          let len1577 = l1576;
-                          let bytes1577 = _rt::Vec::from_raw_parts(l1575.cast(), len1577, len1577);
-                          let l1578 = *base.add(128+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                          let l1579 = *base.add(136+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                          let l1580 = *base.add(144+20*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                          let l1581 = *base.add(152+20*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                          let l1582 = *base.add(156+20*::core::mem::size_of::<*const u8>()).cast::<f32>();
-                          let l1583 = i32::from(*base.add(160+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                          let l1584 = i32::from(*base.add(161+20*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                            super::super::super::super::orewyn::player::events::CommandCall{
+                              pattern: _rt::string_lift(bytes1498),
+                              args: result1548,
+                              source: super::super::super::super::orewyn::player::events::CommandSource{
+                                sender: match l1549 {
+                                  0 => None,
+                                  1 => {
+                                    let e = {
+                                      let l1550 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l1551 = *base.add(40+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len1552 = l1551;
+                                      let bytes1552 = _rt::Vec::from_raw_parts(l1550.cast(), len1552, len1552);
+                                      let l1553 = *base.add(40+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l1554 = *base.add(40+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len1555 = l1554;
+                                      let bytes1555 = _rt::Vec::from_raw_parts(l1553.cast(), len1555, len1555);
+                                      let l1556 = *base.add(40+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      let l1557 = *base.add(48+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      let l1558 = *base.add(56+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      let l1559 = i32::from(*base.add(64+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                          super::super::super::super::orewyn::player::events::CommandCall{
-                            pattern: _rt::string_lift(bytes1498),
-                            args: result1548,
-                            source: super::super::super::super::orewyn::player::events::CommandSource{
-                              sender: match l1549 {
-                                0 => None,
-                                1 => {
-                                  let e = {
-                                    let l1550 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l1551 = *base.add(40+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1552 = l1551;
-                                    let bytes1552 = _rt::Vec::from_raw_parts(l1550.cast(), len1552, len1552);
-                                    let l1553 = *base.add(40+12*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l1554 = *base.add(40+13*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1555 = l1554;
-                                    let bytes1555 = _rt::Vec::from_raw_parts(l1553.cast(), len1555, len1555);
-                                    let l1556 = *base.add(40+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                    let l1557 = *base.add(48+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                    let l1558 = *base.add(56+14*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                    let l1559 = i32::from(*base.add(64+14*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                      super::super::super::super::orewyn::player::events::CommandEntity{
+                                        uuid: _rt::string_lift(bytes1552),
+                                        kind: _rt::string_lift(bytes1555),
+                                        position: (l1556, l1557, l1558),
+                                        player: match l1559 {
+                                          0 => None,
+                                          1 => {
+                                            let e = {
+                                              let l1560 = *base.add(68+14*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                              let l1561 = *base.add(72+14*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                    super::super::super::super::orewyn::player::events::CommandEntity{
-                                      uuid: _rt::string_lift(bytes1552),
-                                      kind: _rt::string_lift(bytes1555),
-                                      position: (l1556, l1557, l1558),
-                                      player: match l1559 {
-                                        0 => None,
-                                        1 => {
-                                          let e = {
-                                            let l1560 = *base.add(68+14*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                            let l1561 = *base.add(72+14*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                              super::super::super::super::host::types::handles::PlayerHandle{
+                                                slot: l1560 as u32,
+                                                generation: l1561 as u32,
+                                              }
+                                            };
+                                            Some(e)
+                                          }
+                                          _ => _rt::invalid_enum_discriminant(),
+                                        },
+                                      }
+                                    };
+                                    Some(e)
+                                  }
+                                  _ => _rt::invalid_enum_discriminant(),
+                                },
+                                executor: match l1562 {
+                                  0 => None,
+                                  1 => {
+                                    let e = {
+                                      let l1563 = *base.add(88+14*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l1564 = *base.add(88+15*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len1565 = l1564;
+                                      let bytes1565 = _rt::Vec::from_raw_parts(l1563.cast(), len1565, len1565);
+                                      let l1566 = *base.add(88+16*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l1567 = *base.add(88+17*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len1568 = l1567;
+                                      let bytes1568 = _rt::Vec::from_raw_parts(l1566.cast(), len1568, len1568);
+                                      let l1569 = *base.add(88+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      let l1570 = *base.add(96+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      let l1571 = *base.add(104+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                      let l1572 = i32::from(*base.add(112+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
-                                            super::super::super::super::host::types::handles::PlayerHandle{
-                                              slot: l1560 as u32,
-                                              generation: l1561 as u32,
-                                            }
-                                          };
-                                          Some(e)
-                                        }
-                                        _ => _rt::invalid_enum_discriminant(),
-                                      },
-                                    }
-                                  };
-                                  Some(e)
-                                }
-                                _ => _rt::invalid_enum_discriminant(),
+                                      super::super::super::super::orewyn::player::events::CommandEntity{
+                                        uuid: _rt::string_lift(bytes1565),
+                                        kind: _rt::string_lift(bytes1568),
+                                        position: (l1569, l1570, l1571),
+                                        player: match l1572 {
+                                          0 => None,
+                                          1 => {
+                                            let e = {
+                                              let l1573 = *base.add(116+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                              let l1574 = *base.add(120+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                                              super::super::super::super::host::types::handles::PlayerHandle{
+                                                slot: l1573 as u32,
+                                                generation: l1574 as u32,
+                                              }
+                                            };
+                                            Some(e)
+                                          }
+                                          _ => _rt::invalid_enum_discriminant(),
+                                        },
+                                      }
+                                    };
+                                    Some(e)
+                                  }
+                                  _ => _rt::invalid_enum_discriminant(),
+                                },
+                                world: _rt::string_lift(bytes1577),
+                                position: (l1578, l1579, l1580),
+                                rotation: (l1581, l1582),
+                                level: l1583 as u8,
+                                heard: super::super::super::super::orewyn::player::events::CommandHeard::_lift(l1584 as u8),
                               },
-                              executor: match l1562 {
-                                0 => None,
-                                1 => {
-                                  let e = {
-                                    let l1563 = *base.add(88+14*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l1564 = *base.add(88+15*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1565 = l1564;
-                                    let bytes1565 = _rt::Vec::from_raw_parts(l1563.cast(), len1565, len1565);
-                                    let l1566 = *base.add(88+16*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l1567 = *base.add(88+17*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len1568 = l1567;
-                                    let bytes1568 = _rt::Vec::from_raw_parts(l1566.cast(), len1568, len1568);
-                                    let l1569 = *base.add(88+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                    let l1570 = *base.add(96+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                    let l1571 = *base.add(104+18*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                                    let l1572 = i32::from(*base.add(112+18*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                            }
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
+                      sign: match l1585 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l1586 = *base.add(172+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                            let l1587 = *base.add(176+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                            let l1588 = *base.add(180+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                                    super::super::super::super::orewyn::player::events::CommandEntity{
-                                      uuid: _rt::string_lift(bytes1565),
-                                      kind: _rt::string_lift(bytes1568),
-                                      position: (l1569, l1570, l1571),
-                                      player: match l1572 {
-                                        0 => None,
-                                        1 => {
-                                          let e = {
-                                            let l1573 = *base.add(116+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                                            let l1574 = *base.add(120+18*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                                            super::super::super::super::host::types::handles::PlayerHandle{
-                                              slot: l1573 as u32,
-                                              generation: l1574 as u32,
-                                            }
-                                          };
-                                          Some(e)
-                                        }
-                                        _ => _rt::invalid_enum_discriminant(),
-                                      },
-                                    }
-                                  };
-                                  Some(e)
-                                }
-                                _ => _rt::invalid_enum_discriminant(),
-                              },
-                              world: _rt::string_lift(bytes1577),
-                              position: (l1578, l1579, l1580),
-                              rotation: (l1581, l1582),
-                              level: l1583 as u8,
-                              heard: super::super::super::super::orewyn::player::events::CommandHeard::_lift(l1584 as u8),
-                            },
-                          }
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
+                            super::super::super::super::orewyn::player::events::BlockPosition{
+                              x: l1586,
+                              y: l1587,
+                              z: l1588,
+                            }
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
                     },
-                    sign: match l1585 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l1586 = *base.add(172+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                          let l1587 = *base.add(176+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                          let l1588 = *base.add(180+20*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                          super::super::super::super::orewyn::player::events::BlockPosition{
-                            x: l1586,
-                            y: l1587,
-                            z: l1588,
-                          }
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
-                    },
-                  },
-                }
+                  }
                                             };
                                             V2107::Console(e2107)
                                         }
@@ -39878,18 +40251,18 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::BlockChange{
-                  from: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1589,
-                    y: l1590,
-                    z: l1591,
-                  },
-                  to: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1592,
-                    y: l1593,
-                    z: l1594,
-                  },
-                  state: l1595 as u32,
-                }
+                    from: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1589,
+                      y: l1590,
+                      z: l1591,
+                    },
+                    to: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1592,
+                      y: l1593,
+                      z: l1594,
+                    },
+                    state: l1595 as u32,
+                  }
                                             };
                                             V2107::Block(e2107)
                                         }
@@ -39955,18 +40328,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::PortalTravel{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1596 as u32,
-                    generation: l1597 as u32,
-                  },
-                  portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l1598 as u8),
-                  block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1599,
-                    y: l1600,
-                    z: l1601,
-                  },
-                  to: _rt::string_lift(bytes1604),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1596 as u32,
+                      generation: l1597 as u32,
+                    },
+                    portal: super::super::super::super::orewyn::player::events::PortalKind::_lift(l1598 as u8),
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1599,
+                      y: l1600,
+                      z: l1601,
+                    },
+                    to: _rt::string_lift(bytes1604),
+                  }
                                             };
                                             V2107::Portal(e2107)
                                         }
@@ -40002,13 +40375,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::LightningStrike{
-                  position: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1605,
-                    y: l1606,
-                    z: l1607,
-                  },
-                  cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l1608 as u8),
-                }
+                    position: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1605,
+                      y: l1606,
+                      z: l1607,
+                    },
+                    cause: super::super::super::super::orewyn::player::events::LightningCause::_lift(l1608 as u8),
+                  }
                                             };
                                             V2107::Lightning(e2107)
                                         }
@@ -40066,9 +40439,9 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::host::types::handles::PlayerHandle{
-                        slot: l1613 as u32,
-                        generation: l1614 as u32,
-                      }
+                          slot: l1613 as u32,
+                          generation: l1614 as u32,
+                        }
                                                         };
                                                         V1630::Player(e1630)
                                                     }
@@ -40180,15 +40553,15 @@ pub mod exports {
                                                                 .cast::<f64>();
 
                                                             super::super::super::super::orewyn::plugin::types::EntityInfo{
-                        kind: _rt::string_lift(bytes1617),
-                        plugin: _rt::string_lift(bytes1620),
-                        number: l1621 as u32,
-                        uuid_high: l1622 as u64,
-                        uuid_low: l1623 as u64,
-                        x: l1624,
-                        y: l1625,
-                        z: l1626,
-                      }
+                          kind: _rt::string_lift(bytes1617),
+                          plugin: _rt::string_lift(bytes1620),
+                          number: l1621 as u32,
+                          uuid_high: l1622 as u64,
+                          uuid_low: l1623 as u64,
+                          x: l1624,
+                          y: l1625,
+                          z: l1626,
+                        }
                                                         };
                                                         V1630::Entity(e1630)
                                                     }
@@ -40208,9 +40581,9 @@ pub mod exports {
                                                                         let l1629 = *base.add(48+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
                                                                         super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l1628 as u32,
-                              generation: l1629 as u32,
-                            }
+                                slot: l1628 as u32,
+                                generation: l1629 as u32,
+                              }
                                                                     };
                                                                     Some(e)
                                                                 }
@@ -40224,13 +40597,13 @@ pub mod exports {
                                                 };
 
                                                 super::super::super::super::orewyn::plugin::types::GatewayEntry{
-                  gateway: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1609,
-                    y: l1610,
-                    z: l1611,
-                  },
-                  traveller: v1630,
-                }
+                    gateway: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1609,
+                      y: l1610,
+                      z: l1611,
+                    },
+                    traveller: v1630,
+                  }
                                             };
                                             V2107::Gateway(e2107)
                                         }
@@ -40268,16 +40641,16 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::SleepRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1631 as u32,
-                    generation: l1632 as u32,
-                  },
-                  bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1633,
-                    y: l1634,
-                    z: l1635,
-                  },
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1631 as u32,
+                      generation: l1632 as u32,
+                    },
+                    bed: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1633,
+                      y: l1634,
+                      z: l1635,
+                    },
+                  }
                                             };
                                             V2107::Sleep(e2107)
                                         }
@@ -40325,17 +40698,17 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::WakeRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1636 as u32,
-                    generation: l1637 as u32,
-                  },
-                  bed: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1638,
-                    y: l1639,
-                    z: l1640,
-                  },
-                  reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l1641 as u8),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1636 as u32,
+                      generation: l1637 as u32,
+                    },
+                    bed: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1638,
+                      y: l1639,
+                      z: l1640,
+                    },
+                    reason: super::super::super::super::orewyn::player::events::WakeReason::_lift(l1641 as u8),
+                  }
                                             };
                                             V2107::Wake(e2107)
                                         }
@@ -40373,16 +40746,16 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::RespawnPointRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1642 as u32,
-                    generation: l1643 as u32,
-                  },
-                  block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1644,
-                    y: l1645,
-                    z: l1646,
-                  },
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1642 as u32,
+                      generation: l1643 as u32,
+                    },
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1644,
+                      y: l1645,
+                      z: l1646,
+                    },
+                  }
                                             };
                                             V2107::RespawnPoint(e2107)
                                         }
@@ -40430,28 +40803,28 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::DeathRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1647 as u32,
-                    generation: l1648 as u32,
-                  },
-                  killer: match l1649 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1650 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l1651 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1647 as u32,
+                      generation: l1648 as u32,
+                    },
+                    killer: match l1649 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1650 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1651 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                        super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1650 as u32,
-                          generation: l1651 as u32,
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  kind: _rt::string_lift(bytes1654),
-                }
+                          super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1650 as u32,
+                            generation: l1651 as u32,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    kind: _rt::string_lift(bytes1654),
+                  }
                                             };
                                             V2107::Death(e2107)
                                         }
@@ -40489,12 +40862,12 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::RespawnRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1655 as u32,
-                    generation: l1656 as u32,
-                  },
-                  to: _rt::string_lift(bytes1659),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1655 as u32,
+                      generation: l1656 as u32,
+                    },
+                    to: _rt::string_lift(bytes1659),
+                  }
                                             };
                                             V2107::Respawn(e2107)
                                         }
@@ -40584,35 +40957,35 @@ pub mod exports {
                                                     .cast::<i64>();
 
                                                 super::super::super::super::orewyn::player::events::DamageRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1660 as u32,
-                    generation: l1661 as u32,
-                  },
-                  attacker: match l1662 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1663 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l1664 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1660 as u32,
+                      generation: l1661 as u32,
+                    },
+                    attacker: match l1662 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1663 = *base.add(28+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1664 = *base.add(32+4*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                        super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1663 as u32,
-                          generation: l1664 as u32,
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  kind: _rt::string_lift(bytes1667),
-                  damage: l1668,
-                  armor: l1669,
-                  toughness: l1670,
-                  armor_effectiveness: l1671,
-                  resistance: l1672,
-                  protection: l1673,
-                  absorption: l1674,
-                }
+                          super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1663 as u32,
+                            generation: l1664 as u32,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    kind: _rt::string_lift(bytes1667),
+                    damage: l1668,
+                    armor: l1669,
+                    toughness: l1670,
+                    armor_effectiveness: l1671,
+                    resistance: l1672,
+                    protection: l1673,
+                    absorption: l1674,
+                  }
                                             };
                                             V2107::Damage(e2107)
                                         }
@@ -40774,47 +41147,47 @@ pub mod exports {
                                                     .cast::<i64>();
 
                                                 super::super::super::super::orewyn::plugin::types::EntityDamageRequest{
-                  entity: super::super::super::super::orewyn::plugin::types::EntityInfo{
-                    kind: _rt::string_lift(bytes1677),
-                    plugin: _rt::string_lift(bytes1680),
-                    number: l1681 as u32,
-                    uuid_high: l1682 as u64,
-                    uuid_low: l1683 as u64,
-                    x: l1684,
-                    y: l1685,
-                    z: l1686,
-                  },
-                  hit: super::super::super::super::orewyn::player::events::DamageRequest{
-                    player: super::super::super::super::host::types::handles::PlayerHandle{
-                      slot: l1687 as u32,
-                      generation: l1688 as u32,
+                    entity: super::super::super::super::orewyn::plugin::types::EntityInfo{
+                      kind: _rt::string_lift(bytes1677),
+                      plugin: _rt::string_lift(bytes1680),
+                      number: l1681 as u32,
+                      uuid_high: l1682 as u64,
+                      uuid_low: l1683 as u64,
+                      x: l1684,
+                      y: l1685,
+                      z: l1686,
                     },
-                    attacker: match l1689 {
-                      0 => None,
-                      1 => {
-                        let e = {
-                          let l1690 = *base.add(76+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                          let l1691 = *base.add(80+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    hit: super::super::super::super::orewyn::player::events::DamageRequest{
+                      player: super::super::super::super::host::types::handles::PlayerHandle{
+                        slot: l1687 as u32,
+                        generation: l1688 as u32,
+                      },
+                      attacker: match l1689 {
+                        0 => None,
+                        1 => {
+                          let e = {
+                            let l1690 = *base.add(76+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                            let l1691 = *base.add(80+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                          super::super::super::super::host::types::handles::PlayerHandle{
-                            slot: l1690 as u32,
-                            generation: l1691 as u32,
-                          }
-                        };
-                        Some(e)
-                      }
-                      _ => _rt::invalid_enum_discriminant(),
+                            super::super::super::super::host::types::handles::PlayerHandle{
+                              slot: l1690 as u32,
+                              generation: l1691 as u32,
+                            }
+                          };
+                          Some(e)
+                        }
+                        _ => _rt::invalid_enum_discriminant(),
+                      },
+                      kind: _rt::string_lift(bytes1694),
+                      damage: l1695,
+                      armor: l1696,
+                      toughness: l1697,
+                      armor_effectiveness: l1698,
+                      resistance: l1699,
+                      protection: l1700,
+                      absorption: l1701,
                     },
-                    kind: _rt::string_lift(bytes1694),
-                    damage: l1695,
-                    armor: l1696,
-                    toughness: l1697,
-                    armor_effectiveness: l1698,
-                    resistance: l1699,
-                    protection: l1700,
-                    absorption: l1701,
-                  },
-                }
+                  }
                                             };
                                             V2107::EntityDamage(e2107)
                                         }
@@ -40967,9 +41340,9 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BlockDrop{
-                      item: _rt::string_lift(bytes1724),
-                      count: l1725 as u32,
-                    }
+                        item: _rt::string_lift(bytes1724),
+                        count: l1725 as u32,
+                      }
                                                     };
                                                     result1726.push(e1726);
                                                 }
@@ -40987,36 +41360,36 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::plugin::types::EntityDeathRequest{
-                  entity: super::super::super::super::orewyn::plugin::types::EntityInfo{
-                    kind: _rt::string_lift(bytes1704),
-                    plugin: _rt::string_lift(bytes1707),
-                    number: l1708 as u32,
-                    uuid_high: l1709 as u64,
-                    uuid_low: l1710 as u64,
-                    x: l1711,
-                    y: l1712,
-                    z: l1713,
-                  },
-                  killer: match l1714 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1715 = *base.add(68+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l1716 = *base.add(72+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    entity: super::super::super::super::orewyn::plugin::types::EntityInfo{
+                      kind: _rt::string_lift(bytes1704),
+                      plugin: _rt::string_lift(bytes1707),
+                      number: l1708 as u32,
+                      uuid_high: l1709 as u64,
+                      uuid_low: l1710 as u64,
+                      x: l1711,
+                      y: l1712,
+                      z: l1713,
+                    },
+                    killer: match l1714 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1715 = *base.add(68+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1716 = *base.add(72+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                        super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1715 as u32,
-                          generation: l1716 as u32,
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  kind: _rt::string_lift(bytes1719),
-                  drops: result1726,
-                  experience: l1727 as u32,
-                }
+                          super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1715 as u32,
+                            generation: l1716 as u32,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    kind: _rt::string_lift(bytes1719),
+                    drops: result1726,
+                    experience: l1727 as u32,
+                  }
                                             };
                                             V2107::EntityDeath(e2107)
                                         }
@@ -41090,16 +41463,16 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::EffectRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1728 as u32,
-                    generation: l1729 as u32,
-                  },
-                  effect: _rt::string_lift(bytes1732),
-                  action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l1733 as u8),
-                  amplifier: l1734 as u8,
-                  duration: l1735,
-                  particles: _rt::bool_lift(l1736 as u8),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1728 as u32,
+                      generation: l1729 as u32,
+                    },
+                    effect: _rt::string_lift(bytes1732),
+                    action: super::super::super::super::orewyn::player::events::EffectAction::_lift(l1733 as u8),
+                    amplifier: l1734 as u8,
+                    duration: l1735,
+                    particles: _rt::bool_lift(l1736 as u8),
+                  }
                                             };
                                             V2107::EffectChange(e2107)
                                         }
@@ -41147,13 +41520,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ItemRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1737 as u32,
-                    generation: l1738 as u32,
-                  },
-                  item: _rt::string_lift(bytes1741),
-                  count: l1742 as u8,
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1737 as u32,
+                      generation: l1738 as u32,
+                    },
+                    item: _rt::string_lift(bytes1741),
+                    count: l1742 as u8,
+                  }
                                             };
                                             V2107::DropItem(e2107)
                                         }
@@ -41201,13 +41574,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ItemRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1743 as u32,
-                    generation: l1744 as u32,
-                  },
-                  item: _rt::string_lift(bytes1747),
-                  count: l1748 as u8,
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1743 as u32,
+                      generation: l1744 as u32,
+                    },
+                    item: _rt::string_lift(bytes1747),
+                    count: l1748 as u8,
+                  }
                                             };
                                             V2107::PickupItem(e2107)
                                         }
@@ -41255,13 +41628,13 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ItemRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1749 as u32,
-                    generation: l1750 as u32,
-                  },
-                  item: _rt::string_lift(bytes1753),
-                  count: l1754 as u8,
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1749 as u32,
+                      generation: l1750 as u32,
+                    },
+                    item: _rt::string_lift(bytes1753),
+                    count: l1754 as u8,
+                  }
                                             };
                                             V2107::ConsumeItem(e2107)
                                         }
@@ -41315,14 +41688,14 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ItemDamageRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1755 as u32,
-                    generation: l1756 as u32,
-                  },
-                  item: _rt::string_lift(bytes1759),
-                  damage: l1760 as u32,
-                  breaks: _rt::bool_lift(l1761 as u8),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1755 as u32,
+                      generation: l1756 as u32,
+                    },
+                    item: _rt::string_lift(bytes1759),
+                    damage: l1760 as u32,
+                    breaks: _rt::bool_lift(l1761 as u8),
+                  }
                                             };
                                             V2107::DamageItem(e2107)
                                         }
@@ -41428,9 +41801,9 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BlockDrop{
-                      item: _rt::string_lift(bytes1778),
-                      count: l1779 as u32,
-                    }
+                        item: _rt::string_lift(bytes1778),
+                        count: l1779 as u32,
+                      }
                                                     };
                                                     result1780.push(e1780);
                                                 }
@@ -41448,34 +41821,34 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::BreakRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1762 as u32,
-                    generation: l1763 as u32,
-                  },
-                  block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1764,
-                    y: l1765,
-                    z: l1766,
-                  },
-                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1767.cast(), len1769, len1769)),
-                  tool: match l1770 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1771 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                        let l1772 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                        let len1773 = l1772;
-                        let bytes1773 = _rt::Vec::from_raw_parts(l1771.cast(), len1773, len1773);
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1762 as u32,
+                      generation: l1763 as u32,
+                    },
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1764,
+                      y: l1765,
+                      z: l1766,
+                    },
+                    updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1767.cast(), len1769, len1769)),
+                    tool: match l1770 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1771 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                          let l1772 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                          let len1773 = l1772;
+                          let bytes1773 = _rt::Vec::from_raw_parts(l1771.cast(), len1773, len1773);
 
-                        _rt::string_lift(bytes1773)
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  drops: result1780,
-                  experience: l1781 as u32,
-                }
+                          _rt::string_lift(bytes1773)
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    drops: result1780,
+                    experience: l1781 as u32,
+                  }
                                             };
                                             V2107::BreakBlock(e2107)
                                         }
@@ -41544,18 +41917,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::PlaceRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1782 as u32,
-                    generation: l1783 as u32,
-                  },
-                  against: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1784,
-                    y: l1785,
-                    z: l1786,
-                  },
-                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1787.cast(), len1789, len1789)),
-                  item: _rt::string_lift(bytes1792),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1782 as u32,
+                      generation: l1783 as u32,
+                    },
+                    against: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1784,
+                      y: l1785,
+                      z: l1786,
+                    },
+                    updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1787.cast(), len1789, len1789)),
+                    item: _rt::string_lift(bytes1792),
+                  }
                                             };
                                             V2107::PlaceBlock(e2107)
                                         }
@@ -41700,15 +42073,15 @@ pub mod exports {
                                                             let l1809 = i32::from(*base.add(56+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Ride{
-                        kind: _rt::string_lift(bytes1802),
-                        uuid: _rt::string_lift(bytes1805),
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l1806,
-                          y: l1807,
-                          z: l1808,
-                        },
-                        steering: _rt::bool_lift(l1809 as u8),
-                      }
+                          kind: _rt::string_lift(bytes1802),
+                          uuid: _rt::string_lift(bytes1805),
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l1806,
+                            y: l1807,
+                            z: l1808,
+                          },
+                          steering: _rt::bool_lift(l1809 as u8),
+                        }
                                                         };
                                                         V1837::Mount(e1837)
                                                     }
@@ -41795,18 +42168,18 @@ pub mod exports {
                                                             let l1820 = i32::from(*base.add(64+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::Dismount{
-                        vehicle: super::super::super::super::orewyn::player::events::Ride{
-                          kind: _rt::string_lift(bytes1812),
-                          uuid: _rt::string_lift(bytes1815),
-                          position: super::super::super::super::orewyn::player::events::Position{
-                            x: l1816,
-                            y: l1817,
-                            z: l1818,
+                          vehicle: super::super::super::super::orewyn::player::events::Ride{
+                            kind: _rt::string_lift(bytes1812),
+                            uuid: _rt::string_lift(bytes1815),
+                            position: super::super::super::super::orewyn::player::events::Position{
+                              x: l1816,
+                              y: l1817,
+                              z: l1818,
+                            },
+                            steering: _rt::bool_lift(l1819 as u8),
                           },
-                          steering: _rt::bool_lift(l1819 as u8),
-                        },
-                        reason: super::super::super::super::orewyn::player::events::DismountReason::_lift(l1820 as u8),
-                      }
+                          reason: super::super::super::super::orewyn::player::events::DismountReason::_lift(l1820 as u8),
+                        }
                                                         };
                                                         V1837::Dismount(e1837)
                                                     }
@@ -41843,9 +42216,9 @@ pub mod exports {
                                                             let l1824 = i32::from(*base.add(56+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::PlayerPush{
-                        velocity: (l1821, l1822, l1823),
-                        adds: _rt::bool_lift(l1824 as u8),
-                      }
+                          velocity: (l1821, l1822, l1823),
+                          adds: _rt::bool_lift(l1824 as u8),
+                        }
                                                         };
                                                         V1837::Push(e1837)
                                                     }
@@ -41924,18 +42297,18 @@ pub mod exports {
                                                             let l1833 = i32::from(*base.add(64+6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::TeleportChange{
-                        world: _rt::string_lift(bytes1827),
-                        position: super::super::super::super::orewyn::player::events::Position{
-                          x: l1828,
-                          y: l1829,
-                          z: l1830,
-                        },
-                        rotation: super::super::super::super::orewyn::player::events::Rotation{
-                          yaw: l1831,
-                          pitch: l1832,
-                        },
-                        cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l1833 as u8),
-                      }
+                          world: _rt::string_lift(bytes1827),
+                          position: super::super::super::super::orewyn::player::events::Position{
+                            x: l1828,
+                            y: l1829,
+                            z: l1830,
+                          },
+                          rotation: super::super::super::super::orewyn::player::events::Rotation{
+                            yaw: l1831,
+                            pitch: l1832,
+                          },
+                          cause: super::super::super::super::orewyn::player::events::TeleportCause::_lift(l1833 as u8),
+                        }
                                                         };
                                                         V1837::Teleport(e1837)
                                                     }
@@ -41950,22 +42323,22 @@ pub mod exports {
                                                             let l1836 = i32::from(*base.add(34+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::GameModeChange{
-                        from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1834 as u8),
-                        to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1835 as u8),
-                        cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l1836 as u8),
-                      }
+                          from: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1834 as u8),
+                          to: super::super::super::super::orewyn::player::events::GameModeKind::_lift(l1835 as u8),
+                          cause: super::super::super::super::orewyn::player::events::GameModeCause::_lift(l1836 as u8),
+                        }
                                                         };
                                                         V1837::GameMode(e1837)
                                                     }
                                                 };
 
                                                 super::super::super::super::orewyn::player::events::ChangeRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1793 as u32,
-                    generation: l1794 as u32,
-                  },
-                  change: v1837,
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1793 as u32,
+                      generation: l1794 as u32,
+                    },
+                    change: v1837,
+                  }
                                             };
                                             V2107::Change(e2107)
                                         }
@@ -42034,18 +42407,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::UseRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1838 as u32,
-                    generation: l1839 as u32,
-                  },
-                  block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1840,
-                    y: l1841,
-                    z: l1842,
-                  },
-                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1843.cast(), len1845, len1845)),
-                  item: _rt::string_lift(bytes1848),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1838 as u32,
+                      generation: l1839 as u32,
+                    },
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1840,
+                      y: l1841,
+                      z: l1842,
+                    },
+                    updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1843.cast(), len1845, len1845)),
+                    item: _rt::string_lift(bytes1848),
+                  }
                                             };
                                             V2107::UseBucket(e2107)
                                         }
@@ -42114,18 +42487,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::UseRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1849 as u32,
-                    generation: l1850 as u32,
-                  },
-                  block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l1851,
-                    y: l1852,
-                    z: l1853,
-                  },
-                  updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1854.cast(), len1856, len1856)),
-                  item: _rt::string_lift(bytes1859),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1849 as u32,
+                      generation: l1850 as u32,
+                    },
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l1851,
+                      y: l1852,
+                      z: l1853,
+                    },
+                    updates: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l1854.cast(), len1856, len1856)),
+                    item: _rt::string_lift(bytes1859),
+                  }
                                             };
                                             V2107::Ignite(e2107)
                                         }
@@ -42217,17 +42590,17 @@ pub mod exports {
                                                                 );
 
                                                             super::super::super::super::orewyn::player::events::StepAct{
-                        player: super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1861 as u32,
-                          generation: l1862 as u32,
-                        },
-                        block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1863,
-                          y: l1864,
-                          z: l1865,
-                        },
-                        type_: _rt::string_lift(bytes1868),
-                      }
+                          player: super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1861 as u32,
+                            generation: l1862 as u32,
+                          },
+                          block: super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1863,
+                            y: l1864,
+                            z: l1865,
+                          },
+                          type_: _rt::string_lift(bytes1868),
+                        }
                                                         };
                                                         V1918::StepOnBlock(e1918)
                                                     }
@@ -42344,18 +42717,18 @@ pub mod exports {
                                                             );
 
                                                             super::super::super::super::orewyn::player::events::SignAct{
-                        player: super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1869 as u32,
-                          generation: l1870 as u32,
-                        },
-                        block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1871,
-                          y: l1872,
-                          z: l1873,
-                        },
-                        front: _rt::bool_lift(l1874 as u8),
-                        lines: result1880,
-                      }
+                          player: super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1869 as u32,
+                            generation: l1870 as u32,
+                          },
+                          block: super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1871,
+                            y: l1872,
+                            z: l1873,
+                          },
+                          front: _rt::bool_lift(l1874 as u8),
+                          lines: result1880,
+                        }
                                                         };
                                                         V1918::EditSign(e1918)
                                                     }
@@ -42446,28 +42819,28 @@ pub mod exports {
                                                             let l1890 = i32::from(*base.add(32+7*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::BookAct{
-                        player: super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1881 as u32,
-                          generation: l1882 as u32,
-                        },
-                        slot: l1883 as u8,
-                        pages: result1889,
-                        title: match l1890 {
-                          0 => None,
-                          1 => {
-                            let e = {
-                              let l1891 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1892 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len1893 = l1892;
-                              let bytes1893 = _rt::Vec::from_raw_parts(l1891.cast(), len1893, len1893);
+                          player: super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1881 as u32,
+                            generation: l1882 as u32,
+                          },
+                          slot: l1883 as u8,
+                          pages: result1889,
+                          title: match l1890 {
+                            0 => None,
+                            1 => {
+                              let e = {
+                                let l1891 = *base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1892 = *base.add(32+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1893 = l1892;
+                                let bytes1893 = _rt::Vec::from_raw_parts(l1891.cast(), len1893, len1893);
 
-                              _rt::string_lift(bytes1893)
-                            };
-                            Some(e)
-                          }
-                          _ => _rt::invalid_enum_discriminant(),
-                        },
-                      }
+                                _rt::string_lift(bytes1893)
+                              };
+                              Some(e)
+                            }
+                            _ => _rt::invalid_enum_discriminant(),
+                          },
+                        }
                                                         };
                                                         V1918::EditBook(e1918)
                                                     }
@@ -42545,17 +42918,17 @@ pub mod exports {
                                                                 );
 
                                                             super::super::super::super::orewyn::player::events::LecternAct{
-                        player: super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1894 as u32,
-                          generation: l1895 as u32,
-                        },
-                        block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1896,
-                          y: l1897,
-                          z: l1898,
-                        },
-                        item: _rt::string_lift(bytes1901),
-                      }
+                          player: super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1894 as u32,
+                            generation: l1895 as u32,
+                          },
+                          block: super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1896,
+                            y: l1897,
+                            z: l1898,
+                          },
+                          item: _rt::string_lift(bytes1901),
+                        }
                                                         };
                                                         V1918::TakeLecternBook(e1918)
                                                     }
@@ -42652,20 +43025,20 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                             super::super::super::super::orewyn::player::events::EnchantAct{
-                        player: super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1902 as u32,
-                          generation: l1903 as u32,
-                        },
-                        block: super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1904,
-                          y: l1905,
-                          z: l1906,
-                        },
-                        item: _rt::string_lift(bytes1909),
-                        button: l1910 as u8,
-                        level: l1911 as u32,
-                        cost: l1912 as u32,
-                      }
+                          player: super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1902 as u32,
+                            generation: l1903 as u32,
+                          },
+                          block: super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1904,
+                            y: l1905,
+                            z: l1906,
+                          },
+                          item: _rt::string_lift(bytes1909),
+                          button: l1910 as u8,
+                          level: l1911 as u32,
+                          cost: l1912 as u32,
+                        }
                                                         };
                                                         V1918::EnchantItem(e1918)
                                                     }
@@ -42706,14 +43079,14 @@ pub mod exports {
                                                             let l1917 = i32::from(*base.add(41+4*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                             super::super::super::super::orewyn::player::events::ExperienceAct{
-                        player: super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l1913 as u32,
-                          generation: l1914 as u32,
-                        },
-                        amount: l1915,
-                        levels: _rt::bool_lift(l1916 as u8),
-                        cause: super::super::super::super::orewyn::player::events::ExperienceCause::_lift(l1917 as u8),
-                      }
+                          player: super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l1913 as u32,
+                            generation: l1914 as u32,
+                          },
+                          amount: l1915,
+                          levels: _rt::bool_lift(l1916 as u8),
+                          cause: super::super::super::super::orewyn::player::events::ExperienceCause::_lift(l1917 as u8),
+                        }
                                                         };
                                                         V1918::Experience(e1918)
                                                     }
@@ -42833,43 +43206,43 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::LeashRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1919 as u32,
-                    generation: l1920 as u32,
-                  },
-                  target: super::super::super::super::orewyn::player::events::TargetEntity{
-                    kind: _rt::string_lift(bytes1923),
-                    plugin: _rt::string_lift(bytes1926),
-                    number: l1927 as u32,
-                    uuid_high: l1928 as u64,
-                    uuid_low: l1929 as u64,
-                    position: super::super::super::super::orewyn::player::events::Position{
-                      x: l1930,
-                      y: l1931,
-                      z: l1932,
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1919 as u32,
+                      generation: l1920 as u32,
                     },
-                    width: l1933,
-                    height: l1934,
-                  },
-                  fence: match l1935 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1936 = *base.add(92+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l1937 = *base.add(96+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l1938 = *base.add(100+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    target: super::super::super::super::orewyn::player::events::TargetEntity{
+                      kind: _rt::string_lift(bytes1923),
+                      plugin: _rt::string_lift(bytes1926),
+                      number: l1927 as u32,
+                      uuid_high: l1928 as u64,
+                      uuid_low: l1929 as u64,
+                      position: super::super::super::super::orewyn::player::events::Position{
+                        x: l1930,
+                        y: l1931,
+                        z: l1932,
+                      },
+                      width: l1933,
+                      height: l1934,
+                    },
+                    fence: match l1935 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1936 = *base.add(92+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1937 = *base.add(96+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l1938 = *base.add(100+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                        super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l1936,
-                          y: l1937,
-                          z: l1938,
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                }
+                          super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l1936,
+                            y: l1937,
+                            z: l1938,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                  }
                                             };
                                             V2107::LeashEntity(e2107)
                                         }
@@ -42973,25 +43346,25 @@ pub mod exports {
                                                     .cast::<f64>();
 
                                                 super::super::super::super::orewyn::player::events::UnleashRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1939 as u32,
-                    generation: l1940 as u32,
-                  },
-                  target: super::super::super::super::orewyn::player::events::TargetEntity{
-                    kind: _rt::string_lift(bytes1943),
-                    plugin: _rt::string_lift(bytes1946),
-                    number: l1947 as u32,
-                    uuid_high: l1948 as u64,
-                    uuid_low: l1949 as u64,
-                    position: super::super::super::super::orewyn::player::events::Position{
-                      x: l1950,
-                      y: l1951,
-                      z: l1952,
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1939 as u32,
+                      generation: l1940 as u32,
                     },
-                    width: l1953,
-                    height: l1954,
-                  },
-                }
+                    target: super::super::super::super::orewyn::player::events::TargetEntity{
+                      kind: _rt::string_lift(bytes1943),
+                      plugin: _rt::string_lift(bytes1946),
+                      number: l1947 as u32,
+                      uuid_high: l1948 as u64,
+                      uuid_low: l1949 as u64,
+                      position: super::super::super::super::orewyn::player::events::Position{
+                        x: l1950,
+                        y: l1951,
+                        z: l1952,
+                      },
+                      width: l1953,
+                      height: l1954,
+                    },
+                  }
                                             };
                                             V2107::UnleashEntity(e2107)
                                         }
@@ -43140,9 +43513,9 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BlockDrop{
-                      item: _rt::string_lift(bytes1975),
-                      count: l1976 as u32,
-                    }
+                        item: _rt::string_lift(bytes1975),
+                        count: l1976 as u32,
+                      }
                                                     };
                                                     result1977.push(e1977);
                                                 }
@@ -43154,26 +43527,26 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ShearRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1955 as u32,
-                    generation: l1956 as u32,
-                  },
-                  target: super::super::super::super::orewyn::player::events::TargetEntity{
-                    kind: _rt::string_lift(bytes1959),
-                    plugin: _rt::string_lift(bytes1962),
-                    number: l1963 as u32,
-                    uuid_high: l1964 as u64,
-                    uuid_low: l1965 as u64,
-                    position: super::super::super::super::orewyn::player::events::Position{
-                      x: l1966,
-                      y: l1967,
-                      z: l1968,
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1955 as u32,
+                      generation: l1956 as u32,
                     },
-                    width: l1969,
-                    height: l1970,
-                  },
-                  drops: result1977,
-                }
+                    target: super::super::super::super::orewyn::player::events::TargetEntity{
+                      kind: _rt::string_lift(bytes1959),
+                      plugin: _rt::string_lift(bytes1962),
+                      number: l1963 as u32,
+                      uuid_high: l1964 as u64,
+                      uuid_low: l1965 as u64,
+                      position: super::super::super::super::orewyn::player::events::Position{
+                        x: l1966,
+                        y: l1967,
+                        z: l1968,
+                      },
+                      width: l1969,
+                      height: l1970,
+                    },
+                    drops: result1977,
+                  }
                                             };
                                             V2107::ShearEntity(e2107)
                                         }
@@ -43248,9 +43621,9 @@ pub mod exports {
                                                                 .cast::<i32>();
 
                                                         super::super::super::super::orewyn::player::events::BlockDrop{
-                      item: _rt::string_lift(bytes1985),
-                      count: l1986 as u32,
-                    }
+                        item: _rt::string_lift(bytes1985),
+                        count: l1986 as u32,
+                      }
                                                     };
                                                     result1987.push(e1987);
                                                 }
@@ -43278,78 +43651,78 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::FishRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l1978 as u32,
-                    generation: l1979 as u32,
-                  },
-                  state: super::super::super::super::orewyn::player::events::FishState::_lift(l1980 as u8),
-                  catch: result1987,
-                  experience: l1988 as u32,
-                  hooked: match l1989 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l1990 = i32::from(*base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                        use super::super::super::super::orewyn::player::events::HitTarget as V2007;
-                        let v2007 = match l1990 {
-                          0 => {
-                            let e2007 = {
-                              let l1991 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l1992 = *base.add(44+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l1978 as u32,
+                      generation: l1979 as u32,
+                    },
+                    state: super::super::super::super::orewyn::player::events::FishState::_lift(l1980 as u8),
+                    catch: result1987,
+                    experience: l1988 as u32,
+                    hooked: match l1989 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l1990 = i32::from(*base.add(32+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                          use super::super::super::super::orewyn::player::events::HitTarget as V2007;
+                          let v2007 = match l1990 {
+                            0 => {
+                              let e2007 = {
+                                let l1991 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l1992 = *base.add(44+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                              super::super::super::super::host::types::handles::PlayerHandle{
-                                slot: l1991 as u32,
-                                generation: l1992 as u32,
-                              }
-                            };
-                            V2007::Player(e2007)
-                          }
-                          n => {
-                            debug_assert_eq!(n, 1, "invalid enum discriminant");
-                            let e2007 = {
-                              let l1993 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1994 = *base.add(40+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len1995 = l1994;
-                              let bytes1995 = _rt::Vec::from_raw_parts(l1993.cast(), len1995, len1995);
-                              let l1996 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l1997 = *base.add(40+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len1998 = l1997;
-                              let bytes1998 = _rt::Vec::from_raw_parts(l1996.cast(), len1998, len1998);
-                              let l1999 = *base.add(40+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l2000 = *base.add(48+12*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                              let l2001 = *base.add(56+12*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                              let l2002 = *base.add(64+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l2003 = *base.add(72+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l2004 = *base.add(80+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l2005 = *base.add(88+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l2006 = *base.add(96+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                super::super::super::super::host::types::handles::PlayerHandle{
+                                  slot: l1991 as u32,
+                                  generation: l1992 as u32,
+                                }
+                              };
+                              V2007::Player(e2007)
+                            }
+                            n => {
+                              debug_assert_eq!(n, 1, "invalid enum discriminant");
+                              let e2007 = {
+                                let l1993 = *base.add(40+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1994 = *base.add(40+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1995 = l1994;
+                                let bytes1995 = _rt::Vec::from_raw_parts(l1993.cast(), len1995, len1995);
+                                let l1996 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l1997 = *base.add(40+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len1998 = l1997;
+                                let bytes1998 = _rt::Vec::from_raw_parts(l1996.cast(), len1998, len1998);
+                                let l1999 = *base.add(40+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l2000 = *base.add(48+12*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                let l2001 = *base.add(56+12*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                let l2002 = *base.add(64+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l2003 = *base.add(72+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l2004 = *base.add(80+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l2005 = *base.add(88+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l2006 = *base.add(96+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                              super::super::super::super::orewyn::player::events::TargetEntity{
-                                kind: _rt::string_lift(bytes1995),
-                                plugin: _rt::string_lift(bytes1998),
-                                number: l1999 as u32,
-                                uuid_high: l2000 as u64,
-                                uuid_low: l2001 as u64,
-                                position: super::super::super::super::orewyn::player::events::Position{
-                                  x: l2002,
-                                  y: l2003,
-                                  z: l2004,
-                                },
-                                width: l2005,
-                                height: l2006,
-                              }
-                            };
-                            V2007::Entity(e2007)
-                          }
+                                super::super::super::super::orewyn::player::events::TargetEntity{
+                                  kind: _rt::string_lift(bytes1995),
+                                  plugin: _rt::string_lift(bytes1998),
+                                  number: l1999 as u32,
+                                  uuid_high: l2000 as u64,
+                                  uuid_low: l2001 as u64,
+                                  position: super::super::super::super::orewyn::player::events::Position{
+                                    x: l2002,
+                                    y: l2003,
+                                    z: l2004,
+                                  },
+                                  width: l2005,
+                                  height: l2006,
+                                }
+                              };
+                              V2007::Entity(e2007)
+                            }
+                          };
+
+                          v2007
                         };
-
-                        v2007
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                }
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                  }
                                             };
                                             V2107::Fish(e2107)
                                         }
@@ -43411,14 +43784,14 @@ pub mod exports {
                                                     .cast::<i32>();
 
                                                 super::super::super::super::orewyn::player::events::ShootRequest{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l2008 as u32,
-                    generation: l2009 as u32,
-                  },
-                  item: _rt::string_lift(bytes2012),
-                  projectile: _rt::string_lift(bytes2015),
-                  speed: l2016 as u32,
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l2008 as u32,
+                      generation: l2009 as u32,
+                    },
+                    item: _rt::string_lift(bytes2012),
+                    projectile: _rt::string_lift(bytes2015),
+                    speed: l2016 as u32,
+                  }
                                             };
                                             V2107::Shoot(e2107)
                                         }
@@ -43548,131 +43921,131 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::ProjectileImpact{
-                  projectile: super::super::super::super::orewyn::player::events::TargetEntity{
-                    kind: _rt::string_lift(bytes2019),
-                    plugin: _rt::string_lift(bytes2022),
-                    number: l2023 as u32,
-                    uuid_high: l2024 as u64,
-                    uuid_low: l2025 as u64,
-                    position: super::super::super::super::orewyn::player::events::Position{
-                      x: l2026,
-                      y: l2027,
-                      z: l2028,
+                    projectile: super::super::super::super::orewyn::player::events::TargetEntity{
+                      kind: _rt::string_lift(bytes2019),
+                      plugin: _rt::string_lift(bytes2022),
+                      number: l2023 as u32,
+                      uuid_high: l2024 as u64,
+                      uuid_low: l2025 as u64,
+                      position: super::super::super::super::orewyn::player::events::Position{
+                        x: l2026,
+                        y: l2027,
+                        z: l2028,
+                      },
+                      width: l2029,
+                      height: l2030,
                     },
-                    width: l2029,
-                    height: l2030,
-                  },
-                  shooter: match l2031 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l2032 = *base.add(84+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l2033 = *base.add(88+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    shooter: match l2031 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l2032 = *base.add(84+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l2033 = *base.add(88+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                        super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l2032 as u32,
-                          generation: l2033 as u32,
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  entity: match l2034 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l2035 = i32::from(*base.add(104+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
-                        use super::super::super::super::orewyn::player::events::HitTarget as V2052;
-                        let v2052 = match l2035 {
-                          0 => {
-                            let e2052 = {
-                              let l2036 = *base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l2037 = *base.add(116+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
-
-                              super::super::super::super::host::types::handles::PlayerHandle{
-                                slot: l2036 as u32,
-                                generation: l2037 as u32,
-                              }
-                            };
-                            V2052::Player(e2052)
-                          }
-                          n => {
-                            debug_assert_eq!(n, 1, "invalid enum discriminant");
-                            let e2052 = {
-                              let l2038 = *base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l2039 = *base.add(112+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len2040 = l2039;
-                              let bytes2040 = _rt::Vec::from_raw_parts(l2038.cast(), len2040, len2040);
-                              let l2041 = *base.add(112+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                              let l2042 = *base.add(112+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                              let len2043 = l2042;
-                              let bytes2043 = _rt::Vec::from_raw_parts(l2041.cast(), len2043, len2043);
-                              let l2044 = *base.add(112+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                              let l2045 = *base.add(120+12*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                              let l2046 = *base.add(128+12*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                              let l2047 = *base.add(136+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l2048 = *base.add(144+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l2049 = *base.add(152+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l2050 = *base.add(160+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                              let l2051 = *base.add(168+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
-
-                              super::super::super::super::orewyn::player::events::TargetEntity{
-                                kind: _rt::string_lift(bytes2040),
-                                plugin: _rt::string_lift(bytes2043),
-                                number: l2044 as u32,
-                                uuid_high: l2045 as u64,
-                                uuid_low: l2046 as u64,
-                                position: super::super::super::super::orewyn::player::events::Position{
-                                  x: l2047,
-                                  y: l2048,
-                                  z: l2049,
-                                },
-                                width: l2050,
-                                height: l2051,
-                              }
-                            };
-                            V2052::Entity(e2052)
+                          super::super::super::super::host::types::handles::PlayerHandle{
+                            slot: l2032 as u32,
+                            generation: l2033 as u32,
                           }
                         };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    entity: match l2034 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l2035 = i32::from(*base.add(104+8*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                          use super::super::super::super::orewyn::player::events::HitTarget as V2052;
+                          let v2052 = match l2035 {
+                            0 => {
+                              let e2052 = {
+                                let l2036 = *base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l2037 = *base.add(116+8*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                        v2052
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  block: match l2053 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l2054 = *base.add(180+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l2055 = *base.add(184+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                        let l2056 = *base.add(188+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                super::super::super::super::host::types::handles::PlayerHandle{
+                                  slot: l2036 as u32,
+                                  generation: l2037 as u32,
+                                }
+                              };
+                              V2052::Player(e2052)
+                            }
+                            n => {
+                              debug_assert_eq!(n, 1, "invalid enum discriminant");
+                              let e2052 = {
+                                let l2038 = *base.add(112+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l2039 = *base.add(112+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len2040 = l2039;
+                                let bytes2040 = _rt::Vec::from_raw_parts(l2038.cast(), len2040, len2040);
+                                let l2041 = *base.add(112+10*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                let l2042 = *base.add(112+11*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                let len2043 = l2042;
+                                let bytes2043 = _rt::Vec::from_raw_parts(l2041.cast(), len2043, len2043);
+                                let l2044 = *base.add(112+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                                let l2045 = *base.add(120+12*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                let l2046 = *base.add(128+12*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                                let l2047 = *base.add(136+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l2048 = *base.add(144+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l2049 = *base.add(152+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l2050 = *base.add(160+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                                let l2051 = *base.add(168+12*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                        super::super::super::super::orewyn::player::events::BlockPosition{
-                          x: l2054,
-                          y: l2055,
-                          z: l2056,
-                        }
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                  face: match l2057 {
-                    0 => None,
-                    1 => {
-                      let e = {
-                        let l2058 = i32::from(*base.add(193+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
+                                super::super::super::super::orewyn::player::events::TargetEntity{
+                                  kind: _rt::string_lift(bytes2040),
+                                  plugin: _rt::string_lift(bytes2043),
+                                  number: l2044 as u32,
+                                  uuid_high: l2045 as u64,
+                                  uuid_low: l2046 as u64,
+                                  position: super::super::super::super::orewyn::player::events::Position{
+                                    x: l2047,
+                                    y: l2048,
+                                    z: l2049,
+                                  },
+                                  width: l2050,
+                                  height: l2051,
+                                }
+                              };
+                              V2052::Entity(e2052)
+                            }
+                          };
 
-                        super::super::super::super::orewyn::player::events::BlockFace::_lift(l2058 as u8)
-                      };
-                      Some(e)
-                    }
-                    _ => _rt::invalid_enum_discriminant(),
-                  },
-                }
+                          v2052
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    block: match l2053 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l2054 = *base.add(180+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l2055 = *base.add(184+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                          let l2056 = *base.add(188+12*::core::mem::size_of::<*const u8>()).cast::<i32>();
+
+                          super::super::super::super::orewyn::player::events::BlockPosition{
+                            x: l2054,
+                            y: l2055,
+                            z: l2056,
+                          }
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                    face: match l2057 {
+                      0 => None,
+                      1 => {
+                        let e = {
+                          let l2058 = i32::from(*base.add(193+12*::core::mem::size_of::<*const u8>()).cast::<u8>());
+
+                          super::super::super::super::orewyn::player::events::BlockFace::_lift(l2058 as u8)
+                        };
+                        Some(e)
+                      }
+                      _ => _rt::invalid_enum_discriminant(),
+                    },
+                  }
                                             };
                                             V2107::ProjectileHit(e2107)
                                         }
@@ -43804,27 +44177,27 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::StandEdit{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l2059 as u32,
-                    generation: l2060 as u32,
-                  },
-                  target: super::super::super::super::orewyn::player::events::TargetEntity{
-                    kind: _rt::string_lift(bytes2063),
-                    plugin: _rt::string_lift(bytes2066),
-                    number: l2067 as u32,
-                    uuid_high: l2068 as u64,
-                    uuid_low: l2069 as u64,
-                    position: super::super::super::super::orewyn::player::events::Position{
-                      x: l2070,
-                      y: l2071,
-                      z: l2072,
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l2059 as u32,
+                      generation: l2060 as u32,
                     },
-                    width: l2073,
-                    height: l2074,
-                  },
-                  action: super::super::super::super::orewyn::player::events::StandAction::_lift(l2075 as u8),
-                  item: _rt::string_lift(bytes2078),
-                }
+                    target: super::super::super::super::orewyn::player::events::TargetEntity{
+                      kind: _rt::string_lift(bytes2063),
+                      plugin: _rt::string_lift(bytes2066),
+                      number: l2067 as u32,
+                      uuid_high: l2068 as u64,
+                      uuid_low: l2069 as u64,
+                      position: super::super::super::super::orewyn::player::events::Position{
+                        x: l2070,
+                        y: l2071,
+                        z: l2072,
+                      },
+                      width: l2073,
+                      height: l2074,
+                    },
+                    action: super::super::super::super::orewyn::player::events::StandAction::_lift(l2075 as u8),
+                    item: _rt::string_lift(bytes2078),
+                  }
                                             };
                                             V2107::EditStand(e2107)
                                         }
@@ -43928,25 +44301,25 @@ pub mod exports {
                                                     .cast::<f64>();
 
                                                 super::super::super::super::orewyn::player::events::HangingBreak{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l2079 as u32,
-                    generation: l2080 as u32,
-                  },
-                  target: super::super::super::super::orewyn::player::events::TargetEntity{
-                    kind: _rt::string_lift(bytes2083),
-                    plugin: _rt::string_lift(bytes2086),
-                    number: l2087 as u32,
-                    uuid_high: l2088 as u64,
-                    uuid_low: l2089 as u64,
-                    position: super::super::super::super::orewyn::player::events::Position{
-                      x: l2090,
-                      y: l2091,
-                      z: l2092,
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l2079 as u32,
+                      generation: l2080 as u32,
                     },
-                    width: l2093,
-                    height: l2094,
-                  },
-                }
+                    target: super::super::super::super::orewyn::player::events::TargetEntity{
+                      kind: _rt::string_lift(bytes2083),
+                      plugin: _rt::string_lift(bytes2086),
+                      number: l2087 as u32,
+                      uuid_high: l2088 as u64,
+                      uuid_low: l2089 as u64,
+                      position: super::super::super::super::orewyn::player::events::Position{
+                        x: l2090,
+                        y: l2091,
+                        z: l2092,
+                      },
+                      width: l2093,
+                      height: l2094,
+                    },
+                  }
                                             };
                                             V2107::BreakHanging(e2107)
                                         }
@@ -44012,18 +44385,18 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::player::events::HangingPlace{
-                  player: super::super::super::super::host::types::handles::PlayerHandle{
-                    slot: l2095 as u32,
-                    generation: l2096 as u32,
-                  },
-                  item: _rt::string_lift(bytes2099),
-                  block: super::super::super::super::orewyn::player::events::BlockPosition{
-                    x: l2100,
-                    y: l2101,
-                    z: l2102,
-                  },
-                  face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l2103 as u8),
-                }
+                    player: super::super::super::super::host::types::handles::PlayerHandle{
+                      slot: l2095 as u32,
+                      generation: l2096 as u32,
+                    },
+                    item: _rt::string_lift(bytes2099),
+                    block: super::super::super::super::orewyn::player::events::BlockPosition{
+                      x: l2100,
+                      y: l2101,
+                      z: l2102,
+                    },
+                    face: super::super::super::super::orewyn::player::events::BlockFace::_lift(l2103 as u8),
+                  }
                                             };
                                             V2107::PlaceHanging(e2107)
                                         }
@@ -44123,38 +44496,38 @@ pub mod exports {
                                                                         let l2126 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                         super::super::super::super::orewyn::status::ping::Span{
-                              text: _rt::string_lift(bytes2120),
-                              color: match l2121 {
-                                0 => None,
-                                1 => {
-                                  let e = {
-                                    let l2122 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l2123 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len2124 = l2123;
-                                    let bytes2124 = _rt::Vec::from_raw_parts(l2122.cast(), len2124, len2124);
+                                text: _rt::string_lift(bytes2120),
+                                color: match l2121 {
+                                  0 => None,
+                                  1 => {
+                                    let e = {
+                                      let l2122 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l2123 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len2124 = l2123;
+                                      let bytes2124 = _rt::Vec::from_raw_parts(l2122.cast(), len2124, len2124);
 
-                                    _rt::string_lift(bytes2124)
-                                  };
-                                  Some(e)
-                                }
-                                _ => _rt::invalid_enum_discriminant(),
-                              },
-                              style: l2125 as u8,
-                              extra: match l2126 {
-                                0 => None,
-                                1 => {
-                                  let e = {
-                                    let l2127 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                    let l2128 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                    let len2129 = l2128;
+                                      _rt::string_lift(bytes2124)
+                                    };
+                                    Some(e)
+                                  }
+                                  _ => _rt::invalid_enum_discriminant(),
+                                },
+                                style: l2125 as u8,
+                                extra: match l2126 {
+                                  0 => None,
+                                  1 => {
+                                    let e = {
+                                      let l2127 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                      let l2128 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                      let len2129 = l2128;
 
-                                    <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l2127.cast(), len2129, len2129))
-                                  };
-                                  Some(e)
-                                }
-                                _ => _rt::invalid_enum_discriminant(),
-                              },
-                            }
+                                      <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l2127.cast(), len2129, len2129))
+                                    };
+                                    Some(e)
+                                  }
+                                  _ => _rt::invalid_enum_discriminant(),
+                                },
+                              }
                                                                     };
                                                                     result2130.push(e2130);
                                                                 }
@@ -44240,9 +44613,9 @@ pub mod exports {
                                                                     );
 
                                                                 super::super::super::super::orewyn::status::ping::SampleEntry{
-                          name: _rt::string_lift(bytes2140),
-                          uuid: _rt::string_lift(bytes2143),
-                        }
+                            name: _rt::string_lift(bytes2140),
+                            uuid: _rt::string_lift(bytes2143),
+                          }
                                                             };
                                                             V2152::Entry(e2152)
                                                         }
@@ -44254,9 +44627,9 @@ pub mod exports {
                                                                     *base.add(12).cast::<i32>();
 
                                                                 super::super::super::super::host::types::handles::PlayerHandle{
-                          slot: l2144 as u32,
-                          generation: l2145 as u32,
-                        }
+                            slot: l2144 as u32,
+                            generation: l2145 as u32,
+                          }
                                                             };
                                                             V2152::Player(e2152)
                                                         }
@@ -44321,9 +44694,9 @@ pub mod exports {
                                             );
 
                                             super::super::super::super::orewyn::plugin::types::FieldResult{
-                field: _rt::string_lift(bytes2112),
-                values: result2153,
-              }
+                  field: _rt::string_lift(bytes2112),
+                  values: result2153,
+                }
                                         };
                                         result2154.push(e2154);
                                     }
@@ -44409,64 +44782,64 @@ pub mod exports {
                                     );
 
                                     super::super::super::super::orewyn::plugin::types::WorldEvent{
-            event: _rt::string_lift(bytes2218),
-            player: super::super::super::super::host::types::handles::PlayerHandle{
-              slot: l2219 as u32,
-              generation: l2220 as u32,
-            },
-            world_name: _rt::string_lift(bytes2223),
-            other_world: _rt::string_lift(bytes2226),
-            entity: match l2227 {
-              0 => None,
-              1 => {
-                let e = {
-                  let l2228 = *base.add(16+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                  let l2229 = *base.add(16+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                  let len2230 = l2229;
-                  let bytes2230 = _rt::Vec::from_raw_parts(l2228.cast(), len2230, len2230);
-                  let l2231 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                  let l2232 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                  let len2233 = l2232;
-                  let bytes2233 = _rt::Vec::from_raw_parts(l2231.cast(), len2233, len2233);
-                  let l2234 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                  let l2235 = *base.add(24+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                  let l2236 = *base.add(32+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
-                  let l2237 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                  let l2238 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
-                  let l2239 = *base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+              event: _rt::string_lift(bytes2218),
+              player: super::super::super::super::host::types::handles::PlayerHandle{
+                slot: l2219 as u32,
+                generation: l2220 as u32,
+              },
+              world_name: _rt::string_lift(bytes2223),
+              other_world: _rt::string_lift(bytes2226),
+              entity: match l2227 {
+                0 => None,
+                1 => {
+                  let e = {
+                    let l2228 = *base.add(16+6*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                    let l2229 = *base.add(16+7*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                    let len2230 = l2229;
+                    let bytes2230 = _rt::Vec::from_raw_parts(l2228.cast(), len2230, len2230);
+                    let l2231 = *base.add(16+8*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                    let l2232 = *base.add(16+9*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                    let len2233 = l2232;
+                    let bytes2233 = _rt::Vec::from_raw_parts(l2231.cast(), len2233, len2233);
+                    let l2234 = *base.add(16+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    let l2235 = *base.add(24+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                    let l2236 = *base.add(32+10*::core::mem::size_of::<*const u8>()).cast::<i64>();
+                    let l2237 = *base.add(40+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                    let l2238 = *base.add(48+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
+                    let l2239 = *base.add(56+10*::core::mem::size_of::<*const u8>()).cast::<f64>();
 
-                  super::super::super::super::orewyn::plugin::types::EntityInfo{
-                    kind: _rt::string_lift(bytes2230),
-                    plugin: _rt::string_lift(bytes2233),
-                    number: l2234 as u32,
-                    uuid_high: l2235 as u64,
-                    uuid_low: l2236 as u64,
-                    x: l2237,
-                    y: l2238,
-                    z: l2239,
-                  }
-                };
-                Some(e)
-              }
-              _ => _rt::invalid_enum_discriminant(),
-            },
-            chunk: match l2240 {
-              0 => None,
-              1 => {
-                let e = {
-                  let l2241 = *base.add(68+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
-                  let l2242 = *base.add(72+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    super::super::super::super::orewyn::plugin::types::EntityInfo{
+                      kind: _rt::string_lift(bytes2230),
+                      plugin: _rt::string_lift(bytes2233),
+                      number: l2234 as u32,
+                      uuid_high: l2235 as u64,
+                      uuid_low: l2236 as u64,
+                      x: l2237,
+                      y: l2238,
+                      z: l2239,
+                    }
+                  };
+                  Some(e)
+                }
+                _ => _rt::invalid_enum_discriminant(),
+              },
+              chunk: match l2240 {
+                0 => None,
+                1 => {
+                  let e = {
+                    let l2241 = *base.add(68+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
+                    let l2242 = *base.add(72+10*::core::mem::size_of::<*const u8>()).cast::<i32>();
 
-                  super::super::super::super::orewyn::plugin::types::ChunkInfo{
-                    x: l2241,
-                    z: l2242,
-                  }
-                };
-                Some(e)
-              }
-              _ => _rt::invalid_enum_discriminant(),
-            },
-          }
+                    super::super::super::super::orewyn::plugin::types::ChunkInfo{
+                      x: l2241,
+                      z: l2242,
+                    }
+                  };
+                  Some(e)
+                }
+                _ => _rt::invalid_enum_discriminant(),
+              },
+            }
                                 };
                                 result2243.push(e2243);
                             }
@@ -44684,38 +45057,38 @@ pub mod exports {
                                                                                     let l2185 = i32::from(*base.add(6*::core::mem::size_of::<*const u8>()).cast::<u8>());
 
                                                                                     super::super::super::super::orewyn::status::ping::Span{
-                                  text: _rt::string_lift(bytes2179),
-                                  color: match l2180 {
-                                    0 => None,
-                                    1 => {
-                                      let e = {
-                                        let l2181 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l2182 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len2183 = l2182;
-                                        let bytes2183 = _rt::Vec::from_raw_parts(l2181.cast(), len2183, len2183);
+                                    text: _rt::string_lift(bytes2179),
+                                    color: match l2180 {
+                                      0 => None,
+                                      1 => {
+                                        let e = {
+                                          let l2181 = *base.add(3*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l2182 = *base.add(4*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len2183 = l2182;
+                                          let bytes2183 = _rt::Vec::from_raw_parts(l2181.cast(), len2183, len2183);
 
-                                        _rt::string_lift(bytes2183)
-                                      };
-                                      Some(e)
-                                    }
-                                    _ => _rt::invalid_enum_discriminant(),
-                                  },
-                                  style: l2184 as u8,
-                                  extra: match l2185 {
-                                    0 => None,
-                                    1 => {
-                                      let e = {
-                                        let l2186 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
-                                        let l2187 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
-                                        let len2188 = l2187;
+                                          _rt::string_lift(bytes2183)
+                                        };
+                                        Some(e)
+                                      }
+                                      _ => _rt::invalid_enum_discriminant(),
+                                    },
+                                    style: l2184 as u8,
+                                    extra: match l2185 {
+                                      0 => None,
+                                      1 => {
+                                        let e = {
+                                          let l2186 = *base.add(7*::core::mem::size_of::<*const u8>()).cast::<*mut u8>();
+                                          let l2187 = *base.add(8*::core::mem::size_of::<*const u8>()).cast::<usize>();
+                                          let len2188 = l2187;
 
-                                        <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l2186.cast(), len2188, len2188))
-                                      };
-                                      Some(e)
-                                    }
-                                    _ => _rt::invalid_enum_discriminant(),
-                                  },
-                                }
+                                          <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l2186.cast(), len2188, len2188))
+                                        };
+                                        Some(e)
+                                      }
+                                      _ => _rt::invalid_enum_discriminant(),
+                                    },
+                                  }
                                                                                 };
                                                                                 result2189
                                                                                     .push(e2189);
@@ -44777,9 +45150,9 @@ pub mod exports {
                                                                             let bytes2202 = _rt::Vec::from_raw_parts(l2200.cast(), len2202, len2202);
 
                                                                             super::super::super::super::orewyn::status::ping::SampleEntry{
-                              name: _rt::string_lift(bytes2199),
-                              uuid: _rt::string_lift(bytes2202),
-                            }
+                                name: _rt::string_lift(bytes2199),
+                                uuid: _rt::string_lift(bytes2202),
+                              }
                                                                         };
                                                                         V2211::Entry(e2211)
                                                                     }
@@ -44793,9 +45166,9 @@ pub mod exports {
                                                                                 .cast::<i32>();
 
                                                                             super::super::super::super::host::types::handles::PlayerHandle{
-                              slot: l2203 as u32,
-                              generation: l2204 as u32,
-                            }
+                                slot: l2203 as u32,
+                                generation: l2204 as u32,
+                              }
                                                                         };
                                                                         V2211::Player(e2211)
                                                                     }
@@ -44852,9 +45225,9 @@ pub mod exports {
                                                         );
 
                                                         super::super::super::super::orewyn::plugin::types::FieldResult{
-                    field: _rt::string_lift(bytes2171),
-                    values: result2212,
-                  }
+                      field: _rt::string_lift(bytes2171),
+                      values: result2212,
+                    }
                                                     };
                                                     result2213.push(e2213);
                                                 }
@@ -44866,12 +45239,12 @@ pub mod exports {
                                                 );
 
                                                 super::super::super::super::orewyn::plugin::types::ApplyRequest{
-                event: _rt::string_lift(bytes2159),
-                id: l2160 as u64,
-                world_name: _rt::string_lift(bytes2163),
-                payload: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l2164.cast(), len2166, len2166)),
-                fields: result2213,
-              }
+                  event: _rt::string_lift(bytes2159),
+                  id: l2160 as u64,
+                  world_name: _rt::string_lift(bytes2163),
+                  payload: <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(l2164.cast(), len2166, len2166)),
+                  fields: result2213,
+                }
                                             };
                                             Some(e)
                                         }
@@ -46948,40 +47321,40 @@ pub mod exports {
                 #[doc(hidden)]
                 #[macro_export]
                 macro_rules! __export_orewyn_plugin_entry_0_4_0_cabi{
-                      ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
+                        ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
 
-                        #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#init"))]
-                        #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23init"))]
-                        unsafe extern "C" fn export_init(arg0: *mut u8,arg1: usize,) -> *mut u8 {
-                          unsafe { $($path_to_types)*::_export_init_cabi::<$ty>(arg0, arg1) }
-                        }
-                        #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#init"))]
-                        #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23init"))]
-                        unsafe extern "C" fn _post_return_init(arg0: *mut u8,) {
-                          unsafe { $($path_to_types)*::__post_return_init::<$ty>(arg0) }
-                        }
-                        #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#start"))]
-                        #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
-                        unsafe extern "C" fn export_start() -> *mut u8 {
-                          unsafe { $($path_to_types)*::_export_start_cabi::<$ty>() }
-                        }
-                        #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#start"))]
-                        #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
-                        unsafe extern "C" fn _post_return_start(arg0: *mut u8,) {
-                          unsafe { $($path_to_types)*::__post_return_start::<$ty>(arg0) }
-                        }
-                        #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#tick"))]
-                        #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23tick"))]
-                        unsafe extern "C" fn export_tick(arg0: *mut u8,) -> *mut u8 {
-                          unsafe { $($path_to_types)*::_export_tick_cabi::<$ty>(arg0) }
-                        }
-                        #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#tick"))]
-                        #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23tick"))]
-                        unsafe extern "C" fn _post_return_tick(arg0: *mut u8,) {
-                          unsafe { $($path_to_types)*::__post_return_tick::<$ty>(arg0) }
-                        }
-                      };);
-                    }
+                          #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#init"))]
+                          #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23init"))]
+                          unsafe extern "C" fn export_init(arg0: *mut u8,arg1: usize,) -> *mut u8 {
+                            unsafe { $($path_to_types)*::_export_init_cabi::<$ty>(arg0, arg1) }
+                          }
+                          #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#init"))]
+                          #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23init"))]
+                          unsafe extern "C" fn _post_return_init(arg0: *mut u8,) {
+                            unsafe { $($path_to_types)*::__post_return_init::<$ty>(arg0) }
+                          }
+                          #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#start"))]
+                          #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
+                          unsafe extern "C" fn export_start() -> *mut u8 {
+                            unsafe { $($path_to_types)*::_export_start_cabi::<$ty>() }
+                          }
+                          #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#start"))]
+                          #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23start"))]
+                          unsafe extern "C" fn _post_return_start(arg0: *mut u8,) {
+                            unsafe { $($path_to_types)*::__post_return_start::<$ty>(arg0) }
+                          }
+                          #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:plugin/entry@0.4.0#tick"))]
+                          #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3ApluginX2FentryX400X2E4X2E0X23tick"))]
+                          unsafe extern "C" fn export_tick(arg0: *mut u8,) -> *mut u8 {
+                            unsafe { $($path_to_types)*::_export_tick_cabi::<$ty>(arg0) }
+                          }
+                          #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:plugin/entry@0.4.0#tick"))]
+                          #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3ApluginX2FentryX400X2E4X2E0X23tick"))]
+                          unsafe extern "C" fn _post_return_tick(arg0: *mut u8,) {
+                            unsafe { $($path_to_types)*::__post_return_tick::<$ty>(arg0) }
+                          }
+                        };);
+                      }
                 #[doc(hidden)]
                 pub use __export_orewyn_plugin_entry_0_4_0_cabi;
 
@@ -47381,60 +47754,60 @@ pub mod exports {
                 #[doc(hidden)]
                 #[macro_export]
                 macro_rules! __export_test_world_api_api_1_0_0_cabi{
-            ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
+              ($ty:ident with_types_in $($path_to_types:tt)*) => (const _: () = {
 
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#where-is"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23where_is"))]
-              unsafe extern "C" fn export_where_is(arg0: i32,arg1: i32,) -> *mut u8 {
-                unsafe { $($path_to_types)*::_export_where_is_cabi::<$ty>(arg0, arg1) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#where-is"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23where_is"))]
-              unsafe extern "C" fn _post_return_where_is(arg0: *mut u8,) {
-                unsafe { $($path_to_types)*::__post_return_where_is::<$ty>(arg0) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#answer-for"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23answer_for"))]
-              unsafe extern "C" fn export_answer_for(arg0: i32,arg1: i32,) -> *mut u8 {
-                unsafe { $($path_to_types)*::_export_answer_for_cabi::<$ty>(arg0, arg1) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#answer-for"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23answer_for"))]
-              unsafe extern "C" fn _post_return_answer_for(arg0: *mut u8,) {
-                unsafe { $($path_to_types)*::__post_return_answer_for::<$ty>(arg0) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#players"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23players"))]
-              unsafe extern "C" fn export_players(arg0: i32,arg1: i32,arg2: i32,) -> *mut u8 {
-                unsafe { $($path_to_types)*::_export_players_cabi::<$ty>(arg0, arg1, arg2) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#players"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23players"))]
-              unsafe extern "C" fn _post_return_players(arg0: *mut u8,) {
-                unsafe { $($path_to_types)*::__post_return_players::<$ty>(arg0) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#moves"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23moves"))]
-              unsafe extern "C" fn export_moves(arg0: i32,arg1: i32,arg2: i32,) -> *mut u8 {
-                unsafe { $($path_to_types)*::_export_moves_cabi::<$ty>(arg0, arg1, arg2) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#moves"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23moves"))]
-              unsafe extern "C" fn _post_return_moves(arg0: *mut u8,) {
-                unsafe { $($path_to_types)*::__post_return_moves::<$ty>(arg0) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#health"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23health"))]
-              unsafe extern "C" fn export_health(arg0: i32,arg1: i32,arg2: i32,) -> *mut u8 {
-                unsafe { $($path_to_types)*::_export_health_cabi::<$ty>(arg0, arg1, arg2) }
-              }
-              #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#health"))]
-              #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23health"))]
-              unsafe extern "C" fn _post_return_health(arg0: *mut u8,) {
-                unsafe { $($path_to_types)*::__post_return_health::<$ty>(arg0) }
-              }
-            };);
-          }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#where-is"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23where_is"))]
+                unsafe extern "C" fn export_where_is(arg0: i32,arg1: i32,) -> *mut u8 {
+                  unsafe { $($path_to_types)*::_export_where_is_cabi::<$ty>(arg0, arg1) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#where-is"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23where_is"))]
+                unsafe extern "C" fn _post_return_where_is(arg0: *mut u8,) {
+                  unsafe { $($path_to_types)*::__post_return_where_is::<$ty>(arg0) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#answer-for"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23answer_for"))]
+                unsafe extern "C" fn export_answer_for(arg0: i32,arg1: i32,) -> *mut u8 {
+                  unsafe { $($path_to_types)*::_export_answer_for_cabi::<$ty>(arg0, arg1) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#answer-for"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23answer_for"))]
+                unsafe extern "C" fn _post_return_answer_for(arg0: *mut u8,) {
+                  unsafe { $($path_to_types)*::__post_return_answer_for::<$ty>(arg0) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#players"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23players"))]
+                unsafe extern "C" fn export_players(arg0: i32,arg1: i32,arg2: i32,) -> *mut u8 {
+                  unsafe { $($path_to_types)*::_export_players_cabi::<$ty>(arg0, arg1, arg2) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#players"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23players"))]
+                unsafe extern "C" fn _post_return_players(arg0: *mut u8,) {
+                  unsafe { $($path_to_types)*::__post_return_players::<$ty>(arg0) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#moves"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23moves"))]
+                unsafe extern "C" fn export_moves(arg0: i32,arg1: i32,arg2: i32,) -> *mut u8 {
+                  unsafe { $($path_to_types)*::_export_moves_cabi::<$ty>(arg0, arg1, arg2) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#moves"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23moves"))]
+                unsafe extern "C" fn _post_return_moves(arg0: *mut u8,) {
+                  unsafe { $($path_to_types)*::__post_return_moves::<$ty>(arg0) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "test:world-api/api@1.0.0#health"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "testX3Aworld_apiX2FapiX401X2E0X2E0X23health"))]
+                unsafe extern "C" fn export_health(arg0: i32,arg1: i32,arg2: i32,) -> *mut u8 {
+                  unsafe { $($path_to_types)*::_export_health_cabi::<$ty>(arg0, arg1, arg2) }
+                }
+                #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_test:world-api/api@1.0.0#health"))]
+                #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_testX3Aworld_apiX2FapiX401X2E0X2E0X23health"))]
+                unsafe extern "C" fn _post_return_health(arg0: *mut u8,) {
+                  unsafe { $($path_to_types)*::__post_return_health::<$ty>(arg0) }
+                }
+              };);
+            }
                 #[doc(hidden)]
                 pub use __export_test_world_api_api_1_0_0_cabi;
 
@@ -47657,17 +48030,17 @@ mod _rt {
 #[doc(hidden)]
 #[macro_export]
 macro_rules! __export_world_api_provider_impl {
-    ($ty:ident) => (orewyn_shared::guest::world_api_provider::export!($ty with_types_in orewyn_shared::guest::world_api_provider););
-    ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
-    $($path_to_types_root)*::exports::test::world_api::api::__export_test_world_api_api_1_0_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::test::world_api::api);
-    $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);
-    const _: () = {
+      ($ty:ident) => (orewyn_shared::guest::world_api_provider::export!($ty with_types_in orewyn_shared::guest::world_api_provider););
+      ($ty:ident with_types_in $($path_to_types_root:tt)*) => (
+      $($path_to_types_root)*::exports::test::world_api::api::__export_test_world_api_api_1_0_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::test::world_api::api);
+      $($path_to_types_root)*::exports::orewyn::plugin::entry::__export_orewyn_plugin_entry_0_4_0_cabi!($ty with_types_in $($path_to_types_root)*::exports::orewyn::plugin::entry);
+      const _: () = {
 
-      #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-provider:imports and exports"))]
-      #[doc(hidden)]
-      #[allow(clippy::octal_escapes)]
-      pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27465] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xbf\xd5\x01\x01A\x02\
+        #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:world-api-provider:imports and exports"))]
+        #[doc(hidden)]
+        #[allow(clippy::octal_escapes)]
+        pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27684] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x9a\xd7\x01\x01A\x02\
 \x01A\xaa\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -47946,13 +48319,18 @@ u\x08harmless\x7f\0\x05\x04\0\x10strike-lightning\x01\x0b\x01@\x04\x06target\x03
 arget\x03\x01xz\x01yz\x01zz\x04fuse{\x02by\x0d\0\x05\x04\0\x09spawn-tnt\x01\x0e\x01\
 @\x05\x06target\x03\x01xz\x01yz\x01zz\x05statey\0\x05\x04\0\x13spawn-falling-blo\
 ck\x01\x0f\x04\0\x09bone-meal\x01\x0c\x04\0\x09grow-tree\x01\x0c\x03\0\x17host:b\
-locks/write@0.2.0\x05\x19\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
-\0\0\x01j\x01s\x01s\x01@\x01\x05tables\0\x02\x04\0\x07vanilla\x01\x03\x01j\0\x01\
-s\x01@\x02\x05tables\x04jsons\0\x04\x04\0\x03set\x01\x05\x01@\x03\x05tables\x04n\
-ames\x04jsons\0\x04\x04\0\x08add-pool\x01\x06\x01@\x02\x05tables\x04seedx\0\x02\x04\
-\0\x04roll\x01\x07\x01p}\x01j\x01\x08\x01s\x01@\x08\x06target\x01\x05tables\x04t\
-ool\x08\x04luckz\x0aopen-water\x7f\x01xu\x01yu\x01zu\0\x09\x04\0\x0croll-fishing\
-\x01\x0a\x03\0\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\x06\
+locks/write@0.2.0\x05\x19\x01B\x1d\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
+\0\0\x01ks\x01kz\x01r\x05\x04kinds\x07on-fire\x7f\x07sheared\x7f\x05color\x02\x04\
+size\x03\x04\0\x03mob\x03\0\x04\x01o\x03uuu\x01k\x06\x01ky\x01p}\x01k\x05\x01kv\x01\
+r\x0a\x02at\x07\x05block\x08\x04tool\x09\x03mob\x0a\x06killer\x02\x06direct\x02\x06\
+damage\x02\x09by-player\x7f\x04luckv\x10explosion-radius\x0b\x04\0\x07context\x03\
+\0\x0c\x01j\x01s\x01s\x01@\x01\x05tables\0\x0e\x04\0\x07vanilla\x01\x0f\x01j\0\x01\
+s\x01@\x02\x05tables\x04jsons\0\x10\x04\0\x03set\x01\x11\x01@\x03\x05tables\x04n\
+ames\x04jsons\0\x10\x04\0\x08add-pool\x01\x12\x01@\x02\x05tables\x04seedx\0\x0e\x04\
+\0\x04roll\x01\x13\x01j\x01\x09\x01s\x01@\x04\x06target\x01\x05tables\x07context\
+\x0d\x04seedx\0\x14\x04\0\x09roll-with\x01\x15\x01@\x08\x06target\x01\x05tables\x04\
+tool\x09\x04luckz\x0aopen-water\x7f\x01xu\x01yu\x01zu\0\x14\x04\0\x0croll-fishin\
+g\x01\x16\x03\0\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\x06\
 recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06remov\
 e\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x1b\x01B\x07\x01p}\x01r\x03\x07be\
 comes\0\x04time{\x0aexperiencev\x04\0\x06cooked\x03\0\x01\x01k\x02\x01j\x01\x03\x01\
@@ -48295,22 +48673,22 @@ in/entry@0.4.0\x05h\x04\0&orewyn:plugin/world-api-provider@0.4.0\x04\0\x0b\x18\x
 \0\x12world-api-provider\x03\0\0\0G\x09producers\x01\x0cprocessed-by\x02\x0dwit-\
 component\x070.264.0\x10wit-bindgen-rust\x060.64.1";
 
-      #[cfg(not(target_family = "wasm"))]
-      const _: () = {
-        #[unsafe(export_name = "__wit_bindgen_world_orewynX3ApluginX400X2E4X2E0X2Fworld_api_provider")]
-        unsafe extern "C" fn __wit_bindgen_world(len: *mut usize) -> *const u8 {
-          if !len.is_null() {
-            unsafe {
-              *len = __WIT_BINDGEN_COMPONENT_TYPE.len();
+        #[cfg(not(target_family = "wasm"))]
+        const _: () = {
+          #[unsafe(export_name = "__wit_bindgen_world_orewynX3ApluginX400X2E4X2E0X2Fworld_api_provider")]
+          unsafe extern "C" fn __wit_bindgen_world(len: *mut usize) -> *const u8 {
+            if !len.is_null() {
+              unsafe {
+                *len = __WIT_BINDGEN_COMPONENT_TYPE.len();
+              }
             }
+            __WIT_BINDGEN_COMPONENT_TYPE.as_ptr()
           }
-          __WIT_BINDGEN_COMPONENT_TYPE.as_ptr()
-        }
-      };
+        };
 
-    };
-    )
-  }
+      };
+      )
+    }
 #[doc(inline)]
 pub use __export_world_api_provider_impl as export;
 
@@ -48322,8 +48700,8 @@ pub use __export_world_api_provider_impl as export;
 )]
 #[doc(hidden)]
 #[allow(clippy::octal_escapes)]
-pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27099] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\xb1\xd2\x01\x01A\x02\
+pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 27318] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x8c\xd4\x01\x01A\x02\
 \x01A\xa3\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0dplayer-handle\x02\x03\0\0\x0cworld-\
@@ -48602,13 +48980,18 @@ u\x08harmless\x7f\0\x05\x04\0\x10strike-lightning\x01\x0b\x01@\x04\x06target\x03
 arget\x03\x01xz\x01yz\x01zz\x04fuse{\x02by\x0d\0\x05\x04\0\x09spawn-tnt\x01\x0e\x01\
 @\x05\x06target\x03\x01xz\x01yz\x01zz\x05statey\0\x05\x04\0\x13spawn-falling-blo\
 ck\x01\x0f\x04\0\x09bone-meal\x01\x0c\x04\0\x09grow-tree\x01\x0c\x03\0\x17host:b\
-locks/write@0.2.0\x05\x19\x01B\x10\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
-\0\0\x01j\x01s\x01s\x01@\x01\x05tables\0\x02\x04\0\x07vanilla\x01\x03\x01j\0\x01\
-s\x01@\x02\x05tables\x04jsons\0\x04\x04\0\x03set\x01\x05\x01@\x03\x05tables\x04n\
-ames\x04jsons\0\x04\x04\0\x08add-pool\x01\x06\x01@\x02\x05tables\x04seedx\0\x02\x04\
-\0\x04roll\x01\x07\x01p}\x01j\x01\x08\x01s\x01@\x08\x06target\x01\x05tables\x04t\
-ool\x08\x04luckz\x0aopen-water\x7f\x01xu\x01yu\x01zu\0\x09\x04\0\x0croll-fishing\
-\x01\x0a\x03\0\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\x06\
+locks/write@0.2.0\x05\x19\x01B\x1d\x02\x03\x02\x01\x02\x04\0\x0cworld-handle\x03\
+\0\0\x01ks\x01kz\x01r\x05\x04kinds\x07on-fire\x7f\x07sheared\x7f\x05color\x02\x04\
+size\x03\x04\0\x03mob\x03\0\x04\x01o\x03uuu\x01k\x06\x01ky\x01p}\x01k\x05\x01kv\x01\
+r\x0a\x02at\x07\x05block\x08\x04tool\x09\x03mob\x0a\x06killer\x02\x06direct\x02\x06\
+damage\x02\x09by-player\x7f\x04luckv\x10explosion-radius\x0b\x04\0\x07context\x03\
+\0\x0c\x01j\x01s\x01s\x01@\x01\x05tables\0\x0e\x04\0\x07vanilla\x01\x0f\x01j\0\x01\
+s\x01@\x02\x05tables\x04jsons\0\x10\x04\0\x03set\x01\x11\x01@\x03\x05tables\x04n\
+ames\x04jsons\0\x10\x04\0\x08add-pool\x01\x12\x01@\x02\x05tables\x04seedx\0\x0e\x04\
+\0\x04roll\x01\x13\x01j\x01\x09\x01s\x01@\x04\x06target\x01\x05tables\x07context\
+\x0d\x04seedx\0\x14\x04\0\x09roll-with\x01\x15\x01@\x08\x06target\x01\x05tables\x04\
+tool\x09\x04luckz\x0aopen-water\x7f\x01xu\x01yu\x01zu\0\x14\x04\0\x0croll-fishin\
+g\x01\x16\x03\0\x16host:loot/tables@0.1.0\x05\x1a\x01B\x05\x01j\0\x01s\x01@\x02\x06\
 recipes\x04jsons\0\0\x04\0\x03add\x01\x01\x01@\x01\x06recipes\0\0\x04\0\x06remov\
 e\x01\x02\x03\0\x17host:recipes/edit@0.1.0\x05\x1b\x01B\x07\x01p}\x01r\x03\x07be\
 comes\0\x04time{\x0aexperiencev\x04\0\x06cooked\x03\0\x01\x01k\x02\x01j\x01\x03\x01\

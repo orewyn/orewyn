@@ -11,6 +11,43 @@ package host:loot@0.1.0;
 interface tables {
   use host:types/handles@0.2.0.{world-handle};
 
+  /// A mob whose drops are rolled: what the tables of mobs ask about it.
+  record mob {
+    /// Its type, such as `minecraft:sheep`.
+    kind: string,
+    on-fire: bool,
+    sheared: bool,
+    /// The wool colour of a sheep, such as `red`.
+    color: option<string>,
+    /// The size of a slime or magma cube.
+    size: option<s32>,
+  }
+
+  /// The facts of one roll, as far as the caller knows them. A condition that asks for a
+  /// fact that is absent is false, as in vanilla.
+  record context {
+    /// Where the loot comes from. Its biome is what the table sees.
+    at: option<tuple<f64, f64, f64>>,
+    /// The broken block, as a block state.
+    block: option<u32>,
+    /// The tool, packed as for `host:inventory` with one entry or none.
+    tool: list<u8>,
+    /// The mob that died.
+    mob: option<mob>,
+    /// The type of the entity that killed `mob`. `minecraft:player` holds `tool`.
+    killer: option<string>,
+    /// The type of what hit, such as `minecraft:arrow`, when it is not the killer.
+    direct: option<string>,
+    /// The damage type of the last blow, such as `minecraft:fall`.
+    damage: option<string>,
+    /// Whether a player broke the block, killed or recently hurt the mob, or opened the loot.
+    by-player: bool,
+    /// The looter's luck.
+    luck: f32,
+    /// The radius of the explosion that took the block, which loses some of the drops.
+    explosion-radius: option<f32>,
+  }
+
   /// The vanilla table `table`, such as `minecraft:blocks/stone`, as JSON and
   /// without any edit.
   vanilla: func(table: string) -> result<string, string>;
@@ -24,6 +61,12 @@ interface tables {
   /// The stacks of one roll of `table` with the loot seed `seed` and no context,
   /// one line for each: the item, a tab, the count, a tab, the components as JSON.
   roll: func(table: string, seed: s64) -> result<string, string>;
+
+  /// One roll of `table` with what `context` says, as vanilla rolls a broken block, a dead
+  /// mob or a command. The seed 0 draws from the random sequence of the table, which each
+  /// plugin has of its own for each world. The answer is the stacks, packed as for
+  /// `host:inventory`, with slots from 0. It puts nothing in the world.
+  roll-with: func(target: world-handle, table: string, context: context, seed: s64) -> result<list<u8>, string>;
 
   /// One roll of `table` for a line in a world, as vanilla rolls a catch: `tool` is the rod,
   /// packed as for `host:inventory` with one entry or none, `luck` the luck, `open-water`
