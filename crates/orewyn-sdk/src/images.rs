@@ -2,13 +2,13 @@
 //! `host:images/render` and a world-aware plugin world.
 //!
 //! A picture can cost seconds, so it is drawn beside the tick. The call returns a
-//! [`Ticket`], and the PNG file arrives in a later tick at `#[orewyn::rendered]`. A plugin has
+//! [`Ticket`](crate::Ticket), and the PNG file arrives in a later tick at `#[orewyn::rendered]`. A plugin has
 //! at most 2 renders open. The picture shows the loaded chunks as the call was made, each block
 //! a cube of one colour. What is not loaded shows as sky.
 //!
 //! ```
 //! use orewyn::prelude::*;
-//! use orewyn::images::{Rendered, View};
+//! use orewyn::images::View;
 //!
 //! fn map(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 //!     // Straight down, 128 blocks high, over everything below y 70.
@@ -20,7 +20,7 @@
 //!     Ok(())
 //! }
 //!
-//! fn drawn(ctx: &mut Ctx, reply: &Rendered) {
+//! fn drawn(ctx: &mut Ctx, reply: &Answer<Vec<u8>>) {
 //!     if let Ok(png) = &reply.result {
 //!         ctx.info(format!("render {}: {} bytes", reply.ticket.0, png.len()));
 //!     }
@@ -32,7 +32,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::images::{MAX_DISTANCE, Projection, decode_rendered};
 
-pub use crate::db::Ticket;
+use crate::answer::Answer;
 use crate::error::Error;
 
 pub(crate) const SENDER: &str = "host:images";
@@ -100,29 +100,19 @@ impl View {
     }
 }
 
-/// The answer of a render of this copy.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct Rendered {
-    /// The ticket that [`crate::Ctx::render_image`] returned.
-    pub ticket: Ticket,
-    /// The PNG file, or why there is none.
-    pub result: Result<Vec<u8>, Error>,
-}
-
-pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Rendered {
+/// The result is the PNG file.
+pub(crate) fn reply(ticket: u64, bytes: &[u8]) -> Answer<Vec<u8>> {
     let result = match decode_rendered(bytes) {
         Some(answer) => answer.map_err(Error::from),
         None => Err(Error::new("the answer of the renderer is not valid")),
     };
-    Rendered {
-        ticket: Ticket(ticket),
-        result,
-    }
+    Answer::new(ticket, result)
 }
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use super::{Ticket, View};
+    use super::View;
+    use crate::answer::Ticket;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::WorldHandle;

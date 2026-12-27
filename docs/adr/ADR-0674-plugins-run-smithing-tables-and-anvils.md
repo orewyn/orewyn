@@ -1,4 +1,4 @@
-# ADR-0673. Plugins run smithing tables and anvils
+# ADR-0674. Plugins run smithing tables and anvils
 
 ## Context
 

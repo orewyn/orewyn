@@ -209,6 +209,30 @@ pub struct MobAction {
     pub fuse: Option<Fuse>,
 }
 
+impl MobAction {
+    /// One that stands, faces `yaw` and does nothing else.
+    #[must_use]
+    pub fn facing(yaw: f32) -> Self {
+        Self {
+            yaw,
+            head: [yaw, 0.0],
+            drive: Drive::default(),
+            mate: None,
+            lays: false,
+            hop: None,
+            teleport: None,
+            bites: false,
+            enter: None,
+            gathered: false,
+            graze: None,
+            door: None,
+            jet: None,
+            curl: None,
+            fuse: None,
+        }
+    }
+}
+
 /// What one mob keeps from tick to tick.
 pub trait MobMind: Send + core::fmt::Debug {
     /// One tick of its choices.
