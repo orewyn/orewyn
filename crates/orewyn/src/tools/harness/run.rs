@@ -36,7 +36,7 @@ pub struct RunResult {
 /// How long a plugin call can take in a test. An instance allows less than half a tick of
 /// wall-clock time. Every trap fails a test, and a busy machine with a debug host is slow, so
 /// this is far over what a call takes. A plugin that never returns still traps
-/// ([ADR-0721](../../../../../docs/adr/ADR-0721-the-harness-runs-in-lockstep.md)).
+/// ([ADR-0723](../../../../../docs/adr/ADR-0723-the-harness-runs-in-lockstep.md)).
 const HARD_DEADLINE: Duration = Duration::from_secs(10);
 
 /// Runs the plan once.

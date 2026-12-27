@@ -1,5 +1,5 @@
 //! The barrier of a test harness: a pong that says a client's earlier packets are queued
-//! ([ADR-0721](../../../../../docs/adr/ADR-0721-the-harness-runs-in-lockstep.md)).
+//! ([ADR-0723](../../../../../docs/adr/ADR-0723-the-harness-runs-in-lockstep.md)).
 
 use std::sync::atomic::Ordering;
 

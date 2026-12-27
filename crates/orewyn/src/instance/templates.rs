@@ -134,7 +134,7 @@ pub(crate) fn settings(sh: &Shared<'_>, dimension: &DimensionType) -> anyhow::Re
         read_only: false,
         lights_portals: Parts::of(&sh.config.plugins.toggles)?.on(Part::Portals),
         // The test harness holds the loop at its ticks, so it needs the chunks of a tick to
-        // be the same on any machine (ADR-0721).
+        // be the same on any machine (ADR-0723).
         beside_ticks: !sh.config.regions.held_start,
     })
 }

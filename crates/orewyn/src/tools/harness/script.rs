@@ -1,5 +1,5 @@
 //! When a simulated player does what the script tells it
-//! ([ADR-0721](../../../../../docs/adr/ADR-0721-the-harness-runs-in-lockstep.md)).
+//! ([ADR-0723](../../../../../docs/adr/ADR-0723-the-harness-runs-in-lockstep.md)).
 
 use tokio::sync::mpsc;
 

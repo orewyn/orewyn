@@ -86,7 +86,7 @@ Scenario::new()
 
 `view.reached(player, kind, target, distance)` is the first step at which the player saw an entity of that type (without `minecraft:`) within that many blocks of the target, or `None`: the time limit of the mob is the number of `steps`. `view.entities(player)` is every sighting, with its `step`, `kind` and position `at` (to a tenth of a block), for what a mob must never do, such as stand in a wall. A vanilla mob that goes to what a player holds needs the item first: `console(2, "give alice minecraft:carrot")`.
 
-A mob walks the same way in every run, a vanilla mob too. A `console` command and a player's action take effect in the same tick in every run, and a chunk is ready in the same tick, however busy the machine is ([ADR-0721](../../adr/ADR-0721-the-harness-runs-in-lockstep.md)).
+A mob walks the same way in every run, a vanilla mob too. A `console` command and a player's action take effect in the same tick in every run, and a chunk is ready in the same tick, however busy the machine is ([ADR-0723](../../adr/ADR-0723-the-harness-runs-in-lockstep.md)).
 
 Mobs also spawn by themselves, by vanilla's rules. A room that you hollow out of the stone is dark, so monsters and bats appear in it, and glow squid in dark water at `y = 30` or lower. They appear more than 24 blocks from every player and, on a floor, only on the exact height that the cycle draws, so give a room some space and hundreds of steps. One `fill` changes at most 32768 blocks (the game rule `max_block_modifications`); a larger one changes nothing.
 

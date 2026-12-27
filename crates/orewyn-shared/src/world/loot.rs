@@ -1,6 +1,9 @@
 //! The loot tables of the instance, as the plugin host sees them. The vanilla
 //! providers implement it ([ADR-0246](../../../docs/adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
 
+mod asked;
+pub use asked::{AskedLoot, AskedMob};
+
 /// Why a call was refused, in words for the plugin author.
 pub type Refused = alloc::string::String;
 
@@ -161,6 +164,12 @@ pub trait LootBook:
     /// # Errors
     /// When there is no such table.
     fn roll(&self, table: &str, seed: i64) -> Result<alloc::string::String, Refused>;
+
+    /// The stacks of a roll that a plugin asks for.
+    ///
+    /// # Errors
+    /// When there is no such table.
+    fn roll_with(&self, loot: AskedLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
     /// Rolls the loot of a container and spreads it over its `free` slots as
     /// vanilla does: each stack with its slot.
