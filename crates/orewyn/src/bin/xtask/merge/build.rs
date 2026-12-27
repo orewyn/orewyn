@@ -8,14 +8,19 @@ use std::process::Command;
 
 use anyhow::{Context as _, Result, ensure};
 
-const MAIN: &str = "refs/merge-check/main";
-const HEAD: &str = "refs/merge-check/head";
+pub(super) const MAIN: &str = "refs/merge-check/main";
+pub(super) const HEAD: &str = "refs/merge-check/head";
 
-/// Fails when merging pull request `number` would stop `xtask` from building.
-pub(super) fn xtask_still_builds(root: &Path, number: u64) -> Result<()> {
+/// Fetches main and pull request `number` as [`MAIN`] and [`HEAD`].
+pub(super) fn fetch(root: &Path, number: u64) -> Result<()> {
     let main = format!("+main:{MAIN}");
     let head = format!("+pull/{number}/head:{HEAD}");
     git(root, &["fetch", "-q", "origin", &main, &head])?;
+    Ok(())
+}
+
+/// Fails when merging [`HEAD`] would stop `xtask` from building.
+pub(super) fn xtask_still_builds(root: &Path) -> Result<()> {
     // Conflicts are GitHub's to report: it refuses the merge.
     let Ok(tree) = git(root, &["merge-tree", "--write-tree", MAIN, HEAD]) else {
         return Ok(());
@@ -68,7 +73,7 @@ fn build(root: &Path, checkout: &Path) -> Result<bool> {
     Ok(status.success())
 }
 
-fn git(dir: &Path, args: &[&str]) -> Result<String> {
+pub(super) fn git(dir: &Path, args: &[&str]) -> Result<String> {
     let output = Command::new("git")
         .current_dir(dir)
         .args(args)

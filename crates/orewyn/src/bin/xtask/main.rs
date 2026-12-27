@@ -21,6 +21,7 @@ mod guides;
 mod hooks;
 mod layering;
 mod locate;
+mod markers;
 mod merge;
 mod plugins;
 mod provider_fixture;
