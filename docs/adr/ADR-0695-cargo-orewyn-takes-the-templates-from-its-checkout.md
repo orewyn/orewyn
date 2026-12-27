@@ -1,4 +1,4 @@
-# ADR-0694. cargo-orewyn takes the templates from the checkout that built it
+# ADR-0695. cargo-orewyn takes the templates from the checkout that built it
 
 ## Context
 
