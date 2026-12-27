@@ -1945,6 +1945,7 @@ dependencies = [
  "orewyn-shared",
  "orewyn-storage",
  "orewyn-telemetry",
+ "orewyn-testclient",
  "png",
  "prometheus",
  "rayon",
@@ -2113,6 +2114,19 @@ dependencies = [
  "opentelemetry_sdk",
  "tracing",
  "tracing-opentelemetry",
+]
+
+[[package]]
+name = "orewyn-testclient"
+version = "0.0.1"
+dependencies = [
+ "orewyn-net",
+ "orewyn-protocol",
+ "orewyn-shared",
+ "serde_json",
+ "thiserror",
+ "tokio",
+ "uuid",
 ]
 
 [[package]]

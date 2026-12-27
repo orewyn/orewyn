@@ -20,7 +20,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn` | The instance and the tools, and what has not moved to a crate of its own yet; integration tests in `tests/` |
 | `crates/orewyn/src/instance` | Start, run and stop one instance; the console and the operators |
 | `crates/orewyn/src/bin` | The binaries `orewyn`, `orewyn-bench`, `cargo-orewyn` and `xtask` |
-| `crates/orewyn/src/tools/testclient` | Client on the generated codecs |
+| `crates/orewyn-testclient` | Client on the generated codecs; `orewyn::tools::testclient` (cargo feature `testclient`) |
 | `crates/orewyn/src/tools/bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
 | `crates/orewyn-model` | What every other crate stands on: neutral types shared by the edge and the kernel (`model`), binary primitives and NBT (`wire`), the game version and the extraction stamp |
 | `crates/orewyn-telemetry` | The names of the attributes of the log, checked by `cargo xtask check` ([telemetry](docs/design/telemetry.md)) |

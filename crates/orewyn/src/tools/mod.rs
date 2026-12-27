@@ -5,6 +5,6 @@ pub mod bench;
 #[cfg(feature = "harness")]
 pub mod harness;
 #[cfg(feature = "testclient")]
-pub mod testclient;
+pub use orewyn_testclient as testclient;
 #[cfg(feature = "witgen")]
 pub mod witgen;

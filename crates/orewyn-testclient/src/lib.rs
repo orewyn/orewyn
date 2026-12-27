@@ -1,7 +1,7 @@
 //! A Java Edition client built on the generated codecs, for tests.
 //!
 //! It speaks the client side of the protocol, so tests observe exactly what
-//! a vanilla client would.
+//! a vanilla client would. `orewyn` re-exports it as `orewyn::tools::testclient`.
 #![forbid(unsafe_code)]
 #![deny(missing_docs)]
 
@@ -46,6 +46,13 @@ mod vehicle;
 mod world;
 mod written;
 
+use orewyn_net as net;
+
+/// The paths that the files had inside `orewyn`, kept.
+mod tools {
+    pub(crate) use crate as testclient;
+}
+
 pub use behave::{Pumped, SEND_NAMES};
 pub use book::{BookSeen, Recipe};
 pub use capture::{Captured, read_capture, write_capture};
@@ -73,7 +80,7 @@ pub use stub::StubSessionService;
 
 /// The protocol crate, so tests can name packets and types without
 /// depending on it directly.
-pub use crate::protocol;
+pub use orewyn_protocol as protocol;
 
 /// The auth crate, for offline IDs and the key exchange in tests.
-pub use crate::net::auth;
+pub use orewyn_net::auth;

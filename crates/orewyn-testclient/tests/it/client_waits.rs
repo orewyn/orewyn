@@ -4,10 +4,10 @@
 
 use std::time::Duration;
 
-use orewyn::net::{Connection, ConnectionConfig};
-use orewyn::protocol::generated::play::clientbound::{CookieRequest, StoreCookie};
-use orewyn::protocol::{Identifier, Packet, PrefixedBytes, write_varint};
-use orewyn::tools::testclient::TestClient;
+use orewyn_net::{Connection, ConnectionConfig};
+use orewyn_protocol::generated::play::clientbound::{CookieRequest, StoreCookie};
+use orewyn_protocol::{Identifier, Packet, PrefixedBytes, write_varint};
+use orewyn_testclient::TestClient;
 use tokio::net::TcpListener;
 
 /// The largest cookie, asked for so often that the answers, 20 MB, do not fit
