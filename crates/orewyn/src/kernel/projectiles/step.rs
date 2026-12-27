@@ -81,6 +81,10 @@ impl State {
         let Some(mut shot) = entity.shot.clone() else {
             return;
         };
+        // As vanilla's `NoGravity`, which the clients are told of too.
+        if entity.no_gravity() {
+            shot.flight.numbers.gravity = 0.0;
+        }
         let world = entity.world().clone();
         // It stands where it is until the plugins have decided on its hit.
         if shot.wait.waiting {

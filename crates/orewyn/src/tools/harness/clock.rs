@@ -1,6 +1,6 @@
 //! The one place that maps server ticks to scenario steps.
 //!
-//! The players join in one tick, which is the tick after a multiple of [`JOIN_PHASE`]. Step 1
+//! The players join in one tick, which is the tick after tick [`JOIN_PHASE`]. Step 1
 //! starts [`WARMUP_TICKS`] after it. So the ticks of a step, counted from the join, are the same in
 //! every run. The phase of a plugin that acts every N ticks is also the same, for N that divides
 //! [`JOIN_PHASE`]
@@ -8,9 +8,9 @@
 
 /// Server ticks that one scenario step lasts.
 pub const STEP_TICKS: u64 = 3;
-/// The kernel holds at a multiple of this many ticks while the players join. `ponytail:` a plugin
-/// with a period that does not divide it can differ between two runs. If that happens, start the
-/// instance held at tick 0 and drive the logins tick by tick.
+/// The kernel holds at this tick while the players join. It is the same in every run, because no
+/// tick runs before they have asked to log in. `ponytail:` a plugin whose period does not divide
+/// it can have another phase than on an instance. Upgrade path: a setting of the scenario.
 pub const JOIN_PHASE: u64 = 20;
 /// Ticks between the join and step 1: joining and placement are not part of the scenario.
 const WARMUP_TICKS: u64 = STEP_TICKS * 4;

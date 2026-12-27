@@ -85,6 +85,7 @@ pub(crate) fn kernel_config(
         workers: pipeline.regions.workers as usize,
         generation_threads: pipeline.regions.generation_threads as usize,
         share_small_phases: pipeline.regions.share_small_phases,
+        held_start: pipeline.regions.held_start,
         reload_budget: Some(pipeline.reload.budget),
         save_interval: pipeline.reload.save_interval_ticks,
         view_memory: (limits.view_memory_mib as usize) << 20,
