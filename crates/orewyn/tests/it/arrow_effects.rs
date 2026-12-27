@@ -14,7 +14,9 @@ use orewyn::tools::testclient::{Effected, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
-use common::building::{HOTBAR, item, joined, registry_id, start, world};
+use common::building::{HOTBAR, item, joined, providers, registry_id, start, world};
+use common::clients::only;
+use common::{logs, plugins};
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -156,4 +158,43 @@ async fn a_tipped_arrow_that_stuck_for_long_is_a_plain_one() {
         "{got:?}"
     );
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_cancelled_arrow_gives_no_effects() {
+    logs::capture();
+    let dir = only("test:sturdy");
+    // Its own file: by default every test would share one.
+    let ops = dir.path.join("ops.json");
+    let settings = format!("ops-file = {ops:?}\n{}", world("survival", 0.5, None));
+    let config = plugins::config(&dir, &settings);
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .unwrap();
+    let mut bob = joined(&instance, "Bob").await;
+    bob.move_to(5.5, 63.0, 0.5).await.unwrap();
+    // The plugin cancels the damage of operators.
+    instance.command("op Bob");
+    let got = shot_by_dispenser(&instance, &mut bob).await;
+    assert_eq!(started(&got, "speed"), None, "{got:?}");
+    // The same shot reaches him, and counts once nothing cancels it.
+    instance.command("deop Bob");
+    let got = shot_by_dispenser(&instance, &mut bob).await;
+    assert_eq!(started(&got, "speed"), Some(TIPPED_SWIFTNESS), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// Shoots one arrow of swiftness at Bob and returns what it gave him.
+async fn shot_by_dispenser(instance: &Instance, bob: &mut TestClient) -> Vec<Effected> {
+    // A new dispenser each time, with its one arrow.
+    instance.command("setblock 0 63 0 air");
+    instance.command("setblock 1 63 0 air");
+    instance.command(
+        "setblock 1 63 0 dispenser[facing=east]{Items:[{Slot:0b,count:1,\
+         id:\"minecraft:tipped_arrow\",\
+         components:{\"minecraft:potion_contents\":{potion:\"minecraft:swiftness\"}}}]}",
+    );
+    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    instance.command("setblock 0 63 0 redstone_block");
+    bob.effected_for(Duration::from_millis(1000)).await.unwrap()
 }
