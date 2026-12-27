@@ -118,6 +118,10 @@ impl Spawning for VanillaSpawning {
         structures::decode(opaque)
     }
 
+    fn lists_for(&self, structure: &str) -> bool {
+        self.structures().contains_key(structure)
+    }
+
     fn cycle(&self, view: &dyn SpawnView, cycle: &Cycle<'_>) -> Vec<NewMob> {
         cycle::run(self, view, cycle)
     }

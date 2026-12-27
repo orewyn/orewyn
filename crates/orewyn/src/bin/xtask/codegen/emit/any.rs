@@ -8,7 +8,7 @@ use crate::codegen::schema::Packet;
 pub(super) fn emit_any(out: &mut String, state: &str, dir: &str, packets: &[&Packet]) {
     let _ = writeln!(
         out,
-        "/// Any {dir} packet of the `{state}` state.\n#[derive(Debug, Clone, PartialEq)]\n#[non_exhaustive]\npub enum Any {{"
+        "/// Any {dir} packet of the `{state}` state.\n#[derive(Debug, Clone, PartialEq)]\npub enum Any {{"
     );
     for p in packets {
         let n = camel(&p.name);
