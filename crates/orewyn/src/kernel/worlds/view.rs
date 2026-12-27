@@ -94,6 +94,7 @@ impl Worlds {
         carts,
         dir,
         chunks,
+        inhabited,
         versions,
         fetched,
         registry,

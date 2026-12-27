@@ -24,6 +24,7 @@ impl Worlds {
             folders: Arc::default(),
             instance: Table::default(),
             chunks: Table::default(),
+            inhabited: Table::default(),
             versions: Table::default(),
             fetched: Table::default(),
             registry: Table::default(),

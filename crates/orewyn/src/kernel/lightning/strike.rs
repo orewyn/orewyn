@@ -63,7 +63,9 @@ impl State {
         let spawn_mobs = self.rules_of(world).bool(SPAWN_MOBS);
         let difficulty = self.difficulty_of(world);
         let day = self.worlds.day_time(world);
-        let difficulty = effective_difficulty(difficulty as u8, day);
+        let chunk = ChunkPos::of_block(x, z);
+        let inhabited = self.chunks.get(world).map(|c| c.inhabited_time(chunk));
+        let difficulty = effective_difficulty(difficulty as u8, day, inhabited.unwrap_or(0));
         let trap = skeleton_trap(spawn_mobs, difficulty, on_rod, random);
         let [x, y, z] = pos.map(f64::from);
         self.lightning_strikes(world, [x + 0.5, y, z + 0.5], Cause::Weather { trap });
