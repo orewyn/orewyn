@@ -62,7 +62,7 @@ async fn a_cartography_table_with_no_block_copies_without_vanilla_crafting() {
 
 /// Puts the items after the station into its input slots, the first of which is `from` in
 /// the hotbar, and says that the slot `result` stays empty.
-async fn makes_nothing(items: &[&str], from: &[i16], result: i16) {
+async fn makes_nothing(items: &[&str], from: &[i16], result: usize) {
     let instance = start(&survival(), "stone").await;
     let mut ann = ann_with(&instance, items).await;
     place_and_open(&mut ann).await;
