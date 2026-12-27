@@ -1925,6 +1925,7 @@ dependencies = [
  "opentelemetry-prometheus",
  "opentelemetry_sdk",
  "orewyn-config",
+ "orewyn-contracts",
  "orewyn-model",
  "orewyn-net",
  "orewyn-protocol",
@@ -1977,6 +1978,21 @@ dependencies = [
  "toml",
  "toml_edit",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-contracts"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-shared",
+ "semver",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "toml",
+ "tracing",
+ "wasmparser",
 ]
 
 [[package]]
