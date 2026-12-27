@@ -111,6 +111,11 @@ pub enum DataComponent {
         /// The `value` field.
         value: bool,
     },
+    /// `intangible_projectile` (tag 22)
+    IntangibleProjectile {
+        /// The `value` field.
+        value: Nbt,
+    },
     /// `food` (tag 23)
     Food {
         /// The `value` field.
@@ -218,6 +223,11 @@ pub enum DataComponent {
         /// Nutrition.
         value: VarInt,
     },
+    /// `dispense_behavior` (tag 45)
+    DispenseBehavior {
+        /// The `value` field.
+        value: Nbt,
+    },
     /// `stored_enchantments` (tag 46)
     StoredEnchantments {
         /// The `value` field.
@@ -237,6 +247,11 @@ pub enum DataComponent {
     MapId {
         /// The `value` field.
         value: VarInt,
+    },
+    /// `map_decorations` (tag 50)
+    MapDecorations {
+        /// The `value` field.
+        value: Nbt,
     },
     /// `map_post_processing` (tag 51)
     MapPostProcessing {
@@ -283,6 +298,11 @@ pub enum DataComponent {
         /// The `value` field.
         value: ArmorTrim,
     },
+    /// `debug_stick_state` (tag 60)
+    DebugStickState {
+        /// The `value` field.
+        value: Nbt,
+    },
     /// `entity_data` (tag 61)
     EntityData {
         /// The `value` field.
@@ -322,6 +342,11 @@ pub enum DataComponent {
     ProvidesBannerPatterns {
         /// Banner patterns.
         value: IdSet,
+    },
+    /// `recipes` (tag 69)
+    Recipes {
+        /// The `value` field.
+        value: Nbt,
     },
     /// `lodestone_tracker` (tag 70)
     LodestoneTracker {
@@ -382,6 +407,16 @@ pub enum DataComponent {
     SulfurCubeContent {
         /// The `value` field.
         value: ItemStackTemplate,
+    },
+    /// `lock` (tag 82)
+    Lock {
+        /// The `value` field.
+        value: Nbt,
+    },
+    /// `container_loot` (tag 83)
+    ContainerLoot {
+        /// The `value` field.
+        value: Nbt,
     },
     /// `break_sound` (tag 84)
     BreakSound {
@@ -602,6 +637,7 @@ impl TaggedUnion for DataComponent {
             Self::RepairCost { .. } => VarInt(19).encode(out),
             Self::CreativeSlotLock { .. } => VarInt(20).encode(out),
             Self::EnchantmentGlintOverride { .. } => VarInt(21).encode(out),
+            Self::IntangibleProjectile { .. } => VarInt(22).encode(out),
             Self::Food { .. } => VarInt(23).encode(out),
             Self::Consumable { .. } => VarInt(24).encode(out),
             Self::UseRemainder { .. } => VarInt(25).encode(out),
@@ -624,10 +660,12 @@ impl TaggedUnion for DataComponent {
             Self::AdditionalTradeCost { .. } => VarInt(42).encode(out),
             Self::BlockTransformer { .. } => VarInt(43).encode(out),
             Self::VillagerFood { .. } => VarInt(44).encode(out),
+            Self::DispenseBehavior { .. } => VarInt(45).encode(out),
             Self::StoredEnchantments { .. } => VarInt(46).encode(out),
             Self::Dye { .. } => VarInt(47).encode(out),
             Self::DyedColor { .. } => VarInt(48).encode(out),
             Self::MapId { .. } => VarInt(49).encode(out),
+            Self::MapDecorations { .. } => VarInt(50).encode(out),
             Self::MapPostProcessing { .. } => VarInt(51).encode(out),
             Self::ChargedProjectiles { .. } => VarInt(52).encode(out),
             Self::BundleContents { .. } => VarInt(53).encode(out),
@@ -637,6 +675,7 @@ impl TaggedUnion for DataComponent {
             Self::WritableBookContent { .. } => VarInt(57).encode(out),
             Self::WrittenBookContent { .. } => VarInt(58).encode(out),
             Self::Trim { .. } => VarInt(59).encode(out),
+            Self::DebugStickState { .. } => VarInt(60).encode(out),
             Self::EntityData { .. } => VarInt(61).encode(out),
             Self::BucketEntityData { .. } => VarInt(62).encode(out),
             Self::BlockEntityData { .. } => VarInt(63).encode(out),
@@ -645,6 +684,7 @@ impl TaggedUnion for DataComponent {
             Self::OminousBottleAmplifier { .. } => VarInt(66).encode(out),
             Self::JukeboxPlayable { .. } => VarInt(67).encode(out),
             Self::ProvidesBannerPatterns { .. } => VarInt(68).encode(out),
+            Self::Recipes { .. } => VarInt(69).encode(out),
             Self::LodestoneTracker { .. } => VarInt(70).encode(out),
             Self::FireworkExplosion { .. } => VarInt(71).encode(out),
             Self::Fireworks { .. } => VarInt(72).encode(out),
@@ -657,6 +697,8 @@ impl TaggedUnion for DataComponent {
             Self::BlockState { .. } => VarInt(79).encode(out),
             Self::Bees { .. } => VarInt(80).encode(out),
             Self::SulfurCubeContent { .. } => VarInt(81).encode(out),
+            Self::Lock { .. } => VarInt(82).encode(out),
+            Self::ContainerLoot { .. } => VarInt(83).encode(out),
             Self::BreakSound { .. } => VarInt(84).encode(out),
             Self::Compostable { .. } => VarInt(85).encode(out),
             Self::CookingFuel { .. } => VarInt(86).encode(out),
@@ -763,6 +805,9 @@ impl TaggedUnion for DataComponent {
             Self::EnchantmentGlintOverride { value } => {
                 value.encode(out);
             }
+            Self::IntangibleProjectile { value } => {
+                value.encode(out);
+            }
             Self::Food { value } => {
                 value.encode(out);
             }
@@ -827,6 +872,9 @@ impl TaggedUnion for DataComponent {
             Self::VillagerFood { value } => {
                 value.encode(out);
             }
+            Self::DispenseBehavior { value } => {
+                value.encode(out);
+            }
             Self::StoredEnchantments { value } => {
                 value.encode(out);
             }
@@ -837,6 +885,9 @@ impl TaggedUnion for DataComponent {
                 value.encode(out);
             }
             Self::MapId { value } => {
+                value.encode(out);
+            }
+            Self::MapDecorations { value } => {
                 value.encode(out);
             }
             Self::MapPostProcessing { value } => {
@@ -866,6 +917,9 @@ impl TaggedUnion for DataComponent {
             Self::Trim { value } => {
                 value.encode(out);
             }
+            Self::DebugStickState { value } => {
+                value.encode(out);
+            }
             Self::EntityData { value } => {
                 value.encode(out);
             }
@@ -888,6 +942,9 @@ impl TaggedUnion for DataComponent {
                 value.encode(out);
             }
             Self::ProvidesBannerPatterns { value } => {
+                value.encode(out);
+            }
+            Self::Recipes { value } => {
                 value.encode(out);
             }
             Self::LodestoneTracker { value } => {
@@ -924,6 +981,12 @@ impl TaggedUnion for DataComponent {
                 value.encode(out);
             }
             Self::SulfurCubeContent { value } => {
+                value.encode(out);
+            }
+            Self::Lock { value } => {
+                value.encode(out);
+            }
+            Self::ContainerLoot { value } => {
                 value.encode(out);
             }
             Self::BreakSound { value } => {
@@ -1113,6 +1176,9 @@ impl TaggedUnion for DataComponent {
             21 => Ok(Self::EnchantmentGlintOverride {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
+            22 => Ok(Self::IntangibleProjectile {
+                value: Decode::decode(input).map_err(|e| e.within("value"))?,
+            }),
             23 => Ok(Self::Food {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
@@ -1177,6 +1243,9 @@ impl TaggedUnion for DataComponent {
             44 => Ok(Self::VillagerFood {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
+            45 => Ok(Self::DispenseBehavior {
+                value: Decode::decode(input).map_err(|e| e.within("value"))?,
+            }),
             46 => Ok(Self::StoredEnchantments {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
@@ -1187,6 +1256,9 @@ impl TaggedUnion for DataComponent {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
             49 => Ok(Self::MapId {
+                value: Decode::decode(input).map_err(|e| e.within("value"))?,
+            }),
+            50 => Ok(Self::MapDecorations {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
             51 => Ok(Self::MapPostProcessing {
@@ -1216,6 +1288,9 @@ impl TaggedUnion for DataComponent {
             59 => Ok(Self::Trim {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
+            60 => Ok(Self::DebugStickState {
+                value: Decode::decode(input).map_err(|e| e.within("value"))?,
+            }),
             61 => Ok(Self::EntityData {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
@@ -1238,6 +1313,9 @@ impl TaggedUnion for DataComponent {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
             68 => Ok(Self::ProvidesBannerPatterns {
+                value: Decode::decode(input).map_err(|e| e.within("value"))?,
+            }),
+            69 => Ok(Self::Recipes {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
             70 => Ok(Self::LodestoneTracker {
@@ -1274,6 +1352,12 @@ impl TaggedUnion for DataComponent {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
             81 => Ok(Self::SulfurCubeContent {
+                value: Decode::decode(input).map_err(|e| e.within("value"))?,
+            }),
+            82 => Ok(Self::Lock {
+                value: Decode::decode(input).map_err(|e| e.within("value"))?,
+            }),
+            83 => Ok(Self::ContainerLoot {
                 value: Decode::decode(input).map_err(|e| e.within("value"))?,
             }),
             84 => Ok(Self::BreakSound {
@@ -1523,6 +1607,9 @@ impl DataComponent {
             ((any::<bool>(),),)
                 .prop_map(|((value,),)| Self::EnchantmentGlintOverride { value })
                 .boxed(),
+            ((arb::nbt(),),)
+                .prop_map(|((value,),)| Self::IntangibleProjectile { value })
+                .boxed(),
             ((Food::strategy_at(d + 1),),)
                 .prop_map(|((value,),)| Self::Food { value })
                 .boxed(),
@@ -1591,6 +1678,9 @@ impl DataComponent {
             ((arb::varint(),),)
                 .prop_map(|((value,),)| Self::VillagerFood { value })
                 .boxed(),
+            ((arb::nbt(),),)
+                .prop_map(|((value,),)| Self::DispenseBehavior { value })
+                .boxed(),
             (((if d < arb::MAX_DEPTH {
                 arb::prefixed_vec::<_, 1_048_576>(EnchantmentLevel::strategy_at(d + 1)).boxed()
             } else {
@@ -1606,6 +1696,9 @@ impl DataComponent {
                 .boxed(),
             ((arb::varint(),),)
                 .prop_map(|((value,),)| Self::MapId { value })
+                .boxed(),
+            ((arb::nbt(),),)
+                .prop_map(|((value,),)| Self::MapDecorations { value })
                 .boxed(),
             ((arb::varint(),),)
                 .prop_map(|((value,),)| Self::MapPostProcessing { value })
@@ -1650,6 +1743,9 @@ impl DataComponent {
             ((ArmorTrim::strategy_at(d + 1),),)
                 .prop_map(|((value,),)| Self::Trim { value })
                 .boxed(),
+            ((arb::nbt(),),)
+                .prop_map(|((value,),)| Self::DebugStickState { value })
+                .boxed(),
             ((TypedEntityData::strategy_at(d + 1),),)
                 .prop_map(|((value,),)| Self::EntityData { value })
                 .boxed(),
@@ -1673,6 +1769,9 @@ impl DataComponent {
                 .boxed(),
             ((arb::id_set(),),)
                 .prop_map(|((value,),)| Self::ProvidesBannerPatterns { value })
+                .boxed(),
+            ((arb::nbt(),),)
+                .prop_map(|((value,),)| Self::Recipes { value })
                 .boxed(),
             ((LodestoneTracker::strategy_at(d + 1),),)
                 .prop_map(|((value,),)| Self::LodestoneTracker { value })
@@ -1732,6 +1831,12 @@ impl DataComponent {
                 .boxed(),
             ((ItemStackTemplate::strategy_at(d + 1),),)
                 .prop_map(|((value,),)| Self::SulfurCubeContent { value })
+                .boxed(),
+            ((arb::nbt(),),)
+                .prop_map(|((value,),)| Self::Lock { value })
+                .boxed(),
+            ((arb::nbt(),),)
+                .prop_map(|((value,),)| Self::ContainerLoot { value })
                 .boxed(),
             ((arb::id_or(SoundEvent::strategy_at(d + 1)),),)
                 .prop_map(|((value,),)| Self::BreakSound { value })

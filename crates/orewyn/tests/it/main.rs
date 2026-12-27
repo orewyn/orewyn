@@ -58,6 +58,7 @@ mod contracts;
 mod convert;
 mod crafter;
 mod crash;
+mod creative_items;
 mod day_cycle;
 mod death;
 mod dispensers;
