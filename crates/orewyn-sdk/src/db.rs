@@ -3,7 +3,7 @@
 //! world-aware plugin world.
 //!
 //! A call does not wait. It returns a [`Ticket`](crate::Ticket), and an
-//! [`Answer`](crate::Answer) with one [`Output`] for each statement arrives in a later tick at
+//! [`Answer`] with one [`Output`] for each statement arrives in a later tick at
 //! `#[orewyn::database]`. The requests of a plugin run one after
 //! another, so what is sent after [`crate::Ctx::migrate`] sees the tables.
 //!

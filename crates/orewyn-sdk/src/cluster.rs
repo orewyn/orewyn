@@ -3,7 +3,7 @@
 //! `permissions.cluster-services` and a world-aware plugin world.
 //!
 //! [`crate::Ctx::cluster_call`] returns a [`Ticket`](crate::Ticket). The answer arrives in a later tick at
-//! `#[orewyn::cluster_done]` as an [`Answer`](crate::Answer) with a [`Plain`]. Arguments and the result are [`Plain`] values. A handle means
+//! `#[orewyn::cluster_done]` as an [`Answer`] with a [`Plain`]. Arguments and the result are [`Plain`] values. A handle means
 //! something on one instance only, so name a player by UUID.
 //!
 //! The host never repeats a call. [`Error::cluster`](crate::Error::cluster) says why a call
