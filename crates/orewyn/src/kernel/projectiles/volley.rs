@@ -12,6 +12,8 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{MetadataValue, SoundCategory};
 
+/// The fewest ticks between two shots of one mob, which bounds what a mind puts in the air.
+const BETWEEN_SHOTS: u64 = 5;
 /// How far below the eyes a shot starts.
 const BELOW_EYES: f64 = 0.1;
 /// Keeps the random source of these shots apart from that of throws.
@@ -21,7 +23,8 @@ impl State {
     /// Shoots from the mob `id` what `shot` says. A shot with a number that no shot can
     /// have is dropped.
     pub(crate) fn mob_shoot(&mut self, id: EntityId, shot: MobShot) {
-        if !shot.is_valid() {
+        let soon = |&at: &u64| self.tick < at + BETWEEN_SHOTS;
+        if !shot.is_valid() || self.entities.shots.get(&id).is_some_and(soon) {
             return;
         }
         let Some(e) = self.entities.all.get(&id) else {
@@ -46,6 +49,7 @@ impl State {
         if !(length.is_finite() && length > 0.0) {
             return;
         }
+        self.entities.shots.insert(id, self.tick);
         let (made, mut random) = self.next_shot(SALT);
         let scatter = SCATTER * f64::from(shot.spread);
         let velocity = way.map(|v| {

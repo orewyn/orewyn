@@ -12,6 +12,9 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance, GameMode, MetadataValue};
 
+/// The strongest instant effect of a hit: harming does 768, under [`MAX_HIT_DAMAGE`].
+const MAX_INSTANT_AMPLIFIER: u8 = 7;
+
 impl State {
     /// Whether the mobs of a world go only for whom their plugin chooses.
     pub(crate) fn chooses_targets(&self, world: &str) -> bool {
@@ -103,15 +106,23 @@ impl State {
         let source = Source::melee(kind, Cause::Mob, position);
         let mut blow = Blow::new(anger.at, source, hit.damage);
         blow.attacker = Some(id);
-        if !self.strike_if_hurts(blow) {
+        // A hit that does no damage only gives its effects.
+        if hit.damage > 0.0 && !self.strike_if_hurts(blow) {
             return;
         }
         let effects = hit.effects.into_iter().take(MAX_HIT_EFFECTS);
         let effects: Vec<EffectInstance> = effects
             .filter_map(|given| {
                 let effect = Effect::from_name(&given.name)?;
-                (given.duration != 0)
-                    .then(|| EffectInstance::new(effect, given.amplifier, given.duration.max(-1)))
+                (given.duration != 0).then(|| {
+                    let most = if effect.is_instant() {
+                        MAX_INSTANT_AMPLIFIER
+                    } else {
+                        u8::MAX
+                    };
+                    let amplifier = given.amplifier.min(most);
+                    EffectInstance::new(effect, amplifier, given.duration.max(-1))
+                })
             })
             .collect();
         self.affect_all(anger.at, Some(id), position, effects);

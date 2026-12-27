@@ -14,6 +14,10 @@ impl State {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
+        // One that an earlier mob of this tick killed does nothing any more.
+        if e.wounds.is_dying() {
+            return;
+        }
         if let Some(to) = action.teleport {
             (e.position, e.velocity) = (to, [0.0; 3]);
         }

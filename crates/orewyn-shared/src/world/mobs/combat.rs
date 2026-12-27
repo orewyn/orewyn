@@ -73,7 +73,8 @@ pub enum MobProjectile {
     SmallFireball,
 }
 
-/// One shot from the eyes of a mob.
+/// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that
+/// is dropped.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct MobShot {
     /// What it shoots.

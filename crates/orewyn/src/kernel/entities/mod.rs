@@ -89,6 +89,8 @@ pub(crate) struct Entities {
     /// The minds of the vanilla mobs that act.
     pub minds: Mutex<BTreeMap<EntityId, Box<dyn MobMind>>>,
     by_uuid: BTreeMap<Uuid, EntityId>,
+    /// The tick of the last shot of each mob that shot.
+    pub(crate) shots: BTreeMap<EntityId, u64>,
     /// Those that plugins spawned, by their names for them.
     pub owned: BTreeMap<EntityKey, EntityId>,
     /// What one mob of each step on the workers cost so far.

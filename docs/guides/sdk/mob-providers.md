@@ -46,7 +46,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball or small fireball from the eyes of the mob to the point `at` |
+| `Shoot` | An arrow, snowball or small fireball from the eyes of the mob to the point `at`, at most one in 5 ticks |
+
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on.
 
 The instance does not check reach. Check the distance to the target before a hit. An arrow falls, so aim above a far target.
 
