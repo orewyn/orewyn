@@ -48,6 +48,8 @@ pub(crate) struct LiveState {
     pub(crate) day_time: u64,
     /// The game test that waits to start or runs.
     pub(crate) test_run: Option<crate::kernel::testing::TestRun>,
+    /// Whether the environment of a test adds the `day` timeline.
+    pub(crate) day_timeline: bool,
     /// The test blocks that power or are powered. `ponytail:` not saved with the block, so
     /// a restart forgets them. Upgrade path: the `powered` of the block entity.
     pub(crate) test_blocks: BTreeMap<Pos, crate::kernel::testing::TestSignal>,
