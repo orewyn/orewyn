@@ -179,6 +179,7 @@ fn drops_of(book: &Book, entity: &str, damage: &str, direct: Option<&str>) -> Ve
         world_seed: 1,
         entity,
         color: None,
+        variant: None,
         sheared: false,
         size: None,
         on_fire: false,
@@ -204,4 +205,39 @@ fn a_table_reads_the_damage_type_and_the_direct_entity_of_the_last_blow() {
     let turtle = |damage| drops_of(&book, "minecraft:turtle", damage, None);
     assert!(turtle("minecraft:lightning_bolt").contains(&bowl));
     assert!(!turtle("minecraft:player_attack").contains(&bowl));
+}
+
+/// What the table `table` gives for a living mob of `entity` and `variant`.
+fn rolled(book: &Book, entity: &str, variant: &str, table: &str) -> Vec<String> {
+    let loot = EntityLoot {
+        world: "w",
+        world_seed: 1,
+        entity,
+        color: None,
+        variant: Some(variant),
+        sheared: false,
+        size: None,
+        on_fire: false,
+        killer: None,
+        direct: None,
+        damage: None,
+        by_player: false,
+        table: Some(table),
+    };
+    let drops = book.entity_drops(loot).unwrap();
+    drops.into_iter().map(|s| s.item).collect()
+}
+
+#[test]
+fn a_table_reads_the_variant_of_a_living_mob() {
+    let Some(book) = book() else { return };
+    let egg = |variant| {
+        let table = "minecraft:gameplay/chicken_lay";
+        rolled(&book, "minecraft:chicken", variant, table)
+    };
+    assert_eq!(egg("minecraft:warm"), ["minecraft:brown_egg"]);
+    assert_eq!(egg("minecraft:cold"), ["minecraft:blue_egg"]);
+    let table = "minecraft:shearing/mooshroom";
+    let red = rolled(&book, "minecraft:mooshroom", "red", table);
+    assert!(red.iter().all(|i| i == "minecraft:red_mushroom") && !red.is_empty());
 }

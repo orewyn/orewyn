@@ -1,4 +1,4 @@
-# ADR-0730. Plugins claim points of interest for a mob
+# ADR-0732. Plugins claim points of interest for a mob
 
 ## Context
 

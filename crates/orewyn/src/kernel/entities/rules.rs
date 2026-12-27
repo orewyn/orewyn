@@ -1,0 +1,54 @@
+//! The rules of a mob's body: those of the plugin that runs the mobs of its world, else those
+//! of vanilla 26.4.1.
+
+use orewyn_shared::world::mobs::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
+
+use crate::kernel::tick::State;
+
+impl State {
+    /// The rules of the mobs of type `kind`, without `minecraft:`, in `world`.
+    pub(super) fn mob_rules(&self, world: &str, kind: &str) -> MobRules {
+        let mobs = self
+            .chunks
+            .get(world)
+            .and_then(|c| c.providers.mobs.as_deref());
+        mobs.and_then(|m| m.rules(kind))
+            .unwrap_or_else(|| vanilla(kind, mobs.and_then(|m| m.tamed_by(kind))))
+    }
+}
+
+/// The rules of vanilla. Only the mob that runs the type knows what tames it.
+fn vanilla(kind: &str, tamed_by: Option<&str>) -> MobRules {
+    let sheared = matches!(kind, "sheep" | "mooshroom" | "snow_golem" | "bogged");
+    let lays = match kind {
+        "chicken" => Some(("chicken_lay", "entity.chicken.egg")),
+        "armadillo" => Some(("armadillo_shed", "entity.armadillo.scute_drop")),
+        _ => None,
+    };
+    MobRules {
+        breeding: Some(Breeding {
+            love: 600,
+            rest: 6_000,
+            growth: 24_000,
+            experience: [1, 7],
+        }),
+        taming: tamed_by.map(|item| Taming {
+            item: item.to_owned(),
+            one_in: 3,
+        }),
+        shearing: sheared.then(|| Shearing {
+            table: format!("minecraft:shearing/{kind}"),
+            becomes: (kind == "mooshroom").then(|| "cow".to_owned()),
+        }),
+        grazing: Some(Grazing {
+            plants: true,
+            turf: true,
+            growth: 60,
+            regrows: true,
+        }),
+        laying: lays.map(|(table, sound)| Laying {
+            table: format!("minecraft:gameplay/{table}"),
+            sound: sound.to_owned(),
+        }),
+    }
+}

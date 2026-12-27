@@ -3,7 +3,10 @@
 //! description leaves open).
 //!
 //! Versions 9 to 13 are read and version 13 is written. A chunk is turned into the NBT of an
-//! Anvil chunk and back, so `crate::storage::anvil` stays the one converter of chunk NBT.
+//! Anvil chunk and back, so [`orewyn_anvil`] stays the one converter of chunk NBT.
+
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
 
 mod chunk;
 mod cursor;
@@ -18,12 +21,12 @@ mod write;
 
 use std::sync::Arc;
 
-use crate::model::world_upgrade::WorldUpgrader;
-use crate::storage::anvil::ChunkCodec;
-use crate::storage::upgrade::OLDEST;
+use orewyn_anvil::ChunkCodec;
+use orewyn_model::model::world_upgrade::WorldUpgrader;
 use orewyn_shared::world::{Chunk, DimensionType};
+use orewyn_storage::upgrade::OLDEST;
 
-use crate::storage::whole::{WorldFile, WorldImage};
+use orewyn_storage::{WorldFile, WorldImage};
 
 /// The first two bytes of a Slime file.
 const MAGIC: u16 = 0xB10B;

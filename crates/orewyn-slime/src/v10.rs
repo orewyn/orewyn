@@ -1,8 +1,8 @@
 //! Version 10, as `SlimeWorldManager` for 1.19 and `AdvancedSlimePaper` for 1.20 wrote it: the
 //! chunks, then the block entities and the entities of the whole world, then the extra compound.
 
-use crate::storage::anvil::ChunkCodec;
-use crate::wire::Nbt;
+use orewyn_anvil::ChunkCodec;
+use orewyn_model::wire::Nbt;
 
 use super::chunk::{Layout, chunk_nbt, decode, insert, section_count};
 use super::cursor::Cursor;
@@ -10,7 +10,7 @@ use super::lists::Lists;
 use super::sections::{add_sections, read_sections};
 use super::v12::light;
 use super::{MAX_CHUNKS, Slime};
-use crate::storage::whole::WorldImage;
+use orewyn_storage::WorldImage;
 
 pub(super) fn read(
     slime: &Slime,
