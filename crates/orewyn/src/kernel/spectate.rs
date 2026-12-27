@@ -10,7 +10,7 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::ClientOp;
-use crate::model::{ClientAction, GameMode, Movement, PlayerCommand, Tracked};
+use crate::model::{ClientAction, GameMode, PlayerCommand, Tracked};
 
 /// The height of the eyes of a standing player.
 const EYES: f64 = 1.62;
@@ -214,23 +214,10 @@ impl State {
     }
 
     /// The click and the menu pick of a spectator. Neither raises an event.
-    pub(crate) fn spectator_action(
-        &mut self,
-        player: EntityId,
-        last: &mut BTreeMap<EntityId, Movement>,
-        action: &ClientAction,
-    ) -> bool {
+    pub(crate) fn spectator_action(&mut self, player: EntityId, action: &ClientAction) -> bool {
         match *action {
-            ClientAction::Spectate(target) => {
-                // The reach check needs the position of the moves before the click.
-                self.catch_up(last, player);
-                self.pick_camera(player, target);
-            }
-            ClientAction::TeleportToEntity(target) => {
-                // The moves before the teleport do not undo it.
-                last.remove(&player);
-                self.teleport_to_entity(player, target);
-            }
+            ClientAction::Spectate(target) => self.pick_camera(player, target),
+            ClientAction::TeleportToEntity(target) => self.teleport_to_entity(player, target),
             _ => return false,
         }
         true
