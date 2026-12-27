@@ -4,6 +4,7 @@ use orewyn_shared::world::{Chunk, ChunkPos, SavedBoat};
 
 use super::{Boat, HEIGHT, WIDTH};
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::entities::Gravity;
 use crate::kernel::vehicle::{Vehicle, chunk_at};
 use crate::model::item::{ContainerData, ItemData};
 
@@ -37,6 +38,7 @@ impl Vehicle for Boat {
             velocity: saved.motion,
             pitch,
             nbt: saved.nbt.clone(),
+            gravity: Gravity::stored(&saved.nbt),
             tied: saved.leash,
             ..Self::at(saved.kind, saved.position, yaw)
         }

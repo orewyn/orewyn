@@ -186,6 +186,7 @@ mod respawn_points;
 mod save_failures;
 mod saved_entities;
 mod saved_looks;
+mod saved_no_gravity;
 mod saved_projectiles;
 mod saved_worlds;
 mod schematic_entities;

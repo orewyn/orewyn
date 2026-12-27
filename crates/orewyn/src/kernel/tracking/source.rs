@@ -6,7 +6,9 @@ use crate::model::{EntityLook, Metadata, MetadataValue, Npc, Stance};
 use orewyn_shared::world::ChunkPos;
 use uuid::Uuid;
 
+use crate::kernel::entities::Gravity;
 use crate::kernel::entity_tracking::EntityKind;
+use crate::kernel::falling::Faller;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -17,10 +19,12 @@ const FUSE_INDEX: u8 = 8;
 pub(super) enum Source {
     Player(Uuid, Stance),
     Npc(Uuid, Npc),
-    Fall(Uuid, u32),
+    /// A falling block: its state and gravity.
+    Fall(Uuid, u32, Gravity),
     /// A boat or a minecart.
     Vehicle(Uuid, &'static str, Vec<Metadata>),
-    Tnt(Uuid, u16),
+    /// Primed TNT: its fuse and gravity.
+    Tnt(Uuid, u16, Gravity),
     Entity,
     /// A placed entity of the chunk at this position, by UUID.
     Placed(String, ChunkPos, [u8; 16]),
@@ -28,10 +32,11 @@ pub(super) enum Source {
 
 impl Source {
     /// The entity type and the source of a falling block, or of primed TNT when it has a fuse.
-    pub(super) fn in_the_air(uuid: Uuid, state: u32, fuse: Option<u16>) -> (&'static str, Self) {
-        match fuse {
-            Some(fuse) => ("tnt", Self::Tnt(uuid, fuse)),
-            None => ("falling_block", Self::Fall(uuid, state)),
+    pub(super) fn in_the_air(uuid: Uuid, faller: &Faller) -> (&'static str, Self) {
+        let gravity = faller.gravity;
+        match faller.fuse {
+            Some(fuse) => ("tnt", Self::Tnt(uuid, fuse, gravity)),
+            None => ("falling_block", Self::Fall(uuid, faller.state, gravity)),
         }
     }
 
@@ -58,10 +63,10 @@ impl State {
         Some(match source {
             Source::Player(uuid, _) => (*uuid, EntityLook::Player(stance)),
             Source::Npc(uuid, npc) => (*uuid, EntityLook::Npc(Arc::clone(&npc.look), stance)),
-            Source::Fall(uuid, state) => {
+            Source::Fall(uuid, state, gravity) => {
                 let kind = EntityKind::by_name("falling_block")?.0;
                 let data = i32::try_from(*state).ok()?;
-                let metadata = Vec::new();
+                let metadata = gravity.told().into_iter().collect();
                 (
                     *uuid,
                     EntityLook::Object {
@@ -80,15 +85,16 @@ impl State {
                 (*uuid, look)
             }
             Source::Placed(world, chunk, uuid) => self.placed_look(world, *chunk, *uuid)?,
-            Source::Tnt(uuid, fuse) => {
+            Source::Tnt(uuid, fuse, gravity) => {
                 let kind = EntityKind::by_name("tnt")?.0;
-                let fuse = MetadataValue::Int(i32::from(*fuse));
+                let mut metadata = vec![(FUSE_INDEX, MetadataValue::Int(i32::from(*fuse)))];
+                metadata.extend(gravity.told());
                 (
                     *uuid,
                     EntityLook::Object {
                         kind,
                         data: 0,
-                        metadata: vec![(FUSE_INDEX, fuse)],
+                        metadata,
                     },
                 )
             }
