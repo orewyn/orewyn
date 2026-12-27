@@ -11,6 +11,7 @@ use super::{Faller, chunk_at};
 use crate::kernel::blocks::effects::Cue;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::entities::Gravity;
 use crate::kernel::explosion::{Blast, TNT_RADIUS, ToBlocks};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -64,6 +65,7 @@ impl Editor<'_> {
             velocity: [-libm::sin(angle) * 0.02, 0.2, -libm::cos(angle) * 0.02],
             fuse: Some(fuse),
             owner,
+            gravity: Gravity::Pulls,
             time: 0,
             column: 0,
             distance: 0.0,
@@ -115,7 +117,7 @@ impl Editor<'_> {
     pub(super) fn step_tnt(&mut self, id: u64, mut tnt: Faller, physics: &dyn Physics) {
         let from = chunk_at(tnt.position);
         tnt.time = tnt.time.saturating_add(1);
-        tnt.velocity[1] -= GRAVITY;
+        tnt.velocity[1] -= tnt.gravity.of(GRAVITY);
         let way = tnt.velocity;
         let body = Aabb::of_entity(tnt.position, SIZE, SIZE);
         let done = physics.collide(&Blocks(self.chunks), body, way, 0.0, false);
@@ -147,6 +149,7 @@ impl Editor<'_> {
                 decay,
                 owner,
                 mob: None,
+                entity: Some("tnt"),
                 respawn_point: false,
                 spares_rails: false,
                 to_blocks: ToBlocks::default(),

@@ -103,10 +103,21 @@ pub(super) fn fits(kind: &ArgKind, word: &str) -> bool {
 #[cfg(feature = "instance")]
 #[must_use]
 pub fn snbt_value(text: &str) -> Option<Vec<u8>> {
-    // The reader takes a compound, so the value goes in as its only one.
+    held(text).map(|c| crate::wire::encode_to_vec(&c))
+}
+
+/// The SNBT value that `text` is.
+#[cfg(feature = "instance")]
+#[must_use]
+pub fn snbt_tag(text: &str) -> Option<crate::wire::Nbt> {
+    held(text)?.get("v").cloned()
+}
+
+/// `{v:<text>}`: the reader takes a compound, so the value goes in as its only one.
+#[cfg(feature = "instance")]
+fn held(text: &str) -> Option<crate::wire::NbtCompound> {
     let held = crate::wire::nbt::snbt::parse(&format!("{{v:{text}}}")).ok();
-    let held = held.filter(|c| c.iter().count() == 1);
-    held.map(|c| crate::wire::encode_to_vec(&c))
+    held.filter(|c| c.iter().count() == 1)
 }
 
 /// The two ends of a range: `a`, `a..b`, `..b` or `a..`.
@@ -185,6 +196,12 @@ pub(super) fn why(kind: &ArgKind, word: &str) -> Option<String> {
 /// Where the block argument that starts `rest` ends: at the first space outside its
 /// brackets and quotes. So `chest{CustomName:"My chest"}` is one argument.
 pub(super) fn block_end(rest: &str) -> usize {
+    end_at(rest, |c| c == ' ')
+}
+
+/// Where the part of `rest` ends that the first `stop` outside its brackets and quotes ends.
+#[must_use]
+pub fn end_at(rest: &str, stop: impl Fn(char) -> bool) -> usize {
     let (mut depth, mut quote, mut escaped) = (0usize, None, false);
     for (at, c) in rest.char_indices() {
         if let Some(open) = quote {
@@ -195,10 +212,10 @@ pub(super) fn block_end(rest: &str) -> usize {
             continue;
         }
         match c {
+            _ if depth == 0 && stop(c) => return at,
             '{' | '[' => depth += 1,
             '}' | ']' => depth = depth.saturating_sub(1),
             '"' | '\'' if depth > 0 || at == 0 => quote = Some(c),
-            ' ' if depth == 0 => return at,
             _ => {}
         }
     }

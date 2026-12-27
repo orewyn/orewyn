@@ -1,6 +1,7 @@
 //! Merging pull requests. A failing main does not hold a merge
 //! ([ADR-0243](../../docs/adr/ADR-0243-a-failing-main-does-not-pause-merges.md)). A
-//! merge that would stop `xtask` from building is refused.
+//! merge that would stop `xtask` from building is refused, and so is one of a pull
+//! request with conflict markers.
 
 use std::process::Command;
 
@@ -10,6 +11,7 @@ use crate::workspace_root;
 
 mod adr;
 mod build;
+mod markers;
 
 /// `cargo xtask merge <number>`: squash merge.
 pub(crate) fn run(args: &[String]) -> Result<()> {
@@ -20,7 +22,9 @@ pub(crate) fn run(args: &[String]) -> Result<()> {
         .context("the pull request number is not a number")?;
     let added = adr::added(number)?;
     adr::free_numbers(&added, "main")?;
-    build::xtask_still_builds(&workspace_root(), number)?;
+    build::fetch(&workspace_root(), number)?;
+    markers::refuse(&workspace_root(), build::MAIN, build::HEAD)?;
+    build::xtask_still_builds(&workspace_root())?;
     // The build takes minutes, in which another merge can take the number.
     adr::free_numbers(&added, "main")?;
     let path = format!("repos/{{owner}}/{{repo}}/pulls/{number}/merge");

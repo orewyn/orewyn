@@ -50,6 +50,7 @@ impl State {
                 None => Cause::Environment,
             },
             position: Some(behind),
+            direct: hit.direct,
             zero_knocks_back: hit.knocks_back,
             ..Source::environment(kind)
         };

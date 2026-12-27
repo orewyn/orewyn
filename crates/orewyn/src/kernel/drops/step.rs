@@ -69,7 +69,7 @@ fn fly(e: &mut Entity, orb: bool, chunks: &WorldChunks, physics: &dyn Physics) -
         // Water holds things back and lets them rise slowly.
         let [x, y, z] = e.velocity;
         e.velocity = [x * 0.99, if y < 0.06 { y + 5.0e-4 } else { y }, z * 0.99];
-    } else {
+    } else if !e.no_gravity() {
         e.velocity[1] -= if orb { ORB_GRAVITY } else { ITEM_GRAVITY };
     }
     let size = if orb { ORB } else { ITEM };
@@ -203,7 +203,6 @@ impl State {
         };
         stack.count = count;
         let value = crate::model::MetadataValue::Item(stack.clone());
-        e.metadata = vec![(CONTENT, value)];
-        e.changed.push(CONTENT);
+        e.describe(vec![(CONTENT, value)]);
     }
 }

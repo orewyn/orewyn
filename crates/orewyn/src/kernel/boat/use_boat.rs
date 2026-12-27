@@ -19,17 +19,17 @@ impl State {
         Some((world.clone(), number))
     }
 
-    pub(crate) fn boat_in_reach(&self, player: EntityId, world: &str, number: u64) -> bool {
+    /// The box of the boat, if the player stands in its world.
+    fn boat_box(&self, player: EntityId, world: &str, number: u64) -> Option<Aabb> {
         let same = self.members.get(&player).is_some_and(|w| w == world);
-        let boat = self.chunks.get(world).and_then(|c| c.boats.get(number));
-        same && boat.is_some_and(|b| self.reaches_box(player, b.position, WIDTH, HEIGHT))
+        let boat = self.chunks.get(world)?.boats.get(number)?;
+        same.then(|| Aabb::of_entity(boat.position, WIDTH, HEIGHT))
     }
 
-    fn attacks_boat(&self, player: EntityId, world: &str, number: u64) -> bool {
-        let boat = self.chunks.get(world).and_then(|c| c.boats.get(number));
-        boat.is_some_and(|b| {
-            self.attack_reaches(player, Aabb::of_entity(b.position, WIDTH, HEIGHT))
-        })
+    /// Whether the player is near enough to the boat to keep its screen open.
+    pub(crate) fn boat_screen_reaches(&self, player: EntityId, world: &str, number: u64) -> bool {
+        self.boat_box(player, world, number)
+            .is_some_and(|hit| self.screen_reaches(player, hit))
     }
 
     /// A player uses a boat: they get in, or open its chest when they sneak or no seat is
@@ -39,7 +39,9 @@ impl State {
             return false;
         };
         if self.mode_of(player) == GameMode::Spectator
-            || !self.boat_in_reach(player, &world, number)
+            || !self
+                .boat_box(player, &world, number)
+                .is_some_and(|hit| self.use_reaches(player, hit))
         {
             return true;
         }
@@ -104,7 +106,9 @@ impl State {
         // As vanilla, nobody hits what they sit in.
         if mode == GameMode::Spectator
             || self.entities.riding.vehicle_of(player) == Some(EntityId(target))
-            || !self.attacks_boat(player, &world, number)
+            || !self
+                .boat_box(player, &world, number)
+                .is_some_and(|hit| self.attack_reaches(player, hit))
         {
             return true;
         }

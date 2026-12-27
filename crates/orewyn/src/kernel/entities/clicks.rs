@@ -7,10 +7,6 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::GameMode;
 
-/// How far from the eyes a player reaches an entity, and one in creative mode.
-const REACH: f64 = 3.0;
-const CREATIVE_REACH: f64 = 5.0;
-
 impl State {
     /// Notes that a player hit (`attack`) or used an interaction entity within reach.
     ///
@@ -31,15 +27,11 @@ impl State {
         }
         let size = super::sizes::target_size("interaction", e);
         let Some((width, height)) = size else { return };
-        let reach = if self.mode_of(player) == GameMode::Creative {
-            CREATIVE_REACH
-        } else {
-            REACH
-        };
+        let hit = Aabb::of_entity(e.position, width, height);
         let near = if attack {
-            self.attack_reaches(player, Aabb::of_entity(e.position, width, height))
+            self.attack_reaches(player, hit)
         } else {
-            self.reaches_box_within(reach, player, e.position, width, height)
+            self.use_reaches(player, hit)
         };
         if !near {
             return;

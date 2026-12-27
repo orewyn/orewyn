@@ -3,11 +3,13 @@
 # true, unless every path is a document or agent file that no test reads.
 set -eu
 
+tests=false
+# Every line is read: a writer that is cut off fails the step under `pipefail`.
 while read -r path; do
     case "$path" in
-    docs/guides/* | docs/reference/*) echo true && exit ;;
+    docs/guides/* | docs/reference/*) tests=true ;;
     docs/* | .claude/* | .github/ISSUE_TEMPLATE/* | LICENSE) ;;
-    *) echo true && exit ;;
+    *) tests=true ;;
     esac
 done
-echo false
+echo "$tests"
