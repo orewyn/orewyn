@@ -12,7 +12,7 @@ impl State {
             };
             let vitals = self.vitals_of(entity);
             let stance = Stance {
-                using_item: self.uses_item(entity),
+                hand: self.used_hand(entity),
                 ..body.stance
             };
             let ride = self.ride_of(entity);

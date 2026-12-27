@@ -1,6 +1,6 @@
-//! The roll of the table of a mob that a player or a mob killed.
+//! The roll of the table of a mob that died.
 
-use orewyn_shared::world::loot::{EntityLoot, LootStack};
+use orewyn_shared::world::loot::{EntityLoot, LootStack, Slayer};
 
 use super::State;
 use super::rolls::{neutral, player, tool};
@@ -22,19 +22,22 @@ impl State {
             .entry(loot.world.to_owned())
             .or_insert_with(|| RandomSequences::new(loot.world_seed));
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
-        let held = loot.tool.map(tool);
+        let held = match loot.killer {
+            Some(Slayer::Player(held)) => held.map(tool),
+            _ => None,
+        };
         let equipment: Vec<_> = held.iter().map(|h| ("mainhand", h)).collect();
-        let killer = match loot.killer {
-            Some(mob) => Entity {
+        let killer = loot.killer.map(|slayer| match slayer {
+            Slayer::Mob(mob) => Entity {
                 entity_type: mob,
                 living: true,
                 ..Entity::default()
             },
-            None => Entity {
+            Slayer::Player(_) => Entity {
                 equipment: &equipment,
                 ..player()
             },
-        };
+        });
         let components: Vec<_> = loot
             .color
             .map(|c| ("minecraft:sheep/color", c))
@@ -51,9 +54,11 @@ impl State {
         };
         let context = LootContext {
             this_entity: Some(&dying),
-            attacker: Some(&killer),
-            direct_attacker: Some(&killer),
-            killed_by_player: loot.killer.is_none(),
+            attacker: killer.as_ref(),
+            direct_attacker: killer.as_ref(),
+            killed_by_player: loot.by_player,
+            // `ponytail:` every death reads as a player's swing. Upgrade path: pass the
+            // damage type of the death.
             damage_type: Some("minecraft:player_attack"),
             ..LootContext::default()
         };
