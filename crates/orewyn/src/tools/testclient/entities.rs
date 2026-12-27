@@ -107,4 +107,11 @@ impl TestClient {
     pub fn entities(&self) -> impl Iterator<Item = &ShownEntity> {
         self.entities.0.values()
     }
+
+    /// The ID on this client of the shown entity of the type `kind`.
+    #[must_use]
+    pub fn entity_of_kind(&self, kind: i32) -> Option<i32> {
+        let mut shown = self.entities.0.iter();
+        shown.find(|(_, e)| e.kind == kind).map(|(id, _)| *id)
+    }
 }
