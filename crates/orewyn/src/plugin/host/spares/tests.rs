@@ -57,7 +57,7 @@ fn flat() -> (Arc<WasmProvider>, Value) {
         services: &services,
     };
     let component = Component::new(engine.engine(), &bytes).expect("compiles");
-    let shared = code(&env, &component, &manifests[0]).expect("links");
+    let shared = code(&env, &component, &manifests[0], Arc::default()).expect("links");
     let cell = Cell::new(shared, Arc::default(), None).expect("starts");
     let spares = Arc::clone(&cell.spares);
     let provider = WasmProvider {
