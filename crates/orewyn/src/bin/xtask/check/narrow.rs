@@ -1,7 +1,7 @@
 //! The tests of a change, for `cargo xtask check --changed`: the whole suite of
 //! each changed crate, and for `orewyn` the tests written in or beside each
 //! changed file. The crate that depends on a changed one is linted but not tested
-//! ([ADR-0730](../../../../../../docs/adr/ADR-0731-the-full-suite-runs-nightly.md)).
+//! ([ADR-0731](../../../../../../docs/adr/ADR-0731-the-full-suite-runs-nightly.md)).
 //! The rules read only paths and file text, so a change always selects the same.
 
 use std::collections::BTreeSet;
