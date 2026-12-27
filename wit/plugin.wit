@@ -364,6 +364,7 @@ world world-plugin {
   import host:blocks/write@0.2.0;
   import host:loot/tables@0.1.0;
   import host:recipes/edit@0.1.0;
+  import host:recipes/read@0.1.0;
   import host:advancements/tree@0.1.0;
   import host:progress/read@0.1.0;
   import host:progress/write@0.1.0;
