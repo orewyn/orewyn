@@ -64,7 +64,7 @@ impl State {
             self.dress(id, &action.looks);
         }
         if let Some(mate) = action.mate {
-            self.breed(id, mate);
+            self.breed(id, mate, action.baby.as_deref());
         }
         if action.gathered {
             self.set_nectar(id, true);

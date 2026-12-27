@@ -43,6 +43,23 @@ async fn moves(ann: &mut TestClient, to: &str, check: bool) {
     }
 }
 
+/// A switch that takes a second gets a command sent ten times, which the spam check of the
+/// proxy must let an operator do.
+#[tokio::test(flavor = "multi_thread")]
+async fn the_proxy_does_not_kick_an_operator_who_sends_many_commands() {
+    let dir = tempfile::tempdir().unwrap();
+    let ops = Lists::new("players-spam");
+    let cluster = cluster(dir.path(), &ops).await;
+    let mut ann = join(cluster.proxy.local_addr(), "Ann").await;
+    assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");
+    for _ in 0..20 {
+        ann.command("instance game-1").await.unwrap();
+    }
+    run(&mut ann, "give Ann diamond 5").await;
+    carries(&mut ann, 5).await;
+    cluster.stop().await;
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn a_thousand_switches_keep_items_advancements_and_statistics() {
     let dir = tempfile::tempdir().unwrap();

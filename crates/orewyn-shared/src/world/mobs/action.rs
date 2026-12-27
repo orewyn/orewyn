@@ -1,5 +1,7 @@
 //! What the mind of a mob answers in one tick.
 
+use alloc::string::String;
+
 use super::{ClickAnswer, Curl, DoorStrike, Fuse, Graze, Jet, MobAttack, MobLooks, MobTarget};
 use crate::world::physics::Drive;
 
@@ -12,8 +14,14 @@ pub struct MobAction {
     pub head: [f32; 2],
     /// The inputs that move it.
     pub drive: Drive,
-    /// The peer that it has a baby with now.
+    /// The mob that it has a baby with now: a peer, or one of [`MobSenses::near`].
+    ///
+    /// [`MobSenses::near`]: super::MobSenses::near
     pub mate: Option<u128>,
+    /// The type of that baby, such as `mule`, with or without `minecraft:`. `None` is the
+    /// parents' own type, so a mate of another type needs a `Some`. Only a plugin's mind sets
+    /// it.
+    pub baby: Option<String>,
     /// It lays an egg now.
     pub lays: bool,
     /// It hops now, with this jump strength.
@@ -60,6 +68,7 @@ impl MobAction {
             head: [yaw, 0.0],
             drive: Drive::default(),
             mate: None,
+            baby: None,
             lays: false,
             hop: None,
             teleport: None,

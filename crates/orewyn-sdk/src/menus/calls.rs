@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 
 use super::{Menu, MenuItem, Station, TradeMenu};
 use crate::ctx::Ctx;
+use crate::data::EntityName;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
 use crate::items::{pack, unpack};
@@ -45,9 +46,12 @@ impl Ctx {
         }?)
     }
 
-    /// Opens the trade screen of the mob with this number, which this plugin
-    /// spawned in the player's world. The player pays and takes what is bought as
-    /// on a villager's screen, and
+    /// Opens the trade screen of a mob in the player's world. Name it by its
+    /// number, for a mob that this plugin spawned. Name any entity by its UUID,
+    /// as [`EntityName::Uuid`](crate::data::EntityName), such as
+    /// [`TargetEntity::uuid`](crate::events::TargetEntity) of a villager.
+    ///
+    /// The player pays and takes what is bought as on a villager's screen, and
     /// [`PlayerMenuTrade`](crate::events::PlayerMenuTrade) says what was bought.
     /// To change the offers of an open screen, call it again with the same number
     /// and mob. State the uses that each offer has by then.
@@ -59,13 +63,14 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When the handle is stale, the screen has no offer or more than 64, the
-    /// level is above 5 or an item does not exist.
-    pub fn open_trades(
+    /// When the handle is stale, or the screen has no offer or more than 64. Also
+    /// when the level is above 5 or an item does not exist. Also when `mob` is the
+    /// number of another plugin's mob.
+    pub fn open_trades<'a>(
         &mut self,
         player: PlayerHandle,
         number: u32,
-        mob: u32,
+        mob: impl Into<EntityName<'a>>,
         menu: &TradeMenu,
     ) -> Result<(), Error> {
         let mut items = Vec::new();
@@ -87,9 +92,20 @@ impl Ctx {
         }
         let title = menu.title.to_wire();
         let player = player.to_wit();
-        Ok(write::open_trades(
-            player, number, mob, &title, &items, &offers, menu.level, menu.xp,
-        )?)
+        let (level, xp) = (menu.level, menu.xp);
+        match mob.into() {
+            EntityName::Spawned(None, mob) => {
+                write::open_trades(player, number, mob, &title, &items, &offers, level, xp)?;
+            }
+            EntityName::Uuid(uuid) => {
+                let uuid = format!("{uuid:032x}");
+                write::open_trades_on(player, number, &uuid, &title, &items, &offers, level, xp)?;
+            }
+            EntityName::Spawned(Some(_), _) => {
+                return Err(Error::new("name another plugin's mob by its UUID"));
+            }
+        }
+        Ok(())
     }
 
     /// What the player put into the open slots of the menu with this number,

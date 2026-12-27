@@ -179,13 +179,22 @@ pub struct MenuId {
     pub number: u32,
 }
 
-/// The trade screen of a mob of a plugin, with the plugin's offers.
+/// The entity that a trade screen of a plugin is opened on.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Trader {
+    /// The plugin's own mob with this number.
+    Own(u32),
+    /// Any entity, by its UUID.
+    Any(uuid::Uuid),
+}
+
+/// The trade screen of a mob, with the offers of a plugin.
 #[derive(Debug, Clone, PartialEq)]
 pub struct TradeMenu {
     /// Which menu of which plugin it is.
     pub id: MenuId,
-    /// The plugin's number for the mob.
-    pub mob: u32,
+    /// Who trades.
+    pub mob: Trader,
     /// The title.
     pub title: Text,
     /// The offers, in the order of the list.
