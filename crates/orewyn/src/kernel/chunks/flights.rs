@@ -156,12 +156,6 @@ impl WorldChunks {
         }
     }
 
-    /// Whether the chunk is still the one that the step read.
-    fn is_current(&self, job: &Job) -> bool {
-        let chunk = self.entries.get(&job.pos).and_then(|e| e.chunk.as_ref());
-        chunk.is_some_and(|c| Arc::ptr_eq(c, &job.center))
-    }
-
     /// A tick of a replay. Each step is handed out in the tick of the recording, so it reads
     /// what it read there, and runs in the tick that took it in.
     fn follow(&mut self, pool: &Pool, script: ChunkJobs) {

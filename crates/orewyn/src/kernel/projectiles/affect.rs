@@ -30,6 +30,26 @@ impl State {
         .collect()
     }
 
+    /// Gives each effect of a hit by `owner` from `from`, until the target dies.
+    pub(crate) fn affect_all(
+        &mut self,
+        target: EntityId,
+        owner: Option<EntityId>,
+        from: [f64; 3],
+        effects: Vec<EffectInstance>,
+    ) {
+        for effect in effects {
+            if self.deaths.is_dead(target) {
+                return;
+            }
+            if effect.effect.is_instant() {
+                self.instant(target, owner, from, &effect, 1.0);
+            } else {
+                self.affect(target, effect);
+            }
+        }
+    }
+
     /// An instant effect of a potion at `from`, at `scale` of its strength.
     pub(crate) fn instant(
         &mut self,

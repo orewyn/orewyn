@@ -1,0 +1,87 @@
+//! The mind of a skeleton. It stands, and the item in the first player's hand says what it
+//! does: a carrot, hit the player; a potato, hit a cow; a stick of bamboo, shoot the player;
+//! wheat, go for nobody. With an empty hand it hits back at whoever hurt it.
+
+use alloc::string::ToString;
+use alloc::vec::Vec;
+
+use orewyn::chunks::StatusEffect;
+use orewyn::chunks::mobs::{
+    MobAction, MobAttack, MobHit, MobMind, MobPlayer, MobProjectile, MobSenses, MobShot,
+    MobTarget, MobWorld,
+};
+
+/// The ticks between two attacks.
+const BETWEEN: u32 = 30;
+/// How near a hit must be, squared.
+const REACH: f64 = 2.5 * 2.5;
+
+#[derive(Debug, Default)]
+pub struct Hunter {
+    wait: u32,
+}
+
+impl MobMind for Hunter {
+    fn tick(&mut self, senses: MobSenses<'_>, _: &mut dyn MobWorld) -> MobAction {
+        let player = senses.players.first();
+        let held = player.and_then(|p| p.held[0].as_deref());
+        let near = |at: [f64; 3]| {
+            let far: f64 = (0..3)
+                .map(|i| (at[i] - senses.feet[i]) * (at[i] - senses.feet[i]))
+                .sum();
+            far <= REACH
+        };
+        let (target, at) = match (held, player) {
+            (Some("minecraft:carrot" | "minecraft:bamboo"), Some(p)) => {
+                (MobTarget::Entity(p.id), Some(p.feet))
+            }
+            (Some("minecraft:potato"), _) => {
+                let cow = senses.near.iter().find(|m| m.kind == "cow");
+                cow.map_or((MobTarget::Keep, None), |c| {
+                    (MobTarget::Entity(c.id), Some(c.feet))
+                })
+            }
+            (Some("minecraft:wheat"), _) => (MobTarget::Nobody, None),
+            _ => senses.hurt_by.map_or((MobTarget::Keep, None), |by| {
+                let feet = senses.players.iter().find(|p| p.id == by).map(|p| p.feet);
+                (MobTarget::Entity(by), feet)
+            }),
+        };
+        self.wait = self.wait.saturating_sub(1);
+        let attack = at.filter(|_| self.wait == 0).and_then(|at| match held {
+            Some("minecraft:bamboo") => player.map(shot),
+            _ => near(at).then(hit),
+        });
+        if attack.is_some() {
+            self.wait = BETWEEN;
+        }
+        MobAction {
+            target,
+            attack,
+            ..MobAction::facing(senses.yaw)
+        }
+    }
+}
+
+/// A flat shot at the body of `player`.
+fn shot(player: &MobPlayer) -> MobAttack {
+    let [x, _, z] = player.feet;
+    MobAttack::Shoot(MobShot {
+        projectile: MobProjectile::Arrow,
+        at: [x, player.eye_y - 0.4, z],
+        speed: 1.6,
+        spread: 0.0,
+    })
+}
+
+fn hit() -> MobAttack {
+    let poison = StatusEffect {
+        name: "poison".to_string(),
+        amplifier: 0,
+        duration: 100,
+    };
+    MobAttack::Hit(MobHit {
+        damage: 3.0,
+        effects: Vec::from([poison]),
+    })
+}

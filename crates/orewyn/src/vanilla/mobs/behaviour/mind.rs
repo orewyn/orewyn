@@ -2,7 +2,7 @@
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::is_full_tick;
-use orewyn_shared::world::mobs::{MobAction, MobMind, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{MobAction, MobAttack, MobMind, MobSenses, MobTarget, MobWorld};
 use orewyn_shared::world::physics::Drive;
 
 use super::anger::Jaws;
@@ -152,7 +152,8 @@ impl MobMind for Mind {
         let door = self.breach.tick(&senses, world, yaw, walks);
         MobAction {
             door,
-            bites,
+            target: MobTarget::Keep,
+            attack: bites.then_some(MobAttack::Bite),
             yaw,
             head,
             drive,

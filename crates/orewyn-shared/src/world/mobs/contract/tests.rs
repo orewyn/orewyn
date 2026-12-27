@@ -2,10 +2,12 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use super::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
+use crate::world::StatusEffect;
 use crate::world::db::{decode, encode};
 use crate::world::mobs::{
-    Curl, DoorStrike, Fuse, Graze, Jet, MobAction, MobForage, MobHive, MobPeer, MobPlayer,
-    MobSurroundings, Monster,
+    Curl, DoorStrike, Fuse, Graze, Jet, MAX_SHOT_SPEED, MobAction, MobAttack, MobForage, MobHit,
+    MobHive, MobNear, MobPeer, MobPlayer, MobProjectile, MobShot, MobSurroundings, MobTarget,
+    Monster,
 };
 use crate::world::physics::Drive;
 use crate::world::spawning::Category;
@@ -39,6 +41,12 @@ fn a_batch_round_trips() {
             id: 9,
             on_ground: true,
             breaks_doors: true,
+            near: Vec::from([MobNear {
+                id: 5,
+                kind: String::from("cow"),
+                feet: [1.0; 3],
+            }]),
+            hurt_by: Some(6),
             target: Some([5.0; 3]),
             forage: Some(MobForage {
                 nectar: true,
@@ -76,7 +84,15 @@ fn an_answer_round_trips() {
             lays: true,
             hop: Some(0.4),
             teleport: Some([1.0, 2.0, 3.0]),
-            bites: true,
+            target: MobTarget::Entity(9),
+            attack: Some(MobAttack::Hit(MobHit {
+                damage: 3.0,
+                effects: Vec::from([StatusEffect {
+                    name: String::from("poison"),
+                    amplifier: 1,
+                    duration: -1,
+                }]),
+            })),
             enter: Some([1, 2, 3]),
             gathered: true,
             graze: Some(Graze::Bites),
@@ -134,4 +150,38 @@ fn spawn_lists_round_trip() {
         list(structure, Category::WaterAmbient),
     ]);
     assert_eq!(decode::<Vec<SpawnList>>(&encode(&lists)), Some(lists));
+}
+
+#[test]
+fn each_attack_and_target_round_trips() {
+    let shot = MobShot {
+        projectile: MobProjectile::SmallFireball,
+        at: [1.0, 2.0, 3.0],
+        speed: 1.6,
+        spread: 6.0,
+    };
+    for attack in [MobAttack::Bite, MobAttack::Shoot(shot)] {
+        assert_eq!(decode(&encode(&attack)), Some(attack));
+    }
+    for target in [MobTarget::Keep, MobTarget::Nobody, MobTarget::Entity(7)] {
+        assert_eq!(decode(&encode(&target)), Some(target));
+    }
+}
+
+#[test]
+fn a_shot_that_no_mob_has_is_not_valid() {
+    let shot = MobShot {
+        projectile: MobProjectile::Arrow,
+        at: [0.0; 3],
+        speed: 1.6,
+        spread: 0.0,
+    };
+    assert!(shot.is_valid());
+    for speed in [f32::NAN, 0.0, MAX_SHOT_SPEED + 1.0] {
+        assert!(!MobShot { speed, ..shot }.is_valid(), "{speed}");
+    }
+    let spread = -1.0;
+    assert!(!MobShot { spread, ..shot }.is_valid());
+    let at = [f64::INFINITY; 3];
+    assert!(!MobShot { at, ..shot }.is_valid());
 }

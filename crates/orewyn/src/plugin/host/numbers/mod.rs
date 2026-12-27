@@ -2,6 +2,7 @@
 //! formats and parses no text and allocates nothing for its numbers
 //!.
 
+mod deeds;
 mod display;
 mod entities;
 mod entities_any;
@@ -114,11 +115,22 @@ pub(crate) fn link(
         "host:worlds/read" | "host:worlds/manage" | "host:saved-worlds/manage" => {
             worlds::worlds(import)
         }
-        "host:blocks/write" => worlds::blocks(import),
+        "host:blocks/write" => match import.function {
+            "spawn-tnt" | "spawn-falling-block" => deeds::spawns(import),
+            _ => worlds::blocks(import),
+        },
         "host:loot/tables" => loot::link(import),
         "host:recipes/read" => recipes::link(import),
         "host:display/write" => display::link(import),
-        "host:entities/read" | "host:entities/write" => entities::entities(import),
+        "host:entities/read" => match import.function {
+            "items" | "carts" => deeds::reads(import),
+            _ => entities::entities(import),
+        },
+        "host:entities/write" => match import.function {
+            "spawn-item" | "spawn-projectile" | "spawn-minecart" => deeds::spawns(import),
+            "take-item" | "move-item-into" | "push-cart" => deeds::moves(import),
+            _ => entities::entities(import),
+        },
         "host:entities/any" => entities_any::any(import),
         "host:npcs/write" => entities::npcs(import),
         "host:instance/manage" => instance::link(import),

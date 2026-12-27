@@ -26,6 +26,7 @@ use crate::kernel::tick::State;
 
 mod act;
 mod around;
+mod choose;
 mod fuse;
 mod remote;
 mod threats;

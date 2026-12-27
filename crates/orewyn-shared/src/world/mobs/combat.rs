@@ -1,0 +1,99 @@
+//! Whom a mob of a plugin goes for and how it attacks. The core keeps damage, knockback and
+//! the flight of projectiles
+//! ([ADR-0691](https://github.com/orewyn/orewyn/blob/main/docs/adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)).
+
+use alloc::string::String;
+use alloc::vec::Vec;
+
+use crate::world::StatusEffect;
+
+/// The most mobs of other types that a mob is told of.
+pub const MOBS_NEAR: usize = 8;
+/// The most effects of one hit. More are left out.
+pub const MAX_HIT_EFFECTS: usize = 8;
+/// The most damage of one hit.
+pub const MAX_HIT_DAMAGE: f32 = 1024.0;
+/// The fastest shot, in blocks a tick. A crossbow shoots at 3.15.
+pub const MAX_SHOT_SPEED: f32 = 4.0;
+/// The widest spread of a shot, as vanilla's inaccuracy. A skeleton has up to 14.
+pub const MAX_SHOT_SPREAD: f32 = 64.0;
+
+/// A mob of another type near a mob.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MobNear {
+    /// Tells the mobs apart, and names one for [`MobTarget::Entity`].
+    pub id: u128,
+    /// Its type, without `minecraft:`.
+    pub kind: String,
+    /// Where its feet are.
+    pub feet: [f64; 3],
+}
+
+/// Whom a mob goes for from now on.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum MobTarget {
+    /// Whom it went for before.
+    #[default]
+    Keep,
+    /// Nobody.
+    Nobody,
+    /// The player or mob of this ID. One that cannot be attacked, such as a player in
+    /// creative mode, leaves the mob with nobody.
+    Entity(u128),
+}
+
+/// How a mob attacks in one tick.
+#[derive(Debug, Clone, PartialEq)]
+pub enum MobAttack {
+    /// It hits whom it goes for with the attack damage of its type.
+    Bite,
+    /// It hits whom it goes for. The mind says when the target is in reach.
+    Hit(MobHit),
+    /// It shoots.
+    Shoot(MobShot),
+}
+
+/// The blow of one hit.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MobHit {
+    /// The damage before difficulty and armour, at most [`MAX_HIT_DAMAGE`].
+    pub damage: f32,
+    /// What the hit gives, when it counts. At most [`MAX_HIT_EFFECTS`].
+    pub effects: Vec<StatusEffect>,
+}
+
+/// What a mob can shoot.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MobProjectile {
+    /// An arrow that nobody can pick up.
+    Arrow,
+    /// A snowball.
+    Snowball,
+    /// The fireball of a blaze.
+    SmallFireball,
+}
+
+/// One shot from the eyes of a mob. A mob shoots at most once in 5 ticks. A shot before that
+/// is dropped.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct MobShot {
+    /// What it shoots.
+    pub projectile: MobProjectile,
+    /// The point that it aims at. Aim higher than the target for the fall of an arrow.
+    pub at: [f64; 3],
+    /// The speed, in blocks a tick, over 0 and at most [`MAX_SHOT_SPEED`].
+    pub speed: f32,
+    /// The scatter, as vanilla's inaccuracy: 0 is exact. At most [`MAX_SHOT_SPREAD`].
+    pub spread: f32,
+}
+
+impl MobShot {
+    /// Whether every number is one that a shot can have.
+    #[must_use]
+    pub fn is_valid(&self) -> bool {
+        self.at.iter().all(|v| v.is_finite())
+            && self.speed > 0.0
+            && self.speed <= MAX_SHOT_SPEED
+            && (0.0..=MAX_SHOT_SPREAD).contains(&self.spread)
+    }
+}

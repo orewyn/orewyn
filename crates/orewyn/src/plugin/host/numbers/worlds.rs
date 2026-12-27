@@ -7,7 +7,9 @@ use wasmtime::component::{ComponentType, Lift, Lower};
 
 use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_world_settings::{border_center, border_harm, border_size};
+use crate::plugin::host::host_world_settings::{
+    border_center, border_harm, border_size, clock_rate,
+};
 use crate::plugin::host::host_worlds::{done_unit, given, point};
 
 #[derive(ComponentType, Lift, Lower)]
@@ -75,6 +77,11 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 warning_ticks: border.warning_time,
             })
         }),
+        "set-clock-rate" => {
+            import.answer(|call, (w, rate): (Id, f32)| set(call, w, clock_rate(rate)?))
+        }
+        "set-clock-paused" => import
+            .answer(|call, (w, paused): (Id, bool)| set(call, w, Setting::ClockPaused(paused))),
         "set-border-center" => {
             import.answer(|call, (w, x, z): (Id, f64, f64)| set(call, w, border_center(x, z)?))
         }

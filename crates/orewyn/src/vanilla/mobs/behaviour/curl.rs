@@ -2,7 +2,7 @@
 //! remembered for a while, and the mob rolls up, hides and unrolls as that memory fades.
 
 use orewyn_shared::ai::block_of;
-use orewyn_shared::world::mobs::{Curl, MobAction, MobSenses, MobWorld};
+use orewyn_shared::world::mobs::{Curl, MobAction, MobSenses, MobTarget, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -143,7 +143,8 @@ impl Mind {
             gathered: false,
             graze: None,
             door: None,
-            bites: false,
+            target: MobTarget::Keep,
+            attack: None,
             jet: None,
             curl,
             fuse: None,

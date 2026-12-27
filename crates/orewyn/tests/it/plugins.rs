@@ -52,6 +52,7 @@ mod limits;
 mod links;
 mod log_text;
 mod loot;
+mod made;
 mod many_mobs;
 mod menus;
 mod message_clicks;

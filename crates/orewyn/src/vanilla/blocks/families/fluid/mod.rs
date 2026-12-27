@@ -1,6 +1,7 @@
 //! Water and lava as in vanilla: the fluid that a block state holds, the values of each fluid, and
 //! the hooks that `vanilla:blocks` answers with.
 
+mod bottle;
 mod bubble;
 mod bucket;
 mod flow;
@@ -18,8 +19,9 @@ use orewyn_shared::world::ticks::{Reaction, TickPriority};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::worldgen::features::{State, flag};
 
+pub(crate) use bottle::dispense as bottle;
 pub(crate) use bubble::Bubble;
-pub(crate) use bucket::{bottle, dispense, use_item};
+pub(crate) use bucket::{dispense, use_item};
 pub(crate) use mix::mixed;
 pub(crate) use shape::Holds;
 

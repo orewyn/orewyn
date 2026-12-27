@@ -619,7 +619,48 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
-`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed.
+`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, carts and boats can be listed, not changed through these calls.
+
+## TNT, items, projectiles, falling blocks and minecarts
+
+A plugin makes the things that the core runs. Primed TNT and falling blocks change blocks, so they need `host:blocks/write`. The others need `host:entities/write`. Each moves, explodes, hits and is picked up as vanilla's does. It is vanilla's from then on: it is saved with the world, except a firework rocket, and has no number of your plugin.
+
+```rust
+use orewyn::prelude::*;
+
+fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    // TNT in a block, with vanilla's fuse of 80 ticks.
+    ctx.spawn_tnt(world, [0, 64, 0], 80, None)?;
+    // A snowball that flies east.
+    let snowball = Item::new("snowball");
+    ctx.spawn_projectile(world, [0.5, 66.0, 0.5], [1.0, 0.1, 0.0], &snowball, None)?;
+    // An emerald that players can pick up after half a second.
+    let emerald = Item::new("emerald");
+    ctx.spawn_item(world, [0.5, 65.0, 0.5], [0.0, 0.2, 0.0], &emerald, 10)
+}
+```
+
+`spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
+
+## Loose items and minecarts
+
+`ctx.loose_items(world, center, radius)` and `ctx.minecarts(world, center, radius)` (permission `host:entities/read`) list those near a point, nearest first, as the last tick left them. The first read after the plugin loads is empty until the next tick.
+
+```rust
+use orewyn::prelude::*;
+
+fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    for loose in ctx.loose_items(world, [0.5, 64.5, 0.5], 1.0)? {
+        ctx.move_item_into(world, &loose, [0, 63, 0])?;
+    }
+    for cart in ctx.minecarts(world, [8.5, 64.0, 0.5], 0.5)? {
+        ctx.push_cart(world, &cart, [0.4, 0.0, 0.0])?;
+    }
+    Ok(())
+}
+```
+
+`move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
 
 ## Any entity
 

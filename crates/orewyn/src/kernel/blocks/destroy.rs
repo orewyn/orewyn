@@ -8,11 +8,15 @@ use super::write::Editor;
 impl Editor<'_> {
     /// Breaks the block at `pos` into its drops.
     pub(crate) fn destroy(&mut self, pos: Pos) {
-        let Some(state) = self.chunks.state(pos) else {
-            return;
-        };
-        self.changed.broken.push((pos, state));
+        self.drop_loot(pos);
         self.remove_broken(pos);
+    }
+
+    /// Notes that the block at `pos` drops its loot; the caller sees to the block itself.
+    pub(super) fn drop_loot(&mut self, pos: Pos) {
+        if let Some(state) = self.chunks.state(pos) {
+            self.changed.broken.push((pos, state));
+        }
     }
 
     /// Takes the block at `pos` away with the sight and sound of its breaking; the caller
