@@ -35,9 +35,9 @@ impl Life {
         self.age < 0
     }
 
-    /// Takes a piece of food. A grown animal that can breed falls in love for `love` ticks,
-    /// and a baby takes a tenth off the whole seconds that it has left to grow. Returns
-    /// whether it took it.
+    /// Takes a piece of food. A grown animal that can breed falls in love for `love` ticks. A
+    /// baby takes a tenth off the whole seconds that it has left to grow. Returns whether it
+    /// took the food.
     pub const fn feed(&mut self, love: Option<u16>) -> bool {
         if let Some(love) = love
             && self.age == 0
