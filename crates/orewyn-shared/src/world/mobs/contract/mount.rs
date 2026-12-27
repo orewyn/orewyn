@@ -13,6 +13,7 @@ impl Wire for Mount {
         self.speed.put(out);
         self.jump.put(out);
         self.flight.put(out);
+        u8::from(self.breaks_in).put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -23,6 +24,7 @@ impl Wire for Mount {
             speed: Wire::take(input)?,
             jump: Wire::take(input)?,
             flight: Wire::take(input)?,
+            breaks_in: u8::take(input)? != 0,
         })
     }
 }

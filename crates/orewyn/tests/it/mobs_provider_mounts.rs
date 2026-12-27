@@ -42,11 +42,11 @@ async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str) -> i32 {
     spawned(&others_until(ann, |got| spawned(got).is_some()).await).unwrap()
 }
 
-async fn hold(client: &mut TestClient, name: &str) {
+pub(crate) async fn hold(client: &mut TestClient, name: &str) {
     client.set_creative_slot(HOTBAR, item(name)).await.unwrap();
 }
 
-async fn empty_hand(client: &mut TestClient) {
+pub(crate) async fn empty_hand(client: &mut TestClient) {
     client
         .send_packet(&SetCreativeModeSlot {
             slot: HOTBAR,
@@ -57,12 +57,12 @@ async fn empty_hand(client: &mut TestClient) {
 }
 
 /// Reads until `done` holds, and fails when it never does.
-async fn until_seen(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) {
+pub(crate) async fn until_seen(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) {
     let got = others_until(client, &done).await;
     assert!(done(&got), "{got:?}");
 }
 
-async fn click(client: &mut TestClient, mob: i32) {
+pub(crate) async fn click(client: &mut TestClient, mob: i32) {
     client
         .use_entity(mob, InteractionHand::MainHand)
         .await
@@ -70,7 +70,7 @@ async fn click(client: &mut TestClient, mob: i32) {
 }
 
 /// Reads until `mount` carries `count` riders.
-async fn riders(client: &mut TestClient, mount: i32, count: usize) {
+pub(crate) async fn riders(client: &mut TestClient, mount: i32, count: usize) {
     until_seen(client, |got| {
         got.iter().any(|o| {
             matches!(o, Other::Passengers { vehicle, riders } if *vehicle == mount && riders.len() == count)
@@ -94,7 +94,7 @@ async fn saddle_and_mount(ann: &mut TestClient, mob: i32, saddle: &str) {
     riders(ann, mob, 1).await;
 }
 
-fn moved(got: &[Other], mount: i32) -> Option<(f64, f64, f64)> {
+pub(crate) fn moved(got: &[Other], mount: i32) -> Option<(f64, f64, f64)> {
     got.iter().rev().find_map(|o| match o {
         Other::Moved { id, position, .. } if *id == mount => Some(*position),
         _ => None,
@@ -102,7 +102,7 @@ fn moved(got: &[Other], mount: i32) -> Option<(f64, f64, f64)> {
 }
 
 /// Waits until the watcher sees the mount at `to`.
-async fn seen_at(watcher: &mut TestClient, mount: i32, to: (f64, f64, f64)) {
+pub(crate) async fn seen_at(watcher: &mut TestClient, mount: i32, to: (f64, f64, f64)) {
     until_seen(watcher, |got| {
         moved(got, mount).is_some_and(|at| (at.0 - to.0).abs() < 0.01 && (at.1 - to.1).abs() < 0.01)
     })
@@ -110,7 +110,7 @@ async fn seen_at(watcher: &mut TestClient, mount: i32, to: (f64, f64, f64)) {
 }
 
 /// Waits until the watcher, who just joined, sees the mount.
-async fn appears(watcher: &mut TestClient, mount: i32) {
+pub(crate) async fn appears(watcher: &mut TestClient, mount: i32) {
     until_seen(watcher, |got| {
         got.iter()
             .any(|o| matches!(o, Other::Spawned { id, .. } if *id == mount))
@@ -119,7 +119,7 @@ async fn appears(watcher: &mut TestClient, mount: i32) {
 }
 
 /// Says that the mount is at `to`, and waits until the instance puts the client back.
-async fn refused(ann: &mut TestClient, to: (f64, f64, f64)) -> (f64, f64, f64) {
+pub(crate) async fn refused(ann: &mut TestClient, to: (f64, f64, f64)) -> (f64, f64, f64) {
     ann.move_vehicle(to, -90.0).await.unwrap();
     let back = |got: &[Other]| {
         got.iter().find_map(|o| match o {

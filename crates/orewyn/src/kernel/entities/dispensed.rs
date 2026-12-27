@@ -19,6 +19,11 @@ struct Wearer {
     picks_up: bool,
 }
 
+/// The slot that a mob wears the saddle `item` in.
+pub(crate) fn worn_slot(item: &str) -> EquipmentSlot {
+    rules::slot(item).unwrap_or(EquipmentSlot::Saddle)
+}
+
 impl State {
     /// Puts one of `stack` on the first mob in the block at `pos` that takes it. A mob keeps
     /// what it got: it drops whole when the mob dies, and the mob stays.
@@ -67,7 +72,8 @@ impl State {
             let e = self.entities.all.get(&id)?;
             let kind = e.kind.info()?.name;
             let mount = self.mount(e);
-            (rules::carries(kind) && mount.tame && !mount.chest).then_some((id, kind))
+            (rules::carries(kind) && rules::is_tame(kind, mount, e.tame.is_some()) && !mount.chest)
+                .then_some((id, kind))
         });
         let format = self.player_settings.items.format.as_ref();
         let (Some((id, kind)), Some(format)) = (found, format) else {

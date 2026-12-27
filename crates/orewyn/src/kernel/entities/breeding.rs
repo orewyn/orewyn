@@ -175,6 +175,7 @@ impl State {
         let mut metadata = inherited(like);
         // As in vanilla, the owner is that of the parent that starts it.
         let tame = first.tame.or(second.tame);
+        let parents = first.attributes.zip(second.attributes).map(<[_; 2]>::from);
         let (world, kind, position) = (first.world().clone(), first.kind, first.position);
         // One rabbit in 20 has the coat of the place, not of a parent.
         if random.next_below(20) == 0
@@ -196,6 +197,7 @@ impl State {
         );
         baby.metadata = metadata;
         baby.born_tamed(tame);
+        baby.parents = parents;
         baby.new_kid(&mut random);
         baby.grown_to(Life::born(rules.growth));
         self.entities.add(id, baby);

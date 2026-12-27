@@ -1,6 +1,6 @@
 //! One entity of a world.
 
-use orewyn_shared::world::mobs::{Life, Tame};
+use orewyn_shared::world::mobs::{Life, MobAttributes, Tame};
 use orewyn_shared::world::physics::Mover;
 use uuid::Uuid;
 
@@ -67,6 +67,12 @@ pub(crate) struct Entity {
     pub life: Life,
     /// Who tamed it, and whether it sits.
     pub tame: Option<Tame>,
+    /// What it has of its own, as the provider of its mobs gave it.
+    pub attributes: Option<MobAttributes>,
+    /// What its parents have, until it has its own.
+    ///
+    /// `ponytail:` not saved; a baby that unloads before its first tick takes new values.
+    pub parents: Option<[MobAttributes; 2]>,
     /// What hits left of it.
     pub wounds: wounds::Wounds,
     /// Whom it is angry at.
@@ -140,6 +146,8 @@ impl Entity {
             steered: false,
             life: Life::default(),
             tame: None,
+            attributes: None,
+            parents: None,
             wounds: wounds::Wounds::default(),
             lover: None,
             anger: None,

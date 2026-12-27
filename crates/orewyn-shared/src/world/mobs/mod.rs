@@ -5,6 +5,7 @@ use crate::world::prelude::*;
 use crate::world::physics::Drive;
 
 mod action;
+mod attributes;
 mod combat;
 mod contract;
 mod fuse;
@@ -20,6 +21,7 @@ mod tame;
 mod wire;
 
 pub use action::MobAction;
+pub use attributes::MobAttributes;
 pub use combat::{
     MAX_HIT_DAMAGE, MAX_HIT_EFFECTS, MAX_SHOT_SPEED, MAX_SHOT_SPREAD, MOBS_NEAR, MobAttack, MobHit,
     MobNear, MobProjectile, MobShot, MobTarget,
@@ -40,7 +42,7 @@ pub use native::{
 };
 pub use provider::{NativeMobs, RemoteMobs};
 pub use rules::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
-pub use tame::Tame;
+pub use tame::{Tame, is_horse_kin};
 
 /// The largest size of `side`, `ahead`, `speed` and `flight` of a [`Drive`] that a plugin sends.
 /// Vanilla's mobs stay under 1. The bound keeps the collision sweep of one tick small.

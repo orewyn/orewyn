@@ -11,7 +11,7 @@ use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::worlds::EntityKey;
-use crate::model::{EffectInstance, Metadata, MetadataValue, is_display_or_interaction};
+use crate::model::{EffectInstance, MetadataValue, is_display_or_interaction};
 
 impl State {
     /// Adds a stored entity and its riders to a world. `at` is the chunk that stored it;
@@ -204,8 +204,8 @@ pub(super) fn restore(entity: &mut Entity, saved: &SavedEntity, loose: Option<Lo
         entity.data = state.data;
         entity.values.clone_from(&state.values);
         entity.steered = state.steered;
-        let synced: Vec<Metadata> = serde_json::from_slice(&state.synced).unwrap_or_default();
-        entity.metadata = synced;
+        entity.metadata = serde_json::from_slice(&state.synced).unwrap_or_default();
+        entity.attributes = state.attributes;
     }
     if let Some(loose) = &loose {
         let value = match &loose.content {

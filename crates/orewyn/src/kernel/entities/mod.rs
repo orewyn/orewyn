@@ -10,6 +10,7 @@
 pub(crate) mod act;
 mod anger;
 mod apply;
+mod attributes;
 mod body;
 mod breeding;
 mod bucket;
@@ -19,6 +20,7 @@ mod cubes;
 mod curling;
 mod deeds;
 mod dispensed;
+pub(crate) use dispensed::worn_slot;
 mod eggs;
 mod gear;
 mod goats;

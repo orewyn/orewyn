@@ -4,13 +4,14 @@
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`]. A goat carries items and answers clicks, and spawns with a helmet: see
-//! [`Porter`].
+//! [`Porter`]. A donkey is tamed by riding and has values of its own: see [`Bronco`].
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+mod bronco;
 mod dresser;
 mod hunter;
 mod porter;
@@ -20,7 +21,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount,
+    Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount,
     Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
@@ -29,6 +30,7 @@ use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
+use bronco::Bronco;
 use dresser::Dresser;
 use hunter::Hunter;
 use porter::Porter;
@@ -89,6 +91,12 @@ fn rules(kind: &str) -> MobRules {
             })
             .into_iter()
             .collect(),
+        breeding: (kind == "donkey").then_some(Breeding {
+            love: 600,
+            rest: 6_000,
+            growth: 24_000,
+            experience: [1, 1],
+        }),
         ..MobRules::default()
     }
 }
@@ -112,6 +120,10 @@ fn mount(kind: &str) -> Option<Mount> {
     };
     match kind {
         "horse" => Some(ridden(2, "minecraft:saddle")),
+        "donkey" => Some(Mount {
+            breaks_in: true,
+            ..ridden(1, "minecraft:saddle")
+        }),
         "strider" => Some(Mount {
             steer: Some("minecraft:warped_fungus_on_a_stick".to_string()),
             ..ridden(1, "minecraft:saddle")
@@ -157,6 +169,10 @@ impl Herd {
             leashes: true,
             rules: rules(name),
             wants: of_goats(name, &["minecraft:emerald"]),
+            eats: (name == "donkey")
+                .then(|| "minecraft:golden_carrot".to_string())
+                .into_iter()
+                .collect(),
             clicks: of_goats(
                 name,
                 &["minecraft:carrot", "minecraft:glass_bottle", "minecraft:stick"],
@@ -178,6 +194,7 @@ impl Herd {
             "strider",
             "happy_ghast",
             "bat",
+            "donkey",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -202,6 +219,7 @@ impl Herd {
             Some(match kind {
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
                 "goat" => Box::new(Porter::default()),
+                "donkey" => Box::new(Bronco),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some(),

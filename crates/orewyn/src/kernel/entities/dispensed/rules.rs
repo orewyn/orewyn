@@ -78,7 +78,7 @@ pub(super) fn is_tame(kind: &str, mount: Mount, tamed: bool) -> bool {
     match kind {
         "camel" | "camel_husk" => true,
         "nautilus" | "zombie_nautilus" => tamed || mount.owned,
-        _ => mount.tame,
+        _ => tamed || mount.tame,
     }
 }
 

@@ -151,6 +151,8 @@ impl Wire for MobAnswer {
         put_maybe(a.throw_item, out);
         a.answer.put(out);
         u8::from(a.throws).put(out);
+        u8::from(a.tames).put(out);
+        a.attributes.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -202,6 +204,8 @@ impl Wire for MobAnswer {
             throw_item: maybe(input)?,
             answer: Wire::take(input)?,
             throws: u8::take(input)? != 0,
+            tames: u8::take(input)? != 0,
+            attributes: Wire::take(input)?,
         };
         Some(Self { number, action })
     }

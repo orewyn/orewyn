@@ -1,7 +1,7 @@
 //! A player saddles a mount of the provider, or gets on it
 //! ([ADR-0736](../../../../../docs/adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md)).
 
-use super::dispensed::rules;
+use super::dispensed::{rules, worn_slot};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, KEPT_CHANCE, index_of, slot_for};
@@ -23,19 +23,24 @@ impl State {
             return false;
         };
         let held = used.held.as_ref().map(|(_, item)| item.as_str());
-        if let Some(saddle) = mount.saddle.as_deref() {
-            let slot = rules::slot(saddle).unwrap_or(EquipmentSlot::Saddle);
-            let worn = self
-                .entities
-                .all
-                .get(&target)
-                .and_then(|e| e.gear.as_deref()?.get(slot));
-            if worn.is_none_or(|s| s.kind.name != saddle) {
-                let free = worn.is_none() && held == Some(saddle);
-                if let Some((from, item)) = used.held.filter(|_| free) {
-                    self.saddle(player, target, from, &item);
-                }
-                return free;
+        if !self.is_saddled(target, &mount) {
+            let saddle = mount.saddle.as_deref().unwrap_or_default();
+            let Some(e) = self.entities.all.get(&target) else {
+                return false;
+            };
+            let free = held == Some(saddle)
+                && (!mount.breaks_in || e.tame.is_some())
+                && e.gear
+                    .as_deref()
+                    .and_then(|g| g.get(worn_slot(saddle)))
+                    .is_none();
+            if free && let Some((from, item)) = &used.held {
+                self.saddle(player, target, *from, item);
+                return true;
+            }
+            // A mount that is tamed by riding is got on without one.
+            if !mount.breaks_in {
+                return false;
             }
         }
         let empty_or_reins = held.is_none_or(|h| mount.steer.as_deref() == Some(h));

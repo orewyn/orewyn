@@ -141,6 +141,7 @@ mod mobs_provider_items;
 mod mobs_provider_looks;
 mod mobs_provider_mounts;
 mod mobs_provider_rules;
+mod mobs_provider_taming;
 mod mobs_shot;
 mod mobs_surroundings;
 mod mobs_taming;

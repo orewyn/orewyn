@@ -99,12 +99,48 @@ let horse = MobType {
 | `speed` | Its `movement_speed` |
 | `jump` | Its `jump_strength` |
 | `flight` | Its `flying_speed`, for a mount that flies |
+| `breaks_in` | It is [tamed by riding](#taming-by-riding) |
 
 - A player saddles a grown one with the saddle item, and gets on with an empty hand or with the `steer` item.
 - The client of the rider who steers moves the mount. The instance checks each move against the blocks, the speed, the jump and the flight, and puts the client back.
 - The vanilla client steers only some types: a saddled horse, donkey, mule, skeleton horse, zombie horse or camel, a saddled pig with `minecraft:carrot_on_a_stick`, a saddled strider with `minecraft:warped_fungus_on_a_stick` and a happy ghast with a harness. Riders of another type only sit.
 - Your mind gets the players who ride the mob in `senses.riders`, the one who steers first. Set `throws` to throw them all off.
 - A speed, jump or flight that is not from 0 to 2, seats that are not from 1 to 4 or a name of over 256 bytes stops the instance at start.
+
+### Taming by riding
+
+A `Mount` with `breaks_in: true` is ridden as a vanilla horse. A player gets on without the saddle and then does not steer. A mob without an owner takes no saddle.
+
+Your mind decides when the mob gives in:
+
+- `throws` throws the rider off. A wild mount shows smoke.
+- `tames` gives the mob to the rider who steers, with hearts. The instance saves the owner. A mob without a rider, or with an owner, stays as it is.
+
+`senses.tamed` says whether the mob has an owner. A horse and its kin (also donkeys, mules, llamas and camels) are not told to sit, and their foals are born wild.
+
+## Attributes of one mob
+
+A `MobType` and its `Mount` give values to a whole type. To give one mob its own, set `attributes` in its `MobAction`:
+
+```rust,ignore
+use orewyn::chunks::mobs::{MobAction, MobAttributes};
+
+let born = senses.parents.map(|[a, b]| MobAttributes {
+    speed: f64::midpoint(a.speed, b.speed),
+    jump: f64::midpoint(a.jump, b.jump),
+    health: f32::midpoint(a.health, b.health),
+});
+let action = MobAction {
+    attributes: senses.attributes.is_none().then(|| born.unwrap_or(self.wild)),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+- The instance keeps them and saves them with the mob. `senses.attributes` gives them back, also after a restart.
+- A rider moves the mount at these values, and the instance checks the moves against them. `health` is its `max_health`.
+- A mob that you steer moves at the `speed` of your `Drive`, so read it from `senses.attributes`.
+- A baby of two mobs with attributes has `senses.parents` until you give it its own. They are not saved.
+- A speed or jump that is not from 0 to 2, or a health that is not above 0 and at most 1024, is refused and logged.
 
 ## Fight
 

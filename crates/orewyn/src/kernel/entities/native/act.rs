@@ -11,9 +11,7 @@ const STROKE: i8 = 19;
 impl State {
     /// Does what the mind of `id` chose in this tick.
     pub(super) fn act(&mut self, id: EntityId, action: MobAction) {
-        if action.throws {
-            self.throw_off(id);
-        }
+        self.act_on_riders(id, &action);
         // The client of its rider moves it.
         let reined = self.is_reined(id);
         let Some(e) = self.entities.all.get_mut(&id) else {
@@ -79,6 +77,21 @@ impl State {
         }
         if let Some(attack) = action.attack {
             self.mob_attack(id, attack);
+        }
+    }
+
+    /// What the mind says of the mob as a mount. It comes first: a thrown rider no longer
+    /// moves it.
+    fn act_on_riders(&mut self, id: EntityId, action: &MobAction) {
+        if let Some(attributes) = action.attributes {
+            self.give_attributes(id, attributes);
+        }
+        if action.tames {
+            self.break_in(id);
+        }
+        if action.throws {
+            self.balks(id);
+            self.throw_off(id);
         }
     }
 }
