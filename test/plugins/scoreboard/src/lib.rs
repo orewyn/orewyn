@@ -1,3 +1,7 @@
+//! `/muster` puts Ann and Bob on a team without friendly fire, which `/leave` takes Bob
+//! out of, `/shout` talks to, `/roster` reads and `/disband` removes; `/mine` and `/unmine`
+//! show one player a team of its own with Bob on it.
+//!
 //! `/setup` shows Ann's kills in the sidebar, `/report` says what the plugin reads, `/own`
 //! and `/back` give one player a sidebar of its own and take it away, and `/use` enables a
 //! trigger and uses it twice.
@@ -7,8 +11,9 @@ extern crate alloc;
 
 use alloc::format;
 
+use orewyn::display;
 use orewyn::prelude::*;
-use orewyn::scoreboard::{DisplaySlot, Objective};
+use orewyn::scoreboard::{DisplaySlot, Objective, Team};
 
 #[orewyn::plugin]
 #[derive(Default)]
@@ -60,6 +65,58 @@ impl Scores {
         ctx.set_trigger("Ann", "vote", true)?;
         ctx.take_trigger_add("Ann", "vote", 5)?;
         ctx.take_trigger_add("Ann", "vote", 5)?;
+        Ok(())
+    }
+
+    #[orewyn::command("muster")]
+    fn muster(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let red = Team::new().prefix("[Red] ").color("red").no_friendly_fire();
+        ctx.set_instance_team("red", &red)?;
+        ctx.add_team_member("red", "Ann")?;
+        ctx.add_team_member("red", "Bob")
+    }
+
+    #[orewyn::command("leave")]
+    fn leave(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        ctx.remove_team_member("Bob")
+    }
+
+    #[orewyn::command("shout")]
+    fn shout(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        ctx.send_team_message("red", "red only")
+    }
+
+    #[orewyn::command("roster")]
+    fn roster(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let teams = ctx.instance_teams()?;
+        let teams: alloc::vec::Vec<_> = teams
+            .iter()
+            .map(|t| (t.name.as_str(), t.color.as_str(), t.friendly_fire))
+            .collect();
+        let line = format!(
+            "{teams:?} {:?} {:?}",
+            ctx.team_of("Ann")?,
+            ctx.team_members("red")?,
+        );
+        ctx.tell(cmd.player()?, &line)?;
+        Ok(())
+    }
+
+    #[orewyn::command("disband")]
+    fn disband(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        ctx.remove_instance_team("red")
+    }
+
+    #[orewyn::command("mine")]
+    fn mine(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let team = display::Team::new().member("Bob");
+        ctx.team(cmd.player()?, "own", &team)?;
+        Ok(())
+    }
+
+    #[orewyn::command("unmine")]
+    fn unmine(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        ctx.remove_team(cmd.player()?, "own")?;
         Ok(())
     }
 

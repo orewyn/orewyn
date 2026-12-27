@@ -117,7 +117,7 @@ impl State {
         let tick = self.tick;
         let world = self.members.get(&blow.target)?.clone();
         // Every way one player hurts another ends here: arrows, blasts, thorns.
-        if self.pvp_forbids(blow.attacker, &world)
+        if self.pvp_forbids(blow.attacker, blow.target, &world)
             || spared(&self.rules_of(&world), &data, blow.source.kind)
         {
             return None;

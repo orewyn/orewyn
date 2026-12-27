@@ -82,3 +82,28 @@ pub enum Who {
     /// Players who are not in the team.
     OtherTeams,
 }
+
+impl Who {
+    /// The rule that a plugin names `always`, `never`, `own-team` or `other-teams`.
+    #[must_use]
+    pub fn parse(name: &str) -> Option<Self> {
+        Some(match name {
+            "always" => Self::Everyone,
+            "never" => Self::Nobody,
+            "own-team" => Self::OwnTeam,
+            "other-teams" => Self::OtherTeams,
+            _ => return None,
+        })
+    }
+
+    /// The name that [`Who::parse`] reads.
+    #[must_use]
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::Everyone => "always",
+            Self::Nobody => "never",
+            Self::OwnTeam => "own-team",
+            Self::OtherTeams => "other-teams",
+        }
+    }
+}

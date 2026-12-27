@@ -1,4 +1,4 @@
-# Changes and reads the scoreboard of the instance, for the integration tests of
+# Changes and reads the scoreboard and teams of the instance, for the integration tests of
 # `host:scoreboard`.
 [[plugin]]
 id = "test:scoreboard"
@@ -8,6 +8,7 @@ version = "0.1.0"
 request = [
     "host:display/write",
     "host:players/message",
+    "host:players/state",
     "host:scoreboard/read",
     "host:scoreboard/write",
 ]
