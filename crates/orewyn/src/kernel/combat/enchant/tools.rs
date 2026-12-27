@@ -78,12 +78,7 @@ impl EnchantmentValues {
         let Some(rest) = self.rest(on) else {
             return Vec::new();
         };
-        let works = rest.slots.iter().any(|group| match group.as_str() {
-            "any" => true,
-            "hand" => matches!(slot, "mainhand" | "offhand"),
-            "armor" => matches!(slot, "head" | "chest" | "legs" | "feet"),
-            name => name == slot,
-        });
+        let works = rest.slots.iter().any(|group| works_in(group, slot));
         let effects = rest.attributes.iter().filter(|_| works);
         effects.map(|e| e.on(on.level, slot)).collect()
     }
@@ -203,4 +198,15 @@ pub(super) fn number(path: &Path, value: &Value) -> Result<f32, DataError> {
         .as_f64()
         .map(|v| v as f32)
         .ok_or_else(|| content(path, "not a number"))
+}
+
+/// Whether what names the slot group `group` works in the slot `slot`.
+#[must_use]
+pub fn works_in(group: &str, slot: &str) -> bool {
+    match group {
+        "any" => true,
+        "hand" => matches!(slot, "mainhand" | "offhand"),
+        "armor" => matches!(slot, "head" | "chest" | "legs" | "feet"),
+        name => name == slot,
+    }
 }

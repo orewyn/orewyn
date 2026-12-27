@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 use orewyn_shared::world::behaviour::{ItemEdit, ItemFacts};
 
 use super::{
-    CAMPFIRE_SLOTS, InstrumentRef, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
+    CAMPFIRE_SLOTS, InstrumentRef, ItemReach, ItemStack, ItemTable, LoadedProjectile, PlacedBlock,
     PotionContents,
 };
 pub use times::{BrewingTimes, CookingSlot, FurnaceTimes};
@@ -202,6 +202,9 @@ pub trait ContainerFormat:
     /// The enchantments of an item with these components, by ID with their levels.
     /// What an enchanted book stores is not among them.
     fn enchantments(&self, components: &[u8]) -> Vec<(String, i32)>;
+
+    /// What these components say about the reach of an attack.
+    fn reach(&self, components: &[u8]) -> ItemReach;
 
     /// The potion components of an item with these components.
     fn potion(&self, components: &[u8]) -> PotionContents;

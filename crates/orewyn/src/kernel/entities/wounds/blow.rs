@@ -3,6 +3,8 @@
 //!
 //! `ponytail:` no kill is counted. Upgrade path: the statistics (#931).
 
+use orewyn_shared::world::physics::Aabb;
+
 use super::death::MOB_DEATH;
 use super::effects::show;
 use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
@@ -56,7 +58,7 @@ impl State {
         let may = mode != GameMode::Spectator
             && !self.deaths.is_dead(attacker)
             && self.members.get(&attacker) == Some(&mob.world)
-            && self.reaches_box(attacker, mob.position, width, height);
+            && self.attack_reaches(attacker, Aabb::of_entity(mob.position, width, height));
         let Some(data) = self.player_settings.combat.clone().filter(|_| may) else {
             return true;
         };

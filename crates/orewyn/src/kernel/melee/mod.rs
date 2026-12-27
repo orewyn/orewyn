@@ -25,6 +25,7 @@ mod hurt;
 
 mod land;
 mod mace;
+mod range;
 mod reach;
 mod spear;
 mod split;
