@@ -36,7 +36,7 @@ pub(crate) struct Switching {
 impl Switching {
     /// Passes on a `cookie_response`. Returns whether it answers a request of
     /// this move; another one is not for the move.
-    pub(in crate::edge::states) fn cookie(&self, answer: &CookieResponse) -> bool {
+    pub(in crate::states) fn cookie(&self, answer: &CookieResponse) -> bool {
         let key = answer.key.to_string();
         if !self.asked.contains(&key) {
             return false;
@@ -48,7 +48,7 @@ impl Switching {
     }
 
     /// The cookies to ask the client for.
-    pub(in crate::edge::states) fn requests(&self) -> impl Iterator<Item = CookieRequest> {
+    pub(in crate::states) fn requests(&self) -> impl Iterator<Item = CookieRequest> {
         self.asked.iter().filter_map(|name| {
             let key = Identifier::new(name).ok()?;
             Some(CookieRequest { key })
@@ -59,7 +59,7 @@ impl Switching {
 /// Asks the instance `name` to take the player, who is on `here` and plays on
 /// until it answers. The caller asks the client for
 /// [`Switching::requests`]. An error is what the player is told.
-pub(in crate::edge::states) fn start(
+pub(in crate::states) fn start(
     ctx: &EdgeContext,
     here: Option<&str>,
     name: &str,
