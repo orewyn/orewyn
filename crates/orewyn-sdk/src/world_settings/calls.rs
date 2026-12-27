@@ -5,6 +5,7 @@ use alloc::string::{String, ToString};
 use core::fmt::Display;
 
 use super::{BorderHarm, Difficulty, WorldBorder, WorldClock};
+use crate::BlockPos;
 use crate::Vec3;
 use crate::clients::GameMode;
 use crate::ctx::Ctx;
@@ -116,6 +117,22 @@ impl Ctx {
     pub fn difficulty(&self, world: WorldHandle) -> Result<Difficulty, Error> {
         let text = read::difficulty(world.to_wit())?;
         Difficulty::parse(&text).ok_or_else(|| unknown("difficulty", &text))
+    }
+
+    /// The local difficulty of the chunk at a position, whose `y` is not counted: 0 on peaceful, else
+    /// 0.75 to 6.75. It grows with the days of the world, the moon and the time that players
+    /// have stayed near the chunk. Needs `host:worlds/read`.
+    ///
+    /// # Errors
+    ///
+    /// When the chunk is not loaded, or the world has not started yet.
+    pub fn local_difficulty(
+        &self,
+        world: WorldHandle,
+        at: impl Into<BlockPos>,
+    ) -> Result<f32, Error> {
+        let BlockPos { x, z, .. } = at.into();
+        Ok(read::local_difficulty(world.to_wit(), x, z)?)
     }
 
     /// Sets the difficulty of a world. A hardcore world stays hard. Needs

@@ -117,7 +117,8 @@ mod calls {
 
         /// Freezes or unfreezes the game, as `/tick freeze` and `unfreeze`:
         /// entities, blocks, time and weather stand still, while players and
-        /// plugins act. Ends a step and a sprint.
+        /// plugins act. Freezing ends a step and a sprint. Unfreezing leaves them
+        /// running.
         ///
         /// # Errors
         ///

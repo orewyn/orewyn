@@ -642,6 +642,8 @@ To run sleep yourself, set `"vanilla:sleep" = false`: a bed then does nothing wh
 
 `ctx.set_world_clock_rate(world, rate)` (0.00001 to 1000) and `ctx.set_world_clock_paused(world, paused)` change the day clock, as `/time rate`, `/time pause` and `/time resume` do in vanilla, with `host:worlds/manage`. Both apply at the end of the tick and are saved with the world. Worlds of one save share a clock, and `orewyn:world/settings-changed` names only the world of the call. A plugin that runs the day itself reads `rate` and `paused` and follows them.
 
+`ctx.local_difficulty(world, at)?` gives the [local difficulty](../../design/world-rules.md#local-difficulty) of the chunk of a `BlockPos`, whose `y` is not counted, 0 to 6.75, as the start of the tick had it. It fails when the chunk is not loaded. It needs `host:worlds/read`. Arm or strengthen the monsters of a place by it.
+
 ```rust
 use orewyn::prelude::*;
 

@@ -7,6 +7,8 @@ use crate::world::provider::ENTITIES_KEY;
 use crate::world::tag::binary::{self, NotACompound};
 use crate::world::tag::{Compound, Tag};
 
+const INHABITED_KEY: &str = "InhabitedTime";
+
 impl Chunk {
     /// Changes the data of the chunk that the chunk model does not hold, as the compound of
     /// vanilla's chunk NBT.
@@ -19,6 +21,29 @@ impl Chunk {
         edit(&mut saved);
         self.opaque = binary::write(&saved);
         Ok(())
+    }
+
+    /// How long players have stayed near the chunk, in ticks: vanilla's `InhabitedTime`.
+    #[must_use]
+    pub fn inhabited_time(&self) -> u64 {
+        match binary::read(&self.opaque)
+            .ok()
+            .as_ref()
+            .and_then(|c| c.get(INHABITED_KEY))
+        {
+            Some(&Tag::Long(time)) => u64::try_from(time).unwrap_or(0),
+            _ => 0,
+        }
+    }
+
+    /// Sets [`Self::inhabited_time`].
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::set_saved`].
+    pub fn set_inhabited_time(&mut self, ticks: u64) -> Result<(), NotACompound> {
+        let ticks = i64::try_from(ticks).unwrap_or(i64::MAX);
+        self.set_saved(INHABITED_KEY, Tag::Long(ticks))
     }
 
     /// Sets the value `key` of the chunk's NBT, such as `structures`.

@@ -116,6 +116,7 @@ mod lightning;
 mod link;
 mod living;
 mod loaded_displays;
+mod local_difficulty;
 mod locate_poi;
 mod locator_bar;
 mod log_files;
