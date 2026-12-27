@@ -1,6 +1,6 @@
 //! A use of a mob that the player can reach, and what they hold.
 
-use super::living_size;
+use super::wounds::mob_size;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{GameMode, Hand};
@@ -33,9 +33,7 @@ impl State {
             return None;
         }
         let kind = e.kind.info()?.name;
-        let scale = if e.life.is_baby() { 0.5 } else { 1.0 };
-        let (width, height, _) = living_size(kind)?;
-        let [width, height] = [width, height].map(|v| f64::from(v) * scale);
+        let (width, height) = mob_size(e)?;
         let world = e.world().clone();
         self.reaches_box(player, e.position, width, height)
             .then_some(Used { world, kind, held })

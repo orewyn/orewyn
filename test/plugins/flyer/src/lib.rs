@@ -6,7 +6,7 @@
 #![forbid(unsafe_code)]
 
 use orewyn::mobs::{Drive, MobDrive, Walk};
-use orewyn::paths::{PathMode, PathQuery, Pathed};
+use orewyn::paths::{PathAnswer, PathMode, PathQuery};
 use orewyn::prelude::*;
 
 const MOB: u32 = 1;
@@ -50,11 +50,12 @@ impl Flyer {
     }
 
     #[orewyn::pathed]
-    fn pathed(&mut self, ctx: &mut Ctx, reply: &Pathed) {
+    fn pathed(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
         let Some(run) = &mut self.run else {
             return;
         };
-        let Some(path) = reply.answers.first().and_then(|a| a.path.as_ref()) else {
+        let first = reply.result.iter().flatten().next();
+        let Some(path) = first.and_then(|a| a.path.as_ref()) else {
             let _ = ctx.tell(run.owner, "no path");
             return;
         };

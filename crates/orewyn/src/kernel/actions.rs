@@ -107,7 +107,6 @@ impl State {
     /// Takes actions in. Moves that nobody watches apply at once, the last position of a
     /// player among them wins, and what a packet leaves out stays. Watched actions raise
     /// events.
-    // complexity: 22, from before the limit (#1446)
     pub(crate) fn apply_acts(&mut self, acts: Vec<Acted>) {
         let mut last: BTreeMap<EntityId, Movement> = BTreeMap::new();
         let mut watched: BTreeMap<&str, bool> = BTreeMap::new();
@@ -136,19 +135,14 @@ impl State {
             a.action = self.sign_answer(player, a.action);
             let tick = self.tick;
             self.actions.clicked(player, &a.action, tick);
-            if self.gated(player, &a.action) {
-                continue;
-            }
-            if self.item_action(player, &a.action)
+            // The first of these that takes the action ends it.
+            if self.gated(player, &a.action)
+                || self.item_action(player, &a.action)
                 || self.test_action(player, &a.action)
                 || self.building_block_action(player, &a.action)
+                || self.spectator_action(player, &a.action)
+                || self.after_moves(player, &a.action)
             {
-                continue;
-            }
-            if self.spectator_action(player, &a.action) {
-                continue;
-            }
-            if self.after_moves(player, &a.action) {
                 continue;
             }
             let mut action = a.action;

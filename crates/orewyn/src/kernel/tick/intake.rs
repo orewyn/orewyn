@@ -1,17 +1,17 @@
 //! What arrives between two ticks, or between two steps of one, is applied then and not at
 //! the next tick: client actions and player events, in the order the edge queued them
-//! ([ADR-0672](../../../../../docs/adr/ADR-0672-player-events-apply-when-they-arrive.md)).
+//! ([ADR-0675](../../../../../docs/adr/ADR-0675-player-events-apply-when-they-arrive.md)).
 
 use std::collections::VecDeque;
 
 use crate::kernel::events::chain::New;
 use crate::kernel::tick::State;
-use crate::model::{Acted, EdgeEvent, Input};
+use crate::model::{EdgeEvent, Input};
 
 mod order;
 
-use order::{Takes, close_run, of_player, of_player_input};
 pub(crate) use order::{Intake, Step};
+use order::{Takes, close_run, of_player, of_player_input};
 
 /// The most actions of one batch. A flood waits for the next point, so it cannot delay a
 /// tick by more than one batch.

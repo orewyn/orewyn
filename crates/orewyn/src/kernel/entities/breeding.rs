@@ -13,7 +13,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
 use super::shearing::SHORN;
-use super::{Entity, SPAWNED, walker};
+use super::{Entity, SPAWNED};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Deed, GameMode, Hand, Metadata, MetadataValue};
@@ -36,14 +36,7 @@ impl Entity {
         let piglin = self.kind.info().is_some_and(|k| k.name == "piglin");
         let index = if piglin { PIGLIN_BABY } else { BABY };
         self.describe(vec![(index, MetadataValue::Bool(baby))]);
-        let adult = self.kind.info().and_then(|k| walker(k.name, self.position));
-        if let (Some(body), Some(adult)) = (&mut self.living, adult) {
-            let scale = if baby { 0.5 } else { 1.0 };
-            body.build = adult.build;
-            body.build.width *= scale;
-            body.build.heights = body.build.heights.map(|h| h * scale);
-            body.build.eyes = body.build.eyes.map(|h| h * scale);
-        }
+        self.fit_body();
     }
 }
 

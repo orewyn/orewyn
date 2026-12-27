@@ -2,15 +2,23 @@
 
 use std::path::{Path, PathBuf};
 
-use anyhow::{Context, Result};
+use anyhow::{Context, Result, bail};
 
 use crate::{bindings, data, package, project, run};
 
+const USAGE: &str = "usage: cargo orewyn test [<name> | --replay <file.orewynrpl>]";
+
 /// Builds, then runs `cargo test` for each crate with the harness pointed at its package.
+/// A name runs only the tests whose names contain it, as `cargo test <name>` does.
 pub fn run(args: &[String]) -> Result<()> {
     if let Some(at) = args.iter().position(|a| a == "--replay") {
         return replay(args.get(at + 1));
     }
+    let name = match args {
+        [] => None,
+        [name] if !name.starts_with('-') => Some(name.as_str()),
+        _ => bail!("{USAGE}"),
+    };
     let packages = package::run(&[])?;
     let here = std::env::current_dir()?;
     let crates = project::find(&here)?;
@@ -33,7 +41,8 @@ pub fn run(args: &[String]) -> Result<()> {
         for (key, value) in bindings::environment(krate, &manifests)? {
             env.push((key, value));
         }
-        let test = vec!["test", "-p", krate.name.as_str()];
+        let mut test = vec!["test", "-p", krate.name.as_str()];
+        test.extend(name);
         run::cargo(&krate.dir, &test, &env)?;
     }
     Ok(())
@@ -47,7 +56,7 @@ fn own_checkout() -> PathBuf {
 /// Plays a recording that a failed test saved, with the config saved next to it
 /// (`<name>.orewynrpl` and `<name>.toml`), through `cargo xtask replay` of the checkout.
 fn replay(file: Option<&String>) -> Result<()> {
-    let file = file.context("usage: cargo orewyn test --replay <file.orewynrpl>")?;
+    let file = file.context(USAGE)?;
     let here = std::env::current_dir()?;
     let platform = project::find(&here)?
         .into_iter()

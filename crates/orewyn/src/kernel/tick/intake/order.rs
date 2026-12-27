@@ -3,6 +3,7 @@
 
 use std::collections::VecDeque;
 
+use super::Taken;
 use crate::model::{Acted, EdgeEvent, Input};
 
 /// What the kernel keeps for its intakes.
@@ -100,7 +101,12 @@ impl Intake {
 
     /// Puts actions and events in the order they were queued. With `more` actions still
     /// queued, the events after the last one here wait for them.
-    pub(super) fn merge(&mut self, acts: Vec<(u64, Acted)>, more: bool, mut takes: Takes) -> Vec<Step> {
+    pub(super) fn merge(
+        &mut self,
+        acts: Vec<(u64, Acted)>,
+        more: bool,
+        mut takes: Takes,
+    ) -> Vec<Step> {
         let (mut steps, mut run) = (Vec::new(), Vec::new());
         let mut acts = acts.into_iter();
         for (after, act) in acts.by_ref() {
