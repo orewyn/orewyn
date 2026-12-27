@@ -63,8 +63,13 @@ impl<'a> Cursor<'a> {
 
     /// `int` compressed size, `int` size and the zstd data.
     pub fn zstd(&mut self, what: &str) -> Result<Vec<u8>, String> {
+        self.zstd_within(super::MAX_PART, what)
+    }
+
+    /// [`Self::zstd`] for data that expands to at most `max` bytes.
+    pub fn zstd_within(&mut self, max: usize, what: &str) -> Result<Vec<u8>, String> {
         let packed = self.size(self.0.len(), what)?;
-        let size = self.size(super::MAX_PART, what)?;
+        let size = self.size(max, what)?;
         let out = crate::storage::zstd::decompress(self.take(packed)?, size)
             .map_err(|e| format!("{what}: {e}"))?;
         if out.len() != size {

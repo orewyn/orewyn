@@ -4,7 +4,7 @@
 //! Each body moves on the workers, as it reads only blocks and itself; falls are applied
 //! after all moved ([ADR-0552](../../../../../docs/adr/ADR-0552-mobs-compute-on-the-workers.md)).
 //!
-//! `ponytail:` in no replay, as loose entities are; mobs do not push each other.
+//! `ponytail:` in no replay, as loose entities are.
 
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Role;

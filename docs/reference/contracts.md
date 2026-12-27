@@ -460,6 +460,7 @@ Version 0.1.0; implemented by the host.
 - `revoke(player: Handle, name: String, criterion: String) -> ()`
 - `set-statistic(player: Handle, kind: String, key: String, value: i32) -> ()`
 - `add-statistic(player: Handle, kind: String, key: String, amount: i32) -> ()`
+- `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`

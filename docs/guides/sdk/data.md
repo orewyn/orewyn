@@ -288,7 +288,7 @@ fn ask(ctx: &mut Ctx) -> Result<(), Error> {
 }
 
 fn found(ctx: &mut Ctx, world: WorldHandle, reply: &Answer<Option<Profile>>) -> Result<(), Error> {
-    let Ok(player) = &reply.result else {
+    let Ok(Some(player)) = &reply.result else {
         return Ok(());
     };
     let mut guide = Npc::new(&player.name, Vec3::new(0.5, 64.0, 0.5));

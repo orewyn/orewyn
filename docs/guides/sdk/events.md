@@ -203,6 +203,17 @@ ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
 
 `grant_criterion` and `revoke_criterion` work on one criterion, `revoke_advancement` on all. A statistic is one that vanilla has: a kind and a block, item, entity type or custom statistic.
 
+A plugin that runs a thrown eye of ender tells the advancements of it with `raise_used_ender_eye` and the place that the eye flies towards. A `minecraft:used_ender_eye` criterion then matches as in vanilla: its `distance`, a number or `min` and `max`, is measured on the ground from the player to that place.
+
+```rust
+# use orewyn::prelude::*;
+# fn thrown(ctx: &mut Ctx, player: PlayerHandle, stronghold: BlockPos) -> Result<(), Error> {
+ctx.raise_used_ender_eye(player, stronghold)?;
+# Ok(())
+# }
+# let _ = thrown;
+```
+
 | Event | Raised |
 |---|---|
 | `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |
