@@ -73,7 +73,7 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 
-The hooks `smelt`, `brew` and `enchant` are the [station blocks](#station-blocks).
+The hooks `smelt`, `brew`, `enchant`, `beacon` and `conduit` are the [station blocks](#station-blocks).
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
@@ -81,13 +81,15 @@ Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level
 
 ## Station blocks
 
-A plugin can run the work of a furnace, a brewing stand or an enchanting table ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
+A plugin can run the work of a furnace, a brewing stand or an enchanting table ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md)), and the effects of a beacon or a conduit ([ADR-0669](../../adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
 
 | Claim in `[plugin.blocks]` | Block | Attribute | The plugin returns |
 |---|---|---|---|
 | `smelt` | furnace, blast furnace, smoker | `#[orewyn::smelt]` | `Option<Smelted>`: the result, the ticks and the experience |
 | `brew` | brewing stand | `#[orewyn::brew]` | `Option<Brewed>`: the three bottles and the ticks |
 | `enchant` | enchanting table | `#[orewyn::enchant_offers]` | `[Option<EnchantOffer>; 3]`: the level, the price and the result of each button |
+| `beacon` | beacon | `#[orewyn::beacon]` | `Vec<Gift>`: the effects and who gets them |
+| `conduit` | conduit | `#[orewyn::conduit]` | `Vec<Gift>`: the same |
 
 ```toml
 [plugin.permissions]
@@ -141,6 +143,42 @@ For the recipes of the instance, those of other plugins included, request `host:
 - A claimed stand takes any item into its ingredient and bottle slots, one into each bottle slot. A shift click puts an item that does not stack into a bottle slot first.
 - The enchanting table is asked again at each change of its screen and at the press. Give the same offers for the same item and seed, or the player pays for another offer than the one shown.
 - The client lets a player press button 1, 2 or 3 only with that many lapis lazuli and the level `needs`, even if the press takes less. The button names the first enchantment of the result.
+
+### Beacons and conduits
+
+The instance keeps the pyramid, the beam, the water and frame, the screen with its payment and powers, the saved block entity and the sounds. The plugin says what is given:
+
+```rust,ignore
+use orewyn::blocks::{Beacon, Gift, Level, Nearby};
+use orewyn::prelude::*;
+
+#[orewyn::handlers(id = "acme:beacons")]
+impl Beacons {
+    #[orewyn::beacon]
+    fn beacon(&mut self, _: &mut Ctx, _: &mut Level<'_>, at: BlockPos, beacon: &Beacon, near: &[Nearby]) -> Vec<Gift> {
+        let Some(power) = &beacon.primary else {
+            return Vec::new();
+        };
+        let range = f64::from(beacon.layers) * 10.0 + 10.0;
+        near.iter()
+            .filter(|n| (n.feet[0] - f64::from(at.x)).abs() <= range && (n.feet[2] - f64::from(at.z)).abs() <= range)
+            .map(|n| Gift::new(n.player, power, 0, 220))
+            .collect()
+    }
+
+    #[orewyn::conduit]
+    fn conduit(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, _frame: u8, near: &[Nearby]) -> Vec<Gift> {
+        near.iter()
+            .filter(|n| n.wet)
+            .map(|n| Gift::new(n.player, "conduit_power", 0, 260))
+            .collect()
+    }
+}
+```
+
+- A beacon asks every 80 ticks while its beam reaches the sky and it has a layer, also before a player paid. A conduit asks every 40 ticks while 16 or more frame blocks surround it in water.
+- `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
+- A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
 
 ## Cost
 

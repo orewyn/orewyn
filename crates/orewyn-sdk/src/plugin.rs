@@ -17,6 +17,8 @@ use crate::events::{Decision, Raised, WorldEvent};
 
 mod id;
 pub use id::Plugin;
+mod stations;
+pub use stations::StationHandlers;
 
 /// What a plugin does with each call. Every method has a default that does
 /// nothing; `#[orewyn::handlers]` writes the ones that the plugin has.
@@ -24,7 +26,7 @@ pub use id::Plugin;
     message = "`{Self}` has no handlers block",
     label = "add `#[orewyn::handlers]` to an impl block of this plugin (it can be empty)"
 )]
-pub trait Handlers {
+pub trait Handlers: StationHandlers {
     /// Whether the host calls the plugin every tick for [`Handlers::tick`].
     /// `#[orewyn::handlers]` sets it for a `#[orewyn::tick]` system. A plugin
     /// with queries is called every tick in any case.
@@ -132,45 +134,6 @@ pub trait Handlers {
         _id: u8,
         _param: u8,
     ) {
-    }
-
-    /// What a claimed furnace or campfire makes of one input (`#[orewyn::smelt]`).
-    #[cfg(orewyn_blocks)]
-    fn smelt(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _input: &crate::items::Item,
-    ) -> Option<crate::blocks::Smelted> {
-        None
-    }
-
-    /// What a claimed brewing stand makes of its bottles (`#[orewyn::brew]`).
-    #[cfg(orewyn_blocks)]
-    fn brew(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _ingredient: &crate::items::Item,
-        _bottles: &[Option<crate::items::Item>; 3],
-    ) -> Option<crate::blocks::Brewed> {
-        None
-    }
-
-    /// The buttons of a claimed enchanting table, top first (`#[orewyn::enchant_offers]`).
-    #[cfg(orewyn_blocks)]
-    fn enchant_offers(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _player: crate::handles::PlayerHandle,
-        _item: &crate::items::Item,
-        _seed: u32,
-    ) -> [Option<crate::blocks::EnchantOffer>; 3] {
-        [None, None, None]
     }
 
     /// A player right-clicks a claimed block; true takes the use (`#[orewyn::use_block]`).

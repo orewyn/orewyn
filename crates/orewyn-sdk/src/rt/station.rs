@@ -4,6 +4,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use super::blocks::{pos, with_level};
+use crate::blocks::{Beacon, Gift, Nearby};
 use crate::handles::PlayerHandle;
 use crate::items::Item;
 use crate::items::{pack, unpack};
@@ -123,4 +124,61 @@ pub fn offers(
                 .transpose()
         })
         .collect()
+}
+
+fn near(players: &[t::Nearby]) -> Vec<Nearby> {
+    let near = |p: &t::Nearby| Nearby {
+        player: PlayerHandle::from_wit(p.player),
+        feet: [p.x, p.y, p.z],
+        wet: p.wet,
+    };
+    players.iter().map(near).collect()
+}
+
+fn gifts(gifts: Vec<Gift>) -> Vec<t::Gift> {
+    let wit = |g: Gift| t::Gift {
+        player: g.player.to_wit(),
+        effect: g.effect,
+        amplifier: g.amplifier,
+        duration: g.duration,
+    };
+    gifts.into_iter().map(wit).collect()
+}
+
+/// `beacon` of the station export.
+///
+/// # Errors
+///
+/// When the plugin has not been initialised.
+pub fn beacon(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    beacon: &Beacon,
+    players: &[t::Nearby],
+) -> Result<Vec<t::Gift>, String> {
+    let players = near(players);
+    with_level(world, seed, |inst, ctx, level| {
+        inst.beacon(ctx, level, pos(at), beacon, &players)
+    })
+    .map(gifts)
+}
+
+/// `conduit` of the station export.
+///
+/// # Errors
+///
+/// As for [`beacon`].
+pub fn conduit(
+    world: WitWorld,
+    seed: u64,
+    at: u64,
+    frame: u8,
+    players: &[t::Nearby],
+) -> Result<Vec<t::Gift>, String> {
+    let players = near(players);
+    with_level(world, seed, |inst, ctx, level| {
+        inst.conduit(ctx, level, pos(at), frame, &players)
+    })
+    .map(gifts)
 }

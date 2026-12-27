@@ -1,10 +1,12 @@
 package orewyn:block@0.1.0;
 
 /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
-/// `smelt`, `brew` and `enchant`
-/// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md)). The core keeps the
-/// screen, the slots, the hoppers, the fuel and the saved progress; the plugin decides what
-/// is made, how long it takes and what it costs. Items are packed as in
+/// `smelt`, `brew`, `enchant`, `beacon` and `conduit`
+/// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
+/// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)).
+/// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
+/// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
+/// what it costs, and what a beacon or conduit gives to whom. Items are packed as in
 /// `host:inventory/read`. A plugin reads and writes blocks in these calls as in
 /// `orewyn:block/behaviour`.
 ///
@@ -63,4 +65,36 @@ interface station {
   /// screen and at the press, so the same arguments must give the same offers. `none` for a
   /// button that offers nothing.
   offers: func(target: world-handle, seed: u64, at: u64, player: player-handle, item: list<u8>, enchanting: u32) -> result<list<option<offer>>, string>;
+
+  /// A living player near a beacon or conduit who is not a spectator.
+  record nearby {
+    player: player-handle,
+    /// Where the player's feet are.
+    x: f64,
+    y: f64,
+    z: f64,
+    /// Whether the player is in water or rain.
+    wet: bool,
+  }
+
+  /// One effect for one player.
+  record gift {
+    /// One of the players of the question; a gift for another player is dropped.
+    player: player-handle,
+    /// The effect, such as `speed`, with or without `minecraft:`.
+    effect: string,
+    /// The level minus one.
+    amplifier: u8,
+    /// The ticks that it lasts, 1 to 12,000. An instant effect acts once.
+    duration: s32,
+  }
+
+  /// Asked every 80 ticks while the beacon at `at` has a clear beam and at least one layer of
+  /// its pyramid. `primary` and `secondary` are the powers that a player paid for, such as
+  /// `speed`. `players` are those within 128 blocks in x and z, at any height.
+  beacon: func(target: world-handle, seed: u64, at: u64, layers: u8, primary: option<string>, secondary: option<string>, players: list<nearby>) -> result<list<gift>, string>;
+
+  /// Asked every 40 ticks while the conduit at `at` stands in water with `frame` blocks, at
+  /// least 16, of its frame. `players` as for `beacon`.
+  conduit: func(target: world-handle, seed: u64, at: u64, frame: u8, players: list<nearby>) -> result<list<gift>, string>;
 }
