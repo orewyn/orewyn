@@ -1,20 +1,22 @@
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="../../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
+  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
-# orewyn::tools::testclient
+# orewyn-testclient
 
 Purpose: a Java Edition client on the generated codecs, in the client direction. Integration tests use it, and the benchmark tool builds on it.
+
+`orewyn` re-exports the crate as `orewyn::tools::testclient`, behind its `testclient` feature.
 
 Public API:
 
 - `TestClient::connect(addr)`, then `status()`, `login_offline(name)`, `login_online(...)`, `play_loop(...)`.
 - Raw access (`send_raw`, `send_packet`, `recv_packet`) for bad-input tests.
 
-Must not depend on: `orewyn::edge`, `orewyn`. It is the one crate outside `orewyn::protocol` and `orewyn::edge` that knows Java packet types ([ADR-0005](../../../../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
+Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-net`, `orewyn-protocol` and `orewyn-shared`. It is the one place outside `orewyn::protocol` and `orewyn::edge` that knows Java packet types ([ADR-0005](../../docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 
-`TestClient::next_seen` and `seen_for` read world changes and system messages after the join. The `dump_capture` example prints the packets of a capture.
+`TestClient::next_seen` and `seen_for` read world changes and system messages after the join. The `dump_capture` example of `orewyn` prints the packets of a capture.
 
 Neutral methods for scripted behaviours, so `orewyn-bench` never names a packet: `join_offline`, `pump_play` (reads play packets, answers keep-alives and chunk batches), `send_named` (`SEND_NAMES`), `status_and_ping`, and the codec check (`verify_codecs`, `check_frame`): every received frame decodes and encodes again to the same bytes.
 

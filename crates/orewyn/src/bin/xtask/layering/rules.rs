@@ -24,6 +24,10 @@ pub(super) const CRATES: &[ModuleRule] = &[
         &["orewyn-model", "orewyn-shared", "orewyn-storage"],
     ),
     ("orewyn-telemetry", &[]),
+    (
+        "orewyn-testclient",
+        &["orewyn-net", "orewyn-protocol", "orewyn-shared"],
+    ),
 ];
 
 /// A crate whose modules have rules of their own in [`MODULES`]: its source

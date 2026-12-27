@@ -178,7 +178,7 @@ pub enum Seen {
     /// A block event: the block, its two bytes and the ID in the block registry.
     BlockEvent((i32, i32, i32), u8, u8, i32),
     /// A ping with this number, from a plugin or, after each tick, from a test harness that
-    /// asks (`crate::model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
+    /// asks (`orewyn_model::model::tick_mark`). The client does not answer it; call [`TestClient::pong`].
     Ping(i32),
     /// A test instance block's words on the typed test, as markup, and its structure's size.
     TestStatus(String, Option<[i32; 3]>),

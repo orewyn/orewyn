@@ -58,7 +58,7 @@ instance = [
 ]
 # Java framing, compression, encryption and login.
 net = ["dep:orewyn-net"]
-testclient = ["java"]
+testclient = ["java", "dep:orewyn-testclient"]
 bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-net/bench"]
 # The plugin test harness, `orewyn::test` in the SDK.
 harness = ["instance", "testclient", "dep:tempfile", "orewyn-model/harness"]
@@ -81,6 +81,7 @@ orewyn-protocol = { path = "../orewyn-protocol", optional = true }
 orewyn-shared = { path = "../orewyn-shared" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
+orewyn-testclient = { path = "../orewyn-testclient", optional = true }
 anyhow = { workspace = true }
 bytes = { workspace = true }
 flate2 = { workspace = true }
