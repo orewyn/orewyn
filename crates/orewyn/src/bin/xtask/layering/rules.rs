@@ -19,6 +19,10 @@ pub(super) const CRATES: &[ModuleRule] = &[
     // Its tests name the crate itself, to turn on the `Arbitrary` packets.
     ("orewyn-protocol", &["orewyn-model", "orewyn-protocol"]),
     ("orewyn-storage", &["orewyn-model", "orewyn-shared"]),
+    (
+        "orewyn-polar",
+        &["orewyn-model", "orewyn-shared", "orewyn-storage"],
+    ),
     ("orewyn-telemetry", &[]),
 ];
 
