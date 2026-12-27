@@ -73,7 +73,7 @@ fuzz_target!(|data: &[u8]| {
             Band::Gameplay,
             Band::Cosmetic,
         ][i % 4];
-        if let Ok(decision) = ingest::check(def, &declared, d) {
+        if let Ok(decision) = ingest::check(def, &declared, d, &|_| true) {
             let plugin = format!("f:p{}", i % 5).parse().unwrap();
             decided.push(Decided {
                 origin: Origin {

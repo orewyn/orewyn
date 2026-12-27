@@ -61,6 +61,7 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 - **review**: code that computes as Java does converts numbers through named functions, not `as` under a module-wide `allow` (`orewyn::vanilla::worldgen` uses its `math::java`).
 - **review**: prefer `#[expect]` for an exception in new code, so the attribute fails when the lint no longer fires.
 - Generated code is exempt: its generator writes the `allow`.
+- A crate under `vendor/` is a copy with a small patch, recorded by an ADR and a `PATCH.md` in the crate. The standards checks do not read it ([ADR-0648](../adr/ADR-0648-patched-sqlx-core-bounds-server-messages.md)).
 
 ## Types and API
 
@@ -134,6 +135,7 @@ Which signal to use, names, levels, cost and privacy are in [telemetry.md](telem
 
 ## Tests
 
+- **check** (`fuzz targets`): every target of `test/fuzz` builds. They are outside the workspace, so clippy does not see a signature that no longer matches ([ADR-0647](../adr/ADR-0647-the-check-builds-every-fuzz-target.md)).
 - A behaviour change has an integration test that asserts what a client observes. A `fix:` commit changes a test (the `commit-msg` hook).
 - **review**: a test waits for what must happen, never for a fixed time (`next_seen` and `others_until` in `tests/it/common`): a busy machine answers later than any window. A plugin test instance gives each call 250 ms (`plugins::HARD_DEADLINE`), so that load does not turn a long call into a trap.
 - **review**: a test checks behaviour, not a constant or a copy of the implementation.

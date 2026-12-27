@@ -7,7 +7,7 @@ use std::os::unix::fs::symlink;
 use std::path::{Path, PathBuf};
 
 use super::level::write_gzip_nbt;
-use crate::storage::anvil::{Backup, Compression, RegionFile, SessionLock};
+use crate::storage::anvil::{Backup, Compression, RegionFile, SessionLock, links};
 use crate::storage::write_atomic;
 use crate::wire::NbtCompound;
 
@@ -100,4 +100,57 @@ fn an_upgrade_backup_replaces_a_link_at_its_temporary_name() {
     let backup = Backup::new(planted.world.path(), 1);
     backup.keep(&file).unwrap();
     assert_replaced(&planted, &backup.path(Path::new("level.dat")));
+}
+
+/// A world whose `region` folder is a link to a folder outside it.
+fn linked_region() -> (tempfile::TempDir, tempfile::TempDir) {
+    let outside = tempfile::tempdir().unwrap();
+    let world = tempfile::tempdir().unwrap();
+    std::fs::create_dir_all(world.path().join("data")).unwrap();
+    symlink(outside.path(), world.path().join("data/region")).unwrap();
+    (world, outside)
+}
+
+#[test]
+fn a_linked_folder_that_leaves_the_world_is_refused() {
+    let (world, outside) = linked_region();
+    let error = links::check(world.path(), &[]).unwrap_err().to_string();
+    assert!(error.contains("data/region"), "{error}");
+    assert!(error.contains("worlds.allowed-links"), "{error}");
+    links::check(world.path(), &[outside.path().to_owned()]).unwrap();
+}
+
+#[test]
+fn a_link_inside_an_allowed_folder_is_checked_too() {
+    let (world, outside) = linked_region();
+    let elsewhere = tempfile::tempdir().unwrap();
+    symlink(elsewhere.path(), outside.path().join("nested")).unwrap();
+    let allowed = [outside.path().to_owned()];
+    assert!(links::check(world.path(), &allowed).is_err());
+}
+
+#[test]
+fn links_that_lead_no_write_out_of_the_world_are_followed() {
+    let world = tempfile::tempdir().unwrap();
+    let outside = tempfile::NamedTempFile::new().unwrap();
+    std::fs::create_dir_all(world.path().join("a")).unwrap();
+    let link = |to: &Path, name: &str| symlink(to, world.path().join(name)).unwrap();
+    link(Path::new("a"), "inside");
+    link(Path::new(".."), "a/loop");
+    link(outside.path(), "file");
+    link(Path::new("/nowhere/at/all"), "dangling");
+    links::check(world.path(), &[]).unwrap();
+}
+
+#[test]
+fn a_folder_that_hides_its_links_but_takes_writes_is_refused() {
+    use std::os::unix::fs::PermissionsExt as _;
+    let (world, _outside) = linked_region();
+    let data = world.path().join("data");
+    let mode = |mode| std::fs::set_permissions(&data, std::fs::Permissions::from_mode(mode));
+    mode(0o300).unwrap();
+    // A user such as root can list the folder all the same, and then finds the link.
+    let checked = links::check(world.path(), &[]);
+    mode(0o700).unwrap();
+    assert!(checked.is_err());
 }

@@ -172,7 +172,7 @@ impl Control {
             }
             PlayerCommand::TickEnd(tick) => world::ping(io, crate::model::tick_mark(tick)).await,
             PlayerCommand::Message(t) => self.message_clicks.send(io, t).await,
-            c @ (PlayerCommand::Time { .. }
+            c @ (PlayerCommand::Time(_)
             | PlayerCommand::Border(_)
             | PlayerCommand::Weather(_)
             | PlayerCommand::Environment(_)) => self.environment.run(io, c).await,

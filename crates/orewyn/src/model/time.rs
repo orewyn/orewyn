@@ -5,6 +5,29 @@ use std::fmt::Debug;
 use std::io;
 use std::sync::Arc;
 
+/// What a client is told about time.
+#[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
+pub enum TimeShown {
+    /// The world's age and time of day, in ticks.
+    World {
+        /// Ticks that the world has run.
+        game: u64,
+        /// The time of day, counted over all days.
+        day: u64,
+        /// Ticks of day time for each tick, 0 when the clock is paused.
+        rate: f32,
+    },
+    /// The ticks a second that the client runs at, and whether the game stands still.
+    Ticking {
+        /// Ticks a second.
+        rate: f32,
+        /// Whether entities and blocks stand still.
+        frozen: bool,
+    },
+    /// The frozen ticks that the client runs now; 0 ends a step.
+    Step(u32),
+}
+
 /// The clocks of one world.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct WorldTime {

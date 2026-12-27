@@ -19,15 +19,8 @@ pub enum PlayerCommand {
     Statistics(Vec<crate::model::statistics::Stat>),
     /// A sound, a level event or a block event.
     Effect(crate::model::WorldEffect),
-    /// The world's age and time of day, in ticks.
-    Time {
-        /// Ticks that the world has run.
-        game: u64,
-        /// The time of day, counted over all days.
-        day: u64,
-        /// Ticks of day time for each tick, 0 when the clock is paused.
-        rate: f32,
-    },
+    /// The world's time, and how fast it and the game run.
+    Time(crate::model::time::TimeShown),
     /// A change of rain or thunder.
     Weather(crate::model::WeatherShown),
     /// Stores a cookie on the client, or sends it to another instance.

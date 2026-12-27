@@ -2,10 +2,12 @@
 //! kernel tells them, unless a plugin set others for this player
 //! ([ADR-0366](../../../../docs/adr/ADR-0366-per-player-environment.md)).
 
+use crate::model::time::TimeShown;
 use crate::model::{
     EnvironmentChange, PlayerBorder, PlayerCommand, PlayerTime, Weather, WeatherShown,
 };
-use crate::protocol::marker;
+use crate::protocol::generated::play::clientbound::{TickingState, TickingStep};
+use crate::protocol::{VarInt, marker};
 use orewyn_shared::world::border::Border;
 
 use crate::edge::error::EdgeError;
@@ -38,7 +40,7 @@ impl Environment {
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
         match command {
-            PlayerCommand::Time { game, day, rate } => {
+            PlayerCommand::Time(TimeShown::World { game, day, rate }) => {
                 self.world_time = Some((game, day, rate));
                 self.send_time(io).await
             }
@@ -48,6 +50,20 @@ impl Environment {
                     return Ok(());
                 }
                 self.send_border(io).await
+            }
+            PlayerCommand::Time(TimeShown::Ticking { rate, frozen }) => Ok(io
+                .send(&TickingState {
+                    tick_rate: rate,
+                    frozen,
+                })
+                .await?),
+            PlayerCommand::Time(TimeShown::Step(steps)) => {
+                let steps = i32::try_from(steps).unwrap_or(i32::MAX);
+                Ok(io
+                    .send(&TickingStep {
+                        steps: VarInt(steps),
+                    })
+                    .await?)
             }
             PlayerCommand::Weather(shown) => {
                 let (raining, rain, thunder) = &mut self.world_weather;

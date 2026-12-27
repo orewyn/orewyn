@@ -68,7 +68,8 @@ impl State {
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
                 }
-                Op::Wake { plugin } => self.wake(plugin),
+                Op::Wake(plugin) => self.wake(plugin),
+                Op::Ticks(change) => self.change_ticks(change),
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {

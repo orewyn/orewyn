@@ -37,8 +37,15 @@ impl Exporter for FileExporter {
 
 impl FileExporter {
     fn convert(&self, job: &ExportJob, provider: &str) -> Result<(), String> {
-        let target = storage(provider, &self.data_dir, &self.blocks, &self.biomes, false)
-            .map_err(|e| e.to_string())?;
+        let target = storage(
+            provider,
+            &self.data_dir,
+            &self.blocks,
+            &self.biomes,
+            false,
+            &[],
+        )
+        .map_err(|e| e.to_string())?;
         target.open(KEY, &job.path, &job.dimension)?;
         let written = crate::storage::convert(job.source.as_ref(), target.as_ref(), KEY, |_| {})
             .map_err(|e| e.to_string())

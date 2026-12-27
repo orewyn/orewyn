@@ -26,7 +26,7 @@ With the same permission a plugin reads more about the instance:
 | Call | Gives |
 |---|---|
 | `ctx.tick_time()` | The average time of the last 100 ticks, zero before the first ends |
-| `ctx.tick_rate()` | 20, or fewer ticks a second when the average tick takes over 50 ms |
+| `ctx.tick_rate()` | The ticks a second the instance aims for, 20 unless a plugin set another, or fewer when the average tick takes too long for it |
 | `ctx.max_players()` | The player limit |
 | `ctx.running_plugins()` | The IDs of the plugins that run, sorted; one that traps disabled is not in it |
 | `ctx.orewyn_version()`, `ctx.minecraft_version()` | The versions of orewyn and of the game |
@@ -40,6 +40,30 @@ let late = ctx.tick_time().as_millis() > 40;
 # let _ = late;
 # }
 ```
+
+## The ticks of the instance
+
+With `host:instance/manage` a plugin does what `/tick` does:
+
+| Call | Does |
+|---|---|
+| `ctx.set_tick_rate(rate)` | Aims for 1 to 10000 ticks a second |
+| `ctx.set_frozen(true)` | Freezes the game: entities, blocks, time and weather stand still, while players and plugins act |
+| `ctx.step_ticks(n)` | Runs `n` ticks of a frozen game; 0 ends the step |
+| `ctx.sprint_ticks(n)` | Runs `n` ticks as fast as the machine can; 0 ends the sprint |
+
+`ctx.ticking()` (`host:instance/read`) gives the rate, `frozen`, and the ticks left of a step and a sprint. `ticking.stands()` is true while the game stands still: a plugin that moves things itself waits then, because its systems and timers still run.
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &mut Ctx) -> Result<(), Error> {
+ctx.set_frozen(true)?;
+ctx.step_ticks(5)?;
+# Ok(())
+# }
+```
+
+Each change applies during the tick and shows in `ctx.ticking()` from the next one. None is saved: a restarted instance ticks 20 times a second ([ADR-0646](../../adr/ADR-0646-plugins-control-the-ticks.md)).
 
 ## Blocks, items and biomes
 

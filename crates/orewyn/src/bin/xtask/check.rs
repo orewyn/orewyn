@@ -76,6 +76,12 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     if scope.touches(&["crates/orewyn/", "crates/orewyn-shared/", "Cargo."]) {
         game::check(root)?;
     }
+    if builds_fuzz_targets(scope) {
+        // They are outside the workspace, so clippy does not see them. The
+        // workspace's target folder keeps the dependencies from building twice.
+        let args = "check --bins --locked --manifest-path test/fuzz/Cargo.toml --target-dir target";
+        cargo(root, "fuzz targets", &args.split(' ').collect::<Vec<_>>())?;
+    }
     // These two take tens of seconds, so they run only after a change to their
     // inputs, their output or their generator.
     if scope.touches(&["schema/", "codegen", "generated", "version.rs"]) {
@@ -88,6 +94,11 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     crate::events::check()?;
     crate::guides::check()?;
     crate::skills::check_all()
+}
+
+/// Whether a changed path can stop a fuzz target from building.
+fn builds_fuzz_targets(scope: &Selection) -> bool {
+    scope.touches(&["crates/", "test/fuzz/", "Cargo.", "rust-toolchain"])
 }
 
 fn cargo(root: &Path, name: &str, args: &[&str]) -> Result<()> {

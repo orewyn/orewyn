@@ -33,7 +33,7 @@
 //! | `vanilla_data` | The extracted vanilla data: tags, structures, loot tables |
 //! | `cache` | Values that the copies of a plugin share, so that each is computed once |
 //! | `old_chunks` | The chunks of an older version, for a generator that blends |
-//! | [`http`], [`instance`] | Serving HTTP through the instance, and facts about it |
+//! | [`http`], [`instance`] | Serving HTTP through the instance, facts about it and its ticks |
 //! | [`dialogs`] | Dialogs with text, items, inputs and buttons |
 //! | [`resource_packs`] | Resource packs offered in play |
 //! | [`items`] | Item stacks with names, lore, heads and model data |

@@ -43,6 +43,9 @@ impl State {
         self.apply_waiting_reload();
         let average = self.tick_times.average();
         self.facts.set_tick(average, self.max_players());
+        let set = self.ticking.set;
+        self.facts
+            .set_ticking(set.rate, set.frozen, set.step, set.sprint);
         self.note_tick_time(average);
     }
 

@@ -48,6 +48,8 @@ pub struct AnvilStorage {
     /// One session lock for each folder: the dimensions of one save share it
     /// ([ADR-0107](../../../docs/adr/ADR-0107-worlds-share-a-vanilla-save-folder.md)).
     locks: Mutex<BTreeMap<PathBuf, Weak<SessionLock>>>,
+    /// The folders outside a world that its linked folders may lead into.
+    allowed_links: Vec<PathBuf>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -65,6 +67,7 @@ impl AnvilStorage {
             format: RegionFormat::Anvil,
             worlds: Mutex::new(BTreeMap::new()),
             locks: Mutex::new(BTreeMap::new()),
+            allowed_links: Vec::new(),
         }
     }
 

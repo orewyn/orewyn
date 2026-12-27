@@ -326,8 +326,11 @@ jobs:
         run: |
           # A test whose recording is missing then fails instead of passing.
           if [ "$RECORDED" = true ]; then export OREWYN_PARITY_REQUIRE=1; fi
+          # The archive leaves out this folder, which cargo makes for the tests.
+          mkdir -p target/tmp
+          # compile_fail calls the compiler, so it has a job of its own.
           cargo nextest run --archive-file tests.tar.zst --extract-to . --extract-overwrite \
-            --no-fail-fast --partition "slice:$SHARD/4"
+            --no-fail-fast --partition "slice:$SHARD/4" -E 'not binary(compile_fail)'
 
   # What the full check runs beside the tests.
   examples:
@@ -350,6 +353,8 @@ jobs:
         include:
           - name: Doc tests
             command: cargo test --locked --all-features --doc --workspace
+          - name: Compile errors of the SDK
+            command: cargo test --locked --workspace --all-features --test compile_fail
           - name: Templates
             command: cargo xtask templates
           - name: Skill examples
