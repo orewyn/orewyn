@@ -28,7 +28,7 @@ const BEHAVIOURS: (&str, &str) = (BEHAVIOUR, BEHAVIOUR_VERSION);
 
 type Batch<'a> = (WitWorld, u64, &'a [u64]);
 type Done = (Result<(), String>,);
-type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, &'a str);
+type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, bool, &'a str);
 type Taken = (Result<bool, String>,);
 
 impl Copy {
@@ -82,7 +82,7 @@ impl Cell {
         &mut self,
         call: impl FnOnce(&mut Copy) -> Result<Result<T, String>, PluginFault>,
     ) -> Result<T, PluginFault> {
-        let Some(copy) = self.live() else {
+        let Some(copy) = self.called() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
         let result = call(copy).and_then(|r| r.map_err(PluginFault::Failed));
@@ -115,11 +115,13 @@ impl Cell {
         seed: u64,
         at: u64,
         player: Handle,
-        face: u8,
+        hand: (u8, bool),
         item: &str,
     ) -> Result<bool, PluginFault> {
         self.claim_call(|copy| {
-            let params = |world| -> Use<'_> { (world, seed, at, player.into(), face, item) };
+            let (face, off_hand) = hand;
+            let params =
+                |world| -> Use<'_> { (world, seed, at, player.into(), face, off_hand, item) };
             copy.with_level::<_, Taken>(level, BEHAVIOURS, BlockHook::Use.export(), params)
                 .map(|(r,)| r)
         })

@@ -1,4 +1,4 @@
-# ADR-0656. The view holds the component store
+# ADR-0663. The view holds the component store
 
 ## Context
 

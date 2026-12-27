@@ -22,6 +22,8 @@ use crate::model::item::{SpawnEntry, SpawnerSettings};
 mod egg;
 mod spawn;
 
+pub(crate) use egg::egg_of;
+
 const BLOCK: &str = "minecraft:spawner";
 const ENTITY: &str = "minecraft:mob_spawner";
 const SALT: u64 = 0x0063_6167_6500;

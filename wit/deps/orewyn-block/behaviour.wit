@@ -28,7 +28,7 @@ interface behaviour {
   entity-contacts: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
 
   /// A player right-clicks a claimed block with `item` (empty for an empty hand) on the side
-  /// `face` (down, up, north, south, west, east). True if the plugin took the use; else it
-  /// goes on as for any block.
-  use-block: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, item: string) -> result<bool, string>;
+  /// `face` (down, up, north, south, west, east), with the off hand if `off-hand`. True if
+  /// the plugin took the use; else it goes on as for any block.
+  use-block: func(target: world-handle, seed: u64, at: u64, player: player-handle, face: u8, off-hand: bool, item: string) -> result<bool, string>;
 }

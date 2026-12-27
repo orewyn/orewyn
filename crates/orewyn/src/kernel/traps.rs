@@ -42,10 +42,10 @@ impl State {
         let kept = self.worlds.critical();
         let tick = self.tick;
         for slot in self.slots.iter_mut().filter(|s| s.on) {
-            if slot.instance.revive() {
+            if slot.revive() {
                 slot.state.reset();
             }
-            let n = slot.instance.take_traps();
+            let n = slot.take_traps();
             if n > 0 {
                 let id = slot.manifest.id.clone();
                 let total = self.diagnostics.trap_totals.entry(id.clone()).or_default();
@@ -109,7 +109,7 @@ impl State {
                 .filter(|s| s.manifest.id == gone && s.on)
             {
                 slot.on = false;
-                slot.instance.disabled();
+                slot.stop();
                 was_on = true;
             }
             if !was_on {

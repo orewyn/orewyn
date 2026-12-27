@@ -141,6 +141,8 @@ pub use instance_facts::InstanceFacts;
 pub use interaction::{Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
 pub use jigsaw_block::{JigsawBlockFormat, JigsawScreen, JigsawSettings};
 pub use leash::LeashHolder;
+#[cfg(feature = "instance")]
+pub(crate) use link::COMMAND_QUEUE;
 pub use link::Meter;
 pub use link::{EdgeEvent, EdgeEvents, EdgeLink, LoginEvent, StatusEvent, edge_channel};
 pub use live::LiveSettings;

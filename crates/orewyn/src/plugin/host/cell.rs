@@ -26,6 +26,8 @@ pub struct Cell {
     retry: Backoff,
     /// A copy started late, so the kernel has still to send it everything.
     revived: bool,
+    /// The number of the last call into the plugin. It outlives a copy.
+    calls: u64,
 }
 
 /// A new copy that waits for the swap of a reload.
@@ -53,6 +55,7 @@ impl Cell {
             spares,
             retry: Backoff::default(),
             revived: false,
+            calls: 0,
         })
     }
 
@@ -93,6 +96,21 @@ impl Cell {
             self.revived = true;
         }
         self.copy.as_mut()
+    }
+
+    /// Gives the next call its number: what a host function queues in `copy` carries it.
+    pub(super) fn number(&mut self, copy: &mut Copy) {
+        self.calls += 1;
+        copy.store.data_mut().caller.call = self.calls;
+    }
+
+    /// The live copy for a new call, which gets the next number.
+    pub(super) fn called(&mut self) -> Option<&mut Copy> {
+        self.calls += 1;
+        let call = self.calls;
+        let copy = self.live()?;
+        copy.store.data_mut().caller.call = call;
+        Some(copy)
     }
 
     /// Whether a copy started late since the last call, after trying to start one.
@@ -147,7 +165,7 @@ impl Cell {
 
     /// Calls the save hook of the live copy. `None`: the plugin has none.
     pub(crate) fn save(&mut self) -> Result<Option<Vec<u8>>, PluginFault> {
-        let Some(copy) = self.live() else {
+        let Some(copy) = self.called() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
         if !copy.has_state() {
@@ -180,7 +198,7 @@ impl Cell {
     }
 
     pub(crate) fn tick(&mut self, input: TickInput) -> Result<TickOutput, PluginFault> {
-        let Some(copy) = self.live() else {
+        let Some(copy) = self.called() else {
             return Err(PluginFault::Trap("no live copy".to_owned()));
         };
         let r = copy.tick(input);
@@ -198,7 +216,7 @@ impl Cell {
         f: &str,
         args: &[Value],
     ) -> Result<Value, ContractError> {
-        let Some(copy) = self.live() else {
+        let Some(copy) = self.called() else {
             return Err(ContractError::Trapped("no live copy".to_owned()));
         };
         let r = copy.contract(c, v, f, args);

@@ -39,7 +39,11 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
             let _ = writeln!(out, "generator = {g:?}");
         }
         if plan.physics {
-            out.push_str("physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\n");
+            out.push_str("physics = \"vanilla:physics\"\n");
+        }
+        let native = plan.physics.then_some("vanilla:mobs");
+        if let Some(mobs) = plan.mobs.as_deref().or(native) {
+            let _ = writeln!(out, "mobs = {mobs:?}");
         }
         // The arena's world seed is the scenario's: without one, each run draws its own.
         let seed = own.map(|(.., seed)| seed.to_string());
@@ -63,7 +67,8 @@ pub fn text(plan: &Plan, data: &Path, staged: &Staged) -> String {
     for part in &plan.without {
         let _ = writeln!(out, "{part:?} = false");
     }
-    for id in ids {
+    // A plugin that is off has its key above; a table of its own would state it twice.
+    for id in ids.iter().filter(|id| !plan.without.contains(id)) {
         let _ = writeln!(
             out,
             "[plugins.{id:?}]

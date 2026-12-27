@@ -133,7 +133,7 @@ fn drop_failed(
             }
             registry.remove_plugin(&dep.to_string());
             if let Some(i) = slots.iter().position(|s| s.id() == &dep) {
-                slots.remove(i).instance.disabled();
+                slots.remove(i).stop();
             }
         }
     }

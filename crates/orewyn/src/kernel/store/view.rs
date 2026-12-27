@@ -1,5 +1,5 @@
 //! The component store as a view holds it: the arrays, the entities and the layout version
-//! ([ADR-0656](../../../../docs/adr/ADR-0656-the-view-holds-the-component-store.md)).
+//! ([ADR-0663](../../../../docs/adr/ADR-0663-the-view-holds-the-component-store.md)).
 
 use std::sync::Arc;
 

@@ -10,6 +10,7 @@ use orewyn_shared::world::{BlockPos, ChunkPos};
 
 mod publish;
 
+use super::share::Limit;
 use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::inventory::container::resolve;
 use crate::kernel::store::EntityId;
@@ -141,20 +142,15 @@ impl Worlds {
 
     fn push_items(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let (count, bytes) = q
-            .ops
-            .iter()
-            .filter(|(k, op)| {
-                k.0 == by.plugin && matches!(op, Op::Inventory { .. } | Op::Container { .. })
-            })
-            .fold((0, component_bytes(&op)), |(n, sum), (_, op)| {
-                (n + 1, sum + component_bytes(op))
-            });
+        let (count, used) = q.share.used(by.plugin, Limit::Items);
+        let added = component_bytes(&op);
+        let bytes = used + added;
         if count >= MAX_WAITING || bytes > MAX_WAITING_BYTES {
             return Err(format!(
                 "a plugin changes inventories and containers at most {MAX_WAITING} times in one tick, with {MAX_WAITING_BYTES} bytes of components"
             ));
         }
+        q.share.record(by.plugin, Limit::Items, 1, added);
         Self::push_locked(&mut q, by, op);
         Ok(())
     }

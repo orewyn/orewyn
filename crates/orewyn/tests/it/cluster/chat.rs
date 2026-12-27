@@ -111,6 +111,8 @@ async fn chat_reaches_the_players_of_every_game_instance() {
     let (game_2, proxy_2) = server(dir.path(), 2, &none, &address).await;
     let mut ann = arrive(&proxy_1, "Ann", "[gold][Ann]").await;
     let mut bob = arrive(&proxy_2, "Bob", "<Bob>").await;
+    // Bob's arrival line crosses too, at any time until it is read here.
+    hears(&mut ann, "<Bob> here").await;
 
     ann.say("over there?").await.unwrap();
     hears(&mut ann, "[gold][Ann] over there?").await;

@@ -29,9 +29,10 @@ impl State {
         used: &UseOnBlock,
         hotbar: u8,
     ) -> Result<(), String> {
-        // ponytail: only the main hand places. Upgrade path: the off hand.
+        // ponytail: the off hand only uses claimed blocks and places nothing. Upgrade path:
+        // the rest of vanilla's off hand.
         if used.hand != Hand::Main {
-            return Ok(());
+            return self.use_off_hand(player, used, hotbar);
         }
         let held = self
             .inventory(player)
@@ -44,7 +45,8 @@ impl State {
             && !(sneaking && held.is_some());
         if opens
             && self.reaches(player, used.block)
-            && self.use_first(player, used, hotbar, held.as_ref())?
+            && (self.use_claimed(player, used, held.as_ref())
+                || self.use_block(player, used, hotbar, held.as_ref())?)
         {
             self.swing(player, used.hand);
             return Ok(());
@@ -57,7 +59,7 @@ impl State {
         if self.cart_from_hand(player, used, hotbar, &held, creative) {
             return Ok(());
         }
-        if self.egg_on_spawner(player, used, hotbar, &held, creative)?
+        if self.egg_on_block(player, used, hotbar, &held, creative)?
             || self.light_on_block(player, used, hotbar, &held, creative)
             || self.bind_compass(player, used.block, hotbar, &held, creative)
         {
@@ -110,21 +112,6 @@ impl State {
             return self.hold_place(player, used.block, placing);
         }
         self.place_blocks(player, &placing)
-    }
-
-    /// The use of a clicked block, by the plugin that claims it before the core.
-    fn use_first(
-        &mut self,
-        player: EntityId,
-        used: &UseOnBlock,
-        hotbar: u8,
-        held: Option<&ItemStack>,
-    ) -> Result<bool, String> {
-        let item = held.map_or("", |h| h.kind.name.as_str());
-        if self.use_claimed(player, used.block, side(used.face) as u8, item) {
-            return Ok(true);
-        }
-        self.use_block(player, used, hotbar, held)
     }
 
     /// Puts the blocks in the world and takes the item.
@@ -226,7 +213,7 @@ fn placing_costs(item: &str) -> Held {
 }
 
 /// As vanilla: a client cannot point outside the block that it clicked. NaN is outside too.
-fn within_block(cursor: [f32; 3]) -> Result<(), String> {
+pub(crate) fn within_block(cursor: [f32; 3]) -> Result<(), String> {
     let within = cursor.iter().all(|c| (c - 0.5).abs() < 1.000_000_1);
     within
         .then_some(())

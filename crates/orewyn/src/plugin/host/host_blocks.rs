@@ -152,17 +152,29 @@ pub(crate) fn call(
     }
 }
 
-/// Answers `host:blocks/read.fetch`.
-pub(crate) fn fetch(
+/// Answers `host:blocks/read.fetch` and `find-points`, which reply in the next tick.
+pub(crate) fn ask(
     worlds: &Worlds,
     by: &Sender<'_>,
+    function: &str,
     world: Handle,
-    columns: &[u8],
+    args: &[Value],
 ) -> Result<Value, ContractError> {
-    worlds
-        .fetch(by, world, ints::<2>(columns)?)
-        .map(Value::U64)
-        .map_err(failed)
+    let ticket = match (function, args) {
+        ("fetch", [Value::Bytes(columns)]) => worlds.fetch(by, world, ints::<2>(columns)?),
+        (
+            "find-points",
+            [
+                Value::S32(x),
+                Value::S32(y),
+                Value::S32(z),
+                Value::U32(radius),
+                Value::Str(kind),
+            ],
+        ) => worlds.find_points(by, world, [*x, *y, *z], *radius, kind),
+        _ => return Err(failed(format!("wrong arguments for `{function}`"))),
+    };
+    ticket.map(Value::U64).map_err(failed)
 }
 
 /// The blocks of a write: a position and a state ID in 16 bytes each.

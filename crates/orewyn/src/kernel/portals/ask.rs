@@ -27,8 +27,8 @@ pub(super) struct Asked {
 }
 
 impl State {
-    /// A player is ready to travel through the portal at `block`. A world with no linked
-    /// world leads nowhere, and plugins hear nothing of it.
+    /// A player is ready to travel through the portal at `block`. A portal with no linked
+    /// world leads nowhere; plugins hear of it with an empty `to`, and can run the travel.
     pub(super) fn ask(&mut self, player: EntityId, portal: Kind, block: Pos) {
         let Some(world) = self.members.get(&player).cloned() else {
             return;
@@ -44,15 +44,17 @@ impl State {
             Kind::Nether => links.nether.clone(),
             Kind::End => links.end.clone(),
         };
-        let Some(to) = to.filter(|to| self.chunks.contains_key(to)) else {
-            return;
-        };
-        if self.barred(player, &to) {
+        let to = to.filter(|to| self.chunks.contains_key(to));
+        if to.as_deref().is_some_and(|to| self.barred(player, to)) {
             return;
         }
         if !self.watched(PORTAL) {
-            return self.depart(player, portal, block, &to);
+            if let Some(to) = to {
+                self.depart(player, portal, block, &to);
+            }
+            return;
         }
+        let to = to.unwrap_or_default();
         self.portals.asked.push(Asked {
             player,
             world,
@@ -117,6 +119,10 @@ impl State {
                 _ => None,
             })
             .unwrap_or(&travel.to);
+        // No link, and no plugin named a world: the portal leads nowhere.
+        if to.is_empty() {
+            return Applied::Ok(Vec::new());
+        }
         if !self.chunks.contains_key(to) {
             return Applied::Failed("world".to_owned());
         }

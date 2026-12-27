@@ -22,19 +22,30 @@ pub(super) struct TicketBooks {
     held: BTreeMap<String, Chunks>,
     /// What each plugin asked for in this tick. A plugin sees its own requests only, so
     /// threads decide nothing.
-    asked: BTreeMap<String, BTreeMap<(String, ChunkPos), bool>>,
+    asked: Asked,
+    /// Those that the kernel has taken and no view shows yet.
+    taken: Asked,
 }
 
+type Asked = BTreeMap<String, BTreeMap<(String, ChunkPos), bool>>;
+
 impl TicketBooks {
-    /// Forgets the requests of a tick, which the kernel is about to apply.
-    pub(super) fn forget_asked(&mut self) {
-        self.asked.clear();
+    /// The kernel takes the requests, which it is about to apply.
+    pub(super) fn take_asked(&mut self) {
+        for (plugin, asked) in std::mem::take(&mut self.asked) {
+            self.taken.entry(plugin).or_default().extend(asked);
+        }
+    }
+
+    pub(super) fn forget_taken(&mut self) {
+        self.taken.clear();
     }
 
     /// Whether the plugin, with what it asked for, may hold `at` too.
     fn room(&self, plugin: &str, at: &(String, ChunkPos)) -> bool {
         let mut held = self.held.get(plugin).cloned().unwrap_or_default();
-        for (chunk, keep) in self.asked.get(plugin).into_iter().flatten() {
+        let waiting = [&self.taken, &self.asked].map(|asked| asked.get(plugin));
+        for (chunk, keep) in waiting.into_iter().flatten().flatten() {
             if *keep {
                 held.insert(chunk.clone());
             } else {

@@ -4,12 +4,16 @@
 use crate::plugin::logs::{self, Quote};
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::calls;
 use super::level::Level;
 use super::table::Start;
+use crate::kernel::blocks::place::{side, within_block};
+use crate::kernel::inventory::OFF_HAND;
 use crate::kernel::plugin::PluginFault;
-use crate::kernel::slot::PluginSlot;
+use crate::kernel::slot::port::{Ask, Done};
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::model::item::ItemStack;
+use crate::model::{GameMode, Hand, UseOnBlock};
 use crate::plugin::{BlockHook, PluginId};
 
 /// Keeps the seeds of the calls apart from the draws of the ticks.
@@ -50,18 +54,15 @@ impl State {
             .flat_map(|s| [Some(s.at), s.data])
             .flatten()
             .collect();
-        self.lend(world, owner, |slot, level, seed| {
-            calls::of(slot)?.block_hook(level, hook, seed, &words)
-        });
+        let ask = Ask::Hook {
+            hook,
+            starts: words,
+        };
+        self.lend(world, owner, ask);
     }
 
-    /// Runs `call` with the blocks of a world lent to the plugin of the number `owner`.
-    pub(super) fn lend<T>(
-        &mut self,
-        world: &str,
-        owner: u16,
-        call: impl FnOnce(&mut PluginSlot, &mut Option<Box<Level>>, u64) -> Result<T, PluginFault>,
-    ) -> Option<T> {
+    /// Asks the plugin of the number `owner` with the blocks of a world lent to it.
+    pub(super) fn lend(&mut self, world: &str, owner: u16, ask: Ask) -> Option<Done> {
         let id: PluginId = self.claims.id(owner).cloned()?;
         let handle = self.handles.ensure_world(world);
         // The hook reads what was applied so far, as the other calls of a phase do.
@@ -82,7 +83,7 @@ impl State {
         let mut level = Box::new(Level::new(handle, chunks, changed, held));
         let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);
         let mut lent = Some(level);
-        let result = call(slot, &mut lent, seed);
+        let result = slot.claimed(&mut lent, seed, ask);
         // The call gives back what it was lent.
         let mut level = lent?;
         level.chunks.live.pistons.in_tick = in_tick;
@@ -108,29 +109,59 @@ impl State {
         }
     }
 
-    /// A player right-clicks a block. Returns whether the plugin that claims it took the use.
+    /// A player right-clicks a block with `held` in the hand that used it. Returns whether
+    /// the plugin that claims the block took the use.
     pub(crate) fn use_claimed(
         &mut self,
-        player: crate::kernel::store::EntityId,
-        pos: [i32; 3],
-        face: u8,
-        item: &str,
+        player: EntityId,
+        used: &UseOnBlock,
+        held: Option<&ItemStack>,
     ) -> bool {
         let found = self.members.get(&player).and_then(|world| {
             let chunks = self.chunks.get(world)?;
-            let state = orewyn_shared::world::behaviour::BlockView::state(chunks, pos)?;
+            let state = orewyn_shared::world::behaviour::BlockView::state(chunks, used.block)?;
             let owner = chunks.ticks.claimed.owner(state, BlockHook::Use)?;
             Some((world.clone(), owner))
         });
         let Some((world, owner)) = found else {
             return false;
         };
-        let at = orewyn_shared::world::packed::block(pos);
+        let at = orewyn_shared::world::packed::block(used.block);
+        let hand = (side(used.face) as u8, used.hand == Hand::Off);
+        let item = held.map_or("", |h| h.kind.name.as_str());
         let player = self.handles.ensure(player);
-        let taken = self.lend(&world, owner, |slot, level, seed| {
-            calls::of(slot)?.block_use(level, seed, at, player, face, item)
-        });
+        let ask = Ask::Use {
+            at,
+            player,
+            hand,
+            item: item.to_owned(),
+        };
+        let taken = self.lend(&world, owner, ask);
         self.run_claimed();
-        taken == Some(true)
+        matches!(taken, Some(Done::Use(true)))
+    }
+
+    /// A use with the off hand, which reaches only the plugin that claims the block.
+    pub(crate) fn use_off_hand(
+        &mut self,
+        player: EntityId,
+        used: &UseOnBlock,
+        hotbar: u8,
+    ) -> Result<(), String> {
+        let own = &self.inventory(player).own;
+        let [main, off] =
+            [36 + usize::from(hotbar), OFF_HAND].map(|slot| own.get(slot).and_then(Clone::clone));
+        // Sneaking with something in a hand uses the item and not the block.
+        let skips = self.body(player).stance.sneaking && (main.is_some() || off.is_some());
+        // A client sends the off hand after any main-hand use that it expects to do nothing,
+        // so an empty off hand would use the block twice.
+        if skips || off.is_none() || self.game_mode(player) == GameMode::Spectator {
+            return Ok(());
+        }
+        within_block(used.cursor).and_then(|()| self.may_change_all(player, [used.block]))?;
+        if self.reaches(player, used.block) && self.use_claimed(player, used, off.as_ref()) {
+            self.swing(player, Hand::Off);
+        }
+        Ok(())
     }
 }

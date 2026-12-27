@@ -5,6 +5,8 @@ use orewyn_shared::world::plugin_data;
 
 use uuid::Uuid;
 
+use super::super::flight::Owner;
+use super::super::share::Limit;
 use super::super::{EntityKey, Op, Sender, Worlds, lock_err};
 use crate::plugin::contracts::Handle;
 
@@ -53,7 +55,10 @@ impl Worlds {
         let key = self.target(world, of)?;
         let views = self.entity_views.read().map_err(|_| lock_err())?;
         let view = views.get(&key).ok_or_else(|| missing(of))?;
-        Ok(view.values.clone())
+        let held = view.values.clone();
+        drop(views);
+        let owner = Owner::Entity(EntityTarget::Owned(key));
+        Ok(self.flight.load().over(&owner, held))
     }
 
     /// The values of an entity by its UUID, as the last tick left them.
@@ -62,7 +67,9 @@ impl Worlds {
     ///
     /// A handle that is no world, or no such entity.
     pub fn named_entity_data(&self, world: Handle, uuid: Uuid) -> Result<Vec<u8>, String> {
-        Ok(self.named_entity(world, uuid)?.1)
+        let ((world, uuid), held) = self.named_entity(world, uuid)?;
+        let owner = Owner::Entity(EntityTarget::Named(world, uuid));
+        Ok(self.flight.load().over(&owner, held))
     }
 
     /// Asks to set or remove one key of an entity of a plugin at the end of the tick.
@@ -119,11 +126,14 @@ impl Worlds {
         entry: &[u8],
     ) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        let used = q.data.spend(by.plugin, entry.len())?;
-        let now = q.data.entities.entry(target.clone()).or_insert(held);
+        q.share.write_room(by.plugin, entry.len())?;
+        let flight = self.flight.load();
+        let owner = Owner::Entity(target.clone());
+        let now = q.data.entities.entry(target.clone());
+        let now = now.or_insert_with(|| flight.over(&owner, held));
         let value = plugin_data::checked(now, by.plugin, key, entry)?;
         *now = plugin_data::with(now, key, value)?;
-        q.data.record(by.plugin, used);
+        q.share.record(by.plugin, Limit::Data, 1, entry.len());
         let write = EntityWrite {
             target,
             plugin: by.plugin.to_owned(),

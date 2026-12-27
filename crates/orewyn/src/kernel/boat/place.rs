@@ -12,8 +12,6 @@ use crate::kernel::tick::State;
 use crate::model::statistics::StatType;
 use crate::model::{GameMode, Hand};
 
-const EYES: f64 = 1.62;
-
 impl State {
     /// Uses the boat item in `hand` on what the player looks at. Returns whether the hand
     /// holds a boat.
@@ -44,9 +42,7 @@ impl State {
             self.swing(player, hand);
             self.count(player, StatType::Used, &item, 1);
             if self.game_mode(player) != GameMode::Creative {
-                if let Some(held) = self.inventory(player).own.get_mut(slot) {
-                    *held = held.take().and_then(|s| s.with_count(s.count - 1));
-                }
+                self.inventory(player).use_one_of(hand, hotbar);
                 self.show_window(player);
             }
         }
@@ -56,14 +52,10 @@ impl State {
     /// Sets a boat where the player looks, if there is a block or water within reach and
     /// room for it.
     fn set_boat(&mut self, player: EntityId, kind: BoatKind, [yaw, pitch]: [f32; 2]) -> bool {
-        let reach = match self.game_mode(player) {
-            GameMode::Creative => 5.0,
-            _ => 4.5,
+        let Some((eyes, end)) = self.sight(player, [yaw, pitch]) else {
+            return false;
         };
-        let (Some(world), Some(at)) = (
-            self.members.get(&player).cloned(),
-            self.activity.positions.get(&player).copied(),
-        ) else {
+        let Some(world) = self.members.get(&player).cloned() else {
             return false;
         };
         let Some(chunks) = self.chunks.get_mut(&world) else {
@@ -72,14 +64,6 @@ impl State {
         let Some(physics) = chunks.providers.physics.clone() else {
             return false;
         };
-        let eyes = [at.x, at.y + EYES, at.z];
-        let (yaw_r, pitch_r) = (f64::from(yaw).to_radians(), f64::from(pitch).to_radians());
-        let along = [
-            -yaw_r.sin() * pitch_r.cos(),
-            -pitch_r.sin(),
-            yaw_r.cos() * pitch_r.cos(),
-        ];
-        let end = std::array::from_fn(|a| eyes[a] + along[a] * reach);
         let what = Blocks {
             shape: Shape::Outline,
             fluids: Fluids::Any,

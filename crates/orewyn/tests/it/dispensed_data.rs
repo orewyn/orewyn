@@ -32,7 +32,7 @@ fn appeared(of: &[Other], name: &str) -> Vec<i32> {
         .collect()
 }
 
-fn named_bella((index, value): &(u8, EntityDataValue)) -> bool {
+pub(crate) fn named_bella((index, value): &(u8, EntityDataValue)) -> bool {
     matches!(value, EntityDataValue::OptionalComponent { value: Some(name) }
         if *index == 2 && format!("{name:?}").contains("Bella"))
 }

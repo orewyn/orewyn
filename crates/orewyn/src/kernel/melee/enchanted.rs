@@ -27,8 +27,9 @@ impl State {
 
     /// What the enchantments of both do after a blow that hurt.
     pub(super) fn after_hit(&mut self, blow: &Blow) {
-        let (Some(attacker), Some(data)) = (blow.attacker, self.player_settings.combat.clone())
-        else {
+        // Vanilla runs the enchantments of an attack, not those of a `damage` command.
+        let attacker = blow.attacker.filter(|_| !blow.commanded);
+        let (Some(attacker), Some(data)) = (attacker, self.player_settings.combat.clone()) else {
             return;
         };
         let kind = data.damage_type(blow.source.kind).map(|k| k.name.as_str());

@@ -5,6 +5,8 @@ use std::collections::{BTreeMap, VecDeque};
 use std::time::Duration;
 
 use crate::kernel::tick::State;
+use crate::kernel::{KernelParts, PluginSlot};
+use crate::model::InstanceFacts;
 
 /// Vanilla averages the tick time over this many ticks.
 const WINDOW: usize = 100;
@@ -51,12 +53,23 @@ impl State {
 
     /// Lists the plugins that are on, for `host:instance`.
     pub(crate) fn publish_running(&self) {
-        let slots = self.slots.iter().filter(|s| s.on).map(|s| &s.manifest);
-        let running: BTreeMap<String, String> = slots
-            .map(|m| (m.id.to_string(), m.version.to_string()))
-            .collect();
-        self.facts.set_plugins(&running);
+        publish(&self.slots, &self.facts);
     }
+}
+
+impl KernelParts {
+    /// The same list before the kernel runs, for a provider that is asked at load.
+    pub(crate) fn publish_running(&self) {
+        publish(&self.slots, &self.facts);
+    }
+}
+
+fn publish(slots: &[PluginSlot], facts: &InstanceFacts) {
+    let on = slots.iter().filter(|s| s.on).map(|s| &s.manifest);
+    let running: BTreeMap<String, String> = on
+        .map(|m| (m.id.to_string(), m.version.to_string()))
+        .collect();
+    facts.set_plugins(&running);
 }
 
 #[cfg(test)]

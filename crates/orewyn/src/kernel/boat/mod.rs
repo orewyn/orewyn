@@ -67,6 +67,7 @@ pub(crate) struct Boat {
     nbt: Vec<u8>,
 }
 
+pub(crate) use float::Sea;
 pub(crate) use report::Seen;
 
 /// The boats of one world.

@@ -75,7 +75,7 @@ impl Worlds {
         let key = self.npc_key(by, world, number)?;
         let loaded = self.row(&key.world).is_some();
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
-        if !loaded && !q.pending.contains_key(&key.world) {
+        if !loaded && q.coming(&key.world).is_none() {
             return Err("unavailable in this world: it is not loaded".to_owned());
         }
         if !q.npcs.contains(&key) {

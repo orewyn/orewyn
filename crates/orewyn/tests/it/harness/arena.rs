@@ -51,3 +51,39 @@ fn a_plugin_mob_walks_around_a_wall_to_a_player() {
         .steps(80)
         .assert(|view| walked_around(view, "silverfish"));
 }
+
+#[test]
+fn a_provider_runs_the_mobs_of_the_arena() {
+    let herd = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test/plugins/target/packages/orewyn_test_herd.wasm");
+    Scenario::new()
+        .arena()
+        .plugin(herd)
+        .mobs("test:herd")
+        .player("alice")
+        .watch_entities("alice")
+        // The cows of the herd walk ahead and look at no player; vanilla's would stroll.
+        .console(1, "summon minecraft:cow 8.5 64 0.5")
+        .steps(20)
+        .assert(|view| {
+            let cows = view.entities("alice");
+            let went = cows.iter().any(|s| s.at[2] > 4.0);
+            assert!(went, "{cows:?}");
+        });
+}
+
+#[test]
+fn a_scenario_turns_off_a_plugin_of_its_own_packages() {
+    let mobs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test/plugins/target/packages/orewyn_test_mobs.wasm");
+    walled()
+        .plugin(mobs)
+        .without("test:mobs")
+        // The command of the plugin makes its mob, so it makes none now.
+        .console(3, "worm 8 64 0")
+        .steps(10)
+        .assert(|view| {
+            let seen = view.entities("alice");
+            assert!(seen.is_empty(), "{seen:?}");
+        });
+}
