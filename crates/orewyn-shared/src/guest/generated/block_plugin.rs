@@ -14021,7 +14021,8 @@ pub mod host {
             }
             #[allow(unused_unsafe, clippy::all)]
             /// Freezes or unfreezes the game: entities, blocks, time and weather stand
-            /// still, while players and plugins act. Ends a step and a sprint.
+            /// still, while players and plugins act. Freezing ends a step and a sprint.
+            /// Unfreezing leaves them running.
             #[allow(async_fn_in_trait)]
             pub fn set_frozen(frozen: bool) -> ::core::result::Result<(), _rt::String> {
                 unsafe {
