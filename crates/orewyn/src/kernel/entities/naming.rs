@@ -12,8 +12,10 @@ use crate::model::{GameMode, Hand, Metadata, MetadataValue, Text};
 const NAME_TAG: &str = "minecraft:name_tag";
 /// The metadata index of a custom name.
 const NAME: u8 = 2;
+/// The metadata index of whether gravity is off.
+const NO_GRAVITY: u8 = 5;
 /// The metadata indices of a custom name, of whether it shows, and of silence and gravity.
-const NAMES: std::ops::Range<u8> = 2..6;
+const NAMES: std::ops::Range<u8> = 2..NO_GRAVITY + 1;
 
 /// The name of a mob, for the one that it turns into.
 pub(crate) struct Name {
@@ -22,6 +24,12 @@ pub(crate) struct Name {
 }
 
 impl Entity {
+    /// Whether gravity is off, as the clients are told.
+    pub(crate) fn no_gravity(&self) -> bool {
+        let off = |m: &Metadata| *m == (NO_GRAVITY, MetadataValue::Bool(true));
+        self.metadata.iter().any(off)
+    }
+
     /// The custom name, if it has one.
     pub(crate) fn custom_name(&self) -> Option<&Text> {
         self.metadata.iter().find_map(|m| match m {

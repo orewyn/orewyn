@@ -203,6 +203,7 @@ impl State {
             self.worlds.forget_entities(|k| *k == key);
         }
         self.entities.remove(id);
+        self.vibrations.forget(id);
         self.staged.despawn(&mut self.store, &world, id);
         self.staged.release(&self.handles, &world, id);
     }

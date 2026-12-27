@@ -1,6 +1,8 @@
 //! What a finished dig does: the block goes, unless a plugin decides on it first.
 
+use crate::kernel::vibrations::centre;
 use orewyn_shared::world::behaviour::{BREAK, BlockView, Effect, Pos, Traits};
+use orewyn_shared::world::vibrations::Vibration;
 
 use super::asked::{BREAK_BLOCK, Mined};
 use super::effects::Cue;
@@ -134,8 +136,13 @@ impl State {
             let cue = Cue::new(pos, effect).except(Some(player));
             editor.changed.cues.push(cue);
         }
+        let world = world.clone();
+        // The block is gone, so what it was decides whether it is heard.
+        if !self.vibrations.quiet(&world) && !self.dampens(&world, state) {
+            let at = centre(pos);
+            self.vibrate(&world, Vibration::BlockDestroy, at, Some(player), &[]);
+        }
         if harvests {
-            let world = world.clone();
             self.drop_block(&world, pos, state, Some(player), None);
         }
         Ok(())
