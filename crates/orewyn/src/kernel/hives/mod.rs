@@ -6,7 +6,7 @@
 //! with the chunk.
 //!
 //! With `vanilla:hives` off, bees go in and come out only when a plugin says
-//! ([ADR-0737](../../../../../docs/adr/ADR-0737-a-plugin-moves-the-bees-of-a-hive.md)).
+//! ([ADR-0743](../../../../../docs/adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)).
 //! A broken hive still lets its bees out.
 //!
 //! `ponytail:` the time inside is counted once a second, so a bee comes out up to a second

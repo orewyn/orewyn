@@ -97,6 +97,21 @@ With the permission `host:vanilla-data/read` (a `world-plugin` or `stateful-worl
 
 The functions need no `ctx`, so a world generator and a job call them too, and decide may. A path that would leave the folder is an error, as is data of another extraction. Each copy of a generator has its own memory, so keep what you need of a file rather than the whole of it.
 
+## Data packs
+
+With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-plugin` crate), a plugin reads the files of the data packs of the default world, of every kind: functions, predicates, item modifiers, dialogs and what the instance does not read itself ([ADR-0737](../../adr/ADR-0737-plugins-read-pack-files-and-get-function-values.md)). A path starts with `data/`. Only the packs that the instance reads count ([worlds](../worlds.md)), and a `filter` of a pack hides the files of those below it.
+
+| Call | Answer |
+|---|---|
+| `data_packs::list(folder)` | the names in a folder, sorted; a folder ends with `/`; `""` is the top |
+| `data_packs::read(path)` | the file of the pack that wins, or `None` |
+| `data_packs::count(path)` | how many packs give the file |
+| `data_packs::read_copy(path, copy)` | the file of one pack; `copy` 0 is the lowest. Read every copy of a tag, which adds up |
+
+The functions need no `ctx`, so a world generator and a job call them too, and decide may. A file is at most 16 MiB. A link that leaves its pack is an error.
+
+To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
+
 ## Settings
 
 With `host:settings/read`, `ctx.setting("max-speed")` is a value of the plugin's `config.toml` as text ([plugin folders](../plugins.md#plugin-folders)). `ctx.config_tree("config.toml")` gives the whole file with its tables and lists; `node.get("kits.pvp.items.0")` picks a value and `node.line` is its line. Ship the defaults, comments included, in `[plugin.files]`: the instance writes a file that is not there and never one that is.
@@ -366,6 +381,22 @@ A holder is a player's name or the UUID of an entity. `@a[scores={kills=2..}]` f
 A trigger (`Objective::new(title).trigger()`) is used once for each time `set_trigger` enables it: `take_trigger_set` and `take_trigger_add` change the score and disable it. To give players vanilla's `/trigger`, write a command that calls them.
 
 `ctx.sidebar`, `ctx.below_name` and `ctx.list_scores` show one player something of their own, which takes the place of the shared objective until you clear it. The scoreboard holds at most 256 objectives and 65536 scores, and it is not saved: set it up again at start.
+
+### Teams
+
+The instance has teams that every player and every selector share, in the same contracts:
+
+```rust,ignore
+// test/plugins/scoreboard/src/lib.rs
+let red = Team::new().prefix("[Red] ").color("red").no_friendly_fire();
+ctx.set_instance_team("red", &red)?;
+ctx.add_team_member("red", "Ann")?;
+ctx.send_team_message("red", "red only")
+```
+
+A member is a player's name or the UUID of an entity, and is in one team. `@a[team=red]` finds the members, `team=!red` the others and `team=` those in no team. Players see the prefix, suffix and colour on names, the name tag and collision rules, and the sidebar of their team's colour. Without friendly fire, members cannot hurt each other: a blow does nothing and arrows fly past. Effects of splash potions still reach them, as in vanilla. `send_team_message` tells the members who are online on this instance, and needs `host:players/state` and `host:display/write` too.
+
+`ctx.team` shows one player a team of its own. For that player, it takes the place of the instance's team for the names that it lists. The instance holds at most 256 teams and 65536 members, and it does not save them.
 
 ## Serve HTTP
 
@@ -714,7 +745,7 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ## Beehives
 
-A plugin that runs hives turns `vanilla:hives` off, so that bees go in and come out only when it says ([ADR-0737](../../adr/ADR-0737-a-plugin-moves-the-bees-of-a-hive.md)). Both calls need `host:entities/write` and apply at the end of the tick, in loaded chunks. They count with the 256 causes of a tick.
+A plugin that runs hives turns `vanilla:hives` off, so that bees go in and come out only when it says ([ADR-0743](../../adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)). Both calls need `host:entities/write` and apply at the end of the tick, in loaded chunks. They count with the 256 causes of a tick.
 
 ```rust
 # use orewyn::Uuid;

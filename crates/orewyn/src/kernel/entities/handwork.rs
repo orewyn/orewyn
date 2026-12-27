@@ -138,7 +138,7 @@ impl State {
 
     /// Gives `result` for one of the empty vessels in `slot`, as vanilla does. Creative mode keeps
     /// the vessel, and with `once` gets no second `result`.
-    fn fill(&mut self, player: EntityId, slot: usize, result: &str, once: bool) {
+    pub(super) fn fill(&mut self, player: EntityId, slot: usize, result: &str, once: bool) {
         let kind = self.inventories.data.table.get(result);
         let Some(filled) = kind.and_then(|k| ItemStack::new(k, 1)) else {
             return;

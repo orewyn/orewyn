@@ -90,7 +90,7 @@ fn filter(key: &str, value: &str) -> Result<Filter, String> {
         "x_rotation" => Filter::Pitch(range()?),
         "y_rotation" => Filter::Yaw(range()?),
         "tag" => Filter::Tag(value.to_owned()),
-        "team" => Filter::Untagged(value.to_owned()),
+        "team" => Filter::Team(value.to_owned()),
         "scores" => Filter::Scores(scores(value)?),
         "advancements" | "nbt" | "predicate" => {
             return Err(format!("orewyn does not support the option '{key}' yet"));
@@ -130,6 +130,7 @@ fn written(s: &Selector, key: &str, not: bool) -> bool {
         "dz" => s.delta[2].is_some(),
         "distance" => s.distance.is_some(),
         "name" => has(|f| matches!(f, Filter::Name(_))),
+        "team" => has(|f| matches!(f, Filter::Team(_))),
         "gamemode" => has(|f| matches!(f, Filter::GameMode(_))),
         "type" => !not && has(|f| matches!(f, Filter::Type(_))),
         "level" => has(|f| matches!(f, Filter::Level(_))),

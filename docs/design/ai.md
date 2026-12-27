@@ -193,7 +193,7 @@ The mob template (`templates/mob`) is the example; `tests/it/mobs.rs` watches it
 
 ## Gear
 
-The kernel keeps what a mob holds and wears, as vanilla's six slots of `equipment`, beside its `drop_chances` and `CanPickUpLoot` ([ADR-0504](../adr/ADR-0504-the-gear-of-a-mob.md)). The NBT of `summon`, of a spawn egg and of a loaded chunk all set it, and a save writes it back into the same NBT. The other keys of `equipment`, such as `saddle` and `body`, stay as they are.
+The kernel keeps what a mob holds and wears, as vanilla's six slots of `equipment`, beside its `drop_chances` and `CanPickUpLoot` ([ADR-0504](../adr/ADR-0504-the-gear-of-a-mob.md)). The NBT of `summon`, of a spawn egg and of a loaded chunk all set it, and a save writes it back into the same NBT. The other keys of `equipment`, such as `saddle` and `body`, stay as they are. A new mob of a [provider of mobs](#mobs-of-a-world) also gets the gear that the rules of its type give, and its mind takes and throws what the main hand holds.
 
 | What | How |
 |---|---|
@@ -216,6 +216,15 @@ Not as in vanilla: trades that run a loot function (enchanted books and gear, dy
 A world's `mobs` key names who chooses for its mobs: `vanilla:mobs`, or a plugin that provides the engine contract `orewyn:mobs/api` ([ADR-0593](../adr/ADR-0593-a-plugin-runs-the-mobs-of-a-world.md), [guide](../guides/sdk/mob-providers.md)). With no provider they stand still. A plugin also lists which mobs spawn in each biome and structure, and the spawn cycle reads those lists instead of the data's ([ADR-0664](../adr/ADR-0664-the-provider-of-mobs-lists-what-spawns.md)). Each tick the kernel makes one `MobBatch` for each world. A plugin answers it in one call, and the host finds a mind that traps by halving the batch. `benchmark world:pen-herd` measures it beside `world:pen` and `world:pen-plugin`.
 
 The provider also gives the rules of their bodies: how each type breeds, is tamed and sheared, grazes and lays ([ADR-0730](../adr/ADR-0730-the-provider-of-mobs-gives-the-rules-of-their-bodies.md), [guide](../guides/sdk/mob-providers.md#rules-of-the-body)). Elsewhere the rules are vanilla's. The numbers of [vanilla mobs](#vanilla-mobs) below are those rules.
+
+The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md), [guide](../guides/sdk/mob-providers.md#items-and-clicks)).
+
+| Part | Plugin | Core |
+|---|---|---|
+| Loose items | Names what each type wants | Tells a mind of up to 8 of them within 16 blocks, and what its main hand holds |
+| Take, throw | When, and where to | Checks reach, pickup delay, empty hand and `mob_griefing`. What the mob takes drops for certain, and the mob no longer despawns |
+| Spawn gear | `MobRules::gear`: slot, item and one in how many | Puts it on new mobs of the spawn cycle, new chunks, spawn eggs, spawners and `/summon` without data |
+| Clicks | Names the items that each type answers, then uses up or changes the one in the hand | Sends the click to the mind instead of any other use of the item |
 
 The provider also says how its mobs are ridden, and can throw their riders off ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [riding](riding.md#mounts-of-a-plugins-mobs)).
 
@@ -251,7 +260,7 @@ The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-pr
 
 A bee flies ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)): it has no gravity, the air slows it up and down as across, and its paths are flying ones that keep out of water. It breeds, follows a flower and follows a parent as above, at 1.25 times its speed where it follows. It does not panic, stroll or look around, as vanilla's does not. Instead, a bee that has arrived sets off with a chance of 1 in 10 to a place 1 to 3 blocks above the lowest free block over the ground, within 8 to each side (`BeeWanderGoal`). Its flying speed is 0.6 in the air and its walking speed 0.3 on the ground.
 
-A bee gathers nectar at the nearest item of `bee_food` that is a block within 5 blocks, after 400 ticks at it (`BeePollinateGoal`). With nectar, at night, in rain or after 3,600 ticks without nectar, it flies to the nearest hive or nest within 20 blocks that holds fewer than three bees, and goes in at its entrance. The hive keeps it in its block entity under vanilla's `bees` key, for 2,400 ticks with nectar and 600 without, and longer at night and in rain ([ADR-0494](../adr/ADR-0494-bees-live-in-hives.md)). A bee that comes out with nectar adds a level of honey, now and then two. The bees of a hive that breaks come out, unless the drop keeps them, as with Silk Touch. With `vanilla:hives` off, a plugin takes bees in and lets them out instead ([ADR-0737](../adr/ADR-0737-a-plugin-moves-the-bees-of-a-hive.md)).
+A bee gathers nectar at the nearest item of `bee_food` that is a block within 5 blocks, after 400 ticks at it (`BeePollinateGoal`). With nectar, at night, in rain or after 3,600 ticks without nectar, it flies to the nearest hive or nest within 20 blocks that holds fewer than three bees, and goes in at its entrance. The hive keeps it in its block entity under vanilla's `bees` key, for 2,400 ticks with nectar and 600 without, and longer at night and in rain ([ADR-0494](../adr/ADR-0494-bees-live-in-hives.md)). A bee that comes out with nectar adds a level of honey, now and then two. The bees of a hive that breaks come out, unless the drop keeps them, as with Silk Touch. With `vanilla:hives` off, a plugin takes bees in and lets them out instead ([ADR-0743](../adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)).
 
 Not yet as in vanilla: no smoke, fire, anger or sting; no crop growth; a bee holds still at its flower and remembers no hive beyond its last look around; a wither rose does not wither it; it heads any way, not mostly where it looks; and it does not tilt its body as it climbs.
 

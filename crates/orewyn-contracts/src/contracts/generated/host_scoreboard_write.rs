@@ -30,10 +30,18 @@ pub const INFO: ContractInfo = ContractInfo {
         "set-trigger",
         "take-trigger",
         "set-display",
+        "set-team",
+        "remove-team",
+        "join-team",
+        "leave-team",
     ],
 };
 
 /// The contract `host:scoreboard/write`.
+#[allow(
+    clippy::too_many_arguments,
+    reason = "the parameters of the WIT function"
+)]
 pub trait ScoreboardWrite: Send + Sync {
     /// `set-objective`.
     ///
@@ -100,6 +108,41 @@ pub trait ScoreboardWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn set_display(&self, slot: String, objective: String) -> Result<(), ContractError>;
+    /// `set-team`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn set_team(
+        &self,
+        name: String,
+        title: Vec<u8>,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        name_tags: String,
+        collision: String,
+        friendly_fire: bool,
+        see_invisible: bool,
+    ) -> Result<(), ContractError>;
+    /// `remove-team`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn remove_team(&self, name: String) -> Result<(), ContractError>;
+    /// `join-team`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn join_team(&self, team: String, holder: String) -> Result<(), ContractError>;
+    /// `leave-team`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn leave_team(&self, holder: String) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -152,6 +195,39 @@ impl ScoreboardWrite for Guard {
     }
     fn set_display(&self, slot: String, objective: String) -> Result<(), ContractError> {
         self.inner.set_display(slot, objective)
+    }
+    fn set_team(
+        &self,
+        name: String,
+        title: Vec<u8>,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        name_tags: String,
+        collision: String,
+        friendly_fire: bool,
+        see_invisible: bool,
+    ) -> Result<(), ContractError> {
+        self.inner.set_team(
+            name,
+            title,
+            prefix,
+            suffix,
+            color,
+            name_tags,
+            collision,
+            friendly_fire,
+            see_invisible,
+        )
+    }
+    fn remove_team(&self, name: String) -> Result<(), ContractError> {
+        self.inner.remove_team(name)
+    }
+    fn join_team(&self, team: String, holder: String) -> Result<(), ContractError> {
+        self.inner.join_team(team, holder)
+    }
+    fn leave_team(&self, holder: String) -> Result<(), ContractError> {
+        self.inner.leave_team(holder)
     }
 }
 
@@ -223,6 +299,51 @@ impl DynContract for Adapter {
                 let objective = a.string()?;
                 a.done()?;
                 self.0.set_display(slot, objective).map(Value::from)
+            }
+            "set-team" => {
+                let mut a = Args::new("set-team", args);
+                let name = a.string()?;
+                let title = a.bytes()?;
+                let prefix = a.bytes()?;
+                let suffix = a.bytes()?;
+                let color = a.string()?;
+                let name_tags = a.string()?;
+                let collision = a.string()?;
+                let friendly_fire = a.boolean()?;
+                let see_invisible = a.boolean()?;
+                a.done()?;
+                self.0
+                    .set_team(
+                        name,
+                        title,
+                        prefix,
+                        suffix,
+                        color,
+                        name_tags,
+                        collision,
+                        friendly_fire,
+                        see_invisible,
+                    )
+                    .map(Value::from)
+            }
+            "remove-team" => {
+                let mut a = Args::new("remove-team", args);
+                let name = a.string()?;
+                a.done()?;
+                self.0.remove_team(name).map(Value::from)
+            }
+            "join-team" => {
+                let mut a = Args::new("join-team", args);
+                let team = a.string()?;
+                let holder = a.string()?;
+                a.done()?;
+                self.0.join_team(team, holder).map(Value::from)
+            }
+            "leave-team" => {
+                let mut a = Args::new("leave-team", args);
+                let holder = a.string()?;
+                a.done()?;
+                self.0.leave_team(holder).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -313,6 +434,45 @@ impl ScoreboardWrite for Proxy {
             "set-display",
             vec![Value::from(slot), Value::from(objective)],
         )?)
+    }
+    fn set_team(
+        &self,
+        name: String,
+        title: Vec<u8>,
+        prefix: Vec<u8>,
+        suffix: Vec<u8>,
+        color: String,
+        name_tags: String,
+        collision: String,
+        friendly_fire: bool,
+        see_invisible: bool,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "set-team",
+            vec![
+                Value::from(name),
+                Value::from(title),
+                Value::from(prefix),
+                Value::from(suffix),
+                Value::from(color),
+                Value::from(name_tags),
+                Value::from(collision),
+                Value::from(friendly_fire),
+                Value::from(see_invisible),
+            ],
+        )?)
+    }
+    fn remove_team(&self, name: String) -> Result<(), ContractError> {
+        from_value(self.0.call("remove-team", vec![Value::from(name)])?)
+    }
+    fn join_team(&self, team: String, holder: String) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("join-team", vec![Value::from(team), Value::from(holder)])?,
+        )
+    }
+    fn leave_team(&self, holder: String) -> Result<(), ContractError> {
+        from_value(self.0.call("leave-team", vec![Value::from(holder)])?)
     }
 }
 

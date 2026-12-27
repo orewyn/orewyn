@@ -9,7 +9,7 @@ use crate::error::Error;
 use crate::world::host::scoreboard::{read, write};
 
 /// Takes one text and then `rest` bytes off a packed list.
-fn entry<'a>(list: &mut &'a [u8], rest: usize) -> Option<(String, &'a [u8])> {
+pub(super) fn entry<'a>(list: &mut &'a [u8], rest: usize) -> Option<(String, &'a [u8])> {
     let (length, after) = list.split_first_chunk::<4>()?;
     let (text, after) = after.split_at_checked(u32::from_le_bytes(*length) as usize)?;
     let (fixed, after) = after.split_at_checked(rest)?;

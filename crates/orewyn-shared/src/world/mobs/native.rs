@@ -8,9 +8,8 @@ pub use steps::{Curl, Graze, Jet};
 
 use alloc::string::String;
 
-use super::{DoorStrike, Fuse, MobAttack, MobLooks, MobNear, MobTarget};
+use super::{MobAction, MobClick, MobItem, MobNear, MobStack};
 use crate::world::paths::{FoundPath, PathQuery};
-use crate::world::physics::Drive;
 
 /// A player that mobs can notice: no spectator and not dead.
 #[derive(Debug, Clone, PartialEq)]
@@ -130,6 +129,13 @@ pub struct MobSenses<'a> {
     /// The player or mob that hit it in the last seconds. Only the mobs of a plugin are
     /// told.
     pub hurt_by: Option<u128>,
+    /// The loose items near it that its type wants, the nearest first, at most
+    /// [`MOB_ITEMS`](super::MOB_ITEMS). Only the mobs of a plugin are told.
+    pub items: &'a [MobItem],
+    /// What it holds in its main hand. Only the mobs of a plugin are told.
+    pub held: Option<&'a MobStack>,
+    /// A player who clicked it since its last tick, with an item that its type answers.
+    pub clicked: Option<&'a MobClick>,
     /// The players who ride it, the one who steers first. Only the mobs of a plugin are
     /// told.
     pub riders: &'a [u128],
@@ -148,74 +154,6 @@ pub trait MobWorld {
     /// Whether a mob whose feet are in the block finds grass to eat. The grass is a plant of the
     /// tag `edible_for_sheep` in it, or a grass block below it.
     fn grazeable(&self, block: [i32; 3]) -> bool;
-}
-
-/// How a mob moves and looks until its next tick.
-#[derive(Debug, Clone, PartialEq)]
-pub struct MobAction {
-    /// Where the body faces, in degrees.
-    pub yaw: f32,
-    /// The yaw and pitch of the head, in degrees.
-    pub head: [f32; 2],
-    /// The inputs that move it.
-    pub drive: Drive,
-    /// The peer that it has a baby with now.
-    pub mate: Option<u128>,
-    /// It lays an egg now.
-    pub lays: bool,
-    /// It hops now, with this jump strength.
-    pub hop: Option<f32>,
-    /// Where it jumps to at once, instead of walking there.
-    pub teleport: Option<[f64; 3]>,
-    /// Whom it goes for from now on. Only a plugin's mind sets it.
-    pub target: MobTarget,
-    /// How it attacks now.
-    pub attack: Option<MobAttack>,
-    /// The hive that it goes into now.
-    pub enter: Option<[i32; 3]>,
-    /// It gathered nectar now.
-    pub gathered: bool,
-    /// The step of eating grass that it takes in this tick.
-    pub graze: Option<Graze>,
-    /// What it does to a door in this tick.
-    pub door: Option<DoorStrike>,
-    /// The step of its stroke, for a mob that moves by jets.
-    pub jet: Option<Jet>,
-    /// What it does with its shell now.
-    pub curl: Option<Curl>,
-    /// What its fuse does now.
-    pub fuse: Option<Fuse>,
-    /// What changes of how it looks. Only a plugin's mind sets it.
-    pub looks: MobLooks,
-    /// It throws off the players who ride it. Only a plugin's mind sets it.
-    pub throws: bool,
-}
-
-impl MobAction {
-    /// One that stands, faces `yaw` and does nothing else.
-    #[must_use]
-    pub fn facing(yaw: f32) -> Self {
-        Self {
-            yaw,
-            head: [yaw, 0.0],
-            drive: Drive::default(),
-            mate: None,
-            lays: false,
-            hop: None,
-            teleport: None,
-            target: MobTarget::Keep,
-            attack: None,
-            enter: None,
-            gathered: false,
-            graze: None,
-            door: None,
-            jet: None,
-            curl: None,
-            fuse: None,
-            looks: MobLooks::default(),
-            throws: false,
-        }
-    }
 }
 
 /// What one mob keeps from tick to tick.

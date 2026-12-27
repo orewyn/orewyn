@@ -25,7 +25,7 @@ impl State {
             && !self.deaths.is_dead(attacker)
             && mode != GameMode::Spectator
             && self.members.get(&target) == Some(&world)
-            && !self.pvp_forbids(Some(attacker), &world)
+            && !self.pvp_forbids(Some(attacker), target, &world)
     }
 
     /// Whether a swing of `attacker` may hit `target`.

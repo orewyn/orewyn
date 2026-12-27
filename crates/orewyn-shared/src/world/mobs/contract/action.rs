@@ -7,7 +7,7 @@
 
 use alloc::vec::Vec;
 
-use super::parts::{maybe, point, put_maybe, put_point};
+use super::parts::{maybe, point, put_id, put_maybe, put_point, take_id};
 use crate::world::db::Wire;
 use crate::world::mobs::{Curl, DoorStrike, Fuse, Graze, Jet, MobAction, MobLooks};
 use crate::world::physics::Drive;
@@ -122,7 +122,7 @@ impl Wire for MobAnswer {
         put_drive(&a.drive, out);
         u8::from(a.mate.is_some()).put(out);
         if let Some(mate) = a.mate {
-            out.extend_from_slice(&mate.to_le_bytes());
+            put_id(mate, out);
         }
         u8::from(a.lays).put(out);
         a.hop.put(out);
@@ -144,6 +144,12 @@ impl Wire for MobAnswer {
         put_one_of(a.curl, &CURLS, out);
         put_one_of(a.fuse, &FUSES, out);
         put_looks(&a.looks, out);
+        u8::from(a.take.is_some()).put(out);
+        if let Some(item) = a.take {
+            put_id(item, out);
+        }
+        put_maybe(a.throw_item, out);
+        a.answer.put(out);
         u8::from(a.throws).put(out);
     }
 
@@ -154,7 +160,7 @@ impl Wire for MobAnswer {
         let drive = drive(input)?;
         let mate = match u8::take(input)? {
             0 => None,
-            _ => Some(mate(input)?),
+            _ => Some(take_id(input)?),
         };
         let lays = u8::take(input)? != 0;
         let hop = Wire::take(input)?;
@@ -189,14 +195,14 @@ impl Wire for MobAnswer {
             curl: one_of(&CURLS, input)?,
             fuse: one_of(&FUSES, input)?,
             looks: looks(input)?,
+            take: match u8::take(input)? {
+                0 => None,
+                _ => Some(take_id(input)?),
+            },
+            throw_item: maybe(input)?,
+            answer: Wire::take(input)?,
             throws: u8::take(input)? != 0,
         };
         Some(Self { number, action })
     }
-}
-
-fn mate(input: &mut &[u8]) -> Option<u128> {
-    let (head, rest) = input.split_at_checked(16)?;
-    *input = rest;
-    head.try_into().ok().map(u128::from_le_bytes)
 }

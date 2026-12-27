@@ -119,13 +119,7 @@ fn team_name(by: &Sender<'_>, team: &str) -> Result<String, ContractError> {
 }
 
 fn who(value: &str) -> Result<Who, ContractError> {
-    Ok(match value {
-        "always" => Who::Everyone,
-        "never" => Who::Nobody,
-        "own-team" => Who::OwnTeam,
-        "other-teams" => Who::OtherTeams,
-        other => return Err(failed(format!("no team rule `{other}`"))),
-    })
+    Who::parse(value).ok_or_else(|| failed(format!("no team rule `{value}`")))
 }
 
 fn rules(

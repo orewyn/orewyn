@@ -52,6 +52,14 @@ pub trait NativeMobs: Send + Sync + core::fmt::Debug {
     fn rules(&self, _kind: &str) -> Option<MobRules> {
         None
     }
+    /// The loose items that the mind of a mob of the type is told of and can take.
+    fn wants(&self, _kind: &str) -> &[String] {
+        &[]
+    }
+    /// Whether a click with the item on a mob of the type goes to its mind.
+    fn answers_click(&self, _kind: &str, _item: &str) -> bool {
+        false
+    }
 
     /// How players ride a mob of `kind`, where a plugin runs it and says so.
     fn mount(&self, _kind: &str) -> Option<Mount> {

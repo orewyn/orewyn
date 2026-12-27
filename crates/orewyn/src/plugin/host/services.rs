@@ -6,6 +6,7 @@ use crate::kernel::PluginFolder;
 
 use crate::plugin::host::db::PluginDb;
 use crate::plugin::host::host_cluster::ClusterCalls;
+use crate::plugin::host::host_data_packs::PackFiles;
 use crate::plugin::host::host_fetch::PluginFetch;
 use crate::plugin::host::host_profiles::PluginProfiles;
 use crate::plugin::host::host_vanilla::VanillaFiles;
@@ -27,6 +28,8 @@ pub struct HostServices {
     pub structures: Locator,
     /// `host:vanilla-data`.
     pub vanilla: std::sync::Arc<VanillaFiles>,
+    /// `host:data-packs`.
+    pub data_packs: std::sync::Arc<PackFiles>,
     /// `host:images`.
     pub images: Renderer,
     /// `host:jobs`.
@@ -46,11 +49,15 @@ pub struct HostServices {
 
 impl HostServices {
     /// For a replay: the services that answer later stay off, the config's facts do not.
-    pub(crate) fn unanswered(config: &crate::config::Config) -> std::sync::Arc<Self> {
+    pub(crate) fn unanswered(
+        config: &crate::config::Config,
+        packs: std::sync::Arc<orewyn_datapack::Packs>,
+    ) -> std::sync::Arc<Self> {
         std::sync::Arc::new(Self {
             offline_mode: config.offline_mode(),
             instance_name: config.instance_name.clone(),
             vanilla: VanillaFiles::new(&config.data_dir),
+            data_packs: PackFiles::new(packs),
             ..Self::default()
         })
     }

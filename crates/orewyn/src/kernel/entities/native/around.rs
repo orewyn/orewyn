@@ -3,15 +3,18 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::mobs::{
-    MOBS_NEAR, MobBatch, MobForage, MobNear, MobPeer, MobPlayer, MobSense, MobSenses,
+    MOBS_NEAR, MobBatch, MobClick, MobForage, MobItem, MobNear, MobPeer, MobPlayer, MobSense,
+    MobSenses, MobStack,
 };
 
 use super::IGNITED;
+use super::carried::nearest;
 use crate::kernel::combat::Difficulty;
 use crate::kernel::entities::Entity;
+use crate::kernel::entities::clicked::Clicked;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::MetadataValue;
+use crate::model::{EquipmentSlot, MetadataValue};
 
 /// How far a mob of a plugin is told of mobs of other types, unless its type has a longer
 /// `follow_range`.
@@ -34,6 +37,10 @@ pub(super) struct Around {
     living: Vec<MobNear>,
     /// Who hit each mob of a plugin.
     attackers: BTreeMap<EntityId, u128>,
+    /// The loose items that a type of the herd wants, by where they are along x.
+    pub(super) loose: Vec<MobItem>,
+    /// Who clicked each mob since it last chose.
+    clicked: BTreeMap<EntityId, MobClick>,
 }
 
 impl Around {
@@ -70,6 +77,9 @@ impl Around {
             breaks_doors: self.hard && e.breaks_doors,
             near: &[],
             hurt_by: None,
+            items: &[],
+            held: None,
+            clicked: None,
             riders: &[],
         })
     }
@@ -119,28 +129,37 @@ impl Around {
             breaks_doors: s.breaks_doors,
             near: Vec::new(),
             hurt_by: self.attackers.get(&id).copied(),
+            items: Vec::new(),
+            held: e
+                .gear
+                .as_ref()
+                .and_then(|g| g.get(EquipmentSlot::MainHand))
+                .map(|s| MobStack {
+                    item: s.kind.name.clone(),
+                    count: s.count,
+                }),
+            clicked: self.clicked.get(&id).cloned(),
         })
     }
 
     /// The mobs of other types within `range` of `feet`, the nearest first.
     pub(super) fn near(&self, feet: [f64; 3], kind: &str, range: f64) -> Vec<MobNear> {
         let from = self.living.partition_point(|m| m.feet[0] < feet[0] - range);
-        let far = |m: &MobNear| (0..3).map(|i| (m.feet[i] - feet[i]).powi(2)).sum::<f64>();
-        let mut near: Vec<(f64, &MobNear)> = (self.living.iter().skip(from))
-            .take_while(|m| m.feet[0] <= feet[0] + range)
-            .filter(|m| m.kind != kind)
-            .map(|m| (far(m), m))
-            .filter(|&(far, _)| far <= range * range)
-            .collect();
-        near.sort_by(|a, b| a.0.total_cmp(&b.0).then(a.1.id.cmp(&b.1.id)));
-        let near = near.into_iter().take(MOBS_NEAR);
-        near.map(|(_, m)| m.clone()).collect()
+        let along = self.living.iter().skip(from);
+        let along = along.take_while(|m| m.feet[0] <= feet[0] + range);
+        let others = along.filter(|m| m.kind != kind);
+        nearest(others.map(|m| (m.feet, m.id, m)), feet, range, MOBS_NEAR)
     }
 }
 
 impl State {
     /// Gathers what the mobs `ids` of `world` see.
-    pub(super) fn around_mobs(&mut self, world: &str, ids: &[EntityId]) -> Around {
+    pub(super) fn around_mobs(
+        &mut self,
+        world: &str,
+        ids: &[EntityId],
+        clicks: &BTreeMap<EntityId, Clicked>,
+    ) -> Around {
         let forage = self.foraging(world, ids);
         let players = self.noticed(world);
         let owners = self.owners_in_sight(ids, &players);
@@ -165,6 +184,8 @@ impl State {
             hard: self.difficulty_of(world) == Difficulty::Hard,
             living: self.living_mobs(world),
             attackers: self.attackers(world, ids),
+            loose: self.wanted_items(world, ids),
+            clicked: self.clicked_by(ids, clicks),
             players,
         }
     }
