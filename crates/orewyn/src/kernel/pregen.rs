@@ -13,10 +13,11 @@ mod missing;
 use missing::Missing;
 
 /// The chunks of a run that are asked for at once: enough for every worker to have steps to
-/// take, and few enough to stay small beside the views of the players.
-// ponytail: a fixed number, so a machine that makes more than 64 chunks in a tick is not used
-// in full. Upgrade path: a number that follows how many were done in the last ticks.
-const AT_ONCE: u64 = 64;
+/// take far from those of the others, and few enough to stay small beside the views of the
+/// players.
+// ponytail: a fixed number, so a machine with many more than 4 threads is not used in full.
+// Upgrade path: a number that follows the number of threads.
+const AT_ONCE: u64 = 256;
 /// Ticks between the lines that the log gets.
 const LOG_EVERY: u64 = 600;
 /// Ticks with no chunk done, after which a run that failed chunks hold up is paused.

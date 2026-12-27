@@ -178,6 +178,8 @@ pub enum PlayerCommand {
     Board(Box<crate::model::board::BoardCommand>),
     /// Outlines the entity with this kernel ID, or ends it.
     Outline(u64, Option<crate::model::Outline>),
+    /// What is new of a filled map.
+    Map(Box<crate::model::map::MapUpdate>),
     /// Open a menu, or change the one that is open.
     OpenMenu(Box<crate::model::menu::Menu>),
     /// Close this menu, if it is open.
@@ -206,6 +208,8 @@ pub enum PlayerCommand {
     Others(Vec<crate::model::tracking::Tracked>),
     /// Plays a sound that a plugin asked for.
     Sound(crate::model::SoundFrom, crate::model::NamedSound),
+    /// The items of this group, an item's name, cannot be used for so many ticks.
+    Cooldown(String, u32),
     /// Stops sounds: those of a name, of a category, both or all.
     StopSound {
         /// The sound, or every one.

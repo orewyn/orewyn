@@ -82,6 +82,16 @@ mod statistics;
 
 pub(crate) use statistics::statistic_keys;
 
+/// The ID of each map decoration type, which the markers of filled maps name.
+///
+/// # Errors
+/// Fails if the registry report is missing or not in the expected shape.
+pub(crate) fn map_rules(data_dir: &Path) -> anyhow::Result<crate::model::map::MapRules> {
+    Ok(crate::model::map::MapRules {
+        markers: registry_ids(data_dir, "minecraft:map_decoration_type")?,
+    })
+}
+
 /// The IDs of the registry report that the edge sends.
 #[cfg(feature = "java")]
 pub(crate) struct EdgeIds {

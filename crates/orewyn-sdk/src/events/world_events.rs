@@ -56,7 +56,7 @@ impl WorldEventKind {
 /// What of a world was set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum WorldSetting {
-    /// The time of day.
+    /// The time of day, or how its clock runs.
     Time,
     /// The weather.
     Weather,

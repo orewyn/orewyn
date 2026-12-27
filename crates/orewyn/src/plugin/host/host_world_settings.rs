@@ -45,6 +45,17 @@ fn setting(function: &str, args: &[Value]) -> Result<Setting, ContractError> {
     })
 }
 
+/// The slowest and fastest clock that `/time rate` takes.
+const CLOCK_RATES: std::ops::RangeInclusive<f32> = 0.00001..=1000.0;
+
+pub(super) fn clock_rate(rate: f32) -> Result<Setting, ContractError> {
+    if !CLOCK_RATES.contains(&rate) {
+        let (least, most) = (CLOCK_RATES.start(), CLOCK_RATES.end());
+        return Err(failed(format!("a clock rate is {least} to {most}")));
+    }
+    Ok(Setting::ClockRate(rate))
+}
+
 pub(super) fn border_center(x: f64, z: f64) -> Result<Setting, ContractError> {
     if !(x.abs() <= MAX_CENTER && z.abs() <= MAX_CENTER) {
         return Err(failed(format!(
