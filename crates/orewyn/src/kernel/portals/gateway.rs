@@ -1,6 +1,6 @@
 //! End gateways that have an exit: they carry players and ender pearls within their world, show
 //! their beam and cool down, as vanilla's `TheEndGatewayBlockEntity` does
-//! ([ADR-0672](../../../../docs/adr/ADR-0672-the-core-carries-through-end-gateways.md)). A gateway
+//! ([ADR-0677](../../../../docs/adr/ADR-0677-the-core-carries-through-end-gateways.md)). A gateway
 //! with no exit leads nowhere.
 //!
 //! `ponytail:` of what enters, players and pearls go through; mobs, items and vehicles stay.
@@ -12,7 +12,7 @@ use crate::kernel::blocks::effects::Cue;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::item::GatewayData;
+use crate::model::GatewayData;
 use crate::model::{Deed, GameMode};
 
 const END_GATEWAY: &str = "minecraft:end_gateway";

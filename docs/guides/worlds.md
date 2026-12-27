@@ -444,7 +444,7 @@ A player or a thrown ender pearl that enters an end gateway with an exit comes o
 setblock 0 64 0 end_gateway{exit_portal:[100,70,100],ExactTeleport:1b}
 ```
 
-With `ExactTeleport` the player comes out at that block. Without it, the player comes out on the highest block within 5 blocks of it. A gateway without `exit_portal` leads nowhere ([how gateways work](../design/worlds.md#end-gateways-adr-0674)).
+With `ExactTeleport` the player comes out at that block. Without it, the player comes out on the highest block within 5 blocks of it. A gateway without `exit_portal` leads nowhere ([how gateways work](../design/worlds.md#end-gateways-adr-0677)).
 
 ## Keeping chunks loaded
 

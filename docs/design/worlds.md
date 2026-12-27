@@ -194,13 +194,13 @@ Worlds with the same `storage` and `path` are the dimensions of one save, and th
 
 Not as vanilla: a player that joins inside a portal has no cooldown, an End arrival shows no credits and there are no beds to return to, only players travel. A plugin can cancel a travel or change its target with `orewyn:player/portal` ([ADR-0244](../adr/ADR-0244-plugins-decide-portal-travel.md)); a travel that a plugin watches starts one tick later than in vanilla.
 
-## End gateways ([ADR-0674](../adr/ADR-0674-the-core-carries-through-end-gateways.md))
+## End gateways ([ADR-0677](../adr/ADR-0677-the-core-carries-through-end-gateways.md))
 
 A player that touches an end gateway with an `exit_portal` comes out there, in the same world, after the chunks around the exit are loaded. With `ExactTeleport` it comes out at that block. Without it, it comes out on the highest full block within 5 blocks, bedrock and the column of the exit itself aside. An ender pearl goes through too: it comes out with no speed, falls, and takes its thrower to where it lands.
 
 A gateway that something entered rests for 40 ticks and shows its beam (block event 1), and it shows the beam again every 2400 ticks of its age. The block entity holds `Age`, which is written when the gateway shows its beam and at 200 ticks, the end of the beam of a new gateway.
 
-Not as vanilla: a gateway with no exit leads nowhere, because finding or making one is not built. Only players and ender pearls go through, a player loses its speed on the way, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
+Not as vanilla: a gateway with no exit leads nowhere, because finding or making one is a plugin's ([#2115](https://github.com/orewyn/orewyn/issues/2115)). Only players and ender pearls go through, a player loses its speed on the way, and a gateway placed by a command in a loaded chunk counts its age from when something first enters it or the chunk loads again.
 
 ## Entity and point of interest files ([ADR-0167](../adr/ADR-0167-entity-and-poi-files-and-the-coverage-table.md))
 

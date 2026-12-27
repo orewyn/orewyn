@@ -17,7 +17,6 @@ mod bundle;
 #[cfg(feature = "instance")]
 pub(crate) use bundle::Bundle;
 mod container;
-mod gateway;
 // Only the kernel reads it.
 #[cfg(feature = "instance")]
 mod entity;
@@ -49,7 +48,6 @@ pub use container::{
     BeaconData, BrewingTimes, ContainerData, ContainerFormat, CookingSlot, FurnaceTimes,
 };
 pub use food::Food;
-pub use gateway::{GatewayData, GatewayFormat};
 pub use gear::{DROP_CHANCE, GEAR_SLOTS, Gear, GearFormat, KEPT_CHANCE, Mount, index_of, slot_for};
 pub use hive::{HiveFormat, Occupant};
 pub use kept::KeptFormat;

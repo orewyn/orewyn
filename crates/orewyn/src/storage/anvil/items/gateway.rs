@@ -1,7 +1,7 @@
 //! The data of an end gateway's block entity, as vanilla reads and writes it.
 
 use super::{VanillaContainers, decode, int};
-use crate::model::item::{GatewayData, GatewayFormat};
+use crate::model::{GatewayData, GatewayFormat};
 use crate::wire::{Encode, Nbt};
 
 const AGE: &str = "Age";

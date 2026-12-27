@@ -112,3 +112,14 @@ async fn an_ender_pearl_takes_its_thrower_through_a_gateway() {
     assert!((63.0..65.0).contains(&y), "{to:?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_gateway_that_a_feature_generated_takes_a_player_to_its_exit() {
+    let (instance, mut ann) = gateway("0 80 0", "").await;
+    // The gateway of the outer islands, which leads back to the main one.
+    instance.command("place feature minecraft:end_gateway_return 3 63 0");
+    seen(&mut ann, 500).await;
+    let got = enter(&mut ann, (3.5, 63.0, 0.5)).await;
+    assert_eq!(teleports(&got), [(100.5, 50.0, 0.5)], "{got:?}");
+    instance.shutdown().await;
+}
