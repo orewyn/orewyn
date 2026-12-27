@@ -150,14 +150,21 @@ impl State {
     /// Like [`Self::send_command`], and left out of replay records: the time
     /// starts from a file, which a replay does not have.
     pub(crate) fn send_unrecorded(&mut self, entity: EntityId, command: PlayerCommand) -> bool {
-        let Some(tx) = self.clients.get(&entity) else {
+        if !self.clients.contains_key(&entity) {
             return false;
+        }
+        let refused = if self.play.behind.contains_key(&entity) {
+            Some(command)
+        } else {
+            self.offer(entity, command)
         };
-        let Err(dropped) = tx.try_send(command) else {
-            return true;
-        };
-        tracing::warn!("a player's command queue is full; a command was dropped");
-        self.owe_dropped(entity, &dropped.into_inner());
-        false
+        refused.is_none_or(|command| self.hold_back(entity, command))
+    }
+
+    /// Queues a command for a client if it fits, and gives it back if not.
+    pub(crate) fn offer(&self, entity: EntityId, command: PlayerCommand) -> Option<PlayerCommand> {
+        let refused = self.clients.get(&entity)?.try_send(command).err()?;
+        tracing::warn!("a player's command queue is full");
+        Some(refused.into_inner())
     }
 }

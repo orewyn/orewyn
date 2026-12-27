@@ -149,6 +149,7 @@ impl State {
     fn remove_player(&mut self, entity: EntityId) {
         self.leave(entity);
         self.clients.remove(&entity);
+        self.play.behind.remove(&entity);
         self.handles.release(entity);
         self.activity.forget(entity);
         self.actions.forget(entity);

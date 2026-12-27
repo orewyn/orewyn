@@ -125,9 +125,10 @@ impl Players {
                     self.take(protocol::decode(&bytes).map_err(|e| e.to_string())?);
                 }
                 Some(done) = self.commands.join_next() => {
-                    // An aborted task has no stay left to forget.
+                    // An aborted task has no stay left to forget. One that ended by itself is
+                    // of a player whom the kernel stopped sending to, so it leaves.
                     if let Some(stay) = done.ok().and_then(|session| self.stays.remove(&session)) {
-                        self.owners.release(stay.uuid, stay.owner);
+                        self.leave(&stay);
                     }
                 }
                 Some(_) = self.requests.join_next() => {}
