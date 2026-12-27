@@ -1,7 +1,7 @@
 //! Sending a client the screen it has open, and the other viewers of a block theirs.
 
 use crate::model::PlayerCommand;
-use crate::model::item::{BeaconData, ItemStack, Stonecutter, Window};
+use crate::model::item::{BeaconData, Ingredient, ItemStack, Stonecutter, Window};
 use orewyn_shared::world::behaviour::Pos;
 
 use super::click::{Anvil, Board};
@@ -9,6 +9,7 @@ use super::container::Kind;
 use super::layout::{self, Open};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::plugin::BlockHook;
 
 impl State {
     /// Shows the other players who look into the block at `pos` what it holds now.
@@ -44,6 +45,18 @@ impl State {
         (beacon, page)
     }
 
+    /// What a client lets into the slots of an open smithing table: what the recipes name,
+    /// or any item where a plugin says what is made.
+    fn smithing_sets(&self, open: Option<&Open>) -> Option<[Ingredient; 3]> {
+        let open = open.filter(|o| o.kind == Kind::Smithing)?;
+        let data = &self.inventories.data;
+        if self.works(open, BlockHook::Smith).is_none() {
+            return Some(data.recipes.smithing_sets());
+        }
+        let all: Ingredient = data.table.ids().collect();
+        Some([all.clone(), all.clone(), all])
+    }
+
     /// Sends the client the screen it has open, or its inventory, as the instance has it.
     pub(crate) fn show_window(&mut self, player: EntityId) {
         let open = self.inventory(player).open.clone();
@@ -54,6 +67,7 @@ impl State {
         let targets = |_: usize, _: &ItemStack| Vec::new();
         let unlocked = self.unlocked_only(player);
         let anvil = self.anvil_forge(player, open.as_ref());
+        let smithed = self.claimed_smithing(player, open.as_ref());
         let trade = self.trading(open.as_ref());
         let mut board = Board {
             slots: std::mem::take(&mut slots),
@@ -62,6 +76,7 @@ impl State {
             off_hand: layout.off_hand,
             grid: layout.grid.clone(),
             anvil: anvil.as_ref().map(|(f, level)| Anvil::new(f, *level)),
+            smithed,
             trade,
             targets: &targets,
             creative: false,
@@ -89,10 +104,7 @@ impl State {
                 recipes: std::sync::Arc::clone(&data.recipes.cutting),
                 selected: o.choice,
             });
-        let smithing = open
-            .as_ref()
-            .filter(|o| o.kind == Kind::Smithing)
-            .map(|_| data.recipes.smithing_sets());
+        let smithing = self.smithing_sets(open.as_ref());
         let crafter = open.as_ref().and_then(|o| self.crafter_screen(o));
         let (beacon, page) = self.lectern_and_beacon(open.as_ref());
         let loom = open.as_ref().filter(|o| o.kind == Kind::Loom);

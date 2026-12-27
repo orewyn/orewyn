@@ -50,7 +50,8 @@ pub struct Forged {
     pub cost: u32,
     /// How many items of the second input a repair with material uses up; 0 for another use.
     pub materials: u8,
-    /// Whether only the name changes, which leaves the second input.
+    /// Whether the second input stays when no material is used: only the name changes, or a
+    /// plugin keeps it.
     pub only_rename: bool,
 }
 

@@ -179,6 +179,12 @@ impl ItemTable {
         }
     }
 
+    /// The registry IDs of all the items.
+    #[cfg(feature = "instance")]
+    pub(crate) fn ids(&self) -> impl Iterator<Item = i32> + '_ {
+        self.by_id.keys().copied()
+    }
+
     /// The item with a registry ID.
     #[must_use]
     pub fn by_id(&self, id: i32) -> Option<&Arc<ItemKind>> {
