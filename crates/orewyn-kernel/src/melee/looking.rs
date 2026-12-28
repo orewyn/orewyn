@@ -8,6 +8,7 @@ use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entities::{Entity, target_size};
 use crate::kernel::events::wire::HitTarget;
 use crate::kernel::minecart::{HEIGHT, WIDTH};
+use crate::kernel::projectiles::Blocks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -36,13 +37,21 @@ impl State {
             z + SIGHT * yaw.cos() * pitch.cos(),
         ];
         let (id, eyes) = first(self.in_sight(&world, player), from, to)?;
-        let blocks = self.loaded(player);
-        if self.physics_of(player)?.clip(&blocks, from, eyes).is_some() {
+        if self.hidden(&world, from, eyes) {
             return None;
         }
         Some(match self.target_in(&world, id.0)? {
             HitTarget::Player(_) => "player".to_owned(),
             HitTarget::Entity(entity) => entity.kind,
+        })
+    }
+
+    /// Whether a block shape is on the way, by the physics that the chunks of the world have,
+    /// also in a world that does not check the moves of its players.
+    fn hidden(&self, world: &str, from: [f64; 3], to: [f64; 3]) -> bool {
+        self.chunks.get(world).is_some_and(|chunks| {
+            let physics = chunks.providers.physics.as_ref();
+            physics.is_some_and(|p| p.clip(&Blocks(chunks), from, to).is_some())
         })
     }
 
