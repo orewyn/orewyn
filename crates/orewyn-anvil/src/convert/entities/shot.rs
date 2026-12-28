@@ -20,7 +20,7 @@ const ALLOWED: i8 = 1;
 const CREATIVE_ONLY: i8 = 2;
 
 const ARROWS: [&str; 3] = ["arrow", "spectral_arrow", "trident"];
-const THROWN: [&str; 7] = [
+const THROWN: [&str; 8] = [
     "snowball",
     "egg",
     "ender_pearl",
@@ -28,6 +28,7 @@ const THROWN: [&str; 7] = [
     "lingering_potion",
     "experience_bottle",
     "wind_charge",
+    "llama_spit",
 ];
 
 fn flag(c: &NbtCompound, key: &str) -> bool {

@@ -5,6 +5,8 @@ use serde_json::Value;
 
 use crate::model::TEAM_COLORS;
 use crate::model::item::ItemData;
+use crate::vanilla::progress::Id;
+use crate::vanilla::progress::catalogue::Source;
 
 /// The longest identifier or criterion name, in bytes.
 const MAX_NAME: usize = 256;
@@ -12,12 +14,27 @@ const MAX_NAME: usize = 256;
 const MAX_TEXT: usize = 4096;
 
 /// Whether `name` is short enough to send.
-pub(super) fn short(name: &str) -> bool {
+fn short(name: &str) -> bool {
     name.len() <= MAX_NAME
 }
 
+/// Whether the advancement `value` of a plugin or a data pack can be loaded: a client can
+/// read it, and every condition can be checked.
+pub(super) fn readable(
+    source: &Source,
+    items: &ItemData,
+    id: &Id,
+    value: &Value,
+) -> Result<(), String> {
+    if !short(id.as_str()) {
+        return Err("the name is too long".to_owned());
+    }
+    source.check(id, value).map_err(|e| e.to_string())?;
+    shown(value, items).map_err(|why| format!("{id}: {why}"))
+}
+
 /// Checks the criterion names, the icon and the texts of an advancement.
-pub(super) fn shown(value: &Value, items: &ItemData) -> Result<(), &'static str> {
+fn shown(value: &Value, items: &ItemData) -> Result<(), &'static str> {
     let criteria = value.get("criteria").and_then(Value::as_object);
     if !criteria.into_iter().flatten().all(|(name, _)| short(name)) {
         return Err("a criterion name is too long");
