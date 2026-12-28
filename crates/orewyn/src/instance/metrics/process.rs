@@ -1,7 +1,7 @@
 //! What the process uses, from the proc file system of Linux. Other systems
 //! have no answer here.
 //!
-//! `ponytail:` Linux only. Upgrade path: `sysinfo`, which the benchmarks use,
+//! `ponytail:` Linux only. Upgrade path: `sysinfo`,
 //! once an admin on another system asks.
 
 use std::time::Duration;
