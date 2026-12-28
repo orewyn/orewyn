@@ -16,7 +16,7 @@ const HERE: u64 = 2 * 60 * 1000;
 /// For a run of every test, as in the merge queue. The account has 60 runners.
 const MOST: u64 = 20;
 /// Many pull requests run at once, and the queue needs runners beside them.
-const MOST_OF_A_CHANGE: u64 = 8;
+const MOST_OF_A_CHANGE: u64 = 4;
 /// These run alone on their runner (`.config/nextest.toml`), so they cost the
 /// time of every worker.
 const ALONE: [&str; 2] = ["gate::", "kernel::real_clock::"];
@@ -126,7 +126,7 @@ mod tests {
     fn a_shard_takes_five_minutes_until_there_are_too_many() {
         assert_eq!(shards(many(60, 10), Scope::Changed).len(), 1);
         assert_eq!(shards(many(300, 10), Scope::Changed).len(), 3);
-        assert_eq!(shards(many(2400, 10), Scope::Changed).len(), 8);
+        assert_eq!(shards(many(2400, 10), Scope::Changed).len(), 4);
         assert_eq!(shards(many(3000, 10), Scope::Every).len(), 20);
     }
 
