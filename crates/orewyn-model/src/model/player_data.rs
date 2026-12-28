@@ -89,6 +89,9 @@ pub struct RespawnPoint {
     pub pos: [i32; 3],
     /// Where the player looks when it respawns.
     pub yaw: f32,
+    /// How far up or down the player then looks.
+    #[serde(default)]
+    pub pitch: f32,
     /// Holds even without its block.
     pub forced: bool,
 }
