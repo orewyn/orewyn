@@ -2,6 +2,7 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
+use crate::storage::upgrade::block_entities::util::list_at;
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
 use crate::storage::upgrade::nbt_values::list;
@@ -25,10 +26,10 @@ fn narrow(height: &Nbt) -> Nbt {
 
 fn chunk(chunk: &mut NbtCompound) -> Result<(), FixError> {
     child(chunk, "blending_data", |b| {
-        let Some(Nbt::List(heights)) = b.get("heights") else {
+        let Some(heights) = list_at(b, "heights") else {
             return Ok(());
         };
-        let heights = heights.items().iter().map(narrow).collect();
+        let heights = heights.iter().map(narrow).collect();
         b.insert("heights", list("heights", heights)?);
         Ok(())
     })

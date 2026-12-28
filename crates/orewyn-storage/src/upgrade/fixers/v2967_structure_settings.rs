@@ -4,7 +4,6 @@ use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
-use crate::storage::upgrade::nbt_values::values;
 use crate::storage::upgrade::walk;
 
 pub(crate) const FIXER: Fixer = Fixer {
@@ -39,9 +38,5 @@ fn flatten(settings: &mut NbtCompound) -> Result<(), FixError> {
 }
 
 fn level(level: &mut NbtCompound) -> Result<(), FixError> {
-    child(level, "WorldGenSettings", |w| {
-        values(w, "dimensions", |d| {
-            child(d, "generator", |g| child(g, "settings", flatten))
-        })
-    })
+    walk::generators(level, |g| child(g, "settings", flatten))
 }

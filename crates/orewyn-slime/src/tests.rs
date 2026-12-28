@@ -47,6 +47,15 @@ fn one(v: NbtCompound) -> Nbt {
     Nbt::List(NbtList::new(vec![Nbt::Compound(v)]).unwrap())
 }
 
+/// A compressed part as a file holds it: both sizes and the zstd data.
+fn put_part(file: &mut Vec<u8>, data: &[u8]) {
+    let packed = orewyn_storage::zstd::compress(data).unwrap();
+    for size in [packed.len(), data.len()] {
+        file.extend(u32::try_from(size).unwrap().to_be_bytes());
+    }
+    file.extend(packed);
+}
+
 /// A chunk with something in every part of the format.
 fn full_chunk(x: i32) -> Chunk {
     let codec = slime().codec;

@@ -63,3 +63,19 @@ pub(crate) struct Function {
     pub(crate) condition: Option<Condition>,
     pub(crate) op: Op,
 }
+
+impl Function {
+    /// Adds the offsets at which the conditions of this ask the world.
+    pub(crate) fn offsets(&self, out: &mut Vec<[i32; 3]>) {
+        if let Some(condition) = &self.condition {
+            condition.offsets(out);
+        }
+        match &self.op {
+            Op::Sequence(functions) => functions.iter().for_each(|f| f.offsets(out)),
+            Op::Filtered {
+                on_pass, on_fail, ..
+            } => on_pass.iter().chain(on_fail).for_each(|f| f.offsets(out)),
+            _ => {}
+        }
+    }
+}

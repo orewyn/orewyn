@@ -2,7 +2,7 @@
 //! providers implement it ([ADR-0246](../../../docs/adr/ADR-0246-plugins-edit-loot-tables-through-keyed-edits.md)).
 
 mod asked;
-pub use asked::{AskedLoot, AskedMob};
+pub use asked::{AskedBlock, AskedLoot, AskedMob, Named};
 
 /// Why a call was refused, in words for the plugin author.
 pub type Refused = alloc::string::String;
@@ -172,6 +172,29 @@ pub trait LootBook:
     /// # Errors
     /// When there is no such table.
     fn roll_with(&self, loot: AskedLoot<'_>) -> Result<alloc::vec::Vec<LootStack>, Refused>;
+
+    /// The offsets at which the predicate or item modifier `name` asks about blocks.
+    ///
+    /// # Errors
+    /// When there is no such file.
+    fn offsets(&self, what: Named, name: &str) -> Result<alloc::vec::Vec<[i32; 3]>, Refused>;
+
+    /// Whether the predicate `loot.table` holds in the context of `loot`.
+    ///
+    /// # Errors
+    /// When there is no such predicate.
+    fn test(&self, loot: AskedLoot<'_>) -> Result<bool, Refused>;
+
+    /// Applies the item modifier `loot.table` to each of `stacks`, in order. The answer has
+    /// one stack for each, with a count of 0 where nothing is left.
+    ///
+    /// # Errors
+    /// When there is no such item modifier.
+    fn modify(
+        &self,
+        loot: AskedLoot<'_>,
+        stacks: &[LootStack],
+    ) -> Result<alloc::vec::Vec<LootStack>, Refused>;
 
     /// Rolls the loot of a container and spreads it over its `free` slots as
     /// vanilla does: each stack with its slot.

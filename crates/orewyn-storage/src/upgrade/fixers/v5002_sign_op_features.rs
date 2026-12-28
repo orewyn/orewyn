@@ -2,7 +2,7 @@
 
 use crate::wire::NbtCompound;
 
-use crate::storage::upgrade::block_entities::util::{bool_tag, str_at};
+use crate::storage::upgrade::block_entities::util::{bool_tag, is_sign};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 
 pub(crate) const FIXER: Fixer = Fixer {
@@ -12,10 +12,7 @@ pub(crate) const FIXER: Fixer = Fixer {
 
 #[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
 fn block_entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    if matches!(
-        str_at(c, "id"),
-        Some("minecraft:sign" | "minecraft:hanging_sign")
-    ) {
+    if is_sign(c) {
         c.insert("allow_op_features", bool_tag(true));
     }
     Ok(())

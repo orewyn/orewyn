@@ -21,16 +21,25 @@ pub(crate) fn pot_sherds(c: &mut NbtCompound, table: &[(&str, &str)]) {
     map_list(c, "sherds", |t| rename_tag(t, table));
 }
 
-/// Renames the block that a jigsaw turns into. A moving piston's state is renamed by
-/// the block steps.
-pub(crate) fn final_state(c: &mut NbtCompound, table: &[(&str, &str)]) {
+/// Renames the items that a decorated pot names and the block that a jigsaw turns into.
+/// A moving piston's state is renamed by the block steps.
+#[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
+pub(crate) fn block_entity(c: &mut NbtCompound, table: &[(&str, &str)]) -> Result<(), FixError> {
+    pot_sherds(c, table);
     if let Some(Nbt::String(state)) = c.get_mut("final_state") {
         rename_state(state, table);
     }
+    Ok(())
+}
+
+/// [`item`] and [`item_blocks`], for an item that is also a block.
+pub(crate) fn item_and_blocks(c: &mut NbtCompound, table: &[(&str, &str)]) -> Result<(), FixError> {
+    item(c, table)?;
+    item_blocks(c, table)
 }
 
 /// Renames the blocks that an item may break or be placed on, in either format.
-pub(crate) fn item_blocks(c: &mut NbtCompound, table: &[(&str, &str)]) -> Result<(), FixError> {
+fn item_blocks(c: &mut NbtCompound, table: &[(&str, &str)]) -> Result<(), FixError> {
     child(c, "tag", |tag| {
         for key in ["CanDestroy", "CanPlaceOn"] {
             map_list(tag, key, |t| {

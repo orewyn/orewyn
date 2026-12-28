@@ -29,6 +29,7 @@ impl Worlds {
             fetched: Table::default(),
             registry: Table::default(),
             loot: Table::default(),
+            dialogs: Table::default(),
             progress: Arc::default(),
             facts: Table::default(),
             catalog: Table::default(),

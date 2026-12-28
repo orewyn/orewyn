@@ -210,6 +210,10 @@ fn worlds_for(
             entities: limits.entities as usize,
         },
     );
+    worlds.set_dialogs(crate::kernel::DialogIds {
+        packs: pipeline.services.data_packs.packs(),
+        registry: Arc::clone(&pipeline.commands.dialogs),
+    });
     if let Some(loot) = &pipeline.loot {
         worlds.set_loot_book(Arc::clone(loot));
     }

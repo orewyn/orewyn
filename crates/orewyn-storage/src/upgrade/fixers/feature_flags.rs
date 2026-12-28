@@ -1,19 +1,14 @@
 //! Moving a feature flag that no longer exists from `enabled_features` to `removed_features`.
 
-use crate::wire::{Nbt, NbtCompound};
+use crate::wire::NbtCompound;
 
+use crate::storage::upgrade::block_entities::util::list_at;
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt_values::list;
 
-fn items(c: &NbtCompound, key: &str) -> Vec<Nbt> {
-    match c.get(key) {
-        Some(Nbt::List(l)) => l.items().to_vec(),
-        _ => Vec::new(),
-    }
-}
-
 /// Removes `flag` from the `Data` compound of `level.dat`.
 pub(super) fn remove(level: &mut NbtCompound, flag: &str) -> Result<(), FixError> {
+    let items = |c: &NbtCompound, key: &str| list_at(c, key).unwrap_or_default().to_vec();
     let enabled = items(level, "enabled_features");
     let (gone, kept): (Vec<_>, Vec<_>) =
         enabled.into_iter().partition(|f| f.as_str() == Some(flag));

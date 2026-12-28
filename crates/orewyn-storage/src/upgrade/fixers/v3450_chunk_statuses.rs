@@ -2,9 +2,9 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
+use crate::storage::upgrade::block_entities::util::ensure_namespaced;
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
-use crate::storage::upgrade::nbt_values::namespaced;
 
 pub(crate) const FIXER: Fixer = Fixer {
     chunk: Some(chunk),
@@ -12,7 +12,12 @@ pub(crate) const FIXER: Fixer = Fixer {
 };
 
 fn remap(c: &mut NbtCompound, key: &str) {
-    let new = match c.get(key).and_then(Nbt::as_str).map(namespaced).as_deref() {
+    let new = match c
+        .get(key)
+        .and_then(Nbt::as_str)
+        .map(ensure_namespaced)
+        .as_deref()
+    {
         Some("minecraft:liquid_carvers") => "minecraft:carvers",
         Some("minecraft:heightmaps") => "minecraft:spawn",
         _ => return,

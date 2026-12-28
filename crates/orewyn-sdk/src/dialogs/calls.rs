@@ -197,6 +197,17 @@ impl Ctx {
         Ok(write::show(player.to_wit(), number, &out)?)
     }
 
+    /// Shows a dialog by its ID, such as `acme:welcome`: one of a data pack or of vanilla.
+    /// The instance hears no answer to it: its buttons do what the file says. A dialog
+    /// of a pack can hold the dialogs that it leads to, but not lead back to one of them.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale, there is no such dialog, or its file cannot be shown.
+    pub fn show_named_dialog(&mut self, player: PlayerHandle, dialog: &str) -> Result<(), Error> {
+        Ok(write::show_named(player.to_wit(), dialog)?)
+    }
+
     /// Closes the dialog with this number, if the player has it open. A dialog
     /// that another leads to closes with the number of the first.
     ///

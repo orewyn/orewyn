@@ -4,8 +4,9 @@
 use crate::wire::{Nbt, NbtCompound};
 
 use super::level_split;
+use crate::storage::upgrade::block_entities::util::bool_tag;
 use crate::storage::upgrade::fixer::{FixError, Fixer};
-use crate::storage::upgrade::nbt_values::{boolean, flag, int_or};
+use crate::storage::upgrade::nbt_values::{flag, int_or};
 use crate::storage::upgrade::walk;
 
 pub(crate) const FIXER: Fixer = Fixer {
@@ -22,8 +23,8 @@ fn difficulty(level: &mut NbtCompound) {
     };
     let settings = NbtCompound::new()
         .with("difficulty", Nbt::String(name.to_owned()))
-        .with("hardcore", boolean(flag(level, "hardcore")))
-        .with("locked", boolean(flag(level, "DifficultyLocked")));
+        .with("hardcore", bool_tag(flag(level, "hardcore")))
+        .with("locked", bool_tag(flag(level, "DifficultyLocked")));
     for key in ["Difficulty", "hardcore", "DifficultyLocked"] {
         level.remove(key);
     }

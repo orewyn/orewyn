@@ -12,6 +12,7 @@ pub use source::{Found, read_file};
 pub use tags::Tags;
 
 mod content;
+mod dialog;
 mod index;
 mod loot;
 mod meta;
