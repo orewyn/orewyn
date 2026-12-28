@@ -3,6 +3,7 @@
 
 use std::fs;
 use std::path::Path;
+use std::process::Command;
 
 use anyhow::{Context, Result, ensure};
 
@@ -62,4 +63,15 @@ pub(super) fn read(root: &Path) -> Result<Vec<Source>> {
             })
         })
         .collect()
+}
+
+/// The paths of every tracked file, separated by NUL.
+pub(super) fn tracked(root: &Path) -> Result<String> {
+    let out = Command::new("git")
+        .args(["ls-files", "-z"])
+        .current_dir(root)
+        .output()
+        .context("git ls-files")?;
+    ensure!(out.status.success(), "git ls-files failed");
+    Ok(String::from_utf8(out.stdout)?)
 }

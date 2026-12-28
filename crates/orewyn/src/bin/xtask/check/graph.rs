@@ -8,7 +8,7 @@ use std::path::Path;
 
 use anyhow::{Context, Result};
 
-use crate::workspace;
+use crate::{files, workspace};
 
 /// The folders that tests or builds of a crate can read.
 pub(super) const INPUT_DIRS: [&str; 7] = [
@@ -77,15 +77,9 @@ fn dependencies(doc: &toml::Table, member: &mut Member) {
 }
 
 fn scan(dir: &Path, reads: &mut BTreeSet<&'static str>) -> Result<()> {
-    for entry in fs::read_dir(dir)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            if path.file_name().is_some_and(|n| n != "target") {
-                scan(&path, reads)?;
-            }
-        } else if path.extension().is_some_and(|e| e == "rs") {
-            let text = fs::read_to_string(&path)?;
-            let code = code(&text);
+    for path in files::walk(dir, &["target"])? {
+        if path.extension().is_some_and(|e| e == "rs") {
+            let code = code(&fs::read_to_string(&path)?);
             reads.extend(INPUT_DIRS.iter().filter(|d| names(&code, d)));
         }
     }

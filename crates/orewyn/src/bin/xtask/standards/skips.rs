@@ -8,6 +8,7 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use crate::files;
 use crate::workspace::Member;
 
 /// The one file that may print a skip.
@@ -15,29 +16,22 @@ const HELPER: &str = "tests/it/common/recordings.rs";
 
 pub fn check(root: &Path, members: &[Member], problems: &mut Vec<String>) -> Result<()> {
     for member in members {
-        scan(root, &root.join(&member.dir).join("tests"), problems)?;
-    }
-    Ok(())
-}
-
-fn scan(root: &Path, dir: &Path, problems: &mut Vec<String>) -> Result<()> {
-    if !dir.exists() {
-        return Ok(());
-    }
-    for entry in fs::read_dir(dir)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            scan(root, &path, problems)?;
-        } else if path.extension().is_some_and(|e| e == "rs")
-            && !path.ends_with(HELPER)
-            && skips_silently(&fs::read_to_string(&path)?)
-        {
-            let file = path.strip_prefix(root).unwrap_or(&path);
-            problems.push(format!(
-                "{} prints that it skips for a missing recording; call `recordings::skip`, \
-                 which fails the full check",
-                file.display()
-            ));
+        let tests = root.join(&member.dir).join("tests");
+        if !tests.exists() {
+            continue;
+        }
+        for path in files::walk(&tests, &[])? {
+            if path.extension().is_some_and(|e| e == "rs")
+                && !path.ends_with(HELPER)
+                && skips_silently(&fs::read_to_string(&path)?)
+            {
+                let file = path.strip_prefix(root).unwrap_or(&path);
+                problems.push(format!(
+                    "{} prints that it skips for a missing recording; call `recordings::skip`, \
+                     which fails the full check",
+                    file.display()
+                ));
+            }
         }
     }
     Ok(())

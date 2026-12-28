@@ -96,7 +96,7 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     cargo(root, "reference docs", &["xtask", "docs", "--check"])?;
     crate::events::check()?;
     crate::guides::check()?;
-    crate::skills::check_all()
+    crate::skills::run(&[])
 }
 
 /// What compiles: the workspace, the game build and the fuzz targets. Each waits

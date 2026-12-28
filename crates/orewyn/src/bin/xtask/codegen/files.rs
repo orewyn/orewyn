@@ -1,35 +1,37 @@
 //! Formatting generated files and listing existing ones.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::path::Path;
 
 use anyhow::Result;
 
-/// Every `.rs` file below `dir`, as a path relative to it with `/`.
-pub fn list_rs(dir: &Path) -> Result<BTreeSet<String>> {
-    let mut out = BTreeSet::new();
-    walk(dir, dir, &mut out)?;
-    Ok(out)
+use crate::files;
+
+/// The files that `dir` does not hold as `files` says, then the `.rs` files of `dir` that are
+/// not among them.
+pub fn stale(dir: &Path, files: &BTreeMap<String, String>) -> Result<Vec<String>> {
+    let mut stale: Vec<String> = files
+        .iter()
+        .filter(|(n, c)| fs::read_to_string(dir.join(n)).ok().as_deref() != Some(c.as_str()))
+        .map(|(n, _)| n.clone())
+        .collect();
+    stale.extend(list_rs(dir)?.into_iter().filter(|f| !files.contains_key(f)));
+    Ok(stale)
 }
 
-fn walk(base: &Path, dir: &Path, out: &mut BTreeSet<String>) -> Result<()> {
+/// Every `.rs` file below `dir`, as a path relative to it with `/`.
+fn list_rs(dir: &Path) -> Result<BTreeSet<String>> {
+    let mut out = BTreeSet::new();
     if !dir.exists() {
-        return Ok(());
+        return Ok(out);
     }
-    for e in fs::read_dir(dir)? {
-        let path = e?.path();
-        if path.is_dir() {
-            walk(base, &path, out)?;
-        } else if path.extension().is_some_and(|x| x == "rs") {
-            out.insert(
-                path.strip_prefix(base)?
-                    .to_string_lossy()
-                    .replace('\\', "/"),
-            );
+    for path in files::walk(dir, &[])? {
+        if path.extension().is_some_and(|x| x == "rs") {
+            out.insert(path.strip_prefix(dir)?.to_string_lossy().replace('\\', "/"));
         }
     }
-    Ok(())
+    Ok(out)
 }
 
 pub use orewyn::tools::witgen::rustfmt;

@@ -20,13 +20,7 @@ fn shulker(era: Era) -> Item {
     let mut shulker = Item::new("red_shulker_box", 1);
     shulker.name = Some("Box in a box");
     shulker.contents = vec![inner, sword];
-    // Renamed in 1.20.5 (`scute`) and 1.20.3 (`grass`).
-    let scute = if era.components() {
-        "turtle_scute"
-    } else {
-        "scute"
-    };
-    shulker.contents.push(Item::new(scute, 2));
+    shulker.contents.push(Item::new(scute(era), 2));
     shulker
 }
 
@@ -53,12 +47,7 @@ fn chest_items(era: Era) -> Vec<Item> {
 fn containers(era: Era) -> Vec<String> {
     let mut potion = Item::new("splash_potion", 1);
     potion.potion = Some("strong_healing");
-    let chain = if era.since(1, 21, 9) {
-        "iron_chain"
-    } else {
-        "chain"
-    };
-    let barrel = [Item::new(chain, 12), potion.clone()];
+    let barrel = [Item::new(chain(era), 12), potion.clone()];
     let mut record = Item::new("music_disc_cat", 1);
     record.name = Some("Mixtape");
     let furnace = [Item::new("raw_iron", 5)];
@@ -172,17 +161,30 @@ pub fn grass(era: Era) -> &'static str {
     }
 }
 
-/// Blocks whose names or states changed since 1.18. `grass_block` comes last:
-/// the plant goes on top of it.
-fn renamed(era: Era) -> Vec<String> {
-    let chain = if era.since(1, 21, 9) {
+/// The block and item that was `chain` until 1.21.9.
+pub fn chain(era: Era) -> &'static str {
+    if era.since(1, 21, 9) {
         "iron_chain"
     } else {
         "chain"
-    };
+    }
+}
+
+/// The item that was `scute` until 1.20.5.
+pub fn scute(era: Era) -> &'static str {
+    if era.components() {
+        "turtle_scute"
+    } else {
+        "scute"
+    }
+}
+
+/// Blocks whose names or states changed since 1.18. `grass_block` comes last:
+/// the plant goes on top of it.
+fn renamed(era: Era) -> Vec<String> {
     [
         "dirt_path",
-        chain,
+        chain(era),
         "cobblestone_wall[north=low,up=true]",
         "water_cauldron[level=2]",
         "grass_block",

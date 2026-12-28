@@ -27,7 +27,7 @@ mod verify;
 use std::fs;
 use std::path::Path;
 
-use anyhow::{Context, Result, bail};
+use anyhow::{Context, Result};
 
 use crate::{flag_value, vanilla, workspace_root};
 use dimension::Dimension;
@@ -38,13 +38,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let root = workspace_root();
     let version = vanilla::version(args, &root)?;
     let java = vanilla::java(args);
-    let jar = root.join(".cache").join(format!("server-{version}.jar"));
-    if !jar.exists() {
-        bail!(
-            "{} not found: run `cargo xtask extract-data` first",
-            jar.display()
-        );
-    }
+    let jar = vanilla::server_jar(&root, &version)?;
     let vanilla = root.join("data/vanilla").join(&version);
     let dimension = Dimension::parse(flag_value(args, "--dimension"))?;
     if args.iter().any(|a| a == "--entities") {
