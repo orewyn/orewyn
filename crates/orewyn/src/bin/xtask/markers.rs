@@ -1,7 +1,6 @@
 //! No tracked file holds the markers of a merge conflict
 //! ([ADR-0706](../../docs/adr/ADR-0706-no-merge-with-conflict-markers.md)).
-//! `cargo xtask check` reads the working tree and `cargo xtask merge` the files
-//! that a pull request changes.
+//! `cargo xtask check` reads the working tree, and so the merge queue does.
 
 use std::path::Path;
 
@@ -13,16 +12,10 @@ use crate::standards::git;
 /// heading, and no conflict is without the others.
 const MARKER: &str = r"^(<{7}|\|{7}|>{7})([[:space:]]|$)";
 
-/// Each line with a marker, as `path:line:text`, or `tree:path:line:text` for a
-/// commit. Searches the tracked files of the working tree, or those of `tree`,
-/// and only `paths` when some are given.
-pub(crate) fn find(root: &Path, tree: Option<&str>, paths: &[&str]) -> Result<Vec<String>> {
-    let output = git(root)
-        .args(["--literal-pathspecs", "grep", "-nIE", MARKER])
-        .args(tree)
-        .arg("--")
-        .args(paths)
-        .output()?;
+/// Each line with a marker in a tracked file of the working tree, as
+/// `path:line:text`.
+pub(crate) fn find(root: &Path) -> Result<Vec<String>> {
+    let output = git(root).args(["grep", "-nIE", MARKER]).output()?;
     // git grep exits with 1 when nothing matches.
     ensure!(
         matches!(output.status.code(), Some(0 | 1)),
@@ -34,4 +27,4 @@ pub(crate) fn find(root: &Path, tree: Option<&str>, paths: &[&str]) -> Result<Ve
 }
 
 #[cfg(test)]
-pub(crate) mod tests;
+mod tests;
