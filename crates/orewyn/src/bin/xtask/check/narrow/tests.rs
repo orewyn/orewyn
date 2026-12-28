@@ -99,6 +99,11 @@ fn another_crate_runs_its_whole_suite() {
 }
 
 #[test]
+fn a_helper_that_is_gone_selects_no_module_that_names_its_stem() {
+    assert!(filters(&["crates/orewyn/tests/it/moved/common.rs"]).is_empty());
+}
+
+#[test]
 fn a_change_to_the_macros_runs_the_suite_of_the_sdk_too() {
     assert_eq!(
         filters(&["crates/orewyn-macros/src/lib.rs"]),
