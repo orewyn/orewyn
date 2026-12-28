@@ -37,7 +37,7 @@ pub(crate) fn write_map(save: &Path, id: i32, data: NbtCompound) {
 }
 
 /// Writes `maps/<id>.dat` of a save as vanilla does.
-fn saved_map(save: &Path, id: i32, colors: &[u8], banners: Vec<NbtCompound>) {
+pub(super) fn saved_map(save: &Path, id: i32, colors: &[u8], banners: Vec<NbtCompound>) {
     let banners = banners.into_iter().map(Nbt::Compound).collect();
     let data = NbtCompound::new()
         .with("banners", Nbt::List(NbtList::new(banners).unwrap()))
@@ -52,7 +52,7 @@ fn saved_map(save: &Path, id: i32, colors: &[u8], banners: Vec<NbtCompound>) {
 }
 
 /// A creative client's filled map of the ID `id`.
-async fn take_map(client: &mut TestClient, id: i32) {
+pub(super) async fn take_map(client: &mut TestClient, id: i32) {
     let map = DataComponent::MapId { value: VarInt(id) };
     client
         .set_creative_stack(36, item("filled_map"), 1, vec![map])
@@ -61,7 +61,7 @@ async fn take_map(client: &mut TestClient, id: i32) {
 }
 
 /// Ann's picture of the maps that reach her in the next `ms` milliseconds.
-async fn watch(client: &mut TestClient, picture: &mut MapPicture, ms: u64) {
+pub(super) async fn watch(client: &mut TestClient, picture: &mut MapPicture, ms: u64) {
     for seen in client.seen_for(Duration::from_millis(ms)).await.unwrap() {
         if let Seen::MapData(update) = seen {
             picture.apply(&update);
@@ -79,7 +79,7 @@ async fn use_map(instance: &Instance, ann: &mut TestClient) {
 }
 
 /// Watches until `done` holds of the picture.
-async fn until(
+pub(super) async fn until(
     client: &mut TestClient,
     picture: &mut MapPicture,
     done: impl Fn(&MapPicture) -> bool,
@@ -94,7 +94,7 @@ async fn until(
 }
 
 /// The types of the markers, sorted.
-fn marked(picture: &MapPicture) -> Vec<i32> {
+pub(super) fn marked(picture: &MapPicture) -> Vec<i32> {
     let mut kinds: Vec<i32> = picture
         .markers
         .iter()
@@ -109,7 +109,7 @@ fn drawn(picture: &MapPicture) -> bool {
 }
 
 /// The colours of `maps/0.dat` of the save.
-fn saved_colors(save: &Path) -> Vec<u8> {
+pub(super) fn saved_colors(save: &Path) -> Vec<u8> {
     let path = save.join("data/minecraft/maps/0.dat");
     let root = read_gzip_nbt(&path).unwrap();
     let data = root.get("data").and_then(Nbt::as_compound).unwrap();
