@@ -32,37 +32,21 @@ impl Toggles {
     /// parent's, and the nearest parent wins over a farther one.
     #[must_use]
     pub fn enabled(&self, id: &PluginId) -> bool {
-        let mut at = Some(id.clone());
-        while let Some(current) = at {
-            if let Some(&on) = self.0.get(&current) {
-                return on;
-            }
-            at = current.parent();
-        }
-        true
+        self.nearest(id).unwrap_or(true)
     }
 
     /// Whether the plugin is on, for a plugin that belongs to a `group` which is not the start
     /// of its own ID. A setting on the plugin or its parents wins over the group's.
     #[must_use]
     pub fn enabled_in(&self, id: &PluginId, group: &PluginId) -> bool {
-        self.decided_by(id)
-            .or_else(|| self.decided_by(group))
-            .and_then(|key| self.0.get(&key).copied())
-            .unwrap_or(true)
+        let setting = self.nearest(id).or_else(|| self.nearest(group));
+        setting.unwrap_or(true)
     }
 
-    /// The ID of the setting that decides for `id`, if any.
-    #[must_use]
-    pub fn decided_by(&self, id: &PluginId) -> Option<PluginId> {
-        let mut at = Some(id.clone());
-        while let Some(current) = at {
-            if self.0.contains_key(&current) {
-                return Some(current);
-            }
-            at = current.parent();
-        }
-        None
+    /// The setting of `id` or of its nearest parent that has one.
+    fn nearest(&self, id: &PluginId) -> Option<bool> {
+        std::iter::successors(Some(id.clone()), PluginId::parent)
+            .find_map(|at| self.0.get(&at).copied())
     }
 }
 

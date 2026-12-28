@@ -61,7 +61,7 @@ fn properties(owner: &NbtCompound) -> Option<Nbt> {
             out.push(Nbt::Compound(property));
         }
     }
-    (by_name.iter().next().is_some()).then(|| list(out))
+    (!by_name.is_empty()).then(|| list(out))
 }
 
 #[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]

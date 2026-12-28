@@ -59,7 +59,7 @@ fn cloud_potion(c: &mut NbtCompound) {
             contents.insert(to, value);
         }
     }
-    if contents.iter().next().is_some() {
+    if !contents.is_empty() {
         c.insert("potion_contents", Nbt::Compound(contents));
     }
 }

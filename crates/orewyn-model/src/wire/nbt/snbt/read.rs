@@ -115,31 +115,22 @@ impl Reader<'_> {
         let Some(kind) = kind else {
             return NbtList::new(alike(items)).ok().map(Nbt::List);
         };
+        macro_rules! array {
+            ($item:ident, $array:ident) => {
+                items
+                    .into_iter()
+                    .map(|n| match n {
+                        Nbt::$item(v) => Some(v),
+                        _ => None,
+                    })
+                    .collect::<Option<_>>()
+                    .map(Nbt::$array)
+            };
+        }
         match kind {
-            "B;" => items
-                .iter()
-                .map(|n| match n {
-                    Nbt::Byte(v) => Some(*v),
-                    _ => None,
-                })
-                .collect::<Option<_>>()
-                .map(Nbt::ByteArray),
-            "I;" => items
-                .iter()
-                .map(|n| match n {
-                    Nbt::Int(v) => Some(*v),
-                    _ => None,
-                })
-                .collect::<Option<_>>()
-                .map(Nbt::IntArray),
-            _ => items
-                .iter()
-                .map(|n| match n {
-                    Nbt::Long(v) => Some(*v),
-                    _ => None,
-                })
-                .collect::<Option<_>>()
-                .map(Nbt::LongArray),
+            "B;" => array!(Byte, ByteArray),
+            "I;" => array!(Int, IntArray),
+            _ => array!(Long, LongArray),
         }
     }
 

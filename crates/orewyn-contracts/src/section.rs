@@ -8,10 +8,12 @@
 //! method leaves a line of JSON in the `orewyn:commands` section of the module
 //! inside the component ([ADR-0187](../../../docs/adr/ADR-0187-commands-are-declared-in-code.md)).
 
+use std::collections::BTreeSet;
+
+use orewyn_model::wire::write_len;
 use wasmparser::{Parser, Payload};
 
 use crate::plugin::error::ManifestError;
-use crate::plugin::id::PluginId;
 use crate::plugin::manifest::{CodeCommand, Manifest, declare};
 
 /// The name of the custom section.
@@ -122,14 +124,11 @@ pub fn manifests_from_section(data: &[u8]) -> Result<Vec<Manifest>, ManifestErro
 }
 
 fn no_duplicates(all: &[Manifest]) -> Result<(), ManifestError> {
-    let mut seen: Vec<&PluginId> = Vec::new();
-    for m in all {
-        if seen.contains(&&m.id) {
-            return Err(ManifestError::Duplicate(m.id.clone()));
-        }
-        seen.push(&m.id);
+    let mut seen = BTreeSet::new();
+    match all.iter().find(|m| !seen.insert(&m.id)) {
+        Some(m) => Err(ManifestError::Duplicate(m.id.clone())),
+        None => Ok(()),
     }
-    Ok(())
 }
 
 /// Adds the `orewyn:manifest` custom section to a WebAssembly file. This is
@@ -138,24 +137,12 @@ fn no_duplicates(all: &[Manifest]) -> Result<(), ManifestError> {
 #[must_use]
 pub fn wasm_with_manifests(wasm: &[u8], manifests: &str) -> Vec<u8> {
     let mut payload = Vec::new();
-    leb128(&mut payload, MANIFEST_SECTION.len());
+    write_len(&mut payload, MANIFEST_SECTION.len());
     payload.extend_from_slice(MANIFEST_SECTION.as_bytes());
     payload.extend_from_slice(manifests.as_bytes());
     let mut out = wasm.to_vec();
     out.push(0); // custom section
-    leb128(&mut out, payload.len());
+    write_len(&mut out, payload.len());
     out.extend_from_slice(&payload);
     out
-}
-
-fn leb128(out: &mut Vec<u8>, mut n: usize) {
-    loop {
-        let byte = u8::try_from(n & 0x7f).unwrap_or(0);
-        n >>= 7;
-        if n == 0 {
-            out.push(byte);
-            return;
-        }
-        out.push(byte | 0x80);
-    }
 }

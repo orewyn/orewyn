@@ -57,14 +57,9 @@ pub(super) mod one {
 /// `#[serde(with)]` for a list of chunks.
 pub(super) mod many {
     use super::{Arc, Chunk, Deserializer, Read, SeqAccess, Serializer, Visitor, Write};
-    use serde::ser::SerializeSeq as _;
 
     pub fn serialize<S: Serializer>(chunks: &[Arc<Chunk>], s: S) -> Result<S::Ok, S::Error> {
-        let mut seq = s.serialize_seq(Some(chunks.len()))?;
-        for chunk in chunks {
-            seq.serialize_element(&Write(chunk))?;
-        }
-        seq.end()
+        s.collect_seq(chunks.iter().map(|chunk| Write(chunk)))
     }
 
     pub fn deserialize<'de, D: Deserializer<'de>>(d: D) -> Result<Vec<Arc<Chunk>>, D::Error> {

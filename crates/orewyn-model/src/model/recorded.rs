@@ -116,13 +116,6 @@ pub enum Fed {
 }
 
 impl EdgeLink {
-    fn feed_folder(&self, change: crate::model::FolderChange) -> Fed {
-        if !self.folder(change) {
-            tracing::warn!("a replayed folder change found the queue full");
-        }
-        Fed::Nothing
-    }
-
     /// Feeds a recorded input to the kernel, as the edge did when it was
     /// recorded, and returns where the answer arrives. A replay uses this
     /// instead of a connection.
@@ -137,84 +130,59 @@ impl EdgeLink {
                 profile,
                 connection,
                 saved,
-            } => Fed::Commands(self.join_holding(
-                Semaphore::MAX_PERMITS,
-                profile,
-                connection,
-                saved.map(|s| *s),
-            )),
-            Input::Left { uuid } => {
-                self.left(uuid);
-                Fed::Nothing
+            } => {
+                return Fed::Commands(self.join_holding(
+                    Semaphore::MAX_PERMITS,
+                    profile,
+                    connection,
+                    saved.map(|s| *s),
+                ));
             }
-            Input::LoginAbandoned { uuid } => {
-                self.login_abandoned(uuid);
-                Fed::Nothing
-            }
-            Input::Client { uuid, change } => {
-                self.queue_change(uuid, change);
-                Fed::Nothing
-            }
-            Input::Console(line) => {
-                self.console(line);
-                Fed::Nothing
-            }
-            Input::Rcon(line) => {
-                // Nobody waits for the answer of a replay.
-                drop(self.rcon(line));
-                Fed::Nothing
-            }
-            Input::Looked { ticket, found } => {
-                self.looked(ticket, found);
-                Fed::Nothing
-            }
-            Input::Placed { ticket } => {
-                self.placed(ticket);
-                Fed::Nothing
-            }
+            Input::Login(request) => return self.feed_login(request),
+            Input::Status(request) => return self.feed_status(request),
+            Input::Left { uuid } => self.left(uuid),
+            Input::LoginAbandoned { uuid } => self.login_abandoned(uuid),
+            Input::Client { uuid, change } => self.queue_change(uuid, change),
+            Input::Console(line) => self.console(line),
+            // Nobody waits for the answer of a replay.
+            Input::Rcon(line) => drop(self.rcon(line)),
+            Input::Looked { ticket, found } => self.looked(ticket, found),
+            Input::Placed { ticket } => self.placed(ticket),
             // Whoever replays feeds what `Input::flat` gives; the kernel of a replay
             // takes the actions at the point they name.
-            Input::Taken { .. } => Fed::Nothing,
-            Input::Acted(acted) => {
-                self.queue_action(acted);
-                Fed::Nothing
-            }
-            Input::Login(request) => self.feed_login(request),
-            Input::Status(request) => self.feed_status(request),
+            Input::Taken { .. } => {}
+            Input::Acted(acted) => self.queue_action(acted),
             Input::Database(reply) => answered(&self.database(reply), "database reply"),
             Input::Located(reply) => answered(&self.located(reply), "structure search"),
-            Input::Folder(change) => self.feed_folder(*change),
+            Input::Folder(change) => {
+                if !self.folder(*change) {
+                    tracing::warn!("a replayed folder change found the queue full");
+                }
+            }
             Input::Profiled(reply) => answered(&self.profiled(reply), "profile"),
             Input::Fetched(reply) => answered(&self.fetched(reply), "HTTP answer"),
             Input::Rendered(reply) => answered(&self.rendered(reply), "picture"),
             Input::Computed(reply) => answered(&self.computed(reply), "job result"),
-            Input::Said(said) => {
-                self.cluster(said);
-                Fed::Nothing
-            }
+            Input::Said(said) => self.cluster(said),
             Input::Cluster(reply) => answered(&self.called(reply), "cluster answer"),
-            Input::Management(call) => {
-                // Nobody waits for the reply of a replay.
-                drop(self.manage(call));
-                Fed::Nothing
-            }
+            // Nobody waits for the reply of a replay.
+            Input::Management(call) => drop(self.manage(call)),
+            // Nobody waits for the response of a replay.
             Input::Http(request) => {
-                // Nobody waits for the response of a replay.
                 if self.http(*request).is_none() {
                     tracing::warn!("a replayed HTTP request found the queue full");
                 }
-                Fed::Nothing
             }
         }
+        Fed::Nothing
     }
 }
 
 /// Says when the queue had no room for a replayed answer.
-fn answered(sent: &Result<(), Box<HostReply>>, what: &str) -> Fed {
+fn answered(sent: &Result<(), Box<HostReply>>, what: &str) {
     if sent.is_err() {
         tracing::warn!("a replayed {what} found the queue full");
     }
-    Fed::Nothing
 }
 
 impl EdgeLink {

@@ -213,7 +213,7 @@ fn read_custom(mut custom: NbtCompound, nbt: &mut NbtCompound) {
         let new = extra.into_entries();
         nbt.extend(new.filter(|(key, _)| key == "status" || !parts.contains(key)));
     }
-    if custom.iter().next().is_some() {
+    if !custom.is_empty() {
         nbt.insert(CUSTOM, Nbt::Compound(custom));
     }
 }

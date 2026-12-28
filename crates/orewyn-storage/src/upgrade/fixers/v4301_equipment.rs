@@ -29,7 +29,7 @@ fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
             equipment.insert(slot, stack);
         }
     }
-    if equipment.iter().next().is_some() {
+    if !equipment.is_empty() {
         c.insert("equipment", Nbt::Compound(equipment));
     }
     Ok(())

@@ -3,7 +3,7 @@
 
 use super::extra::{Click, Content, Extra, Hover};
 use super::{Span, Style, Text};
-use crate::model::is_identifier;
+use crate::model::identifier::{full_id, is_identifier};
 
 /// The bit of the style byte that says that an extras block follows the words.
 const EXTRAS: u8 = 0x80;
@@ -152,12 +152,7 @@ pub(super) fn url(value: &[u8]) -> Result<String, String> {
 
 /// A name with its namespace, `minecraft` when none is written.
 pub(super) fn identifier(value: &[u8]) -> Result<String, String> {
-    let name = utf8(value)?;
-    let full = if name.contains(':') {
-        name
-    } else {
-        format!("minecraft:{name}")
-    };
+    let full = full_id(&utf8(value)?);
     if !is_identifier(&full) {
         return Err(format!("`{full}` is not a `namespace:path`"));
     }

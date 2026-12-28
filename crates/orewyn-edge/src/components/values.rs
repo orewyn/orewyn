@@ -161,7 +161,7 @@ pub(super) fn entries(nbt: &Nbt) -> Option<Vec<Nbt>> {
 /// An item of a list, out of the compound that holds it in a list of several types.
 pub(super) fn unwrapped(item: &Nbt) -> &Nbt {
     match item.as_compound() {
-        Some(c) if c.iter().count() == 1 => c.get("").unwrap_or(item),
+        Some(c) if c.len() == 1 => c.get("").unwrap_or(item),
         _ => item,
     }
 }

@@ -119,8 +119,7 @@ fn merge_compounds(into: &mut NbtCompound, from: &NbtCompound) {
 fn same(a: &Nbt, b: &Nbt) -> bool {
     match (a, b) {
         (Nbt::Compound(a), Nbt::Compound(b)) => {
-            a.iter().count() == b.iter().count()
-                && a.iter().all(|(n, v)| b.get(n).is_some_and(|w| same(v, w)))
+            a.len() == b.len() && a.iter().all(|(n, v)| b.get(n).is_some_and(|w| same(v, w)))
         }
         (Nbt::List(a), Nbt::List(b)) => {
             a.items().len() == b.items().len()

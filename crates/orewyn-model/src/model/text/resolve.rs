@@ -8,7 +8,7 @@ mod shown;
 
 use crate::wire::{Nbt, NbtCompound};
 pub use nbt::DataSource;
-use parts::{compound_of, compounds, joined, list, literal, rest, weight};
+use parts::{compound_of, compounds, extra_of, joined, list, literal, rest, weight};
 pub use shown::Shown;
 
 /// How deep vanilla fills in; what is deeper stays as it is.

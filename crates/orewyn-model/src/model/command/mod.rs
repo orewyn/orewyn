@@ -103,3 +103,18 @@ fn words(line: &str) -> Vec<(usize, &str)> {
     }
     out
 }
+
+/// The command that the tests of the tree and of the completion share.
+#[cfg(test)]
+fn arena() -> Vec<CommandSpec> {
+    vec![CommandSpec {
+        name: "arena".into(),
+        aliases: vec!["a".into()],
+        level: 0,
+        description: String::new(),
+        syntaxes: ["join <team:red|blue>", "kick <who:player>"]
+            .iter()
+            .filter_map(|s| parse_syntax(s).ok())
+            .collect(),
+    }]
+}

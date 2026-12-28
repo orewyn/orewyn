@@ -60,7 +60,7 @@ mod tests {
     fn the_type_is_the_blocks_and_the_position_is_left_out() {
         let made = stored(&entity("{id:sign,x:1,y:2,z:3,CustomName:a}"));
         assert_eq!(made.get("id"), Some(&Nbt::String("minecraft:chest".into())));
-        assert_eq!(made.iter().count(), 2);
+        assert_eq!(made.len(), 2);
     }
 
     #[test]

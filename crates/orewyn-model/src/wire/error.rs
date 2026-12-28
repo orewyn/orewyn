@@ -12,17 +12,20 @@ pub struct DecodeError {
 }
 
 /// What went wrong while decoding.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[non_exhaustive]
 pub enum DecodeErrorKind {
     /// The input ended while `needed` more bytes were expected.
+    #[error("input ended, {needed} more bytes expected")]
     UnexpectedEnd {
         /// Bytes still needed.
         needed: usize,
     },
     /// A VarInt or VarLong was longer than its maximum length.
+    #[error("VarInt is too long")]
     VarIntTooLong,
     /// A length was over its limit.
+    #[error("{what} length {len} is over the limit {max}")]
     TooLong {
         /// What the length measures.
         what: &'static str,
@@ -32,10 +35,13 @@ pub enum DecodeErrorKind {
         max: u64,
     },
     /// A length was negative.
+    #[error("negative length {0}")]
     NegativeLength(i64),
     /// A string was not valid UTF-8 (or modified UTF-8 in NBT).
+    #[error("string is not valid UTF-8")]
     InvalidUtf8,
     /// A value was not one of the allowed values.
+    #[error("{value} is not a valid {what}")]
     InvalidValue {
         /// The type being decoded.
         what: &'static str,
@@ -43,6 +49,7 @@ pub enum DecodeErrorKind {
         value: i64,
     },
     /// A value was malformed.
+    #[error("malformed {what}: {reason}")]
     Malformed {
         /// The type being decoded.
         what: &'static str,
@@ -50,12 +57,16 @@ pub enum DecodeErrorKind {
         reason: &'static str,
     },
     /// NBT nested deeper than the limit.
+    #[error("NBT nests too deeply")]
     NbtTooDeep,
     /// NBT from the network that would take more than its memory budget.
+    #[error("NBT over its size budget")]
     NbtTooBig,
     /// Bytes were left after the packet.
+    #[error("{0} bytes left after the packet")]
     TrailingBytes(usize),
     /// No packet has this ID in this state and direction.
+    #[error("no {direction} packet with ID {id:#04x} in state {state}")]
     UnknownPacket {
         /// The protocol state.
         state: &'static str,
@@ -111,37 +122,6 @@ impl DecodeError {
     /// A malformed value of a type.
     pub const fn malformed(what: &'static str, reason: &'static str) -> Self {
         Self::new(DecodeErrorKind::Malformed { what, reason })
-    }
-}
-
-impl fmt::Display for DecodeErrorKind {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            Self::UnexpectedEnd { needed } => {
-                write!(f, "input ended, {needed} more bytes expected")
-            }
-            Self::VarIntTooLong => write!(f, "VarInt is too long"),
-            Self::TooLong { what, len, max } => {
-                write!(f, "{what} length {len} is over the limit {max}")
-            }
-            Self::NegativeLength(len) => write!(f, "negative length {len}"),
-            Self::InvalidUtf8 => write!(f, "string is not valid UTF-8"),
-            Self::InvalidValue { what, value } => write!(f, "{value} is not a valid {what}"),
-            Self::Malformed { what, reason } => write!(f, "malformed {what}: {reason}"),
-            Self::NbtTooDeep => write!(f, "NBT nests too deeply"),
-            Self::NbtTooBig => f.write_str("NBT over its size budget"),
-            Self::TrailingBytes(n) => write!(f, "{n} bytes left after the packet"),
-            Self::UnknownPacket {
-                state,
-                direction,
-                id,
-            } => {
-                write!(
-                    f,
-                    "no {direction} packet with ID {id:#04x} in state {state}"
-                )
-            }
-        }
     }
 }
 

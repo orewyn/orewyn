@@ -71,7 +71,7 @@ pub(super) fn fill(kind: &str, mob: &Bucketed<'_>) -> NbtCompound {
         }
         _ => {}
     }
-    if data.iter().next().is_some() {
+    if !data.is_empty() {
         out.insert(DATA, Nbt::Compound(data));
     }
     out

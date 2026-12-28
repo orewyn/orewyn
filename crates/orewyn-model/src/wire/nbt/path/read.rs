@@ -1,7 +1,7 @@
 //! `data get`: the tags that a path selects.
 
 use super::NbtPath;
-use super::node::{Node, matches, matches_element};
+use super::node::{Node, matches_element};
 use super::seq;
 use crate::wire::nbt::{Nbt, NbtCompound};
 
@@ -21,7 +21,7 @@ fn in_compound(compound: &NbtCompound, nodes: &[Node], out: &mut Vec<Nbt>) {
         return;
     };
     match node {
-        Node::Root(pattern) if matches(pattern, compound) => in_compound(compound, rest, out),
+        Node::Root(pattern) if compound.holds(pattern) => in_compound(compound, rest, out),
         Node::Key { name, filter } => {
             let child = compound.get(name);
             if let Some(child) =
@@ -35,11 +35,10 @@ fn in_compound(compound: &NbtCompound, nodes: &[Node], out: &mut Vec<Nbt>) {
 }
 
 fn in_tag(tag: &Nbt, nodes: &[Node], out: &mut Vec<Nbt>) {
-    let Some(node) = nodes.first() else {
+    let Some((node, rest)) = nodes.split_first() else {
         out.push(tag.clone());
         return;
     };
-    let rest = nodes.get(1..).unwrap_or_default();
     match (node, tag) {
         (_, Nbt::Compound(compound)) => in_compound(compound, nodes, out),
         (Node::All, _) => {

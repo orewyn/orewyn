@@ -57,7 +57,7 @@ pub(super) fn load(components: &[u8], projectile: Option<&LoadedProjectile>) -> 
             if intangible {
                 own.insert(INTANGIBLE, Nbt::Compound(NbtCompound::new()));
             }
-            if own.iter().next().is_some() {
+            if !own.is_empty() {
                 item.insert("components", Nbt::Compound(own));
             }
             Nbt::Compound(item)
@@ -73,7 +73,7 @@ pub(super) fn load(components: &[u8], projectile: Option<&LoadedProjectile>) -> 
 /// The bytes of components: none for no component.
 fn stored(components: &NbtCompound) -> Vec<u8> {
     let mut bytes = Vec::new();
-    if components.iter().next().is_some() {
+    if !components.is_empty() {
         components.encode(&mut bytes);
     }
     bytes

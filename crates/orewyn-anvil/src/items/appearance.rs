@@ -26,7 +26,7 @@ impl AppearanceFormat for VanillaContainers {
 
     fn unbucketed(&self, kind: &str, components: &[u8]) -> (Vec<u8>, i32) {
         let (nbt, age) = bucket::empty(kind, &decode(components));
-        let none = nbt.iter().next().is_none();
+        let none = nbt.is_empty();
         (if none { Vec::new() } else { encoded(&nbt) }, age)
     }
 

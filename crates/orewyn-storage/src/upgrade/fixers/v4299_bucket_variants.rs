@@ -94,7 +94,7 @@ fn painting(m: &mut NbtCompound) {
         return;
     };
     data.remove("id");
-    if data.iter().next().is_none() {
+    if data.is_empty() {
         m.remove("minecraft:entity_data");
     } else {
         m.insert("minecraft:entity_data", Nbt::Compound(data));

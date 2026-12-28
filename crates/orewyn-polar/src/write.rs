@@ -72,7 +72,7 @@ fn entity(out: &mut Vec<u8>, entity: &BlockEntity) -> Result<(), String> {
     if let Some(id) = id {
         write_str(out, id);
     }
-    let has_nbt = rest.iter().next().is_some();
+    let has_nbt = !rest.is_empty();
     out.push(u8::from(has_nbt));
     if has_nbt {
         rest.encode(out);

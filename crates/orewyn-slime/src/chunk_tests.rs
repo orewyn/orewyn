@@ -19,7 +19,7 @@ fn a_custom_compound_of_many_keys_is_read_at_once() {
     let started = Instant::now();
     read_custom(custom, &mut nbt);
     assert!(started.elapsed() < Duration::from_secs(30), "{started:?}");
-    assert_eq!(nbt.iter().count(), 300_002);
+    assert_eq!(nbt.len(), 300_002);
     assert_eq!(nbt.get("xPos"), Some(&Nbt::Int(1)));
     let status = nbt.get("status").and_then(Nbt::as_str);
     assert_eq!(status, Some("minecraft:noise"));

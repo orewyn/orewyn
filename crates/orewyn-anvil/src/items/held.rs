@@ -87,7 +87,7 @@ pub(super) fn to_item(table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
         let slots = NbtList::new(slots).unwrap_or_default();
         components.insert(CONTAINER, Nbt::List(slots));
     }
-    if components.iter().next().is_none() {
+    if components.is_empty() {
         return Vec::new();
     }
     encoded(&components)
@@ -147,7 +147,7 @@ pub(super) fn picked(table: &ItemTable, nbt: &[u8], keeps: &[(&str, &str)], data
         }
         components.insert("minecraft:block_state", Nbt::Compound(state));
     }
-    if components.iter().next().is_none() {
+    if components.is_empty() {
         return Vec::new();
     }
     encoded(&components)
@@ -191,7 +191,7 @@ fn add_data(entity: &NbtCompound, components: &mut NbtCompound) {
         }
     }
     let id = entity.get("id").and_then(Nbt::as_str);
-    let has_rest = rest.iter().next().is_some();
+    let has_rest = !rest.is_empty();
     if let Some(id) = id.filter(|_| has_rest) {
         rest.insert("id", Nbt::String(id.to_owned()));
         components.insert("minecraft:block_entity_data", Nbt::Compound(rest));

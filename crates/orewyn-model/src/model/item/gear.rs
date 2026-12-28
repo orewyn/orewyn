@@ -88,16 +88,8 @@ pub struct Mount {
 /// Where `slot` is in [`GEAR_SLOTS`].
 #[must_use]
 pub const fn index_of(slot: EquipmentSlot) -> usize {
-    match slot {
-        EquipmentSlot::MainHand => 0,
-        EquipmentSlot::OffHand => 1,
-        EquipmentSlot::Feet => 2,
-        EquipmentSlot::Legs => 3,
-        EquipmentSlot::Chest => 4,
-        EquipmentSlot::Head => 5,
-        EquipmentSlot::Body => 6,
-        EquipmentSlot::Saddle => 7,
-    }
+    // The variants are declared in the order of `GEAR_SLOTS`.
+    slot as usize
 }
 
 /// The slot that an item goes to when a mob takes it: where it is worn, or the main hand.

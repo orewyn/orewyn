@@ -24,8 +24,7 @@ impl Slot {
     pub fn parse(name: &str) -> Result<Self, String> {
         let team = || {
             let color = name.strip_prefix("sidebar.team.")?;
-            let at = crate::model::TEAM_COLORS.iter().position(|c| *c == color)?;
-            u8::try_from(at).ok().map(|at| Self(Self::FIRST_TEAM + at))
+            crate::model::team_color_index(color).map(|at| Self(Self::FIRST_TEAM + at))
         };
         match name {
             "list" => Ok(Self::LIST),

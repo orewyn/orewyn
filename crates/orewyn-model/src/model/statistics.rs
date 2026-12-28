@@ -6,6 +6,8 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
 
+use crate::model::identifier::full_id;
+
 mod ids;
 
 pub use ids::StatIds;
@@ -226,14 +228,5 @@ impl Statistics {
             })
             .collect();
         serde_json::json!({ "stats": types, "DataVersion": data_version }).to_string()
-    }
-}
-
-/// `stick` is `minecraft:stick`.
-pub(crate) fn full_id(id: &str) -> String {
-    if id.contains(':') {
-        id.to_owned()
-    } else {
-        format!("minecraft:{id}")
     }
 }

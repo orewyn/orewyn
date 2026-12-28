@@ -33,7 +33,7 @@ impl KeptFormat for VanillaContainers {
                 out.insert(key, value.clone());
             }
         }
-        if out.iter().next().is_none() {
+        if out.is_empty() {
             return Vec::new();
         }
         held::encoded(&out)

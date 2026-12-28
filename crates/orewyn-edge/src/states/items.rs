@@ -61,7 +61,7 @@ pub(crate) fn creative(codec: &ComponentCodec, stack: &UntrustedItemStack) -> Op
     // entries of a compound in no order. The order of names is the one plugins write.
     stored.sort();
     let mut bytes = Vec::new();
-    if stored.iter().next().is_some() {
+    if !stored.is_empty() {
         stored.encode(&mut bytes);
     }
     Some(CreativeItem {

@@ -61,7 +61,7 @@ fn enchantments(stack: &mut Stack, key: &str, component: &str, hide: bool) {
             }
         }
     }
-    let empty = out.iter().next().is_none();
+    let empty = out.is_empty();
     if !empty || hide {
         stack.set(component, levels(out, hide));
     }

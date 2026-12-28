@@ -8,7 +8,7 @@ use serde::Deserialize;
 
 use crate::plugin::band::Band;
 use crate::plugin::error::ManifestError;
-use crate::plugin::events::{EventDef, build_event, host_events};
+use crate::plugin::events::{EventDef, build_event};
 use crate::plugin::id::PluginId;
 use crate::toml_error::told_de;
 
@@ -221,20 +221,5 @@ impl Manifest {
             components: raw.components,
             dropped: raw.dropped,
         })
-    }
-
-    /// The permissions that the manifest asks for, sorted.
-    #[must_use]
-    pub fn requested(&self) -> Vec<String> {
-        self.permissions.request.iter().cloned().collect()
-    }
-
-    /// The host events that the plugin subscribes to.
-    #[must_use]
-    pub fn subscribed(&self) -> Vec<&'static EventDef> {
-        host_events()
-            .iter()
-            .filter(|e| self.events.contains_key(&e.id))
-            .collect()
     }
 }

@@ -85,7 +85,7 @@ pub(super) fn edited(components: &[u8], edit: &ItemEdit) -> Vec<u8> {
         }
     }
     let mut out = Vec::new();
-    if all.iter().next().is_some() {
+    if !all.is_empty() {
         all.encode(&mut out);
     }
     out

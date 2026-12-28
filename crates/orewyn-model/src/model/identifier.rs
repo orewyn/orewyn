@@ -12,3 +12,12 @@ pub fn is_identifier(name: &str) -> bool {
     name.split_once(':')
         .is_some_and(|(n, p)| fits(n, "_.-") && fits(p, "_.-/"))
 }
+
+/// The identifier with `minecraft` as the namespace when it names none.
+pub(crate) fn full_id(id: &str) -> String {
+    if id.contains(':') {
+        id.to_owned()
+    } else {
+        format!("minecraft:{id}")
+    }
+}

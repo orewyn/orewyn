@@ -4,6 +4,8 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::Value;
 
+use crate::model::identifier::full_id;
+
 /// How deep tags may name tags.
 const MAX_NESTING: usize = 64;
 
@@ -25,15 +27,6 @@ pub struct TagFile {
     pub values: Vec<TagEntry>,
 }
 
-/// `namespace:path`, with `minecraft` where none is written.
-fn full(id: &str) -> String {
-    if id.contains(':') {
-        id.to_owned()
-    } else {
-        format!("minecraft:{id}")
-    }
-}
-
 impl TagFile {
     /// Reads `{"replace": false, "values": [...]}`.
     #[must_use]
@@ -42,8 +35,8 @@ impl TagFile {
         let entry = |v: &Value| {
             let id = v.as_str().or_else(|| v["id"].as_str())?;
             let id = match id.strip_prefix('#') {
-                Some(tag) => format!("#{}", full(tag)),
-                None => full(id),
+                Some(tag) => format!("#{}", full_id(tag)),
+                None => full_id(id),
             };
             let required = v["required"].as_bool().unwrap_or(true);
             Some(TagEntry { id, required })

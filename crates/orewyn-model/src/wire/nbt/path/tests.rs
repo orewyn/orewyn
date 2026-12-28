@@ -52,7 +52,8 @@ fn get_selects_as_vanilla() {
 #[test]
 fn text_that_is_no_path_is_refused() {
     for text in [
-        ".", "a..b", "a b", "a[", "a[x]", "a[0]b", "a.{b:1}", "\"\"", "\"a", "a]", "a{b:}",
+        ".", ".a", "a.", "a..b", "a b", "a[", "a[x]", "a[0]b", "a.{b:1}", "\"\"", "\"a", "a]",
+        "a{b:}",
     ] {
         assert!(NbtPath::parse(text).is_err(), "{text}");
     }
@@ -170,11 +171,4 @@ fn a_path_leads_to_what_it_names() {
     assert!(found("{Health:1.0f}").is_empty());
     assert!(found("Items[2]").is_empty());
     assert!(found("Missing.deeper").is_empty());
-}
-
-#[test]
-fn what_is_no_path_is_refused() {
-    for text in ["a.", ".a", "a b", "a[", "a[x]", "a.{b:1}", "\"a"] {
-        assert!(NbtPath::parse(text).is_err(), "{text}");
-    }
 }

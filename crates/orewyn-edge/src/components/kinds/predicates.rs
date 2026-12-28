@@ -73,7 +73,7 @@ impl Record for BlockPredicate {
             let (name, value) = table::save(component, regs)?;
             exact.insert(name, value);
         }
-        if exact.iter().next().is_some() {
+        if !exact.is_empty() {
             into.insert("components", Nbt::Compound(exact));
         }
         let mut partial = NbtCompound::new();
@@ -84,7 +84,7 @@ impl Record for BlockPredicate {
             };
             partial.insert(regs.name(registry, id.0)?, p.value.clone());
         }
-        if partial.iter().next().is_some() {
+        if !partial.is_empty() {
             into.insert("predicates", Nbt::Compound(partial));
         }
         Some(())

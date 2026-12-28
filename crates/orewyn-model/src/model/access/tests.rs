@@ -6,7 +6,7 @@ use super::*;
 const BANNED: &str = r#"[{"uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","name":"Notch","created":"2025-01-01 10:00:00 +0100","source":"Server","expires":"forever","reason":"Banned by an operator."}]"#;
 const OPS: &str = r#"[{"uuid":"069a79f4-44e9-4726-a5be-fca90e38aaf5","name":"Notch","level":4,"bypassesPlayerLimit":false}]"#;
 
-fn files(dir: &std::path::Path) -> AccessFiles {
+pub(super) fn files(dir: &std::path::Path) -> AccessFiles {
     AccessFiles {
         ops: dir.join("ops.json"),
         whitelist: dir.join("whitelist.json"),

@@ -2,7 +2,7 @@
 //! a command storage.
 
 use super::pretty::pretty;
-use super::{Filler, compound_of, compounds, literal};
+use super::{Filler, compound_of, compounds, extra_of, literal};
 use crate::wire::nbt::path::NbtPath;
 use crate::wire::{Nbt, NbtCompound};
 
@@ -98,10 +98,7 @@ fn appended(parts: Vec<NbtCompound>) -> Result<NbtCompound, String> {
     let mut parts = parts.into_iter();
     let mut first = parts.next().unwrap_or_else(|| literal(""));
     if parts.len() > 0 {
-        let mut extra = match first.get("extra") {
-            Some(Nbt::List(extra)) => extra.items().to_vec(),
-            _ => Vec::new(),
-        };
+        let mut extra = extra_of(&first).to_vec();
         extra.extend(parts.map(Nbt::Compound));
         first.insert("extra", compounds(&extra)?);
     }

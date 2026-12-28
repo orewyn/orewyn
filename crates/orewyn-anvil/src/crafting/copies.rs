@@ -95,7 +95,7 @@ pub(super) fn repair(items: &Placed<'_>) -> Option<Made> {
         }
     }
     let mut kept = NbtCompound::new();
-    if enchantments.iter().next().is_some() {
+    if !enchantments.is_empty() {
         kept.insert(ENCHANTMENTS, Nbt::Compound(enchantments));
     }
     with(&first.kind, 1, max.saturating_sub(durability), &kept).map(Made::from)

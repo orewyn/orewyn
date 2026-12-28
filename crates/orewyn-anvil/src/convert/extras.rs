@@ -110,7 +110,7 @@ pub fn write_block_entities(
 /// more key to leave out, for work that reading the chunk has finished.
 pub fn read_opaque(chunk: &NbtCompound, done: Option<&str>) -> Vec<u8> {
     let rest = filtered(chunk, |k| !MODELLED.contains(&k) && done != Some(k));
-    if rest.iter().next().is_none() {
+    if rest.is_empty() {
         Vec::new()
     } else {
         encode_to_vec(&rest)
@@ -154,7 +154,7 @@ mod tests {
         let mut out = NbtCompound::new().with("mod:7", Nbt::Int(-1));
         write_opaque(&opaque, &mut out, "a chunk").unwrap();
         assert!(started.elapsed() < Duration::from_secs(30), "{started:?}");
-        assert_eq!(out.iter().count(), 300_000);
+        assert_eq!(out.len(), 300_000);
         assert_eq!(out.get("mod:7"), Some(&Nbt::Int(7)));
     }
 }
