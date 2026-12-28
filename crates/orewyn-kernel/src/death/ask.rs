@@ -6,7 +6,7 @@ use orewyn_shared::world::game_rules::KEEP_INVENTORY;
 
 use crate::model::{CombatCommand, PlayerCommand};
 
-use crate::kernel::combat::DamageKind;
+use crate::kernel::combat::Source;
 use crate::kernel::events::chain::{Applied, New};
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::wire::{Body, Datum, LifeCall};
@@ -19,7 +19,7 @@ const RESPAWN: &str = "orewyn:player/respawn";
 /// A death that waits for the plugins.
 #[derive(Debug, Clone, Copy)]
 pub(super) struct Dying {
-    kind: DamageKind,
+    last: Source,
     killer: Option<EntityId>,
     raised: bool,
 }
@@ -46,19 +46,19 @@ impl super::Deaths {
 
 impl State {
     /// A player has no health left.
-    pub(crate) fn die(&mut self, player: EntityId, kind: DamageKind, killer: Option<EntityId>) {
+    pub(crate) fn die(&mut self, player: EntityId, last: Source, killer: Option<EntityId>) {
         if !self.members.contains_key(&player) || self.deaths.is_dead(player) {
             return;
         }
         if self.watched(DEATH) {
             let dying = Dying {
-                kind,
+                last,
                 killer,
                 raised: false,
             };
             self.deaths.dying.insert(player, dying);
         } else {
-            self.kill(player, kind, killer, None);
+            self.kill(player, last, killer, None);
         }
     }
 
@@ -89,7 +89,7 @@ impl State {
     /// A player who leaves before its death is decided dies, so that leaving saves nothing.
     pub(crate) fn settle_death(&mut self, player: EntityId) {
         if let Some(dying) = self.deaths.dying.remove(&player) {
-            self.kill(player, dying.kind, dying.killer, None);
+            self.kill(player, dying.last, dying.killer, None);
         }
     }
 
@@ -99,7 +99,7 @@ impl State {
         let data = self.player_settings.combat.clone();
         for (&player, dying) in self.deaths.dying.iter_mut().filter(|(_, d)| !d.raised) {
             dying.raised = true;
-            let kind = data.as_ref().and_then(|d| d.damage_type(dying.kind));
+            let kind = data.as_ref().and_then(|d| d.damage_type(dying.last.kind));
             let kind = kind.map(|t| format!("minecraft:{}", t.name));
             calls.push((DEATH, player, dying.killer, kind.unwrap_or_default()));
         }
@@ -171,7 +171,7 @@ impl State {
                     _ => None,
                 };
                 if let Some(dying) = self.deaths.dying.remove(&player) {
-                    self.kill(player, dying.kind, dying.killer, keep);
+                    self.kill(player, dying.last, dying.killer, keep);
                     self.send_vitals(player);
                 }
             }

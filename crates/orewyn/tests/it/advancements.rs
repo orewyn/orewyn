@@ -4,6 +4,8 @@
 mod creatures;
 mod deeds;
 mod falls;
+mod places;
+mod shots;
 
 use std::path::Path;
 use std::time::Duration;

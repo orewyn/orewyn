@@ -113,7 +113,7 @@ mod resource_pack;
 pub use action::{Acted, ClientAction, CommandSuggest, CreativeItem, CustomClick, SignCommand};
 pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
-    BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
+    BlockDeed, Deed, DeedBlock, DeedBlow, DeedItem, Doer, Whereabouts,
 };
 pub use body::{BodyChange, MAX_VELOCITY, Modifiers, SETTABLE, Settable, Vitals};
 pub use chunk_change::ChunkChange;

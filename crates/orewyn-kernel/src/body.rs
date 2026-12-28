@@ -2,6 +2,7 @@
 //! plugins how the bodies are
 //! ([ADR-0340](../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
+use crate::kernel::combat::Source;
 use crate::model::{AttributeModifier, BodyChange, CombatCommand, PlayerCommand, Settable, Vitals};
 
 use crate::kernel::events::wire::ExperienceCause;
@@ -88,7 +89,7 @@ impl State {
         self.send_vitals(player);
         let data = self.player_settings.combat.as_ref();
         if let Some(kind) = data.and_then(|d| d.kind("generic_kill")).filter(|_| died) {
-            self.die(player, kind, None);
+            self.die(player, Source::environment(kind), None);
         }
     }
 

@@ -203,6 +203,7 @@ impl State {
             spent: a.spent,
             crossbow: a.crossbow,
             enchanted,
+            killed: Vec::new(),
         };
         (arrow, told)
     }

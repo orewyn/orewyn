@@ -9,7 +9,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::vehicle::block_of;
 use crate::model::item::ItemStack;
-use crate::model::{AdvancementCommand, Deed, DeedItem, PlayerCommand};
+use crate::model::{AdvancementCommand, Deed, DeedItem, Effect, PlayerCommand};
 
 /// Ticks between two looks at where a player is, as vanilla.
 const SECOND: u64 = 20;
@@ -54,7 +54,9 @@ impl State {
             self.watch_dimension(player);
             self.watch_inventory(player);
             self.watch_blocks(player);
+            self.watch_levitation(player);
             if self.tick.is_multiple_of(SECOND) {
+                self.read_structures(player);
                 self.deed(player, || Deed::Second);
             }
             let watched = self.advancements.get_mut(&player);
@@ -65,6 +67,25 @@ impl State {
                 );
             }
         }
+    }
+
+    /// Told each tick that the player levitates, with where that started.
+    fn watch_levitation(&mut self, player: EntityId) {
+        let floats = self
+            .living_of(player)
+            .is_some_and(|l| l.has(Effect::Levitation));
+        let at = self.activity.positions.get(&player).map(Position::block);
+        let tick = self.tick;
+        let Some(watched) = self.advancements.get_mut(&player) else {
+            return;
+        };
+        let Some(at) = at.filter(|_| floats) else {
+            watched.levitating = None;
+            return;
+        };
+        let (since, start) = *watched.levitating.get_or_insert((tick, at));
+        let ticks = u32::try_from(tick - since).unwrap_or(u32::MAX);
+        self.deed(player, || Deed::Levitated { start, ticks });
     }
 
     fn watch_inventory(&mut self, player: EntityId) {

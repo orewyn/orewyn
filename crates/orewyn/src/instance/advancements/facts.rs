@@ -38,6 +38,8 @@ fn place(biomes: &BiomeRegistry, at: &Whereabouts) -> Fact {
         ("position", position(at.position)),
         ("dimension", id(&at.dimension)),
     ]);
+    let structures = at.structures.iter().map(|s| id(s)).collect();
+    let fact = fact.with("structures", Fact::List(structures));
     let biome = at.biome.and_then(|b| biomes.name(b));
     match biome {
         Some(biome) => fact.with("biome", id(biome)),
@@ -59,9 +61,13 @@ fn player(biomes: &BiomeRegistry, doer: &Doer) -> Fact {
         .into_iter()
         .zip(&doer.equipment)
         .map(|(slot, stack)| (slot, held(stack.as_ref())));
+    let stepping_on = doer.stepping_on.as_ref().map_or(Fact::Absent, |(on, at)| {
+        place(biomes, at).with("block", block(on))
+    });
     Fact::record([
         ("type", id("minecraft:player")),
         ("location", place(biomes, &doer.at)),
+        ("stepping_on", stepping_on),
         ("equipment", Fact::record(worn)),
     ])
 }
@@ -208,10 +214,13 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         | Deed::NetherTravel { .. }
         | Deed::Fell { .. }
         | Deed::FellAfterExplosion { .. }
-        | Deed::SlidDown(_) => moves::events(biomes, &event, doer, deed),
+        | Deed::SlidDown(_)
+        | Deed::Levitated { .. } => moves::events(biomes, &event, doer, deed),
         Deed::Hit { .. }
-        | Deed::Killed(_)
-        | Deed::KilledByPlayer
+        | Deed::Killed { .. }
+        | Deed::KilledByPlayer(_)
+        | Deed::KilledByArrow { .. }
+        | Deed::HitTarget { .. }
         | Deed::Summoned(_)
         | Deed::LightningStrike { .. }
         | Deed::ChanneledLightning { .. } => strikes::events(&event, doer, deed),
