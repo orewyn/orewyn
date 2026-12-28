@@ -34,6 +34,9 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
+  # Most tests start an instance and wait for its game ticks, which leaves a
+  # processor free. So a runner with 4 runs 12 at once (ADR-0797).
+  NEXTEST_TEST_THREADS: "12"
   # What the two fast jobs take from main's build, the incremental data included.
   BUILT_PATHS: |
     ~/.cargo/registry/cache
