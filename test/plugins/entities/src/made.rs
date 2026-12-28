@@ -11,6 +11,14 @@ const CHEST: [i32; 3] = [5, 63, 3];
 /// Where the minecart starts, on a rail that runs south.
 const CART: [f64; 3] = [-2.5, 63.0, 0.5];
 
+/// Drops experience at the feet of the player, after a call that the host refuses.
+pub(crate) fn orbs(ctx: &mut Ctx, player: PlayerHandle, at: Vec3) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    let refused = ctx.spawn_experience(world, at, 40_000).is_err();
+    ctx.spawn_experience(world, at, 10)?;
+    ctx.tell(player, &format!("dropped, refused {refused}"))
+}
+
 /// A rail and a chest.
 pub(crate) fn build(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     let world = ctx.world("orewyn:world")?;

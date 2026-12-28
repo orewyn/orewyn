@@ -1,5 +1,5 @@
-//! `host:entities`: a plugin makes loose items, primed TNT, projectiles, falling blocks and
-//! minecarts that the core runs, and finds, takes and pushes them.
+//! `host:entities`: a plugin makes loose items, experience orbs, primed TNT, projectiles,
+//! falling blocks and minecarts that the core runs, and finds, takes and pushes them.
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
@@ -79,5 +79,26 @@ async fn a_plugin_makes_finds_takes_and_pushes_what_the_core_runs() {
             "done, fell=true"
         ]
     );
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_player_picks_up_the_experience_that_a_plugin_drops() {
+    let dir = plugins::package_of("orewyn_test_entities");
+    let instance = start(&dir).await;
+    let mut ann = joined(&instance, "Ann").await;
+    // A player in creative takes no orbs.
+    instance.command("gamemode survival Ann");
+    seen(&mut ann, 500).await;
+
+    let said = run(&mut ann, "made orbs", "dropped").await;
+    assert_eq!(said.last().unwrap(), "dropped, refused true");
+    let got = seen(&mut ann, 3000).await;
+
+    let total = got.iter().rev().find_map(|s| match s {
+        Seen::Experience { total, .. } => Some(*total),
+        _ => None,
+    });
+    assert_eq!(total, Some(10), "{got:?}");
     instance.shutdown().await;
 }
