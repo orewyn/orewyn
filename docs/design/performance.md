@@ -50,31 +50,15 @@ CPU rules:
 - Keep the core free of global locks on world data. Keep atomics off hot paths. Use the system allocator: mimalloc saved no CPU and took about 60 % more memory ([ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md)).
 - Work that repeats each tick looks at what changed, never at everything that is loaded. A thread with nothing to do sleeps ([ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md)).
 
-Benchmarks, on each commit:
+## Benchmarks
 
-- Core, in isolation: each stressor alone (connections, packets, chunks sent, events, plugin calls).
-- Each plugin, in isolation, against its own stressors.
-- One small integrated benchmark: all first-party plugins together.
-- Example clusters: a survival example and a minigame example.
-- Each benchmark runs at several sizes. The result is a growth curve for each stressor.
-- Load comes from the custom benchmark tool: simulated players on the platform's own codecs. The tool also tests the codecs.
-- Record milliseconds per tick (median and 99th percentile), CPU and memory.
-- The build fails if a growth curve gets worse (for example, linear becomes quadratic), or if a unit cost rises more than a set margin.
-
-In the protocol and status milestone, only codec and compression benchmarks exist (criterion, no target).
-
-## The benchmark tool
-
-`orewyn-bench` implements the plan above for the stressors that existed after the event pipeline milestone. See [the guide](../guides/benchmarks.md) and [the format reference](../reference/bench.md).
-
-- A swarm of simulated players (one async task each, on the test client's codecs) runs scripted behaviours against the real `orewyn` binary as a child process, so the CPU and memory of the swarm are not the instance's. The schedule of every player is a pure function of scenario, seed, size and index; a run whose swarm falls behind its schedule (median slip over 5 ms, p99 over 25 ms) is invalid.
-- A scenario is one stressor at several sizes. The tool fits `log(cost) = a + b·log(size)` to the marginal cost (minus the idle instance) of each metric: `b < 0.3` constant or logarithmic, `0.7..1.3` linear, `>= 1.7` quadratic ([ADR-0049](../adr/ADR-0049-curve-fitting-and-classes.md)).
-- Metrics: tick time (median, p99), CPU time and peak memory of the child, packets and bytes, allocations (counting allocator, `metrics` feature), join and status latency.
-- The gate, `cargo xtask bench --gate`, is run by hand and holds no merge ([ADR-0208](../adr/ADR-0208-performance-does-not-block-merges.md)). It checks the run against `bench/curves.toml` and a baseline kept on the machine ([ADR-0050](../adr/ADR-0050-baselines-on-the-machine.md)). It measures the lighter Cargo profile `gate`; every published number is of the release build ([ADR-0191](../adr/ADR-0191-the-gate-measures-a-lighter-build.md)). The measured unit costs are in the next section.
+- A part of orewyn that matters for speed has a criterion benchmark (`cargo bench -p orewyn`), and a memory or allocation figure that matters has a test that gates it.
+- A whole running instance is measured with [gauge](https://github.com/orewyn/gauge), which lives outside this repository. No check or merge depends on it.
+- Numbers on this page that name a `core:`, `world:` or `test:` scenario, or `orewyn-bench`, came from the benchmark tool that orewyn had before gauge. The last commit with it is [`ae82cda`](https://github.com/orewyn/orewyn/tree/ae82cdab6fd28c9d359c7c0eb28dc6e2001c9782). They explain design decisions and are not measured again here.
 
 ## How long a change takes to show
 
-`orewyn-bench reaction <address>` joins two players to a running creative instance in offline mode (`spawn-protection = 0`), breaks blocks with one and times until the other sees them gone. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md)).
+Two players join a running creative instance, one breaks blocks, and the time until the other sees them gone is measured. On an idle instance, release build, 4 cores: median 0.6 ms, 95th percentile 0.8 ms; before actions applied between ticks, 25.1 ms and 48.3 ms ([ADR-0582](../adr/ADR-0582-actions-apply-when-they-arrive.md)).
 
 ## The view that plugins read
 
@@ -82,7 +66,7 @@ Publishing a view ([ADR-0578](../adr/ADR-0578-plugins-read-a-published-view.md))
 
 ## Measured unit costs
 
-Measured with `cargo xtask bench --accept` on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, bench profile with the `metrics` feature, one instance at a time, the swarm and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere. The fitted class of every metric is printed by `cargo xtask bench` and kept as JSON in `target/orewyn-bench/reports/`; the classes that the gate holds are in `bench/curves.toml`.
+Measured on an Intel Xeon 2.30 GHz, 4 cores, 15 GiB, Linux, with the `metrics` feature, one instance at a time, the simulated players and the instance on the same machine. A unit cost is the slope through the origin of the marginal cost (minus the idle instance) against size, so a fixed cost does not count. The CPU and tick figures are for 20 TPS and hold for this machine only; the packet, byte and allocation counts are exact and hold everywhere.
 
 | Scenario | One unit | Tick time (median) | CPU per tick | Memory | Out per unit | Allocations per unit |
 |---|---|---|---|---|---|---|
@@ -105,7 +89,7 @@ What the first measurements say:
 - `core:events` is the most expensive path per unit: about 100 µs of tick time for one status request with one handler, which is 0.2 % of a tick, so the 256 status requests of one tick take about half of it. The inspector costs about 3.3 times as much. The status queue (256) fills at size 256 requests in one tick, which the answers then show as default entries ([ADR-0027](../adr/ADR-0027-tick-loop-and-channels.md)).
 - `core:worlds` reported quadratic `alloc-bytes` (exponent 1.96). It was a step, not a curve: the join packet names every world, so between 16 and 32 worlds it passed the compression threshold, and each compressed packet allocated a new 353 KB zlib compressor. The compressors are now made once. At 8, 16, 32 and 64 worlds with 8 players, `alloc-bytes` is linear (exponent 1.01, 22.5 KB for each world), and a whole run of the idle instance allocates 55.8 MB instead of 91.2 MB. The other allocated-byte figures in this table are from before this change and are now too high.
 - The swarm, not the instance, is the limit above 512 simultaneous players on 4 cores: the runs at 1,024 are invalid (p99 schedule slip 26.7 ms against the limit of 25 ms).
-- The `metrics` feature costs nothing that this tool can see: one `core:connections` run of 256 players, five repeats, twice, with and without the feature: CPU per tick 1.06 ms with against 1.13 ms without, tick median 30.6 µs with against 27.5 µs without, join latency 11.32 ms against 11.26 ms.
+- The `metrics` feature costs nothing that the tool could see: one `core:connections` run of 256 players, five repeats, twice, with and without the feature: CPU per tick 1.06 ms with against 1.13 ms without, tick median 30.6 µs with against 27.5 µs without, join latency 11.32 ms against 11.26 ms.
 
 ## Measurements: instance plugins
 
@@ -158,7 +142,7 @@ Measured late, on a 4-core Xeon at 2.8 GHz with 15 GiB, Linux, bench profile. Ot
 - The migration runs once for all rows of a component. 10,000 rows of 4 bytes cost 1 ms, so it is far from the budget. `ponytail:` split large migrations across ticks if a benchmark ever shows otherwise.
 - The cold start compiles one distinct package once; the ten test packages share one component, so the warm figure shows the cost of deserialising only. A real set of ten different plugins costs ten compiles when cold.
 - A periodic save every `save-interval-ticks` (default 100) adds the figures above to one tick in a hundred.
-- The growth-curve gate (`bench/curves.toml`) does not hold these yet. They are measured by hand with the bench above and recorded here. See the milestone report.
+- These are measured by hand with the bench above and recorded here. See the milestone report.
 
 ## Framing, compression and encryption
 
@@ -208,9 +192,9 @@ The registry and tag packets of the configuration state are the same bytes for e
 
 `vanilla:overworld`, `vanilla:nether` and `vanilla:end` left the core ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)). What this page says about them is what was measured before; terrain generation is now the plugin `fallow:world-gen`.
 
-Four scenarios run a world. `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flies along x in a lane of its own, a block each tick, so every one asks for new chunks all the time) use `test:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player). `world:explore-vanilla` is the same flight on `vanilla:overworld`. `world:save` saves a world with changed chunks ([below](#saving)). `world:block-edit` places and removes light sources every other tick, so that every tick changes blocks and their light; it has not been measured yet, neither alone nor against vanilla.
+Four scenarios ran a world. `world:join-burst` (players join at once and share their chunks) and `world:explore` (each player flew along x in a lane of its own, a block each tick, so every one asked for new chunks all the time) used `test:flat`, a WebAssembly plugin, with view distance 4 (81 chunks for each player). `world:explore-vanilla` was the same flight on `vanilla:overworld`. `world:save` saved a world with changed chunks ([below](#saving)).
 
-Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --profile bench -p orewyn -- run world:explore --sizes 1,4,16,64 --repeats 1`):
+Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat:
 
 | Unit cost | Value | Where it comes from |
 |---|---|---|
@@ -220,7 +204,7 @@ Measured on a 4-core Xeon at 2.3 GHz, sizes 1 to 64, one repeat (`cargo run --pr
 | Memory for each player who joins | about 290 KiB | `world:join-burst`, `peak-rss-kib` |
 | Packets, bytes out while flying | about 170 packets and 39,000 bytes for each player over the 80 ticks | `world:explore` |
 
-Curves: every metric is expected to be linear in the players in both `test:flat` scenarios.
+Every metric grew linearly with the players in both `test:flat` scenarios.
 
 Each pool worker has its own copy of the generator since [ADR-0201](../adr/ADR-0201-a-generator-copy-for-each-worker.md). On the same 4-core machine, `world:explore` at 1 to 64 players, one repeat, before and after:
 
@@ -252,7 +236,7 @@ The process used about 2 of the 4 cores before and 3.4 to 3.7 after, with the si
 
 ### Saving
 
-`world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR-0202](../adr/ADR-0202-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats (`cargo run --profile bench -p orewyn -- run world:save`):
+`world:save` keeps `size` chunks of an `test:flat` world changed and saves every 20 ticks as Anvil ([ADR-0202](../adr/ADR-0202-the-world-save-scenario.md)). Measured on the same machine, 64 to 1,024 changed chunks, three repeats:
 
 | Unit cost for each changed chunk and save | Value |
 |---|---|
@@ -273,20 +257,6 @@ What [ADR-0118](../adr/ADR-0118-ticks-cost-what-changed.md) and typed contract c
 | 100 players who move, one query plugin, no world | 3.9 ms | 1.1 ms | 34 MB | 34 MB |
 
 The walking row was measured with the `metrics` feature, and both sides sent the same bytes. What is left of it is making, compressing and sending chunk packets.
-
-Against the vanilla server 26.4.1 on the same machine (Java 25, 2 GB heap, view distance 8, `vanilla:overworld`, servers pinned to 3 cores, one round, so read the ratios as rough):
-
-| Metric | Vanilla | orewyn | Vanilla / orewyn |
-|---|---|---|---|
-| CPU with 9 players who stand still | 89 ms/s | 3 ms/s | 30 |
-| Median tick | 1.7 ms | 0.1 ms | 17 |
-| 99th percentile tick | 2.9 ms | 1.0 ms | 2.8 |
-| Peak memory | 803 MiB | 249 MiB; 87 MiB since [ADR-0186](../adr/ADR-0186-tables-are-shared-and-chunks-are-packed.md) | 3.2; 9.2 |
-| Start on a saved world | 10.6 s | 0.2 s; 0.085 s since ADR-0186 | 49; 125 |
-| CPU for each chunk of the first view | 73 ms | 92 ms | 0.8 |
-| CPU for each chunk while flying | 44 ms | 91 ms | 0.5 |
-
-The tick, the memory and the start meet the target of twice vanilla's efficiency. Chunk generation does not yet. The figures after "since ADR-0186" are orewyn alone under the same load; vanilla was not run again.
 
 ### Memory
 
@@ -390,7 +360,7 @@ CPU for each tick, whole instance:
 
 ### A survival world with mobs
 
-`world:survival` gives each player an area of its own of `vanilla:overworld` in survival on hard (view distance 8), where the spawn cycle, mob AI, mob physics, entity tracking and block ticks run. `world:pen` summons a fixed herd of cows into a fenced pen on the flat world with the spawn cycle off, so it gives the cost of one mob. Release build, 4 cores of a 2.3 GHz Xeon, clients on the same machine, one run for each size (`cargo run --profile bench -p orewyn --features bench,metrics --bin orewyn-bench -- run world:survival`).
+`world:survival` gives each player an area of its own of `vanilla:overworld` in survival on hard (view distance 8), where the spawn cycle, mob AI, mob physics, entity tracking and block ticks run. `world:pen` summons a fixed herd of cows into a fenced pen on the flat world with the spawn cycle off, so it gives the cost of one mob. Release build, 4 cores of a 2.3 GHz Xeon, clients on the same machine, one run for each size.
 
 | `world:survival`, players | Mobs alive | Median tick | 99th percentile | Peak memory |
 |---|---|---|---|---|
@@ -407,12 +377,12 @@ CPU for each tick, whole instance:
 
 - A player's simulated area costs about 3 ms a tick, so one core holds about 16 areas in a 50 ms tick if nothing else runs.
 - A cow costs about 7 µs a tick.
-- Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The scenario stops at 4 players until that is fixed.
+- Eight areas are not measured: the workers were still making terrain after four minutes, and meanwhile the median tick was 0.75 to 1.3 seconds. The measurement stops at 4 players.
 - Vanilla is not measured under this load.
 
 ### Speedup per core
 
-`core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([guide](../guides/benchmarks.md#speedup-per-core), [ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:
+`core:cores` runs eight flat survival worlds with two players and 100 cows each, and ten plugins of which two are heavy, on 1, 2 and 4 workers ([ADR-0579](../adr/ADR-0579-speedup-per-core-is-measured-per-step.md)). The targets for 4 cores are:
 
 | Work | Target on 4 cores |
 |---|---|
@@ -436,7 +406,7 @@ The other steps run on one thread. In `living` and `native_mobs`, what each mob 
 
 ### Temporary worlds from templates
 
-`world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat (`cargo run --profile bench -p orewyn -- run world:template-copies --sizes 1,4,16,64,256 --repeats 1`):
+`world:template-copies` gives each player a copy of a flat template of 1,024 chunks (stone in one chunk section) and writes 100 blocks in it, all in one chunk. The default world is void. The runner writes the template, and the instance preloads it. Measured on a 4-core machine, sizes 1 to 256, one repeat:
 
 | Unit cost, for each copy | Value |
 |---|---|
@@ -519,7 +489,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | First chunk of a worker, with its generator built | about 19 ms |
 | Block light for one chunk of generated terrain (3 by 3 chunks read; no sky light) | about 4 ms when this was measured, before [ADR-0182](../adr/ADR-0182-light-spreads-only-where-it-can-matter.md); not measured again |
 
-`world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown). `cargo run --profile bench -p orewyn -- run world:explore-nether`:
+`world:explore-nether` is `world:explore` in a Nether world, with `vanilla:nether` and `vanilla:lighting`, at view distance 4 (81 chunks for each player, then 9 more for each chunk flown):
 
 | Unit cost, 1 to 16 players, 3 repeats | Value |
 |---|---|
@@ -528,7 +498,7 @@ Measured on the same 4-core machine, release build, seed 1, with `cargo test --r
 | Bytes to the client for each player | about 135 KB over the run |
 | Tick time, median / p99 | 0.06 / 58 ms at 1 player, 12 / 71 ms at 4, 44 / 167 ms at 16 |
 
-The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk, and `bench/curves.toml` expects `linear` for every metric. The scenario has not been measured again.
+The demand passes what 4 cores make between 4 and 8 players who all fly: the packet and byte counts stop growing with the players at 16, and the tick is over its 50 ms at the 99th percentile. The median tick grows faster than linearly in that range (exponent 2.7). These figures are from before [ADR-0550](../adr/ADR-0550-chunks-are-made-beside-the-ticks.md): since then no tick waits for a chunk. The scenario has not been measured again.
 
 ## Crops that a plugin grows
 
@@ -545,27 +515,8 @@ The plugin of the test grows a crop on each pick, where vanilla grows it with a 
 
 ## Against the vanilla server
 
-The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. `cargo xtask compare` measures it ([guide](../guides/benchmarks.md#compare-with-the-vanilla-server), [ADR-0141](../adr/ADR-0141-comparing-with-the-vanilla-server.md)).
+The target is to be at least 2x more efficient than the vanilla Java server, and 5x is what to strive for. Measure it with [gauge](https://github.com/orewyn/gauge), which runs orewyn and vanilla.
 
-Measured on a 4-core Xeon at 2.3 GHz with 15 GiB, medians of 3 rounds, Java 25 with a 2 GiB heap limit, view distance 8, before the terrain allocation cut above, the server on 3 cores and the players on 1. Both make `vanilla:overworld` terrain without features. A ratio is vanilla divided by orewyn, so above 1 orewyn is better.
-
-| What | Vanilla | orewyn | Ratio |
-|---|---|---|---|
-| Start, empty world | 8.7 s | 0.27 s | 32x |
-| Start, saved world | 7.5 s | 0.25 s | 30x |
-| Peak memory | 827 MiB | 250 MiB | 3.3x |
-| Idle CPU, 9 players | 89 ms/s | 41 ms/s | 2.2x |
-| 99th percentile tick, 9 idle players | 2.8 ms | 1.3 ms | 2.1x |
-| Median tick, 9 idle players | 1.5 ms | 0.82 ms | 1.8x |
-| Join a made world | 0.91 s | 0.78 s | 1.2x |
-| CPU for each new chunk, at join | 47 ms | 79 ms | 0.60x |
-| Join an empty world, whole view | 5.5 s | 9.3 s | 0.60x |
-| Catch up after flying 512 blocks | 6.8 s | 11.5 s | 0.59x |
-| CPU for each new chunk, in flight | 29 ms | 71 ms | 0.41x |
-
-- **Chunk generation misses the target:** orewyn uses 1.7 to 2.5 times vanilla's CPU for a chunk, so it must get 3.3 to 5 times faster to reach 2x. Everything that waits for new chunks is behind with it. Before the shared density graph the same ratios were 0.07x to 0.14x. The costs that are left are under [`vanilla:overworld`](#vanillaoverworld).
-- Start time, memory and idle cost are over the target or near it, but they compare a server that does less: orewyn has no entities, block ticks or features yet. Expect these ratios to fall as those land.
-- The CPU figures are of the whole process, so vanilla's include the JIT compiler and the garbage collector.
 ### Structures (in progress)
 
 Measured before the later terrain speed-ups, so the chunk costs here are higher than the ones above and have not been measured again. Same machine and `chunk_cost` test, 32 neighbouring chunks of seed 1, with the `structures` key on and off in one run:
