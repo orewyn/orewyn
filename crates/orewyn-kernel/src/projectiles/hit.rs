@@ -18,6 +18,8 @@ use crate::model::MetadataValue;
 const BURST: i8 = 3;
 /// The metadata index of the age flag of an animal.
 const BABY: u8 = 16;
+/// What the spit of a llama does, as vanilla's `LlamaSpit`.
+const SPIT: f32 = 1.0;
 /// Keeps the random source of hits apart from those of the ticks.
 const SALT: u64 = 0x417;
 
@@ -37,19 +39,26 @@ impl State {
         let at = shot.flight.position;
         let mut random = TickRandom::new(&[self.tick, SALT, id.0]);
         let bumps = shot.potion.is_none();
-        if let Some(target) = target.filter(|_| bumps) {
+        let spit = shot.kind == Thrown::LlamaSpit;
+        // Vanilla's spit does nothing without a living owner.
+        if let Some(target) = target.filter(|_| bumps && (!spit || shot.owner.is_some())) {
+            let (kind, amount) = if spit {
+                ("spit", SPIT)
+            } else {
+                ("thrown", 0.0)
+            };
             let thrown = Projectile {
                 attacker: shot.owner,
                 direct: Some(shot.kind.entity()),
                 velocity: shot.flight.velocity,
-                kind: "thrown",
-                amount: 0.0,
+                kind,
+                amount,
                 knocks_back: shot.kind == Thrown::Snowball,
                 shove: None,
             };
             self.projectile_hit(target, &thrown);
-            // A thrown thing does a cart no damage, but it wobbles.
-            self.harm_vehicle(&world, target, Harm::hit(0.0, shot.owner));
+            // A thrown thing does a cart no damage, but it wobbles. Spit does it some.
+            self.harm_vehicle(&world, target, Harm::hit(amount, shot.owner));
             self.hit_crystal(&world, target, shot.owner);
         }
         match shot.kind {
@@ -69,7 +78,8 @@ impl State {
             | Thrown::WindCharge
             | Thrown::Rocket
             | Thrown::ExperienceBottle
-            | Thrown::SmallFireball => {}
+            | Thrown::SmallFireball
+            | Thrown::LlamaSpit => {}
         }
         self.remove_entity(id);
     }

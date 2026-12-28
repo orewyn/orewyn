@@ -119,6 +119,8 @@ impl State {
             return;
         };
         let before = shot.flight.position;
+        // Water ends spit one tick after it got in, as vanilla's `isInWater` says so late.
+        let doused = shot.kind == Thrown::LlamaSpit && shot.flight.wet;
         let hit = shot.flight.advance(&Blocks(chunks), &*physics, &boxes);
         let [_, y, _] = shot.flight.position;
         #[expect(clippy::cast_possible_truncation, reason = "a block coordinate")]
@@ -147,7 +149,7 @@ impl State {
             }
         }
         self.douse(id, &world, &mut shot, before);
-        if gone {
+        if gone || doused {
             self.remove_entity(id);
             return;
         }
