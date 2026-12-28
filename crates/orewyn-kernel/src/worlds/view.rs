@@ -101,6 +101,7 @@ impl Worlds {
         searchable,
         physics,
         items,
+        maps,
         carried,
         menus,
         entity_views,
