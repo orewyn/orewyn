@@ -8,7 +8,6 @@ use crate::kernel::combat::{EffectAction, Living};
 use crate::kernel::effects::look;
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::Role;
-use crate::kernel::entities::wounds::kinds::affects;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{Effect, EffectInstance, MetadataValue};
@@ -74,7 +73,7 @@ impl State {
     /// changed anything.
     pub(crate) fn give_mob_effect(&mut self, id: EntityId, effect: EffectInstance) -> bool {
         let kind = self.entities.all.get(&id).and_then(|e| e.kind.info());
-        if !kind.is_some_and(|k| affects(k.name, effect.effect)) {
+        if !kind.is_some_and(|k| self.affects(k.name, effect.effect)) {
             return false;
         }
         let Some(mut mob) = self.mob_at(id) else {

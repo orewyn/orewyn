@@ -227,6 +227,7 @@ pub(crate) fn env(
         block_tags: Arc::new(tags(tags_of, "block")),
         entity_tags: Arc::new(tags(tags_of, "entity_type")),
         biome_tags: Arc::new(tags(tags_of, "worldgen/biome")),
+        poi_tags: Arc::new(tags(tags_of, "point_of_interest_type")),
         block_entities: Arc::new(block_entities(&config.data_dir)),
         seeds: BTreeMap::new(),
         broadcast_console: config.broadcast_to_ops.console,

@@ -80,8 +80,8 @@ pub struct Worlds {
     states: Table<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
     searchable: Table<BTreeMap<String, Searchable>>,
-    /// The names of the biomes, by their IDs in the biome registry.
-    biomes: Arc<std::sync::OnceLock<Arc<[String]>>>,
+    /// The biomes and the point of interest tags that the instance started with.
+    names: Arc<std::sync::OnceLock<reads::Names>>,
     /// The physics of each world that has one.
     physics: Table<collide::Physics>,
     /// Which worlds storage is written for, and the exports.
