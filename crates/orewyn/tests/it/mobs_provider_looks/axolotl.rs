@@ -3,7 +3,7 @@
 //! breed on buckets of tropical fish that leave their water.
 
 use std::path::Path;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
-use common::building::{inventory, item};
+use common::building::{inventory, item, state};
 use common::plugins;
 use common::worlds::{join, others_until};
 
@@ -35,6 +35,16 @@ async fn started(mode: &str, world: &Path) -> (Instance, TestClient) {
     let instance = plugins::start(&dir, &config).await;
     let (ann, _) = join(&instance, "Ann").await;
     (instance, ann)
+}
+
+/// Fills a pool in the ground east of the spawn, and waits until the client has its water.
+async fn pool(instance: &Instance, client: &mut TestClient) {
+    instance.command("fill 3 60 -2 7 62 14 water");
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while client.block_at(5, 61, 0) != state("water") {
+        assert!(Instant::now() < deadline, "the pool was not filled");
+        client.seen_for(Duration::from_millis(100)).await.unwrap();
+    }
 }
 
 /// Where the mob was last told to be.
@@ -70,10 +80,11 @@ fn looks(seen: &[Other], mob: i32) -> (Option<i32>, bool) {
 async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
     let dir = tempfile::tempdir().unwrap();
     let (instance, mut ann) = started("creative", &dir.path().join("world")).await;
-    instance.command("fill 3 60 -2 7 62 14 water");
     instance.command("summon axolotl -2.5 63 0.5");
     let mut seen = next(&mut ann, |s| spawned(s, "axolotl").len() == 1).await;
     let walker = spawned(&seen, "axolotl")[0];
+    // The mob shows that the chunks are there to be filled.
+    pool(&instance, &mut ann).await;
     instance.command("summon axolotl 5.5 61 0.5");
     let before = seen.clone();
     seen.extend(
