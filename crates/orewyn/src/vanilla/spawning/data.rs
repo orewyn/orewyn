@@ -10,26 +10,13 @@ use serde_json::Value;
 use super::biomes::{biome, every_tag, tag};
 use super::error::SpawnDataError;
 use super::light::Light;
+pub(super) use super::states::{AIR, Block, CONDUCTOR, LAVA, WATER};
+use super::states::{RawBlock, tagged};
 use super::structures::{self, Structure};
 use super::tags::{BIOME_TAGS, BLOCK_TAGS};
 pub(super) use super::types::Kind;
 use super::types::{RawType, kinds};
 use super::variants::Variants;
-
-/// What a block state is to the cycle.
-#[derive(Debug, Clone, Copy)]
-pub(super) struct Block {
-    /// The types that may stand on it.
-    pub on: u128,
-    /// The types that may stand in it.
-    pub inside: u128,
-    pub flags: u8,
-}
-
-pub(super) const CONDUCTOR: u8 = 1;
-pub(super) const WATER: u8 = 2;
-pub(super) const LAVA: u8 = 4;
-pub(super) const AIR: u8 = 8;
 
 /// One entry of the spawn list of a biome.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,8 +42,8 @@ pub(super) struct Biome {
 #[derive(Debug)]
 pub(super) struct Data {
     pub kinds: Vec<Kind>,
-    blocks: Vec<Block>,
-    states: Vec<u16>,
+    /// By block state.
+    states: Vec<Block>,
     /// By biome ID.
     pub biomes: Vec<Biome>,
     /// The block tags that the rules name, as block names.
@@ -81,13 +68,6 @@ struct Report {
     types: Vec<RawType>,
     kinds: Vec<RawBlock>,
     states: Vec<u16>,
-}
-
-#[derive(Deserialize)]
-struct RawBlock {
-    on: String,
-    inside: String,
-    flags: u8,
 }
 
 pub(super) fn read(path: &Path) -> Result<Value, SpawnDataError> {
@@ -116,23 +96,6 @@ impl Data {
         let report: Report =
             serde_json::from_value(read(&path)?).map_err(|e| wrong(&path, e.to_string()))?;
         let kinds = kinds(&path, report.types)?;
-        let bits =
-            |hex: &str| u128::from_str_radix(hex, 16).map_err(|e| wrong(&path, e.to_string()));
-        let block_kinds = report
-            .kinds
-            .iter()
-            .map(|b| {
-                Ok(Block {
-                    on: bits(&b.on)?,
-                    inside: bits(&b.inside)?,
-                    flags: b.flags,
-                })
-            })
-            .collect::<Result<Vec<_>, SpawnDataError>>()?;
-        let known = |&s: &u16| usize::from(s) < block_kinds.len();
-        if !report.states.iter().all(known) {
-            return Err(wrong(&path, "a state names a kind that is not listed"));
-        }
         let minecraft = dir.join("data/minecraft");
         let names: Vec<String> = blocks.block_names().to_vec();
         let block_tags = BLOCK_TAGS
@@ -156,6 +119,14 @@ impl Data {
                 .map(|(t, members)| (t, members.iter().filter_map(|n| biomes.id(n)).collect()))
                 .collect();
         let all_block_tags = every_tag(tags, "block", &names)?;
+        let states = tagged(
+            &report.kinds,
+            &report.states,
+            &kinds,
+            blocks,
+            &all_block_tags,
+        )
+        .ok_or_else(|| wrong(&path, "a state names a kind that is not listed"))?;
         let variants = Variants::load(&minecraft, biomes, &all_biome_tags)?;
         let biomes = biome_names
             .iter()
@@ -166,8 +137,7 @@ impl Data {
             variants,
             structures: structures::load(&minecraft, &kinds)?,
             kinds,
-            blocks: block_kinds,
-            states: report.states,
+            states,
             biomes,
             block_tags,
             biome_tags,
@@ -189,15 +159,12 @@ impl Data {
 
     /// What a block state is; an unknown state is air that no mob may use.
     pub(super) fn block(&self, state: u32) -> Block {
-        let kind = self.states.get(state as usize).copied().unwrap_or_default();
-        self.blocks
-            .get(usize::from(kind))
-            .copied()
-            .unwrap_or(Block {
-                on: 0,
-                inside: 0,
-                flags: AIR,
-            })
+        let found = self.states.get(state as usize).copied();
+        found.unwrap_or(Block {
+            on: 0,
+            inside: 0,
+            flags: AIR,
+        })
     }
 }
 

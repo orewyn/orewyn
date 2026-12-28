@@ -21,6 +21,18 @@ fn the_merge_queue_runs_the_checks_of_a_pull_request() {
     ));
 }
 
+/// A replaced group's run holds runners until something cancels it. The runs
+/// are listed before the branches, so a group that starts in between is kept.
+#[test]
+fn the_runs_of_a_replaced_queue_group_are_ended() {
+    let workflow = check_workflow();
+    let (_, sweep) = workflow.split_once("\n  sweep:\n").unwrap();
+    let runs = sweep.find("actions/runs?event=merge_group").unwrap();
+    let branches = sweep.find("matching-refs/heads/gh-readonly-queue").unwrap();
+    assert!(runs < branches);
+    assert!(sweep.find("/force-cancel").unwrap() > branches);
+}
+
 /// A draft runs no job. `Result` still runs and fails there, because a skipped
 /// job would count as passed for that commit.
 #[test]
@@ -30,6 +42,23 @@ fn a_draft_runs_no_check_and_does_not_pass() {
     assert!(workflow.contains("!github.event.pull_request.draft))\n"));
     assert!(workflow.contains("name: Result\n    if: ${{ always() && "));
     assert!(!workflow.contains("if: ${{ always() && !github.event.pull_request.draft"));
+}
+
+/// A group whose `Lint` failed ends its tests. `Result` runs in a cancelled run
+/// because of `always()`, and must not wait for the job that cancels.
+#[test]
+fn a_group_that_fails_the_lints_stops_its_tests() {
+    let workflow = check_workflow();
+    let stop = workflow.split("\n  stop:\n").nth(1).unwrap();
+    let stop = stop.split("\n\n").next().unwrap();
+    assert!(stop.contains("needs: lint\n"));
+    assert!(stop.contains("if: ${{ failure() && github.event_name == 'merge_group' }}\n"));
+    assert!(stop.contains("/actions/runs/$GITHUB_RUN_ID/cancel"));
+    assert!(
+        !stop.contains("checkout"),
+        "it can write, so it runs no code"
+    );
+    assert!(workflow.contains("needs: [gate, lint, changed]\n    runs-on: ubuntu-slim"));
 }
 
 /// GitHub keeps 10 GB of caches and drops the least recently used. The builds

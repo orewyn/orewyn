@@ -10,7 +10,7 @@ use anyhow::Context as _;
 use crate::config::Config;
 use crate::instance::metrics::Metrics;
 use crate::instance::running::log_disabled;
-use crate::instance::{settings, vanilla};
+use crate::instance::settings;
 use crate::kernel::{CommandEnv, PlayerSettings};
 use crate::model::access::Access;
 use crate::model::{EdgeLink, Setting, edge_channel};
@@ -58,7 +58,7 @@ pub(super) fn start(config: &Config, metrics: &Metrics) -> anyhow::Result<(Host,
             players: PlayerSettings::default(),
             services: settings::services(config, &link, names, calls, Arc::default(), None)?,
             loot: None,
-            path_report: vanilla::path_report(&config.data_dir),
+            paths: None,
             facts: None,
         },
     )
