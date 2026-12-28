@@ -203,7 +203,7 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) -> Result<(), Err
 # let _ = load;
 ```
 
-The name must not be in the `minecraft` namespace. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Players keep their progress when a plugin is reloaded or turned off.
+The `minecraft` namespace is vanilla's. With [`vanilla:advancements`](../plugins.md#turn-off-parts-of-vanilla-survival) off, a plugin may add under it, as many as vanilla has, and so bring vanilla's tree itself. A player's saved progress is kept by name. Otherwise a plugin keeps at most 1024 advancements. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Players keep their progress when a plugin is reloaded or turned off.
 
 `experience`, `recipes` and `loot` rewards are given by the server, the loot from your own tables too. A `function` reward raises `orewyn:advancement/reward`, because a function is plugin code here. React to it, and check the name, since each plugin that reacts gets every one:
 
