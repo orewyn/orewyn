@@ -214,6 +214,13 @@ pub trait Handlers: StationHandlers {
     /// A claim of a point of interest that this copy asked for was answered
     /// (`#[orewyn::point_claimed]`).
     fn point_claimed(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<bool>) {}
+    /// A search for the nearest biome or point of interest ended (`#[orewyn::located_nearest]`).
+    fn located_nearest(
+        &mut self,
+        _ctx: &mut Ctx,
+        _reply: &crate::Answer<Option<crate::blocks::Nearest>>,
+    ) {
+    }
     /// Points of interest that this copy asked for were found (`#[orewyn::points_found]`).
     fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::BlockPos>>) {}
 

@@ -119,7 +119,12 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
 /// Whether a host contract function only reads. Decide may call these.
 #[must_use]
 pub fn read_only(contract: &str, function: &str) -> bool {
-    if contract == "host:blocks/read" && matches!(function, "fetch" | "find-points") {
+    if contract == "host:blocks/read"
+        && matches!(
+            function,
+            "fetch" | "find-points" | "locate-biome" | "locate-point"
+        )
+    {
         return false;
     }
     // Queued for the end of the tick, and answered later.

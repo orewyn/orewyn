@@ -73,10 +73,13 @@ fn commands(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     }
 }
 
-/// The answers of `host:blocks`: a search for points, a claim of one, or a fetch.
+/// The answers of `host:blocks`: a search for points, a claim of one, a search for the
+/// nearest, or a fetch.
 fn blocks(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
     if m.sender == crate::blocks::POINTS {
         inst.points_found(ctx, &crate::blocks::points(m.seq, &m.payload));
+    } else if m.sender == crate::blocks::NEAREST {
+        inst.located_nearest(ctx, &crate::blocks::nearest(m.seq, &m.payload));
     } else if m.sender == crate::blocks::CLAIMS {
         inst.point_claimed(ctx, &crate::blocks::claimed(m.seq, &m.payload));
     } else {

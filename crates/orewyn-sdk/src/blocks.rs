@@ -47,6 +47,7 @@
 mod fetch;
 #[cfg(orewyn_blocks)]
 pub mod level;
+mod nearest;
 #[cfg(orewyn_worlds)]
 mod station;
 use crate::Vec3;
@@ -57,6 +58,8 @@ pub use fetch::{BlockEntity, Light};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
+pub use nearest::Nearest;
+pub(crate) use nearest::{NEAREST, nearest};
 #[cfg(orewyn_worlds)]
 pub use station::{
     Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted,

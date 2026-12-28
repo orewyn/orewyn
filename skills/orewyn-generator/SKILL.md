@@ -48,7 +48,7 @@ impl Flat {
 - Each copy has its own memory. What many chunks read goes into the shared cache: `orewyn::cache::get_or_make(key, make)` with the permission `host:cache/use`. Put seed, dimension and position into the key. A value can be missing at any time.
 - The spawn point of a plugin generator is asked once the plugins have loaded, for a world whose config and storage give none.
 - Entities: `chunk.add_entity(compound)` (vanilla keys, `id` and `Pos`). Block entities: `chunk.block_entities`, with the type under `id`. Structure starts: `chunk.set_saved("structures", tag)`.
-- `/locate`, `/place structure` and `host:structures/query`: also provide `orewyn:world-gen/structures@0.2` (`find`, `locate`, `place-area`, `place`, `animals`; answers with `encode_found`, `encode_spawn`, `encode_area`, `encode_built` of `orewyn::chunks::codec`). `test/plugins/landmarks` is the example.
+- `/locate`, `/place structure`, `host:structures/query` and `host:blocks/read.locate-biome`: also provide `orewyn:world-gen/structures@0.2` (`find`, `locate`, `place-area`, `place`, `animals`; answers with `encode_found`, `encode_spawn`, `encode_area`, `encode_built` of `orewyn::chunks::codec`). `test/plugins/landmarks` is the example.
 - Blending: `orewyn::old_chunks::old(world, x, z)` with `host:old-chunks/read`.
 - A world that names a generator no plugin provides stops the start.
 

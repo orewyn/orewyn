@@ -294,6 +294,32 @@ fn found(ctx: &mut Ctx, answer: &Answer<Option<BlockPos>>) {
 }
 ```
 
+## Find biomes and points of interest
+
+`ctx.locate_biome(world, biome, position)` is what `/locate biome` does, and `ctx.locate_point(world, kind, position)` is what `/locate poi` does (permission `host:blocks/read`). Each takes an ID or a tag with `#`. Each returns a ticket, and the answer arrives later at `#[orewyn::located_nearest]` with the ID and the position. The two count towards the 4 open searches of a plugin, with `locate_structure` ([ADR-0770](../../adr/ADR-0770-plugins-find-biomes-and-points-of-interest.md)).
+
+- A biome search asks the world's generator. It reads no chunk, so the world needs a generator that can be searched.
+- A point search looks at most 256 blocks away, in loaded and stored chunks. The type of a bell is `minecraft:meeting`. `ctx.find_points` gives every point of at most 128 blocks.
+
+```rust
+use orewyn::blocks::Nearest;
+use orewyn::prelude::*;
+
+fn search(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.locate_biome(world, "#minecraft:is_forest", [0, 64, 0])?;
+    ctx.locate_point(world, "minecraft:meeting", [0, 64, 0])?;
+    Ok(())
+}
+
+fn found(ctx: &mut Ctx, answer: &Answer<Option<Nearest>>) {
+    match &answer.result {
+        Ok(Some(Nearest { id, at })) => ctx.info(format!("{id} at {} {} {}", at.x, at.y, at.z)),
+        Ok(None) => ctx.info("none in reach"),
+        Err(why) => ctx.warn(why.message()),
+    }
+}
+```
+
 ## Render pictures
 
 `ctx.render_image(world, &view)` draws a PNG of a world (permission `host:images/render`). The picture is drawn beside the tick, so the call returns a ticket and the file arrives later at `#[orewyn::rendered]`. A view is a camera: `View::perspective(position, fov)` or `View::orthographic(position, height_in_blocks)`, then `looking(yaw, pitch)`, `size(width, height)` (at most 1024 a side), `distance(blocks)` (at most 256) and `cut_above(y)`, which draws nothing above `y` and so shows the inside of a building. A plugin has at most 2 renders open. The picture shows the loaded chunks only; the rest is sky. Each block is a cube of one colour: there are no textures, block shapes, light or entities ([ADR-0234](../../adr/ADR-0234-plugins-render-pictures-beside-the-tick.md)).
