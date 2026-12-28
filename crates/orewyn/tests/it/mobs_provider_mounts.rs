@@ -4,6 +4,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+mod outfit;
 mod taming;
 
 use std::time::Duration;

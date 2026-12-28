@@ -93,6 +93,18 @@ pub struct Window {
     /// same menu and not another one.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub plugin_menu: Option<crate::model::menu::MenuId>,
+    /// The mount whose screen it is, which its own packet opens.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mount: Option<MountWindow>,
+}
+
+/// What the screen of a mount shows beside its slots.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
+pub struct MountWindow {
+    /// The mount, by entity ID of the instance.
+    pub entity: u64,
+    /// The columns of 3 slots of its chest.
+    pub columns: u8,
 }
 
 /// What a villager's screen shows beside its slots.

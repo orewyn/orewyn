@@ -54,10 +54,17 @@ impl State {
         let disabled = open.map_or(0, |o| self.disabled_slots(o));
         // Read once, as the blocks are.
         let cart = open.map_or_else(Vec::new, |o| self.vehicle_slots(o));
+        let worn = open.map_or_else(Default::default, |o| self.mount_rules(o));
         layout
             .slots
             .iter()
-            .map(|&(at, mut rule)| {
+            .map(|(at, rule)| {
+                let (at, mut rule) = (*at, rule.clone());
+                if let (SlotRef::Cart(i), Some(of_mount)) = (at, worn.as_ref())
+                    && let Some(own) = of_mount.get(i)
+                {
+                    rule = own.clone();
+                }
                 // A disabled slot of a crafter takes nothing.
                 // Only a crafter has any, and its slots are numbered below 16.
                 if matches!(at, SlotRef::Block(_, i) if i < 16 && disabled & 1 << i != 0) {

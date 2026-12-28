@@ -52,6 +52,8 @@ pub(crate) fn menu(open: &Open) -> (&'static str, Text) {
         | Kind::Bookshelf
         | Kind::Shelf
         | Kind::Jukebox => ("generic_9x3", "Campfire"),
+        // Its own packet opens it, and the client titles it with the name of the mount.
+        Kind::Mount { .. } => ("mount", "Mount"),
         // The menu itself names its screen and title.
         Kind::Menu { .. } => ("generic_9x3", "Menu"),
     };

@@ -120,7 +120,7 @@ impl Board<'_> {
         }
         let there = self.slots.get(at).and_then(|s| s.stack.clone());
         let held = self.slots.get(other).and_then(|s| s.stack.clone());
-        let rule = self.slots.get(at).map(|s| s.rule);
+        let rule = self.slots.get(at).map(|s| s.rule.clone());
         if rule == Some(Rule::Result) {
             if held.is_none()
                 && self.may_take()

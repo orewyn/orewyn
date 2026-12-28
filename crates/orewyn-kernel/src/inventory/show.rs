@@ -8,6 +8,7 @@ use orewyn_shared::world::behaviour::Pos;
 use super::click::{Anvil, Board};
 use super::container::Kind;
 use super::layout::{self, Open};
+use super::mount::mount_window;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use orewyn_contracts::BlockHook;
@@ -131,6 +132,7 @@ impl State {
             repair_cost,
             plugin_menu,
             merchant,
+            mount: open.as_ref().and_then(mount_window),
         };
         self.send_command(player, PlayerCommand::Window(Box::new(window)));
         self.publish_inventory(player);

@@ -11,6 +11,11 @@ use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
 impl Others {
+    /// The entity ID on the client of a shown entity, by kernel ID.
+    pub(super) fn client_id(&self, entity: u64) -> Option<i32> {
+        self.shown.get(&entity).map(|&(id, _)| id)
+    }
+
     /// Who the client's entity with this ID is.
     pub(crate) fn uuid_of(&self, client: i32) -> Option<Uuid> {
         let found = self.shown.values().find(|(id, _)| *id == client);

@@ -108,6 +108,9 @@ pub(crate) fn seen(packet: &Clientbound) -> Option<Seen> {
         Clientbound::OpenScreen(s) if s.container_id.0 >= FIRST_CONTAINER => {
             Seen::ScreenOpened(s.container_id.0, s.menu.0)
         }
+        Clientbound::MountScreenOpen(s) => {
+            Seen::MountScreenOpened(s.container_id.0, s.inventory_columns.0, s.entity_id)
+        }
         Clientbound::ContainerSetContent(c)
             if c.container_id.0 == 0 || c.container_id.0 >= FIRST_CONTAINER =>
         {

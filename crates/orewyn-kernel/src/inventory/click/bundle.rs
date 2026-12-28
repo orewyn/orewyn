@@ -41,7 +41,7 @@ impl Board<'_> {
         let Some(slot) = self.slots.get(at) else {
             return false;
         };
-        let (there, rule) = (slot.stack.clone(), slot.rule);
+        let (there, rule) = (slot.stack.clone(), slot.rule.clone());
         if left != there.is_some() {
             return false;
         }

@@ -40,6 +40,7 @@ mod native;
 mod noticed;
 mod offspring;
 mod op;
+mod outfit;
 mod parts;
 mod plugins;
 mod points;

@@ -1,5 +1,5 @@
 use super::*;
-use crate::model::item::{ItemKind, ItemStack, KEPT_CHANCE};
+use crate::model::item::{ItemKind, KEPT_CHANCE};
 
 fn table() -> ItemTable {
     ItemTable::new([ItemKind::plain("minecraft:iron_helmet", 1, 1)])
