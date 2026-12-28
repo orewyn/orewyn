@@ -139,7 +139,7 @@ async fn others_see_and_hear_a_piston_extend_and_retract() {
 /// Where the client last saw the item that was dropped since `known` was found.
 /// Watches it for two seconds, the time it takes to come to rest, and again
 /// until `there` holds for where it lies.
-async fn item_at(
+pub(crate) async fn item_at(
     client: &mut TestClient,
     known: &mut Option<(i32, f64)>,
     there: impl Fn(f64) -> bool,
