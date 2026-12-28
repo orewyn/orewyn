@@ -16,6 +16,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn-edge` | Java connection state machine; `orewyn::edge` (features `instance` and `java`) |
 | `crates/orewyn/src/storage` | World formats on disk: the converter; re-exports `orewyn-anvil`, `orewyn-linear`, `orewyn-polar`, `orewyn-schematic` and `orewyn-slime` |
 | `crates/orewyn-storage` | What every world format uses: atomic files, zstd, JSON, whole-world files, the region container trait and the upgrade of old data |
+| `crates/orewyn-random` | The random sources of Java and of the vanilla game, bit for bit: `java.util.Random`, Xoroshiro128++ and their positional factories; `orewyn::vanilla::worldgen::random` |
 | `crates/orewyn-datapack` | The data packs of a world: found, ordered, filtered and read within limits |
 | `crates/orewyn-polar` | The Polar world format |
 | `crates/orewyn-schematic` | A box of a stored world as a Sponge schematic |
@@ -30,7 +31,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn/src/tools/bench` | Benchmark tool: scenarios, swarm, growth curves, gate |
 | `crates/orewyn-model` | What every other crate stands on: neutral types shared by the edge and the kernel (`model`), binary primitives and NBT (`wire`), the game version and the extraction stamp |
 | `crates/orewyn-telemetry` | The names of the attributes of the log, checked by `cargo xtask check` ([telemetry](docs/design/telemetry.md)) |
-| `crates/orewyn-behaviour` | The vanilla behaviours that stay in the core: `worldgen` (Java-exact random sources, noise, features, jigsaw structures, biome temperature and zoom; terrain comes from plugins), `light`, `physics`, `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
+| `crates/orewyn-behaviour` | The vanilla behaviours that stay in the core: `worldgen` (noise, features, jigsaw structures, biome temperature and zoom; terrain comes from plugins), `light`, `physics`, `loot`, `rules` (world rules) and `progress` (advancements and statistics) |
 | `crates/orewyn/src/vanilla` | The vanilla providers that leave for plugins: `blocks`, `mobs`, `spawning`, `redstone` (circuit cases and vanilla recordings in `tests/vanilla/redstone/`); re-exports `orewyn-behaviour` |
 | `crates/orewyn-shared/src/world` | The chunk model: chunk sections, paletted containers, heightmaps, light, registries, contract byte formats |
 | `crates/orewyn-kernel` | Store, tick loop, queries, plugin scheduler; `orewyn::kernel` (feature `instance`). Its tests that need a vanilla provider are in `crates/orewyn/tests/it/kernel` |

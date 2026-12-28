@@ -82,7 +82,8 @@ pub(super) const MODULES: [ModuleRule; 41] = [
     ("model", &["telemetry", "wire"]),
     // The transport moves bytes and does not know who the player is.
     ("net", &[]),
-    ("net::auth", &["secret", "telemetry"]),
+    // The key exchange makes the keys of the stream cipher, so it names their type.
+    ("net::auth", &["net", "secret", "telemetry"]),
     // The link knows no message meaning; from the transport it takes the places
     // of a listener
     // ([ADR-0145](../../../docs/adr/ADR-0145-the-link-crate.md)).

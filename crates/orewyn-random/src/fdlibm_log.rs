@@ -6,7 +6,7 @@
 // copy, modify, and distribute this software is freely granted, provided that
 // this notice is preserved.
 
-use crate::vanilla::worldgen::math::java;
+use crate::java;
 
 const LN2_HI: f64 = 6.931_471_803_691_238_164_90e-01;
 const LN2_LO: f64 = 1.908_214_929_270_587_700_02e-10;
