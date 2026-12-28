@@ -24,6 +24,19 @@ fn direction(face: u8) -> BlockFace {
     }
 }
 
+fn dye(color: u8) -> EntityDataValue {
+    // A colour is one byte as a VarInt, and there are 16.
+    let value = DyeColor::decode(&mut [color].as_slice()).unwrap_or(DyeColor::White);
+    EntityDataValue::DyeColor { value }
+}
+
+fn tint(color: u32) -> EntityDataValue {
+    let color = color.cast_signed();
+    EntityDataValue::Particle {
+        value: crate::protocol::generated::types::Particle::EntityEffect { color },
+    }
+}
+
 fn wire_pose(pose: ModelPose) -> Pose {
     match pose {
         ModelPose::Standing => Pose::Standing,
@@ -143,15 +156,8 @@ pub(super) fn value(
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
         },
-        MetadataValue::Dye(color) => EntityDataValue::DyeColor {
-            // A colour is one byte as a VarInt, and there are 16.
-            value: DyeColor::decode(&mut [color].as_slice()).unwrap_or(DyeColor::White),
-        },
-        MetadataValue::Tint(color) => EntityDataValue::Particle {
-            value: crate::protocol::generated::types::Particle::EntityEffect {
-                color: color.cast_signed(),
-            },
-        },
+        MetadataValue::Dye(color) => dye(color),
+        MetadataValue::Tint(color) => tint(color),
         MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
             value: super::status_effects::particles(shown, faint),
         },

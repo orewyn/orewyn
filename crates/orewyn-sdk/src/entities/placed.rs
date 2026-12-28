@@ -13,7 +13,7 @@ use crate::error::Error;
 use crate::handles::WorldHandle;
 use crate::items::{EquipmentSlot, Item, pack, unpack};
 use crate::world::host::entities::{read, write};
-use crate::{Rotation, Vec3};
+use crate::{Rotation, Uuid, Vec3};
 
 /// One placed entity, as the last tick left it.
 #[derive(Debug, Clone, PartialEq)]
@@ -131,7 +131,7 @@ impl Ctx {
     ///     ctx.restore_entities(world, [0, 64, 0], &[entity])
     /// }
     ///
-    /// fn take_up(ctx: &mut Ctx, world: WorldHandle, cushion: u128) -> Result<(), Error> {
+    /// fn take_up(ctx: &mut Ctx, world: WorldHandle, cushion: Uuid) -> Result<(), Error> {
     ///     ctx.remove_placed(world, cushion)
     /// }
     /// # let _ = (cushion, take_up);
@@ -140,8 +140,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When the handle is stale or the permission is missing.
-    pub fn remove_placed(&mut self, world: WorldHandle, uuid: u128) -> Result<(), Error> {
-        Ok(write::remove_placed(world.to_wit(), &hex(uuid))?)
+    pub fn remove_placed(&mut self, world: WorldHandle, uuid: Uuid) -> Result<(), Error> {
+        Ok(write::remove_placed(world.to_wit(), &hex(uuid.0))?)
     }
 
     /// Turns an armour stand to `rotation` at the end of the tick. Nothing happens when

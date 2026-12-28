@@ -893,7 +893,7 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 }
 ```
 
-`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, cushions, carts and boats can be listed, not changed through these calls. `ctx.remove_placed(world, uuid)` takes away a stand, frame, painting, end crystal or cushion without drops, and its riders get off. A cart or a boat stays.
+`dress_stand` changes only the slots that you name, and `None` empties one. It also fills slots that are shut to players. `set_frame` drops nothing. Paintings, end crystals, cushions, carts and boats can be listed, not changed through these calls. `ctx.remove_placed(world, uuid)` (an `orewyn::Uuid`, such as `Uuid(found.uuid)`) takes away a stand, frame, painting, end crystal or cushion without drops, and its riders get off. A cart or a boat stays.
 
 ### Cushions
 

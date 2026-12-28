@@ -110,7 +110,7 @@ pub(crate) fn cushions(ctx: &mut Ctx, player: PlayerHandle, what: &str) -> Resul
     let (world, all) = near(ctx)?;
     for p in all.iter().filter(|p| p.kind == "cushion") {
         match what {
-            "remove" => ctx.remove_placed(world, p.uuid)?,
+            "remove" => ctx.remove_placed(world, orewyn::Uuid(p.uuid))?,
             _ => ctx.tell(player, &format!("cushion {:032x} {:?}", p.uuid, p.color))?,
         }
     }
