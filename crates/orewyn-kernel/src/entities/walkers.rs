@@ -16,8 +16,7 @@ pub(super) const FLYERS: &[&str] = &["bat", "bee", "parrot"];
 /// in water, never flop and no current pushes them.
 pub(super) const AMPHIBIANS: &[&str] = &["axolotl"];
 
-/// The walkers that lava holds up, as the strider of 26.4.1: fire and lava do not hurt them,
-/// and water does.
+/// The walkers that lava holds up, as the strider of 26.4.1: water hurts them.
 pub(super) const LAVA_WALKERS: &[&str] = &["strider"];
 
 /// Name and step height.

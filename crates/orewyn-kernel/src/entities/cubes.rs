@@ -7,7 +7,6 @@
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::{Entity, walker};
-use crate::kernel::combat::Surroundings;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::MetadataValue;
@@ -120,14 +119,6 @@ impl Entity {
 }
 
 impl State {
-    /// A magma cube takes no harm from what burns in its surroundings.
-    pub(super) fn shield_cube(&self, id: EntityId, at: &mut Surroundings) {
-        let cube = self.entities.all.get(&id).and_then(Cube::of);
-        if cube.is_some_and(|c| c.magma) {
-            (at.lava, at.magma, at.fire, at.campfire) = (false, false, None, None);
-        }
-    }
-
     /// The body of a slime or magma cube that is larger than the smallest goes: 2 to 4 of
     /// half its size take its place.
     pub(super) fn split_cube(&mut self, id: EntityId) {

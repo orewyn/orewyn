@@ -12,7 +12,7 @@ use crate::kernel::entities::Role;
 use orewyn_contracts::BlockHook;
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::{mob_size, show::show_exposure, strider};
+use super::{kinds::fire_immune, mob_size, show::show_exposure, strider};
 use crate::kernel::combat::{CombatData, MAX_AIR, Source, Surroundings, fall_damage};
 use crate::kernel::entities::goats;
 use crate::kernel::entities::sizes::living_size;
@@ -122,7 +122,6 @@ impl State {
             return;
         };
         self.out_of_water(id, &mut at);
-        self.shield_cube(id, &mut at);
         let age = self.tick;
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -135,6 +134,10 @@ impl State {
         at.water_breathing |= has(Effect::WaterBreathing) || has(Effect::ConduitPower);
         at.water_breathing |= e.kind.info().is_some_and(|k| AMPHIBIANS.contains(&k.name));
         let mut harms = e.wounds.exposure.tick_as(&at, age, FIRE_IMMUNE);
+        // Vanilla puts a fire immune mob out at once, so it shows no flames.
+        if e.kind.info().is_some_and(|k| fire_immune(k.name)) {
+            e.wounds.exposure.fire = e.wounds.exposure.fire.min(0);
+        }
         strider::weather(e, &at, &mut harms);
         show_exposure(e);
         for (kind, amount) in harms {
