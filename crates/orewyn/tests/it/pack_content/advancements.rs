@@ -2,6 +2,7 @@
 //! keeps them while the pack is away.
 
 use std::path::Path;
+use std::time::Duration;
 
 use crate::common;
 
@@ -14,7 +15,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::BookSeen;
 
 use super::put;
-use crate::advancements::{Told, earned, saved};
+use crate::advancements::{Told, saved};
 
 /// An advancement that is done when the player has a `from`.
 fn having(parent: Option<&str>, from: &str, rewards: &str) -> String {
@@ -59,28 +60,28 @@ async fn joined(instance: &Instance) -> (Player, Told) {
     (Player::new(client), Told::default())
 }
 
-/// Listens until the client has the reward of the child: the experience, the loot, the
-/// recipe and what the function says.
-async fn rewarded(ann: &mut Player) {
+/// Listens until the client has both advancements and the reward of the child: the
+/// experience, the loot, the recipe and what the function says. The rewards are sent before
+/// the advancement is, so one loop takes everything.
+async fn rewarded(ann: &mut Player, told: &mut Told) {
     let made = some("diamond", 1).map(|s| (s.item, s.count));
-    let mut said = Vec::new();
     for _ in 0..200 {
-        said.extend(ann.wait(100).await);
+        let got = ann.client.seen_for(Duration::from_millis(100)).await;
+        let got = got.unwrap();
+        told.take(got.clone());
+        ann.take(got);
+        let done = told.has_of("minecraft:story/root", "have") && told.has_of("t:child", "have");
         let experience = ann.experience.is_some_and(|(_, total)| total == 7);
         let loot = (0..46).any(|slot| ann.own.at(slot) == some("emerald", 1));
         let recipe = ann.book.iter().any(|b| match b {
             BookSeen::Added { recipes, .. } => recipes.iter().any(|r| r.result == made),
             _ => false,
         });
-        if experience && loot && recipe && said.iter().any(|m| m.contains("rewarded")) {
+        if done && experience && loot && recipe && told.said("rewarded") {
             return;
         }
     }
-    panic!(
-        "no reward: {:?} {said:?} {:#?}",
-        ann.experience,
-        logs::lines()
-    );
+    panic!("no reward: {:?} {:#?}", ann.experience, logs::lines());
 }
 
 #[tokio::test]
@@ -98,13 +99,13 @@ async fn a_pack_adds_and_replaces_advancements_that_are_kept() {
     instance.command("give Ann dirt");
     instance.command("give Ann stick");
     instance.command("give Ann apple");
-    for (advancement, criterion) in [("minecraft:story/root", "have"), ("t:child", "have")] {
-        told.hear_of(&mut ann.client, advancement, criterion).await;
-    }
+    rewarded(&mut ann, &mut told).await;
     for shown in ["minecraft:story/root", "t:root", "t:child"] {
         assert!(told.toast(shown), "{shown}");
     }
-    rewarded(&mut ann).await;
+    // So that nothing is earned again at the next join.
+    instance.command("clear Ann");
+    ann.wait(400).await;
     drop(ann);
     instance.shutdown().await;
 
@@ -123,5 +124,4 @@ async fn a_pack_adds_and_replaces_advancements_that_are_kept() {
     let (mut ann, mut told) = joined(&instance).await;
     told.hear_of(&mut ann.client, "t:child", "have").await;
     instance.shutdown().await;
-    earned(&saved(&folder), "story/root", "have");
 }

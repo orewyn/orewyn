@@ -32,9 +32,14 @@ impl Told {
     }
 
     /// As [`Told::has`], with the namespace.
-    fn has_of(&self, id: &str, criterion: &str) -> bool {
+    pub(crate) fn has_of(&self, id: &str, criterion: &str) -> bool {
         self.obtained
             .contains(&(id.to_owned(), criterion.to_owned()))
+    }
+
+    /// Whether a message with `text` came with what was taken.
+    pub(crate) fn said(&self, text: &str) -> bool {
+        self.messages.iter().any(|m| m.contains(text))
     }
 
     /// Whether the client was told of an advancement that shows a toast.
