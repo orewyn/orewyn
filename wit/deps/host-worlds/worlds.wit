@@ -9,6 +9,9 @@ interface read {
   /// The IDs of all worlds, one on each line, in world-ID order.
   all: func() -> result<string, string>;
 
+  /// The ID of the default world, which the config sets as `[worlds] default`.
+  default-world: func() -> result<string, string>;
+
   /// The handle of the world with this ID.
   lookup: func(world-name: string) -> result<world-handle, string>;
 

@@ -22,6 +22,7 @@ mod critical;
 mod damage_origin;
 mod data;
 mod database;
+mod default_world;
 mod dialogs;
 mod display;
 mod displays;

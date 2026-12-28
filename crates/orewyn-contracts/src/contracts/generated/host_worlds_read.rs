@@ -11,6 +11,7 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         "all",
+        "default-world",
         "lookup",
         "id",
         "kind",
