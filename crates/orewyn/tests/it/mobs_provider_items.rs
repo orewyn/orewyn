@@ -148,3 +148,18 @@ async fn a_goat_spawns_with_a_helmet_and_answers_clicks() {
     assert!(!changed, "{after:#?}");
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_goat_with_no_ai_answers_a_click() {
+    let (instance, mut ann) = world().await;
+    instance.command("summon goat 1.5 63 0.5 {NoAI:1b}");
+    let seen = others_until(&mut ann, |got| goat(got).is_some()).await;
+    let goat = goat(&seen).unwrap();
+    instance.command("give Ann carrot 2");
+    window(&mut ann, |s| holds(s, "carrot", 2)).await;
+    ann.use_entity(goat, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    window(&mut ann, |s| holds(s, "carrot", 1)).await;
+    instance.shutdown().await;
+}

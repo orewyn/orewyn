@@ -18,11 +18,11 @@ pub fn pack_degrees(degrees: f32) -> u8 {
     ((degrees * 256.0 / 360.0).floor() as i32).to_le_bytes()[0]
 }
 
-/// Whether the stored NBT of an entity turns its gravity off, as vanilla's `NoGravity`.
+/// Whether the stored NBT of an entity sets the flag `key`, such as `NoGravity` or `NoAI`.
 #[must_use]
-pub fn stored_without_gravity(mut nbt: &[u8]) -> bool {
+pub fn stored_flag(mut nbt: &[u8], key: &str) -> bool {
     NbtCompound::decode_stored(&mut nbt)
-        .is_ok_and(|c| matches!(c.get("NoGravity"), Some(Nbt::Byte(v)) if *v != 0))
+        .is_ok_and(|c| matches!(c.get(key), Some(Nbt::Byte(v)) if *v != 0))
 }
 
 /// A pose of an entity, as far as orewyn sets one.

@@ -33533,11 +33533,12 @@ pub mod exports {
 
             /// The work of the station blocks that a plugin claims in `[plugin.blocks]` with the hooks
             /// `smelt`, `brew`, `enchant`, `smith`,
-            /// `forge`, `grind`, `beacon` and `conduit`
+            /// `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit`
             /// ([ADR-0563](../../../docs/adr/ADR-0563-plugins-run-station-blocks.md),
             /// [ADR-0675](../../../docs/adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md),
             /// [ADR-0669](../../../docs/adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md),
-            /// [ADR-0717](../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)).
+            /// [ADR-0717](../../../docs/adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md),
+            /// [ADR-0746](../../../docs/adr/ADR-0746-hooks-for-looms-and-cartography-tables.md)).
             /// The core keeps the screen, the slots, the hoppers, the fuel, the saved progress and block
             /// entity, the pyramid and the frame; the plugin decides what is made, how long it takes,
             /// what it costs, and what a beacon or conduit gives to whom. Items are packed as in
@@ -33650,6 +33651,44 @@ pub mod exports {
                             .finish()
                     }
                 }
+                /// What a cartography table does with its map.
+                #[repr(u8)]
+                #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+                pub enum Charted {
+                    /// Two of the map.
+                    Copy,
+                    /// A new map at the next scale.
+                    Scale,
+                    /// A new map that is locked.
+                    Lock,
+                }
+                impl ::core::fmt::Debug for Charted {
+                    fn fmt(&self, f: &mut ::core::fmt::Formatter<'_>) -> ::core::fmt::Result {
+                        match self {
+                            Charted::Copy => f.debug_tuple("Charted::Copy").finish(),
+                            Charted::Scale => f.debug_tuple("Charted::Scale").finish(),
+                            Charted::Lock => f.debug_tuple("Charted::Lock").finish(),
+                        }
+                    }
+                }
+
+                impl Charted {
+                    #[doc(hidden)]
+                    pub unsafe fn _lift(val: u8) -> Charted {
+                        if !cfg!(debug_assertions) {
+                            return unsafe { ::core::mem::transmute(val) };
+                        }
+
+                        match val {
+                            0 => Charted::Copy,
+                            1 => Charted::Scale,
+                            2 => Charted::Lock,
+
+                            _ => panic!("invalid enum discriminant"),
+                        }
+                    }
+                }
+
                 /// A living player near a beacon or conduit who is not a spectator.
                 #[repr(C)]
                 #[derive(Clone, Copy)]
@@ -34499,6 +34538,207 @@ pub mod exports {
                 }
                 #[doc(hidden)]
                 #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_weave_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: i64,
+                    arg4: *mut u8,
+                    arg5: usize,
+                    arg6: *mut u8,
+                    arg7: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result2 = {
+                            let len0 = arg5;
+                            let len1 = arg7;
+                            let bytes1 = _rt::Vec::from_raw_parts(arg6.cast(), len1, len1);
+                            T_::weave(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                arg3 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg4.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                                _rt::string_lift(bytes1),
+                            )
+                        };
+                        let ptr3 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result2 {
+                            Ok(e) => {
+                                *ptr3.add(0).cast::<u8>() = (0i32) as u8;
+                                match e {
+                                    Some(e) => {
+                                        *ptr3
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (1i32) as u8;
+                                        let vec4 =
+                                            <_ as Into<_rt::Vec<_>>>::into(e).into_boxed_slice();
+                                        let ptr4 = vec4.as_ptr().cast::<u8>();
+                                        let len4 = vec4.len();
+                                        ::core::mem::forget(vec4);
+                                        *ptr3
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>() = len4;
+                                        *ptr3
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>() = ptr4.cast_mut();
+                                    }
+                                    None => {
+                                        *ptr3
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (0i32) as u8;
+                                    }
+                                };
+                            }
+                            Err(e) => {
+                                *ptr3.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec5 = (e.into_bytes()).into_boxed_slice();
+                                let ptr5 = vec5.as_ptr().cast::<u8>();
+                                let len5 = vec5.len();
+                                ::core::mem::forget(vec5);
+                                *ptr3
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len5;
+                                *ptr3
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr5.cast_mut();
+                            }
+                        };
+                        ptr3
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_weave<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => {
+                                let l1 = i32::from(
+                                    *arg0.add(::core::mem::size_of::<*const u8>()).cast::<u8>(),
+                                );
+                                match l1 {
+                                    0 => (),
+                                    _ => {
+                                        let l2 = *arg0
+                                            .add(2 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<*mut u8>();
+                                        let l3 = *arg0
+                                            .add(3 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<usize>();
+                                        let base4 = l2;
+                                        let len4 = l3;
+                                        _rt::cabi_dealloc(base4, len4 * 1, 1);
+                                    }
+                                }
+                            }
+                            _ => {
+                                let l5 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l6 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l5, l6, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
+                pub unsafe fn _export_chart_cabi<T_: Guest>(
+                    arg0: i32,
+                    arg1: i32,
+                    arg2: i64,
+                    arg3: i64,
+                    arg4: *mut u8,
+                    arg5: usize,
+                ) -> *mut u8 {
+                    unsafe {
+                        #[cfg(target_family = "wasm")]
+                        _rt::run_ctors_once();
+                        let result1 = {
+                            let len0 = arg5;
+                            T_::chart(
+                                super::super::super::super::host::types::handles::WorldHandle {
+                                    slot: arg0 as u32,
+                                    generation: arg1 as u32,
+                                },
+                                arg2 as u64,
+                                arg3 as u64,
+                                <_ as From<_rt::Vec<_>>>::from(_rt::Vec::from_raw_parts(
+                                    arg4.cast(),
+                                    len0,
+                                    len0,
+                                )),
+                            )
+                        };
+                        let ptr2 = (&raw mut _RET_AREA.0).cast::<u8>();
+                        match result1 {
+                            Ok(e) => {
+                                *ptr2.add(0).cast::<u8>() = (0i32) as u8;
+                                match e {
+                                    Some(e) => {
+                                        *ptr2
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (1i32) as u8;
+                                        *ptr2
+                                            .add(1 + 1 * ::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (e.clone() as i32) as u8;
+                                    }
+                                    None => {
+                                        *ptr2
+                                            .add(::core::mem::size_of::<*const u8>())
+                                            .cast::<u8>() = (0i32) as u8;
+                                    }
+                                };
+                            }
+                            Err(e) => {
+                                *ptr2.add(0).cast::<u8>() = (1i32) as u8;
+                                let vec3 = (e.into_bytes()).into_boxed_slice();
+                                let ptr3 = vec3.as_ptr().cast::<u8>();
+                                let len3 = vec3.len();
+                                ::core::mem::forget(vec3);
+                                *ptr2
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>() = len3;
+                                *ptr2
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>() = ptr3.cast_mut();
+                            }
+                        };
+                        ptr2
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case)]
+                pub unsafe fn __post_return_chart<T_: Guest>(arg0: *mut u8) {
+                    unsafe {
+                        let l0 = i32::from(*arg0.add(0).cast::<u8>());
+                        match l0 {
+                            0 => (),
+                            _ => {
+                                let l1 = *arg0
+                                    .add(::core::mem::size_of::<*const u8>())
+                                    .cast::<*mut u8>();
+                                let l2 = *arg0
+                                    .add(2 * ::core::mem::size_of::<*const u8>())
+                                    .cast::<usize>();
+                                _rt::cabi_dealloc(l1, l2, 1);
+                            }
+                        }
+                    }
+                }
+                #[doc(hidden)]
+                #[allow(non_snake_case, unused_unsafe)]
                 pub unsafe fn _export_beacon_cabi<T_: Guest>(
                     arg0: i32,
                     arg1: i32,
@@ -34942,6 +35182,32 @@ pub mod exports {
                         at: u64,
                         items: _rt::Vec<u8>,
                     ) -> ::core::result::Result<::core::option::Option<Ground>, _rt::String>;
+                    /// Asked for what the loom at `at` makes of the entries of the slots that hold one (0 the
+                    /// banner, 1 the dye, 2 the pattern item), one of each item, with the chosen `pattern`,
+                    /// such as `minecraft:creeper`. `none` if they make nothing; else one entry, the banner.
+                    /// Asked only while the client offers that pattern. A take uses up one banner and one
+                    /// dye. Asked again at each click and each change of the screen, so the same arguments
+                    /// must give the same answer.
+                    #[allow(async_fn_in_trait)]
+                    fn weave(
+                        target: WorldHandle,
+                        seed: u64,
+                        at: u64,
+                        items: _rt::Vec<u8>,
+                        pattern: _rt::String,
+                    ) -> ::core::result::Result<::core::option::Option<_rt::Vec<u8>>, _rt::String>;
+                    /// Asked for what the cartography table at `at` does with the entries of its two slots
+                    /// (0 the map, 1 the paper, empty map or glass pane), one of each item. `none` if nothing.
+                    /// The instance keeps the maps: it shows no result for a map that the save does not hold,
+                    /// or that cannot be scaled or locked. A take uses up one of each. Asked again at each
+                    /// click and each change of the screen, so the same items must give the same answer.
+                    #[allow(async_fn_in_trait)]
+                    fn chart(
+                        target: WorldHandle,
+                        seed: u64,
+                        at: u64,
+                        items: _rt::Vec<u8>,
+                    ) -> ::core::result::Result<::core::option::Option<Charted>, _rt::String>;
                     /// Asked every 80 ticks while the beacon at `at` has a clear beam and at least one layer of
                     /// its pyramid. `primary` and `secondary` are the powers that a player paid for, such as
                     /// `speed`. `players` are those within 128 blocks in x and z, at any height.
@@ -35030,6 +35296,26 @@ pub mod exports {
     #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23grind"))]
     unsafe extern "C" fn _post_return_grind(arg0: *mut u8,) {
       unsafe { $($path_to_types)*::__post_return_grind::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#weave"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23weave"))]
+    unsafe extern "C" fn export_weave(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: *mut u8,arg5: usize,arg6: *mut u8,arg7: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_weave_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#weave"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23weave"))]
+    unsafe extern "C" fn _post_return_weave(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_weave::<$ty>(arg0) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#chart"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23chart"))]
+    unsafe extern "C" fn export_chart(arg0: i32,arg1: i32,arg2: i64,arg3: i64,arg4: *mut u8,arg5: usize,) -> *mut u8 {
+      unsafe { $($path_to_types)*::_export_chart_cabi::<$ty>(arg0, arg1, arg2, arg3, arg4, arg5) }
+    }
+    #[cfg_attr(target_family = "wasm", unsafe(export_name = "cabi_post_orewyn:block/station@0.1.0#chart"))]
+    #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "cabi_post_orewynX3AblockX2FstationX400X2E1X2E0X23chart"))]
+    unsafe extern "C" fn _post_return_chart(arg0: *mut u8,) {
+      unsafe { $($path_to_types)*::__post_return_chart::<$ty>(arg0) }
     }
     #[cfg_attr(target_family = "wasm", unsafe(export_name = "orewyn:block/station@0.1.0#beacon"))]
     #[cfg_attr(not(target_family = "wasm"), unsafe(export_name = "orewynX3AblockX2FstationX400X2E1X2E0X23beacon"))]
@@ -52917,8 +53203,8 @@ macro_rules! __export_block_plugin_impl {
             #[cfg_attr(target_family = "wasm", unsafe(link_section = "component-type:wit-bindgen:0.64.1:orewyn:plugin@0.4.0:block-plugin:imports and exports"))]
             #[doc(hidden)]
             #[allow(clippy::octal_escapes)]
-            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30603] = *b"\
-\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x87\xee\x01\x01A\x02\
+            pub static __WIT_BINDGEN_COMPONENT_TYPE: [u8; 30733] = *b"\
+\0asm\x0d\0\x01\0\0\x19\x16wit-component-encoding\x04\0\x07\x89\xef\x01\x01A\x02\
 \x01A\xb8\x01\x01B\x04\x01r\x02\x04sloty\x0agenerationy\x04\0\x0dplayer-handle\x03\
 \0\0\x01r\x02\x04sloty\x0agenerationy\x04\0\x0cworld-handle\x03\0\x02\x03\0\x18h\
 ost:types/handles@0.2.0\x05\0\x02\x03\0\0\x0cworld-handle\x01B\x15\x02\x03\x02\x01\
@@ -53588,26 +53874,29 @@ starts\x04\0\x05\x04\0\x0fscheduled-ticks\x01\x07\x04\0\x11neighbour-changes\x01
 \x04\0\x0cblock-events\x01\x07\x04\0\x0fentity-contacts\x01\x07\x01j\x01\x7f\x01\
 s\x01@\x07\x06target\x03\x04seedw\x02atw\x06player\x01\x04face}\x08off-hand\x7f\x04\
 items\0\x08\x04\0\x09use-block\x01\x09\x04\0\x1corewyn:block/behaviour@0.1.0\x05\
-j\x01B4\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\
+j\x01B<\x02\x03\x02\x01\x03\x04\0\x0dplayer-handle\x03\0\0\x02\x03\x02\x01\x01\x04\
 \0\x0cworld-handle\x03\0\x02\x01p}\x01r\x03\x07becomes\x04\x04time{\x0aexperienc\
 ev\x04\0\x07smelted\x03\0\x05\x01r\x02\x07bottles\x04\x04time{\x04\0\x06brewed\x03\
 \0\x07\x01r\x04\x05needsy\x06levelsy\x05lapis}\x07becomes\x04\x04\0\x05offer\x03\
 \0\x09\x01r\x03\x07becomes\x04\x06levelsy\x04used}\x04\0\x06forged\x03\0\x0b\x01\
-r\x02\x07becomes\x04\x0aexperiencey\x04\0\x06ground\x03\0\x0d\x01r\x05\x06player\
-\x01\x01xu\x01yu\x01zu\x03wet\x7f\x04\0\x06nearby\x03\0\x0f\x01r\x04\x06player\x01\
-\x06effects\x09amplifier}\x08durationz\x04\0\x04gift\x03\0\x11\x01k\x06\x01j\x01\
-\x13\x01s\x01@\x04\x06target\x03\x04seedw\x02atw\x05input\x04\0\x14\x04\0\x05sme\
-lt\x01\x15\x01k\x08\x01j\x01\x16\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0a\
-ingredient\x04\x07bottles\x04\0\x17\x04\0\x04brew\x01\x18\x01k\x0a\x01p\x19\x01j\
-\x01\x1a\x01s\x01@\x06\x06target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0a\
-enchantingy\0\x1b\x04\0\x06offers\x01\x1c\x01k\x04\x01j\x01\x1d\x01s\x01@\x04\x06\
-target\x03\x04seedw\x02atw\x05items\x04\0\x1e\x04\0\x05smith\x01\x1f\x01k\x0c\x01\
-j\x01\x20\x01s\x01@\x08\x06target\x03\x04seedw\x02atw\x06player\x01\x08creative\x7f\
-\x05input\x04\x08addition\x04\x04names\0!\x04\0\x05forge\x01\"\x01k\x0e\x01j\x01\
-#\x01s\x01@\x04\x06target\x03\x04seedw\x02atw\x05items\x04\0$\x04\0\x05grind\x01\
-%\x01ks\x01p\x10\x01p\x12\x01j\x01(\x01s\x01@\x07\x06target\x03\x04seedw\x02atw\x06\
-layers}\x07primary&\x09secondary&\x07players'\0)\x04\0\x06beacon\x01*\x01@\x05\x06\
-target\x03\x04seedw\x02atw\x05frame}\x07players'\0)\x04\0\x07conduit\x01+\x04\0\x1a\
+r\x02\x07becomes\x04\x0aexperiencey\x04\0\x06ground\x03\0\x0d\x01m\x03\x04copy\x05\
+scale\x04lock\x04\0\x07charted\x03\0\x0f\x01r\x05\x06player\x01\x01xu\x01yu\x01z\
+u\x03wet\x7f\x04\0\x06nearby\x03\0\x11\x01r\x04\x06player\x01\x06effects\x09ampl\
+ifier}\x08durationz\x04\0\x04gift\x03\0\x13\x01k\x06\x01j\x01\x15\x01s\x01@\x04\x06\
+target\x03\x04seedw\x02atw\x05input\x04\0\x16\x04\0\x05smelt\x01\x17\x01k\x08\x01\
+j\x01\x18\x01s\x01@\x05\x06target\x03\x04seedw\x02atw\x0aingredient\x04\x07bottl\
+es\x04\0\x19\x04\0\x04brew\x01\x1a\x01k\x0a\x01p\x1b\x01j\x01\x1c\x01s\x01@\x06\x06\
+target\x03\x04seedw\x02atw\x06player\x01\x04item\x04\x0aenchantingy\0\x1d\x04\0\x06\
+offers\x01\x1e\x01k\x04\x01j\x01\x1f\x01s\x01@\x04\x06target\x03\x04seedw\x02atw\
+\x05items\x04\0\x20\x04\0\x05smith\x01!\x01k\x0c\x01j\x01\"\x01s\x01@\x08\x06tar\
+get\x03\x04seedw\x02atw\x06player\x01\x08creative\x7f\x05input\x04\x08addition\x04\
+\x04names\0#\x04\0\x05forge\x01$\x01k\x0e\x01j\x01%\x01s\x01@\x04\x06target\x03\x04\
+seedw\x02atw\x05items\x04\0&\x04\0\x05grind\x01'\x01@\x05\x06target\x03\x04seedw\
+\x02atw\x05items\x04\x07patterns\0\x20\x04\0\x05weave\x01(\x01k\x10\x01j\x01)\x01\
+s\x01@\x04\x06target\x03\x04seedw\x02atw\x05items\x04\0*\x04\0\x05chart\x01+\x01\
+ks\x01p\x12\x01p\x14\x01j\x01.\x01s\x01@\x07\x06target\x03\x04seedw\x02atw\x06la\
+yers}\x07primary,\x09secondary,\x07players-\0/\x04\0\x06beacon\x010\x01@\x05\x06\
+target\x03\x04seedw\x02atw\x05frame}\x07players-\0/\x04\0\x07conduit\x011\x04\0\x1a\
 orewyn:block/station@0.1.0\x05k\x02\x03\0D\x0crequirements\x02\x03\0D\x0atick-in\
 put\x02\x03\0D\x0btick-output\x01B\x0f\x02\x03\x02\x01l\x04\0\x0crequirements\x03\
 \0\0\x02\x03\x02\x01m\x04\0\x0atick-input\x03\0\x02\x02\x03\x02\x01n\x04\0\x0bti\

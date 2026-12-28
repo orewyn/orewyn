@@ -25,7 +25,7 @@ mod data_format;
 #[cfg(feature = "instance")]
 mod entity;
 #[cfg(feature = "instance")]
-pub use entity::{CustomName, ItemEntity, SummonData};
+pub use entity::{CustomName, ItemEntity, SummonData, flag_nbt};
 mod food;
 mod gear;
 mod hive;
