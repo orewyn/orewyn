@@ -60,6 +60,18 @@ impl Ctx {
         Ok(read::state_name(state.0)?)
     }
 
+    /// The block entity type of the block of a state, such as `minecraft:sign` for an oak
+    /// sign, or `None` for a block without one. A block that was never written has a type
+    /// but nothing in [`Ctx::block_entities`].
+    ///
+    /// # Errors
+    ///
+    /// When no such state exists.
+    pub fn block_entity_type(&self, state: BlockState) -> Result<Option<String>, Error> {
+        let kind = read::block_entity_type(state.0)?;
+        Ok((!kind.is_empty()).then_some(kind))
+    }
+
     /// The block at a position, or `None` if its chunk is neither loaded
     /// nor fetched.
     ///

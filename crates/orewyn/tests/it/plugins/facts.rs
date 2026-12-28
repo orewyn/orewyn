@@ -35,6 +35,7 @@ async fn a_plugin_reads_the_facts_of_blocks_items_and_biomes() {
             "minecraft:stone has no property `facing`",
             "minecraft:desert 2 false false",
             "0 true",
+            "[Some(\"minecraft:chest\"), Some(\"minecraft:sign\"), None]",
         ]
     );
     instance.shutdown().await;

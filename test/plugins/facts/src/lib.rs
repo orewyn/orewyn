@@ -65,5 +65,15 @@ fn lines(ctx: &mut Ctx) -> Result<Vec<String>, Error> {
             dry.increased_fire_burnout
         ),
         format!("{} {}", cold.temperature, cold.frozen),
+        entities(ctx)?,
     ])
+}
+
+fn entities(ctx: &mut Ctx) -> Result<String, Error> {
+    let mut kinds = Vec::new();
+    for block in ["minecraft:chest", "minecraft:oak_sign", "minecraft:stone"] {
+        let state = ctx.block_state(block)?;
+        kinds.push(ctx.block_entity_type(state)?);
+    }
+    Ok(format!("{kinds:?}"))
 }
