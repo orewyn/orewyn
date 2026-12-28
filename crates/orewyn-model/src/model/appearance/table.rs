@@ -139,6 +139,20 @@ fn colours(kind: &str, key: &str) -> Option<Row> {
     })
 }
 
+/// What a panda does: its eat counter, which clients count on from 1, and its flags. Its
+/// genes are data of the entity (`MainGene`, `HiddenGene`), which shows them.
+fn panda(key: &str) -> Option<Row> {
+    let flag = match key {
+        "eating" => return Some(int(20, Form::Flag(1))),
+        "sneezing" => 0x02,
+        "rolling" => 0x04,
+        "sitting" => 0x08,
+        "on_back" => 0x10,
+        _ => return None,
+    };
+    Some(byte(23, Form::Flag(flag)))
+}
+
 /// Where a key of a kind goes, and what it takes. A villager's keys are those
 /// of [`villager`], and those of displays are those of `describe`.
 #[must_use]
@@ -153,6 +167,7 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("polar_bear", "standing") => boolean(18),
         ("bogged", "sheared") | ("ghast", "charged") => boolean(16),
+        ("panda", _) => return panda(key),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),
         ("wolf" | "cat" | "parrot" | "nautilus" | "zombie_nautilus", "tamed") => {
             byte(18, Form::Flag(0x04))

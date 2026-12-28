@@ -336,7 +336,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `collar_color` | `name` | A dye colour, for a `wolf` or `cat` that is `tamed` |
 | `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
 | `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling` |
-| `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`; `fox` |
+| `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |
@@ -344,7 +344,11 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `standing` | `flag` | `polar_bear`, reared up on its hind legs |
 | `playing_dead` | `flag` | `axolotl` |
 | `resting` | `flag` | `bat`, hanging from a ceiling |
+| `rolling`, `sneezing`, `on_back` | `flag` | `panda` |
+| `eating` | `flag` | `panda`, chewing what it holds in its main hand |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
+
+A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity data, and clients see them.
 
 `baby` and `size` are refused, because they change the body. When a type does not have a key, or a key does not take its value, the instance logs it and changes none of the looks of that answer. The rest of the answer applies.
 

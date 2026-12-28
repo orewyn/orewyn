@@ -21,7 +21,8 @@ impl MobLooks {
     }
 
     /// Sets a key that is on or off: `sitting`, `sleeping`, `tamed`, `sheared`, `charged`,
-    /// `pumpkin`, `standing` or `resting`.
+    /// `pumpkin`, `standing`, `resting`, `playing_dead`, or a panda's `eating`, `rolling`,
+    /// `sneezing` and `on_back`.
     #[must_use]
     pub fn flag(mut self, key: &str, on: bool) -> Self {
         self.0.insert(key.into(), Tag::Byte(on.into()));
