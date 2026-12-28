@@ -88,6 +88,8 @@ pub struct Worlds {
     storage: Arc<Mutex<storage::Storage>>,
     /// What the instance knows about items, and how containers are stored.
     items: Table<Arc<crate::model::item::ItemData>>,
+    /// The maps of the save, when this instance keeps them.
+    maps: Table<Option<Arc<crate::kernel::maps::MapShelf>>>,
     /// What each player carries, as of the start of this tick.
     carried: Table<inventory::Snapshot>,
     /// What lies in the open slots of the plugin menus that players have open.
@@ -201,6 +203,7 @@ mod inhabited;
 mod inventory;
 mod jobs;
 mod limits;
+mod maps;
 pub use limits::WorldLimits;
 mod entity_reads;
 mod offers;

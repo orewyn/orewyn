@@ -70,6 +70,7 @@ pub mod items;
 pub mod jobs;
 pub mod loot;
 pub mod manifest;
+pub mod maps;
 pub mod menus;
 pub mod mob_provider;
 pub mod mobs;

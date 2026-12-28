@@ -16,7 +16,8 @@ use orewyn::tools::testclient::{MapPicture, Seen, TestClient};
 use crate::common;
 
 use super::enchanting::write_gzip_nbt;
-use common::building::{item, joined, registry_id, start, world};
+use common::building::{item, joined, registry_id, start, start_plugins, world};
+use common::plugins;
 use common::worlds::{entity_kind, join};
 
 /// The colours of the drawing that the tests give a map, as whoever draws would leave them.
@@ -119,10 +120,11 @@ fn saved_colors(save: &Path) -> Vec<u8> {
 }
 
 #[tokio::test]
-async fn an_empty_map_becomes_a_blank_map_that_marks_its_holder() {
+async fn a_plugin_makes_the_new_map_of_a_used_empty_map() {
     let dir = tempfile::tempdir().unwrap();
+    let plugin = plugins::package_of("orewyn_test_maps");
     let config = world("survival", 0.5, Some(dir.path()));
-    let instance = start(&config, "stone").await;
+    let instance = start_plugins(&plugin, &config).await;
     let mut ann = joined(&instance, "Ann").await;
     use_map(&instance, &mut ann).await;
     let player = registry_id("map_decoration_type", "player");
@@ -135,6 +137,19 @@ async fn an_empty_map_becomes_a_blank_map_that_marks_its_holder() {
     assert!(!still.iter().any(|s| matches!(s, Seen::MapData(_))));
     instance.shutdown().await;
     assert_eq!(saved_colors(dir.path()), picture.colors);
+}
+
+#[tokio::test]
+async fn without_a_plugin_a_used_empty_map_makes_nothing() {
+    let dir = tempfile::tempdir().unwrap();
+    let config = world("survival", 0.5, Some(dir.path()));
+    let instance = start(&config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    use_map(&instance, &mut ann).await;
+    let seen = ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    assert!(!seen.iter().any(|s| matches!(s, Seen::MapData(_))));
+    instance.shutdown().await;
+    assert!(!dir.path().join("data/minecraft/maps/0.dat").exists());
 }
 
 #[tokio::test]

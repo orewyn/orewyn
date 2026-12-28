@@ -156,9 +156,10 @@ impl State {
         self.worlds.publish_chunks(world, chunk, &[]);
     }
 
-    /// Lets plugins name items and read containers.
+    /// Lets plugins name items, read containers and make maps.
     pub(crate) fn share_item_data(&self) {
         self.worlds
             .set_item_data(Arc::clone(&self.inventories.data));
+        self.worlds.set_maps(self.inventories.maps.clone());
     }
 }

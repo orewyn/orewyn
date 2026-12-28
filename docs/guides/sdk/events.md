@@ -577,7 +577,7 @@ A `push` is a velocity that the server gives a player's own client: melee and pr
 
 What a player does right now is `ctx.stance(player)` (permission `host:clients/read`): `sneaking`, `sprinting`, `swimming`, `gliding` and `using_item`, which holds while the player eats, drinks, draws a bow, crossbow or trident, or blocks with a shield.
 
-Which way a player looks is `ctx.rotation(player)`, with the same permission: a `Rotation` of `yaw` and `pitch` in degrees. The client says it, and the yaw can be below 0 or above 360. Give the yaw to `set_respawn_point` to keep the way the player looks.
+Which way a player looks is `ctx.rotation(player)`, with the same permission: a `Rotation` of `yaw` and `pitch` in degrees. The client says it, and the yaw can be below 0 or above 360. Give the rotation to `set_respawn_point` to keep the way the player looks.
 
 ```rust
 use orewyn::prelude::*;
@@ -688,7 +688,7 @@ A plugin also does these itself, with `host:players/state` to read and `host:pla
 if ctx.bed(player)?.is_none() {
     ctx.sleep(player, bed)?;
 }
-ctx.set_respawn_point(player, world, bed, 0.0, false)?;
+ctx.set_respawn_point(player, world, bed, Rotation::default(), false)?;
 let point = ctx.respawn_point(player)?;
 ctx.wake(player)?;
 ctx.clear_respawn_point(player)
