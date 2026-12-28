@@ -56,6 +56,8 @@ fn apply(colors: &mut [u8], patch: &MapPatch) -> Option<Area> {
 pub(crate) struct MapShelf {
     pub(super) store: Arc<dyn MapStore>,
     shelved: Mutex<Shelved>,
+    /// Held while a new map takes its ID.
+    making: Mutex<()>,
 }
 
 impl MapShelf {
@@ -63,6 +65,7 @@ impl MapShelf {
         Self {
             store,
             shelved: Mutex::default(),
+            making: Mutex::default(),
         }
     }
 
@@ -143,8 +146,10 @@ impl MapShelf {
         Ok(())
     }
 
-    /// Makes a new map of `data` and returns its ID.
-    pub(super) fn create(&self, data: MapData) -> Option<i32> {
+    /// Makes a new map of `data` and returns its ID. Plugins of several threads make
+    /// maps, so no two of them may take the same ID.
+    pub(crate) fn create(&self, data: MapData) -> Option<i32> {
+        let _one = self.making.lock().unwrap_or_else(PoisonError::into_inner);
         let id = self.next_id(0)?;
         self.add(id, data)
             .map_err(|e| tracing::error!(exception.message = %e, "a map was not saved"))
