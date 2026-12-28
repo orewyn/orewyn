@@ -14,8 +14,10 @@ pub const SETTINGS_CHANGED: &str = "orewyn:world/settings-changed";
 const SALT: u64 = 0x520;
 
 impl State {
-    /// Tells plugins that `what` of a world was set.
+    /// Tells plugins that `what` of a world was set. What they read is published first, so a
+    /// handler of the event reads the new value.
     pub(crate) fn settings_changed(&mut self, world: &str, what: &str) {
+        self.publish_settings(world);
         let handle = self.handles.ensure_world(world);
         self.raise(SETTINGS_CHANGED, handle, world, what);
     }

@@ -8,6 +8,7 @@ A plugin that runs the weather must keep its remaining time over a restart and t
 
 - `host:worlds/read.weather-timers` gives the five values of `weather.dat`, and `host:worlds/manage.set-weather-timers` writes them. The SDK type is the `Weather` of the chunk model, so a plugin counts it down as vanilla does.
 - The kernel keeps and saves them as it keeps its own. A plugin needs no storage of its own for the weather.
+- The settings that `read` gives are published before `settings-changed` is raised, so a plugin reads the duration of `/weather` in the handler of the event.
 - `set-weather-timers` raises `orewyn:world/settings-changed` only when `raining` or `thundering` changes. A timer that a plugin counts down is time that passes, which [ADR-0367](ADR-0367-plugins-set-the-settings-of-a-world.md) does not tell.
 
 ## Consequences
