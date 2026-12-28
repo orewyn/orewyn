@@ -91,6 +91,9 @@ struct Acts {
     login_full: Quiet,
     reader: OnceLock<Thread>,
     barriers: AtomicU64,
+    /// Who left and has not entered play since, for a test harness.
+    #[cfg(feature = "harness")]
+    gone: Mutex<std::collections::BTreeSet<Uuid>>,
 }
 
 /// Rung by the edge when it queues something, for a reader that does not tick.
@@ -123,6 +126,8 @@ pub fn edge_channel(
         login_full: Quiet::default(),
         reader: OnceLock::new(),
         barriers: AtomicU64::new(0),
+        #[cfg(feature = "harness")]
+        gone: Mutex::default(),
     });
     (
         EdgeLink {
@@ -183,12 +188,16 @@ impl EdgeLink {
         saved: Option<crate::model::player_data::SavedPlayer>,
     ) -> mpsc::Receiver<PlayerCommand> {
         let (commands, rx) = mpsc::channel(queue);
+        #[cfg(feature = "harness")]
+        let uuid_of_join = profile.uuid;
         self.presence_event(EdgeEvent::Joined {
             profile,
             connection,
             saved: saved.map(Box::new),
             commands,
         });
+        #[cfg(feature = "harness")]
+        self.acts.note_gone(uuid_of_join, false);
         // Counted after it is queued: who reads the count finds the join in the queue.
         self.joins.fetch_add(1, Ordering::SeqCst);
         rx
