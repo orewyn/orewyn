@@ -43,10 +43,7 @@ impl Guest for Behaviors {
             "test:sample" | "test:shared/a" | "test:defines" | "test:write-and-trap" => {
                 vec!["host:player/profile".to_string()]
             }
-            other
-                if bench_kind(other)
-                    .is_some_and(|k| matches!(k, "rows" | "quadratic" | "empty")) =>
-            {
+            other if other.starts_with(ROWS) => {
                 vec!["host:player/profile".to_string()]
             }
             _ => Vec::new(),
@@ -86,10 +83,8 @@ fn nans(n: f64) -> String {
     bits.join(", ")
 }
 
-/// Bytes of output for each pair of rows, so that the pairs outweigh the cost of each row (the
-/// join of a player) even in a run with few ticks: the fitted exponent stays well over the 1.7
-/// at which the gate calls a curve quadratic.
-const PAIR_BYTES: usize = 16384;
+/// The plugin of the `load` benchmark: it reads every row of its query.
+const ROWS: &str = "test:bench/rows-";
 
 impl State {
     fn run(&mut self, input: &TickInput) -> Result<TickOutput, String> {
@@ -156,8 +151,8 @@ impl State {
             "test:shared/a" => self.greet(input),
             "test:shared/b" | "test:shared/b-undeclared" => self.shared_b(input, &mut out),
             other => {
-                if let Some(kind) = bench_kind(other) {
-                    self.bench(kind, input, &mut out);
+                if other.starts_with(ROWS) {
+                    core::hint::black_box(self.profile_names(input).len());
                 } else if let Some(field) = other.strip_prefix("test:fields/") {
                     out.decided = ping_batch(input, |_| field_decision(field));
                 }
@@ -165,64 +160,6 @@ impl State {
         }
         let _ = send::log(0, &format!("{id} ran at tick {}", input.tick));
         Ok(out)
-    }
-
-    /// The behaviours of the benchmark scenarios (`bench/scenarios/`).
-    fn bench(&mut self, kind: &str, input: &TickInput, out: &mut TickOutput) {
-        use orewyn_shared::guest::logging_plugin::orewyn::plugin::types::{
-            BatchDecisions, Body, Decision, ItemDecisions, Modifier, Op,
-        };
-        match kind {
-            // One Modify of the online count for each status request.
-            "modify" => {
-                let items: Vec<ItemDecisions> = ping_requests(input)
-                    .iter()
-                    .map(|_| ItemDecisions {
-                        decisions: vec![Decision {
-                            field: "online".to_string(),
-                            op: Op::Modify(Modifier::Plus(1.0)),
-                        }],
-                    })
-                    .collect();
-                if !items.is_empty() {
-                    out.decided = vec![BatchDecisions {
-                        event: "orewyn:status/ping".to_string(),
-                        items,
-                    }];
-                }
-            }
-            // An answer, with no decision, for each login.
-            "login" => {
-                let items: Vec<ItemDecisions> = input
-                    .decide
-                    .iter()
-                    .filter(|b| b.event == "orewyn:player/login")
-                    .flat_map(|b| &b.items)
-                    .filter(|i| matches!(i.body, Body::Login(_)))
-                    .map(|_| ItemDecisions {
-                        decisions: Vec::new(),
-                    })
-                    .collect();
-                if !items.is_empty() {
-                    out.decided = vec![BatchDecisions {
-                        event: "orewyn:player/login".to_string(),
-                        items,
-                    }];
-                }
-            }
-            // Reads every row of the query.
-            "rows" => {
-                core::hint::black_box(self.profile_names(input).len());
-            }
-            // Work for each pair of rows: the cost grows with the square of the rows. The
-            // work is one log line that the host copies, so that the gate sees it in the
-            // bytes allocated, which do not depend on the speed of the machine.
-            "quadratic" => {
-                let rows = self.profile_names(input).len();
-                let _ = send::log(0, &"x".repeat(rows * rows * PAIR_BYTES));
-            }
-            _ => {}
-        }
     }
 
     /// Lists every player's name in the sample.
@@ -294,11 +231,6 @@ impl State {
         };
         out.decided = ping_batch(input, |_| PingDecision::motd(&line));
     }
-}
-
-/// The benchmark behaviour of a plugin ID such as `test:bench/modify-3`.
-fn bench_kind(id: &str) -> Option<&str> {
-    id.strip_prefix("test:bench/")?.split('-').next()
 }
 
 fn field_decision(field: &str) -> PingDecision {
