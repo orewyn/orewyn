@@ -29,8 +29,13 @@ impl State {
             let points = self.block_experience(&world, pos, state, None);
             self.drop_experience(&world, pos, points);
         }
-        for chunks in self.chunks.values_mut() {
-            chunks.forget_broken_entities();
+        // What ran in a block entity that is gone does not go on in the one that took its place.
+        for (world, chunks) in &mut self.chunks {
+            for pos in chunks.forget_broken_entities() {
+                self.inventories.furnaces.forget(world, pos);
+                self.inventories.stands.forget(world, pos);
+                self.inventories.campfires.remove(&(world.clone(), pos));
+            }
         }
         for (world, (kind, at, yaw)) in spawns {
             self.spawn_from_egg(&world, kind, at, yaw);
