@@ -14,6 +14,15 @@ interface read {
   /// as `v`. The text is at most 32 KiB.
   snbt: func(text: string) -> result<list<u8>, string>;
 
+  /// One of the item that `text` writes, as `give` takes it, packed as one item of
+  /// `host:inventory`. The text is at most 32 KiB.
+  written-item: func(text: string) -> result<list<u8>, string>;
+
+  /// Whether the item, packed the same way, passes the item predicate that `clear` takes,
+  /// with its default components. No bytes only reads the predicate. The text is at most
+  /// 32 KiB.
+  item-matches: func(predicate: string, item: list<u8>) -> result<bool, string>;
+
   /// The properties of a block state as `key=value` lines: `solid`, `full-cube` (its collision box
   /// is a whole block), `replaceable`, `air`, `liquid` (holds a fluid), `requires-tool` (drops
   /// nothing without the right tool), `hardness` (-1 for unbreakable), `light-emission` and

@@ -569,6 +569,8 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `snbt(text: String) -> Vec<u8>`
+- `written-item(text: String) -> Vec<u8>`
+- `item-matches(predicate: String, item: Vec<u8>) -> bool`
 - `block(state: u32) -> String`
 - `item(name: String) -> String`
 - `tag(registry: String, tag: String) -> String`

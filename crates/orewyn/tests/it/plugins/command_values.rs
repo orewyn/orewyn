@@ -62,6 +62,32 @@ async fn a_plugin_reads_components_items_predicates_and_particles() {
     assert_eq!(told, ["dust Dust { color: Rgb(255, 0, 0), scale: 2.0 }"]);
     let told = run(&mut ann, r#"spark block{block_state:"stone"}"#).await;
     assert!(told[0].starts_with("block Block("), "{told:?}");
+
+    // A stick's stack limit is a default component, and `enchantments` a sub-predicate of its own.
+    let gift = "gift stick[enchantments={'minecraft:sharpness':2}]";
+    ann.client.command(gift).await.unwrap();
+    ann.until(|ann| ann.own.at(36) == some("stick", 1)).await;
+    let zap = "zap stick[max_stack_size=64,enchantments~[{enchantments:'sharpness',levels:2}]]";
+    assert_eq!(run(&mut ann, zap).await, ["zapped 1"]);
+    let told = run(&mut ann, "zap stick[nope]").await;
+    assert!(told[0].contains("Unknown item component"), "{told:?}");
+
+    // Without its stack limit a stick does not stack, so it matches no limit.
+    ann.client
+        .command("gift stick[!max_stack_size]")
+        .await
+        .unwrap();
+    ann.until(|ann| ann.own.at(36) == some("stick", 1)).await;
+    assert_eq!(
+        run(&mut ann, "zap stick[!max_stack_size]").await,
+        ["zapped 1"]
+    );
+
+    let told = run(&mut ann, r#"spark item{item:"stick"}"#).await;
+    assert!(told[0].starts_with("item Item("), "{told:?}");
+    let vibration = "spark vibration{destination:{type:\"block\",pos:[1,70,2]},arrival_in_ticks:5}";
+    let told = run(&mut ann, vibration).await;
+    assert!(told[0].starts_with("vibration Vibration "), "{told:?}");
     instance.shutdown().await;
 }
 

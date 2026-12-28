@@ -24,6 +24,8 @@ pub const INFO: ContractInfo = ContractInfo {
     engine: false,
     functions: &[
         "snbt",
+        "written-item",
+        "item-matches",
         "block",
         "item",
         "tag",
@@ -44,6 +46,18 @@ pub trait RegistryRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn snbt(&self, text: String) -> Result<Vec<u8>, ContractError>;
+    /// `written-item`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn written_item(&self, text: String) -> Result<Vec<u8>, ContractError>;
+    /// `item-matches`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn item_matches(&self, predicate: String, item: Vec<u8>) -> Result<bool, ContractError>;
     /// `block`.
     ///
     /// # Errors
@@ -115,6 +129,12 @@ impl RegistryRead for Guard {
     fn snbt(&self, text: String) -> Result<Vec<u8>, ContractError> {
         self.inner.snbt(text)
     }
+    fn written_item(&self, text: String) -> Result<Vec<u8>, ContractError> {
+        self.inner.written_item(text)
+    }
+    fn item_matches(&self, predicate: String, item: Vec<u8>) -> Result<bool, ContractError> {
+        self.inner.item_matches(predicate, item)
+    }
     fn block(&self, state: u32) -> Result<String, ContractError> {
         self.inner.block(state)
     }
@@ -160,6 +180,19 @@ impl DynContract for Adapter {
                 let text = a.string()?;
                 a.done()?;
                 self.0.snbt(text).map(Value::from)
+            }
+            "written-item" => {
+                let mut a = Args::new("written-item", args);
+                let text = a.string()?;
+                a.done()?;
+                self.0.written_item(text).map(Value::from)
+            }
+            "item-matches" => {
+                let mut a = Args::new("item-matches", args);
+                let predicate = a.string()?;
+                let item = a.bytes()?;
+                a.done()?;
+                self.0.item_matches(predicate, item).map(Value::from)
             }
             "block" => {
                 let mut a = Args::new("block", args);
@@ -234,6 +267,15 @@ pub struct Proxy(pub Arc<dyn DynContract>);
 impl RegistryRead for Proxy {
     fn snbt(&self, text: String) -> Result<Vec<u8>, ContractError> {
         from_value(self.0.call("snbt", vec![Value::from(text)])?)
+    }
+    fn written_item(&self, text: String) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("written-item", vec![Value::from(text)])?)
+    }
+    fn item_matches(&self, predicate: String, item: Vec<u8>) -> Result<bool, ContractError> {
+        from_value(self.0.call(
+            "item-matches",
+            vec![Value::from(predicate), Value::from(item)],
+        )?)
     }
     fn block(&self, state: u32) -> Result<String, ContractError> {
         from_value(self.0.call("block", vec![Value::from(state)])?)

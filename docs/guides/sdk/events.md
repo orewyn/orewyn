@@ -1041,14 +1041,16 @@ The values that are text become typed ones with `orewyn::values`, which needs `h
 | Argument | Call | Gives |
 |---|---|---|
 | `<x:component>` | `ctx.parse_text` | a `Text`; `selector`, `score` and `nbt` parts are not read |
-| `<x:item>` | `ctx.parse_item` | an `Item` with its components; `!component` is not read |
-| `<x:item_predicate>` | `ctx.parse_item_predicate` | an `ItemPredicate` whose `matches` tests an `Item` |
-| `<x:particle>` | `ctx.parse_particle` | a `Particle`; vibrations and item particles are not read; block particles need `host:blocks/read` too |
+| `<x:item>` | `ctx.parse_item` | an `Item` with its components, read as `give` reads it; `[!max_stack_size]` takes a default away, as `Item::without` does |
+| `<x:item_predicate>` | `ctx.parse_item_predicate` | an `ItemPredicate` whose `matches(ctx, &item)` tests an `Item` |
+| `<x:particle>` | `ctx.parse_particle` | a `Particle`, also of an item or a vibration; block particles need `host:blocks/read` too |
 | `<x:nbt>`, `<x:nbt_tag>` | `ctx.parse_snbt` | a `Tag` |
 
 A chain that no pattern declares, such as that of `execute`, is one `<chain:text>` that the plugin splits itself. `cmd.resolve(ctx, &source, &[Words::Entities("@e[type=cow,limit=1]"), Words::Position("^ ^ ^2")])` resolves its selectors, positions and rotations for a source that the plugin changed; the call returns a `Ticket`, and the values reach `#[orewyn::resolved]` in `resolved.answer`. `resolved.run` goes on as part of the same command. It needs `host:commands/run`, and a selector a level of 2. One call takes at most 128 words, which match at most 65,536 entities and players together; past a limit the result is an error.
 
-A predicate sees the components that differ from the item's defaults, and of the sub-predicates after `~` it reads `count`, `damage` and `custom_data`.
+A predicate reads what vanilla's `clear` reads: every test, every sub-predicate after `~`, and the item's default components. The instance matches it, so `predicate.matches(ctx, &item)` is one host call for each item.
+
+A vibration that flies to an entity is shown only where an entity or a player has the UUID.
 
 A command that changes something answers with `cmd.succeed(ctx, message)` instead of returning the message: the sender hears it unless the game rule `send_command_feedback` is off, the other operators see it as a grey line, and the log gets it while `log_admin_commands` is on, [as for a built-in command](../commands.md#what-operators-hear). It needs `host:display/write`.
 

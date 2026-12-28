@@ -167,6 +167,10 @@ impl ContainerFormat for VanillaContainers {
         loot::components_json(stack)
     }
 
+    fn json_components(&self, json: &str) -> Option<NbtCompound> {
+        loot::json_components(json)
+    }
+
     fn to_item(&self, table: &ItemTable, nbt: &[u8]) -> Vec<u8> {
         held::to_item(table, nbt)
     }

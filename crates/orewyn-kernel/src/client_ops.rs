@@ -1,6 +1,7 @@
 //! Applies the client changes that plugins asked for
 //! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
+use crate::model::particles::{ParticleData, VibrationTarget};
 use crate::model::{Abilities, Deed, DismountReason, PlayerCommand, SoundFrom};
 use uuid::Uuid;
 
@@ -9,6 +10,24 @@ use crate::kernel::tick::State;
 use crate::kernel::worlds::{ClientOp, NpcKey, SoundSource};
 
 impl State {
+    /// Points a plugin's vibration at the entity that has its UUID. The client is sent the
+    /// entity's ID; a UUID that nobody has stays, and the edge leaves the particle out.
+    fn aim(&self, command: &mut PlayerCommand) {
+        let styles = match command {
+            PlayerCommand::Particle { style, .. } => std::slice::from_mut(style),
+            PlayerCommand::Particles(batch) => &mut *batch.styles,
+            _ => return,
+        };
+        for style in styles {
+            if let ParticleData::Vibration { to, .. } = &mut style.data
+                && let VibrationTarget::Uuid { uuid, y_offset } = *to
+                && let Some(id) = self.any_by_uuid(Uuid::from_u128(uuid))
+            {
+                *to = VibrationTarget::Entity { id: id.0, y_offset };
+            }
+        }
+    }
+
     /// Applies one change: updates what plugins read, then tells the client.
     pub(crate) fn apply_client(&mut self, entity: EntityId, op: ClientOp) {
         if !self.clients.contains_key(&entity) {
@@ -41,10 +60,13 @@ impl State {
                 });
                 PlayerCommand::GameMode(mode, abilities)
             }
-            ClientOp::Show(command) => match self.plugin_menu(entity, command) {
-                Some(command) => command,
-                None => return,
-            },
+            ClientOp::Show(mut command) => {
+                self.aim(&mut command);
+                match self.plugin_menu(entity, command) {
+                    Some(command) => command,
+                    None => return,
+                }
+            }
             ClientOp::Station(station) => return self.open_station(entity, station),
             ClientOp::Trades(menu) => return self.open_shop(entity, *menu),
             ClientOp::Book(pages) => return self.open_book(entity, pages),

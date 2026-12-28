@@ -1,6 +1,7 @@
 //! The facts of blocks, items and biomes that `host:registry` answers with, from `data/vanilla`
 //! ([ADR-0371](../../../docs/adr/ADR-0371-plugins-read-block-and-item-facts.md)).
 
+mod components;
 #[cfg(test)]
 mod tests;
 
@@ -26,8 +27,10 @@ pub(crate) fn facts(
     registries: &RegistrySync,
     content: &Arc<Content>,
 ) -> Arc<dyn Facts> {
+    let dir = data_dir.join(VERSION_NAME);
     Arc::new(VanillaFacts {
-        dir: data_dir.join(VERSION_NAME),
+        components: components::Components::new(&dir, items, registries, content),
+        dir,
         items: Arc::clone(items),
         content: Arc::clone(content),
         biomes: biome_registry(registries),
@@ -36,6 +39,7 @@ pub(crate) fn facts(
 }
 
 struct VanillaFacts {
+    components: components::Components,
     dir: PathBuf,
     items: Arc<ItemData>,
     content: Arc<Content>,
@@ -230,5 +234,13 @@ impl Facts for VanillaFacts {
             climate.has_precipitation,
             data.humid_biomes.contains(name),
         ))
+    }
+
+    fn written_item(&self, text: &str) -> Result<Vec<u8>, String> {
+        self.components.written(text)
+    }
+
+    fn item_matches(&self, predicate: &str, item: &[u8]) -> Result<bool, String> {
+        self.components.matches(predicate, item)
     }
 }

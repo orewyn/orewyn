@@ -20,12 +20,30 @@ mod frame;
 pub use frame::{Dot, Frame, MAX_DOTS, MAX_STYLES};
 
 use alloc::borrow::Cow;
+use alloc::boxed::Box;
 
+use crate::items::Item;
 use crate::text::Rgb;
 use crate::vec3::Vec3;
+use crate::{BlockPos, Uuid};
+
+/// Where a `vibration` particle flies.
+// closed: vanilla has these two position sources.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Destination {
+    /// The middle of a block.
+    Block(BlockPos),
+    /// An entity or a player. Where nobody has the UUID, the particle is not shown.
+    Entity {
+        /// Its UUID.
+        uuid: Uuid,
+        /// How far above its feet it flies.
+        y_offset: f32,
+    },
+}
 
 /// The options of a particle.
-#[derive(Debug, Clone, Copy, PartialEq, Default)]
+#[derive(Debug, Clone, PartialEq, Default)]
 #[non_exhaustive]
 pub enum Data {
     /// No options: `flame`, `end_rod`, `heart` and most others.
@@ -68,6 +86,15 @@ pub enum Data {
     Amount(f32),
     /// `shriek`: ticks before it shows.
     Delay(u32),
+    /// `item`: the look of an item.
+    Item(Box<Item>),
+    /// `vibration`: flies to `destination` for `ticks`.
+    Vibration {
+        /// Where it goes.
+        destination: Destination,
+        /// How long it flies.
+        ticks: u32,
+    },
     /// `trail`: flies to `target` and lives for `ticks` (at least 1).
     Trail {
         /// Where it goes, in the same space as the dots.
