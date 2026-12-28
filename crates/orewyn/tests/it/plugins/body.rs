@@ -2,6 +2,7 @@
 //! player's health, food, experience, effects, attributes and velocity
 //! (ADR-0340).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -21,7 +22,10 @@ const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 40
 
 async fn start() -> (Instance, Dir, TestClient) {
     let dir = plugins::package_of("orewyn_test_vitals");
-    let instance = plugins::start(&dir, SURVIVAL).await;
+    // `op` writes this file; without the key it lands in the crate's folder.
+    let ops = dir.path.join("ops.json").display().to_string();
+    let settings = format!("ops-file = {ops:?}\n{SURVIVAL}");
+    let instance = plugins::start(&dir, &settings).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
     seen(&mut ann, 500).await;
@@ -31,7 +35,7 @@ async fn start() -> (Instance, Dir, TestClient) {
 /// Runs `/body what` and returns what the client was shown of effects.
 async fn body(ann: &mut TestClient, what: &str) -> Vec<Effected> {
     ann.command(&format!("body {what}")).await.unwrap();
-    ann.effected_for(WINDOW).await.unwrap()
+    ann.effected_in(WINDOW).await.unwrap()
 }
 
 /// The reply to `/body what`.
@@ -51,7 +55,11 @@ fn count(got: &[Effected], wanted: impl Fn(&Effected) -> bool) -> usize {
 
 #[tokio::test]
 async fn a_plugin_sets_health_food_and_experience() {
-    let (_instance, _dir, mut ann) = start().await;
+    let (instance, _dir, mut ann) = start().await;
+    // An operator is not kicked for spam: the spam count decays in real time, and these
+    // commands come faster than that on the tests' clock.
+    instance.command("op Ann");
+    seen(&mut ann, 500).await;
 
     let got = body(&mut ann, "hurt").await;
     assert!(got.contains(&Effected::Health(5.0)), "{got:?}");
@@ -143,7 +151,7 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
 
     body(&mut ann, "boost").await;
     ann.command("body kill").await.unwrap();
-    let fought = ann.fought_for(WINDOW).await.unwrap();
+    let fought = ann.fought_in(WINDOW).await.unwrap();
     assert!(
         fought.iter().any(|f| matches!(f, Fought::Died(_))),
         "{fought:?}"
@@ -210,7 +218,7 @@ async fn a_launch_is_not_set_back() {
     let (_instance, _dir, mut ann) = start().await;
 
     ann.command("body launch").await.unwrap();
-    let fought = ann.fought_for(WINDOW).await.unwrap();
+    let fought = ann.fought_in(WINDOW).await.unwrap();
     let pushed = fought.iter().any(|f| {
         matches!(f, Fought::Velocity { velocity: (x, y, _), .. }
             if (x - 0.5).abs() < 0.01 && (y - 1.5).abs() < 0.01)

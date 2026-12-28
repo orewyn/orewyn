@@ -53,9 +53,14 @@ impl State {
         let mut paused = false;
         for slot in &mut self.slots {
             if slot.revive() {
-                slot.state.reset();
+                slot.seat.state().reset();
             }
-            let (n, why) = slot.take_traps();
+            let Some((n, why)) = slot.take_traps() else {
+                // A call runs: look again in the next tick.
+                self.trapped
+                    .store(true, std::sync::atomic::Ordering::Relaxed);
+                continue;
+            };
             if n == 0 {
                 continue;
             }
@@ -66,7 +71,7 @@ impl State {
             let total = self.diagnostics.trap_totals.entry(id.clone()).or_default();
             *total = total.saturating_add(n);
             slot.traps = *total;
-            slot.state.reset();
+            slot.seat.state().reset();
             if let Some(profiler) = &mut self.diagnostics.profiler {
                 profiler.trapped(&id, n);
             }

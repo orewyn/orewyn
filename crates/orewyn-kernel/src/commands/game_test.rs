@@ -36,36 +36,10 @@ fn test_of(st: &mut State, data: &TestInstance, pos: Pos) -> Result<TestDefiniti
 /// Sets a test instance block for `id` three blocks south of the sender, on the ground,
 /// and runs it.
 fn run(st: &mut State, by: &Source, id: &str) -> Result<String, String> {
-    let id = full_id(id);
-    let test = st
-        .test_definition(Some(&id))
-        .ok_or_else(|| format!("Test {id} could not be found"))?;
-    let size = test
-        .structure
-        .as_ref()
-        .map(|s| s.size)
-        .ok_or_else(|| format!("Test structure {} could not be found", test.structure_id))?;
     let [x, _, z] = block_of(by.position);
     let chunks = st.chunks.get(&by.world).ok_or(NOT_LOADED)?;
     let pos = [x, chunks.top(x, z).ok_or(NOT_LOADED)?, z.saturating_add(3)];
-    let state = chunks
-        .registry()
-        .and_then(|r| r.state_id_or_default("minecraft:test_instance_block", &[]))
-        .ok_or("This world has no test instance block")?;
-    if !st.test_fits(&by.world, pos, test.rotation.size(size)) {
-        return Err(NOT_LOADED.to_owned());
-    }
-    let format = st
-        .container_format(&by.world)
-        .ok_or("This world keeps no block entities")?;
-    let data = TestInstance {
-        test: Some(id),
-        size,
-        ..TestInstance::default()
-    };
-    st.write_blocks(&by.world, &[(pos, state)], true);
-    st.write_block_entities(&by.world, vec![(pos, format.test_instance(&data))]);
-    st.start_run(&by.world, pos, &data, test);
+    st.new_test(&by.world, pos, &full_id(id), None)?;
     Ok("Running 1 test(s)...".to_owned())
 }
 
@@ -79,7 +53,7 @@ fn closest(st: &State, by: &Source) -> Option<(Pos, TestInstance)> {
 fn run_closest(st: &mut State, by: &Source) -> Result<String, String> {
     let (pos, data) = closest(st, by).ok_or("No tests found")?;
     let test = test_of(st, &data, pos)?;
-    st.start_run(&by.world, pos, &data, test);
+    st.start_run(&by.world, pos, &data, test, None);
     Ok("Running 1 test(s)...".to_owned())
 }
 

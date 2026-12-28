@@ -22,6 +22,7 @@ pub(super) enum Limit {
     BlockEntities,
     Maps,
     MapChanges,
+    Tests,
 }
 
 /// The uses of this tick.

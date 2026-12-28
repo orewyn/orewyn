@@ -2,6 +2,7 @@
 //! blocks outside it, and find it again after a restart (milestone 0.5.2).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use crate::game_rules::answers;
 use common::building::{assert_blocks, dig, joined, place, start, state, world};
@@ -152,7 +153,7 @@ async fn past_the_safe_zone_the_border_hurts_by_the_distance() {
 
 /// The health that the client is shown in `ms` milliseconds.
 async fn healths(client: &mut TestClient, ms: u64) -> Vec<f32> {
-    let got = client.fought_for(Duration::from_millis(ms)).await.unwrap();
+    let got = client.fought_in(Duration::from_millis(ms)).await.unwrap();
     got.iter()
         .filter_map(|f| match f {
             Fought::Health(h) => Some(*h),

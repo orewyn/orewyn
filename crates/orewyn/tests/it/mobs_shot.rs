@@ -1,5 +1,6 @@
 //! Arrows, tridents, snowballs and explosions on farm animals (issue #1181).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -19,7 +20,7 @@ async fn range(held: &str) -> (Instance, TestClient, i32) {
     instance.command("clear Ann");
     instance.command(&format!("give Ann {held}"));
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
+    ann.others_in(Duration::from_millis(600)).await.unwrap();
     (instance, ann, cow)
 }
 
@@ -49,9 +50,9 @@ async fn arrows_kill_a_cow_which_drops_what_it_has() {
         line_up(&instance);
         shoot(&mut ann, AT_THE_COW, 1100).await;
         // A hurt cow runs for 2 seconds; it stands still for the next shot after that.
-        seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
     }
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
     assert!(removed(&seen, cow), "{seen:#?}");
@@ -90,7 +91,7 @@ async fn an_explosion_kills_a_cow_that_stands_by_it() {
     instance.command("setblock 3 63 2 tnt");
     // The fuse burns for 4 seconds; the cow is put beside it just before the end.
     instance.command("setblock 3 63 3 redstone_block");
-    ann.others_for(Duration::from_millis(3400)).await.unwrap();
+    ann.others_in(Duration::from_millis(3400)).await.unwrap();
     line_up(&instance);
     let seen = next(&mut ann, |s| removed(s, cow)).await;
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");

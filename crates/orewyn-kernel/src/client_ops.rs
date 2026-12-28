@@ -33,6 +33,7 @@ impl State {
                 self.play.floating.remove(&entity);
                 PlayerCommand::Teleport { position, rotation }
             }
+            ClientOp::Camera(target) => return self.set_camera(entity, target),
             ClientOp::GameMode(mode) => {
                 let abilities = Abilities::of(mode);
                 self.worlds.set_client(entity, |row| {
@@ -53,6 +54,7 @@ impl State {
                 number,
                 lines,
             } => return self.open_virtual_editor(entity, plugin, number, *lines),
+            ClientOp::Waypoint(icon) => return self.set_waypoint_icon(entity, *icon),
             ClientOp::Body(change) => return self.change_body(entity, change),
             ClientOp::Rest(change) => return self.change_rest(entity, change),
             ClientOp::Bite(baited) => return self.bait_line(entity, baited.map(|b| *b)),
@@ -67,8 +69,14 @@ impl State {
                 criterion,
                 grant,
             } => return self.change_advancement(entity, &id, criterion.as_deref(), grant),
+            ClientOp::Recipe { name, give } => {
+                return self.change_recipes(entity, &name, give);
+            }
             ClientOp::EnderEye(target) => {
                 return self.deed(entity, || Deed::UsedEnderEye { target });
+            }
+            ClientOp::VillagerTrade { villager, item } => {
+                return self.traded_elsewhere(entity, villager, item);
             }
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),

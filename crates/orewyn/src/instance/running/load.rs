@@ -16,10 +16,8 @@ use crate::kernel::CommandEnv;
 use crate::kernel::replay::RecordingRequest;
 use crate::model::access::Access;
 use crate::model::{EdgeEvents, EdgeLink, RegistrySync};
-use crate::plugin::host::{ClusterCalls, Host, NativePlugin, PipelineSettings};
+use crate::plugin::host::{ClusterCalls, Host, NativePlugin, PathData, PipelineSettings};
 use orewyn_shared::world::BiomeRegistry;
-
-use super::TICK;
 
 /// What the start was asked for.
 pub(super) struct Start<'a> {
@@ -111,7 +109,7 @@ pub(super) fn load(
         &worlds,
         natives,
         events,
-        TICK,
+        config.tick_length,
         PipelineSettings {
             events: &config.events,
             regions: config.regions,
@@ -125,7 +123,7 @@ pub(super) fn load(
             commands,
             players,
             loot: Some(vanilla::loot(&config.data_dir, &content)),
-            path_report: vanilla::path_report(&config.data_dir),
+            paths: Some(PathData::new(&config.data_dir, &chunked.blocks, &content)),
             facts: Some(facts),
             services,
         },

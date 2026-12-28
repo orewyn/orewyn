@@ -132,14 +132,10 @@ impl State {
             if self.entities.all.contains_key(&vehicle) || self.members.contains_key(&vehicle) {
                 continue;
             }
-            let world = self.tracking.boat_world(vehicle);
-            let found = world.as_ref().filter(|(w, n)| {
-                self.chunks
-                    .get(w)
-                    .is_some_and(|c| c.boats.get(*n).is_some())
-            });
+            let found = self.loose(vehicle).map(|l| l.world);
             for &rider in self.entities.riding.riders(vehicle) {
-                if !found.is_some_and(|(w, _)| self.still_sits(rider, vehicle, w)) {
+                let sits = found.as_ref();
+                if !sits.is_some_and(|w| self.still_sits(rider, vehicle, w)) {
                     gone.push(rider);
                 }
             }

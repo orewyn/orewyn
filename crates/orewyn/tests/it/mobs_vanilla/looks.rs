@@ -1,6 +1,8 @@
 //! The looks of new animals: a client sees the variant of the biome, vanilla's sheep colours,
 //! babies among the mobs of a herd, and the same after a restart.
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
@@ -94,6 +96,7 @@ async fn land(biome: &str, ground: &str, storage: Option<&Path>) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", Arc::new(generator));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 
@@ -103,7 +106,7 @@ async fn until(client: &mut TestClient, mut done: impl FnMut(&[Other]) -> bool) 
     let mut seen = Vec::new();
     while !done(&seen) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(client.others_for(Duration::from_millis(200)).await.unwrap());
+        seen.extend(client.others_in(Duration::from_millis(200)).await.unwrap());
     }
     seen
 }
@@ -197,7 +200,7 @@ async fn sheep_have_the_colours_of_their_biome_and_keep_them_over_a_restart() {
         let mut ann = joined(&instance, "Ann").await;
         // What she was told while she joined is gone, so she comes back to them.
         instance.command("tp Ann 1000 -63 0.5");
-        ann.others_for(Duration::from_secs(2)).await.unwrap();
+        ann.others_in(Duration::from_secs(2)).await.unwrap();
         instance.command("tp Ann 0.5 -63 0.5");
         let after = colours(&mut ann, SHEEP_COUNT).await;
         let sorted = |of: &BTreeMap<i32, i8>| {

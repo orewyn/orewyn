@@ -3,14 +3,16 @@
 //! husks spawn by themselves, at night in the plains; in a desert, an empty type takes their
 //! place in all but one draw in ten million. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
-//! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes, pigs and pufferfish change their looks:
-//! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
+//! player's hand says: see [`Hunter`]. Bats, cats, creepers, pandas, pigs and pufferfish change
+//! their looks: see [`Dresser`]. A fox takes poses and uses up what it holds: see [`Fox`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
 //! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
-//! breeds on buckets of tropical fish: see [`Axolotl`]. A dolphin swims and leaps: see
+//! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
+//! [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
+//! weathered: see [`Golem`]. A parrot flies: see [`Parrot`]. A dolphin swims and leaps: see
 //! [`Dolphin`].
 
 #![no_std]
@@ -20,11 +22,15 @@ extern crate alloc;
 
 mod axolotl;
 mod bronco;
+mod changeling;
 mod cross;
 mod dolphin;
 mod dresser;
+mod fox;
+mod golem;
 mod hunter;
 mod pack;
+mod parrot;
 mod porter;
 
 use alloc::boxed::Box;
@@ -43,11 +49,15 @@ use orewyn::world::host::types::handles::WorldHandle;
 
 use axolotl::Axolotl;
 use bronco::Bronco;
+use changeling::Changeling;
 use cross::{Mare, eats};
 use dolphin::Dolphin;
 use dresser::Dresser;
+use fox::Fox;
+use golem::Golem;
 use hunter::Hunter;
 use pack::Pack;
+use parrot::Parrot;
 use porter::Porter;
 
 #[derive(Debug)]
@@ -229,16 +239,21 @@ impl Herd {
             "fox",
             "cat",
             "ocelot",
+            "parrot",
             "pig",
             "goat",
             "horse",
             "strider",
             "happy_ghast",
             "bat",
+            "panda",
+            "sniffer",
             "donkey",
             "mule",
             "llama",
             "pufferfish",
+            "zombie",
+            "copper_golem",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -263,7 +278,13 @@ impl Herd {
         ]))
     }
 
-    fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
+    fn think(
+        &mut self,
+        ctx: &mut Ctx,
+        world: WorldHandle,
+        mobs: Vec<u8>,
+    ) -> Result<Vec<u8>, String> {
+        golem::hands(ctx, &mobs).map_err(|e| e.to_string())?;
         self.minds.think(world, &mobs, |kind, _seed| {
             if let Some(dresser) = Dresser::new(kind) {
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
@@ -276,9 +297,13 @@ impl Herd {
                     still: true,
                 })),
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
+                "fox" => Box::new(Fox::default()),
                 "goat" => Box::new(Porter::default()),
                 "donkey" => Box::new(Bronco),
                 "llama" => Box::new(Pack),
+                "zombie" => Box::new(Changeling),
+                "copper_golem" => Box::new(Golem),
+                "parrot" => Box::new(Parrot::default()),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",

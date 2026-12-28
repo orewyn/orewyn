@@ -51,8 +51,8 @@ let step = pig
 
 - `orewyn::mobs` is for mobs that your plugin owns. To run all mobs of a world, provide `orewyn:mobs/api` instead (guide `mob-providers.md`); vanilla mobs need `mobs = "vanilla:mobs"` on the world.
 
-- Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either, but for the bee, the fish (cod, salmon, tropical fish, pufferfish), the axolotl, which swims as a fish does and walks on land, and the dolphin, which swims as a fish does, breathes air and leaps by `Jet::Push`.
-- A bee flies only while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly(position, width, speed)` (0.6 in the air), and hover with `Drive::HOVER`. `Drive::default()` lets it fall. A fish follows a `PathMode::Swim` path with `walk.swim(position, width, 0.7)` and stays with `Drive::AFLOAT`. A `Drive` written field by field needs `flight: None` or `..Drive::default()`.
+- Without `physics = "vanilla:physics"` on the world, no mob moves. A type that flies or swims does not move either, but for the bee and the parrot, which also fly, the fish (cod, salmon, tropical fish, pufferfish), the axolotl, which swims as a fish does and walks on land, and the dolphin, which swims as a fish does, breathes air and leaps by `Jet::Push`.
+- A bee or a parrot (0.4 in the air) flies only while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly(position, width, speed)` (0.6 in the air), and hover with `Drive::HOVER`. `Drive::default()` lets it fall. A fish follows a `PathMode::Swim` path with `walk.swim(position, width, 0.7)` and stays with `Drive::AFLOAT`. A `Drive` written field by field needs `flight: None` or `..Drive::default()`.
 - A new entity is there from the next tick.
 - A mob from `spawn_entity` or a `[plugin.spawns]` rule has no health: a blow does nothing. A player gets on a mob with a body by using it with an empty hand: cancel `interact-entity` if the click means something else.
 - Do not teleport a mob to walk it: it would pass through walls.

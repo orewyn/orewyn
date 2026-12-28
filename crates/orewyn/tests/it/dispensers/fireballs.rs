@@ -1,6 +1,7 @@
 //! A dispenser shoots a fire charge as a small fireball, which burns whom and what it hits
 //! (issue #1009).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -23,7 +24,7 @@ fn shoot(instance: &Instance, [x, y, z]: [i32; 3], facing: &str) {
 }
 
 async fn health(of: &mut TestClient, ms: u64) -> Vec<f32> {
-    let got = of.fought_for(Duration::from_millis(ms)).await.unwrap();
+    let got = of.fought_in(Duration::from_millis(ms)).await.unwrap();
     let health = got.iter().filter_map(|f| match f {
         Fought::Health(h) => Some(*h),
         _ => None,
@@ -36,7 +37,7 @@ async fn a_fireball_hurts_whom_it_hits_and_sets_them_alight() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
-    bob.others_for(Duration::from_millis(600)).await.unwrap();
+    bob.others_in(Duration::from_millis(600)).await.unwrap();
     shoot(&instance, [1, 63, 0], "east");
     let health = health(&mut bob, 3_500).await;
     // Five for the hit, then one for each second of the fire.

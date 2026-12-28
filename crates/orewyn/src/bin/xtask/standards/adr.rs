@@ -1,5 +1,5 @@
-//! An ADR is `ADR-NNNN-title.md`, and no two share a number. A new one takes
-//! the next free number. Each repository numbers its own.
+//! An ADR is `ADR-NNNN-title.md`, and no two share a number. [`origin`] says
+//! which number a new one takes. Each repository numbers its own.
 //! `.TEMPLATE.md` and `README.md` are not ADRs.
 //!
 //! An ADR on main never changes ([the ADR rules](../../../docs/adr/README.md)):
@@ -13,6 +13,8 @@ use std::fs;
 use std::path::Path;
 
 use anyhow::Result;
+
+mod origin;
 
 /// The files of `docs/adr/` that are not ADRs.
 const NOT_ADRS: [&str; 2] = [".TEMPLATE.md", README];
@@ -41,7 +43,11 @@ pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
         let renumbered = renumbered(root, base, main, &names)?;
         problems.extend(frozen_problems(&changed, &renumbered));
     }
-    problems.extend(name_problems(names, main.as_ref().map(|(_, main)| main)));
+    let main = main.as_ref().map(|(_, main)| main);
+    if let Some(main) = main {
+        origin::check(names.iter().filter(|name| !main.contains(*name)), problems)?;
+    }
+    problems.extend(name_problems(names, main));
     Ok(())
 }
 
@@ -101,7 +107,7 @@ fn renames<'a>(main: &'a BTreeSet<String>, names: &'a [String]) -> Vec<(&'a str,
         .filter_map(|old| {
             let new = names
                 .iter()
-                .find(|new| !main.contains(*new) && new.get(8..) == old.get(8..))?;
+                .find(|new| !main.contains(*new) && title(new) == title(old))?;
             Some((old.as_str(), new.as_str()))
         })
         .collect()
@@ -109,10 +115,20 @@ fn renames<'a>(main: &'a BTreeSet<String>, names: &'a [String]) -> Vec<(&'a str,
 
 /// Whether `after` is `before` with only the number in the heading changed.
 fn same_but_number(before: &str, after: &str, old: &str, new: &str) -> bool {
-    match (old.get(..8), new.get(..8)) {
-        (Some(old), Some(new)) => before.replacen(old, new, 1) == after,
+    match (cut(old), cut(new)) {
+        (Some((old, _)), Some((new, _))) => before.replacen(old, new, 1) == after,
         _ => false,
     }
+}
+
+/// `ADR-NNNN-title.md` as `ADR-NNNN` and `-title.md`.
+fn cut(name: &str) -> Option<(&str, &str)> {
+    let (at, _) = name.match_indices('-').nth(1)?;
+    name.split_at_checked(at)
+}
+
+fn title(name: &str) -> Option<&str> {
+    cut(name).map(|(_, title)| title)
 }
 
 /// The ADRs that `git diff --name-status` shows as changed or gone, apart from
@@ -136,11 +152,6 @@ fn name_problems(mut names: Vec<String>, main: Option<&BTreeSet<String>>) -> Vec
     let is_new = |name: &str| main.is_some_and(|main| !main.contains(name));
     // Main's files first, so that the new file of a clash is the one to rename.
     names.sort_by_key(|name| (is_new(name), name.clone()));
-    let mut next = names
-        .iter()
-        .filter_map(|name| parse(name))
-        .max()
-        .unwrap_or(0);
     let mut taken = BTreeSet::new();
     let mut problems = Vec::new();
     for name in &names {
@@ -152,9 +163,9 @@ fn name_problems(mut names: Vec<String>, main: Option<&BTreeSet<String>>) -> Vec
             continue;
         };
         if !taken.insert(number) {
-            next += 1;
             problems.push(format!(
-                "docs/adr/{name}: the number is taken; {next:04} is free"
+                "docs/adr/{name}: the number is taken; {}",
+                origin::RULE
             ));
         }
     }
@@ -165,7 +176,8 @@ fn name_problems(mut names: Vec<String>, main: Option<&BTreeSet<String>>) -> Vec
 fn parse(name: &str) -> Option<u32> {
     let rest = name.strip_prefix("ADR-")?.strip_suffix(".md")?;
     let (number, title) = rest.split_once('-')?;
-    let digits = number.len() == 4 && number.bytes().all(|b| b.is_ascii_digit());
+    let padded = number.len() == 4 || (number.len() > 4 && !number.starts_with('0'));
+    let digits = padded && number.bytes().all(|b| b.is_ascii_digit());
     let kebab = !title.is_empty()
         && title
             .bytes()
@@ -174,74 +186,4 @@ fn parse(name: &str) -> Option<u32> {
 }
 
 #[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The problems of a branch that adds `new` to a main that has `main`.
-    fn problems(main: &[&str], new: &[&str]) -> Vec<String> {
-        let names = main.iter().chain(new).map(|n| (*n).to_owned()).collect();
-        let main = main.iter().map(|n| (*n).to_owned()).collect();
-        name_problems(names, Some(&main))
-    }
-
-    #[test]
-    fn numbered_names_pass() {
-        let new = ["ADR-0002-b-0.1.0.md"];
-        assert_eq!(problems(&["ADR-0001-a.md"], &new), [""; 0]);
-    }
-
-    #[test]
-    fn a_taken_number_is_told_a_free_one() {
-        let found = problems(&["ADR-0002-z.md"], &["ADR-0002-a.md"]);
-        assert_eq!(found.len(), 1, "{found:?}");
-        assert!(found[0].starts_with("docs/adr/ADR-0002-a.md"), "{found:?}");
-        assert!(found[0].contains("0003 is free"), "{found:?}");
-    }
-
-    #[test]
-    fn a_badly_named_file_is_a_problem() {
-        let new = [
-            "notes.md",
-            "0001-a.md",
-            "i0473-a.md",
-            "ADR-12-short.md",
-            "ADR-0003-Upper.md",
-        ];
-        assert_eq!(problems(&[], &new).len(), new.len());
-    }
-
-    #[test]
-    fn only_a_clashing_number_is_renumbered() {
-        let set = |names: &[&str]| names.iter().map(|n| (*n).to_owned()).collect();
-        let main: BTreeSet<String> = set(&["ADR-0001-a.md", "ADR-0001-b.md", "ADR-0002-c.md"]);
-        let names: Vec<String> = ["ADR-0001-a.md", "ADR-0003-b.md", "ADR-0004-c.md"]
-            .map(str::to_owned)
-            .to_vec();
-        assert_eq!(renames(&main, &names), [("ADR-0001-b.md", "ADR-0003-b.md")]);
-        let same = same_but_number(
-            "# ADR-0001. B\n",
-            "# ADR-0003. B\n",
-            "ADR-0001-b.md",
-            "ADR-0003-b.md",
-        );
-        assert!(same);
-        let edited = same_but_number(
-            "# ADR-0001. B\n",
-            "# ADR-0003. Other\n",
-            "ADR-0001-b.md",
-            "ADR-0003-b.md",
-        );
-        assert!(!edited);
-        let diff = "D\tdocs/adr/ADR-0001-b.md\nA\tdocs/adr/ADR-0003-b.md\n";
-        assert!(frozen_problems(diff, &set(&["ADR-0001-b.md"])).is_empty());
-    }
-
-    #[test]
-    fn a_changed_or_deleted_adr_is_refused() {
-        let diff = "M\tdocs/adr/ADR-0001-a.md\nD\tdocs/adr/ADR-0002-b.md\n\
-                    A\tdocs/adr/ADR-0003-c.md\nM\tdocs/adr/README.md\n";
-        let found = frozen_problems(diff, &BTreeSet::new());
-        assert_eq!(found.len(), 2, "{found:?}");
-        assert!(found[0].starts_with("docs/adr/ADR-0001-a.md"), "{found:?}");
-    }
-}
+mod tests;

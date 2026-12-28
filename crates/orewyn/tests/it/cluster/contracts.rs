@@ -1,6 +1,7 @@
 //! A cluster-scope contract (ADR-0455): its provider runs on the service instance, and the
 //! game instances share its state.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::time::Duration;
 
@@ -82,9 +83,10 @@ async fn two_game_instances_share_the_state_of_a_provider_on_the_service() {
     };
     let one = Instance::start_recorded(&first, Vec::new(), Some(recording))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let second = game(dir.path(), &users, "game-2", &cluster);
-    let two = Instance::start(&second).await.unwrap();
+    let two = Instance::start(&second).await.inspect(count_ticks).unwrap();
     linked_to_service(&one, true).await;
     linked_to_service(&two, true).await;
 
@@ -120,6 +122,7 @@ async fn a_cluster_service_that_is_not_approved_keeps_the_plugin_off() {
     let users = package_of("orewyn_test_well_user").withhold("test:well-user", "test:well/api");
     let one = Instance::start(&game(dir.path(), &users, "game-1", &cluster))
         .await
+        .inspect(count_ticks)
         .unwrap();
     assert_eq!(
         one.load_report().disabled,

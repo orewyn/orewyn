@@ -1,6 +1,7 @@
 //! Players appear around the world spawn by `respawn_radius`, and spectators want no chunks
 //! when `spectators_generate_chunks` is off, as a client sees it (issue #1043).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -63,7 +64,7 @@ async fn a_spawn_point_of_the_config_is_exact() {
 
 async fn die_and_come_back(instance: &Instance, client: &mut TestClient) -> (f64, f64, f64) {
     instance.command("effect give Ann instant_damage 1 10");
-    client.fought_for(Duration::from_millis(800)).await.unwrap();
+    client.fought_in(Duration::from_millis(800)).await.unwrap();
     client.respawn().await.unwrap();
     let got = seen(client, 1_500).await;
     teleported(&got).unwrap_or_else(|| panic!("not moved: {got:?}"))

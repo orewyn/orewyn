@@ -5,7 +5,9 @@ use std::time::Duration;
 
 use orewyn::tools::testclient::Other;
 
-use super::axolotl::{at, pool, started};
+use super::at;
+use super::axolotl::{pool, started};
+use crate::common::clock::InGame;
 use crate::mobs_hurt::{next, spawned};
 
 #[tokio::test]
@@ -27,7 +29,7 @@ async fn a_dolphin_holds_its_breath_swims_and_leaps() {
     );
     let swimmer = spawned(&seen, "dolphin")[1];
     // Longer than a land mob lasts under water, or a fish out of it.
-    let quiet = ann.others_for(Duration::from_secs(22)).await.unwrap();
+    let quiet = ann.others_in(Duration::from_secs(22)).await.unwrap();
     let harmed = quiet.iter().any(|o| match o {
         Other::Damaged(_) => true,
         Other::Removed(ids) => ids.contains(&dry) || ids.contains(&swimmer),

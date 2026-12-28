@@ -1,6 +1,8 @@
 //! The mobs that a generator puts into a chunk, as those of structure templates, appear with their new chunk, and one that a plugin's spawn
 //! rule looks like appears as the plugin's (ADR-0277).
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -25,6 +27,7 @@ async fn hamlet(on: bool) -> [ShownEntity; 2] {
         .toggle("test:mobs", on);
     let instance = Instance::start(&plugins::config(&dir, HAMLET))
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     // A zombie villager that spawns in a cave nearby would be a second one.
     instance.command("gamerule spawn_mobs false");
@@ -32,7 +35,7 @@ async fn hamlet(on: bool) -> [ShownEntity; 2] {
     generated_chunks(&mut ann).await;
     // One who joins now is told of every mob that is there.
     let (mut bob, _) = join(&instance, "Bob").await;
-    bob.others_for(Duration::from_secs(5)).await.unwrap();
+    bob.others_in(Duration::from_secs(5)).await.unwrap();
     let found = ["villager", "zombie_villager"].map(|name| {
         let kind = registry_id("entity_type", name);
         let of: Vec<_> = bob.entities().filter(|e| e.kind == kind).collect();

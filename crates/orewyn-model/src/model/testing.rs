@@ -224,12 +224,14 @@ pub trait GameTests: orewyn_shared::world::behaviour::DataPacks {
     /// Saves the structure `id`. False where it cannot be saved.
     fn save(&self, id: &str, structure: &Structure) -> bool;
 
-    /// Holds the structure `id` until the instance stops, without writing a file, as
-    /// vanilla does for a structure block that redstone saves.
+    /// Holds `id` until the instance stops, with no file, as vanilla does for a redstone save.
     fn keep(&self, id: &str, structure: Structure);
 
     /// Drops what [`Self::keep`] holds for `id`.
     fn forget(&self, id: &str);
+
+    /// From now on [`Self::save`] writes no file, and holds what a replay saves for its reads.
+    fn detach(&self);
 }
 
 /// Writes and reads the block entities of test blocks and test instance blocks.

@@ -54,6 +54,8 @@ pub(crate) struct TickQueue {
     chunks: BTreeMap<ChunkPos, ChunkQueue>,
     /// The order number of the next tick that is added.
     next: i64,
+    /// The chunks whose ticks changed since [`TickQueue::take_changed`].
+    changed: BTreeSet<ChunkPos>,
 }
 
 impl TickQueue {
@@ -72,11 +74,36 @@ impl TickQueue {
             queue.add((at, tick.priority, order), due);
         }
         self.chunks.insert(chunk, queue);
+        self.changed.insert(chunk);
     }
 
     /// Drops the ticks of a chunk that leaves memory.
     pub(crate) fn close(&mut self, chunk: ChunkPos) {
         self.chunks.remove(&chunk);
+        self.changed.insert(chunk);
+    }
+
+    /// The chunks whose ticks changed since the last call.
+    pub(crate) fn take_changed(&mut self) -> BTreeSet<ChunkPos> {
+        std::mem::take(&mut self.changed)
+    }
+
+    /// The open chunks.
+    pub(crate) fn open_chunks(&self) -> impl Iterator<Item = ChunkPos> {
+        self.chunks.keys().copied()
+    }
+
+    /// The ticks of a chunk that wait: where, when due, the priority and the order added.
+    pub(crate) fn waiting(
+        &self,
+        chunk: ChunkPos,
+    ) -> impl Iterator<Item = (Pos, i64, TickPriority, i64)> {
+        let queue = self.chunks.get(&chunk).into_iter();
+        queue.flat_map(|q| {
+            q.ticks
+                .iter()
+                .map(|(&(at, priority, order), due)| (due.pos, at, priority, order))
+        })
     }
 
     /// Whether a chunk has ticks that wait.
@@ -117,6 +144,9 @@ impl TickQueue {
         };
         let added = queue.add((at, priority, self.next), due);
         self.next += i64::from(added);
+        if added {
+            self.changed.insert(chunk);
+        }
         added
     }
 
@@ -152,6 +182,7 @@ impl TickQueue {
             out.due.push(due);
         }
         out.left = !heads.is_empty();
+        self.changed.extend(&out.chunks);
         out
     }
 }

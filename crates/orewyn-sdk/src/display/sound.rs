@@ -15,6 +15,7 @@ use alloc::string::String;
 
 /// The volume slider a sound is under, in the client's settings.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum SoundCategory {
     /// Master.
     #[default]

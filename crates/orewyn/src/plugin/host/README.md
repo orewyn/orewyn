@@ -5,7 +5,7 @@
 
 # orewyn::plugin::host
 
-Purpose: the Wasmtime host. It reads packages from the plugin folder, links each plugin with only the imports its manifest declares and the config approves, gives each plugin ID its own store with a memory limit, enforces soft and hard deadlines with epochs, and replaces a plugin after a trap. It also starts native plugins next to WebAssembly plugins, then starts the kernel.
+Purpose: the Wasmtime host. It reads packages from the plugin folder, links each plugin with only the imports its manifest declares and the config approves, gives each plugin ID its own store with a memory limit, enforces the soft and the hang deadline with epochs (the kernel bounds how long a tick waits), and replaces a plugin after a trap. It also starts native plugins next to WebAssembly plugins, then starts the kernel.
 
 Public API: `Host::start`, `Host::report` (`LoadReport`), `Host::stats`, `Host::registry`, `Host::shutdown`, `NativePlugin`, `NativeContext`, `Idle`, `BootError`, `db` (the database of the plugins: `Database`, `Queue`, `Namespace`, `Limits`; [design](../../../../../docs/design/database.md)), `WasmGenerator` (a `WorldGenerator` over the `orewyn:world-gen/api` provider of a plugin; the server binds it when the plugins have loaded, [ADR-0102](../../../../../docs/adr/ADR-0102-webassembly-generators-and-the-chunk-model-in-the-sdk.md)).
 

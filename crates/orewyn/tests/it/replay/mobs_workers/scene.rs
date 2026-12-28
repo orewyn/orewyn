@@ -1,5 +1,6 @@
 //! The scene of the test: two players, their cows and what is done with them.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use crate::common::{self, building::registry_id};
@@ -26,7 +27,7 @@ impl Viewer {
     }
 
     async fn read(&mut self) {
-        let got = self.client.others_for(Duration::from_millis(50)).await;
+        let got = self.client.others_in(Duration::from_millis(50)).await;
         self.seen.extend(got.unwrap());
     }
 

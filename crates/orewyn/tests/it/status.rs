@@ -1,6 +1,7 @@
 //! The server list: what a client sees in the status state.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::{PROTOCOL_VERSION, VERSION_NAME};
@@ -89,6 +90,7 @@ async fn a_favicon_of_the_wrong_size_fails_at_start() {
     let config = orewyn::config::Config::from_toml(&text).unwrap();
     let err = orewyn::instance::Instance::start(&config)
         .await
+        .inspect(count_ticks)
         .err()
         .unwrap();
     assert!(format!("{err:#}").contains("64x64"), "{err:#}");

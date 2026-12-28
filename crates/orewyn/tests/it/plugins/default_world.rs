@@ -1,5 +1,6 @@
 //! A plugin asks which world the config makes the default one.
 
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use crate::common;
@@ -16,7 +17,7 @@ async fn a_plugin_reads_the_default_world_that_the_config_names() {
         &dir,
         "[worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n",
     );
-    let instance = Instance::start(&config).await.unwrap();
+    let instance = Instance::start(&config).await.inspect(count_ticks).unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     ann.command("defaultworld").await.unwrap();
     let until = tokio::time::Instant::now() + Duration::from_secs(10);

@@ -1,6 +1,8 @@
 //! A plugin puts players to bed, sets their respawn points and reads the day clock, with
 //! `vanilla:sleep` and `vanilla:daylight` on or off (ADR-0589).
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -28,6 +30,7 @@ async fn at_night_in(off: &[&str], path: Option<&Path>) -> (Instance, Dir, TestC
     common::logs::capture();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut ann = stand(&instance, "Ann", 0.5).await;
     let bob = stand(&instance, "Bob", 1.5).await;
@@ -55,13 +58,13 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
     ann.use_item_on([1, 63, 0], BlockFace::Up, 1).await.unwrap();
     let got = seen(&mut ann, 800).await;
     assert!(!said(&got, "block.minecraft.set_spawn"), "{got:?}");
-    bob.others_for(std::time::Duration::from_millis(100))
+    bob.others_in(std::time::Duration::from_millis(100))
         .await
         .unwrap();
 
     nap(&mut ann, "sleep").await;
     assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");
-    let others = bob.others_for(std::time::Duration::from_millis(500)).await;
+    let others = bob.others_in(std::time::Duration::from_millis(500)).await;
     let others = others.unwrap();
     assert!(poses(&others).contains(&SLEEPING), "{others:?}");
 
@@ -75,6 +78,21 @@ async fn a_plugin_puts_a_player_to_bed_and_gets_it_up_without_vanillas_sleep() {
     let got = seen(&mut ann, 800).await;
     assert!(teleported(&got).is_some(), "{got:?}");
     assert_eq!(nap(&mut ann, "bed").await, "bed none");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_refuses_a_bed_with_a_summoned_zombie_beside_it() {
+    let (instance, _dir, mut ann, _bob) = at_night(&["vanilla:sleep"]).await;
+    instance.command("summon zombie 3.5 63 0.5 {NoAI:1b}");
+    seen(&mut ann, 300).await;
+    assert_eq!(nap(&mut ann, "careful").await, "not safe");
+    assert_eq!(nap(&mut ann, "bed").await, "bed none");
+
+    instance.command("tp @e[type=zombie] 30 63 0");
+    seen(&mut ann, 300).await;
+    assert_eq!(nap(&mut ann, "careful").await, "lay down");
+    assert_eq!(nap(&mut ann, "bed").await, "bed 2 63 0");
     instance.shutdown().await;
 }
 
@@ -101,7 +119,7 @@ async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
     );
 
     ann.command("nap die").await.unwrap();
-    let fought = ann.fought_for(std::time::Duration::from_millis(700)).await;
+    let fought = ann.fought_in(std::time::Duration::from_millis(700)).await;
     let fought = fought.unwrap();
     assert!(
         fought.iter().any(|f| matches!(f, Fought::Died(_))),
@@ -124,7 +142,7 @@ async fn a_plugin_sets_reads_and_clears_a_respawn_point() {
 /// Dies, respawns and gives the `(yaw, pitch)` that the client is turned to.
 async fn die_and_look(ann: &mut TestClient) -> Option<(f32, f32)> {
     ann.command("nap die").await.unwrap();
-    ann.fought_for(std::time::Duration::from_millis(700))
+    ann.fought_in(std::time::Duration::from_millis(700))
         .await
         .unwrap();
     ann.respawn().await.unwrap();

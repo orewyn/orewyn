@@ -2,6 +2,7 @@
 //! rain puts fire out, and the weather survives a restart (milestone 0.5.2).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::building::{joined, start, state, state_of, world};
 use common::logs;
@@ -109,7 +110,10 @@ pub(crate) async fn flat(biome: &str) -> Instance {
          layers = [\"minecraft:bedrock\", \"3*minecraft:stone\"]\n"
     );
     let config = Config::from_toml(&text).expect("test config");
-    Instance::start(&config).await.expect("instance starts")
+    Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .expect("instance starts")
 }
 
 /// Waits until the client sees one of the states at each position.
@@ -167,5 +171,20 @@ async fn rain_fills_cauldrons_and_wets_farmland() {
     }
     // Rain is not snow, and warm ground stays bare.
     assert_eq!(ann.block_at(6, -60, 12), state("air"));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn snow_grows_as_high_as_the_rule_lets_it() {
+    let instance = flat("minecraft:snowy_plains").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("gamerule random_tick_speed 1000");
+    instance.command("gamerule max_snow_accumulation_height 3");
+    instance.command("weather rain 1000s");
+    let high = state_of("snow[layers=3]");
+    shows(&mut ann, &[([4, -60, 4], &[high])]).await;
+    // It snows on, and the column stays at the bound.
+    seen(&mut ann, 3000).await;
+    assert_eq!(ann.block_at(4, -60, 4), high);
     instance.shutdown().await;
 }

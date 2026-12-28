@@ -4,6 +4,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
 
+use super::plugins::{Asker, Outcome};
 use super::run::TestRun;
 use crate::kernel::tick::State;
 use crate::model::{TestDefinition, TestInstance, TestProgress};
@@ -17,6 +18,7 @@ impl State {
             .filter_map(|(world, c)| Some((world.clone(), c.live.test_run.take()?)))
             .collect();
         for (world, run) in runs {
+            self.answer_ended(&run, Outcome::Stopped, "");
             self.restore_environment(&world, run.restore);
         }
     }
@@ -51,6 +53,7 @@ impl State {
         pos: Pos,
         data: &TestInstance,
         test: TestDefinition,
+        asker: Option<Asker>,
     ) {
         let Some(structure) = &test.structure else {
             return;
@@ -74,20 +77,27 @@ impl State {
                 tick: -test.setup_ticks.saturating_add(1),
                 test: Arc::new(test),
                 restore,
+                asker,
             });
         }
     }
 
+    /// Takes the run of the world, or only the one of the block at `of`, and ends its
+    /// environment. The caller answers who asked for it.
+    pub(super) fn take_test(&mut self, world: &str, of: Option<Pos>) -> Option<TestRun> {
+        let chunks = self.chunks.get_mut(world)?;
+        let mut run = chunks
+            .live
+            .test_run
+            .take_if(|run| of.is_none_or(|at| run.at == at))?;
+        self.restore_environment(world, std::mem::take(&mut run.restore));
+        Some(run)
+    }
+
     /// Stops the test of the world, or only the one of the block at `of`.
-    pub(super) fn stop_test(&mut self, world: &str, of: Option<Pos>) {
-        let run = self.chunks.get_mut(world).and_then(|chunks| {
-            chunks
-                .live
-                .test_run
-                .take_if(|run| of.is_none_or(|at| run.at == at))
-        });
-        if let Some(run) = run {
-            self.restore_environment(world, run.restore);
+    pub(crate) fn stop_test(&mut self, world: &str, of: Option<Pos>) {
+        if let Some(run) = self.take_test(world, of) {
+            self.answer_ended(&run, Outcome::Stopped, "");
         }
     }
 }

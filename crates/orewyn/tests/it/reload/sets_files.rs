@@ -2,6 +2,7 @@
 //! native plugins ([ADR-0061](../../../../docs/adr/ADR-0061-the-reload-trigger-and-reload-sets.md)).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::time::Duration;
 
@@ -93,6 +94,7 @@ async fn a_toggle_of_a_native_foundation_is_not_applied_and_the_log_says_so() {
     let config = orewyn::config::Config::load(&path).unwrap();
     let instance = orewyn::instance::Instance::start_with(&config, natives)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let off = text.replace(
         "[plugins]\n",
