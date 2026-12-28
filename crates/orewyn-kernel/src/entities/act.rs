@@ -207,7 +207,7 @@ impl State {
             }
             BodyChange::Attribute(name, value) => self.set_mob_attribute(id, name, value),
             // What only a player has.
-            BodyChange::Vitals { .. } | BodyChange::Experience(_) => {}
+            BodyChange::Vitals { .. } | BodyChange::Experience { .. } => {}
         }
     }
 

@@ -39,7 +39,7 @@ impl State {
         let experience = &mut self.inventory(player).experience;
         match (levels, amount < 0) {
             (true, true) => experience.pay_levels(size),
-            (true, false) => experience.level = experience.level.saturating_add(size),
+            (true, false) => experience.add_levels(size),
             (false, true) => experience.take(size),
             (false, false) => experience.give(size),
         }

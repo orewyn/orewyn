@@ -30,9 +30,9 @@ impl State {
                     self.set_health(player, health);
                 }
             }
-            BodyChange::Experience(points) => {
+            BodyChange::Experience { amount, levels } => {
                 let cause = ExperienceCause::Plugin;
-                self.change_experience(player, points.into(), false, cause);
+                self.change_experience(player, amount, levels, cause);
             }
             BodyChange::AddEffect(effect) => {
                 self.give_effect_to(player, effect);

@@ -17,6 +17,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "set-progress",
         "damage",
         "give-experience",
+        "add-experience",
         "add-effect",
         "remove-effect",
         "clear-effects",
