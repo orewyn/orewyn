@@ -1,6 +1,6 @@
 //! `cargo xtask check`: every check of the repository, run on the latest main
 //! by one thread. With `--changed` it lints what differs from main and runs
-//! only the tests of the changed files ([ADR-0197](../../docs/adr/ADR-0197-check-what-changed-and-watch-main.md)).
+//! only the tests that this can break ([ADR-0197](../../docs/adr/ADR-0197-check-what-changed-and-watch-main.md)).
 //! `--fast` leaves the tests out. `--tests` leaves out the static checks, the
 //! templates and the skill examples: those have jobs of their own in a pull request.
 
@@ -18,6 +18,7 @@ mod affected;
 mod game;
 mod graph;
 mod narrow;
+pub(crate) mod shards;
 mod suite;
 
 /// Set by the thread that watches main, the only one to run every test.
