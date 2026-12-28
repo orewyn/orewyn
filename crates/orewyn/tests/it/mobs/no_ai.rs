@@ -56,6 +56,10 @@ async fn a_mob_with_no_ai_hangs_where_it_is_also_after_a_hit_and_a_restart() {
 
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
+    // What came with the join is gone, so she leaves and comes back to see the cow.
+    instance.command("tp Ann 1000.5 63 0.5");
+    ann.others_for(Duration::from_secs(2)).await.unwrap();
+    instance.command("tp Ann 0.5 63 0.5");
     let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
