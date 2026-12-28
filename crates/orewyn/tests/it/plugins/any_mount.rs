@@ -5,11 +5,34 @@ use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
+use tokio::time::Instant;
 
 use crate::common::building::start_plugins;
 use crate::common::plugins;
 use crate::common::worlds::join;
 use crate::mobs_hurt::{config, next, spawned};
+
+/// Reads until `who` hears that `vehicle` carries exactly `riders`. A failure names `step`
+/// and every rider list that was heard instead.
+async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
+    let expected = Other::Passengers {
+        vehicle,
+        riders: riders.to_vec(),
+    };
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut heard = Vec::new();
+    while !heard.contains(&expected) {
+        assert!(
+            Instant::now() < deadline,
+            "{step}: wanted {expected:?}, heard {heard:?}"
+        );
+        let seen = who.others_for(Duration::from_millis(100)).await.unwrap();
+        heard.extend(
+            seen.into_iter()
+                .filter(|o| matches!(o, Other::Passengers { .. })),
+        );
+    }
+}
 
 /// Runs `line` and reads until `who` hears that `vehicle` carries exactly `riders`.
 async fn carries(
@@ -20,11 +43,7 @@ async fn carries(
     riders: &[i32],
 ) {
     instance.command(line);
-    let expected = Other::Passengers {
-        vehicle,
-        riders: riders.to_vec(),
-    };
-    next(who, |s| s.contains(&expected)).await;
+    hears(who, line, vehicle, riders).await;
 }
 
 /// A joined client and its own entity ID.
@@ -68,22 +87,12 @@ async fn clients_see_what_a_plugin_seats_on_a_mob_and_on_a_player() {
 
     // A mob on a player: the player's own client hears it too.
     carries(&instance, &mut ann, "seat @e[type=pig] Bob", bob_id, &[pig]).await;
-    let pig_on_me = Other::Passengers {
-        vehicle: own,
-        riders: vec![pig_at_bob],
-    };
-    next(&mut bob, |s| s.contains(&pig_on_me)).await;
+    hears(&mut bob, "Bob hears of the pig", own, &[pig_at_bob]).await;
 
     // A player on that player, beside the mob. Bob can not then ride what rides Bob.
     instance.command("seat Ann Bob");
-    next(&mut bob, |s| {
-        let both = Other::Passengers {
-            vehicle: own,
-            riders: vec![pig_at_bob, ann_at_bob],
-        };
-        s.contains(&both)
-    })
-    .await;
+    let both = [pig_at_bob, ann_at_bob];
+    hears(&mut bob, "Bob hears of Ann", own, &both).await;
     instance.command("seat Bob Ann");
     carries(
         &instance,
