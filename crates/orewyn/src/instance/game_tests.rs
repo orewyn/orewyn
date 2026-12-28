@@ -199,7 +199,7 @@ impl GameTests for Folder {
 
 /// The test instances and structures of the data packs of `world` alone, for the fuzz
 /// target.
-#[cfg(feature = "bench")]
+#[cfg(feature = "fuzz")]
 pub(super) fn of_world(world: PathBuf, packs: Arc<Packs>) -> impl GameTests {
     Folder {
         packs,
