@@ -1,18 +1,17 @@
-//! The armour stands, item frames, paintings and end crystals in the entity list of a chunk, which travels
-//! under [`ENTITIES_KEY`].
+//! The armour stands, item frames, paintings and end crystals in the entity list of a chunk.
 
 mod compose;
 
-use compose::{compound, uuid_ints};
+use compose::compound;
 
-use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::{Frame, PlacedBody, SavedPlaced, Stand};
 
-use super::bad;
+use super::entity_list;
 use super::equipment::SLOTS;
-use crate::ENTITIES_KEY;
 use crate::entity::{ArmorStand, Entity, Family};
 use crate::error::AnvilError;
+use crate::tag::uuid_ints;
 
 const STAND: &str = "minecraft:armor_stand";
 const FRAME: &str = "minecraft:item_frame";
@@ -30,34 +29,12 @@ const FLAT: [u8; 4] = [3, 4, 2, 5];
 
 /// Takes them out of the entity list. One that cannot be read stays where it is.
 pub(super) fn read(chunk: &mut NbtCompound) -> Option<Vec<SavedPlaced>> {
-    let Some(Nbt::List(list)) = chunk.get(ENTITIES_KEY) else {
-        return None;
-    };
-    let mut placed = Vec::new();
-    let mut others = Vec::new();
-    for item in list.items() {
-        match item.as_compound().and_then(one) {
-            Some(p) => placed.push(p),
-            None => others.push(item.clone()),
-        }
-    }
-    if placed.is_empty() {
-        return None;
-    }
-    // A subset of a list of compounds is one too.
-    chunk.insert(ENTITIES_KEY, Nbt::List(NbtList::new(others).ok()?));
-    Some(placed)
+    entity_list::take(chunk, one)
 }
 
 /// The network NBT of a compound; empty for none.
 fn bytes(nbt: Option<&NbtCompound>) -> Vec<u8> {
     nbt.map(encode_to_vec).unwrap_or_default()
-}
-
-/// The armour stand, item frame, painting or end crystal that the network NBT of one entity holds.
-#[must_use]
-pub fn placed_entity(mut nbt: &[u8]) -> Option<SavedPlaced> {
-    one(&NbtCompound::decode_stored(&mut nbt).ok()?)
 }
 
 /// The compound of one entity: what it was loaded with, or what it is, under the
@@ -176,17 +153,5 @@ pub(super) fn write(
     out: &mut NbtCompound,
     what: &str,
 ) -> Result<(), AnvilError> {
-    let Some(placed) = placed else {
-        return Ok(());
-    };
-    let mut items = match out.get(ENTITIES_KEY) {
-        Some(Nbt::List(list)) => list.items().to_vec(),
-        _ => Vec::new(),
-    };
-    for one in placed {
-        items.push(Nbt::Compound(compound(one, what)?));
-    }
-    let list = NbtList::new(items).map_err(|e| bad(what, e.to_string()))?;
-    out.insert(ENTITIES_KEY, Nbt::List(list));
-    Ok(())
+    entity_list::append(placed, out, what, |one| compound(one, what))
 }

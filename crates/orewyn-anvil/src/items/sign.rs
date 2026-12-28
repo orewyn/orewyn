@@ -2,7 +2,8 @@
 
 use super::{VanillaContainers, decode};
 use crate::model::{SignClick, SignClicks, SignEdit, SignFace, SignFormat, SignState};
-use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList, snbt};
+use crate::tag::list as list_of;
+use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec, snbt};
 
 const FACES: [&str; 2] = ["front_text", "back_text"];
 const LINES: usize = 4;
@@ -19,10 +20,7 @@ fn plain(line: &Nbt) -> Option<&str> {
 fn blank_face() -> NbtCompound {
     let lines = vec![Nbt::String(String::new()); LINES];
     NbtCompound::default()
-        .with(
-            "messages",
-            Nbt::List(NbtList::new(lines).unwrap_or_default()),
-        )
+        .with("messages", list_of(lines))
         .with("color", Nbt::String("black".to_owned()))
         .with("has_glowing_text", Nbt::Byte(0))
 }
@@ -76,11 +74,7 @@ fn click(line: &Nbt) -> Option<SignClick> {
         "run_command" => text("command").map(SignClick::Command),
         "show_dialog" => match event.get("dialog")? {
             Nbt::String(id) => Some(SignClick::Dialog(id.clone())),
-            dialog @ Nbt::Compound(_) => {
-                let mut bytes = Vec::new();
-                dialog.encode(&mut bytes);
-                Some(SignClick::InlineDialog(bytes))
-            }
+            dialog @ Nbt::Compound(_) => Some(SignClick::InlineDialog(encode_to_vec(dialog))),
             _ => None,
         },
         "custom" => Some(SignClick::Custom {
@@ -159,11 +153,7 @@ impl SignFormat for VanillaContainers {
             SignEdit::Wax => c.insert("is_waxed", Nbt::Byte(1)),
         }
         // A sign without a block entity gets one whatever the edit.
-        (old.is_empty() || c != before).then(|| {
-            let mut out = Vec::new();
-            c.encode(&mut out);
-            out
-        })
+        (old.is_empty() || c != before).then(|| encode_to_vec(&c))
     }
 }
 

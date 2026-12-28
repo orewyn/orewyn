@@ -19,7 +19,7 @@ fn what_a_broken_box_keeps_fills_a_placed_one() {
     let entity = NbtCompound::new()
         .with("Items", write_slots([(4, &stick)].into_iter()))
         .with("CustomName", Nbt::String("Loot".into()));
-    let item = to_item(&table, &encoded(&entity));
+    let item = to_item(&table, &encode_to_vec(&entity));
     let shulker = block("minecraft:shulker_box", 27);
     let placed = from_item(&table, &[], &shulker, &item).unwrap();
     let placed = decode(&placed);
@@ -48,7 +48,7 @@ fn a_picked_block_entity_comes_back_when_placed() {
         .with("custom_name", text("Head"))
         .with("note_block_sound", text("minecraft:ambient.cave"))
         .with("extra", Nbt::Int(3));
-    let item = picked(&table, &encoded(&skull), &[], true);
+    let item = picked(&table, &encode_to_vec(&skull), &[], true);
     let placed = from_item(&table, &[], &block("minecraft:skull", 0), &item).unwrap();
     let placed = decode(&placed);
     for (key, value) in skull.iter() {
@@ -73,7 +73,7 @@ fn a_pot_takes_its_stack_and_a_hive_its_honey() {
     let pot = NbtCompound::new()
         .with("id", Nbt::String("minecraft:decorated_pot".into()))
         .with("item", kept.clone());
-    let item = picked(&table, &encoded(&pot), &[("honey_level", "3")], true);
+    let item = picked(&table, &encode_to_vec(&pot), &[("honey_level", "3")], true);
     let placed = from_item(&table, &[], &block("minecraft:decorated_pot", 0), &item).unwrap();
     assert_eq!(decode(&placed).get("item"), Some(&kept));
     assert_eq!(kept_state(&item), [("honey_level".into(), "3".into())]);

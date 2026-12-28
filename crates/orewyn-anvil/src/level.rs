@@ -4,7 +4,8 @@
 //! of `level.dat`. orewyn writes only what it owns (the seed, the spawn, the versions, the
 //! name) and leaves every other key of an existing file unchanged.
 
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::tag::list;
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::Preset;
 
 use crate::error::AnvilError;
@@ -148,8 +149,7 @@ fn spawn_nbt((x, y, z): (i32, i32, i32)) -> NbtCompound {
 }
 
 fn strings(items: &[&str]) -> Nbt {
-    let list = items.iter().map(|s| Nbt::String((*s).into())).collect();
-    Nbt::List(NbtList::new(list).unwrap_or_default())
+    list(items.iter().map(|s| Nbt::String((*s).into())).collect())
 }
 
 /// A `level.dat` for a world that orewyn creates.

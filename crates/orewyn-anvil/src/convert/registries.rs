@@ -29,14 +29,6 @@ impl Registries {
         }
     }
 
-    pub(super) fn block_state(&self, entry: &Nbt, what: &str) -> Result<u32, AnvilError> {
-        block_state(&self.blocks, entry, what)
-    }
-
-    pub(super) fn block_palette(&self, ids: &[u32]) -> Result<Vec<Nbt>, AnvilError> {
-        block_palette(&self.blocks, ids)
-    }
-
     pub(super) fn biome(&self, entry: &Nbt, what: &str) -> Result<u32, AnvilError> {
         let name = entry
             .as_str()

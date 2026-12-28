@@ -4,7 +4,7 @@ use orewyn_shared::world::Compound;
 
 use super::{VanillaContainers, decode, int};
 use crate::model::{JigsawBlockFormat, JigsawSettings};
-use crate::wire::{Encode as _, Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 impl JigsawBlockFormat for VanillaContainers {
     fn jigsaw_block(&self, s: &JigsawSettings) -> Vec<u8> {
@@ -18,13 +18,11 @@ impl JigsawBlockFormat for VanillaContainers {
             .with("joint", string(&s.joint))
             .with("placement_priority", Nbt::Int(s.placement_priority))
             .with("selection_priority", Nbt::Int(s.selection_priority));
-        let mut out = Vec::new();
-        c.encode(&mut out);
-        out
+        encode_to_vec(&c)
     }
 
     fn generated_block_entity(&self, data: &Compound) -> Vec<u8> {
-        crate::block_entity_nbt(data)
+        encode_to_vec(&crate::tag::compound(data))
     }
 
     fn read_jigsaw_block(&self, nbt: &[u8]) -> JigsawSettings {

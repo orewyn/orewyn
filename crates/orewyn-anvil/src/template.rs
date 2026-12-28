@@ -7,9 +7,10 @@ use std::sync::Arc;
 
 use super::AnvilError;
 use super::level::write_gzip_nbt;
+use super::tag::list;
 use super::world::decode_gzip_nbt_within;
 use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
-use crate::wire::{Encode as _, Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 mod entities;
 pub(super) mod from_json;
@@ -38,10 +39,7 @@ fn compounds(tag: Option<&Nbt>) -> impl Iterator<Item = &NbtCompound> {
         Some(Nbt::List(list)) => list.items(),
         _ => &[],
     };
-    items.iter().filter_map(|item| match item {
-        Nbt::Compound(c) => Some(c),
-        _ => None,
-    })
+    items.iter().filter_map(Nbt::as_compound)
 }
 
 /// The name and the properties of a palette entry, which its blocks share.
@@ -88,14 +86,10 @@ fn parse(root: &NbtCompound) -> Option<Structure> {
             return None;
         };
         let (name, properties) = palette.get(usize::try_from(*index).ok()?)?.clone();
-        let nbt = match block.get("nbt") {
-            Some(Nbt::Compound(c)) => {
-                let mut bytes = Vec::new();
-                c.encode(&mut bytes);
-                Some(bytes)
-            }
-            _ => None,
-        };
+        let nbt = block
+            .get("nbt")
+            .and_then(Nbt::as_compound)
+            .map(encode_to_vec);
         Some(StructureBlock {
             pos,
             name,
@@ -133,11 +127,6 @@ pub fn parse_structure(bytes: &[u8], path: &Path) -> Result<Structure, AnvilErro
 
 fn structure(root: &NbtCompound, path: &Path) -> Result<Structure, AnvilError> {
     parse(root).ok_or_else(|| AnvilError::corrupt(path.display().to_string(), "no structure"))
-}
-
-fn list(items: Vec<Nbt>) -> Nbt {
-    // Each list holds one type of tag.
-    Nbt::List(NbtList::new(items).unwrap_or_default())
 }
 
 fn ints(values: [i32; 3]) -> Nbt {

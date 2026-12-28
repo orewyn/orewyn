@@ -10,7 +10,7 @@ use crate::model::{
     SchematicEntity, StructureBlockFormat, StructureEntity, StructureMode, StructureSettings,
     StructureThing,
 };
-use crate::wire::{Encode as _, Nbt, NbtCompound, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 mod schematic_entity;
 
@@ -76,9 +76,7 @@ impl StructureBlockFormat for VanillaContainers {
             c.insert(format!("pos{axis}"), Nbt::Int(s.offset[i]));
             c.insert(format!("size{axis}"), Nbt::Int(s.size[i]));
         }
-        let mut out = Vec::new();
-        c.encode(&mut out);
-        out
+        encode_to_vec(&c)
     }
 
     fn read_structure_block(&self, nbt: &[u8]) -> StructureSettings {

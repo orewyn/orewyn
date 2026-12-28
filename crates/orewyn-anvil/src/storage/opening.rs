@@ -77,7 +77,7 @@ impl AnvilStorage {
         )?;
         let info = self.level(&folder, read_only)?;
         let regions = if read_only {
-            folder.dimension_read_only(&dimension.id)?
+            folder.part_read_only(&dimension.id, "region")?
         } else {
             folder.dimension(&dimension.id, true)?
         }

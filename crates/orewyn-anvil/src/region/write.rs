@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::fs;
 use std::io::{Seek, SeekFrom, Write};
 
-use super::{ChunkData, ENTRIES, EXTERNAL, RegionFile, SECTOR_BYTES, index};
+use super::{ChunkData, ENTRIES, EXTERNAL, RegionFile, SECTOR_BYTES, slot};
 use crate::compression::Compression;
 use crate::error::AnvilError;
 use orewyn_storage::file::create_fresh;
@@ -57,12 +57,7 @@ impl RegionFile {
     ) -> Result<(), AnvilError> {
         let mut latest = BTreeMap::new();
         for &(x, z, nbt) in chunks {
-            let Some(i) = index(x, z) else {
-                return Err(AnvilError::Invalid(format!(
-                    "chunk ({x}, {z}) is not in a region"
-                )));
-            };
-            latest.insert(i, (x, z, nbt));
+            latest.insert(slot(x, z)?, (x, z, nbt));
         }
         let mut staged = Vec::with_capacity(latest.len());
         for (i, (x, z, nbt)) in latest {
@@ -135,11 +130,7 @@ impl RegionFile {
     ///
     /// Fails if the coordinates are outside the region or the header write fails.
     pub fn delete_chunk(&mut self, x: i32, z: i32) -> Result<(), AnvilError> {
-        let Some(i) = index(x, z) else {
-            return Err(AnvilError::Invalid(format!(
-                "chunk ({x}, {z}) is not in a region"
-            )));
-        };
+        let i = slot(x, z)?;
         let old = self.valid_entry(i);
         self.set_entry(i, 0, 0)?;
         self.sync()?;

@@ -153,6 +153,11 @@ fn index(x: i32, z: i32) -> Option<usize> {
     usize::try_from(x + z * REGION_CHUNKS).ok()
 }
 
+/// [`index`], or the error of a chunk that is not in a region.
+fn slot(x: i32, z: i32) -> Result<usize, AnvilError> {
+    index(x, z).ok_or_else(|| AnvilError::Invalid(format!("chunk ({x}, {z}) is not in a region")))
+}
+
 fn read_up_to(file: &mut File, buf: &mut [u8]) -> std::io::Result<usize> {
     let mut have = 0;
     while have < buf.len() {

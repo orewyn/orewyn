@@ -2,9 +2,10 @@
 
 use std::path::Path;
 
-use crate::crafting::{list, number};
+use crate::crafting::number;
 use crate::error::AnvilError;
 use crate::model::map::{MAX_SCALE, MapBanner, MapData, MapFrame, SIDE};
+use crate::tag::list;
 use crate::wire::{Nbt, NbtCompound, decode_exact, encode_to_vec};
 
 use super::super::{byte, invalid};

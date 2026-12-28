@@ -8,12 +8,12 @@
 use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::tag::{Compound, Tag};
 
-use super::held::encoded;
 use super::{VanillaContainers, decode, stack::int};
 use crate::convert::stand_with;
 use crate::model::appearance::{DYES, Out, Packed, name_of, row, villager};
 use crate::model::{AppearanceFormat, Bucketed, Metadata, MetadataValue};
-use crate::wire::{Nbt, NbtCompound};
+use crate::tag::bytes_or_none;
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
 mod bucket;
 mod interactive;
@@ -21,13 +21,12 @@ pub(super) mod name;
 
 impl AppearanceFormat for VanillaContainers {
     fn bucketed(&self, kind: &str, mob: &Bucketed<'_>) -> Vec<u8> {
-        encoded(&bucket::fill(kind, mob))
+        encode_to_vec(&bucket::fill(kind, mob))
     }
 
     fn unbucketed(&self, kind: &str, components: &[u8]) -> (Vec<u8>, i32) {
         let (nbt, age) = bucket::empty(kind, &decode(components));
-        let none = nbt.is_empty();
-        (if none { Vec::new() } else { encoded(&nbt) }, age)
+        (bytes_or_none(&nbt), age)
     }
 
     fn appearance(&self, kind: &str, nbt: &[u8]) -> Vec<Metadata> {

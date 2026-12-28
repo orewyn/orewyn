@@ -1,7 +1,7 @@
 //! The block data that a command writes, from its text to a block entity
 //! ([ADR-0250](../../../docs/adr/ADR-0250-block-data-in-setblock-and-fill.md)).
 
-use crate::wire::{Decode, Encode, Nbt, NbtCompound, snbt};
+use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec, snbt};
 
 /// The longest text that is read: vanilla's memory budget for NBT from the network.
 const MAX_TEXT: usize = 2 * 1024 * 1024;
@@ -14,8 +14,7 @@ pub(super) fn from_text(text: &str) -> Result<Vec<u8>, String> {
         return Err(TOO_BIG.to_owned());
     }
     let read = snbt::parse(text).map_err(|e| e.to_string())?;
-    let mut out = Vec::new();
-    read.encode(&mut out);
+    let out = encode_to_vec(&read);
     // A string that is too long for NBT is cut by `encode`, so it does not read back.
     if NbtCompound::decode(&mut out.as_slice()).ok() != Some(read) {
         return Err(TOO_BIG.to_owned());
@@ -23,7 +22,7 @@ pub(super) fn from_text(text: &str) -> Result<Vec<u8>, String> {
     Ok(out)
 }
 
-fn stored(bytes: &[u8]) -> NbtCompound {
+pub(super) fn stored(bytes: &[u8]) -> NbtCompound {
     NbtCompound::decode_stored(&mut &*bytes).unwrap_or_default()
 }
 
@@ -36,9 +35,7 @@ pub(super) fn block_entity(kind: &str, data: &[u8]) -> Vec<u8> {
             entity.insert(key, value.clone());
         }
     }
-    let mut out = Vec::new();
-    entity.encode(&mut out);
-    out
+    encode_to_vec(&entity)
 }
 
 /// Whether a block entity holds all that `data` names.

@@ -2,7 +2,8 @@
 
 use super::{int, read_stack};
 use crate::model::item::{ItemStack, ItemTable};
-use crate::wire::{Nbt, NbtList};
+use crate::tag::list;
+use crate::wire::Nbt;
 
 /// The stacks of a list whose entries have a `Slot`.
 pub(crate) fn read_slots(table: &ItemTable, list: Option<&Nbt>) -> Vec<(u8, ItemStack)> {
@@ -27,6 +28,5 @@ pub(crate) fn write_slots<'a>(items: impl Iterator<Item = (u8, &'a ItemStack)>) 
             Nbt::Compound(c)
         })
         .collect();
-    // All entries are compounds, so the list is never mixed.
-    Nbt::List(NbtList::new(entries).unwrap_or_default())
+    list(entries)
 }

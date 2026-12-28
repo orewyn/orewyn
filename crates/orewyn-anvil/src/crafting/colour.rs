@@ -3,8 +3,9 @@
 use crate::model::item::{ItemStack, Made};
 use crate::wire::Nbt;
 
-use super::stack::{components, entries, list, number, with};
+use super::stack::{components, entries, number, with};
 use super::{Placed, Special};
+use crate::tag::list;
 
 const DYED_COLOR: &str = "minecraft:dyed_color";
 const PATTERNS: &str = "minecraft:banner_patterns";

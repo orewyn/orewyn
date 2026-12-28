@@ -6,6 +6,7 @@
 mod boat;
 mod container;
 pub(crate) mod entities;
+mod entity_list;
 mod equipment;
 mod extras;
 mod falling;
@@ -26,12 +27,10 @@ mod ticks;
 
 use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::ticks::ChunkTicks;
-use orewyn_shared::world::{Chunk, ChunkLight, ChunkPos, Dimension};
+use orewyn_shared::world::{Chunk, ChunkPos, Dimension};
 
-pub use entities::saved_mob;
 pub(super) use extras::write_opaque;
 pub use generated::take_entities;
-pub use placed::placed_entity;
 pub(crate) use placed::stand_with;
 pub use registries::Registries;
 pub(super) use registries::block_state;
@@ -160,7 +159,7 @@ impl ChunkCodec {
                 "status",
                 Nbt::String(format!("minecraft:{}", status::name(chunk.status))),
             )
-            .with("isLightOn", Nbt::Byte(i8::from(light_is_on(&chunk.light))));
+            .with("isLightOn", Nbt::Byte(i8::from(chunk.light.is_lit())));
         write_opaque(&chunk.opaque, &mut out, &what)?;
         defaults(&mut out);
         falling::write(self, chunk.falling.as_deref(), &mut out, &what)?;
@@ -183,10 +182,6 @@ impl ChunkCodec {
         );
         Ok(out)
     }
-}
-
-fn light_is_on(light: &ChunkLight) -> bool {
-    light.is_lit()
 }
 
 /// The keys of a fresh vanilla chunk that nothing set.

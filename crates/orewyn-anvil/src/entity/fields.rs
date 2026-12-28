@@ -153,16 +153,6 @@ impl<const N: usize> Field for [f32; N] {
     }
 }
 
-impl Field for Vec<String> {
-    fn from_nbt(nbt: &Nbt) -> Option<Self> {
-        list(nbt)
-    }
-
-    fn to_nbt(&self) -> Nbt {
-        to_list(self)
-    }
-}
-
 impl Field for Entity {
     fn from_nbt(nbt: &Nbt) -> Option<Self> {
         nbt.as_compound().map(Self::decode)
@@ -173,7 +163,8 @@ impl Field for Entity {
     }
 }
 
-impl Field for Vec<Entity> {
+/// A non-empty list: tags and passengers.
+impl<T: Field> Field for Vec<T> {
     fn from_nbt(nbt: &Nbt) -> Option<Self> {
         list(nbt)
     }

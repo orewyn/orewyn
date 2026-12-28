@@ -3,8 +3,9 @@
 use crate::model::item::{ItemStack, Made};
 use crate::wire::{Nbt, NbtCompound};
 
-use super::stack::{components, list, with};
+use super::stack::{components, with};
 use super::{Placed, Special};
+use crate::tag::list;
 
 const EXPLOSION: &str = "minecraft:firework_explosion";
 

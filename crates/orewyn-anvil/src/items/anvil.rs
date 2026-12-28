@@ -4,18 +4,9 @@ use crate::model::item::{AnvilFacts, AnvilFormat, ItemStack, Reforge, Rename};
 use crate::wire::{Nbt, NbtCompound};
 
 use super::{VanillaContainers, held, int};
-use crate::crafting::{components as stack_components, with as stack_with};
+use crate::crafting::{components as stack_components, held_in, with as stack_with};
 
 const REPAIR_COST: &str = "minecraft:repair_cost";
-
-/// The component that holds the enchantments of a stack.
-fn component(stack: &ItemStack) -> &'static str {
-    if &*stack.kind.name == "minecraft:enchanted_book" {
-        "minecraft:stored_enchantments"
-    } else {
-        "minecraft:enchantments"
-    }
-}
 
 /// The plain text of a text component.
 fn plain(text: &Nbt) -> String {
@@ -34,7 +25,7 @@ fn plain(text: &Nbt) -> String {
 impl AnvilFormat for VanillaContainers {
     fn anvil_facts(&self, stack: &ItemStack) -> AnvilFacts {
         let components = stack_components(stack);
-        let levels = components.get(component(stack)).and_then(Nbt::as_compound);
+        let levels = components.get(held_in(stack)).and_then(Nbt::as_compound);
         let enchantments = levels
             .into_iter()
             .flat_map(NbtCompound::iter)
@@ -61,13 +52,13 @@ impl AnvilFormat for VanillaContainers {
             }
         }
         if change.enchantments.is_empty() {
-            components.remove(component(stack));
+            components.remove(held_in(stack));
         } else {
             let mut levels = NbtCompound::new();
             for (id, level) in &change.enchantments {
                 levels.insert(id.as_str(), Nbt::Int(*level));
             }
-            components.insert(component(stack), Nbt::Compound(levels));
+            components.insert(held_in(stack), Nbt::Compound(levels));
         }
         match &change.name {
             Rename::Set(name) => {

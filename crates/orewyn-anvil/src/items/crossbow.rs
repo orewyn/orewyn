@@ -1,23 +1,18 @@
 //! The `charged_projectiles` component: what a loaded crossbow holds. It reads the first
 //! projectile and how many are with it.
 
+use crate::block_data::stored;
 use crate::model::item::LoadedProjectile;
-use crate::wire::{Encode, Nbt, NbtCompound, NbtList};
+use crate::tag::{bytes_or_none, list};
+use crate::wire::{Nbt, NbtCompound};
 
 pub(super) const CHARGED: &str = "minecraft:charged_projectiles";
 /// Marks a projectile that only a creative player picks up.
 pub(super) const INTANGIBLE: &str = "minecraft:intangible_projectile";
 
-fn decode(mut components: &[u8]) -> NbtCompound {
-    if components.is_empty() {
-        return NbtCompound::new();
-    }
-    NbtCompound::decode_stored(&mut components).unwrap_or_default()
-}
-
 /// What the components of a crossbow say that it is loaded with.
 pub(super) fn loaded(components: &[u8]) -> Option<LoadedProjectile> {
-    let components = decode(components);
+    let components = stored(components);
     let Some(Nbt::List(list)) = components.get(CHARGED) else {
         return None;
     };
@@ -25,7 +20,7 @@ pub(super) fn loaded(components: &[u8]) -> Option<LoadedProjectile> {
         return None;
     };
     let own = match first.get("components") {
-        Some(Nbt::Compound(c)) => stored(c),
+        Some(Nbt::Compound(c)) => bytes_or_none(c),
         _ => Vec::new(),
     };
     let intangible = matches!(
@@ -43,7 +38,7 @@ pub(super) fn loaded(components: &[u8]) -> Option<LoadedProjectile> {
 /// The components with `projectile` loaded, or with nothing loaded.
 pub(super) fn load(components: &[u8], projectile: Option<&LoadedProjectile>) -> Vec<u8> {
     let mut all = NbtCompound::new();
-    for (key, value) in decode(components).iter() {
+    for (key, value) in stored(components).iter() {
         if key != CHARGED {
             all.insert(key, value.clone());
         }
@@ -53,36 +48,26 @@ pub(super) fn load(components: &[u8], projectile: Option<&LoadedProjectile>) -> 
             let mut item = NbtCompound::new();
             item.insert("id", Nbt::String(projectile.name.clone()));
             item.insert("count", Nbt::Int(1));
-            let mut own = decode(&projectile.components);
+            let mut own = stored(&projectile.components);
             if intangible {
                 own.insert(INTANGIBLE, Nbt::Compound(NbtCompound::new()));
             }
-            if !own.is_empty() {
+            if own.iter().next().is_some() {
                 item.insert("components", Nbt::Compound(own));
             }
             Nbt::Compound(item)
         };
         let copies = (0..projectile.extra).map(|_| copy(true));
         let items = std::iter::once(copy(projectile.intangible)).chain(copies);
-        let list = NbtList::new(items.collect()).unwrap_or_default();
-        all.insert(CHARGED, Nbt::List(list));
+        all.insert(CHARGED, list(items.collect()));
     }
-    stored(&all)
-}
-
-/// The bytes of components: none for no component.
-fn stored(components: &NbtCompound) -> Vec<u8> {
-    let mut bytes = Vec::new();
-    if !components.is_empty() {
-        components.encode(&mut bytes);
-    }
-    bytes
+    bytes_or_none(&all)
 }
 
 /// The `flight_duration` of the `fireworks` component and how many stars it has. A rocket
 /// without the component has the one of the item: a single charge of gunpowder.
 pub(super) fn fireworks(components: &[u8]) -> (u8, usize) {
-    let components = decode(components);
+    let components = stored(components);
     let Some(Nbt::Compound(fireworks)) = components.get("minecraft:fireworks") else {
         return (1, 0);
     };

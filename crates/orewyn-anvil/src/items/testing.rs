@@ -2,14 +2,8 @@
 
 use super::{VanillaContainers, decode, int};
 use crate::model::{TestBlockMode, TestFormat, TestInstance, TestProgress};
-use crate::wire::{Encode as _, Nbt, NbtCompound};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::behaviour::StructureRotation;
-
-fn bytes(c: &NbtCompound) -> Vec<u8> {
-    let mut out = Vec::new();
-    c.encode(&mut out);
-    out
-}
 
 fn string(c: &NbtCompound, key: &str) -> Option<String> {
     match c.get(key) {
@@ -20,7 +14,7 @@ fn string(c: &NbtCompound, key: &str) -> Option<String> {
 
 impl TestFormat for VanillaContainers {
     fn test_block(&self, mode: TestBlockMode, message: &str, powered: bool) -> Vec<u8> {
-        bytes(
+        encode_to_vec(
             &NbtCompound::default()
                 .with("id", Nbt::String("minecraft:test_block".to_owned()))
                 .with("mode", Nbt::String(mode.name().to_owned()))
@@ -40,7 +34,7 @@ impl TestFormat for VanillaContainers {
         }
         let id = Nbt::String("minecraft:test_instance_block".to_owned());
         let c = NbtCompound::default().with("id", id);
-        bytes(&c.with("data", Nbt::Compound(settings)))
+        encode_to_vec(&c.with("data", Nbt::Compound(settings)))
     }
 
     fn read_test_message(&self, nbt: &[u8]) -> String {

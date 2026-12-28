@@ -1,14 +1,13 @@
-//! The falling blocks and primed TNT in the entity list of a chunk, which travels under
-//! [`ENTITIES_KEY`]. Every other entity stays in the opaque part.
+//! The falling blocks and primed TNT in the entity list of a chunk. Every other entity stays
+//! in the opaque part.
 
-use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
+use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::world::{BlockRegistry, SavedFall};
 
 use super::registries::{block_palette, block_state};
-use super::{ChunkCodec, bad};
+use super::{ChunkCodec, entity_list};
 
 mod tnt;
-use crate::ENTITIES_KEY;
 use crate::entity::{Entity, Family};
 use crate::error::AnvilError;
 
@@ -22,26 +21,7 @@ pub(super) fn read(
     chunk: &mut NbtCompound,
     what: &str,
 ) -> Option<Vec<SavedFall>> {
-    let Some(Nbt::List(list)) = chunk.get(ENTITIES_KEY) else {
-        return None;
-    };
-    let mut falls = Vec::new();
-    let mut others = Vec::new();
-    for item in list.items() {
-        match item
-            .as_compound()
-            .and_then(|c| fall(&codec.registries.blocks, c, what))
-        {
-            Some(f) => falls.push(f),
-            None => others.push(item.clone()),
-        }
-    }
-    if falls.is_empty() {
-        return None;
-    }
-    // A subset of a list of compounds is one too.
-    chunk.insert(ENTITIES_KEY, Nbt::List(NbtList::new(others).ok()?));
-    Some(falls)
+    entity_list::take(chunk, |c| fall(&codec.registries.blocks, c, what))
 }
 
 pub(super) fn fall(blocks: &BlockRegistry, nbt: &NbtCompound, what: &str) -> Option<SavedFall> {
@@ -76,23 +56,9 @@ pub(super) fn write(
     out: &mut NbtCompound,
     what: &str,
 ) -> Result<(), AnvilError> {
-    let Some(falls) = falls else {
-        return Ok(());
-    };
-    let mut items = match out.get(ENTITIES_KEY) {
-        Some(Nbt::List(list)) => list.items().to_vec(),
-        _ => Vec::new(),
-    };
-    for fall in falls {
-        items.push(Nbt::Compound(compound(
-            &codec.registries.blocks,
-            fall,
-            what,
-        )?));
-    }
-    let list = NbtList::new(items).map_err(|e| bad(what, e.to_string()))?;
-    out.insert(ENTITIES_KEY, Nbt::List(list));
-    Ok(())
+    entity_list::append(falls, out, what, |fall| {
+        compound(&codec.registries.blocks, fall, what)
+    })
 }
 
 pub(super) fn compound(
@@ -100,14 +66,7 @@ pub(super) fn compound(
     fall: &SavedFall,
     what: &str,
 ) -> Result<NbtCompound, AnvilError> {
-    let mut entity = if fall.nbt.is_empty() {
-        Entity::default()
-    } else {
-        let mut input = fall.nbt.as_slice();
-        let nbt = NbtCompound::decode_stored(&mut input)
-            .map_err(|e| bad(what, format!("a falling block: {e}")))?;
-        Entity::decode(&nbt)
-    };
+    let mut entity = entity_list::loaded(&fall.nbt, what, "a falling block")?;
     entity.id = Some(if fall.fuse.is_some() { TNT } else { ID }.to_owned());
     entity.base.pos = Some(fall.position);
     entity.base.motion = Some(fall.motion);

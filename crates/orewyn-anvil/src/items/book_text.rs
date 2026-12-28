@@ -1,11 +1,10 @@
 //! The pages of a written book that has not been resolved yet.
 
 use crate::model::{MAX_PAGE, Reader, fill};
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 use orewyn_storage::json::to_json;
 
 use super::decode;
-use super::held::encoded;
 
 const CONTENT: &str = "minecraft:written_book_content";
 
@@ -32,7 +31,7 @@ pub(super) fn resolve(components: &[u8], reader: &mut dyn Reader) -> Option<Vec<
     }
     content.insert("resolved", Nbt::Byte(1));
     components.insert(CONTENT, Nbt::Compound(content));
-    Some(encoded(&components))
+    Some(encode_to_vec(&components))
 }
 
 struct Book<'a> {

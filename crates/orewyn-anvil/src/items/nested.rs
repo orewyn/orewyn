@@ -2,7 +2,8 @@
 //! `charged_projectiles` (a crossbow).
 
 use crate::model::item::{ItemStack, ItemTable};
-use crate::wire::{Encode, Nbt, NbtCompound};
+use crate::tag::bytes_or_none;
+use crate::wire::{Nbt, NbtCompound};
 
 use super::crossbow::{CHARGED, INTANGIBLE};
 use super::held::CONTAINER;
@@ -37,18 +38,14 @@ pub(super) fn contents(table: &ItemTable, mut bytes: &[u8]) -> Option<(Vec<u8>, 
             }
         }
     }
-    let mut kept = Vec::new();
-    if !own.is_empty() {
-        own.encode(&mut kept);
-    }
-    holds.then_some((kept, inside))
+    holds.then(|| (bytes_or_none(&own), inside))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::model::item::ItemKind;
-    use crate::wire::NbtList;
+    use crate::wire::{NbtList, encode_to_vec};
 
     fn entry(id: &str, free: bool) -> NbtCompound {
         let stack = NbtCompound::new()
@@ -65,9 +62,7 @@ mod tests {
         let table = ItemTable::new([ItemKind::plain("minecraft:stone", 1, 64)]);
         let entries = entries.into_iter().map(Nbt::Compound).collect();
         let list = Nbt::List(NbtList::new(entries).unwrap_or_default());
-        let mut bytes = Vec::new();
-        NbtCompound::new().with(key, list).encode(&mut bytes);
-        contents(&table, &bytes)
+        contents(&table, &encode_to_vec(&NbtCompound::new().with(key, list)))
     }
 
     #[test]

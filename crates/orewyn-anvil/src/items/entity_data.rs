@@ -8,6 +8,7 @@ use crate::PlayerData;
 use crate::convert::entities::compound;
 use crate::model::SavedPlayer;
 use crate::model::item::DataFormat;
+use crate::tag::uuid_ints;
 use crate::wire::{Nbt, NbtCompound, NbtList, encode_to_vec};
 
 impl DataFormat for VanillaContainers {
@@ -38,8 +39,7 @@ impl DataFormat for VanillaContainers {
         if let Some(held) = selected(&data) {
             data.insert("SelectedItem", Nbt::Compound(held));
         }
-        let parts = uuid.as_bytes().as_chunks::<4>().0.iter();
-        let parts = parts.map(|c| i32::from_be_bytes(*c)).collect();
+        let parts = uuid_ints(*uuid.as_bytes()).to_vec();
         data.insert("UUID", Nbt::IntArray(parts));
         encode_to_vec(&data)
     }

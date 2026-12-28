@@ -1,6 +1,7 @@
 //! The overworld generator of `world_gen_settings.dat`, as a [`Preset`].
 
-use crate::wire::{Nbt, NbtCompound, NbtList};
+use crate::tag::list;
+use crate::wire::{Nbt, NbtCompound};
 use orewyn_shared::world::Preset;
 use orewyn_shared::world::preset::{DEFAULT_BIOME, Flat, FlatLayer, MAX_FLAT_HEIGHT};
 
@@ -116,11 +117,6 @@ pub(super) fn write(preset: &Preset) -> NbtCompound {
         .with("settings", string(&format!("minecraft:{settings}")))
         .with("biome_source", Nbt::Compound(source))
         .with("type", string("minecraft:noise"))
-}
-
-/// A list of tags that are all made alike.
-fn list(items: Vec<Nbt>) -> Nbt {
-    Nbt::List(NbtList::new(items).unwrap_or_default())
 }
 
 fn compound<'a>(of: &'a NbtCompound, key: &str) -> Option<&'a NbtCompound> {

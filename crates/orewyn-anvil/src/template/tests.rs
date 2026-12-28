@@ -1,4 +1,5 @@
 use super::*;
+use crate::wire::NbtList;
 
 #[test]
 fn a_structure_may_not_list_more_blocks_than_its_box_holds() {

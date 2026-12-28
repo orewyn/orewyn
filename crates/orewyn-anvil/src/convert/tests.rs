@@ -1,5 +1,6 @@
 use orewyn_shared::world::{
-    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, HeightmapKind, SectionLight, Status,
+    BiomeRegistry, BlockEntity, BlockPos, BlockRegistry, ChunkLight, HeightmapKind, SectionLight,
+    Status,
 };
 
 use super::*;
