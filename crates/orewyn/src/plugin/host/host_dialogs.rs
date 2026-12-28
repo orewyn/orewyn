@@ -7,6 +7,7 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 
 mod buttons;
 mod inputs;
+mod named;
 mod parse;
 mod reader;
 mod screens;
@@ -52,6 +53,7 @@ pub(crate) fn call(
             let shown = dialog(worlds, by.plugin, *number, definition)?;
             ClientOp::Show(PlayerCommand::ShowDialog(Box::new(shown)))
         }
+        ("show-named", [Value::Str(name)]) => ClientOp::Show(named::command(worlds, name)?),
         ("close", [Value::U32(number)]) => {
             ClientOp::Show(PlayerCommand::CloseDialog(Some(MenuId {
                 plugin: by.plugin.to_owned(),

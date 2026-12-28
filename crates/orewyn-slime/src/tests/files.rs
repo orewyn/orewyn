@@ -11,10 +11,7 @@ fn unpack(bytes: &[u8]) -> (Vec<u8>, Vec<u8>) {
 fn pack(header: &[u8], chunks: &[u8], extra: &[u8]) -> Vec<u8> {
     let mut out = header.to_vec();
     for data in [chunks, extra] {
-        let packed = orewyn_storage::zstd::compress(data).unwrap();
-        out.extend(u32::try_from(packed.len()).unwrap().to_be_bytes());
-        out.extend(u32::try_from(data.len()).unwrap().to_be_bytes());
-        out.extend(packed);
+        put_part(&mut out, data);
     }
     out
 }
@@ -174,23 +171,16 @@ proptest::proptest! {
         if version == 13 {
             file.push(flags);
         }
-        let pack = |file: &mut Vec<u8>, part: &[u8]| {
-            let packed = orewyn_storage::zstd::compress(part).unwrap();
-            for size in [packed.len(), part.len()] {
-                file.extend(u32::try_from(size).unwrap().to_be_bytes());
-            }
-            file.extend(packed);
-        };
-        pack(&mut file, &bytes);
+        put_part(&mut file, &bytes);
         match version {
             9 => {
-                pack(&mut file, &[]);
+                put_part(&mut file, &[]);
                 file.push(0);
-                pack(&mut file, &[]);
-                pack(&mut file, &[]);
+                put_part(&mut file, &[]);
+                put_part(&mut file, &[]);
             }
-            10 => (0..3).for_each(|_| pack(&mut file, &[])),
-            _ => pack(&mut file, &[]),
+            10 => (0..3).for_each(|_| put_part(&mut file, &[])),
+            _ => put_part(&mut file, &[]),
         }
         let _ = slime.decode(&file, &overworld());
     }

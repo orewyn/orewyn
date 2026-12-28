@@ -3,9 +3,10 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
+use crate::storage::upgrade::block_entities::util::{bool_tag, rename_key};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::each;
-use crate::storage::upgrade::nbt_values::{boolean, list, name_or, rename_key};
+use crate::storage::upgrade::nbt_values::{list, name_or};
 
 const NOISE_BIOMES: &str = "minecraft:noise_biomes";
 const BIOMES: &str = "minecraft:biomes";
@@ -71,7 +72,7 @@ fn retrogen(chunk: &mut NbtCompound) -> Result<(), FixError> {
         let rerun = list("statuses_to_rerun", to_rerun(&status, &target, has_biomes))?;
         old.clone()
             .with("statuses_to_rerun", rerun)
-            .with("has_below_zero_retrogen", boolean(true))
+            .with("has_below_zero_retrogen", bool_tag(true))
     } else if has_biomes {
         NbtCompound::new()
             .with(

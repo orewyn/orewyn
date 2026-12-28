@@ -1,12 +1,10 @@
 //! Some explorer map items are renamed.
 
-use crate::wire::NbtCompound;
-
 use crate::storage::upgrade::block_entities::rename;
-use crate::storage::upgrade::fixer::{FixError, Fixer};
+use crate::storage::upgrade::fixer::Fixer;
 
 pub(crate) const FIXER: Fixer = Fixer {
-    item: Some(item),
+    item: Some(|c| rename::item(c, TABLE)),
     ..Fixer::new(5012, "explorer map item names")
 };
 
@@ -29,7 +27,3 @@ const TABLE: &[(&str, &str)] = &[
         "minecraft:jungle_pyramid_map",
     ),
 ];
-
-fn item(c: &mut NbtCompound) -> Result<(), FixError> {
-    rename::item(c, TABLE)
-}

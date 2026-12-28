@@ -16,14 +16,16 @@ pub(super) fn read(
     input: &mut Cursor<'_>,
 ) -> Result<WorldImage, String> {
     let data_version = slime.check_version(input.i32()?)?;
-    let layout = Layout {
-        flags: 0,
-        light,
-        packed: false,
-        repeats: true,
-    };
-    read_body(slime, codec, input, data_version, &layout)
+    read_body(slime, codec, input, data_version, &LAYOUT)
 }
+
+/// The layout of version 12, which versions 10, 11 and 13 change in places.
+pub(super) const LAYOUT: Layout = Layout {
+    flags: 0,
+    light,
+    packed: false,
+    repeats: true,
+};
 
 pub(super) fn light<'a>(input: &mut Cursor<'a>) -> Result<Light<'a>, String> {
     let block = array(input)?;

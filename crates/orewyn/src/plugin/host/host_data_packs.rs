@@ -46,6 +46,11 @@ impl PackFiles {
         })
     }
 
+    /// The packs themselves.
+    pub(crate) fn packs(&self) -> Arc<Packs> {
+        Arc::clone(&self.packs)
+    }
+
     fn read(&self, path: &str, copy: u32, offset: u64) -> Result<Vec<u8>, String> {
         let mut cache = self.cache.lock().unwrap_or_else(PoisonError::into_inner);
         let key = (path.to_owned(), copy);

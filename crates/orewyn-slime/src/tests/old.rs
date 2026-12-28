@@ -118,11 +118,7 @@ fn the_packed_parts_of_a_map_share_one_limit() {
     let mut file = vec![0xb1, 0x0b, 11];
     file.extend(VERSION.to_be_bytes());
     for data in [chunks.as_slice(), &[]] {
-        let packed = orewyn_storage::zstd::compress(data).unwrap();
-        for size in [packed.len(), data.len()] {
-            file.extend(u32::try_from(size).unwrap().to_be_bytes());
-        }
-        file.extend(packed);
+        put_part(&mut file, data);
     }
     let refused = old_slime().decode(&file, &overworld()).unwrap_err();
     assert!(refused.contains("outside 0 to"), "{refused}");

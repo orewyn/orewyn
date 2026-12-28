@@ -28,11 +28,11 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities; `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
 | `datapack`, `reload` | `data_packs` lists and reads the files | Switching and reloading packs: [#2267](https://github.com/orewyn/orewyn/issues/2267) |
 | `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
-| `dialog` | `ctx.show_dialog`, `close_dialog` for dialogs that the plugin builds | Dialogs of data packs are read with `data_packs`, not shown: [#2352](https://github.com/orewyn/orewyn/issues/2352) |
+| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla; `close_dialog` for the first kind | Dialogs of packs that lead back to each other: [data packs](data.md#data-packs) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty`, `local_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Reading what another entity holds: `fetch_data` |
-| `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `if data` with `fetch_data`, whose answer is empty where nothing matches; `store` into data with `set_data`, into scores: [#1724](https://github.com/orewyn/orewyn/issues/1724); `if function` and `store` of `function` with `cmd.run` and a tag; a predicate is read with `data_packs`, not tested: [#2352](https://github.com/orewyn/orewyn/issues/2352) |
+| `execute` | `cmd.run` with a changed source; its chain with `cmd.resolve`; `ctx.blocks`, `biomes`, `dimension` for conditions | `if data` with `fetch_data`, whose answer is empty where nothing matches; `store` into data with `set_data`, into scores: [#1724](https://github.com/orewyn/orewyn/issues/1724); `if function` and `store` of `function` with `cmd.run` and a tag; `if predicate` with `ctx.test_predicate` |
 | `experience`, `xp` | `ctx.vitals`, `give_experience`, `set_level`, `set_progress` | |
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
 | `fillbiome` | `ctx.biome_id`, `set_biomes` with each block of the box; `replace` with `ctx.biomes` | |
@@ -41,7 +41,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |
 | `give` | `ctx.give_items`; components typed as text with `ctx.parse_item` | |
-| `item` | `ctx.set_slot`, `set_container`, `container`; other entities `equip_any` | Item modifiers: [#1730](https://github.com/orewyn/orewyn/issues/1730) |
+| `item` | `ctx.set_slot`, `set_container`, `container`; other entities `equip_any` | `item modify` with `ctx.modify_item` |
 | `kill` | `ctx.kill_any` | |
 | `locate` | `ctx.locate_structure` | Biomes and points of interest: [#1742](https://github.com/orewyn/orewyn/issues/1742) |
 | `loot` | `ctx.roll_loot_with`, `roll_fishing`, `give_items`, `set_slot`, `spawn_item` | |

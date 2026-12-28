@@ -1,26 +1,66 @@
-//! The roll that a plugin asks for, with the facts that it gives.
+//! The context that a plugin gives with its facts, and the roll that it asks for in it.
 
-use orewyn_shared::world::loot::{AskedLoot, AskedMob, LootStack, Refused};
+use orewyn_shared::world::loot::{AskedBlock, AskedLoot, AskedMob, LootStack, Refused};
 
 use super::State;
-use super::rolls::{Biome, asked, neutral, player, tool};
-use crate::vanilla::loot::context::{BlockState, Entity, LootContext};
-use crate::vanilla::loot::item::id;
+use super::rolls::{asked, neutral, player, tool};
+use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
+use crate::vanilla::loot::item::{Id, id};
 use crate::vanilla::loot::random::LootRandom;
+use crate::vanilla::loot::tables::LootTables;
 use crate::vanilla::worldgen::random::LegacyRandom;
+
+/// What the host read of the world around the origin.
+struct Surroundings<'a> {
+    biome: Option<&'a str>,
+    blocks: &'a [AskedBlock<'a>],
+}
+
+impl LootWorld for Surroundings<'_> {
+    fn biome(&self, _: [i32; 3]) -> Option<&str> {
+        self.biome
+    }
+
+    fn block(&self, offset: [i32; 3]) -> Option<BlockState<'_>> {
+        let found = self.blocks.iter().find(|b| b.offset == offset)?;
+        Some(BlockState {
+            block: found.block,
+            properties: &found.properties,
+        })
+    }
+}
 
 impl State {
     /// [`LootBook::roll_with`](orewyn_shared::world::loot::LootBook::roll_with).
     pub(super) fn roll_with(&mut self, loot: AskedLoot<'_>) -> Result<Vec<LootStack>, Refused> {
         let name = id(loot.table);
-        let table = self
+        let sequence = self
             .tables
             .get(&name)
-            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
+            .ok_or_else(|| format!("there is no loot table `{name}`"))?
+            .random_sequence()
+            .map_or_else(|| Id::clone(&name), Id::clone);
+        let mut out = Vec::new();
+        self.in_context(&loot, &sequence, |tables, context, random| {
+            if let Some(table) = tables.get(&name) {
+                tables.roller().roll(table, context, random, &mut out);
+            }
+        });
+        Ok(out.iter().map(neutral).collect())
+    }
+
+    /// Calls `f` with the context of `loot` and its random source: that of its seed, else the
+    /// plugin's sequence `sequence`.
+    pub(super) fn in_context<T>(
+        &mut self,
+        loot: &AskedLoot<'_>,
+        sequence: &Id,
+        f: impl FnOnce(&LootTables, &LootContext<'_>, &mut dyn LootRandom) -> T,
+    ) -> T {
         let mut seeded;
         let random: &mut dyn LootRandom = if loot.seed == 0 {
             let sequences = asked(&mut self.asked, loot.plugin, loot.world, loot.world_seed);
-            sequences.get(table.random_sequence().unwrap_or(&name))
+            sequences.get(sequence)
         } else {
             seeded = LegacyRandom::new(loot.seed);
             &mut seeded
@@ -61,7 +101,10 @@ impl State {
             ..Entity::default()
         });
         let opener = loot.by_player.then(player);
-        let biome = Biome(loot.biome);
+        let around = Surroundings {
+            biome: loot.biome,
+            blocks: loot.around,
+        };
         let context = LootContext {
             luck: loot.luck,
             explosion_radius: loot.explosion_radius,
@@ -74,11 +117,9 @@ impl State {
             block_state: loot
                 .block
                 .map(|(block, properties)| BlockState { block, properties }),
-            world: Some(&biome),
+            world: Some(&around),
             ..LootContext::default()
         };
-        let mut out = Vec::new();
-        self.tables.roller().roll(table, &context, random, &mut out);
-        Ok(out.iter().map(neutral).collect())
+        f(&self.tables, &context, random)
     }
 }

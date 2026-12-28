@@ -1,6 +1,7 @@
 //! Section light. Polar holds the sections of the build height; the chunk model also has one
 //! section below and one above.
 
+use super::raw::{byte, text};
 use crate::wire::take;
 use orewyn_shared::world::{ChunkLight, Dimension, LIGHT_BYTES, SectionLight};
 
@@ -11,7 +12,7 @@ const FULL: u8 = 2;
 const PRESENT: u8 = 3;
 
 fn array(input: &mut &[u8]) -> Result<SectionLight, String> {
-    let bytes = take(input, LIGHT_BYTES).map_err(|e| e.to_string())?;
+    let bytes = take(input, LIGHT_BYTES).map_err(text)?;
     let first = bytes.first().copied().unwrap_or(0);
     // One level everywhere is the uniform form, as the Anvil reader makes it.
     if first & 15 == first >> 4 && bytes.iter().all(|b| *b == first) {
@@ -19,10 +20,6 @@ fn array(input: &mut &[u8]) -> Result<SectionLight, String> {
     }
     let data: [u8; LIGHT_BYTES] = bytes.try_into().map_err(|_| "a short light array")?;
     Ok(SectionLight::Data(Box::new(data)))
-}
-
-fn byte(input: &mut &[u8]) -> Result<u8, String> {
-    Ok(take(input, 1).map_err(|e| e.to_string())?[0])
 }
 
 fn one(input: &mut &[u8], version: i16) -> Result<SectionLight, String> {

@@ -1,7 +1,7 @@
 use super::*;
 use crate::model::world_upgrade::UPGRADE_BLOCK_ENTITY;
 use crate::wire::Decode;
-use block_entities::util::list;
+use block_entities::util::{compound, list, text_tag as text};
 
 fn chunk() -> NbtCompound {
     NbtCompound::new()
@@ -47,30 +47,18 @@ fn data_of_26_4_gets_the_data_version_of_26_4_1() {
     assert_eq!(version(data), Some(Nbt::Int(5141)));
 }
 
-fn compound(c: &[(&str, Nbt)]) -> Nbt {
-    let mut out = NbtCompound::new();
-    for (key, value) in c {
-        out.insert(*key, value.clone());
-    }
-    Nbt::Compound(out)
-}
-
-fn text(s: &str) -> Nbt {
-    Nbt::String(s.to_owned())
-}
-
 /// A 1.18 cow with a named helmet, on every path that carries entities.
 #[test]
 fn entities_are_upgraded_in_entity_files_and_chunks() {
-    let helmet = compound(&[
+    let helmet = compound([
         ("id", text("minecraft:iron_helmet")),
         ("Count", Nbt::Byte(1)),
     ]);
-    let cow = compound(&[
+    let cow = compound([
         ("id", text("minecraft:cow")),
         (
             "ArmorItems",
-            list(vec![compound(&[]), compound(&[]), compound(&[]), helmet]),
+            list(vec![compound([]), compound([]), compound([]), helmet]),
         ),
         ("CustomName", text("{\"text\":\"Bo\"}")),
     ]);
@@ -100,7 +88,7 @@ fn entities_are_upgraded_in_entity_files_and_chunks() {
         assert_eq!(head.get("count"), Some(&Nbt::Int(1)));
         assert_eq!(
             cow.get("CustomName"),
-            Some(&compound(&[("text", text("Bo"))]))
+            Some(&compound([("text", text("Bo"))]))
         );
     }
 }
@@ -119,8 +107,8 @@ fn upgraded_entity(from: i32, entity: Nbt) -> NbtCompound {
 
 #[test]
 fn a_trident_keeps_its_stack_in_item() {
-    let stack = compound(&[("id", text("minecraft:trident")), ("Count", Nbt::Byte(1))]);
-    let trident = compound(&[("id", text("minecraft:trident")), ("Trident", stack)]);
+    let stack = compound([("id", text("minecraft:trident")), ("Count", Nbt::Byte(1))]);
+    let trident = compound([("id", text("minecraft:trident")), ("Trident", stack)]);
     let trident = upgraded_entity(OLDEST, trident);
     assert!(trident.get("Trident").is_none(), "{trident:?}");
     let item = trident.get("item").and_then(Nbt::as_compound).unwrap();
@@ -129,7 +117,7 @@ fn a_trident_keeps_its_stack_in_item() {
 
 #[test]
 fn a_clouds_particle_becomes_custom_particle() {
-    let cloud = compound(&[
+    let cloud = compound([
         ("id", text("minecraft:area_effect_cloud")),
         ("Particle", text("minecraft:flame")),
     ]);
@@ -137,15 +125,15 @@ fn a_clouds_particle_becomes_custom_particle() {
     assert!(cloud.get("Particle").is_none(), "{cloud:?}");
     assert_eq!(
         cloud.get("custom_particle"),
-        Some(&compound(&[("type", text("minecraft:flame"))]))
+        Some(&compound([("type", text("minecraft:flame"))]))
     );
 }
 
 #[test]
 fn a_falling_blocks_data_without_an_id_stays() {
-    let stack = compound(&[("id", text("minecraft:stone")), ("Count", Nbt::Byte(1))]);
-    let data = compound(&[("Items", list(vec![stack]))]);
-    let falling = compound(&[
+    let stack = compound([("id", text("minecraft:stone")), ("Count", Nbt::Byte(1))]);
+    let data = compound([("Items", list(vec![stack]))]);
+    let falling = compound([
         ("id", text("minecraft:falling_block")),
         ("TileEntityData", data.clone()),
     ]);

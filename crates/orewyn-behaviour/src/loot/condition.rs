@@ -40,3 +40,16 @@ pub(crate) enum Condition {
     AnyOf(Vec<Condition>),
     AllOf(Vec<Condition>),
 }
+
+impl Condition {
+    /// Adds the offsets at which this asks the world about a block or a biome. A name
+    /// that it referred to was copied into it, so they are all here.
+    pub(crate) fn offsets(&self, out: &mut Vec<[i32; 3]>) {
+        match self {
+            Self::LocationCheck(_, offset) => out.push(*offset),
+            Self::Inverted(term) => term.offsets(out),
+            Self::AnyOf(terms) | Self::AllOf(terms) => terms.iter().for_each(|t| t.offsets(out)),
+            _ => {}
+        }
+    }
+}

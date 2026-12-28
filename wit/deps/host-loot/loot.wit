@@ -68,6 +68,18 @@ interface tables {
   /// `host:inventory`, with slots from 0. It puts nothing in the world.
   roll-with: func(target: world-handle, table: string, context: context, seed: s64) -> result<list<u8>, string>;
 
+  /// Whether the predicate `predicate` of vanilla or a data pack, such as `acme:is_wet`,
+  /// holds for what `context` says, as `execute if predicate` tests it. A condition that
+  /// asks about a block reads it from `target` around `context.at`. The seed is as for
+  /// `roll-with`.
+  test: func(target: world-handle, predicate: string, context: context, seed: s64) -> result<bool, string>;
+
+  /// Applies the item modifier `modifier` of vanilla or a data pack to each of `stacks`,
+  /// packed as for `host:inventory`, as `item modify` does. The answer is packed the same
+  /// way and keeps the slots; a stack of which nothing is left is not in it. It puts
+  /// nothing in the world.
+  modify: func(target: world-handle, modifier: string, stacks: list<u8>, context: context, seed: s64) -> result<list<u8>, string>;
+
   /// One roll of `table` for a line in a world, as vanilla rolls a catch: `tool` is the rod,
   /// packed as for `host:inventory` with one entry or none, `luck` the luck, `open-water`
   /// whether the bobber is in open water and `x`, `y`, `z` its position. The answer is the

@@ -3,7 +3,7 @@
 use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text::EMPTY;
-use crate::storage::upgrade::block_entities::util::{bool_tag, list, str_at, text_tag};
+use crate::storage::upgrade::block_entities::util::{bool_tag, is_sign, list, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 
 pub(crate) const FIXER: Fixer = Fixer {
@@ -24,10 +24,7 @@ fn side(messages: Vec<Nbt>, color: Nbt, glowing: Nbt) -> NbtCompound {
 
 #[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
 fn block_entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    if !matches!(
-        str_at(c, "id"),
-        Some("minecraft:sign" | "minecraft:hanging_sign")
-    ) {
+    if !is_sign(c) {
         return Ok(());
     }
     let front: Vec<Nbt> = lines(c, "Text")

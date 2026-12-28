@@ -2,8 +2,8 @@
 
 use crate::wire::NbtCompound;
 
+use crate::storage::upgrade::block_entities::util::rename_key;
 use crate::storage::upgrade::fixer::{FixError, Fixer};
-use crate::storage::upgrade::nbt_values::rename_key;
 use crate::storage::upgrade::walk;
 
 pub(crate) const FIXER: Fixer = Fixer {
