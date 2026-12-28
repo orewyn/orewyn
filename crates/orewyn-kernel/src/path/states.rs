@@ -1,7 +1,11 @@
 //! What pathfinding sees in each block state, from the report that
 //! `cargo xtask extract-data` writes with the server's own classes
-//! (`reports/path.json`).
+//! (`reports/path.json`), with the block tags of the world's packs on top.
 
+use orewyn_datapack::Tags;
+use orewyn_shared::world::BlockRegistry;
+
+use super::tags::PathTags;
 use super::{PathBlock, PathType};
 
 /// Why the path report could not be read.
@@ -46,23 +50,34 @@ fn block_of(row: &Row) -> Result<PathBlock, PathStatesError> {
 }
 
 impl PathStates {
-    /// Reads `reports/path.json`.
+    /// Reads `reports/path.json`, whose path types are those of blocks in no block tag,
+    /// and applies `tags` to the states of `blocks`.
     ///
     /// # Errors
     ///
     /// The report is malformed.
-    pub fn from_report(json: &str) -> Result<Self, PathStatesError> {
+    pub fn from_report(
+        json: &str,
+        blocks: &BlockRegistry,
+        tags: &Tags,
+    ) -> Result<Self, PathStatesError> {
         let report: Report = serde_json::from_str(json)?;
         let kinds = report
             .kinds
             .iter()
             .map(block_of)
             .collect::<Result<Vec<_>, _>>()?;
+        let tags = PathTags::new(tags);
         let states = report.states.iter().enumerate();
         states
             .map(|(state, &kind)| {
                 let found = kinds.get(kind).copied();
-                found.ok_or(PathStatesError::NoKind(state))
+                let mut found = found.ok_or(PathStatesError::NoKind(state))?;
+                let name = u32::try_from(state).ok().and_then(|s| blocks.block_name(s));
+                if let Some(name) = name {
+                    found.kind = tags.apply(name, found.kind);
+                }
+                Ok(found)
             })
             .collect::<Result<_, _>>()
             .map(Self)

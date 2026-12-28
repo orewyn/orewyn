@@ -1,15 +1,16 @@
 //! The rules that vanilla decides by a tag follow the tags of the world's packs: points of
-//! interest, the undead and what can be climbed.
+//! interest, the undead, what can be climbed, and what paths and spawns ask of a block.
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, TestClient};
 
 use crate::common;
 use crate::environment::{stand_at, teleported, watch};
-use common::building::{joined, start, with_mobs, world};
+use common::building::{joined, providers, start, with_mobs, world};
 use common::folders::pack_meta;
 use common::lists::{Lists, answer, run};
-use common::worlds::seen;
+use common::plugins;
+use common::worlds::{messages_until, seen};
 
 /// A world whose one pack has `values` in the tag file `tag`, with Ann as an operator.
 async fn tagged(mode: &str, tag: &str, values: &str) -> (Instance, TestClient, tempfile::TempDir) {
@@ -79,5 +80,54 @@ async fn a_pack_makes_a_mob_immune_to_an_effect() {
     run(&mut ann, "summon minecraft:pig 3.5 63 0.5 {NoAI:1b}").await;
     let said = answer(&mut ann, "effect give @e[type=pig] minecraft:poison").await;
     assert!(said.starts_with("Unable to apply this effect"), "{said}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_pack_block_that_mobs_may_not_spawn_inside_stops_natural_spawns() {
+    let tag = "block/prevent_mob_spawning_inside.json";
+    let (instance, mut ann, _folder) = tagged("creative", tag, r#""minecraft:air""#).await;
+    instance.command("time set midnight");
+    seen(&mut ann, 4_000).await;
+    let said = answer(&mut ann, "execute if entity @e[type=!player]").await;
+    assert_eq!(said, "Test failed");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_path_follows_the_block_tags_of_a_pack() {
+    let dir = plugins::package_of("orewyn_test_paths");
+    let folder = dir.path.join("world");
+    pack_meta(&folder, "p");
+    // A path walks into a rail, so in this tag it goes straight through a wall of stone.
+    let tags = folder.join("datapacks/p/data/minecraft/tags/block/pathfinding");
+    std::fs::create_dir_all(&tags).unwrap();
+    std::fs::write(
+        tags.join("rails.json"),
+        r#"{"values": ["minecraft:stone"]}"#,
+    )
+    .unwrap();
+    let lists = Lists::new("pack-rules-paths");
+    lists.write("ops.json", "[]");
+    let world = format!(
+        "[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nstorage = \"vanilla:anvil\"\n\
+         path = {:?}\nspawn = [0.5, 63.0, 0.5]\n",
+        folder.display().to_string()
+    );
+    let config = plugins::config(&dir, &(lists.toml() + &world));
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat)
+        .await
+        .unwrap();
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("op Ann");
+    seen(&mut ann, 600).await;
+    ann.command("wall").await.unwrap();
+    let wait = std::time::Duration::from_secs(20);
+    let said = messages_until(&mut ann, "reached true around false", wait).await;
+    assert_eq!(
+        said.last().map(String::as_str),
+        Some("reached true around false")
+    );
     instance.shutdown().await;
 }

@@ -22,8 +22,8 @@ on:
     - cron: "13 1 * * *"
   workflow_dispatch:
 
-# Each job asks for what it needs. None but `prune`, which runs no code of the
-# repository, gets more than reading the code.
+# Each job asks for what it needs. None but `prune`, `stop` and `sweep`, which run no code
+# of the repository, gets more than reading.
 permissions: {}
 
 concurrency:
@@ -67,6 +67,7 @@ jobs:
     timeout-minutes: 5
     permissions:
       contents: read
+      pull-requests: read # Asks whether the pull request conflicts with main.
     outputs:
       tests: ${{ steps.paths.outputs.tests }}
       # The name of the cache of the recordings.
@@ -76,6 +77,18 @@ jobs:
       extracted: ${{ steps.data.outputs.cache-matched-key != '' }}
       recorded: ${{ steps.data.outputs.cache-hit == 'true' }}
     steps:
+      # GitHub starts no run for a pull request with a conflict, but main can move
+      # while the run waits for a runner. GitHub answers null until it knows.
+      - name: Refuse a pull request that conflicts with main
+        if: github.event_name == 'pull_request'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
+        run: |
+          if [ "$(gh api "$PULL" --jq .mergeable)" = false ]; then
+            echo "::error::This pull request conflicts with main. Merge main into its branch."
+            exit 1
+          fi
       - uses: actions/checkout@v7.0.1
         with:
           fetch-depth: 2
@@ -192,6 +205,38 @@ jobs:
           key: ${{ steps.built.outputs.cache-primary-key }}
           path: ${{ env.BUILT_PATHS }}
 
+  # GitHub leaves the runs of a merge group going when the queue replaces it, and
+  # they hold runners that pull requests wait for. This ends them. It needs no
+  # other job and runs no code of the repository.
+  sweep:
+    name: End replaced queue runs
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name == 'merge_group' || github.event_name == 'push')
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write # Cancels runs.
+      contents: read # Lists the branches of the queue.
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The runs first: the branch of a group that starts in between then exists.
+          runs=$(for status in in_progress queued pending; do
+            gh api "repos/$GH_REPO/actions/runs?event=merge_group&status=$status&per_page=100" \
+              --jq '.workflow_runs[] | "\(.id) \(.head_branch)"'
+          done)
+          live=$(gh api "repos/$GH_REPO/git/matching-refs/heads/gh-readonly-queue" \
+            --jq '.[].ref | ltrimstr("refs/heads/")')
+          while read -r id branch; do
+            if [ -n "$id" ] && ! grep -qxF -- "$branch" <<< "$live"; then
+              # It can end by itself in between.
+              gh api -X POST "repos/$GH_REPO/actions/runs/$id/force-cancel" || true
+            fi
+          done <<< "$runs"
+
   # Mojang's data, extracted once for each version of Minecraft.
   data:
     name: Vanilla data
@@ -302,6 +347,23 @@ jobs:
         with:
           key: ${{ steps.built.outputs.cache-primary-key }}
           path: ${{ env.BUILT_PATHS }}
+
+  # A group whose Lint failed cannot merge, so its tests end at once. Result
+  # still runs in a cancelled run, and fails: the queue then goes on without
+  # waiting for the tests.
+  stop:
+    name: Stop a run that cannot merge
+    needs: lint
+    if: ${{ failure() && github.event_name == 'merge_group' }}
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write # Cancels this run.
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: gh api -X POST "repos/$GH_REPO/actions/runs/$GITHUB_RUN_ID/cancel"
 
   # GitHub allows 10 GB of caches and deletes by last use, so older builds would
   # push out what is still needed. A pull request starts from the newest build,

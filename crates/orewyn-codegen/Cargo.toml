@@ -1,0 +1,18 @@
+[package]
+name = "orewyn-codegen"
+description = "The packet codec generator: `schema/java/` to Rust, run by the build."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+anyhow = { workspace = true, features = ["std"] }
+serde = { workspace = true, features = ["derive", "std"] }
+serde_json = { workspace = true, features = ["std"] }
+toml = { workspace = true, features = ["parse", "serde"] }
+
+[lints]
+workspace = true

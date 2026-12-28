@@ -22,6 +22,7 @@ mod commanded;
 mod enchanted;
 mod held_use;
 mod hurt;
+mod looking;
 
 mod land;
 mod mace;
