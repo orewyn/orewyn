@@ -66,6 +66,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:menus/write", "host:menus/write"),
     ("host:inventory/read", "host:inventory/read"),
     ("host:inventory/write", "host:inventory/write"),
+    ("host:maps/write", "host:maps/write"),
     ("host:npcs/write", "host:npcs/write"),
     ("host:entities/read", "host:entities/read"),
     ("host:entities/write", "host:entities/write"),

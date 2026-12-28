@@ -54,6 +54,7 @@ mod host_jobs;
 mod host_level;
 mod host_links;
 mod host_loot;
+mod host_maps;
 mod host_menus;
 mod host_nbt;
 mod host_npcs;

@@ -364,6 +364,12 @@ Version 0.1.0; implemented by the host.
 - `modify(target: Handle, modifier: String, stacks: Vec<u8>, context: context, seed: i64) -> Vec<u8>`
 - `roll-fishing(target: Handle, table: String, tool: Vec<u8>, luck: i32, open_water: bool, x: f64, y: f64, z: f64) -> Vec<u8>`
 
+## `host:maps/write`
+
+Version 0.1.0; implemented by the host.
+
+- `create(target: Handle, x: i32, z: i32, scale: u8) -> i32`
+
 ## `host:menus/write`
 
 Version 0.2.0; implemented by the host.
