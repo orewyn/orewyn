@@ -366,6 +366,23 @@ All the ticks of one world come in one call, with one deadline and one limit of 
 
 Your plugin decides the rules of each side of a container, such as which slot of a furnace takes fuel. Keep your own cooldowns. A minecart or boat with a chest is no block: reach its slots with `ctx.fetch_item_slots` and `ctx.set_item_slot`.
 
+### Containers without a screen
+
+`level.container`, `level.set_container`, `ctx.container`, `ctx.set_container` and `ctx.clear_container` also reach the blocks that hold items and have no screen ([ADR-2541](../../adr/ADR-2541-plugins-reach-containers-without-a-screen.md)):
+
+| Block | Slots | What a write does |
+|---|---|---|
+| Jukebox | 1 | A disc starts its song; an empty slot stops it |
+| Shelf | 3 | Players see the items |
+| Chiseled bookshelf | 6, each holds one item | The block shows which slots are full |
+| Decorated pot | 1 | The pot holds the stack |
+| Campfire | 4, each holds one item | New food starts to cook; a lit campfire drops what it becomes |
+| Composter | 1 | See below |
+
+A composter holds nothing until it is ready. Then its slot holds one bone meal, and an empty slot takes it out. Write one compostable item to the empty slot to compost it, by the rules of the composter's provider. A write fails while the composter is full, and for an item that does not compost, so you keep the item. In a block hook, the item is composted after the call, and one composter takes one item in each call. An item that the composter no longer takes by then drops at the composter.
+
+As with a furnace, your plugin decides which items go where: the core does not stop a stone in a jukebox.
+
 ## Beds, job blocks and bells
 
 A mob can hold a bed, a job block or a bell, so that no other mob takes it ([ADR-0734](../../adr/ADR-0734-plugins-claim-points-of-interest.md)). Name the mob by its UUID and the block by its position. Both need `host:blocks/write`. A bed is its head.

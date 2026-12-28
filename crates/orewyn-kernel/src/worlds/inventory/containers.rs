@@ -95,6 +95,9 @@ impl Worlds {
         pos: [i32; 3],
         slots: Option<SlotStacks>,
     ) -> Result<(), String> {
+        if let (Some(slots), Some((id, _))) = (&slots, self.row_of(world)) {
+            shown.check_slots(&id, pos, slots)?;
+        }
         // A container that cannot be read yet, such as one placed in this tick, was shown as
         // empty.
         let shown: Vec<(u8, ItemStack)> = shown
@@ -105,9 +108,6 @@ impl Worlds {
             .filter_map(|(i, s)| Some((i, s?)))
             .collect();
         let (world, _) = self.row_of(world).ok_or("not a live world handle")?;
-        if let Some(slots) = &slots {
-            self.check_slots(&world, pos, slots)?;
-        }
         let slots = slots.map(|slots| writes(slots, &shown));
         self.push_items(by, Op::Container { world, pos, slots })
     }

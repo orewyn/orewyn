@@ -119,6 +119,7 @@ interface level {
   /// and a slot that the container does not have is left out. It applies at once, in the
   /// order of the other writes, and comparators hear of it. Needs the permission
   /// `host:inventory/write` too. It counts as a block that is set, and a question of a
-  /// station may not call it.
+  /// station may not call it. An item for a composter is composted after the call. Fails for
+  /// a stack that the block cannot hold.
   set-container: func(target: world-handle, at: u64, items: list<u8>) -> result<_, string>;
 }

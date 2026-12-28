@@ -160,3 +160,38 @@ async fn a_paused_plugin_leaves_the_world_of_its_blocks() {
     assert_eq!(slot(&ann, 0), Some((item("bedrock"), 1)));
     instance.shutdown().await;
 }
+
+/// The same through the level of a block hook: a claimed hopper feeds a composter, a jukebox
+/// and a campfire.
+#[tokio::test]
+async fn a_claimed_hopper_feeds_blocks_without_a_screen() {
+    let dir = stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]);
+    let instance = start(&dir, &[]).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    let columns = [
+        (-2, "composter", "pumpkin_pie"),
+        (-4, "jukebox", "music_disc_cat"),
+        (-6, "campfire", "beef"),
+    ];
+    for (x, holder, item) in columns {
+        instance.command(&format!("setblock {x} 63 0 {holder}"));
+        instance.command(&format!("setblock {x} 64 0 hopper{{Items:[]}}"));
+        instance.command(&format!(
+            "setblock {x} 65 0 chest{{Items:[{{Slot:0b,id:\"minecraft:{item}\",count:1}}]}}"
+        ));
+    }
+    let composted = state_of("composter[level=1]");
+    let playing = state_of("jukebox[has_record=true]");
+    ann.until(|ann| {
+        ann.client.block_at(-2, 63, 0) == composted && ann.client.block_at(-4, 63, 0) == playing
+    })
+    .await;
+    // The beef cooks and pops off the fire, to where Ann stands.
+    instance.command("tp Ann -5.5 63.5 0.5");
+    ann.until(|ann| {
+        let cooked = item("cooked_beef");
+        ann.own.slots.iter().any(|s| s.1.item == cooked)
+    })
+    .await;
+    instance.shutdown().await;
+}

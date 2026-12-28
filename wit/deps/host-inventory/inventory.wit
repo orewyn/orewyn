@@ -25,6 +25,9 @@ interface read {
   /// The container block at a position: one byte with its number of slots (54 for a double
   /// chest), then the slots that hold something. Fails where the chunk is not loaded or the
   /// block holds no items.
+  ///
+  /// A jukebox, a shelf, a chiseled bookshelf, a decorated pot and a campfire are containers
+  /// too. So is a composter, with one slot that holds bone meal when it is ready.
   container: func(target: world-handle, x: s32, y: s32, z: s32) -> result<list<u8>, string>;
 
   /// Asks for every slot that `/item` names of the entity with a UUID: a player, a mob, an
@@ -68,7 +71,10 @@ interface write {
   select: func(player: player-handle, slot: u8) -> result<_, string>;
 
   /// Sets slots of the container at a position, 0 first; an entry with count 0 empties its
-  /// slot. A slot that the container does not have is left out.
+  /// slot. A slot that the container does not have is left out. A slot of a chiseled
+  /// bookshelf, a campfire or a jukebox holds one item. Setting the slot of a composter to
+  /// one item composts it, and emptying it takes the bone meal. Fails for a stack that the
+  /// block cannot hold.
   set-container: func(target: world-handle, x: s32, y: s32, z: s32, items: list<u8>) -> result<_, string>;
 
   /// Empties the container at a position.
