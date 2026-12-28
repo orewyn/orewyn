@@ -214,7 +214,8 @@ pub use title::TitlePart;
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
-    DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
+    DEFAULT_WAYPOINT_STYLE, PlayerWaypoint, WaypointChange, WaypointIcon, WaypointOp,
+    WaypointTarget,
 };
 pub use weather::WeatherShown;
 pub use world::PlayerCommand;
