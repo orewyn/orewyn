@@ -35,6 +35,7 @@ pub use calls::{Data, EntityName};
 
 /// One stored value.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum DataValue {
     /// Yes or no.
     Bool(bool),

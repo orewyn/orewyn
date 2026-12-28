@@ -119,8 +119,8 @@ fn write(stem: &str, s: &Saved) -> std::io::Result<()> {
     Ok(())
 }
 
-/// Copies the packages and the plugin folders.
-fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
+/// Copies the folder `from` and all that it holds to `to`.
+pub fn copy(from: &Path, to: &Path) -> std::io::Result<()> {
     std::fs::create_dir_all(to)?;
     for entry in std::fs::read_dir(from)?.flatten() {
         let target = to.join(entry.file_name());

@@ -6,8 +6,21 @@ use orewyn_shared::world::tag::{Compound, Tag, binary};
 
 /// The type of the block entity of a moving block.
 const PISTON: &str = "minecraft:piston";
+/// The key of the block entity that travels with the block. Vanilla reads past it.
+const CARRIED: &str = "orewyn:carried";
 
-pub(super) fn encode(registry: &BlockRegistry, moving: &Moving) -> Vec<u8> {
+pub(super) fn carried(nbt: &[u8]) -> Option<Compound> {
+    match binary::read(nbt).ok()?.remove(CARRIED) {
+        Some(Tag::Compound(carried)) => Some(carried),
+        _ => None,
+    }
+}
+
+pub(super) fn encode(
+    registry: &BlockRegistry,
+    moving: &Moving,
+    carried: Option<Compound>,
+) -> Vec<u8> {
     let mut state = Compound::new();
     if let (Some(name), Some(info)) = (
         registry.block_name(moving.state),
@@ -31,14 +44,18 @@ pub(super) fn encode(registry: &BlockRegistry, moving: &Moving) -> Vec<u8> {
         Side::East => 5,
     };
     let flag = |v: bool| Tag::Byte(i8::from(v));
-    binary::write(&Compound::from([
+    let mut out = Compound::from([
         ("id".to_owned(), Tag::String(PISTON.to_owned())),
         ("blockState".to_owned(), Tag::Compound(state)),
         ("facing".to_owned(), Tag::Byte(facing)),
         ("progress".to_owned(), Tag::Float(moving.previous)),
         ("extending".to_owned(), flag(moving.extending)),
         ("source".to_owned(), flag(moving.source)),
-    ]))
+    ]);
+    if let Some(carried) = carried {
+        out.insert(CARRIED.to_owned(), Tag::Compound(carried));
+    }
+    binary::write(&out)
 }
 
 /// The moving block of a block entity, if it is one.
@@ -105,7 +122,7 @@ mod tests {
 
     fn saved(registry: &BlockRegistry, facing: Tag, progress: f32) -> Option<Moving> {
         let moving = Moving::new(0, Side::East, true, false);
-        let mut c = binary::read(&encode(registry, &moving)).ok()?;
+        let mut c = binary::read(&encode(registry, &moving, None)).ok()?;
         c.insert("facing".to_owned(), facing);
         c.insert("progress".to_owned(), Tag::Float(progress));
         decode(registry, &binary::write(&c))

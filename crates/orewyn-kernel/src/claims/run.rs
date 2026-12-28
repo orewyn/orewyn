@@ -1,20 +1,26 @@
 //! Gives what happened to the claimed blocks of each world to their plugins, in one call for
 //! each plugin and hook, in the same tick.
 
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
 use orewyn_contracts::logs::{self, Quote};
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::level::Level;
+use super::level::{Level, Stock};
+use super::steps::Step;
 use super::table::Start;
 use crate::kernel::blocks::place::{side, within_block};
 use crate::kernel::inventory::OFF_HAND;
+use crate::kernel::item_flow::Cause;
 use crate::kernel::plugin::PluginFault;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{GameMode, Hand, UseOnBlock};
-use orewyn_contracts::{BlockHook, PluginId};
+use orewyn_contracts::{BlockHook, Part, PluginId};
 
 /// Keeps the seeds of the calls apart from the draws of the ticks.
 const SALT: u64 = 0xC1A1;
@@ -23,26 +29,40 @@ const SALT: u64 = 0xC1A1;
 const ROUNDS: u32 = 64;
 
 impl State {
-    /// Calls the plugins until nothing waits for them.
-    pub(crate) fn run_claimed(&mut self) {
+    /// Calls the plugins until nothing waits for them. Whether any was called.
+    pub(crate) fn run_claimed(&mut self) -> bool {
+        let mut called = false;
         for _ in 0..ROUNDS {
-            let due: Vec<(String, Vec<Start>)> = self
+            let due: Vec<(String, Vec<Start>, Vec<Step>)> = self
                 .chunks
                 .iter_mut()
-                .filter(|(_, c)| !c.ticks.claimed.starts.is_empty())
-                .map(|(w, c)| (w.clone(), std::mem::take(&mut c.ticks.claimed.starts)))
+                .filter(|(_, c)| {
+                    let claimed = &c.ticks.claimed;
+                    !claimed.starts.is_empty() || !claimed.steps.is_empty()
+                })
+                .map(|(w, c)| {
+                    let claimed = &mut c.ticks.claimed;
+                    let starts = std::mem::take(&mut claimed.starts);
+                    (w.clone(), starts, std::mem::take(&mut claimed.steps))
+                })
                 .collect();
             if due.is_empty() {
-                return;
+                break;
             }
-            for (world, mut starts) in due {
-                // Each plugin's starts, in the order they happened.
+            called = true;
+            for (world, mut starts, mut steps) in due {
+                // Each plugin's starts and steps, in the order they happened.
                 starts.sort_by_key(|s| s.owner);
                 for same in starts.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
                     self.call_batch(&world, same);
                 }
+                steps.sort_by_key(|s| (s.owner, s.hook));
+                for same in steps.chunk_by(|a, b| (a.owner, a.hook) == (b.owner, b.hook)) {
+                    self.call_steps(&world, same);
+                }
             }
         }
+        called
     }
 
     fn call_batch(&mut self, world: &str, starts: &[Start]) {
@@ -61,6 +81,14 @@ impl State {
         self.lend(world, owner, ask);
     }
 
+    fn call_steps(&mut self, world: &str, steps: &[Step]) {
+        let Some(&Step { owner, hook, .. }) = steps.first() else {
+            return;
+        };
+        let steps = steps.iter().map(|s| s.footstep.clone()).collect();
+        self.lend(world, owner, Ask::Steps { hook, steps });
+    }
+
     /// Asks the plugin of the number `owner` with the blocks of a world lent to it.
     pub(super) fn lend(&mut self, world: &str, owner: u16, ask: Ask) -> Option<Done> {
         let id: PluginId = self.claims.id(owner).cloned()?;
@@ -69,11 +97,11 @@ impl State {
         self.worlds.publish_view();
         let slot = self
             .slots
-            .iter_mut()
+            .iter()
             .find(|s| !s.pause.is_paused() && *s.id() == id);
-        let (Some(slot), Some(chunks)) = (slot, self.chunks.remove(world)) else {
-            return None;
-        };
+        // A paused plugin has no slot: the chunks stay where they are.
+        let slot = slot?;
+        let chunks = self.chunks.remove(world)?;
         let seed = TickRandom::new(&[
             chunks.seed().cast_unsigned(),
             SALT,
@@ -83,24 +111,36 @@ impl State {
         let changed = self.blocks.changed.remove(world).unwrap_or_default();
         let key = (id, world.to_owned());
         let held = self.claims.held.remove(&key).unwrap_or_default();
-        let mut level = Box::new(Level::new(handle, chunks, changed, held));
+        let mut chunks = chunks;
+        chunks.live.items = Some(Arc::clone(&self.inventories.data));
+        let loot = self.worlds.loot_book();
+        let stock = Stock {
+            world: world.to_owned(),
+            furnaces: std::mem::take(&mut self.inventories.furnaces),
+            stands: std::mem::take(&mut self.inventories.stands),
+            loot: loot.filter(|_| self.cfg.parts.on(Part::Loot)),
+            writes: !matches!(ask, Ask::Station { .. }),
+            written: BTreeSet::new(),
+        };
+        let mut level = Box::new(Level::new(handle, chunks, changed, held, stock));
         let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);
-        let mut lent = Some(level);
-        let result = slot.claimed(&mut lent, seed, ask);
+        let (level, result) = slot.claimed(level, seed, ask, self.cfg.call_deadline);
         // The call gives back what it was lent.
-        let mut level = lent?;
+        let mut level = level?;
         level.chunks.live.pistons.in_tick = in_tick;
         let Level {
             chunks,
             changed,
             held,
+            written,
+            stock,
             ..
         } = *level;
         self.chunks.insert(world.to_owned(), chunks);
         self.blocks.changed.insert(world.to_owned(), changed);
         // A new copy after a trap holds nothing; its requests say so with version 0.
         self.claims.held.insert(key, held);
-        match result {
+        let done = match result {
             Ok(done) => Some(done),
             Err(PluginFault::Failed(why)) => {
                 if let Some(why) = logs::quote(slot.id(), Quote::Fault, why) {
@@ -108,7 +148,36 @@ impl State {
                 }
                 None
             }
-            Err(_) => None,
+            Err(PluginFault::Late) => {
+                if let Some(why) = logs::quote(slot.id(), Quote::Fault, "no answer in time") {
+                    tracing::warn!(
+                        plugin.id = %slot.id(),
+                        exception.message = %why,
+                        "the tick stopped waiting for a claimed block"
+                    );
+                }
+                None
+            }
+            Err(PluginFault::Trap(_)) => None,
+        };
+        for pos in written {
+            self.block_entity_written(world, pos);
+        }
+        // Last: the slot is borrowed until here.
+        self.take_back(stock);
+        done
+    }
+
+    /// Takes back what was lent beside the chunks, and does what follows the writes of
+    /// containers: viewers see them, and furnaces and brewing stands go on with them.
+    fn take_back(&mut self, stock: Stock) {
+        self.inventories.furnaces = stock.furnaces;
+        self.inventories.stands = stock.stands;
+        for pos in stock.written {
+            let chunk = ChunkPos::of_block(pos[0], pos[2]);
+            self.blocks.stored.insert((stock.world.clone(), chunk));
+            self.block_flow(&stock.world, pos, None, Cause::Plugin);
+            self.block_entity_written(&stock.world, pos);
         }
     }
 

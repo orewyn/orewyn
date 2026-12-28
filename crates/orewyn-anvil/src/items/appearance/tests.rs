@@ -19,6 +19,12 @@ fn a_shorn_red_sheep_packs_its_colour_and_flag_in_one_byte() {
 }
 
 #[test]
+fn a_saved_pufferfish_stays_puffed_up() {
+    let fish = NbtCompound::new().with("PuffState", Nbt::Int(2));
+    assert_eq!(shown("pufferfish", &fish), [(17, MetadataValue::Int(2))]);
+}
+
+#[test]
 fn a_named_tamed_wolf_shows_its_name_variant_and_collar() {
     let wolf = NbtCompound::new()
         .with("CustomName", string("Rex"))
@@ -82,4 +88,13 @@ fn a_bucket_gives_a_tadpole_and_an_axolotl_their_age_back() {
         let kept = VanillaContainers.bucketed(kind, &mob);
         assert_eq!(kept, bytes, "{kind}");
     }
+}
+
+#[test]
+fn a_stored_copper_golem_shows_its_weathering() {
+    let golem = NbtCompound::new().with("weather_state", string("oxidized"));
+    assert_eq!(
+        shown("copper_golem", &golem),
+        [(16, MetadataValue::WeatheringCopperState(3))]
+    );
 }

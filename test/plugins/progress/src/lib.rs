@@ -1,13 +1,16 @@
 //! `test:progress` acts on the hotbar slot that a player picks: 1 grants two advancements, 2
 //! reads and revokes one, 3 changes and reads a statistic, 4 shows a toast, 5 uses an eye
-//! of ender that flies far, 6 one that flies near, and any other asks for what does not exist.
+//! of ender that flies far, 6 one that flies near, 8 gives a recipe, 0 takes every recipe, and
+//! any other asks for what does not exist. A use of an entity tells of a trade with it: of a
+//! bread with the main hand, and of two emeralds with the other.
 #![no_std]
 extern crate alloc;
 
 use alloc::format;
 
 use orewyn::events::{
-    AdvancementDone, AdvancementLoad, AdvancementRevoke, PlayerHeldSlot, Reaction, StatisticChange,
+    AdvancementDone, AdvancementLoad, AdvancementRevoke, HitTarget, PlayerHeldSlot,
+    PlayerInteractEntity, Reaction, StatisticChange,
 };
 use orewyn::prelude::*;
 
@@ -20,6 +23,24 @@ const BELLS: &str = "minecraft:bell_ring";
 const EYE: &str = "test:eye";
 const EYE_JSON: &str = r#"{"criteria":{"far":{"trigger":"minecraft:used_ender_eye",
     "conditions":{"distance":{"min":100}}}}}"#;
+
+/// Earned by a trade with a villager that gives at least 2 emeralds.
+const TRADE: &str = "test:trade";
+const TRADE_JSON: &str = r#"{"criteria":{"paid":{"trigger":"minecraft:villager_trade",
+    "conditions":{"villager":{"type":"minecraft:entity_properties","entity":"this",
+        "predicate":{"minecraft:entity_type":"minecraft:villager"}},
+    "item":{"items":"minecraft:emerald","count":{"min":2}}}}}}"#;
+
+fn trade(ctx: &mut Ctx, used: PlayerInteractEntity) -> Result<(), Error> {
+    let HitTarget::Entity(entity) = used.target else {
+        return Ok(());
+    };
+    let got = match used.hand {
+        Hand::Main => Item::new("minecraft:bread"),
+        Hand::Off => Item::new("minecraft:emerald").count(2),
+    };
+    ctx.raise_villager_trade(used.player, entity.uuid, &got)
+}
 
 fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
     match slot {
@@ -42,15 +63,18 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
             }
         }
         4 => ctx.show_toast(player, "minecraft:diamond", "A toast", Frame::Goal),
+        8 => ctx.give_recipe(player, "chest"),
+        0 => ctx.take_recipe(player, "*"),
         // Spawn is at 0.5, 0.5: the near one is far only if its height counted.
         5 => ctx.raise_used_ender_eye(player, BlockPos::new(300, 0, 0)),
         6 => ctx.raise_used_ender_eye(player, BlockPos::new(50, 1000, 0)),
         _ => {
-            let wrong: [Result<(), Error>; 4] = [
+            let wrong: [Result<(), Error>; 5] = [
                 ctx.grant_advancement(player, "test:nowhere"),
                 ctx.grant_criterion(player, HEARD, "nothing"),
                 ctx.add_statistic(player, StatKind::Custom, "test:made_up", 1),
                 ctx.show_toast(player, "minecraft:no_such_item", "no", Frame::Task),
+                ctx.give_recipe(player, "test:no_recipe"),
             ];
             for why in wrong.into_iter().filter_map(Result::err) {
                 ctx.tell(player, why.message())?;
@@ -69,8 +93,10 @@ struct Progress;
 impl Progress {
     #[orewyn::react("orewyn:advancement/load")]
     fn load(&mut self, ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) {
-        if let Err(e) = ctx.add_advancement(EYE, EYE_JSON) {
-            ctx.warn(e.message());
+        for (name, json) in [(EYE, EYE_JSON), (TRADE, TRADE_JSON)] {
+            if let Err(e) = ctx.add_advancement(name, json) {
+                ctx.warn(e.message());
+            }
         }
     }
 
@@ -78,6 +104,13 @@ impl Progress {
     fn picked(&mut self, ctx: &mut Ctx, event: &Reaction<'_, PlayerHeldSlot>) {
         let picked = event.event;
         if let Err(e) = act(ctx, picked.player, picked.slot) {
+            ctx.warn(e.message());
+        }
+    }
+
+    #[orewyn::react("orewyn:player/interact-entity")]
+    fn used(&mut self, ctx: &mut Ctx, event: &Reaction<'_, PlayerInteractEntity>) {
+        if let Err(e) = trade(ctx, event.event.clone()) {
             ctx.warn(e.message());
         }
     }

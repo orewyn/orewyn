@@ -26,6 +26,7 @@ pub fn config_digests(config: &Config) -> BTreeMap<String, u64> {
     // output that a replay can repeat.
     let limits = crate::config::PluginLimits {
         hard_deadline: std::time::Duration::ZERO,
+        hang_deadline: std::time::Duration::ZERO,
         job_deadline: std::time::Duration::ZERO,
         shared_cache_mib: 0,
         ..config.plugin_limits
@@ -54,7 +55,8 @@ pub fn header(config: &Config) -> Header {
     Header {
         orewyn: env!("CARGO_PKG_VERSION").to_owned(),
         protocol: crate::version::PROTOCOL_VERSION,
-        tick_ms: crate::instance::running::TICK
+        tick_ms: config
+            .tick_length
             .as_millis()
             .try_into()
             .unwrap_or(u64::MAX),

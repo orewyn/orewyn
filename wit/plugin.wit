@@ -363,6 +363,7 @@ world world-plugin {
   import host:players/change@0.3.0;
   import host:schedule/timers@0.1.0;
   import host:commands/run@0.1.0;
+  import host:tests/run@0.1.0;
   import host:clients/read@0.1.0;
   import host:clients/manage@0.1.0;
   import host:settings/read@0.1.0;
@@ -387,6 +388,7 @@ world world-plugin {
   import host:recipes/edit@0.1.0;
   import host:recipes/read@0.1.0;
   import host:advancements/tree@0.1.0;
+  import host:advancements/read@0.1.0;
   import host:progress/read@0.1.0;
   import host:progress/write@0.1.0;
   import host:registry/read@0.1.0;

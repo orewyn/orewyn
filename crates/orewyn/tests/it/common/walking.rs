@@ -1,5 +1,6 @@
 //! A client that repeats the moves of a recorded [walk](super::traces).
 
+use crate::common::clock::InGame;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -33,7 +34,7 @@ pub async fn walk_as_vanilla(client: &mut TestClient, moves: &[Tick]) -> Vec<(us
         // that many moves in a tick look like a player who is too fast.
         due = (due + PACE).max(Instant::now() + PACE);
         let left = due.saturating_duration_since(Instant::now());
-        let seen = client.seen_for(left).await.unwrap();
+        let seen = client.seen_in(left).await.unwrap();
         got.extend(seen.into_iter().map(|s| (i, s)));
         let was = last.unwrap_or(Tick {
             sprint: false,

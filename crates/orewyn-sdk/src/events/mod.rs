@@ -124,6 +124,8 @@ pub use facts::{
 };
 pub use flow::{ItemCause, ItemFlow, ItemOwner};
 pub use gateway::{GatewayEntry, GatewayTraveller};
+#[cfg(orewyn_blocks)]
+pub(crate) use hit::hit_target;
 pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};
 pub use interact::{InteractAction, PlayerInteract};
 pub use interaction::{

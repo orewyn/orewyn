@@ -46,7 +46,10 @@ impl State {
                 }
             }
             SignClick::InlineDialog(nbt) => {
-                self.send_command(player, PlayerCommand::ShowInlineDialog(nbt));
+                self.send_command(
+                    player,
+                    PlayerCommand::ShowInlineDialog(vec![(String::new(), nbt)]),
+                );
             }
             SignClick::Custom { id, payload } => {
                 let sign = Some(pos);

@@ -1,8 +1,8 @@
 //! The generated guest bindings that the SDK wraps and the test plugins use.
 //!
-//! `cargo xtask contracts` generates the bindings of each world into `generated/`. A plugin enables
+//! The bindings of each world are generated from `wit/` when the crate is built. A plugin enables
 //! the feature of its world. This is not an SDK: use `orewyn-sdk`
-//! ([ADR-0026](../../docs/adr/ADR-0026-contract-generator-output.md)).
+//! ([ADR-2599](../../../../docs/adr/ADR-2599-generated-contract-code-is-built.md)).
 //!
 //! The crate is `no_std`, so a plugin has no WASI imports at all: it
 //! cannot open a file, a socket or a thread.
@@ -14,14 +14,12 @@ pub extern crate alloc as __alloc;
 pub mod columns;
 #[cfg(any(test, all(feature = "runtime", target_arch = "wasm32")))]
 mod compare;
-// Formatted by `cargo xtask contracts`; formatting it again takes half a minute.
-#[rustfmt::skip]
-mod generated;
 pub mod ping;
 pub mod png;
 #[cfg(all(feature = "runtime", target_arch = "wasm32"))]
 mod runtime;
 pub mod state;
+mod worlds;
 
 #[allow(unused_imports, reason = "empty when no world feature is enabled")]
-pub use generated::*;
+pub use worlds::*;

@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::poi::{Occupancy, PoiType, Point, points_in};
+use orewyn_shared::world::provider::Found;
 use orewyn_shared::world::{BlockPos, BlockRegistry, ChunkPos, Status};
 
 use super::entry::Entry;
@@ -137,6 +138,9 @@ impl WorldChunks {
     }
 }
 
+/// How far `/locate poi` and `locate-point` look, in blocks.
+pub(crate) const LOCATE_REACH: i32 = 256;
+
 /// The chunks that the square of `radius` blocks around `center` touches, by z, then x.
 fn chunks_around([x, _, z]: Pos, radius: i32) -> impl Iterator<Item = ChunkPos> {
     let low = ChunkPos::of_block(x.saturating_sub(radius), z.saturating_sub(radius));
@@ -151,6 +155,26 @@ fn inside(point: &Point, [x, _, z]: Pos, radius: i32) -> bool {
 }
 
 impl Survey {
+    /// The point nearest to the centre in a straight line, within the reach of the survey, as
+    /// `/locate poi` finds it.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::finish`].
+    pub(crate) fn nearest(self) -> Result<Option<Found>, String> {
+        let (from, reach) = (self.center, i64::from(self.radius));
+        let points = self.finish()?;
+        let distance = |p: &Point| -> i64 {
+            let gaps = p.pos.iter().zip(from);
+            gaps.map(|(a, b)| i64::from(a.abs_diff(b)).pow(2)).sum()
+        };
+        let near = points.iter().filter(|p| distance(p) <= reach.pow(2));
+        Ok(near.min_by_key(|p| distance(p)).map(|p| Found {
+            id: p.kind.id.to_owned(),
+            at: p.pos,
+        }))
+    }
+
     /// Every point of the search.
     ///
     /// # Errors

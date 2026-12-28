@@ -1,5 +1,6 @@
 //! Honeycomb, an axe, a hoe and a shovel in the hand: what a client sees and hears.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -26,7 +27,7 @@ async fn creative() -> (Instance, TestClient) {
 
 async fn set(instance: &Instance, ann: &mut TestClient, block: &str) {
     instance.command(&format!("setblock 2 63 0 {block}"));
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
 }
 
 /// Uses `name` on the block and returns what the client sees and hears of it.
@@ -94,7 +95,7 @@ async fn others_hear_and_see_the_wax_go_on() {
     let (instance, mut ann) = creative().await;
     let mut bob = joined(&instance, "Bob").await;
     set(&instance, &mut ann, "copper_block").await;
-    bob.others_for(Duration::from_millis(500)).await.unwrap();
+    bob.others_in(Duration::from_millis(500)).await.unwrap();
     use_on(&mut ann, "honeycomb").await;
     let got = seen(&mut bob, 700).await;
     let particles = |s: &Seen| matches!(s, Seen::LevelEvent(WAX_ON, (2, 63, 0), ..));
@@ -108,7 +109,7 @@ async fn a_door_and_a_double_chest_change_both_their_halves() {
     let (instance, mut ann) = creative().await;
     set(&instance, &mut ann, "copper_door[half=lower]").await;
     instance.command("setblock 2 64 0 copper_door[half=upper]");
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     // Sneaking, or the click opens the door.
     ann.sneak(true).await.unwrap();
     use_on(&mut ann, "honeycomb").await;
@@ -124,7 +125,7 @@ async fn a_door_and_a_double_chest_change_both_their_halves() {
     )
     .await;
     instance.command("setblock 3 63 0 copper_chest[facing=north,type=right] strict");
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     use_on(&mut ann, "honeycomb").await;
     let left = state_of("waxed_copper_chest[facing=north,type=left]");
     let right = state_of("waxed_copper_chest[facing=north,type=right]");
@@ -141,7 +142,7 @@ async fn a_shield_in_the_other_hand_holds_the_axe_back() {
     let (instance, mut ann) = creative().await;
     set(&instance, &mut ann, "exposed_copper").await;
     ann.set_creative_slot(45, item("shield")).await.unwrap();
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     use_on(&mut ann, "iron_axe").await;
     assert_blocks(&ann, &[(AT, state_of("exposed_copper"))]);
     ann.sneak(true).await.unwrap();
@@ -172,7 +173,7 @@ async fn turns(tool: &str, before: &str, after: &str) {
     let (instance, mut ann) = creative().await;
     let mut bob = joined(&instance, "Bob").await;
     set(&instance, &mut ann, before).await;
-    bob.others_for(Duration::from_millis(500)).await.unwrap();
+    bob.others_in(Duration::from_millis(500)).await.unwrap();
     use_on(&mut ann, tool).await;
     assert_blocks(&ann, &[(AT, state_of(after))]);
     let got = seen(&mut bob, 700).await;

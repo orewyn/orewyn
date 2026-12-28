@@ -1,5 +1,6 @@
 //! Breeding the vanilla animals: a client feeds two of a kind and sees their baby.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
@@ -118,7 +119,7 @@ pub(crate) async fn have_a_baby(animal: &str, food: &str) {
     ann.use_entity(parents[0], InteractionHand::MainHand)
         .await
         .unwrap();
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     assert_eq!(hearts(&seen, parents[0]), 2);
     instance.shutdown().await;
 }

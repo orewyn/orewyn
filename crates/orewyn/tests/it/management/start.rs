@@ -1,5 +1,6 @@
 //! The management protocol of an instance that is still starting.
 
+use crate::common::clock::count_ticks;
 use std::net::SocketAddr;
 use std::sync::mpsc;
 use std::time::Duration;
@@ -54,10 +55,11 @@ async fn before_the_start_only_the_status_and_discovery_answer() {
     );
     let config = Config::from_toml(&toml).unwrap();
     let (release, held) = mpsc::channel();
-    let start =
-        tokio::spawn(
-            async move { Instance::start_with(&config, vec![Box::new(Slow(held))]).await },
-        );
+    let start = tokio::spawn(async move {
+        Instance::start_with(&config, vec![Box::new(Slow(held))])
+            .await
+            .inspect(count_ticks)
+    });
     let mut client = connect_soon(SocketAddr::from(([127, 0, 0, 1], port))).await;
     let status = client.call("server/status").await["result"].clone();
     assert_eq!(status["started"], false);

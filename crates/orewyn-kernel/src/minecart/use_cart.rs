@@ -146,6 +146,10 @@ impl State {
             .players
             .values()
             .filter_map(|&player| {
+                // A rider pushes no cart.
+                if self.entities.riding.vehicle_of(player).is_some() {
+                    return None;
+                }
                 let world = self.members.get(&player)?;
                 let p = self.activity.positions.get(&player)?;
                 let at = [p.x, p.y, p.z];

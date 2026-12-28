@@ -1,5 +1,6 @@
 //! `host:views` (ADR-0578): the view of the instance that a plugin reads.
 
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
@@ -41,6 +42,7 @@ async fn a_plugin_reads_one_view_waits_for_its_write_and_keeps_a_view() {
     let providers = WorldProviders::default().generator("test:flat", flat::flat());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     instance.command("views load");
     let mut air = read(&ask(&instance, "look", "look: ").await);

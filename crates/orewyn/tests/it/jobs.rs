@@ -1,6 +1,7 @@
 //! `host:jobs` (ADR-0355): a plugin's long calculation runs beside the tick, in a copy that
 //! sees no world, and a replay gives the same ticks.
 
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -33,6 +34,7 @@ async fn a_job_runs_beside_the_tick_within_its_limits_and_replays() {
     };
     let instance = Instance::start_recorded(&config, Vec::new(), Some(recording))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let from = logs::lines().len();
 

@@ -21,6 +21,7 @@ pub struct Pace {
     held: AtomicBool,
     frozen: AtomicBool,
     block_steps: AtomicU64,
+    skip: AtomicU64,
     reload: Mutex<Option<Result<(), String>>>,
 }
 
@@ -82,6 +83,24 @@ impl Pace {
     /// The loop does not run tick `tick` until it has applied a reload set.
     pub fn await_reload_before(&self, tick: u64) {
         self.reload_before.store(tick, Ordering::SeqCst);
+    }
+
+    /// The next `ticks` ticks each start as soon as the one before is done, as in a
+    /// sprint, but no client is told and no game rate changes. A test skips a wait with it.
+    pub fn skip(&self, ticks: u64) {
+        self.skip.store(ticks, Ordering::SeqCst);
+    }
+
+    /// Whether ticks of [`Pace::skip`] are still to run.
+    pub(crate) fn skipping(&self) -> bool {
+        self.skip.load(Ordering::SeqCst) > 0
+    }
+
+    /// Counts a tick that ran against [`Pace::skip`].
+    pub(crate) fn skipped(&self) {
+        let _ = self
+            .skip
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
     }
 
     /// Whether the loop waits now, for a release or for a reload set.

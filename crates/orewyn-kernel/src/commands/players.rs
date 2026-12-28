@@ -172,8 +172,7 @@ pub(super) fn spectate(st: &mut State, by: &Source, i: &Invocation) {
         return st.reply(by, &format!("{name} is not in spectator mode"));
     }
     let Some(target) = target else {
-        st.stop_camera(player);
-        st.set_back(player);
+        st.end_view(player);
         return st.answer(by, "No longer spectating");
     };
     if st.spot(target).is_none() {

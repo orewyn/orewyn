@@ -5,10 +5,8 @@
 
 use super::death::MOB_DEATH;
 use super::effects::show;
-use super::{ATTACKED, CREDIT, PANIC, Wounds, undead};
-use crate::kernel::combat::{
-    ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance, Traits,
-};
+use super::{ATTACKED, CREDIT, PANIC, Wounds};
+use crate::kernel::combat::{ATTACK_EXHAUSTION, CombatData, DamageTag, Living, PendingHit, Stance};
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entities::{Cube, Entity};
 use crate::kernel::events::resolve::Resolution;
@@ -80,19 +78,9 @@ impl State {
         }
         let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref();
         let name = e.kind.info()?.name;
-        let max = if let Some(max) = e.own_max_health() {
-            max
-        } else {
-            let of_type = mobs?.health(name, e.tame.is_some())?;
-            Cube::of(e).map_or(of_type, Cube::health)
-        };
-        let max = e.modified("max_health", max);
+        let max = e.modified("max_health", self.base_max_health(e)?);
         let monster = mobs.and_then(|m| m.monster(name));
-        let traits = Traits {
-            inverted_heal_and_harm: undead(name),
-            sensitive_to_smite: monster.is_some_and(|m| m.undead),
-            ..Traits::default()
-        };
+        let traits = self.traits_of(name, monster.is_some_and(|m| m.undead));
         let mut living = Living::new(max, traits);
         // Health boost raises the maximum, so the effects come first.
         living.effects.clone_from(&e.wounds.effects);

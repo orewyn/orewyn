@@ -6,6 +6,7 @@
 //! [#1327](https://github.com/orewyn/orewyn/issues/1327).
 
 use orewyn_shared::world::ticks::TickRandom;
+use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -100,6 +101,21 @@ impl State {
         })
     }
 
+    /// Tells the advancements of a trade that a plugin ran with `villager`, which is in the
+    /// player's world.
+    pub(crate) fn traded_elsewhere(&mut self, player: EntityId, villager: Uuid, item: DeedItem) {
+        let world = self.members.get(&player);
+        let kind = self
+            .any_by_uuid(villager)
+            .and_then(|id| self.entities.all.get(&id))
+            .filter(|e| Some(e.world()) == world)
+            .and_then(|e| e.kind.info());
+        let Some(villager) = kind.map(|k| format!("minecraft:{}", k.name)) else {
+            return;
+        };
+        self.deed(player, || Deed::Traded { villager, item });
+    }
+
     /// Gives the villager and the player what the trades of one click bring. `offers` are
     /// those of the screen after the click, and `done` the ones that were taken.
     pub(crate) fn traded(
@@ -138,11 +154,12 @@ impl State {
                 self.award_experience(&world, [x, y + 0.5, z], points);
             }
             self.interacted(player, "traded_with_villager");
-            self.deed(player, || {
-                Deed::Traded(DeedItem {
+            self.deed(player, || Deed::Traded {
+                villager: "minecraft:villager".to_owned(),
+                item: DeedItem {
                     name: offer.result.kind.name.clone(),
                     count: offer.result.count,
-                })
+                },
             });
         }
         self.keep_merchant(villager, &merchant);

@@ -4,6 +4,12 @@
 
 The contracts that the platform defines, from `wit/`. A plugin lists the ones it calls under `requires` or `optional` and the ones it implements under `provides` in `orewyn.toml`. A plugin can define its own contracts too ([contracts guide](../guides/sdk/contracts.md)). Every function returns `result<_, string>`; the type below is the ok type.
 
+## `host:advancements/read`
+
+Version 0.1.0; implemented by the host.
+
+- `all() -> Vec<node>`
+
 ## `host:advancements/tree`
 
 Version 0.1.0; implemented by the host.
@@ -26,8 +32,11 @@ Version 0.2.0; implemented by the host.
 - `has-collision(target: Handle, state: u32) -> bool`
 - `rain(target: Handle, positions: Vec<u8>) -> Vec<u8>`
 - `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
+- `ticks(target: Handle, columns: Vec<u8>) -> Vec<u8>`
 - `fetch(target: Handle, columns: Vec<u8>) -> u64`
 - `find-points(target: Handle, x: i32, y: i32, z: i32, radius: u32, kind: String) -> u64`
+- `locate-biome(target: Handle, x: i32, y: i32, z: i32, biome: String) -> u64`
+- `locate-point(target: Handle, x: i32, y: i32, z: i32, kind: String) -> u64`
 
 ## `host:blocks/write`
 
@@ -36,6 +45,7 @@ Version 0.2.0; implemented by the host.
 - `set(target: Handle, blocks: Vec<u8>, updates: bool) -> ()`
 - `set-biomes(target: Handle, biomes: Vec<u8>) -> ()`
 - `set-block-entities(target: Handle, entities: Vec<u8>) -> ()`
+- `schedule-ticks(target: Handle, ticks: Vec<u8>) -> ()`
 - `wake() -> ()`
 - `explode(target: Handle, x: f64, y: f64, z: f64, power: u32, fire: bool, breaks: bool) -> ()`
 - `claim-point(target: Handle, mob: String, x: i32, y: i32, z: i32) -> u64`
@@ -63,6 +73,8 @@ Version 0.1.0; implemented by the host.
 
 - `kick(player: Handle, reason: String) -> ()`
 - `teleport(player: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
+- `set-camera(player: Handle, target: String) -> ()`
+- `reset-camera(player: Handle) -> ()`
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, invulnerable: bool, flying: bool, may_fly: bool, instabuild: bool, fly_speed: f32, walk_speed: f32) -> ()`
 - `ping(player: Handle, number: i32) -> ()`
@@ -220,6 +232,8 @@ Version 0.1.0; implemented by the host.
 - `add-effect(uuid: String, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
 - `remove-effect(uuid: String, effect: String) -> ()`
 - `clear-effects(uuid: String) -> ()`
+- `attribute(uuid: String, name: String) -> f64`
+- `attribute-modifiers(uuid: String, name: String) -> Vec<attribute-modifier>`
 - `set-attribute(uuid: String, name: String, value: f64) -> ()`
 - `reset-attribute(uuid: String, name: String) -> ()`
 - `add-attribute-modifier(uuid: String, name: String, modifier: attribute-modifier) -> ()`
@@ -227,9 +241,11 @@ Version 0.1.0; implemented by the host.
 - `equip(uuid: String, items: Vec<u8>) -> ()`
 - `mount(uuid: String, vehicle: String) -> ()`
 - `dismount(uuid: String) -> ()`
+- `riding(uuid: String) -> String`
 - `add-tag(uuid: String, tag: String) -> ()`
 - `remove-tag(uuid: String, tag: String) -> ()`
 - `tags(uuid: String) -> Vec<u8>`
+- `eye-height(uuid: String) -> Option<f32>`
 
 ## `host:entities/read`
 
@@ -241,6 +257,7 @@ Version 0.1.0; implemented by the host.
 - `entities(target: Handle) -> Vec<u8>`
 - `component(target: Handle, number: u32, component: String) -> Vec<u8>`
 - `placed(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
+- `mobs(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 - `items(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 - `carts(target: Handle, x: f64, y: f64, z: f64, radius: f64) -> Vec<u8>`
 
@@ -260,6 +277,7 @@ Version 0.1.0; implemented by the host.
 - `spawn-projectile(target: Handle, item: Vec<u8>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64, by: Option<Handle>) -> ()`
 - `spawn-minecart(target: Handle, kind: String, x: f64, y: f64, z: f64) -> ()`
 - `spawn-experience(target: Handle, points: u32, x: f64, y: f64, z: f64) -> ()`
+- `summon(target: Handle, kind: String, x: f64, y: f64, z: f64, yaw: f32, data: Vec<u8>) -> ()`
 - `take-item(target: Handle, uuid: String, count: u8) -> ()`
 - `move-item-into(target: Handle, uuid: String, x: i32, y: i32, z: i32) -> ()`
 - `push-cart(target: Handle, uuid: String, vx: f64, vy: f64, vz: f64) -> ()`
@@ -497,6 +515,7 @@ Version 0.3.0; implemented by the host.
 - `wake(player: Handle) -> ()`
 - `set-respawn-point(player: Handle, target: Handle, x: i32, y: i32, z: i32, yaw: f32, pitch: f32, forced: bool) -> ()`
 - `clear-respawn-point(player: Handle) -> ()`
+- `set-waypoint(player: Handle, color: Option<u32>, style: String) -> ()`
 - `bite(player: Handle, catch: Vec<u8>, experience: u32, wear: u32) -> ()`
 - `end-bite(player: Handle) -> ()`
 
@@ -519,6 +538,7 @@ Version 0.3.0; implemented by the host.
 - `attribute(player: Handle, name: String) -> f64`
 - `attribute-modifiers(player: Handle, name: String) -> Vec<attribute-modifier>`
 - `fishing(player: Handle) -> Option<bobber>`
+- `waypoint(player: Handle) -> waypoint-row`
 
 ## `host:profiles/lookup`
 
@@ -542,7 +562,10 @@ Version 0.1.0; implemented by the host.
 - `revoke(player: Handle, name: String, criterion: String) -> ()`
 - `set-statistic(player: Handle, kind: String, key: String, value: i32) -> ()`
 - `add-statistic(player: Handle, kind: String, key: String, amount: i32) -> ()`
+- `give-recipe(player: Handle, name: String) -> ()`
+- `take-recipe(player: Handle, name: String) -> ()`
 - `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`
+- `villager-trade(player: Handle, villager: String, item: Vec<u8>) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`
 
 ## `host:rays/query`
@@ -564,6 +587,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `cooking(kind: String, item: String) -> Option<cooked>`
+- `crafting(grid: Vec<u8>, width: u8) -> Option<crafted>`
 
 ## `host:registry/read`
 
@@ -698,6 +722,15 @@ Version 0.1.0; implemented by the host.
 
 - `save-template(target: Handle, template_name: String, path: String) -> ()`
 
+## `host:tests/run`
+
+Version 0.1.0; implemented by the host.
+
+- `run(target: Handle, position: Vec<u8>, test: String, tag: u32) -> ()`
+- `reset(target: Handle, position: Vec<u8>) -> ()`
+- `clear(target: Handle, position: Vec<u8>) -> ()`
+- `stop() -> ()`
+
 ## `host:vanilla-data/files`
 
 Version 0.1.0; implemented by the host.
@@ -744,12 +777,15 @@ Version 0.5.0; implemented by the host.
 - `move-player-to(player: Handle, target: Handle, x: f64, y: f64, z: f64) -> ()`
 - `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
 - `release-chunk(target: Handle, x: i32, z: i32) -> ()`
+- `add-forced-chunk(target: Handle, x: i32, z: i32) -> ()`
+- `remove-forced-chunk(target: Handle, x: i32, z: i32) -> ()`
 
 ## `host:worlds/read`
 
 Version 0.5.0; implemented by the host.
 
 - `all() -> String`
+- `forced-chunks(target: Handle) -> String`
 - `default-world() -> String`
 - `lookup(world_name: String) -> Handle`
 - `id(target: Handle) -> String`

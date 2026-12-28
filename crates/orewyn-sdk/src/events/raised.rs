@@ -12,25 +12,25 @@ use super::{
     change::PlayerSwapHands, change::PlayerTeleport, change::PlayerToggleFlight,
     change::PlayerToggleGlide, change::PlayerToggleSneak, change::PlayerToggleSprint,
     chat::PlayerChat, command::PlayerCommand, command::PlayerCommandSuggest,
-    connection::PlayerConnection, containers::PlayerContainerClose,
-    containers::PlayerContainerCraft, containers::PlayerContainerDrag,
-    containers::PlayerContainerOpen, custom_click::PlayerCustomClick, damage::PlayerDamage,
-    dialog::PlayerDialogAnswer, effect::PlayerEffectChange, flow::ItemFlow, hit::PlayerAttack,
-    hit::PlayerInteractEntity, interaction::PlayerContainerClick, interaction::PlayerDig,
-    interaction::PlayerHeldSlot, interaction::PlayerPayload, interaction::PlayerSwing,
-    interaction::PlayerUseItem, interaction::PlayerUseOnBlock, item::PlayerConsumeItem,
-    item::PlayerDamageItem, item::PlayerDropItem, item::PlayerPickupItem, life::PlayerDeath,
-    life::PlayerRespawn, menu::PlayerMenuClick, menu::PlayerMenuClosed, menu::PlayerMenuText,
-    menu::PlayerMenuTrade, player::PlayerJoin, player::PlayerLogin, player::PlayerMove,
-    player::PlayerPong, portal::PlayerPortal, progress::AdvancementDone,
-    progress::AdvancementRevoke, progress::StatisticChange, resource_pack::PlayerResourcePack,
-    rest::PlayerRespawnPoint, rest::PlayerSleep, rest::PlayerWake, ride::PlayerDismount,
-    ride::PlayerMount, ride::PlayerVehicleMove, status::StatusPing, use_item::PlayerIgnite,
-    use_item::PlayerUseBucket,
+    containers::PlayerContainerClose, containers::PlayerContainerCraft,
+    containers::PlayerContainerDrag, containers::PlayerContainerOpen,
+    custom_click::PlayerCustomClick, damage::PlayerDamage, dialog::PlayerDialogAnswer,
+    effect::PlayerEffectChange, flow::ItemFlow, hit::PlayerAttack, hit::PlayerInteractEntity,
+    interaction::PlayerContainerClick, interaction::PlayerDig, interaction::PlayerHeldSlot,
+    interaction::PlayerPayload, interaction::PlayerSwing, interaction::PlayerUseItem,
+    interaction::PlayerUseOnBlock, item::PlayerConsumeItem, item::PlayerDamageItem,
+    item::PlayerDropItem, item::PlayerPickupItem, life::PlayerDeath, life::PlayerRespawn,
+    menu::PlayerMenuClick, menu::PlayerMenuClosed, menu::PlayerMenuText, menu::PlayerMenuTrade,
+    player::PlayerJoin, player::PlayerLogin, player::PlayerMove, player::PlayerPong,
+    portal::PlayerPortal, progress::AdvancementDone, progress::AdvancementRevoke,
+    progress::StatisticChange, resource_pack::PlayerResourcePack, rest::PlayerRespawnPoint,
+    rest::PlayerSleep, rest::PlayerWake, ride::PlayerDismount, ride::PlayerMount,
+    ride::PlayerVehicleMove, status::StatusPing, use_item::PlayerIgnite, use_item::PlayerUseBucket,
 };
 
 /// An event of one of the types that the SDK knows.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum Raised {
     /// What a player did, told after it happened.
     Fact(super::facts::Fact),
@@ -45,7 +45,7 @@ pub enum Raised {
     /// The answer to a ping.
     PlayerPong(PlayerPong),
     /// `orewyn:player/connection`.
-    PlayerConnection(PlayerConnection),
+    PlayerConnection(super::connection::PlayerConnection),
     /// `orewyn:player/exertion`.
     PlayerExertion(super::exertion::PlayerExertion),
     /// `orewyn:player/step-on-block`.

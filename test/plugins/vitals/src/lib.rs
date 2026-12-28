@@ -84,9 +84,21 @@ fn modify(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     use ModifierOperation::{AddMultipliedTotal, AddValue};
     let speed = "movement_speed";
     ctx.add_attribute_modifier(player, speed, &modifier("test:more", 0.1, AddValue))?;
-    ctx.add_attribute_modifier(player, speed, &modifier("test:twice", 3.0, AddMultipliedTotal))?;
-    ctx.add_attribute_modifier(player, speed, &modifier("test:twice", 1.0, AddMultipliedTotal))?;
-    ctx.add_attribute_modifier(player, "max_health", &modifier("test:hearts", 10.0, AddValue))
+    ctx.add_attribute_modifier(
+        player,
+        speed,
+        &modifier("test:twice", 3.0, AddMultipliedTotal),
+    )?;
+    ctx.add_attribute_modifier(
+        player,
+        speed,
+        &modifier("test:twice", 1.0, AddMultipliedTotal),
+    )?;
+    ctx.add_attribute_modifier(
+        player,
+        "max_health",
+        &modifier("test:hearts", 10.0, AddValue),
+    )
 }
 
 fn modifiers(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
@@ -175,9 +187,38 @@ impl Body {
             "boost" => boost(ctx, player)?,
             "calm" => calm(ctx, player)?,
             "launch" => ctx.set_velocity(player, [0.5, 1.5, 0.0])?,
+            "waypoints" => return waypoints(ctx),
+            "misprint" => return Ok(misprint(ctx, player)),
+            "paint" => ctx.set_waypoint(player, Some(0x12_3456), "bowtie")?,
+            "unpaint" => ctx.set_waypoint(player, None, "minecraft:default")?,
             "kill" => ctx.set_health(player, 0.0)?,
             _ => return Ok("unknown".to_string()),
         }
         Ok(format!("done {what}"))
     }
+}
+
+fn waypoints(ctx: &mut Ctx) -> Result<String, Error> {
+    let mut lines = Vec::new();
+    for (player, waypoint) in ctx.waypoints()? {
+        let name = ctx.player_name(player)?;
+        let color = waypoint
+            .color
+            .map_or("none".to_string(), |c| format!("{c:06x}"));
+        lines.push(format!("{name}={color},{}", waypoint.style));
+    }
+    lines.sort();
+    Ok(format!("waypoints {}", lines.join(" ")))
+}
+
+fn misprint(ctx: &mut Ctx, player: PlayerHandle) -> String {
+    let said = [
+        ctx.set_waypoint(player, Some(0x100_0000), "bowtie"),
+        ctx.set_waypoint(player, None, "No Style"),
+    ];
+    let said: Vec<String> = said
+        .into_iter()
+        .map(|r| r.map_or_else(|e| e.to_string(), |()| "ok".to_string()))
+        .collect();
+    said.join("; ")
 }

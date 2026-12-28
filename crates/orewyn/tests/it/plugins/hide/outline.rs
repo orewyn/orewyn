@@ -1,6 +1,7 @@
 //! Outlining players, NPCs and entities for chosen viewers (ADR-0383).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -15,7 +16,7 @@ const GLOWING: i8 = 0x40;
 const SNEAKING: i8 = 0x02;
 
 async fn others(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_millis(600)).await.unwrap()
+    client.others_in(Duration::from_millis(600)).await.unwrap()
 }
 
 /// What `client` is told in a while: of entities, and of teams.

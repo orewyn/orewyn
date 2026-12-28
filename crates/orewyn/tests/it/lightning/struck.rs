@@ -1,6 +1,7 @@
 //! What a bolt leaves of the blocks around it, as clients see it, and the stage that
 //! every strike of a case starts from.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -69,7 +70,7 @@ async fn shows(client: &mut TestClient, name: &Value, watched: &Watched) {
             Instant::now() < deadline,
             "{name}: {got:?}, want {watched:?}"
         );
-        client.seen_for(Duration::from_millis(50)).await.unwrap();
+        client.seen_in(Duration::from_millis(50)).await.unwrap();
     }
 }
 
@@ -88,7 +89,7 @@ async fn blocks_take_a_strike_as_in_vanilla() {
             let state = block["state"].as_str().unwrap();
             instance.command(&format!("setblock {x} {y} {z} {state}"));
         }
-        ann.seen_for(Duration::from_millis(300)).await.unwrap();
+        ann.seen_in(Duration::from_millis(300)).await.unwrap();
         bolt(&instance);
         shows(&mut ann, &case["name"], &first).await;
         shows(&mut ann, &case["name"], &last).await;

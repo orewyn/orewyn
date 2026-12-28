@@ -1,6 +1,8 @@
 //! Water from a saved tick and from a bucket, with the vanilla blocks (milestone 0.2.3). The
 //! flow itself is compared with vanilla by the block cases.
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -68,6 +70,7 @@ async fn start(config: &Config, with: With) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", Arc::new(with));
     Instance::start_full(config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 
@@ -152,7 +155,7 @@ async fn a_player_lets_a_cod_out_of_a_bucket() {
     ann.use_item(InteractionHand::MainHand, (0.0, -75.0), 1)
         .await
         .unwrap();
-    let got = ann.others_for(Duration::from_millis(1_500)).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
     assert_eq!(spawned(&got, "cod"), 1, "{got:?}");
     assert_blocks(&ann, &[([0, 65, 0], state("water"))]);
     instance.shutdown().await;

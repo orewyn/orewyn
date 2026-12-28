@@ -1,4 +1,7 @@
-//! The point of interest types of vanilla 26.4.1 and their tags.
+//! The point of interest types of vanilla 26.4.1. Their tags come from the data packs.
+
+use alloc::collections::{BTreeMap, BTreeSet};
+use alloc::format;
 
 use crate::world::chunk::Chunk;
 use crate::world::pos::BlockPos;
@@ -135,30 +138,6 @@ pub const POI_TYPES: [PoiType; 21] = [
     new!("weaponsmith", 1, 1, &["grindstone"]),
 ];
 
-/// The types that a villager works at.
-const JOB_SITES: &[&str] = &[
-    "armorer",
-    "butcher",
-    "cartographer",
-    "cleric",
-    "farmer",
-    "fisherman",
-    "fletcher",
-    "leatherworker",
-    "librarian",
-    "mason",
-    "shepherd",
-    "toolsmith",
-    "weaponsmith",
-];
-
-/// The tags of the registry, with their types in one or more lists.
-const TAGS: [(&str, &[&[&str]]); 3] = [
-    ("acquirable_job_site", &[JOB_SITES]),
-    ("bee_home", &[&["beehive", "bee_nest"]]),
-    ("village", &[JOB_SITES, &["home", "meeting"]]),
-];
-
 /// The type with this ID, such as `minecraft:home`.
 #[must_use]
 pub fn poi_type(id: &str) -> Option<&'static PoiType> {
@@ -168,15 +147,19 @@ pub fn poi_type(id: &str) -> Option<&'static PoiType> {
 }
 
 /// The types that a type ID or a tag written with `#` names, or `None` if it names nothing.
+/// `tags` are those of `minecraft:point_of_interest_type` as the world's packs leave them,
+/// by their full IDs.
 #[must_use]
-pub fn poi_types(name: &str) -> Option<Vec<&'static PoiType>> {
+pub fn poi_types(
+    name: &str,
+    tags: &BTreeMap<String, BTreeSet<String>>,
+) -> Option<Vec<&'static PoiType>> {
     let Some(tag) = name.strip_prefix('#') else {
         return poi_type(name).map(|t| vec![t]);
     };
-    let tag = tag.strip_prefix("minecraft:").unwrap_or(tag);
-    let (_, members) = TAGS.iter().find(|(known, _)| *known == tag)?;
-    let members = members.iter().copied().flatten();
-    Some(members.filter_map(|m| poi_type(m)).collect())
+    let namespace = if tag.contains(':') { "" } else { "minecraft:" };
+    let members = tags.get(&format!("{namespace}{tag}"))?;
+    Some(members.iter().filter_map(|m| poi_type(m)).collect())
 }
 
 /// The type of point that a block state is.

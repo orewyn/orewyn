@@ -61,7 +61,7 @@ macro_rules! tables {
                 folders: Arc::clone(&self.folders),
                 old_chunks: Arc::clone(&self.old_chunks),
                 progress: Arc::clone(&self.progress),
-                biomes: Arc::clone(&self.biomes),
+                names: Arc::clone(&self.names),
                 storage: Arc::clone(&self.storage),
                 paths: Arc::clone(&self.paths),
                 senses: Arc::clone(&self.senses),
@@ -84,9 +84,11 @@ macro_rules! tables {
 impl Worlds {
     tables!(
         placed,
+        mobs,
         loose,
         carts,
         dir,
+        forced,
         chunks,
         inhabited,
         versions,
@@ -115,7 +117,8 @@ impl Worlds {
         dialogs,
         named,
         targets,
-        flight
+        flight,
+        ticks
     );
 
     /// The number of this view; a later view has a higher one.

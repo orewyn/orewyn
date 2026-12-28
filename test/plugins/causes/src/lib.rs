@@ -1,11 +1,16 @@
 //! `/setup` puts the blocks, `/cause` causes one of everything that `host:blocks/write`
-//! causes, and `/look` tells what became of the blocks and which events came.
+//! causes, and `/look` tells what became of the blocks and which events came. `/repeat`
+//! puts a repeater with a tick on its way, `/copy` copies both, and `/repeaters` tells the
+//! ticks that wait and the two states.
 #![no_std]
 
-use orewyn::blocks::Explosion;
+use orewyn::blocks::{Explosion, ScheduledTick};
 use orewyn::prelude::*;
 
 const WORLD: &str = "orewyn:world";
+
+/// The repeater and where `/copy` puts its copy.
+const REPEATERS: [[i32; 3]; 2] = [[2, 64, 12], [2, 64, 14]];
 
 /// What `/look` names, in this order.
 const LOOKED: [[i32; 3]; 6] = [
@@ -110,6 +115,65 @@ impl Causes {
         let bolt = self.spawned.iter().any(|k| k.ends_with("lightning_bolt"));
         let item = self.spawned.iter().any(|k| k.ends_with("item"));
         ctx.tell(player, &format!("bolt {bolt}, item {item}"))
+    }
+
+    #[orewyn::command("repeat")]
+    fn repeat(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        let [[x, y, z], _] = REPEATERS;
+        let blocks = [
+            ([x, y - 1, z], ctx.block_state("minecraft:stone")?),
+            ([x, y, z], ctx.block_state("minecraft:repeater[delay=4]")?),
+        ];
+        ctx.set_blocks(world, &blocks, false)?;
+        let tick = ScheduledTick {
+            at: [x, y, z].into(),
+            delay: 40,
+            priority: 0,
+            fluid: false,
+        };
+        ctx.schedule_ticks(world, vec![tick])
+    }
+
+    #[orewyn::command("copy")]
+    fn copy(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        let [from, [x, y, z]] = REPEATERS;
+        let state = ctx
+            .block(world, from)?
+            .ok_or_else(|| Error::new("not loaded"))?;
+        let stone = ctx.block_state("minecraft:stone")?;
+        let mut ticks = ctx.scheduled_ticks(world, &[[0, 0]])?;
+        ticks.retain(|t| <[i32; 3]>::from(t.at) == from);
+        for tick in &mut ticks {
+            tick.at = [x, y, z].into();
+        }
+        let blocks = vec![([x, y - 1, z], stone), ([x, y, z], state)];
+        ctx.build(world, blocks, Vec::new(), false)?;
+        ctx.schedule_ticks(world, ticks)
+    }
+
+    #[orewyn::command("repeaters")]
+    fn repeaters(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world(WORLD)?;
+        let player = cmd.player()?;
+        let ticks = ctx.scheduled_ticks(world, &[[0, 0]])?;
+        let delays: Vec<u32> = REPEATERS
+            .iter()
+            .filter_map(|&at| ticks.iter().find(|t| <[i32; 3]>::from(t.at) == at))
+            .map(|t| t.delay)
+            .collect();
+        let same = delays.windows(2).all(|d| d.first() == d.last());
+        ctx.tell(
+            player,
+            &format!("{} ticks, same delay {same}", delays.len()),
+        )?;
+        for state in ctx.blocks(world, &REPEATERS)? {
+            let state = state.ok_or_else(|| Error::new("not loaded"))?;
+            let powered = ctx.block_state_name(state)?.contains("powered=true");
+            ctx.tell(player, &format!("powered {powered}"))?;
+        }
+        Ok(())
     }
 
     #[orewyn::on("orewyn:block/grow")]

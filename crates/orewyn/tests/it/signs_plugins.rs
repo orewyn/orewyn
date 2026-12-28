@@ -1,6 +1,7 @@
 //! What a click on a sign asks of plugins and of the client: plugin commands, dialogs and
 //! `custom` click events.
 
+use crate::common::clock::count_ticks;
 use orewyn::instance::Instance;
 use orewyn::protocol::{Identifier, LengthPrefixed, OptionalNbt};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::CustomClickAction;
@@ -57,6 +58,7 @@ async fn a_click_on_a_sign_reaches_plugins_and_shows_its_dialogs() {
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut bob = joined(&instance, "Bob").await;
     seen(&mut bob, 400).await;

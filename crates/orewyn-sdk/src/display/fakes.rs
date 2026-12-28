@@ -35,6 +35,7 @@ use crate::text::Text;
 
 /// The colour of a sign's letters.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum DyeColor {
     /// White.
     White,
