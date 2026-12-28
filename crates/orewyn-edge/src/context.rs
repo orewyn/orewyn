@@ -4,7 +4,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::model::{EdgeLink, WorldSet};
-use crate::net::auth::session::SessionService;
+use crate::net::auth::session::{ServiceKeys, SessionService};
 use crate::protocol::Uuid;
 use tokio_util::sync::CancellationToken;
 
@@ -61,6 +61,18 @@ pub struct EdgeSettings {
     pub player_type: i32,
     /// The registry IDs of the statistics.
     pub statistics: Arc<crate::model::statistics::StatIds>,
+    /// How chat signatures are relayed; `None` sends every line as a system
+    /// message ([ADR-2622](../../../docs/adr/ADR-2622-signed-chat-is-relayed.md)).
+    pub chat: Option<ChatSigning>,
+}
+
+/// The checks of signed chat.
+#[derive(Debug, Clone)]
+pub struct ChatSigning {
+    /// Whether a player without a valid session cannot chat.
+    pub require: bool,
+    /// The keys that Mojang signs session keys with.
+    pub keys: ServiceKeys,
 }
 
 /// How players are checked.
@@ -107,6 +119,8 @@ pub struct EdgeContext {
     pub(crate) shared: Arc<Shared>,
     /// On a proxy, the name of the game instance that this edge is of.
     pub(crate) game: Option<String>,
+    /// The ID of `minecraft:chat` in the chat type registry.
+    pub(crate) chat_type: i32,
     /// Item components between their stored and packet forms.
     pub(crate) components: ComponentCodec,
     /// Cancelled when the instance shuts down.
@@ -135,6 +149,7 @@ impl EdgeContext {
                     .map(|t| usize::try_from(t).unwrap_or(usize::MAX)),
             )?,
             components: ComponentCodec::new(registries),
+            chat_type: chat_type(registries),
             shared: Arc::new(Shared::new(settings.max_logins_per_address_per_minute)),
             game: None,
             settings,
@@ -146,6 +161,22 @@ impl EdgeContext {
             roster: crate::edge::roster::Roster::default(),
             shutdown,
         })
+    }
+
+    /// Whether a player without a chat session is refused, which the join
+    /// packet and the server list say. As in vanilla, only while Mojang's
+    /// keys are there to check a session with.
+    pub(crate) fn enforces_secure_chat(&self) -> bool {
+        self.session_keys().is_some_and(|keys| !keys.is_empty())
+            && self.settings.chat.as_ref().is_some_and(|c| c.require)
+    }
+
+    /// The keys to check a chat session with: none where players are not
+    /// checked or chat is not signed.
+    pub(crate) fn session_keys(&self) -> Option<Arc<[Vec<u8>]>> {
+        let checked = !matches!(self.auth, Auth::Offline);
+        let chat = self.settings.chat.as_ref().filter(|_| checked)?;
+        Some(chat.keys.current())
     }
 
     /// The chunks around a player that the client sees.
@@ -212,4 +243,14 @@ impl EdgeContext {
         let world = self.settings.worlds.default_world()?;
         Some(world.id.clone())
     }
+}
+
+/// The ID of the vanilla chat type, which a data pack can change.
+fn chat_type(registries: &RegistrySync) -> i32 {
+    let entries = registries
+        .registries
+        .iter()
+        .find(|(name, _)| name == "minecraft:chat_type");
+    let at = entries.and_then(|(_, names)| names.iter().position(|n| n == "minecraft:chat"));
+    at.and_then(|at| i32::try_from(at).ok()).unwrap_or(0)
 }

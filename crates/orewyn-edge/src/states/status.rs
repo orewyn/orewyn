@@ -30,7 +30,7 @@ pub(crate) async fn run(
             Serverbound::StatusRequest(_) if !answered => {
                 answered = true;
                 let view = decide(ctx, &connection).await;
-                let status = JsonText::from_value(&status_json(&view))
+                let status = JsonText::from_value(&status_json(&view, ctx.enforces_secure_chat()))
                     .map_err(|_| EdgeError::Unexpected("status JSON over the limit"))?;
                 #[cfg(debug_assertions)]
                 {
@@ -105,7 +105,7 @@ fn sample(ctx: &EdgeContext) -> Vec<SampleEntry> {
 }
 
 /// The server list entry as JSON.
-pub(crate) fn status_json(view: &StatusView) -> Value {
+pub(crate) fn status_json(view: &StatusView, secure_chat: bool) -> Value {
     let sample: Vec<Value> = view
         .sample
         .iter()
@@ -115,7 +115,7 @@ pub(crate) fn status_json(view: &StatusView) -> Value {
         "version": { "name": view.version_name, "protocol": view.protocol },
         "players": { "max": view.max, "online": view.online, "sample": sample },
         "description": component(&view.motd),
-        "enforcesSecureChat": false,
+        "enforcesSecureChat": secure_chat,
     });
     if let (Some(png), Some(map)) = (&view.favicon, status.as_object_mut()) {
         let b64 = base64::engine::general_purpose::STANDARD.encode(png);

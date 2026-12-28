@@ -109,7 +109,11 @@ fn action(action: &ClientAction) -> pe::ClientAction {
         ClientAction::MenuClosed(m) => menu_closed(m),
         ClientAction::MenuText(t) => menu_text(t),
         ClientAction::MenuTrade(t) => menu_trade(t),
-        ClientAction::Chat(message) => pe::ClientAction::Chat(message.clone()),
+        ClientAction::Chat(m) => pe::ClientAction::Chat(pe::ChatMessage {
+            text: m.text.clone(),
+            signed: m.signed.is_some(),
+            id: m.id.to_string(),
+        }),
         ClientAction::Command(line) => command(line, None, None),
         ClientAction::SignCommand(c) => command(&c.line, None, Some(c.sign)),
         ClientAction::CustomClick(c) => custom_click(c),

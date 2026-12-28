@@ -62,10 +62,6 @@ const WITHOUT: &[(&str, &str)] = &[
         "enable-legacy-status",
         "pings of clients before 1.7 are not answered",
     ),
-    (
-        "enforce-secure-profile",
-        "orewyn cannot require signed chat",
-    ),
     ("function-permission-level", "orewyn does not run functions"),
     ("initial-disabled-packs", "orewyn does not load data packs"),
     ("initial-enabled-packs", "orewyn does not load data packs"),
@@ -120,6 +116,10 @@ pub(super) fn apply(draft: &mut Draft) {
     }
     if let Some(mode) = draft.take("gamemode") {
         draft.set(&["gamemode"], mode);
+    }
+    if let Some(required) = draft.flag("enforce-secure-profile") {
+        let signing = if required { "require" } else { "relay" };
+        draft.set(&["chat-signing"], signing);
     }
     // Vanilla turns both off with a negative number; orewyn with 0.
     for (name, key) in [

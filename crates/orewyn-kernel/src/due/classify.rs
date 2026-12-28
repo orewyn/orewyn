@@ -54,6 +54,7 @@ pub(super) const fn if_full(command: &PlayerCommand) -> IfFull {
         | C::Effect(_)
         | C::TickEnd(_)
         | C::Message(_)
+        | C::Chat(_)
         | C::SystemMessage { .. }
         | C::ActionBar(_)
         | C::Title { .. }
