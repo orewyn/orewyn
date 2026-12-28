@@ -1,7 +1,5 @@
 //! Breeding the vanilla animals: a client feeds two of a kind and sees their baby.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};

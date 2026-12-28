@@ -1,7 +1,5 @@
 //! Chat, building, game modes and player visibility in one session.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

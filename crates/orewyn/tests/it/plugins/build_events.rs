@@ -1,8 +1,6 @@
 //! `orewyn:player/break-block` and `place-block`: plugins hear them, refuse them and change
 //! what a block drops (issue #511).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 mod uses;
 
 use orewyn::instance::Instance;

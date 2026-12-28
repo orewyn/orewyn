@@ -1,8 +1,6 @@
 //! The claims of a vanilla save's points of interest stay through a save of orewyn, and end
 //! with their block.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn::storage::anvil::WorldFolder;

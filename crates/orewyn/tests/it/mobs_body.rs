@@ -2,8 +2,6 @@
 //! and drops, a lead holds it, a player rides it, the plugin hears and changes each, and it
 //! is the same after its chunk unloads and after a restart.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

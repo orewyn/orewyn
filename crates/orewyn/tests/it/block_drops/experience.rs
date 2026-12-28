@@ -1,7 +1,5 @@
 //! Breaking an ore gives experience orbs, as vanilla (issue #848).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 

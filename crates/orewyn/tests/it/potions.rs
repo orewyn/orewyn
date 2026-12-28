@@ -1,7 +1,5 @@
 //! Players throw and drink potions, and clients see their effects (issues #645 and #790).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 pub(crate) mod mobs;
 
 use std::time::Duration;

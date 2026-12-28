@@ -1,7 +1,5 @@
 //! What the keys of a movement case hold on each tick.
 
-#![allow(clippy::unwrap_used, reason = "test setup fails loudly")]
-
 use orewyn_shared::world::physics::{Keys, MoveEffects};
 use serde_json::Value;
 

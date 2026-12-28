@@ -1,7 +1,5 @@
 //! The sounds of buckets, bone meal and blocks that a tick removes (issue 477).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::sounds::{heard, sound, start_three, varied};
 

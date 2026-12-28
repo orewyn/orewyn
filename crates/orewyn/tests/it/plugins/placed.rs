@@ -1,8 +1,6 @@
 //! `host:entities`: a plugin finds the armour stands, frames, paintings, carts and boats that
 //! a player placed, turns and dresses a stand and changes a frame, and the changes are saved.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use super::made::run;

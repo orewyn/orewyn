@@ -1,7 +1,5 @@
 //! What the game rules change in the behaviour of blocks and fluids.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn_shared::world::behaviour::{BlockBehaviour, Pos};
 use orewyn_shared::world::game_rules::{
     FIRE_SPREAD_RADIUS_AROUND_PLAYER, GameRule, LAVA_SOURCE_CONVERSION, RuleValue, SPREAD_VINES,

@@ -1,12 +1,5 @@
 //! Setup of the tests that break and place blocks: a flat world and a creative hotbar.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test setup fails loudly; each test file uses some helpers"
-)]
-
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};

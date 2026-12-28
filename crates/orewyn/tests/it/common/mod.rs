@@ -2,7 +2,6 @@
 
 #![allow(
     dead_code,
-    clippy::expect_used,
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 

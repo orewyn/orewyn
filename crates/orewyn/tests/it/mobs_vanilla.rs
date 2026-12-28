@@ -1,8 +1,6 @@
 //! The vanilla animals: a client sees one follow its food, walk about on its own, and stay
 //! where it is when `[plugins]` turns it off. A bee does so in the air.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

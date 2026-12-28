@@ -1,8 +1,6 @@
 //! A plugin whose permissions the config does not approve stays off, and the lines that the
 //! instance prints approve it ([ADR-0307](../../../../../docs/adr/ADR-0307-approve-plugin-permissions-one-by-one.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::process::Command;
 
 use crate::common;

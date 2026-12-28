@@ -1,8 +1,6 @@
 //! A new chunk comes with the animals that vanilla places in its biome, when its generator
 //! asks for them (ADR-0408).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use crate::common;

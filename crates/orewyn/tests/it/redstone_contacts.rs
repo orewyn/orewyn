@@ -1,8 +1,6 @@
 //! Players and items press pressure plates and tripwires, and clients see and hear it; a
 //! comparator reads both halves of a large chest.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 mod dripleaves;
 mod mobs;
 

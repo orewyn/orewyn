@@ -2,8 +2,6 @@
 //! client, carrots keep the rule of the core, and two claims of one pair stop the start
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 mod sources;
 mod stations;
 

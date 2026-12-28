@@ -1,8 +1,6 @@
 //! `save-all`, `save-off`, `save-on`, `setidletimeout` and `defaultgamemode`, as RCON, the
 //! management protocol and clients see them.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

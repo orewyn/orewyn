@@ -4,12 +4,7 @@
 //! the light that vanilla computes for them, which `vanilla:lighting` computes here because the
 //! copy of the world has none. What a generator makes is checked where it lives, in fallow.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::cast_possible_truncation,
-    reason = "tests fail loudly"
-)]
+#![allow(clippy::cast_possible_truncation, reason = "tests fail loudly")]
 
 use std::path::Path;
 

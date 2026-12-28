@@ -1,8 +1,6 @@
 //! A Nether world (milestone 0.1.1): the dimension type that the client gets, its chunks, and a
 //! save folder that it shares with the overworld.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::path::Path;

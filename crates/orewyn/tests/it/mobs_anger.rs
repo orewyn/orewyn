@@ -1,8 +1,6 @@
 //! Angry wolves: a client hurts one, which runs up and bites it with the wolves near by,
 //! until it dies or their anger ends. A tamed one does not turn on its owner.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

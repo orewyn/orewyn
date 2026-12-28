@@ -5,7 +5,7 @@ use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{PlacedBody, Stand};
 
 use super::super::Store;
-use super::super::occupied::{STAND, block_box};
+use super::super::occupied::STAND;
 use crate::model::item::{Equip, ItemStack, index_of};
 
 /// The width and height of a stand with `flags`: a marker is a point.
@@ -33,7 +33,7 @@ pub(in super::super) fn dress_stand<S: Store + ?Sized>(
     let (Some(format), Some(chunks)) = (&items.format, store.chunks()) else {
         return false;
     };
-    let block = block_box(pos);
+    let block = Aabb::of_block(pos);
     let one = ItemStack {
         count: 1,
         ..stack.clone()

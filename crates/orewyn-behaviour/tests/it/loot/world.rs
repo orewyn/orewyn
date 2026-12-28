@@ -1,11 +1,5 @@
 //! What the drops of vanilla tables do with the world around them.
 
-#![allow(
-    clippy::expect_used,
-    clippy::panic,
-    reason = "a test fails with a message"
-)]
-
 use crate::loot::common;
 
 use std::sync::Arc;

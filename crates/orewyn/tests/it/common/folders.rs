@@ -1,12 +1,5 @@
 //! The plugin folders of a test directory.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    reason = "test setup fails loudly; each test file uses some helpers"
-)]
-
 use std::path::Path;
 
 use super::plugins::Dir;

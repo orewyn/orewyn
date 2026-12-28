@@ -1,8 +1,6 @@
 //! Bees and their hives: a bee gathers nectar and goes in, comes out later and leaves honey,
 //! waits out the night, is saved inside, and flies out of a broken hive.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

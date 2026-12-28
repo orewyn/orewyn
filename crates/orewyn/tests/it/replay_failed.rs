@@ -1,7 +1,5 @@
 //! A failed test leaves a replay of its instance in `target/replays/`.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins;

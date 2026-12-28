@@ -1,8 +1,6 @@
 //! What cauldrons do to the item of a survival player: it fills a bottle, washes dyed armour,
 //! banners and shulker boxes, and keeps the rest of the stack.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BannerLayer, DataComponent, DyeColor};
 use orewyn::tools::testclient::protocol::{IdOr, PrefixedVec};

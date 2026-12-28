@@ -2,8 +2,6 @@
 //! (CWE-789). The server here announces a huge message and sends none of it,
 //! so a driver that waits for it has reserved memory for it.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use orewyn::plugin::host::db::{Database, Limits, Namespace, Request};
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 use tokio::net::TcpListener;

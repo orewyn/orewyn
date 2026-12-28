@@ -1,8 +1,6 @@
 //! Ticks do not wait for the generator
 //! ([ADR-0550](../../../docs/adr/ADR-0550-chunks-are-made-beside-the-ticks.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::{Arc, Condvar, Mutex};

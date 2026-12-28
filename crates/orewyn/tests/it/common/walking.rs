@@ -1,7 +1,5 @@
 //! A client that repeats the moves of a recorded [walk](super::traces).
 
-#![allow(clippy::unwrap_used, reason = "test setup fails loudly")]
-
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 

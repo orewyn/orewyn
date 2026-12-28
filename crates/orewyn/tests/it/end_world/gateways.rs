@@ -1,7 +1,5 @@
 //! Players and ender pearls go through end gateways that have an exit (issue #1280).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -22,7 +20,7 @@ async fn gateway(at: &str, data: &str) -> (Instance, TestClient) {
     (instance, ann)
 }
 
-fn teleports(got: &[Seen]) -> Vec<(f64, f64, f64)> {
+pub(crate) fn teleports(got: &[Seen]) -> Vec<(f64, f64, f64)> {
     let position = |s: &Seen| match s {
         Seen::Teleport { position, .. } => Some(*position),
         _ => None,

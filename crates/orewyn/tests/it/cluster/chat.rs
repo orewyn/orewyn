@@ -2,8 +2,6 @@
 //! instance
 //! ([ADR-0473](../../../../docs/adr/ADR-0473-chat-goes-through-the-service-instance.md)).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::{Duration, Instant};
 

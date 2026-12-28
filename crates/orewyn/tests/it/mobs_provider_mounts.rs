@@ -2,8 +2,6 @@
 //! fast as the plugin said, is put back when it is faster, and is thrown off when the plugin
 //! says so.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 mod outfit;
 mod taming;
 

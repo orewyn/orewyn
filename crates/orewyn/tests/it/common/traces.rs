@@ -1,13 +1,6 @@
 //! Walks of the vanilla player, recorded in
 //! `tests/movement`: the world and the moves of a case.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "test setup fails loudly"
-)]
-
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;

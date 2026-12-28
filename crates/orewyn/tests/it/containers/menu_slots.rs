@@ -1,7 +1,5 @@
 //! A menu with slots that the player may fill and empty (`test:station`).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, start_plugins, world};

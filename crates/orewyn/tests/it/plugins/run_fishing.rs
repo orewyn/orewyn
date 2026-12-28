@@ -1,8 +1,6 @@
 //! A plugin runs fishing with `vanilla:fishing` off: it watches the bobber, puts a bite on the
 //! line, rolls a catch and the player reels it in (issue #1605).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

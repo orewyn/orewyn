@@ -1,8 +1,6 @@
 //! The vanilla settings of who stays connected and what the server list shows
 //! (`config/sessions.rs`), as a client of the game sees them.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -12,6 +10,7 @@ use orewyn::tools::testclient::{KeptAlive, Seen, TestClient};
 use serde_json::{Value, json};
 
 use crate::common;
+use crate::management::state::result;
 use crate::management::{start, table};
 use common::lists::{Lists, offline};
 use common::management::{Client, connect};
@@ -19,12 +18,6 @@ use common::worlds::{join, seen};
 
 async fn started(lists: &Lists, keys: &str) -> (Instance, SocketAddr) {
     start(&offline(lists, &format!("{keys}\n{}", table("")))).await
-}
-
-async fn result(client: &mut Client, method: &str, param: Value) -> Value {
-    let answer = client.call_with(method, param).await;
-    assert!(answer["error"].is_null(), "{method}: {answer}");
-    answer["result"].clone()
 }
 
 async fn set(client: &mut Client, setting: &str, param: Value) {

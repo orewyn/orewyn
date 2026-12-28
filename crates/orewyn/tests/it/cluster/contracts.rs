@@ -1,8 +1,6 @@
 //! A cluster-scope contract (ADR-0455): its provider runs on the service instance, and the
 //! game instances share its state.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests")]
-
 use std::path::Path;
 use std::time::Duration;
 

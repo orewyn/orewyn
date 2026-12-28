@@ -1,11 +1,6 @@
 //! Compares the block entities of upgraded reference chunks with vanilla's upgrade of
 //! the same worlds (`cargo xtask reference-upgrades`). Without them it says so and
 //! passes.
-#![expect(
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "a test reports through panics"
-)]
 
 use crate::storage::common::layout::upgrade_files;
 use crate::storage::common::recordings;

@@ -2,8 +2,6 @@
 //! set is an input of the tick that applied it
 //! ([ADR-0067](../../../../docs/adr/ADR-0067-reload-in-replay.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins::{pings, stage};

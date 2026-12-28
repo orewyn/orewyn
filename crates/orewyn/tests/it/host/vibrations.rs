@@ -2,8 +2,6 @@
 //! vanilla's frequency and delay, unless she sneaks or wool keeps it quiet, and Ann sees
 //! the vibration fly.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,

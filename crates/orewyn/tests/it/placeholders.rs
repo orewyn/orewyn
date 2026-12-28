@@ -2,8 +2,6 @@
 //! provider that hangs or traps does not break that text (`cargo xtask plugins` builds the
 //! plugins).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;

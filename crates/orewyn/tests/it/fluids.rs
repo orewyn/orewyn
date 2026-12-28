@@ -1,8 +1,6 @@
 //! Water from a saved tick and from a bucket, with the vanilla blocks (milestone 0.2.3). The
 //! flow itself is compared with vanilla by the block cases.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::sync::Arc;
 use std::time::Duration;
 

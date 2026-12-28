@@ -2,8 +2,6 @@
 //! with no target, `find-points` finds portals in chunks that are not loaded, and the `use`
 //! hook says which hand used a block.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn::config::Config;

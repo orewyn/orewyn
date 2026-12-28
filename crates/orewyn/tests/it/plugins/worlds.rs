@@ -1,7 +1,5 @@
 //! Worlds, the one copy of each plugin and what a client sees of them.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins::{self, stage, world};

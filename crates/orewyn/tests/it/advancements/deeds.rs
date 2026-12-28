@@ -1,7 +1,5 @@
 //! Enchanting, brewing, status effects and crossbows earn advancements (issue #982).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;

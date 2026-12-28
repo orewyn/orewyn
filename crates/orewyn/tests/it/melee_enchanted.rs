@@ -1,7 +1,5 @@
 //! What the enchantments on held and worn items do in a fight (issue #663).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
     DataComponent, EnchantmentLevel, UntrustedComponentPatch, UntrustedItemStack,

@@ -1,7 +1,5 @@
 //! The configs of the game instances and proxies of a test cluster.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use orewyn::config::Config;
 
 use crate::common;

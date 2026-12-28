@@ -1,7 +1,5 @@
 //! A loaded circuit keeps the sections that it spans active.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;

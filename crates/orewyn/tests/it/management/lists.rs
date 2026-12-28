@@ -1,7 +1,5 @@
 //! Players and the access lists over the management protocol.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::net::SocketAddr;
 use std::time::Duration;
 

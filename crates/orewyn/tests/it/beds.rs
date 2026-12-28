@@ -1,7 +1,5 @@
 //! Sleeping in beds, as a client sees it (issue #257).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::statistics::Screen;
 use common::beds::{HEAD, SLEEPING, bed, poses, said, stand, teleported};

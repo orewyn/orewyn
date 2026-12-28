@@ -1,42 +1,21 @@
 //! Entities in schematics: a plugin exports a box that holds them, and another instance
 //! places what it wrote (issue 660).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 use crate::common;
 
-use common::building::{HOTBAR, acked, item, joined, place, providers, start, world};
+use crate::placed_entities::put;
+use crate::placed_entities::shown;
+use common::building::{acked, joined, place, providers, start, world};
 use common::plugins;
 use common::worlds::{entity_kind, seen};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{ShownEntity, TestClient};
 use orewyn_shared::schematic::{Entity, Schematic};
-
-/// Uses one `name` of the creative hotbar on a face of the block at `at`.
-async fn put(client: &mut TestClient, name: &str, at: [i32; 3], face: BlockFace, sequence: i32) {
-    client.set_creative_slot(HOTBAR, item(name)).await.unwrap();
-    client.use_item_on(at, face, sequence).await.unwrap();
-    assert_eq!(acked(client, 500).await, Some(sequence), "{name}");
-}
-
-/// The entities that the client shows, once it shows `n`, by their kind.
-async fn shown(client: &mut TestClient, n: usize) -> Vec<ShownEntity> {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    while client.entities().count() < n {
-        assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());
-        seen(client, 100).await;
-    }
-    seen(client, 500).await;
-    let mut all: Vec<ShownEntity> = client.entities().cloned().collect();
-    all.sort_by_key(|e| e.kind);
-    assert_eq!(all.len(), n, "{all:#?}");
-    all
-}
 
 fn positions(all: &[ShownEntity]) -> Vec<(i32, (f64, f64, f64))> {
     all.iter().map(|e| (e.kind, e.position)).collect()

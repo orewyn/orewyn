@@ -1,6 +1,6 @@
 //! Entity files beside the terrain: what a load and a save leave of them, and what an older
 //! one becomes.
-#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
+#![allow(missing_docs, reason = "a test file")]
 
 use orewyn_model::model::world_storage::WorldStorage;
 use std::path::{Path, PathBuf};

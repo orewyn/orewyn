@@ -1,7 +1,5 @@
 //! Only the plugin of a command that waits adds to its answer and sets its result.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

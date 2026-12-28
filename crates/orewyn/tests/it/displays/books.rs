@@ -1,8 +1,6 @@
 //! Books by hand: a book and quill is written and signed, the written book opens when it is
 //! used, is copied on the crafting grid and survives a restart.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -18,7 +16,7 @@ use crate::statistics::Screen;
 
 const LECTERN: [i32; 3] = [1, 63, 1];
 
-pub(super) async fn setup(storage: Option<&std::path::Path>) -> (Instance, Player) {
+pub(crate) async fn setup(storage: Option<&std::path::Path>) -> (Instance, Player) {
     let instance = start(&world("survival", 0.5, storage), "stone").await;
     let ann = Player::new(joined(&instance, "Ann").await);
     (instance, ann)

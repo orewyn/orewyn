@@ -1,8 +1,6 @@
 //! Weather: a player sees rain and thunder come and go, snow and ice form where it is cold,
 //! rain puts fire out, and the weather survives a restart (milestone 0.5.2).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, start, state, state_of, world};

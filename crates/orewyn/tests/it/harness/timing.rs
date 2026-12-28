@@ -1,8 +1,6 @@
 //! A step is a fixed set of server ticks: what a player sees is filed under the step of the tick
 //! that sent it, not under the step that the harness had reached when the client read it.
 
-#![allow(clippy::panic, reason = "a failed test panics, also in a helper")]
-
 use crate::harness::common;
 
 use orewyn::tools::harness::prelude::*;

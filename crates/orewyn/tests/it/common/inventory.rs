@@ -1,12 +1,5 @@
 //! Setup of the inventory tests: what the screens of a client hold.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "test setup fails loudly; each test file uses some helpers"
-)]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

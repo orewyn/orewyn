@@ -1,7 +1,5 @@
 //! A mob beside a player who holds a tool, and what a use of it shows.
 
-#![allow(clippy::unwrap_used, reason = "test helpers fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

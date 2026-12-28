@@ -1,7 +1,5 @@
 //! `/test`: an operator runs, resets, stops and clears the tests of a data pack.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::block_based_tests::{pack, wired};
 use crate::common;
 

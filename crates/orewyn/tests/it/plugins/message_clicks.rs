@@ -1,8 +1,6 @@
 //! A plugin click in a message: the plugin hears it, and a forged, repeated or
 //! foreign click is dropped.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

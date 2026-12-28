@@ -1,8 +1,6 @@
 //! A plugin runs a command of level 3 or 4 only for a player who has the level and typed
 //! its command.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::inventory::Player;

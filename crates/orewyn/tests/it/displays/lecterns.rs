@@ -1,8 +1,6 @@
 //! Lecterns by hand: a book goes on with a use, is read and turned on the screen, leaves by
 //! its button and drops with the block.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 
 use super::books::setup;

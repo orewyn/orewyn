@@ -1,7 +1,5 @@
 //! Filled maps: what a client sees of the maps that it and others hold and hang.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

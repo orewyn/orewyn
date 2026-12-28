@@ -2,8 +2,6 @@
 //! player stays connected, and every ping that arrives around the swap is
 //! answered once ([ADR-0066](../../../../docs/adr/ADR-0066-rollback-and-the-reload-budget.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::{Duration, Instant};

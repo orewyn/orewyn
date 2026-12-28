@@ -1,8 +1,6 @@
 //! `locate poi` answers as vanilla does on the same blocks, also after a save and a restart
 //! (milestone 0.2.4). `cargo xtask locate-record` records vanilla's answers.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

@@ -82,6 +82,7 @@ impl Growth for Path {
         (covered(cx) && !gate).then_some(1)
     }
 
+    // twin: a path asks its own `wants_tick`, which is not the one of farmland
     fn scheduled(&self, cx: Cx<'_>, _: &mut Dice<'_>) -> Reaction {
         if self.wants_tick(cx).is_some() {
             dirt(cx)

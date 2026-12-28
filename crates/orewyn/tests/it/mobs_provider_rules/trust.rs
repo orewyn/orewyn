@@ -1,8 +1,6 @@
 //! Cats and ocelots of a plugin's mobs (`test:herd`): salmon tames a cat, which sits, and
 //! cod wins the trust of an ocelot, which gets no owner.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};

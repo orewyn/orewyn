@@ -1,7 +1,5 @@
 //! The resource pack of the config, as a client sees it in configuration.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

@@ -1,10 +1,4 @@
 //! The whole vanilla advancement set.
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "a test"
-)]
 
 use crate::progress::common;
 

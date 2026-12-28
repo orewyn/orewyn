@@ -1,7 +1,5 @@
 //! `vanilla:anvil`: the light of a chunk that vanilla saved reaches the client.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use crate::anvil_world::start;

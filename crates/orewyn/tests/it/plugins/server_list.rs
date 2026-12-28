@@ -1,8 +1,6 @@
 //! `test:status`: one WebAssembly package with three plugins that
 //! each change the server list.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins;

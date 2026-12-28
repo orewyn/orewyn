@@ -1,7 +1,5 @@
 //! Timers (`host:schedule`, ADR-0354) through the harness.
 
-#![allow(clippy::panic, reason = "a failed test panics")]
-
 use orewyn::tools::harness::prelude::*;
 
 use super::common::package;

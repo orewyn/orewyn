@@ -2,8 +2,6 @@
 //! to the same bytes. Record with `cargo xtask capture`; without a capture
 //! the test has nothing to check and says so.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::PathBuf;
 
 use orewyn::tools::testclient::protocol::generated::play::Clientbound;

@@ -1,7 +1,5 @@
 //! Batching, order independence and react on join.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::Arc;

@@ -2,7 +2,6 @@
 //! are created with, and the warning for a secret that other users can read.
 
 #![cfg(unix)]
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 use std::fs::Permissions;
 use std::os::unix::fs::PermissionsExt as _;

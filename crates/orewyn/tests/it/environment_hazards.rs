@@ -1,8 +1,6 @@
 //! Magma, campfires, berry bushes, falling stalactites and stalagmites hurt a player, and
 //! fire and air stay with it between visits (issues #631 and #759).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::{Fought, TestClient};
 
 use crate::common::building::{joined, start, world};

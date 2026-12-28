@@ -1,8 +1,6 @@
 //! Shelves, chiseled bookshelves, decorated pots and flower pots: what goes in by hand comes
 //! out again, stays over a restart, moves through hoppers and drops with the block.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, ContainerInput, PlayerActionKind,
@@ -12,7 +10,7 @@ use crate::common::building::{HOTBAR, dig, item, joined, start, state_of, world}
 use crate::common::inventory::Player;
 
 mod book_text;
-mod books;
+pub(crate) mod books;
 mod lecterns;
 
 /// The blocks, within reach of where Ann stands.

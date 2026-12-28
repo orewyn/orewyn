@@ -1,8 +1,6 @@
 //! What fire and lava can do in one tick, against the rules of vanilla 26.4.1. Their random
 //! numbers are not vanilla's, so a test collects the outcomes of many ticks.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::collections::BTreeSet;
 
 use crate::vanilla::blocks::world::{Flat, Rules};

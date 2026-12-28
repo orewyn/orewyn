@@ -1,8 +1,6 @@
 //! `orewyn:player/sleep`, `wake` and `respawn-point`: plugins hear them and refuse them
 //! (issue #737).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;

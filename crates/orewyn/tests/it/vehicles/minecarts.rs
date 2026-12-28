@@ -1,7 +1,5 @@
 //! A client puts a minecart on a rail, sees it ride and breaks it, also over a restart.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::{

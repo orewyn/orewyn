@@ -1,7 +1,5 @@
 //! Limits, backpressure and timeouts of an open link.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests")]
-
 use crate::link::common;
 
 use std::time::Duration;

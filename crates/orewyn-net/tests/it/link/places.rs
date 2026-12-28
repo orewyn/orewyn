@@ -1,7 +1,5 @@
 //! The places of a listener for connections that are still in the handshake.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::net::SocketAddr;
 use std::time::Duration;
 

@@ -1,8 +1,6 @@
 //! The parts of a text of a plugin reach the client: clicks, hovers,
 //! translations, key bindings, insertions, fonts and shadow colours.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

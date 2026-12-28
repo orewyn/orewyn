@@ -1,27 +1,16 @@
 //! `worldborder`: players are told the border, are set back when they cross it, cannot change
 //! blocks outside it, and find it again after a restart (milestone 0.5.2).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
+use crate::game_rules::answers;
 use common::building::{assert_blocks, dig, joined, place, start, state, world};
-use common::logs;
 use common::movement::{setbacks, teleport, walk, walk_until};
 use common::worlds::seen;
-use orewyn::instance::Instance;
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind::StartDestroyBlock as Start;
 use orewyn::tools::testclient::{Fought, TestClient};
 use std::time::Duration;
-
-/// Runs a console line, lets the client hear what follows, and says whether it was answered.
-async fn answers(instance: &Instance, client: &mut TestClient, line: &str, answer: &str) -> bool {
-    let from = logs::lines().len();
-    instance.command(line);
-    seen(client, 400).await;
-    logs::has_line_since(from, &[answer])
-}
 
 /// The centre, the width, the width it moves to and the ticks left, as the client was told.
 fn told(client: &TestClient) -> (f64, f64, f64, f64, i64) {

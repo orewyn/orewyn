@@ -1,7 +1,5 @@
 //! Test blocks and test instance blocks: what their screens keep, and a run of a test.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, place, start, state, state_of, world};

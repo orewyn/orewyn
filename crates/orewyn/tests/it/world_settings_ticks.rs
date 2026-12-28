@@ -1,8 +1,6 @@
 //! The vanilla settings of what ticks, what is shown and what is saved
 //! (`config/play.rs`), as a client of the game sees them.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

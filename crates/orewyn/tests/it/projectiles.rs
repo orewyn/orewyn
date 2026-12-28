@@ -1,7 +1,5 @@
 //! Players throw snowballs and ender pearls, and both clients see what they do (issue #642).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -28,7 +26,7 @@ async fn pair(held: &str) -> (Instance, TestClient, TestClient) {
     (instance, ann, bob)
 }
 
-async fn throw(client: &mut TestClient, look: (f32, f32), sequence: i32) {
+pub(crate) async fn throw(client: &mut TestClient, look: (f32, f32), sequence: i32) {
     client
         .use_item(InteractionHand::MainHand, look, sequence)
         .await

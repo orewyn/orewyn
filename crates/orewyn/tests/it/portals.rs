@@ -1,8 +1,6 @@
 //! Nether and end portals (milestone 0.2.3): a player lights a frame, travels, and returns to
 //! the same portal; the save holds the portals where vanilla looks for them.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

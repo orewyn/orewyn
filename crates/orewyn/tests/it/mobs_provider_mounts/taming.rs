@@ -2,8 +2,6 @@
 //! finds it its own again after a restart, sees and rides each at its own speed, and breeds a
 //! foal with values from both parents.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

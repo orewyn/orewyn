@@ -1,8 +1,6 @@
 //! `host:dialogs`: every type of dialog, its body, the actions of its buttons
 //! and its settings, as a client is shown them.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

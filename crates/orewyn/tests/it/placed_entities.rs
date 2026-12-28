@@ -1,8 +1,6 @@
 //! Players place armour stands, item frames, glow item frames and paintings from items: they are
 //! shown, survive a restart in Anvil entity files, and are in the copies of a template.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use crate::common;
@@ -17,14 +15,20 @@ use orewyn::tools::testclient::protocol::generated::types::{BlockFace, EntityDat
 use orewyn::tools::testclient::{ShownEntity, TestClient};
 
 /// Uses one `name` of the creative hotbar on a face of the block at `at`.
-async fn put(client: &mut TestClient, name: &str, at: [i32; 3], face: BlockFace, sequence: i32) {
+pub(crate) async fn put(
+    client: &mut TestClient,
+    name: &str,
+    at: [i32; 3],
+    face: BlockFace,
+    sequence: i32,
+) {
     client.set_creative_slot(HOTBAR, item(name)).await.unwrap();
     client.use_item_on(at, face, sequence).await.unwrap();
     assert_eq!(acked(client, 500).await, Some(sequence), "{name}");
 }
 
 /// Reads until the client shows `n` entities, and then for a while, so that one too many shows.
-async fn shown(client: &mut TestClient, n: usize) -> Vec<ShownEntity> {
+pub(crate) async fn shown(client: &mut TestClient, n: usize) -> Vec<ShownEntity> {
     let deadline = Instant::now() + Duration::from_secs(30);
     while client.entities().count() < n {
         assert!(Instant::now() < deadline, "{:#?}", common::logs::lines());

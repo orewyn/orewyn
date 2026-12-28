@@ -1,7 +1,5 @@
 //! Golems and the wither, built by a player or a dispenser: what a client sees.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;
@@ -14,7 +12,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 /// Where the body of what is built stands, beside the player.
 const BASE: [i32; 3] = [2, 63, 0];
 
-async fn creative() -> (Instance, TestClient) {
+pub(crate) async fn creative() -> (Instance, TestClient) {
     let instance = start(&world("creative", 0.5, None), "stone").await;
     let ann = joined(&instance, "Ann").await;
     (instance, ann)

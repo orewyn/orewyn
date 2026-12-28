@@ -1,8 +1,6 @@
 //! The same cases as `circuits.rs`, run by the kernel's block writer and tick queue with
 //! `vanilla:blocks` and `vanilla:redstone`, as a running world runs them.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "a test")]
-
 use std::path::Path;
 
 use orewyn::kernel::projectiles::Flight;

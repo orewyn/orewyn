@@ -1,8 +1,6 @@
 //! `place`: what the console is told, and the structure that a client sees. What `template`,
 //! `jigsaw` and `feature` place is held to vanilla by the block cases.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, start, world};

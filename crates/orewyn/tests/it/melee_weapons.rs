@@ -1,7 +1,5 @@
 //! The smash of a mace and the stab of a spear, with their enchantments (issue #704).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::play::serverbound::MovePlayerPos;

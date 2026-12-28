@@ -1,8 +1,6 @@
 //! Selectors and `execute` chains give the targets and answers that vanilla gives to the same
 //! lines. `cargo xtask selector-record` records vanilla's answers.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use serde_json::Value;

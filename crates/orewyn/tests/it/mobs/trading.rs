@@ -1,8 +1,6 @@
 //! Trading with a villager: what a client sees on its screen, pays and gets, and what the
 //! villager keeps of it.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use crate::common;

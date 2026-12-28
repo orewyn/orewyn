@@ -1,7 +1,5 @@
 //! A player casts a fishing rod, waits for a bite and reels in (issue #1057).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

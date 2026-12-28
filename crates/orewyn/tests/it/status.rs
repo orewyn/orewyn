@@ -1,7 +1,5 @@
 //! The server list: what a client sees in the status state.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use orewyn::tools::testclient::TestClient;

@@ -2,9 +2,6 @@
 //! how what a test client holds differs from them.
 
 #![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::panic,
     clippy::cast_possible_truncation,
     clippy::cast_possible_wrap,
     reason = "test setup fails loudly; each test file uses some helpers; offsets are 0 to 15"

@@ -1,8 +1,6 @@
 //! `host:display`: a plugin plays and stops sounds, from a place, a player
 //! and an NPC, and is refused over the limits.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

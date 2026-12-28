@@ -1,10 +1,5 @@
 //! The vanilla tables for the tests; `cargo xtask extract-data` writes them.
 
-#![allow(
-    clippy::expect_used,
-    reason = "a test helper fails loudly when the vanilla data is broken"
-)]
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;

@@ -2,8 +2,6 @@
 //! shearing rule names, and a wolf tamed by the first bone. Without a plugin, a sheep gives
 //! its wool.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 mod trust;
 
 use orewyn::instance::Instance;

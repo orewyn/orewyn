@@ -1,8 +1,6 @@
 //! Commands that a plugin declares in code: typed arguments, the answer and the
 //! completions that the plugin itself has.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{Seen, StubSessionService, TestClient};
 

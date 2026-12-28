@@ -1,7 +1,5 @@
 //! `op`, `ban` and `whitelist add` with a player who is away, in online mode.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::instance::replay::run as replay;

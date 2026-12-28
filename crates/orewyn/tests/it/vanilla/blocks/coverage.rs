@@ -1,7 +1,5 @@
 //! `coverage.txt` names every block class of vanilla with its family.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 

@@ -1,7 +1,5 @@
 //! Particles that a plugin shows, as the client receives them.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

@@ -1,8 +1,6 @@
 //! A run in which the instance trapped a plugin measures less work than the
 //! scenario asks for, so it cannot pass or fail the gate.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Instant;
 
 use orewyn::tools::bench::runner::{Parts, Window, summarize};

@@ -1,8 +1,6 @@
 //! Loose entities, blocks in the air, boats, minecarts and projectiles that a world holds
 //! without gravity keep their height, when they load and after they were saved again.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 use orewyn::wire::{Nbt, NbtCompound};

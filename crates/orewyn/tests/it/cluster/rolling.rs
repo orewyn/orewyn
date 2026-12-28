@@ -6,8 +6,6 @@
 //! link version that it still speaks, `OLDEST`, so that each link of a half
 //! upgraded cluster agrees on it.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;

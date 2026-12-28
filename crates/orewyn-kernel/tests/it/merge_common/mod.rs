@@ -1,6 +1,6 @@
 //! Helpers for the tests of the pure merge rules.
 
-#![allow(dead_code, clippy::unwrap_used, reason = "shared by two test files")]
+#![allow(dead_code, reason = "shared by two test files")]
 
 use orewyn_contracts::{Band, PluginId};
 use orewyn_kernel::events::{Entry, Origin};

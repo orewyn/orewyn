@@ -1,7 +1,5 @@
 //! Players place end crystals and set them off (issue #1279).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};

@@ -1,8 +1,6 @@
 //! Rabbits: a client sees one hop after its food, run from a player in survival mode, and
 //! leave a hide and meat when it dies.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::protocol::generated::types::EntityDataValue;

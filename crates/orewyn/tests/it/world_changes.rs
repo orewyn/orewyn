@@ -2,8 +2,6 @@
 //! decaying, lava and concrete powder from setting and pistons from moving. Powder that falls
 //! or is pushed into water sets no more than powder that water reaches.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{assert_blocks, joined, providers, state_of, world};

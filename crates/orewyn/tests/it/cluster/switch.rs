@@ -1,8 +1,6 @@
 //! A player of a proxy moves between game instances on one connection
 //! ([ADR-0294](../../../../docs/adr/ADR-0294-switching-instances.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::tools::testclient::{Joined, Seen, TestClient};

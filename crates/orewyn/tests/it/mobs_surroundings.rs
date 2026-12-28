@@ -1,8 +1,6 @@
 //! What the surroundings do to farm animals: a client sees a cow burn and leave cooked meat,
 //! and sees it hurt by a fall, by water over its head and by a block around its eyes.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

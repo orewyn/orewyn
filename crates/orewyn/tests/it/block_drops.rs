@@ -1,7 +1,5 @@
 //! Broken blocks drop what vanilla's loot tables give (milestone 0.5.0).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 mod buckets;
 mod experience;
 mod kept;

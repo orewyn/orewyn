@@ -1,7 +1,5 @@
 //! Honeycomb, an axe, a hoe and a shovel in the hand: what a client sees and hears.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

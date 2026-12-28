@@ -1,8 +1,6 @@
 //! Squids: a client sees them swim in pulses, squirt ink and flee when hit, a glow squid go
 //! dark, both suffocate on land and drop their ink, and `[plugins]` turns one off alone.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

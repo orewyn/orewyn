@@ -1,7 +1,5 @@
 //! A water bucket takes a fish, an axolotl or a tadpole up, and lets the same one out again.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

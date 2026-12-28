@@ -1,8 +1,6 @@
 //! The time that players stay near a chunk is counted, saved, and makes its local difficulty
 //! grow, which a plugin reads.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::sync::Arc;
 
