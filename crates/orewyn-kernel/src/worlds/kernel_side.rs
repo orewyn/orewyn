@@ -74,6 +74,7 @@ impl Worlds {
     /// Takes the queue. What it held stays readable until [`Worlds::publish_applied`].
     fn drain(&self, q: &mut Queue) -> Vec<(String, Op)> {
         let ops = in_order(std::mem::take(&mut q.ops));
+        q.signal.set(q.anything_waits());
         self.flight.take_in(ops.iter().map(|(_, op)| op));
         q.data = plugin_data::Waiting::default();
         // A wake that is taken is delivered, so the next one is a new one.

@@ -37,6 +37,7 @@ pub struct Worlds {
     limits: WorldLimits,
     dir: Table<Directory>,
     queue: Arc<Mutex<Queue>>,
+    signal: Arc<sent::Signal>,
     /// The folder of each plugin ID.
     folder_files: Table<settings::FolderFiles>,
     /// The keys that plugins add to their folders.
@@ -137,6 +138,7 @@ impl Worlds {
             limits,
             ..Self::default()
         }
+        .with_signal()
     }
 
     /// The world ID of a world handle.
@@ -192,8 +194,10 @@ pub(crate) use sensors::SenseBatch;
 mod fetch;
 mod flight;
 mod queue;
+mod sent;
 mod share;
 use queue::Queue;
+pub use sent::Sent;
 mod ground;
 mod inhabited;
 mod inventory;

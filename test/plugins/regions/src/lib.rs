@@ -51,8 +51,6 @@ impl Guest for Work {
             spin(thousands);
         }
         Ok(TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided: Vec::new(),
             verdict: None,
         })

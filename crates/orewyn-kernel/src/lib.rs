@@ -195,9 +195,9 @@ pub const SETTINGS_SENDER: &str = "host:settings";
 /// The permission of a plugin that serves HTTP.
 pub const HTTP_PERMISSION: &str = "host:http/serve";
 
-pub use worlds::Reading;
 pub use worlds::Seen;
 pub use worlds::{Job, PointSearch, Scene, Searchable};
+pub use worlds::{Reading, Sent};
 
 pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{

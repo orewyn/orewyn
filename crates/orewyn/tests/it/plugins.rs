@@ -80,6 +80,7 @@ mod resource_packs;
 mod rest;
 mod run_fishing;
 mod run_hives;
+mod sent;
 mod server_list;
 mod sounds;
 mod status;

@@ -14,7 +14,8 @@ use orewyn_shared::guest::logging_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::logging_plugin::host::log::log as host_log;
-use orewyn_shared::guest::logging_plugin::orewyn::plugin::types::{Command, LogLine, WriteColumn};
+use orewyn_shared::guest::logging_plugin::orewyn::plugin::send;
+use orewyn_shared::guest::logging_plugin::orewyn::plugin::types::WriteColumn;
 use orewyn_shared::guest::logging_plugin::orewyn::status::ping::{SampleEntry, Span};
 use orewyn_shared::guest::png::gradient_64;
 use orewyn_shared::guest::state::Single;
@@ -39,7 +40,7 @@ impl Guest for Behaviors {
     fn init(id: String) -> Result<Requirements, String> {
         let reads = match id.as_str() {
             "test:shared/b" | "test:shared/b-undeclared" => vec!["test:greeting".to_string()],
-            "test:sample" | "test:shared/a" | "test:defines" => {
+            "test:sample" | "test:shared/a" | "test:defines" | "test:write-and-trap" => {
                 vec!["host:player/profile".to_string()]
             }
             other
@@ -93,8 +94,6 @@ const PAIR_BYTES: usize = 16384;
 impl State {
     fn run(&mut self, input: &TickInput) -> Result<TickOutput, String> {
         let mut out = TickOutput {
-            writes: Vec::new(),
-            commands: Vec::new(),
             decided: Vec::new(),
             verdict: None,
         };
@@ -112,6 +111,15 @@ impl State {
                     self.frame += 1;
                     PingDecision::motd(nans(f64::from(self.frame)))
                 });
+            }
+            // Writes and then traps: what it wrote before the trap stays written.
+            "test:write-and-trap" => {
+                let joined = !input.events.is_empty();
+                self.profile_names(input);
+                if joined {
+                    self.greet(input);
+                    core::arch::wasm32::unreachable();
+                }
             }
             "test:hang" if !ping_requests(input).is_empty() => loop {
                 core::hint::spin_loop();
@@ -145,7 +153,7 @@ impl State {
             }
             "test:sample" => self.sample(input, &mut out),
             "test:defines" => self.events.run(input, &mut out),
-            "test:shared/a" => self.greet(input, &mut out),
+            "test:shared/a" => self.greet(input),
             "test:shared/b" | "test:shared/b-undeclared" => self.shared_b(input, &mut out),
             other => {
                 if let Some(kind) = bench_kind(other) {
@@ -155,10 +163,7 @@ impl State {
                 }
             }
         }
-        out.commands.push(Command::Log(LogLine {
-            level: 0,
-            message: format!("{id} ran at tick {}", input.tick),
-        }));
+        let _ = send::log(0, &format!("{id} ran at tick {}", input.tick));
         Ok(out)
     }
 
@@ -214,10 +219,7 @@ impl State {
             // bytes allocated, which do not depend on the speed of the machine.
             "quadratic" => {
                 let rows = self.profile_names(input).len();
-                out.commands.push(Command::Log(LogLine {
-                    level: 0,
-                    message: "x".repeat(rows * rows * PAIR_BYTES),
-                }));
+                let _ = send::log(0, &"x".repeat(rows * rows * PAIR_BYTES));
             }
             _ => {}
         }
@@ -258,7 +260,7 @@ impl State {
     }
 
     /// Writes `test:greeting` for each player: "hi " and the name, in 16 bytes.
-    fn greet(&mut self, input: &TickInput, out: &mut TickOutput) {
+    fn greet(&mut self, input: &TickInput) {
         let names = self.profile_names(input);
         let mut data = Vec::new();
         for name in &names {
@@ -268,7 +270,8 @@ impl State {
             row[..n].copy_from_slice(&line.as_bytes()[..n]);
             data.extend_from_slice(&row);
         }
-        out.writes.push(WriteColumn {
+        // Refused in a decide call, which keeps what the last one wrote.
+        let _ = send::write(&WriteColumn {
             query: "players".to_string(),
             component: "test:greeting".to_string(),
             data,
