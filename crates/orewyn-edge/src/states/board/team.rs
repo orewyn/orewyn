@@ -4,13 +4,12 @@ use std::collections::BTreeSet;
 
 use crate::model::board::{TeamRules, Who};
 use crate::model::{TEAM_COLORS, Text};
-use crate::protocol::generated::play::clientbound::SetPlayerTeam;
 use crate::protocol::generated::types::{
     CollisionRule, NameTagVisibility, TeamChange, TeamColor, TeamParameters,
 };
 use crate::protocol::{BoundedString, PrefixedVec, marker};
 
-use super::{Board, name};
+use super::{Board, name, send};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 use crate::edge::states::world::component;
@@ -118,11 +117,7 @@ impl Board {
             }
         };
         for change in changes {
-            io.send(&SetPlayerTeam {
-                name: name(team),
-                change,
-            })
-            .await?;
+            send(io, team, change).await?;
         }
         for member in &released {
             self.rejoin(io, member).await?;
@@ -142,11 +137,7 @@ impl Board {
         let Some(gone) = self.teams.remove(team) else {
             return Ok(());
         };
-        io.send(&SetPlayerTeam {
-            name: name(team),
-            change: TeamChange::Remove,
-        })
-        .await?;
+        send(io, team, TeamChange::Remove).await?;
         for member in &gone.members {
             if !self.owns(member) {
                 self.rejoin(io, member).await?;

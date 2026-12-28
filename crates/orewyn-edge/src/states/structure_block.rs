@@ -1,5 +1,6 @@
 //! The screen of a structure block.
 
+use crate::edge::states::position::coords;
 use orewyn_shared::world::behaviour::{StructureMirror, StructureRotation};
 
 use crate::model::{
@@ -19,7 +20,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
     let offset = [s.offset_x, s.offset_y, s.offset_z].map(|v| i32::from(v).clamp(-limit, limit));
     let size = [s.size_x, s.size_y, s.size_z].map(|v| i32::from(v).clamp(0, limit));
     Some(ClientAction::SetStructureBlock(Box::new(StructureSubmit {
-        pos: [s.pos.x(), s.pos.y(), s.pos.z()],
+        pos: coords(s.pos),
         button: match s.update_type {
             StructureUpdateType::UpdateData => StructureButton::Done,
             StructureUpdateType::SaveArea => StructureButton::Save,
@@ -42,12 +43,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
                 Mirror::LeftRight => StructureMirror::LeftRight,
                 Mirror::FrontBack => StructureMirror::FrontBack,
             },
-            rotation: match s.rotation {
-                Rotation::None => StructureRotation::None,
-                Rotation::Clockwise90 => StructureRotation::Clockwise90,
-                Rotation::Clockwise180 => StructureRotation::Half,
-                Rotation::Counterclockwise90 => StructureRotation::Counterclockwise90,
-            },
+            rotation: rotation(s.rotation),
             integrity: if s.integrity.is_nan() {
                 0.0
             } else {
@@ -61,4 +57,13 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
             ..StructureSettings::default()
         },
     })))
+}
+
+pub(super) const fn rotation(r: Rotation) -> StructureRotation {
+    match r {
+        Rotation::None => StructureRotation::None,
+        Rotation::Clockwise90 => StructureRotation::Clockwise90,
+        Rotation::Clockwise180 => StructureRotation::Half,
+        Rotation::Counterclockwise90 => StructureRotation::Counterclockwise90,
+    }
 }

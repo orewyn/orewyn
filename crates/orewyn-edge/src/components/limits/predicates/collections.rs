@@ -1,25 +1,24 @@
 //! The predicates over lists, and what their elements must be.
 
 use crate::protocol::Nbt;
+use crate::protocol::generated::types::{AttributeOperation, EquipmentSlotGroup, FireworkShape};
 
+use super::super::super::form::Stored;
 use super::super::super::registries::Registries;
 use super::super::super::values::entries;
 use super::super::Shape::{self, Check, Fields, Identifier, Number, Set};
 use super::super::number;
 use super::super::text::COMPONENT;
-use super::{INTS, int_bounds, item};
+use super::{INTS, bounds, int_bounds, item};
 
 /// Bounds of decimal numbers.
 fn double_bounds(nbt: &Nbt, _: &Registries) -> bool {
-    let Some(range) = nbt.as_compound() else {
-        return number(nbt).is_some();
-    };
-    let end = |key| range.get(key).map(number);
-    match (end("min"), end("max")) {
-        (Some(None), _) | (_, Some(None)) => false,
-        (Some(min), Some(max)) => min <= max,
-        _ => true,
-    }
+    bounds(nbt, number)
+}
+
+/// Whether the value names one of `T`.
+fn known<T: Stored>(nbt: &Nbt, regs: &Registries) -> bool {
+    T::load(nbt, regs).is_some()
 }
 
 /// `{contains, count, size}` over elements that pass `element`.
@@ -51,18 +50,11 @@ pub(super) fn items(nbt: &Nbt, regs: &Registries) -> bool {
 
 pub(super) fn explosion(nbt: &Nbt, regs: &Registries) -> bool {
     const EXPLOSION: Shape = Fields(&[
-        ("shape", false, Check(shape_name)),
+        ("shape", false, Check(known::<FireworkShape>)),
         ("has_twinkle", false, Number),
         ("has_trail", false, Number),
     ]);
     EXPLOSION.passes(nbt, regs)
-}
-
-fn shape_name(nbt: &Nbt, _: &Registries) -> bool {
-    matches!(
-        nbt.as_str(),
-        Some("small_ball" | "large_ball" | "star" | "creeper" | "burst")
-    )
 }
 
 pub(super) fn explosions(nbt: &Nbt, regs: &Registries) -> bool {
@@ -83,36 +75,10 @@ fn modifier(nbt: &Nbt, regs: &Registries) -> bool {
         ("attribute", false, Set("attribute")),
         ("id", false, Identifier),
         ("amount", false, Check(double_bounds)),
-        ("operation", false, Check(operation)),
-        ("slot", false, Check(slot_group)),
+        ("operation", false, Check(known::<AttributeOperation>)),
+        ("slot", false, Check(known::<EquipmentSlotGroup>)),
     ]);
     MODIFIER.passes(nbt, regs)
-}
-
-fn operation(nbt: &Nbt, _: &Registries) -> bool {
-    matches!(
-        nbt.as_str(),
-        Some("add_value" | "add_multiplied_base" | "add_multiplied_total")
-    )
-}
-
-fn slot_group(nbt: &Nbt, _: &Registries) -> bool {
-    matches!(
-        nbt.as_str(),
-        Some(
-            "any"
-                | "mainhand"
-                | "offhand"
-                | "hand"
-                | "feet"
-                | "legs"
-                | "chest"
-                | "head"
-                | "armor"
-                | "body"
-                | "saddle"
-        )
-    )
 }
 
 pub(super) fn modifiers(nbt: &Nbt, regs: &Registries) -> bool {

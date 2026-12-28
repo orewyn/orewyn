@@ -3,9 +3,9 @@
 use super::Control;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::protocol::generated::play::clientbound::{PlayerPosition, PlayerRotation};
-use crate::protocol::generated::types::{PositionMoveRotation, Vec3d};
-use crate::protocol::{VarInt, marker};
+use crate::edge::states::world::teleport_to;
+use crate::protocol::generated::play::clientbound::PlayerRotation;
+use crate::protocol::marker;
 
 impl Control {
     /// Whether a move packet from the client counts.
@@ -16,26 +16,11 @@ impl Control {
     pub(super) async fn teleport(
         &mut self,
         io: &mut Io<marker::Play>,
-        [x, y, z]: [f64; 3],
-        [y_rot, x_rot]: [f32; 2],
+        at: [f64; 3],
+        rotation: [f32; 2],
     ) -> Result<(), EdgeError> {
-        self.teleports += 1;
-        self.awaiting = Some(self.teleports);
-        io.send(&PlayerPosition {
-            id: VarInt(self.teleports),
-            change: PositionMoveRotation {
-                position: Vec3d { x, y, z },
-                delta_movement: Vec3d {
-                    x: 0.0,
-                    y: 0.0,
-                    z: 0.0,
-                },
-                y_rot,
-                x_rot,
-            },
-            relatives: 0,
-        })
-        .await
+        self.awaiting = Some(self.teleports + 1);
+        teleport_to(io, at, rotation, &mut self.teleports).await
     }
 
     /// Turns the player, without a setback.

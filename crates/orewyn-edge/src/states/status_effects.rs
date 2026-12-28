@@ -149,17 +149,7 @@ impl Control {
                 };
                 io.send(&gone).await
             }
-            EffectCommand::Attributes(states) => {
-                let attributes = states.iter().map(|s| snapshot(ctx, s));
-                let attributes = attributes.collect::<Result<_, _>>()?;
-                let attributes = PrefixedVec::new(attributes)
-                    .map_err(|_| EdgeError::Setup("attributes".into()))?;
-                let update = UpdateAttributes {
-                    entity: VarInt(entity),
-                    attributes,
-                };
-                io.send(&update).await
-            }
+            EffectCommand::Attributes(states) => send_attributes(io, ctx, entity, &states).await,
             EffectCommand::Absorption(hearts) => {
                 let entry: Metadata = (ABSORPTION, MetadataValue::Float(hearts));
                 io.send(&data(ctx, entity, &[entry])?).await

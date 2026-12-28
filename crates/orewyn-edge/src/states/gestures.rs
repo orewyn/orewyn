@@ -1,13 +1,14 @@
 //! The packets of what another player holds, wears, swings and mines
 //! ([ADR-0256](../../../../docs/adr/ADR-0256-equipment-swings-and-cracks.md)).
 
+use crate::edge::states::position::position;
 use crate::model::{EquipmentSlot, Equipped, Hand, pack_degrees};
 use crate::protocol::generated::play::clientbound::TakeItemEntity;
 use crate::protocol::generated::play::clientbound::{
     BlockDestruction, EntityEvent, MoveEntityRot, RotateHead, SetEquipment, SwingAnimation,
 };
 use crate::protocol::generated::types::{InteractionHand, SwingAnimationType, SwingStyle};
-use crate::protocol::{Angle, Chained, Position, VarInt, marker};
+use crate::protocol::{Angle, Chained, VarInt, marker};
 
 use super::items::wire;
 use crate::edge::context::EdgeContext;
@@ -116,10 +117,10 @@ pub(super) async fn status(
 pub(super) async fn cracks(
     io: &mut Io<marker::Play>,
     entity: i32,
-    [x, y, z]: [i32; 3],
+    at: [i32; 3],
     stage: Option<u8>,
 ) -> Result<(), EdgeError> {
-    let pos = Position::new(x, y, z).map_err(|e| EdgeError::Setup(e.to_string()))?;
+    let pos = position(at)?;
     io.send(&BlockDestruction {
         id: VarInt(entity),
         pos,

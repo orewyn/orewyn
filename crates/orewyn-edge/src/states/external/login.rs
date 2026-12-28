@@ -5,7 +5,7 @@ use tokio::net::TcpStream;
 
 use super::{Target, bungee};
 use crate::edge::forwarding::{self, Forwarded, ForwardingSecret};
-use crate::edge::io::{frame_limit, payload_into};
+use crate::edge::io::{frame_limit, payload};
 use crate::edge::states::client_info;
 use crate::edge::text::plain;
 use crate::model::{ClientInfo, Text};
@@ -57,9 +57,7 @@ impl Failure {
             _ => plain(&format!("Cannot join the instance {name}.")),
         }
     }
-}
 
-impl Failure {
     /// What a player who is in play reads: the plain or translated reason of
     /// the instance.
     pub(super) fn told(&self, name: &str) -> Text {
@@ -221,7 +219,5 @@ async fn send<P: Packet<DirectionMarker = Serverbound>>(
     conn: &mut Connection,
     packet: &P,
 ) -> Result<(), NetError> {
-    let mut payload = Vec::with_capacity(64);
-    payload_into(&mut payload, packet);
-    conn.write_frame(&payload).await
+    conn.write_frame(&payload(packet)).await
 }

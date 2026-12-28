@@ -96,27 +96,43 @@ pub(crate) async fn log_in(
         intention: Intent::Login,
     };
     let forwarded = Forwarded::new(connection.remote_ip, player.clone());
-    match tokio::time::timeout(timeout, login::run(to, &hello, &forwarded)).await {
-        Ok(Ok(joined)) => Ok(LoggedIn {
+    match attempt(&name, to, &hello, &forwarded, timeout).await {
+        Ok(joined) => Ok(LoggedIn {
             pending: joined.pending,
             name,
         }),
+        Err(Some(e)) => Err(e.told(&name)),
+        Err(None) => Err(Text::plain(format!("The instance {name} does not answer."))),
+    }
+}
+
+/// Logs `player` in on the instance `name`, and logs why it did not take them.
+/// The error is `None` when the instance did not answer in `timeout`.
+async fn attempt(
+    name: &str,
+    to: &Target,
+    hello: &Intention,
+    player: &Forwarded,
+    timeout: Duration,
+) -> Result<login::Joined, Option<login::Failure>> {
+    match tokio::time::timeout(timeout, login::run(to, hello, player)).await {
+        Ok(Ok(joined)) => Ok(joined),
         Ok(Err(e)) => {
             tracing::warn!(
-                user.name = %player.name,
+                user.name = %player.profile.name,
                 service.peer.name = %name,
                 exception.message = %e,
                 "cannot join"
             );
-            Err(e.told(&name))
+            Err(Some(e))
         }
         Err(_) => {
             tracing::warn!(
-                user.name = %player.name,
+                user.name = %player.profile.name,
                 service.peer.name = %name,
                 "cannot join: no answer in {timeout:?}"
             );
-            Err(Text::plain(format!("The instance {name} does not answer.")))
+            Err(None)
         }
     }
 }
@@ -131,26 +147,13 @@ pub(crate) async fn join(
     to: External,
 ) -> Result<Relayed, EdgeError> {
     let timeout = ctx.settings.handshake_timeout;
-    let logged_in = tokio::time::timeout(timeout, login::run(&to.target, hello, player)).await;
-    let joined = match logged_in {
-        Ok(Ok(joined)) => joined,
-        Ok(Err(e)) => {
-            tracing::warn!(
-                user.name = %player.profile.name,
-                service.peer.name = %to.name,
-                exception.message = %e,
-                "cannot join"
-            );
-            let reason = e.shown(&to.name);
-            return Err(disconnect(&mut io, reason).await);
-        }
-        Err(_) => {
-            tracing::warn!(
-                user.name = %player.profile.name,
-                service.peer.name = %to.name,
-                "cannot join: no answer in {timeout:?}"
-            );
-            let reason = plain(&format!("The instance {} does not answer.", to.name));
+    let joined = match attempt(&to.name, &to.target, hello, player, timeout).await {
+        Ok(joined) => joined,
+        Err(failure) => {
+            let reason = match failure {
+                Some(e) => e.shown(&to.name),
+                None => plain(&format!("The instance {} does not answer.", to.name)),
+            };
             return Err(disconnect(&mut io, reason).await);
         }
     };

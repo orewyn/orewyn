@@ -91,8 +91,7 @@ pub(super) async fn add_player(
 }
 
 fn push<P: Packet + Encode>(ctx: &EdgeContext, frames: &mut Vec<u8>, packet: &P) {
-    let mut payload = Vec::new();
-    crate::edge::io::payload_into(&mut payload, packet);
+    let payload = crate::edge::io::payload(packet);
     let threshold = ctx.settings.compression;
     let threshold = threshold.map(|t| usize::try_from(t).unwrap_or(usize::MAX));
     frames.extend(crate::net::frame::encode(&payload, threshold));

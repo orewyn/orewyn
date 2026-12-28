@@ -1,16 +1,13 @@
 //! The inventory screens of a client: the kernel says what they hold, and the edge sends it.
 
-mod beacon;
-mod crafter;
-mod enchanting;
 mod merchant;
+pub(super) mod properties;
 mod recipes;
-mod timers;
 
 use crate::model::Experience;
 use crate::model::item::{Stonecutter, Window};
 use crate::protocol::generated::play::clientbound::{
-    ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen, SetExperience, SetHeldSlot,
+    ContainerClose, ContainerSetContent, OpenScreen, SetExperience, SetHeldSlot,
 };
 use crate::protocol::generated::types::{ComponentPatch, ItemStack as Wire, ItemStackTemplate};
 use crate::protocol::{Patch, PrefixedVec, VarInt, marker};
@@ -129,23 +126,24 @@ impl Screens {
             self.contents(io, window.id, items, cursor).await?;
         }
         if let Some(times) = window.timers {
-            timers::send(io, window.id, times).await?;
+            properties::send(io, window.id, properties::timers(times)).await?;
         }
         if let Some(Stonecutter { selected, .. }) = &window.stonecutter {
             let value = selected.and_then(|s| i16::try_from(s).ok());
-            property(io, window.id, value.unwrap_or(-1)).await?;
+            properties::send(io, window.id, [value.unwrap_or(-1)]).await?;
         }
         if let Some(page) = window.page.or(window.loom) {
-            property(io, window.id, page).await?;
+            properties::send(io, window.id, [page]).await?;
         }
         if let Some(cost) = window.repair_cost {
-            property(io, window.id, i16::try_from(cost).unwrap_or(i16::MAX)).await?;
+            let cost = i16::try_from(cost).unwrap_or(i16::MAX);
+            properties::send(io, window.id, [cost]).await?;
         }
         if let Some(screen) = &window.crafter {
-            crafter::send(io, window.id, screen).await?;
+            properties::send(io, window.id, properties::crafter(screen)).await?;
         }
         if let Some(beacon) = window.beacon {
-            beacon::send(io, window.id, beacon).await?;
+            properties::send(io, window.id, properties::beacon(beacon)).await?;
         }
         if let Some(screen) = &window.merchant {
             // Only a villager restocks: a plugin's offers say nothing of it.
@@ -153,7 +151,7 @@ impl Screens {
             merchant::send(io, codec, window.id, screen, restocks).await?;
         }
         if let Some(screen) = window.enchanting {
-            enchanting::send(io, window.id, screen).await?;
+            properties::send(io, window.id, properties::enchanting(screen)).await?;
         }
         self.shown = Some(window);
         Ok(())
@@ -181,17 +179,6 @@ impl Screens {
         })
         .await
     }
-}
-
-/// The first value of a screen: the recipe of a stonecutter, the pattern of a loom, the
-/// page of a lectern or the cost at an anvil.
-async fn property(io: &mut Io<marker::Play>, id: i32, value: i16) -> Result<(), EdgeError> {
-    io.send(&ContainerSetData {
-        container_id: VarInt(id),
-        id: 0,
-        value,
-    })
-    .await
 }
 
 /// A stack of `count` of an item without changed components.
