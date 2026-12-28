@@ -21,6 +21,56 @@ pub(crate) fn result(
     items.recipes.make(&grid, 3)
 }
 
+/// What stays of the ingredients of `made`, such as the buckets of milk, by the cell of the
+/// grid.
+pub(crate) fn leftovers(
+    slots: &[Option<ItemStack>],
+    made: &crate::model::item::Made,
+    items: &crate::model::item::ItemData,
+) -> Vec<(u8, ItemStack)> {
+    let cells = (0_u8..).zip(slots);
+    cells
+        .filter_map(|(cell, stack)| {
+            let stack = stack.as_ref()?;
+            if made.keep.contains(&usize::from(cell)) {
+                return Some((cell, stack.with_count(1)?));
+            }
+            let kind = items.table.get(stack.kind.remainder.as_deref()?)?;
+            Some((cell, ItemStack::new(kind, 1)?))
+        })
+        .collect()
+}
+
+/// What a craft makes, and what stays in the grid by cell.
+pub type Crafted = (ItemStack, Vec<(u8, ItemStack)>);
+
+/// What a grid of `width` by `width` cells makes, and what stays in it, for a plugin.
+///
+/// # Errors
+///
+/// A width that is not 2 or 3, or a cell outside the grid.
+pub fn craft_grid(
+    items: &crate::model::item::ItemData,
+    grid: &[(u8, Option<ItemStack>)],
+    width: u8,
+) -> Result<Option<Crafted>, String> {
+    if !(2..=3).contains(&width) {
+        return Err(format!("a crafting grid is 2 or 3 wide, not {width}"));
+    }
+    let mut slots = vec![None; usize::from(width) * usize::from(width)];
+    for (cell, stack) in grid {
+        let slot = slots.get_mut(usize::from(*cell));
+        let slot = slot.ok_or_else(|| format!("the grid has no cell {cell}"))?;
+        slot.clone_from(stack);
+    }
+    let filled: Vec<Option<&ItemStack>> = slots.iter().map(Option::as_ref).collect();
+    let made = items.recipes.make(&filled, usize::from(width));
+    Ok(made.map(|made| {
+        let left = leftovers(&slots, &made, items);
+        (made.stack, left)
+    }))
+}
+
 impl WorldChunks {
     /// The comparator signal of a crafter: how many of its slots are filled or disabled.
     pub(crate) fn crafter_signal(&self, pos: Pos) -> u8 {

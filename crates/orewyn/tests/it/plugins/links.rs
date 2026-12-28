@@ -2,6 +2,7 @@
 //! or for everyone, without a reconnect (ADR-0381).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -26,7 +27,7 @@ fn own(url: &str) -> Links {
 
 /// The link lists that arrive in the next moments.
 async fn sent(client: &mut TestClient, ms: u64) -> Vec<Links> {
-    let seen = client.seen_for(Duration::from_millis(ms)).await.unwrap();
+    let seen = client.seen_in(Duration::from_millis(ms)).await.unwrap();
     seen.into_iter()
         .filter_map(|s| match s {
             Seen::ServerLinks(l) => Some(l),
@@ -64,7 +65,7 @@ async fn each_player_gets_their_own_links_and_they_win_over_everyones() {
     assert_eq!(sent(&mut ann, 500).await, [config_links]);
 
     ann.say("own ftp://ann.test").await.unwrap();
-    let seen = ann.seen_for(Duration::from_millis(500)).await.unwrap();
+    let seen = ann.seen_in(Duration::from_millis(500)).await.unwrap();
     assert!(
         seen.iter()
             .any(|s| matches!(s, Seen::Message(m) if m.contains("http or https"))),

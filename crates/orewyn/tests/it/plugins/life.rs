@@ -1,6 +1,8 @@
 //! `orewyn:player/death` and `respawn`: a plugin keeps a player alive, keeps what the dead
 //! carry, holds them on the death screen or brings them back in another world (issue #960).
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -26,6 +28,7 @@ async fn ann_with(id: &str) -> (Instance, TestClient, Dir) {
     let providers = common::building::providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let ann = with_diamonds(&instance).await;
     (instance, ann, dir)
@@ -40,7 +43,7 @@ async fn with_diamonds(instance: &Instance) -> TestClient {
 
 async fn fought(client: &mut TestClient) -> Vec<Fought> {
     client
-        .fought_for(Duration::from_millis(1_500))
+        .fought_in(Duration::from_millis(1_500))
         .await
         .unwrap()
 }

@@ -52,8 +52,7 @@ impl State {
     pub(crate) fn share_settings(&self) {
         self.worlds
             .set_physics(self.player_settings.physics.clone());
-        self.worlds
-            .set_biome_names(std::sync::Arc::clone(&self.commands.biomes));
+        self.worlds.set_names(&self.commands);
         self.share_item_data();
         self.worlds
             .set_player_store(self.player_settings.store.clone());

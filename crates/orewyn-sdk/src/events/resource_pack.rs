@@ -9,6 +9,7 @@ use crate::world::orewyn::player::events as pe;
 
 /// What a client says happened to a resource pack.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum PackState {
     /// The pack is in use.
     Loaded,

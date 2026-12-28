@@ -1,6 +1,7 @@
 //! Slimes and magma cubes: a client sees them jump at it and is hurt by their touch, sees a
 //! dying one split, and gets slime balls of the smallest.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -39,7 +40,7 @@ async fn summon(
 ) -> (Vec<Other>, i32) {
     instance.command(&format!("summon {kind} {at} {data}"));
     let mut seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
-    seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
     let id = spawned(&seen, kind)[0];
     (seen, id)
 }
@@ -84,7 +85,7 @@ async fn a_magma_cube_of_the_smallest_size_hurts() {
 async fn the_smallest_slime_touches_without_harm() {
     let (instance, mut ann) = pit("").await;
     summon(&instance, &mut ann, "slime", "1.5 63 0.5", "{Size:0}").await;
-    let seen = ann.fought_for(Duration::from_secs(5)).await.unwrap();
+    let seen = ann.fought_in(Duration::from_secs(5)).await.unwrap();
     let hurt = seen
         .iter()
         .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));
@@ -108,7 +109,7 @@ async fn a_dead_slime_splits_into_slimes_of_half_its_size() {
 
     instance.command("give Ann netherite_sword");
     let mut seen = hunt("slime", &instance, &mut ann, big).await;
-    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     let children = spawned(&seen, "slime");
     assert!((2..=4).contains(&children.len()), "{seen:#?}");
     for child in children {
@@ -128,7 +129,7 @@ async fn the_smallest_slimes_leave_slime_balls_and_do_not_split() {
     for _ in 0..15 {
         let (_, small) = summon(&instance, &mut ann, "slime", "3.5 63 0.5", "{Size:0}").await;
         let mut seen = hunt("slime", &instance, &mut ann, small).await;
-        seen.extend(ann.others_for(Duration::from_millis(500)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(500)).await.unwrap());
         assert!(spawned(&seen, "slime").is_empty(), "{seen:#?}");
         dropped = !spawned(&seen, "item").is_empty();
         if dropped {
@@ -161,7 +162,7 @@ async fn a_slime_that_is_turned_off_hurts_nobody() {
     let off = "\n[plugins]\n\"vanilla:mobs/slime\" = false\n";
     let (instance, mut ann) = pit(off).await;
     summon(&instance, &mut ann, "slime", "3.5 63 0.5", "{Size:3}").await;
-    let seen = ann.fought_for(Duration::from_secs(5)).await.unwrap();
+    let seen = ann.fought_in(Duration::from_secs(5)).await.unwrap();
     let hurt = seen
         .iter()
         .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));

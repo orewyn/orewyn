@@ -31,7 +31,7 @@ Numbers are those of the 26.4.1 classes.
 
 `crates/orewyn/tests/path/recording.json` holds, for each case of `cases.json`, the blocks, what the mob is, and the path that a vanilla server found. The test `kernel::path_vanilla` asks `find_path` the same and wants the same nodes, types, costs, target and distance. The cases cover walking, climbing, swimming and flying.
 
-What each block state is to pathfinding comes from `reports/path.json`, which `cargo xtask extract-data` writes with the server's classes (`java/PathReport.java`) and `PathStates` reads. A world of real states answers `PathWorld::collides` with `orewyn:physics/api`; the default, which `MapWorld` keeps, treats a shape as full width.
+What each block state is to pathfinding comes from `reports/path.json`, which `cargo xtask extract-data` writes with the server's classes (`java/PathReport.java`) and `PathStates` reads. The report gives the path type of a block in no block tag, and `PathStates` applies the block tags of the world's packs, such as `#minecraft:fences` and `#minecraft:pathfinding/rails` ([ADR-2585](../adr/ADR-2585-path-and-spawn-data-follow-the-tags-of-packs.md)). A world of real states answers `PathWorld::collides` with `orewyn:physics/api`; the default, which `MapWorld` keeps, treats a shape as full width.
 
 Not compared, because they are not built: amphibious mobs, striders and the random start cell of a small flying mob that starts inside a block.
 
@@ -115,7 +115,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 ## Spawning
 
-`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR-0275](../adr/ADR-0275-the-spawn-cycle.md)).
+`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR-0275](../adr/ADR-0275-the-spawn-cycle.md)). The blocks a mob has room in, those that endanger it and the redstone conductors follow the block tags of the world's packs ([ADR-2585](../adr/ADR-2585-path-and-spawn-data-follow-the-tags-of-packs.md)).
 
 | Piece | What it does |
 |---|---|
@@ -130,7 +130,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 A spectator counts for nothing. A mob that a plugin or an operator spawns by a call or a command neither counts nor despawns.
 
-A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee, the fish and the axolotl, which a plugin steers by the flight of its drive ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
+A plugin's `[plugin.spawns.<type>]` adds its mob to the list of each biome and structure it names ([ADR-0418](../adr/ADR-0418-plugin-mobs-join-the-spawn-cycle.md), [ADR-0559](../adr/ADR-0559-one-plugin-runs-every-mob.md)). The vanilla type gives the body and the blocks it may stand on, the rule gives the category, the conditions of block, height and light, the weight and group size. The mob counts towards the category's caps, despawns by it and belongs to the plugin. Mobs that fly or swim appear and are held where they are until their movement comes with them, but for the bee, the parrot, the fish and the axolotl, which a plugin steers by the flight of its drive ([ADR-0517](../adr/ADR-0517-a-drive-holds-the-flight.md)).
 
 A chunk that the vanilla generator finishes also gets the herds of animals that vanilla places while it generates it, at the same positions for the same seed and blocks ([ADR-0408](../adr/ADR-0408-animals-of-new-chunks.md)). The game rule `spawn_mobs` turns them off. Flat worlds and the End get none.
 
@@ -219,12 +219,15 @@ Its minds can also give each mob its own speed, jump strength and health, and ta
 
 The provider also breeds mobs of two types. A mind names a mate of another type and the type of the baby, and without that type the pair has none ([ADR-0744](../adr/ADR-0744-the-mind-that-names-a-mate-chooses-the-type-of-the-baby.md), [guide](../guides/sdk/mob-providers.md#breeding)).
 
+The provider also turns a mob into one of another type in place, and the mob keeps its name, gear, age, vehicle, riders, lead, tags, plugin values and whether it despawns. Lightning and shears turn mobs through the same code. A mob that rides something is asked too, but only its looks and its new type are applied ([ADR-2112](../adr/ADR-2112-the-mind-of-a-mob-turns-it-into-another-type.md), [guide](../guides/sdk/mob-providers.md#turn-into-another-type)).
+
 The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md), [guide](../guides/sdk/mob-providers.md#items-and-clicks)).
 
 | Part | Plugin | Core |
 |---|---|---|
 | Loose items | Names what each type wants | Tells a mind of up to 8 of them within 16 blocks, and what its main hand holds |
 | Take, throw | When, and where to | Checks reach, pickup delay, empty hand and `mob_griefing`. What the mob takes drops for certain, and the mob no longer despawns |
+| Keep | That what its main hand holds is its own, such as an item from a chest | Makes it drop for certain, and the mob no longer despawns ([ADR-2560](../adr/ADR-2560-a-mind-keeps-what-its-mob-holds.md)) |
 | Spawn gear | `MobRules::gear`: slot, item and one in how many | Puts it on new mobs of the spawn cycle, new chunks, spawn eggs, spawners and `/summon` without data |
 | Clicks | Names the items that each type answers, then uses up or changes the one in the hand | Sends the click to the mind instead of any other use of the item |
 
@@ -272,6 +275,8 @@ The swing of a player runs through the stages of [`kernel::combat`](../../crates
 
 **Axolotls** have a body that swims as a fish's does and walks on land, with no mind in `vanilla:mobs`: a provider runs them ([ADR-0767](../adr/ADR-0767-a-provider-can-run-axolotls.md)). They never drown or flop.
 
+**Parrots** have a body that walks and flies, with no mind in `vanilla:mobs`: a provider runs them. A parrot that nothing flies sinks slowly and takes no fall damage.
+
 **Fish** have a mind of their own (`FishMind`, [ADR-0499](../adr/ADR-0499-fish-have-their-own-mind.md)), as `AbstractFish` of 26.4.1. In water a fish swims to a random place (one chance in 40 ticks, when it has arrived), keeps 8 blocks from players and darts off when it is hurt, along paths of the swimming kind. `vanilla:physics` moves it by vanilla's rules for fish (`Mover::swims`): a push of 0.01, a drag of 0.9 and a slow sinking that it holds up against. Out of water it does nothing of its own: it flops, holds its breath for 15 seconds and then takes 2 damage a second. A fish has 3 health, drops what its loot table gives, and cannot be fed, tamed or led. No current pushes a fish. Fish do not school and pufferfish do not puff up. The provider of a world's mobs can show one puffed up with the look `puff_state`, and its box grows with it ([ADR-0796](../adr/ADR-0796-the-box-of-a-pufferfish-follows-its-puff-state.md)).
 
 **Squids** and glow squids have a mind of their own too (`SquidMind`, [ADR-0510](../adr/ADR-0510-squids-move-by-jets.md)), as `Squid` of 26.4.1. Their tentacles beat once every 31 to 63 ticks, and the clients hear of each new stroke. In the first half of a stroke the squid pushes off the way that it wants, which it changes about one tick in 50, and in the second half it glides and slows by a tenth each tick. `vanilla:physics` only moves it (`Mover::drifts`): no drag, no current and, in water, no gravity. A squid that a player hurts squirts 30 particles of ink and swims from that player while they are within 10 blocks, and a glow squid goes dark for 100 ticks. Out of water it sinks, holds its breath for 15 seconds and then takes 2 damage a second. A squid has 10 health and drops what its loot table gives. There are no baby squids, and squids cannot be led.
@@ -286,7 +291,7 @@ Not yet as in vanilla: fire, air and falls are not saved with a mob, a burning o
 
 ### Potions and effects
 
-A splash or lingering potion, a tipped or spectral arrow and the `effect` command give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The undead (`#undead`) are healed by harming, hurt by healing and take no poison or regeneration, spiders take no poison, and withers and wither skeletons no wither. Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
+A splash or lingering potion, a tipped or spectral arrow and the `effect` command give their effects to an animal as they give them to a player, by the same code ([ADR-0503](../adr/ADR-0503-mobs-share-the-effects-of-players.md)). Healing and harming work at once and poison, wither and regeneration over time; speed, slowness, jump boost, levitation and slow falling change how it moves; fire resistance, water breathing, resistance, health boost, absorption, invisibility and glowing work as on a player. Clients see the particles, the invisibility, the glow and the health. Effects run out and are saved as vanilla's `active_effects`. The types in `#inverted_healing_and_harm` (the undead) are healed by harming and hurt by healing, and a type takes no effect whose `#immune_to_…` tag holds it: the undead no poison or regeneration, spiders no poison, withers and wither skeletons no wither. The tags are those of the world's data packs ([ADR-2314](../adr/ADR-2314-core-rules-follow-the-tags-of-packs.md)). Milk takes no effect off a mob, as in vanilla. A thrown water bottle puts a burning animal out.
 
 Not yet as in vanilla: no undead mob can be hurt yet, so their rules show only once one can; no plugin hears of a change; and wind charged, weaving, oozing and infested do nothing when the mob dies.
 

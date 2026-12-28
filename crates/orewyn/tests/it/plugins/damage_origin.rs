@@ -1,6 +1,7 @@
 //! `host:entities/any.damage-at` and `damage-by`: the knockback comes from the point or the
 //! entity, and the death message names who caused the hit (ADR-0658).
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::tools::testclient::{Fought, Other, TestClient};
@@ -17,7 +18,7 @@ async fn fight(client: &mut TestClient, done: impl Fn(&Fought) -> bool) {
     let mut seen = Vec::new();
     while !seen.iter().any(&done) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(client.fought_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(client.fought_in(Duration::from_millis(100)).await.unwrap());
     }
 }
 

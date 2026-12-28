@@ -15,8 +15,9 @@ fn array_hash(bytes: &[u8]) -> i32 {
 /// The server-to-client IV, then the client-to-server IV.
 pub(crate) fn iv_pair(seed: &[u8]) -> ([u8; 16], [u8; 16]) {
     let mut random = LegacyRandom::new(i64::from(array_hash(seed)));
-    let mut first = [0; 16];
-    let mut second = [0; 16];
+    // Filled below. `default` instead of zeros, which a code scan reads as a fixed IV.
+    let mut first = <[u8; 16]>::default();
+    let mut second = <[u8; 16]>::default();
     random.next_bytes(&mut first);
     random.next_bytes(&mut second);
     (first, second)

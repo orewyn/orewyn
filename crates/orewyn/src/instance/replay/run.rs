@@ -4,7 +4,7 @@
 use crate::instance::world_providers::chunked;
 use crate::kernel::replay::{Header, ReplayFile};
 use crate::model::Fed;
-use crate::plugin::host::{BootError, Headless, Host, NativePlugin, PipelineSettings};
+use crate::plugin::host::{BootError, Headless, Host, NativePlugin, PathData, PipelineSettings};
 use crate::{config::Config, instance::player_store};
 use std::fmt;
 use std::sync::Arc;
@@ -184,7 +184,7 @@ fn start(
             mobs: chunked.mobs,
             players,
             loot: Some(crate::instance::vanilla::loot(&config.data_dir, &content)),
-            path_report: crate::instance::vanilla::path_report(&config.data_dir),
+            paths: Some(PathData::new(&config.data_dir, &chunked.blocks, &content)),
             facts: Some(facts),
         },
         full,

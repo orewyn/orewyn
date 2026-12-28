@@ -1,6 +1,8 @@
 //! One plugin runs many mobs: the admin's limit, one call that reads them all, and spawn
 //! rules with conditions, several for a type, on biomes and structures (ADR-0559).
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -24,6 +26,7 @@ async fn start(providers: WorldProviders, extra: &str) -> (Instance, plugins::Di
     let config = plugins::config(&dir, &format!("{world}\n{extra}"));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     (instance, dir)
 }
@@ -47,7 +50,7 @@ async fn horde(limit: u32, count: u32) -> (String, String, usize) {
     let mut ann = joined(&instance, "Ann").await;
     ann.command(&format!("horde spawn {count}")).await.unwrap();
     let spawned = said(&mut ann, "spawned ").await;
-    ann.others_for(Duration::from_secs(1)).await.unwrap();
+    ann.others_in(Duration::from_secs(1)).await.unwrap();
     ann.command("horde read").await.unwrap();
     let read = said(&mut ann, "read ").await;
     // One who joins now is told of every mob that is there.
@@ -55,7 +58,7 @@ async fn horde(limit: u32, count: u32) -> (String, String, usize) {
     let zombie = registry_id("entity_type", "zombie");
     let mut seen = 0;
     for _ in 0..20 {
-        bob.others_for(Duration::from_millis(500)).await.unwrap();
+        bob.others_in(Duration::from_millis(500)).await.unwrap();
         seen = bob.entities().filter(|e| e.kind == zombie).count();
         if seen >= count.min(limit) as usize {
             break;
@@ -107,7 +110,7 @@ async fn natural(structure: Option<&'static str>, wanted: &[i32]) -> BTreeSet<i3
     let mut kinds = BTreeSet::new();
     let mut after = 0;
     for _ in 0..60 {
-        for seen in ann.others_for(Duration::from_millis(500)).await.unwrap() {
+        for seen in ann.others_in(Duration::from_millis(500)).await.unwrap() {
             if let Other::Spawned { kind, .. } = seen {
                 kinds.insert(kind);
             }

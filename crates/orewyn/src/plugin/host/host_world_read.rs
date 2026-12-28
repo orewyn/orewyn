@@ -57,6 +57,14 @@ pub(crate) fn read(worlds: &Worlds, function: &str, h: Handle) -> Result<Value, 
         "time" => Ok(Value::U64(worlds.day_time(&id))),
         "game-time" => Ok(Value::U64(worlds.game_time(&id))),
         "seed" => Ok(Value::S64(row.seed)),
+        "forced-chunks" => Ok(Value::Str(
+            worlds
+                .forced_chunks(&id)
+                .iter()
+                .map(|c| format!("{} {}", c.x, c.z))
+                .collect::<Vec<_>>()
+                .join("\n"),
+        )),
         other => Err(bad(other)),
     }
 }

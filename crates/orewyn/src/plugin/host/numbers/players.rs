@@ -9,7 +9,9 @@ use super::attributes::ModifierRow;
 use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_players::vitals::{self, Vital};
-use crate::plugin::host::host_players::{attribute, damage, set_attribute, set_velocity};
+use crate::plugin::host::host_players::{
+    attribute, damage, set_attribute, set_velocity, set_waypoint,
+};
 
 #[derive(ComponentType, Lift, Lower)]
 #[component(record)]
@@ -40,6 +42,14 @@ struct BobberRow {
     lure: u32,
     luck: u32,
     biting: bool,
+}
+
+#[derive(ComponentType, Lift, Lower)]
+#[component(record)]
+struct WaypointRow {
+    transmits: bool,
+    color: Option<u32>,
+    style: String,
 }
 
 fn bobber(l: FishingLine) -> BobberRow {
@@ -76,6 +86,26 @@ fn vital(import: Import<'_, '_>, of: fn(f32) -> Vital) -> wasmtime::Result<()> {
 
 fn count(import: Import<'_, '_>, of: fn(u32) -> Vital) -> wasmtime::Result<()> {
     import.answer(move |call, (p, v): (Id, u32)| change(call, p, vitals::set(of(v))?))
+}
+
+/// The waypoint calls of `host:players`; other names go on to the rest.
+fn waypoint(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
+    Some(match import.function {
+        "waypoint" => import.answer(|call, (p,): (Id,)| {
+            let (worlds, _) = call.by();
+            worlds
+                .with_client(handle(p), |row| WaypointRow {
+                    transmits: row.waypoint.transmits,
+                    color: row.waypoint.icon.color,
+                    style: row.waypoint.icon.style.clone(),
+                })
+                .map_err(failed)
+        }),
+        "set-waypoint" => import.answer(|call, (p, color, style): (Id, Option<u32>, String)| {
+            ask(call, p, set_waypoint(color, &style)?)
+        }),
+        _ => return rest::players(import),
+    })
 }
 
 /// `host:players/state` and `change`.
@@ -157,6 +187,6 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "set-velocity" => import.answer(|call, (p, x, y, z): (Id, f64, f64, f64)| {
             change(call, p, set_velocity([x, y, z])?)
         }),
-        _ => return rest::players(import),
+        _ => return waypoint(import),
     })
 }

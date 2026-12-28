@@ -1,6 +1,7 @@
 //! What a player takes from a mob with shears, a brush, a bucket or a bowl in hand, as the
 //! player and others see it.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Seen;
@@ -101,7 +102,7 @@ async fn creative_mode_keeps_the_bucket_and_gets_one_milk() {
     farm.click().await;
     // The inventory is shown again when it changes.
     farm.instance.command("give Ann stone");
-    let got = farm.ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    let got = farm.ann.seen_in(Duration::from_secs(1)).await.unwrap();
     let screen = got.iter().rev().find_map(|s| match s {
         Seen::Screen(s) if s.window == 0 => Some(s),
         _ => None,

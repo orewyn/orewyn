@@ -11,6 +11,8 @@ mod no_ai;
 mod trading;
 mod zombies;
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::collections::BTreeSet;
 use std::sync::Arc;
 use std::time::Duration;
@@ -105,6 +107,7 @@ async fn start(biome: Option<u32>) -> (Instance, plugins::Dir) {
     let config = plugins::config(&dir, world);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     (instance, dir)
 }
@@ -125,7 +128,7 @@ async fn a_plugin_mob_walks_around_a_wall_to_a_player_and_keeps_out_of_lava() {
             "The worm smells a player.",
             Duration::from_secs(10)
         ),
-        bob.others_for(Duration::from_secs(12))
+        bob.others_in(Duration::from_secs(12))
     );
     assert_eq!(
         said.last().map(String::as_str),
@@ -186,7 +189,7 @@ fn biome_id(name: &str) -> u32 {
 /// returns how often one moved.
 async fn watch(client: &mut TestClient, mobs: &mut BTreeSet<i32>, ms: u64) -> usize {
     let mut moves = 0;
-    for seen in client.others_for(Duration::from_millis(ms)).await.unwrap() {
+    for seen in client.others_in(Duration::from_millis(ms)).await.unwrap() {
         match seen {
             Other::Spawned { id, .. } => {
                 mobs.insert(id);

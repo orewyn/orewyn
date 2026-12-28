@@ -2,6 +2,7 @@
 //! save folder that it shares with the overworld.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::path::Path;
 use std::time::Duration;
@@ -69,6 +70,7 @@ async fn a_plugin_moves_a_player_into_the_nether() {
     let config = Config::from_toml(&text).expect("test config");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers())
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let (mut client, joined) = join(&instance, "Ann").await;
     assert_eq!(joined.dimension, "orewyn:lobby");
@@ -98,6 +100,7 @@ async fn a_plugin_moves_a_player_to_a_position_of_another_world() {
     let config = Config::from_toml(&text).expect("test config");
     let instance = Instance::start_full(&config, Vec::new(), None, &providers())
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let (mut client, _) = join(&instance, "Ann").await;
     let got = common::worlds::seen(&mut client, 3000).await;

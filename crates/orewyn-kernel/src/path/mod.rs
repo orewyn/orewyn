@@ -21,6 +21,7 @@ mod service;
 mod states;
 mod swim;
 mod table;
+mod tags;
 mod walk;
 mod walk_start;
 mod walk_types;

@@ -1,6 +1,7 @@
 //! Mobs move on `vanilla:physics`: a client sees one fall, land and walk where it is steered
 //! (ADR-0274).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -13,7 +14,7 @@ use uuid::Uuid;
 
 /// The last place that a client was told of the only mob.
 async fn last_place(client: &mut TestClient, ms: u64) -> (f64, f64, f64) {
-    let seen = client.others_for(Duration::from_millis(ms)).await.unwrap();
+    let seen = client.others_in(Duration::from_millis(ms)).await.unwrap();
     let place = seen.iter().rev().find_map(|o| match o {
         Other::Moved { position, .. } => Some(*position),
         _ => None,

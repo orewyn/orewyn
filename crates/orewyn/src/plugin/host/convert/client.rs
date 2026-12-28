@@ -3,6 +3,7 @@
 
 mod answers;
 mod command;
+pub(in crate::plugin::host) mod footstep;
 mod health;
 mod hit;
 mod screen;

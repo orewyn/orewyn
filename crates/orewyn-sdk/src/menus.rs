@@ -22,6 +22,7 @@ pub type MenuItem = crate::items::Item;
 
 /// A vanilla screen that shows a menu, with its slots numbered as vanilla does.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Screen {
     /// The 3 by 3 of a dispenser: 9 slots.
     Grid,
@@ -60,6 +61,7 @@ pub enum Screen {
 
 /// A working station that [`Ctx::open_station`](crate::Ctx::open_station) opens.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Station {
     /// A 3 by 3 crafting table.
     Crafting,

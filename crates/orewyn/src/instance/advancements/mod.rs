@@ -2,6 +2,8 @@
 //! its file ([ADR-0285](../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
 mod book;
+#[cfg(test)]
+mod book_tests;
 mod checks;
 mod facts;
 mod files;
@@ -19,7 +21,7 @@ use uuid::Uuid;
 
 use crate::config::Config;
 use crate::model::item::ItemData;
-use crate::model::{AdvancementBook, Advancements, PlayerAdvancements};
+use crate::model::{AdvancementBook, Advancements, ListedAdvancement, PlayerAdvancements};
 use crate::plugin::{Part, Parts};
 use crate::vanilla::progress::Progress;
 use crate::vanilla::progress::catalogue::Source;
@@ -52,6 +54,10 @@ impl AdvancementBook for Vanilla {
 
     fn forget(&self, plugin: &str) {
         self.0.book.forget(plugin);
+    }
+
+    fn all(&self) -> Vec<ListedAdvancement> {
+        self.0.book.all()
     }
 }
 

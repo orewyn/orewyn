@@ -39,6 +39,15 @@ impl EdgeLink {
         self.send_reply(EdgeEvent::Located(reply))
     }
 
+    /// Gives the kernel the nearest biome or point of interest that a search found.
+    ///
+    /// # Errors
+    ///
+    /// As [`EdgeLink::database`].
+    pub fn nearest(&self, reply: Box<HostReply>) -> Result<(), Box<HostReply>> {
+        self.send_reply(EdgeEvent::Nearest(reply))
+    }
+
     /// Gives the kernel a rendered picture.
     ///
     /// # Errors
@@ -89,6 +98,7 @@ impl EdgeLink {
             Err(TrySendError::Full(
                 EdgeEvent::Database(reply)
                 | EdgeEvent::Located(reply)
+                | EdgeEvent::Nearest(reply)
                 | EdgeEvent::Rendered(reply)
                 | EdgeEvent::Computed(reply)
                 | EdgeEvent::Cluster(reply)

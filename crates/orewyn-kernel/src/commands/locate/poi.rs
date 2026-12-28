@@ -1,21 +1,18 @@
 //! The search of `locate poi`: the point of the blocks nearest in a straight line, at most
-//! [`REACH`] blocks away.
+//! [`LOCATE_REACH`] blocks away.
 
 use orewyn_shared::world::behaviour::Pos;
-use orewyn_shared::world::poi::{Point, poi_types};
-use orewyn_shared::world::provider::Found;
+use orewyn_shared::world::poi::poi_types;
 
 use super::super::Source;
 use super::Search;
+use crate::kernel::chunks::LOCATE_REACH;
 use crate::kernel::tick::State;
-
-/// How far `locate poi` looks, in blocks.
-const REACH: i32 = 256;
 
 impl State {
     /// A search of the blocks of the sender's world.
     pub(super) fn poi_search(&self, by: &Source, name: &str, from: Pos) -> Result<Search, String> {
-        let wanted = poi_types(name).ok_or_else(|| {
+        let wanted = poi_types(name, &self.commands.poi_tags).ok_or_else(|| {
             let (kind, id) = name
                 .strip_prefix('#')
                 .map_or(("element", name), |tag| ("tag", tag));
@@ -24,23 +21,8 @@ impl State {
         let survey = self
             .chunks
             .get(&by.world)
-            .and_then(|chunks| chunks.survey(from, REACH, wanted))
+            .and_then(|chunks| chunks.survey(from, LOCATE_REACH, wanted))
             .ok_or("This world has no blocks to search")?;
-        Ok(Box::new(move || Ok(nearest(&survey.finish()?, from))))
+        Ok(Box::new(move || survey.nearest()))
     }
-}
-
-/// The nearest of the points that are within [`REACH`].
-fn nearest(points: &[Point], from: Pos) -> Option<Found> {
-    let distance = |p: &Point| -> i64 {
-        let gaps = p.pos.iter().zip(from);
-        gaps.map(|(a, b)| i64::from(a.abs_diff(b)).pow(2)).sum()
-    };
-    let near = points
-        .iter()
-        .filter(|p| distance(p) <= i64::from(REACH).pow(2));
-    near.min_by_key(|p| distance(p)).map(|p| Found {
-        id: p.kind.id.to_owned(),
-        at: p.pos,
-    })
 }

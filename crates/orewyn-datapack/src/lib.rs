@@ -8,6 +8,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 
 pub use changes::{Changes, Loot};
 pub use content::{Content, Document};
+pub use dialog::Showing;
 pub use source::{Found, read_file};
 pub use tags::Tags;
 

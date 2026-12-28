@@ -103,6 +103,9 @@ pub struct Config {
     pub events: crate::config::events::EventSettings,
     pub database: crate::config::database::DatabaseSettings,
     pub backup: crate::config::backup::BackupSettings,
+    /// The length of a tick: 50 ms, 20 a second. No key sets it, so only code can: the
+    /// integration tests run a faster clock (ADR-0840).
+    pub tick_length: Duration,
     pub replay: crate::config::replay::ReplaySettings,
     pub regions: crate::config::regions::RegionSettings,
     /// Whether the file itself holds a password or a secret.
@@ -136,6 +139,10 @@ pub(crate) fn value(key: &'static str, reason: impl Into<String>) -> ConfigError
     }
 }
 
+fn mode(online: bool) -> Mode {
+    if online { Mode::Online } else { Mode::Offline }
+}
+
 impl Config {
     /// Checks a parsed file.
     ///
@@ -158,11 +165,7 @@ impl Config {
             motd: f.motd,
             favicon: (!f.favicon.is_empty()).then(|| PathBuf::from(f.favicon)),
             max_players: f.max_players,
-            mode: if f.online_mode {
-                Mode::Online
-            } else {
-                Mode::Offline
-            },
+            mode: mode(f.online_mode),
             compression: compression(f.compression_threshold)?,
             allow_transfers: f.allow_transfers,
             join: crate::config::join::settings(&f.join)?,
@@ -218,6 +221,7 @@ impl Config {
                 std::env::var(name).ok()
             })?,
             service: crate::config::service::settings(f.service)?,
+            tick_length: Duration::from_millis(50),
             replay: crate::config::replay::settings(f.replay),
             regions: crate::config::regions::settings(&f.regions, &f.tick)?,
             source: None,

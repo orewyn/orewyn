@@ -89,3 +89,12 @@ fn a_bucket_gives_a_tadpole_and_an_axolotl_their_age_back() {
         assert_eq!(kept, bytes, "{kind}");
     }
 }
+
+#[test]
+fn a_stored_copper_golem_shows_its_weathering() {
+    let golem = NbtCompound::new().with("weather_state", string("oxidized"));
+    assert_eq!(
+        shown("copper_golem", &golem),
+        [(16, MetadataValue::WeatheringCopperState(3))]
+    );
+}

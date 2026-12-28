@@ -52,6 +52,9 @@ pub(super) async fn answer(
             return Ok(Some("multiplayer.requiredTexturePrompt.disconnect"));
         }
     }
+    if let Serverbound::CustomClickAction(c) = packet {
+        control.dialog.follow(io, c).await?;
+    }
     // A click on a menu needs an answer at once too: it is undone.
     if let Serverbound::ContainerClick(c) = packet {
         clicked(io, ctx, profile, control, c).await?;

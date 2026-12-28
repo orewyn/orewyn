@@ -1,6 +1,7 @@
 //! `host:http/send`: a plugin sends requests to the hosts that the config lists for it
 //! (`cargo xtask plugins` builds the plugin).
 
+use crate::common::clock::count_ticks;
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -98,6 +99,7 @@ async fn a_plugin_reaches_only_the_hosts_it_may_and_a_replay_sends_nothing() {
     };
     let instance = Instance::start_recorded(&config, Vec::new(), Some(recording))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
 
@@ -162,7 +164,7 @@ async fn a_plugin_has_at_most_eight_requests_open() {
         private: [address.to_string()].into(),
     };
     config.plugins.hosts.insert("test:fetch".to_owned(), hosts);
-    let instance = Instance::start(&config).await.unwrap();
+    let instance = Instance::start(&config).await.inspect(count_ticks).unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
 
     // `/slow` is not answered, so each request stays open.

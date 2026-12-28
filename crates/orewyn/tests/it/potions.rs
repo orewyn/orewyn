@@ -2,6 +2,7 @@
 
 pub(crate) mod mobs;
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -52,14 +53,14 @@ pub(crate) async fn hold_with(
     contents: DataComponent,
 ) {
     instance.command("gamemode creative Ann");
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     ann.set_creative_stack(slot, item(kind), 1, vec![contents])
         .await
         .unwrap();
     // Before the mode changes back, the slot has to be filled.
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     instance.command("gamemode survival Ann");
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
 }
 
 /// Ann with a potion of `potion` in her hand, and Bob two blocks to the east.
@@ -70,7 +71,7 @@ async fn pair(kind: &str, potion: &str) -> (Instance, TestClient, TestClient) {
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(2.5, 63.0, 0.5).await.unwrap();
     hold(&instance, &mut ann, HOTBAR, kind, potion).await;
-    bob.others_for(Duration::from_millis(100)).await.unwrap();
+    bob.others_in(Duration::from_millis(100)).await.unwrap();
     (instance, ann, bob)
 }
 
@@ -99,8 +100,8 @@ async fn drink(ann: &mut TestClient) -> (Vec<Effected>, Vec<Fought>) {
         .await
         .unwrap();
     // Drinking takes 32 ticks.
-    let effected = ann.effected_for(Duration::from_millis(2500)).await.unwrap();
-    let fought = ann.fought_for(Duration::from_millis(100)).await.unwrap();
+    let effected = ann.effected_in(Duration::from_millis(2500)).await.unwrap();
+    let fought = ann.fought_in(Duration::from_millis(100)).await.unwrap();
     (effected, fought)
 }
 
@@ -133,7 +134,7 @@ async fn a_drunk_potion_of_harming_hurts() {
     ann.use_item(InteractionHand::MainHand, (0.0, 0.0), 1)
         .await
         .unwrap();
-    let got = ann.fought_for(Duration::from_millis(2500)).await.unwrap();
+    let got = ann.fought_in(Duration::from_millis(2500)).await.unwrap();
     assert!(got.contains(&Fought::Health(14.0)), "{got:?}");
     assert!(got.contains(&Fought::Consumed), "{got:?}");
     instance.shutdown().await;
@@ -162,8 +163,8 @@ async fn a_drink_that_kills_leaves_no_bottle_with_the_dead() {
 async fn a_splash_gives_its_effect_by_distance() {
     let (instance, mut ann, mut bob) = pair("splash_potion", "swiftness").await;
     throw(&mut ann, DOWN).await;
-    let near = ann.effected_for(Duration::from_millis(600)).await.unwrap();
-    let far = bob.effected_for(Duration::from_millis(200)).await.unwrap();
+    let near = ann.effected_in(Duration::from_millis(600)).await.unwrap();
+    let far = bob.effected_in(Duration::from_millis(200)).await.unwrap();
     let (_, near) = speed(&near).unwrap_or_else(|| panic!("no speed: {near:?}"));
     let (_, far) = speed(&far).unwrap_or_else(|| panic!("no speed: {far:?}"));
     // Three minutes at the middle of the splash, less further out.
@@ -176,7 +177,7 @@ async fn a_splash_gives_its_effect_by_distance() {
 async fn a_splash_of_harming_hurts() {
     let (instance, mut ann, mut bob) = pair("splash_potion", "harming").await;
     throw(&mut ann, DOWN).await;
-    let got = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(600)).await.unwrap();
     let health = got.iter().find_map(|f| match f {
         Fought::Health(h) => Some(*h),
         _ => None,
@@ -189,14 +190,14 @@ async fn a_splash_of_harming_hurts() {
 async fn a_lingering_potion_leaves_a_cloud_that_gives_its_effect() {
     let (instance, mut ann, mut bob) = pair("lingering_potion", "swiftness").await;
     throw(&mut ann, DOWN).await;
-    let got = bob.others_for(Duration::from_millis(400)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(400)).await.unwrap();
     let cloud = entity_kind("area_effect_cloud");
     let seen = got
         .iter()
         .any(|o| matches!(o, Other::Spawned { kind, .. } if *kind == cloud));
     assert!(seen, "no cloud: {got:?}");
     // It waits half a second before it gives anything.
-    let got = ann.effected_for(Duration::from_millis(1200)).await.unwrap();
+    let got = ann.effected_in(Duration::from_millis(1200)).await.unwrap();
     assert_eq!(speed(&got), Some((0, 900)), "{got:?}");
     instance.shutdown().await;
 }

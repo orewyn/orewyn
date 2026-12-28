@@ -1,5 +1,6 @@
 //! An instance names the fix when its vanilla data is older than its code.
 
+use crate::common::clock::count_ticks;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 
@@ -14,7 +15,7 @@ async fn an_instance_refuses_data_of_another_extraction() {
         data.path()
     );
     let config = Config::from_toml(&toml).expect("test config is valid");
-    let Err(error) = Instance::start(&config).await else {
+    let Err(error) = Instance::start(&config).await.inspect(count_ticks) else {
         panic!("the instance started on stale data");
     };
     let error = format!("{error:#}");

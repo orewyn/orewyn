@@ -2,6 +2,7 @@
 //! another hears of it; the other worlds keep theirs. A plugin reads and sets how long the
 //! weather lasts.
 
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use crate::common;
@@ -57,7 +58,7 @@ async fn a_match_world_has_settings_of_its_own_and_loses_them_when_it_unloads() 
         &dir,
         "[worlds]\nview-distance = 2\n[worlds.\"orewyn:lobby\"]\n",
     );
-    let instance = Instance::start(&config).await.unwrap();
+    let instance = Instance::start(&config).await.inspect(count_ticks).unwrap();
 
     let (mut ann, _) = join(&instance, "Ann").await;
     expect_messages(
@@ -127,7 +128,7 @@ async fn a_plugin_pauses_a_clock_and_sets_its_rate() {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_world_settings");
     let config = plugins::config(&dir, "[worlds]\nview-distance = 2\n");
-    let instance = Instance::start(&config).await.unwrap();
+    let instance = Instance::start(&config).await.inspect(count_ticks).unwrap();
     // The first player goes to the match world; the second stays in the default one.
     let (mut ann, _) = join(&instance, "Ann").await;
     read_until(&mut ann, |c| c.border().is_some_and(centred)).await;
@@ -206,7 +207,7 @@ async fn a_plugin_reads_and_sets_how_long_the_weather_lasts_over_a_restart() {
     let stone = providers("stone");
     let start = || Instance::start_full(&config, Vec::new(), None, &stone);
 
-    let instance = start().await.unwrap();
+    let instance = start().await.inspect(count_ticks).unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     instance.command("weather rain 100s");
     expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;

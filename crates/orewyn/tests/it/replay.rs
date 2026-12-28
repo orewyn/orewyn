@@ -187,6 +187,7 @@ async fn another_hard_deadline_replays_the_same_recording() {
     let file = record(&dir, &extra, Vec::new()).await;
     let mut changed = plugins::config(&dir, &format!("{extra}\n"));
     changed.plugin_limits.hard_deadline *= 4;
+    changed.plugin_limits.hang_deadline *= 2;
     let outcome = run(&changed, &file, Vec::new(), false);
     let outcome = outcome.expect("the replay runs");
     assert!(outcome.divergence.is_none(), "{:?}", outcome.divergence);

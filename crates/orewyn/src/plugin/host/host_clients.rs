@@ -1,11 +1,12 @@
 //! The host contract `host:clients`: a player's game mode and abilities,
-//! kicks and teleports
+//! kicks, teleports and the camera of a spectator
 //! ([ADR-0089](../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{GameMode, PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_entities::any::uuid;
 use crate::plugin::host::host_worlds::done;
 use crate::plugin::is_identifier;
 
@@ -50,6 +51,10 @@ pub(crate) fn call(
         ("host:clients/manage", "set-game-mode", [Value::Str(mode)]) => ClientOp::GameMode(
             GameMode::parse(mode).ok_or_else(|| failed(format!("no game mode `{mode}`")))?,
         ),
+        ("host:clients/manage", "set-camera", [Value::Str(target)]) => {
+            ClientOp::Camera(Some(uuid(target)?))
+        }
+        ("host:clients/manage", "reset-camera", []) => ClientOp::Camera(None),
         ("host:clients/manage", "ping", [Value::S32(id)]) => {
             ClientOp::Show(PlayerCommand::Ping(*id))
         }

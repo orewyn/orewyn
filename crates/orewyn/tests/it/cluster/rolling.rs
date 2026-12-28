@@ -6,6 +6,7 @@
 //! link version that it still speaks, `OLDEST`, so that each link of a half
 //! upgraded cluster agrees on it.
 
+use crate::common::clock::InGame;
 use std::net::SocketAddr;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -203,7 +204,7 @@ async fn both_carry(ann: &mut TestClient, had: u32) {
 /// Reads what `Bob` was sent, which answers the keep-alives: only `Ann` is
 /// read all the time, and a client that is silent for long is dropped.
 async fn listen(bob: &mut TestClient) {
-    bob.seen_for(Duration::from_millis(100)).await.unwrap();
+    bob.seen_in(Duration::from_millis(100)).await.unwrap();
 }
 
 #[tokio::test(flavor = "multi_thread")]

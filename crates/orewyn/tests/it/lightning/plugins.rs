@@ -1,6 +1,8 @@
 //! `orewyn:world/lightning-strike`: a plugin sees a strike and its cancel leaves no bolt
 //! (issue #926).
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -20,13 +22,15 @@ async fn flat(game_mode: &str) -> (plugins::Dir, Instance) {
     let dir = only("test:lightning-stop");
     let config = plugins::config(&dir, &world(game_mode, 0.5, None));
     let providers = providers("stone");
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers).await;
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .inspect(count_ticks);
     (dir, instance.expect("instance starts"))
 }
 
 /// Whether a bolt appears for `client` in the next moments.
 async fn bolt_appears(client: &mut TestClient) -> bool {
-    let got = client.others_for(Duration::from_millis(1_000)).await;
+    let got = client.others_in(Duration::from_millis(1_000)).await;
     spawned(&got.unwrap(), "lightning_bolt") > 0
 }
 
@@ -61,7 +65,7 @@ async fn a_cancelled_channeled_strike_has_no_bolt_and_no_thunder() {
     ann.wait(7_000).await;
     shoot(&mut ann.client, (-90.0, 0.0), 700).await;
     assert!(!bolt_appears(&mut bob).await);
-    let got = ann.client.seen_for(Duration::from_millis(500)).await;
+    let got = ann.client.seen_in(Duration::from_millis(500)).await;
     let thunder = got.unwrap().iter().any(
         |s| matches!(s, Seen::PlayedSound { name, .. } if name == "minecraft:item.trident.thunder"),
     );

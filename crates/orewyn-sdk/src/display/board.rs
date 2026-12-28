@@ -37,6 +37,7 @@ pub struct Team {
 
 /// Which players a team rule covers.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Who {
     /// Every player.
     #[default]

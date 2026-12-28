@@ -3,11 +3,16 @@
 
 use super::advancements::{Told, WORLD, heard};
 use crate::common;
+use crate::common::clock::InGame;
+use crate::mobs_hurt::{next, spawned};
 
+use common::building::{item, with_mobs};
+use common::inventory::Player;
 use common::plugins;
 use common::reload;
 use common::worlds::join;
-use orewyn::tools::testclient::TestClient;
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{BookSeen, TestClient};
 use std::time::Duration;
 
 /// Picks the slot that the plugin acts on, and gives what the client hears then.
@@ -22,7 +27,7 @@ async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
-    ann.seen_for(Duration::from_millis(1000)).await.unwrap();
+    ann.seen_in(Duration::from_millis(1000)).await.unwrap();
 
     let told = pick(&mut ann, 1).await;
     let heard = "minecraft:story/mine_stone";
@@ -70,9 +75,74 @@ async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
         "has no criterion `nothing`",
         "no statistic `custom` of `test:made_up`",
         "no item `minecraft:no_such_item`",
+        "the recipe book has no `test:no_recipe`",
         "done after: false",
     ] {
         assert!(told.says(why), "{why}: {told:?}");
     }
+    running.shutdown().await;
+}
+
+/// Uses the entity and gives what the client hears then.
+async fn trade(client: &mut TestClient, entity: i32, hand: InteractionHand) -> Told {
+    client.use_entity(entity, hand).await.unwrap();
+    heard(client, 1000).await
+}
+
+#[tokio::test]
+async fn a_trade_that_a_plugin_tells_of_counts_for_villager_trade_criteria() {
+    let dir = plugins::package_of("orewyn_test_progress");
+    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let running = reload::start_on(dir, &with_mobs(&extra), "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    ann.seen_for(Duration::from_millis(1000)).await.unwrap();
+
+    let mut summoned = async |kind: &str, at: &str| {
+        running.instance.command(&format!("summon {kind} {at}"));
+        let seen = next(&mut ann, |s| !spawned(s, kind).is_empty()).await;
+        spawned(&seen, kind)[0]
+    };
+    let trader = summoned("wandering_trader", "0.5 63 1.5").await;
+    let villager = summoned("villager", "1.5 63 0.5").await;
+
+    let done = "done: test:trade";
+    let told = trade(&mut ann, trader, InteractionHand::OffHand).await;
+    assert!(!told.says(done), "another type of villager: {told:?}");
+    let told = trade(&mut ann, villager, InteractionHand::MainHand).await;
+    assert!(!told.says(done), "another item: {told:?}");
+    let told = trade(&mut ann, villager, InteractionHand::OffHand).await;
+    assert!(told.says(done), "{told:?}");
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_gives_and_takes_the_recipes_of_the_recipe_book() {
+    let dir = plugins::package_of("orewyn_test_progress");
+    let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
+    let running = reload::start_on(dir, &extra, "stone").await;
+    let mut ann = Player::new(join(&running.instance, "Ann").await.0);
+    ann.wait(1_500).await;
+    ann.book.clear();
+
+    ann.client.select_slot(8).await.unwrap();
+    ann.wait(1_000).await;
+    let chest = item("chest");
+    let given = ann.book.iter().find_map(|seen| match seen {
+        BookSeen::Added {
+            replace: false,
+            recipes,
+        } => recipes.iter().find(|r| r.result == Some((chest, 1))),
+        _ => None,
+    });
+    let given = given.unwrap_or_else(|| panic!("{:?}", ann.book)).id;
+
+    ann.book.clear();
+    ann.client.select_slot(0).await.unwrap();
+    ann.wait(1_000).await;
+    let taken = ann.book.last();
+    assert!(
+        matches!(taken, Some(BookSeen::Removed(ids)) if ids.contains(&given)),
+        "{taken:?}"
+    );
     running.shutdown().await;
 }
