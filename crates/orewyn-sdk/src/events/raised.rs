@@ -18,7 +18,6 @@ use super::change::{
 };
 use super::chat::PlayerChat;
 use super::command::{PlayerCommand, PlayerCommandSuggest};
-use super::connection::PlayerConnection;
 use super::containers::{
     PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
 };
@@ -43,6 +42,7 @@ use super::{status::StatusPing, use_item::PlayerIgnite, use_item::PlayerUseBucke
 
 /// An event of one of the types that the SDK knows.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum Raised {
     /// A server list request.
     StatusPing(StatusPing),
@@ -55,7 +55,7 @@ pub enum Raised {
     /// The answer to a ping.
     PlayerPong(PlayerPong),
     /// `orewyn:player/connection`.
-    PlayerConnection(PlayerConnection),
+    PlayerConnection(super::connection::PlayerConnection),
     /// `orewyn:player/exertion`.
     PlayerExertion(super::exertion::PlayerExertion),
     /// `orewyn:player/step-on-block`.

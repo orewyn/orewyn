@@ -139,7 +139,7 @@ mod parse {
         /// # Errors
         ///
         /// No such item or tag, the text does not read, or the permission is missing.
-        pub fn parse_item_predicate(&mut self, text: &str) -> Result<ItemPredicate, Error> {
+        pub fn parse_item_predicate(&self, text: &str) -> Result<ItemPredicate, Error> {
             let bad = || Error::new(alloc::format!("not an item predicate: {text}"));
             let (head, inside) = bracketed(text, '[', ']').ok_or_else(bad)?;
             let items = match head.strip_prefix('#') {
@@ -164,7 +164,7 @@ mod parse {
             Ok(ItemPredicate { items, tests })
         }
 
-        fn item_test(&mut self, text: &str) -> Result<Option<(bool, Test)>, Error> {
+        fn item_test(&self, text: &str) -> Result<Option<(bool, Test)>, Error> {
             let (not, text) = text.strip_prefix('!').map_or((false, text), |t| (true, t));
             let at = text.find(['=', '~']);
             let (name, mark) = match at {

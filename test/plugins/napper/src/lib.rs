@@ -20,6 +20,17 @@ fn bed(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
     })
 }
 
+/// Lies down unless a zombie is near the bed, as a plugin that runs beds would.
+fn careful(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
+    let world = ctx.world("orewyn:world")?;
+    let near = ctx.mobs_near(world, [2.5, 63.0, 0.5], 13.0)?;
+    if near.iter().any(|mob| mob.kind == "zombie") {
+        return Ok("not safe".to_string());
+    }
+    ctx.sleep(player, BED)?;
+    Ok("lay down".to_string())
+}
+
 fn point(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {
     Ok(match ctx.respawn_point(player)? {
         Some(p) => format!(
@@ -47,6 +58,7 @@ impl Napper {
         let player = cmd.player()?;
         match what {
             "sleep" => ctx.sleep(player, BED)?,
+            "careful" => return careful(ctx, player),
             "wake" => ctx.wake(player)?,
             "bed" => return bed(ctx, player),
             "set" => {

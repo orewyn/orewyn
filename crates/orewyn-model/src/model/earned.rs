@@ -98,6 +98,20 @@ pub trait AdvancementBook: std::fmt::Debug + Send + Sync {
 
     /// Drops every advancement of `plugin`.
     fn forget(&self, plugin: &str);
+
+    /// Every advancement, those of vanilla too, in the order of their IDs.
+    fn all(&self) -> Vec<ListedAdvancement>;
+}
+
+/// One advancement of the tree, as a plugin reads it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ListedAdvancement {
+    /// Its identifier.
+    pub id: String,
+    /// The advancement above it; `None` for the top of a tree.
+    pub parent: Option<String>,
+    /// The names of its criteria.
+    pub criteria: Vec<String>,
 }
 
 /// The advancements of an instance.

@@ -82,6 +82,7 @@ pub struct PlayerShoot {
 }
 
 /// What a projectile is about to hit.
+// closed: a projectile hits an entity or a block, and there is nothing else to hit.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Impact {
     /// A player or an entity.

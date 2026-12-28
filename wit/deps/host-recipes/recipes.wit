@@ -43,4 +43,20 @@ interface read {
   /// `campfire_cooking`) make of the item `item`, such as `minecraft:potato`; `none` if no
   /// recipe takes it. Edits of the last tick and before are in.
   cooking: func(kind: string, item: string) -> result<option<cooked>, string>;
+
+  /// What a crafting grid makes.
+  record crafted {
+    /// One entry, packed as in `host:inventory/read`: the stack that one craft makes.
+    becomes: list<u8>,
+    /// What stays in the grid after the craft, such as the buckets of milk, by cell. A craft
+    /// takes one item of every filled cell first.
+    remainders: list<u8>,
+  }
+
+  /// What the crafting recipes of the instance make of the items in a grid of `width` by
+  /// `width` cells, 2 or 3; `none` if no recipe takes them. `grid` holds entries packed as in
+  /// `host:inventory/read`, whose slot is the cell, row by row from the top left. Recipes are
+  /// there while a plugin turned them on or added them; edits of the last tick and before are
+  /// in.
+  crafting: func(grid: list<u8>, width: u8) -> result<option<crafted>, string>;
 }

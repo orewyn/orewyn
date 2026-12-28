@@ -492,6 +492,8 @@ With `ExactTeleport` the player comes out at that block. Without it, the player 
 
 A plugin with `host:worlds/manage` keeps a chunk the same way with `ctx.keep_chunk(world, [x, z])`, in chunk coordinates, and lets it go with `ctx.release_chunk`. A plugin holds at most 256 chunks. They are not saved, and go when the plugin is disabled or removed or the world unloads ([events of worlds and chunks](sdk/events.md#worlds-and-chunks)).
 
+With `ctx.add_forced_chunk` and `ctx.remove_forced_chunk` a plugin changes the list of `/forceload` itself. These chunks have no limit, are saved, and stay when the plugin is removed. `ctx.forced_chunks(world)` reads the list.
+
 ## World border
 
 Each dimension of a save has its own border, in its `world_border.dat`, set with [`worldborder`](commands.md#world-border). A world without storage keeps its border until the instance stops.

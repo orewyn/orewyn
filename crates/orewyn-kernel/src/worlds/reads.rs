@@ -1,23 +1,48 @@
 //! What plugins read of the directory of worlds and players.
 
+use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
+
 use orewyn_contracts::contracts::Handle;
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::weather::effective_difficulty;
 
 use super::{WorldRow, Worlds};
+use crate::kernel::CommandEnv;
 use crate::kernel::handles::Target;
 
+/// What the instance starts with and never changes.
+#[derive(Debug)]
+pub(super) struct Names {
+    biomes: Arc<[String]>,
+    poi_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
+}
+
 impl Worlds {
-    /// Gives the names of the biomes, as the worlds are made.
-    pub(crate) fn set_biome_names(&self, names: std::sync::Arc<[String]>) {
+    /// Gives the names of the biomes and the point of interest tags, as the worlds are
+    /// made.
+    pub(crate) fn set_names(&self, commands: &CommandEnv) {
         // Given once.
-        let _ = self.biomes.set(names);
+        let _ = self.names.set(Names {
+            biomes: Arc::clone(&commands.biomes),
+            poi_tags: Arc::clone(&commands.poi_tags),
+        });
+    }
+
+    /// The tags of the point of interest types; none before the kernel gives them.
+    pub(super) fn poi_tags(&self) -> &BTreeMap<String, BTreeSet<String>> {
+        static NONE: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
+        self.names.get().map_or(&NONE, |names| &*names.poi_tags)
     }
 
     /// The name of the biome with this ID in the registry.
     #[must_use]
     pub fn biome_name(&self, id: u32) -> Option<&str> {
-        self.biomes.get()?.get(id as usize).map(String::as_str)
+        self.names
+            .get()?
+            .biomes
+            .get(id as usize)
+            .map(String::as_str)
     }
 
     /// Every world ID, in order.

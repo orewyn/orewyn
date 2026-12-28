@@ -1,7 +1,6 @@
 //! What the surroundings do to a mob that can be hurt: fire, water, the blocks around it and
 //! long falls, by the rules for players
 //! ([ADR-0493](../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)).
-//!
 //! The world border hurts only players, as vanilla does.
 //!
 //! `ponytail:` fire, air and falls are not saved with the mob, a burning mob neither looks
@@ -10,6 +9,7 @@
 //! player code of [`crate::kernel::environment`] for any body.
 
 use crate::kernel::entities::Role;
+use orewyn_contracts::BlockHook;
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::mob_size;
@@ -31,7 +31,7 @@ const FLAGS: u8 = 0;
 const ON_FIRE: i8 = 0x01;
 const FROZEN: u8 = 7;
 /// The mobs that act of the entity type tag `#fall_damage_immune`.
-const FALL_IMMUNE: [&str; 4] = ["bat", "bee", "chicken", "magma_cube"];
+const FALL_IMMUNE: [&str; 5] = ["bat", "bee", "chicken", "magma_cube", "parrot"];
 
 /// Shows the flames and the frost of a mob where its clients see something else, as after a
 /// load, which keeps what was shown but not the fire and the cold.
@@ -67,7 +67,6 @@ fn show_exposure(e: &mut Entity) {
 
 impl State {
     /// One tick of what the surroundings do to each mob that a player keeps active.
-    ///
     /// `ponytail:` on the tick thread: reading the blocks is a small part of the step, and
     /// sharing it gave no speedup. Upgrade path: split what is applied from what is read.
     pub(crate) fn expose_mobs(&mut self) {
@@ -86,7 +85,11 @@ impl State {
 
     /// The blocks of the world of a mob that can be hurt, its feet and its size.
     fn mob_body(&self, id: EntityId) -> Option<(Cells<'_>, [f64; 3], [f64; 3])> {
-        self.mob_at(id)?;
+        // `mob_box` is for any mob: one that cannot be hurt lands too.
+        self.mob_at(id).and_then(|_| self.mob_box(id))
+    }
+
+    fn mob_box(&self, id: EntityId) -> Option<(Cells<'_>, [f64; 3], [f64; 3])> {
         let e = self.entities.all.get(&id)?;
         let (width, height) = mob_size(e)?;
         let eyes = f64::from(living_size(e.kind.info()?.name)?.2 * e.scale());
@@ -176,7 +179,7 @@ impl State {
         }
     }
 
-    /// Follows one tick of movement of a mob, and hurts it when it lands after a long fall.
+    /// Follows a tick of movement of a mob, and hurts it when it lands after a long fall.
     pub(crate) fn mob_fell(&mut self, id: EntityId, drop: f64) {
         let Some(e) = self.entities.all.get(&id) else {
             return;
@@ -185,7 +188,7 @@ impl State {
         if e.wounds.exposure.fallen <= 0.0 && drop <= 0.0 {
             return;
         }
-        let Some((cells, feet, [width, height, _])) = self.mob_body(id) else {
+        let Some((cells, feet, [width, height, _])) = self.mob_box(id) else {
             return;
         };
         let at = cells.around(feet, width, height);
@@ -193,7 +196,10 @@ impl State {
             let has = |effect| e.wounds.effects.get(effect).is_some();
             has(Effect::SlowFalling) || has(Effect::Levitation)
         });
-        let held = floats || at.water || at.powder_snow || cells.holds_a_fall(feet);
+        let held = floats
+            || at.water
+            || at.powder_snow
+            || cells.holds_a_fall(feet, &self.commands.block_tags);
         let landing = cells.landing(feet);
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
@@ -216,6 +222,7 @@ impl State {
         }
         let (world, at) = (e.world().clone(), e.position);
         self.thudded(&world, id, at);
+        self.footstep(id, at, BlockHook::FallOn, fallen);
         if kind.is_some_and(|name| FALL_IMMUNE.contains(&name)) {
             return;
         }

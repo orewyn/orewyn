@@ -7,14 +7,17 @@ use std::path::Path;
 pub fn expand(root: &Path, pattern: &str) -> Vec<String> {
     let mut all = Vec::new();
     walk(root, folder(pattern), &mut all);
-    all.retain(|f| {
-        matches(
-            &pattern.split('/').collect::<Vec<_>>(),
-            &f.split('/').collect::<Vec<_>>(),
-        )
-    });
+    all.retain(|f| matches_path(pattern, f));
     all.sort();
     all
+}
+
+/// Whether the path, relative to the root, matches `pattern`, whether or not it exists.
+pub fn matches_path(pattern: &str, path: &str) -> bool {
+    matches(
+        &pattern.split('/').collect::<Vec<_>>(),
+        &path.split('/').collect::<Vec<_>>(),
+    )
 }
 
 /// The folder that every match is in: walking only that one keeps the check

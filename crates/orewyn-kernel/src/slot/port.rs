@@ -2,7 +2,8 @@
 //! ([ADR-0590](../../../../docs/adr/ADR-0590-plugin-threads-come-before-held-acts.md),
 //! [ADR-0661](../../../../docs/adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 
-use crate::kernel::claims::{Answer as StationAnswer, Level, Question};
+use crate::kernel::claims::Footstep;
+use crate::kernel::claims::{Answer as StationAnswer, Lent, Question};
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
 use orewyn_contracts::BlockHook;
@@ -15,10 +16,10 @@ pub enum PluginCall {
     /// A command of the plugin that runs inside another command.
     NestedCommand(Box<TickInput>),
     /// A block hook, a use of a claimed block or a station question. The call holds the
-    /// blocks of one world, and its answer gives them back.
+    /// blocks of one world, lent for the length of the call.
     Claimed {
         /// The blocks of the world.
-        level: Option<Box<Level>>,
+        level: Lent,
         /// The seed of the random numbers of the call.
         seed: u64,
         /// What the blocks ask.
@@ -101,6 +102,13 @@ pub enum Ask {
         /// Where the hook runs.
         starts: Vec<u64>,
     },
+    /// Players and mobs on claimed blocks.
+    Steps {
+        /// `step-on` or `fall-on`.
+        hook: BlockHook,
+        /// Who is on which block.
+        steps: Vec<Footstep>,
+    },
     /// A player uses a claimed block.
     Use {
         /// Where the block is.
@@ -135,10 +143,8 @@ pub enum Done {
 pub enum PluginAnswer {
     /// What the tick did.
     Tick(Result<TickOutput, PluginFault>),
-    /// What a claimed block got, and the blocks of the world back.
+    /// What a claimed block got.
     Claimed {
-        /// The blocks of the world.
-        level: Option<Box<Level>>,
         /// What the plugin said.
         done: Result<Done, PluginFault>,
     },
@@ -170,16 +176,14 @@ pub enum PluginAnswer {
 }
 
 impl PluginCall {
-    /// Whether the tick needs the answer at once: a call in step
+    /// Whether the tick needs the answer at once: a call in step, which it waits for at most
+    /// `hard-deadline-ms`
     /// ([ADR-0590](../../../../docs/adr/ADR-0590-plugin-threads-come-before-held-acts.md)).
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "#1993 stops waiting for the other calls")
-    )]
+    /// Until #1993 it waits for every other call however long it takes.
     pub(crate) fn in_step(&self) -> bool {
         match self {
             Self::Tick(input) => !input.decide.is_empty() || input.apply.is_some(),
-            Self::Claimed { ask, .. } => !matches!(ask, Ask::Hook { .. }),
+            Self::Claimed { ask, .. } => !matches!(ask, Ask::Hook { .. } | Ask::Steps { .. }),
             Self::NestedCommand(_)
             | Self::Types { .. }
             | Self::Spawns { .. }
@@ -222,8 +226,9 @@ mod tests {
             hook: BlockHook::Use,
             starts: Vec::new(),
         };
+        assert!(!PluginCall::Save.in_step());
         let claimed = PluginCall::Claimed {
-            level: None,
+            level: Lent::default(),
             seed: 0,
             ask: hook,
         };

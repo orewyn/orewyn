@@ -44,6 +44,7 @@ impl State {
             }
             return;
         }
+        self.stop_test(id, None);
         let default = self.worlds.default_world().to_owned();
         for entity in self.worlds.players_in(id) {
             self.move_player(entity, &default);
@@ -82,6 +83,7 @@ impl State {
     }
 
     pub(crate) fn reset_world(&mut self, world: &str) {
+        self.stop_test(world, None);
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };

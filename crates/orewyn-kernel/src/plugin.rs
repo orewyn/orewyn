@@ -84,6 +84,9 @@ pub enum PluginFault {
     /// The plugin returned an error.
     #[error("{0}")]
     Failed(String),
+    /// The tick waited for the hard deadline and stopped. The handler goes on.
+    #[error("no answer within the hard deadline")]
+    Late,
 }
 
 /// A running plugin.
@@ -119,6 +122,12 @@ pub trait PluginInstance: Send {
     /// kernel sends every column again.
     fn revive(&mut self) -> bool {
         false
+    }
+
+    /// How long the tick waits for a call in step of this plugin, where it asked for more than
+    /// the instance's `hard-deadline-ms`.
+    fn deadline(&self) -> Option<std::time::Duration> {
+        None
     }
 
     /// Takes the signal to raise on a trap. The kernel calls [`PluginInstance::take_traps`]

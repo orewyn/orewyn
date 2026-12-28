@@ -6,7 +6,7 @@ use crate::common::clock::count_ticks;
 use std::path::Path;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Seen, ShownDialog, TestClient};
 
 use crate::common::building::{joined, place, providers};
 use crate::common::folders::pack_meta;
@@ -15,6 +15,8 @@ use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{message, seen};
 use crate::structure_blocks::{press, screen};
 use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
+
+mod game_tests;
 
 fn put(world: &Path, file: &str, text: &str) {
     let path = world.join("datapacks").join(file);
@@ -99,8 +101,8 @@ async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
     instance.shutdown().await;
 }
 
-/// A pack with a predicate on the block underfoot, an item modifier and two dialogs, the
-/// first of which leads to the second.
+/// A pack with a predicate on the block underfoot, an item modifier and dialogs that lead
+/// back to each other, one of them a list of a tag.
 fn used(world: &Path) {
     pack_meta(world, "used");
     let below = |block: &str| {
@@ -123,12 +125,29 @@ fn used(world: &Path) {
     );
     file(
         "dialog/second",
-        r#"{"type": "minecraft:notice", "title": "Second"}"#,
+        r##"{"type": "minecraft:dialog_list", "title": "Second", "dialogs": "#t:menu",
+            "exit_action": {"label": "Back",
+                "action": {"type": "show_dialog", "dialog": "t:first"}}}"##,
     );
+    file(
+        "dialog/entry",
+        r#"{"type": "minecraft:notice", "title": "Entry"}"#,
+    );
+    file("tags/dialog/menu", r#"{"values": ["t:entry"]}"#);
     file(
         "dialog/round",
         r#"{"type": "minecraft:dialog_list", "title": "Round", "dialogs": "t:round"}"#,
     );
+}
+
+/// The dialog that the client is shown next.
+async fn dialog(client: &mut TestClient) -> ShownDialog {
+    let heard = seen(client, 600).await;
+    let shown = heard.iter().find_map(|s| match s {
+        Seen::Dialog(d) => Some(d.clone()),
+        _ => None,
+    });
+    shown.unwrap_or_else(|| panic!("{heard:?}"))
 }
 
 #[tokio::test]
@@ -152,14 +171,14 @@ async fn a_plugin_uses_the_predicates_item_modifiers_and_dialogs_of_the_packs() 
     }
 
     ann.command("pack-dialog t:first").await.unwrap();
-    let heard = seen(&mut ann, 600).await;
-    let shown = heard.iter().find_map(|s| match s {
-        Seen::Dialog(d) => Some(d),
-        _ => None,
-    });
-    let shown = shown.unwrap_or_else(|| panic!("{heard:?}"));
-    let behind: Vec<_> = shown.dialogs.iter().map(|d| d.title.as_str()).collect();
-    assert_eq!((shown.title.as_str(), behind), ("First", vec!["Second"]));
+    let first = dialog(&mut ann).await;
+    assert_eq!(first.title, "First");
+    ann.click_dialog(0, &[]).await.unwrap();
+    let second = dialog(&mut ann).await;
+    let entries: Vec<_> = second.dialogs.iter().map(|d| d.title.as_str()).collect();
+    assert_eq!((second.title.as_str(), entries), ("Second", vec!["Entry"]));
+    ann.click_dialog(0, &[]).await.unwrap();
+    assert_eq!(dialog(&mut ann).await, first);
     instance.shutdown().await;
 }
 

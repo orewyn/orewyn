@@ -56,6 +56,11 @@ pub(crate) fn call(
             [Value::Handle(w), Value::S32(x), Value::S32(z)],
         ) => done(worlds.chunk_ticket(by, *w, [*x, *z], f == "keep-chunk")),
         (
+            "host:worlds/manage",
+            f @ ("add-forced-chunk" | "remove-forced-chunk"),
+            [Value::Handle(w), Value::S32(x), Value::S32(z)],
+        ) => done(worlds.forced_chunk(by, *w, [*x, *z], f == "add-forced-chunk")),
+        (
             "host:templates/write",
             "save-template",
             [Value::Handle(w), Value::Str(id), Value::Str(path)],

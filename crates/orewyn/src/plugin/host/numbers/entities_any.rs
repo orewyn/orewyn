@@ -1,7 +1,8 @@
-//! The calls of `host:entities/any` that take floats.
+//! The calls of `host:entities/any` that take or give floats.
 
 use crate::kernel::{Act, Origin};
 use crate::plugin::contracts::{ContractError, Handle};
+use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_entities::any;
 use crate::plugin::host::host_npcs::pose;
 use crate::plugin::host::host_players;
@@ -49,6 +50,23 @@ pub(super) fn any(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         "set-attribute" => import.answer(|call, (uuid, name, value): (String, String, f64)| {
             let set = Act::Body(host_players::set_attribute(&name, value)?);
             act(call, &uuid, None, set)
+        }),
+        "eye-height" => import.answer(|call, (uuid,): (String,)| {
+            let uuid = any::uuid(&uuid)?;
+            call.by().0.eye_height(uuid).map_err(failed)
+        }),
+        "attribute" => import.answer(|call, (uuid, name): (String, String)| {
+            let a = host_players::attribute(&name)?;
+            let (worlds, _) = call.by();
+            let base = any::attributes(worlds, &uuid)?.base(a);
+            base.ok_or_else(|| failed(format!("the base `{}` of this mob is not known", a.name)))
+        }),
+        "attribute-modifiers" => import.answer(|call, (uuid, name): (String, String)| {
+            let a = host_players::attribute(&name)?;
+            let (worlds, _) = call.by();
+            let all = any::attributes(worlds, &uuid)?;
+            let all = all.modifiers.of(a.name).iter().map(ModifierRow::from);
+            Ok(all.collect::<Vec<_>>())
         }),
         "add-attribute-modifier" => {
             import.answer(|call, (uuid, name, m): (String, String, ModifierRow)| {

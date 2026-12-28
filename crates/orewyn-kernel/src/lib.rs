@@ -160,6 +160,8 @@ pub const DATABASE_SENDER: &str = "host:database";
 
 /// The sender of the message that carries the answer of a structure search.
 pub const STRUCTURES_SENDER: &str = "host:structures";
+/// The sender of the answers of `locate-biome` and `locate-point` of `host:blocks`.
+pub const NEAREST_SENDER: &str = "host:blocks/located";
 /// The sender of the answers of `host:paths`.
 pub const PATHS_SENDER: &str = "host:paths";
 /// The sender of the answers of `host:sensors`.
@@ -195,25 +197,25 @@ pub const HTTP_PERMISSION: &str = "host:http/serve";
 
 pub use worlds::Reading;
 pub use worlds::Seen;
-pub use worlds::{Job, Scene, Searchable};
+pub use worlds::{Job, PointSearch, Scene, Searchable};
 
-pub use blocks::causes::Deed;
+pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, Gift, Level, Nearby, Offered, Question, Reforged,
-    Reground, Smelted,
+    Answer, Brewed, Charted, ClaimedBlocks, Footstep, Gift, Lent, Level, Nearby, Offered, Question,
+    Reforged, Reground, Smelted, Travelling, side_of,
 };
-pub use commands::CommandEnv;
-pub use commands::{Asked, Success, game_commands};
+pub use commands::{Asked, CommandEnv, Success, game_commands};
 pub use config::KernelConfig;
 pub use entities::EntityDeed;
 pub use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};
 pub use entities::{Act, EntityOp, Origin, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
+pub use inventory::craft_grid;
 pub use lifecycle::{ENTERED, LEFT};
 pub use liveness::{Life, Liveness};
 pub use orewyn_contracts::contracts::Registry;
@@ -245,4 +247,4 @@ pub use worlds::{
 };
 pub use worlds::{HiddenChange, HiddenSubject, Hide, Look, Sight};
 pub use worlds::{MAX_SOUNDS_PER_TICK, SoundOrigin, SoundSource};
-pub use worlds::{SeenCart, SeenItem, Spot};
+pub use worlds::{SeenCart, SeenItem, SeenMob, Spot};

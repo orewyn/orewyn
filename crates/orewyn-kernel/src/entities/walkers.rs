@@ -3,15 +3,14 @@
 //!
 //! `ponytail:` a table in the source, so a version change means updating
 //! it; let `cargo xtask extract-data` write them as a report. Left out, and so held
-//! where they are: those that fly but the bat and the bee, those that swim but the fish, the
-//! squids and the axolotl, those that walk on lava,
-//! the parrot with its slow fall, the shulker
+//! where they are: those that fly but the bat, the bee and the parrot, those that swim but the fish, the
+//! squids and the axolotl, those that walk on lava, the shulker
 //! and the armour stand. Upgrade path: the movement of each, with its mob.
 
 /// The walkers that fly when their drive says so. These and the fish heed, and the others
 /// ignore,
 /// [`Drive::flight`](orewyn_shared::world::physics::Drive::flight).
-pub(super) const FLYERS: &[&str] = &["bat", "bee"];
+pub(super) const FLYERS: &[&str] = &["bat", "bee", "parrot"];
 
 /// The walkers that swim as a fish does and walk on land, as the axolotl of 26.4.1: they breathe
 /// in water, never flop and no current pushes them.
@@ -55,6 +54,8 @@ pub(super) const WALKERS: &[(&str, f32)] = &[
     ("ocelot", 0.6),
     ("panda", 0.6),
     ("parched", 0.6),
+    // Flies as a bee does, and falls as slowly as a chicken when nothing drives it.
+    ("parrot", 0.6),
     ("pig", 0.6),
     ("piglin", 0.6),
     ("piglin_brute", 0.6),
