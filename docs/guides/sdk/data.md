@@ -641,11 +641,14 @@ assert_eq!(key.data("acme:kit/door").and_then(|v| v.as_int()), Some(7));
 
 `player_data`, `set_player_data`, `share_player_data` and `remove_player_data` do the same for a player, named by UUID and online or not; they need no loaded chunk. The values are saved in the player data. A write is refused for a UUID that was never on the instance.
 
+A UUID is an `orewyn::Uuid` in every call, event and answer of the SDK. `"069a79f4-44e9-4726-a5be-fca90e38aaf5".parse()?` reads one from text, with or without hyphens, and fails when the text is no UUID. `to_string` and serde write it with hyphens ([ADR-0671](../../adr/ADR-0671-the-api-of-the-sdk-has-one-form-for-each-idea.md)).
+
 ```rust
+use orewyn::Uuid;
 use orewyn::prelude::*;
 
 # #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
-fn visit(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
+fn visit(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
     let visits = ctx.player_data(uuid)?.get("acme:greet/visits").and_then(|v| v.as_int());
     ctx.set_player_data(uuid, "acme:greet/visits", visits.unwrap_or(0) + 1)
 }
@@ -845,10 +848,11 @@ Read the list with [the block entities](#read-blocks): each entry has `entity_da
 What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.
 
 ```rust
+use orewyn::Uuid;
 use orewyn::nbt_data::{DataTarget, Tag};
 use orewyn::prelude::*;
 
-fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
+fn heal(ctx: &mut Ctx, uuid: Uuid) -> Result<(), Error> {
     ctx.merge_data(DataTarget::Entity(uuid), "", "{Health:20f}")?;
     ctx.set_data(DataTarget::Storage("acme:arena"), "round", Tag::Int(1))?;
     ctx.remove_data(DataTarget::Entity(uuid), "Tags")?;
@@ -908,7 +912,7 @@ use orewyn::prelude::*;
 
 fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
     for target in targets {
-        ctx.push_any(&target.uuid, [0.0, 1.0, 0.0])?;
+        ctx.push_any(target.uuid, [0.0, 1.0, 0.0])?;
     }
     Ok(())
 }

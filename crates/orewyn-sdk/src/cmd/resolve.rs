@@ -78,7 +78,7 @@ fn string(c: &Compound, key: &str) -> Option<String> {
 fn entity(value: &Tag) -> Option<Entity> {
     let Tag::Compound(c) = value else { return None };
     Some(Entity {
-        uuid: string(c, "uuid")?,
+        uuid: string(c, "uuid")?.parse().ok()?,
         kind: string(c, "kind")?,
         position: (doubles(c.get("at")?)?).into(),
         player: c.get("player").and_then(handle),

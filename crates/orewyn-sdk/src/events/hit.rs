@@ -7,6 +7,7 @@ use alloc::string::String;
 
 use super::player::MOVE_FIELDS;
 use super::{Hand, Raised};
+use crate::Uuid;
 use crate::Vec3;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -20,9 +21,9 @@ pub struct TargetEntity {
     pub plugin: String,
     /// That plugin's number for it, or 0.
     pub number: u32,
-    /// Its UUID, which names it for [`Ctx::entity_data`](crate::Ctx::entity_data). 0 for a
-    /// minecart.
-    pub uuid: u128,
+    /// Its UUID, which names it for [`Ctx::entity_data`](crate::Ctx::entity_data). The nil
+    /// UUID for a minecart.
+    pub uuid: Uuid,
     /// Where it is.
     pub position: Vec3,
     /// The width of its hit box in blocks, the wider of the two sides of the ground. 0 for an
@@ -98,7 +99,7 @@ pub(super) fn hit_target(target: pe::HitTarget) -> HitTarget {
             kind: e.kind,
             plugin: e.plugin,
             number: e.number,
-            uuid: (u128::from(e.uuid_high) << 64) | u128::from(e.uuid_low),
+            uuid: Uuid::halves(e.uuid_high, e.uuid_low),
             position: [e.position.x, e.position.y, e.position.z].into(),
             width: e.width,
             height: e.height,

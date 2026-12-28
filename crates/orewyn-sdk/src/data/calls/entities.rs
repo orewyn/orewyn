@@ -1,9 +1,9 @@
 //! The calls of `host:data` about entities.
 
-use alloc::format;
-use alloc::string::String;
+use alloc::string::ToString;
 
 use super::{Data, entry};
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::data::DataValue;
 use crate::error::Error;
@@ -21,7 +21,7 @@ pub enum EntityName<'a> {
     /// An entity of a plugin, `None` for the calling one.
     Spawned(Option<&'a str>, u32),
     /// The UUID of any entity.
-    Uuid(u128),
+    Uuid(Uuid),
 }
 
 impl From<u32> for EntityName<'_> {
@@ -47,11 +47,6 @@ fn plugin_id(plugin: Option<&str>) -> Result<&str, Error> {
     }
 }
 
-/// The 32 hex digits that the host reads a UUID from.
-fn hex(uuid: u128) -> String {
-    format!("{uuid:032x}")
-}
-
 impl Ctx {
     /// The values of an entity, as the kernel last took them in.
     ///
@@ -66,7 +61,7 @@ impl Ctx {
         let world = world.to_wit();
         let bytes = match entity.into() {
             EntityName::Spawned(plugin, number) => read::entity(world, plugin_id(plugin)?, number)?,
-            EntityName::Uuid(uuid) => read::any_entity(world, &hex(uuid))?,
+            EntityName::Uuid(uuid) => read::any_entity(world, &uuid.to_string())?,
         };
         Data::parse(&bytes)
     }
@@ -82,7 +77,7 @@ impl Ctx {
             EntityName::Spawned(plugin, number) => {
                 write::set_entity(world, plugin_id(plugin)?, number, key, entry)?;
             }
-            EntityName::Uuid(uuid) => write::set_any_entity(world, &hex(uuid), key, entry)?,
+            EntityName::Uuid(uuid) => write::set_any_entity(world, &uuid.to_string(), key, entry)?,
         }
         Ok(())
     }

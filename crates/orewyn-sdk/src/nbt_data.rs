@@ -10,7 +10,7 @@
 //! use orewyn::nbt_data::DataTarget;
 //! use orewyn::prelude::*;
 //!
-//! fn mark(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
+//! fn mark(ctx: &mut Ctx, uuid: orewyn::Uuid) -> Result<(), Error> {
 //!     let target = DataTarget::Entity(uuid);
 //!     ctx.merge_data(target, "", "{Tags:['seen']}")?;
 //!     ctx.fetch_data(target, "Pos[1]")?;
@@ -24,6 +24,7 @@ use alloc::vec::Vec;
 pub use orewyn_shared::world::tag::Tag;
 use orewyn_shared::world::tag::binary;
 
+use crate::Uuid;
 use crate::answer::Answer;
 use crate::error::Error;
 
@@ -35,7 +36,7 @@ pub(crate) const SENDER: &str = "host:nbt";
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DataTarget<'a> {
     /// The entity or online player with this UUID, as a selector gives it.
-    Entity(&'a str),
+    Entity(Uuid),
     /// The command storage with this ID, such as `acme:arena`.
     Storage(&'a str),
 }

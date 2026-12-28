@@ -172,7 +172,7 @@ impl Stand {
     ) -> Result<(), Error> {
         let at = [x, 63.0, 0.5];
         who.iter()
-            .try_for_each(|one| ctx.damage_any_at(&one.uuid, "mob_attack", amount as f32, at))
+            .try_for_each(|one| ctx.damage_any_at(one.uuid, "mob_attack", amount as f32, at))
     }
 
     #[orewyn::command("hit-by <who:entities> <amount:decimal> <by:entities> <cause:entities>")]
@@ -189,8 +189,8 @@ impl Stand {
             return Ok(());
         };
         who.iter().try_for_each(|one| {
-            let (by, cause) = (&by.uuid, Some(cause.uuid.as_str()));
-            ctx.damage_any_by(&one.uuid, "mob_attack", amount as f32, by, cause)
+            let (by, cause) = (by.uuid, Some(cause.uuid));
+            ctx.damage_any_by(one.uuid, "mob_attack", amount as f32, by, cause)
         })
     }
 

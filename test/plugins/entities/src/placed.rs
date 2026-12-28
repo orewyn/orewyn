@@ -6,6 +6,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn::entities::{Placed, StandSlot};
+use orewyn::Uuid;
 use orewyn::prelude::*;
 use orewyn::schematic::Entity;
 
@@ -56,8 +57,8 @@ pub(crate) fn decorate(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error>
             _ => ctx.turn_stand(world, p.uuid, [45.0, 0.0])?,
         }
     }
-    let turn = ctx.set_frame(world, 0, None, 8);
-    let stack = ctx.set_frame(world, 0, Some(&Item::new("diamond").count(2)), 0);
+    let turn = ctx.set_frame(world, Uuid::default(), None, 8);
+    let stack = ctx.set_frame(world, Uuid::default(), Some(&Item::new("diamond").count(2)), 0);
     let refused = [turn.is_err(), stack.is_err()];
     ctx.tell(player, &format!("decorated, refused {refused:?}"))
 }

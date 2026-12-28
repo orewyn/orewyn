@@ -1,19 +1,19 @@
 //! `orewyn:world/item-flow`: where items come from and where they go.
 
 use super::decl::event;
+use crate::Uuid;
 use alloc::string::String;
 use alloc::string::ToString;
-use core::fmt::Write as _;
 
 /// Who holds items.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum ItemOwner {
-    /// A player, by UUID with hyphens: the inventory, ender chest, cursor, open station and
+    /// A player, by UUID: the inventory, ender chest, cursor, open station and
     /// plugin menu.
-    Player(String),
-    /// An entity, by UUID with hyphens: a dropped item, a projectile, a minecart, an armour
+    Player(Uuid),
+    /// An entity, by UUID: a dropped item, a projectile, a minecart, an armour
     /// stand or an item frame.
-    Entity(String),
+    Entity(Uuid),
     /// A block that holds items, in the world of the event.
     Block {
         /// East.
@@ -107,17 +107,6 @@ pub struct ItemFlow {
     pub cause: ItemCause,
 }
 
-fn uuid(bytes: &[u8; 16]) -> String {
-    let mut out = String::with_capacity(36);
-    for (i, byte) in bytes.iter().enumerate() {
-        if matches!(i, 4 | 6 | 8 | 10) {
-            out.push('-');
-        }
-        let _ = write!(out, "{byte:02x}");
-    }
-    out
-}
-
 /// One owner from the start of `payload`, and the rest.
 fn owner(payload: &[u8]) -> Option<(Option<ItemOwner>, &[u8])> {
     let (tag, rest) = payload.split_first()?;
@@ -125,7 +114,7 @@ fn owner(payload: &[u8]) -> Option<(Option<ItemOwner>, &[u8])> {
         0 => Some((None, rest)),
         1 | 2 => {
             let (bytes, rest) = rest.split_first_chunk::<16>()?;
-            let id = uuid(bytes);
+            let id = Uuid(u128::from_be_bytes(*bytes));
             let owner = if *tag == 1 {
                 ItemOwner::Player(id)
             } else {

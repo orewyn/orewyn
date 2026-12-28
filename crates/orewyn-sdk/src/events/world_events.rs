@@ -2,6 +2,7 @@
 
 use alloc::string::String;
 
+use crate::Uuid;
 use crate::handles::PlayerHandle;
 use crate::{ChunkPos, Vec3};
 
@@ -81,7 +82,7 @@ pub struct EventEntity {
     /// That plugin's number for it.
     pub number: u32,
     /// Its UUID, which names it for [`Ctx::entity_data`](crate::Ctx::entity_data).
-    pub uuid: u128,
+    pub uuid: Uuid,
     /// Where it was.
     pub position: Vec3,
 }
@@ -160,7 +161,7 @@ pub(super) fn event_entity(i: crate::world::orewyn::plugin::types::EntityInfo) -
         kind: i.kind,
         plugin: i.plugin,
         number: i.number,
-        uuid: (u128::from(i.uuid_high) << 64) | u128::from(i.uuid_low),
+        uuid: Uuid::halves(i.uuid_high, i.uuid_low),
         position: [i.x, i.y, i.z].into(),
     }
 }

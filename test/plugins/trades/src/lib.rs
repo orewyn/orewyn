@@ -16,7 +16,7 @@ use alloc::vec::Vec;
 use orewyn::data::EntityName;
 use orewyn::nbt_data::{DataTarget, Tag};
 use orewyn::prelude::*;
-use orewyn::{Answer, Ticket};
+use orewyn::{Answer, Ticket, Uuid};
 
 /// The number of the villager that the plugin spawns.
 const TRADER: u32 = 1;
@@ -33,9 +33,9 @@ struct Trades {
     /// The world of the trader.
     world: String,
     /// The villager of the world whose data was asked for, and for whom.
-    asked: Option<(Ticket, PlayerHandle, u128)>,
+    asked: Option<(Ticket, PlayerHandle, Uuid)>,
     /// The villager that the last such screen is on, with its uses.
-    village: Option<(u128, i32)>,
+    village: Option<(Uuid, i32)>,
 }
 
 /// The number at `key` of a compound, or 0.
@@ -101,8 +101,7 @@ impl Trades {
         if e.plugin == "test:trades" && e.number == TRADER {
             let _ = ctx.open_trades(r.event.player, STALL, TRADER, &self.menu());
         } else if e.plugin.is_empty() && e.kind == "villager" && r.event.hand == Hand::Main {
-            let uuid = format!("{:032x}", e.uuid);
-            if let Ok(ticket) = ctx.fetch_data(DataTarget::Entity(&uuid), "") {
+            if let Ok(ticket) = ctx.fetch_data(DataTarget::Entity(e.uuid), "") {
                 self.asked = Some((ticket, r.event.player, e.uuid));
             }
         }
@@ -142,8 +141,7 @@ impl Trades {
         let saved = format!(
             "{{Xp:{uses},VillagerData:{{level:2}},Offers:{{Recipes:[{{buy:{{id:\"minecraft:wheat\",count:4}},sell:{{id:\"minecraft:emerald\",count:1}},uses:{uses},maxUses:10}}]}}}}"
         );
-        let uuid = format!("{uuid:032x}");
-        let _ = ctx.merge_data(DataTarget::Entity(&uuid), "", &saved);
+        let _ = ctx.merge_data(DataTarget::Entity(*uuid), "", &saved);
     }
 
     #[orewyn::react("orewyn:player/menu-trade")]

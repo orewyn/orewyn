@@ -5,7 +5,7 @@ use orewyn::entities::StandSlot;
 use orewyn::prelude::*;
 
 pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
-    let uuid = &who.uuid;
+    let uuid = who.uuid;
     match what {
         "teleport" => {
             let world = ctx.world("orewyn:world")?;

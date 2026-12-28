@@ -2522,6 +2522,8 @@ dependencies = [
  "orewyn-sdk",
  "orewyn-shared",
  "proptest",
+ "serde",
+ "serde_json",
  "trybuild",
  "wit-bindgen 0.64.1",
 ]
