@@ -139,7 +139,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
     if contract == "host:entities/any" {
         return matches!(
             function,
-            "tags" | "eye-height" | "attribute" | "attribute-modifiers"
+            "tags" | "eye-height" | "attribute" | "attribute-modifiers" | "attribute-value"
         );
     }
     if contract == "host:loot/tables" {

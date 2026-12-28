@@ -5,7 +5,7 @@
 use super::{block_data, convert::dress_stand, convert::fill_frame};
 use crate::model::Reader;
 use crate::model::item::{
-    ContainerData, ContainerFormat, InstrumentRef, ItemReach, ItemStack, ItemTable,
+    ContainerData, ContainerFormat, InstrumentRef, ItemModifier, ItemReach, ItemStack, ItemTable,
     LoadedProjectile, PlacedBlock, PotionContents,
 };
 use crate::wire::NbtCompound;
@@ -194,6 +194,10 @@ impl ContainerFormat for VanillaContainers {
 
     fn reach(&self, components: &[u8]) -> ItemReach {
         reach::item_reach(components)
+    }
+
+    fn attribute_modifiers(&self, components: &[u8]) -> Option<Vec<ItemModifier>> {
+        reach::attribute_modifiers(components)
     }
 
     fn potion(&self, components: &[u8]) -> PotionContents {

@@ -307,12 +307,17 @@ interface any {
   clear-effects: func(uuid: string) -> result<_, string>;
 
   /// The base value of an attribute of a player or a mob, without what modifiers, effects
-  /// and items add, as the last tick left it. `name` is one that `set-attribute` accepts.
+  /// and items add, as the last tick left it. `name` is any attribute of vanilla.
   /// The base of a mob is what a plugin set, else what the mob has of its own, else the
   /// default of the attribute. The `movement_speed` of a mob that the provider of its mobs
   /// gave none and no plugin set is an error, as are the `max_health` of a mob whose type has
   /// none and a UUID that no player or mob has.
   attribute: func(uuid: string, name: string) -> result<f64, string>;
+
+  /// The value of an attribute of a player or a mob, as
+  /// `host:players/state.attribute-value`. That of a mob starts from its base, as
+  /// `attribute` gives it.
+  attribute-value: func(uuid: string, name: string) -> result<f64, string>;
 
   /// The modifiers that plugins added to an attribute of a player or a mob, as
   /// `host:players/state.attribute-modifiers`.

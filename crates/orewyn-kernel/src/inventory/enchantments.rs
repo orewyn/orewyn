@@ -2,13 +2,10 @@
 //! fight: the attributes that its client predicts with, the wear and repair of items and
 //! the curses.
 
-use crate::model::{SETTABLE, Settable};
-use std::collections::BTreeMap;
-
 use orewyn_shared::world::ticks::TickRandom;
 
+use crate::model::EquipmentSlot;
 use crate::model::item::ItemStack;
-use crate::model::{AttributeState, CombatCommand, EffectCommand, EquipmentSlot, PlayerCommand};
 
 use crate::kernel::combat::{self, Enchantment};
 use crate::kernel::store::EntityId;
@@ -41,21 +38,6 @@ pub(crate) const SLOTS: [(EquipmentSlot, &str); 6] = [
     (EquipmentSlot::Feet, "feet"),
 ];
 
-/// The attributes that enchantments change, that the client needs to know and
-/// that no plugin sets.
-const UNSETTABLE: [Settable; 2] = [
-    unsettable("mining_efficiency", 0.0),
-    unsettable("submerged_mining_speed", 0.2),
-];
-
-const fn unsettable(name: &'static str, base: f64) -> Settable {
-    Settable {
-        name,
-        base,
-        range: (base, base),
-    }
-}
-
 impl State {
     /// The enchantments of a stack that the kernel reads.
     pub(crate) fn enchantments_of(&self, stack: &ItemStack) -> Vec<Enchantment> {
@@ -79,74 +61,6 @@ impl State {
         let inventory = self.inventories.players.get(&player);
         let item = inventory.and_then(|i| i.shown(slot));
         item.map(|i| self.enchantments_of(i)).unwrap_or_default()
-    }
-
-    /// One attribute of a player with what plugins and its items add to it.
-    pub(crate) fn attribute(&self, player: EntityId, name: &str, base: f64) -> AttributeState {
-        let inventory = self.inventories.players.get(&player);
-        let added = inventory.map_or(&[][..], |i| i.modifiers.of(name));
-        let mut value = AttributeState {
-            attribute: name.to_owned(),
-            base,
-            modifiers: added.to_vec(),
-        };
-        let Some(data) = &self.player_settings.combat else {
-            return value;
-        };
-        let soul = inventory.is_some_and(|i| i.footing.soul);
-        for (slot, group) in SLOTS {
-            for on in self.enchantments_in(player, slot) {
-                let mut changes = data.enchantments.modifiers(on, group);
-                if soul && slot == EquipmentSlot::Feet {
-                    changes.extend(data.enchantments.soul_modifiers(on));
-                }
-                let changes = changes.into_iter().filter(|c| c.0 == name);
-                value.modifiers.extend(changes.map(|c| c.1));
-            }
-        }
-        value
-    }
-
-    /// Tells each player whose items changed an attribute what it is now.
-    pub(crate) fn sync_attributes(&mut self) {
-        let players: Vec<EntityId> = self.players.values().copied().collect();
-        for player in players {
-            let now: BTreeMap<&str, AttributeState> = SETTABLE
-                .iter()
-                .chain(&UNSETTABLE)
-                .map(|a| {
-                    let base = self.attribute_base(player, a.name, a.base);
-                    (a.name, self.attribute(player, a.name, base))
-                })
-                .collect();
-            let inventory = self.inventory(player);
-            let (told, bases) = (&inventory.attributes, &inventory.bases);
-            let changed: Vec<AttributeState> = now
-                .into_values()
-                .filter(
-                    |value| match told.iter().find(|t| t.attribute == value.attribute) {
-                        Some(told) => told != value,
-                        None => {
-                            bases.contains_key(value.attribute.as_str())
-                                || !value.modifiers.is_empty()
-                        }
-                    },
-                )
-                .collect();
-            if changed.is_empty() {
-                continue;
-            }
-            let told = &mut self.inventory(player).attributes;
-            told.retain(|t| changed.iter().all(|c| c.attribute != t.attribute));
-            told.extend(changed.iter().cloned());
-            // An update replaces all modifiers, also those of the effects.
-            let changed = changed
-                .into_iter()
-                .map(|items| self.with_effects(player, items))
-                .collect();
-            let command = CombatCommand::Effects(EffectCommand::Attributes(changed));
-            self.send_command(player, PlayerCommand::Combat(command));
-        }
     }
 
     /// The points of `cost` that wear a tool, of which Unbreaking spares some.

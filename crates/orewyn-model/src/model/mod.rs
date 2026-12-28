@@ -10,6 +10,7 @@ pub mod access;
 mod action;
 mod advancement;
 pub mod appearance;
+mod attribute;
 pub mod backup;
 pub mod board;
 mod body;
@@ -115,7 +116,8 @@ pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
 };
-pub use body::{AttributesRead, BodyChange, MAX_VELOCITY, Modifiers, SETTABLE, Settable, Vitals};
+pub use attribute::{ATTRIBUTES, AttributeKind, AttributesRead};
+pub use body::{BodyChange, MAX_VELOCITY, Modifiers, Vitals};
 pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo, Steering};

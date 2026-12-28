@@ -296,7 +296,8 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.set_health`, `set_food`, `set_saturation` | Heals and feeds |
 | `ctx.set_level`, `set_progress`, `give_experience`, `add_experience` | Changes experience |
 | `ctx.effects`, `add_effect`, `remove_effect`, `clear_effects` | Status effects; `add_effect(player, "speed", 1, 600, false)` takes the amplifier, the ticks or -1, and whether particles show |
-| `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values; vanilla `movement_speed` is 0.1 |
+| `ctx.attribute_value` | The value with what items, enchantments, effects, sprinting, creative mode and plugins add |
+| `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values of any attribute of vanilla; `movement_speed` of a player is 0.1 |
 | `ctx.attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier` | [Modifiers](#attribute-modifiers) of those values, by ID |
 | `ctx.damage_player(player, "starve", 1.0)` | Hurts by a damage type, through armour, effects and `orewyn:player/damage` |
 | `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
@@ -304,6 +305,8 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 - Health 0 kills. More than the maximum gives the maximum.
 - An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
+
+The server acts on the `max_health`, `movement_speed`, `sneaking_speed`, `movement_efficiency`, `water_movement_efficiency`, `jump_strength`, `gravity` and `step_height` that you set. It keeps and reads back the other attributes, and tells the client of those that vanilla tells, but its own combat does not use them. To change damage or armour, react to the damage event.
 
 ### Attribute modifiers
 
@@ -323,11 +326,11 @@ fn hurry(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 }
 ```
 
-- The attributes are those of `set_attribute`. `AddValue` applies first, then `AddMultipliedBase`, then `AddMultipliedTotal`, as vanilla. The result is held within the range of the attribute.
+- Every attribute of vanilla takes a modifier. `AddValue` applies first, then `AddMultipliedBase`, then `AddMultipliedTotal`, as vanilla. The result is held within the range of the attribute.
 - Adding an ID again replaces the modifier. An attribute keeps 64 modifiers of plugins at most.
 - A modifier stays and ends as a base value does.
 - `attribute_modifiers` lists those that plugins added, not those of items and effects.
-- For a mob or a player that you name by UUID, `add_attribute_modifier_any` and `remove_attribute_modifier_any` change them, and `attribute_any` and `attribute_modifiers_any` [read them](data.md#read-an-attribute). All need `host:entities/any`.
+- For a mob or a player that you name by UUID, `add_attribute_modifier_any` and `remove_attribute_modifier_any` change them, and `attribute_value_any`, `attribute_any` and `attribute_modifiers_any` [read them](data.md#read-an-attribute). All need `host:entities/any`.
 
 ### Hunger
 

@@ -212,6 +212,7 @@ pub(super) fn load(
             .and_then(Value::as_str)
             .map(str::to_owned);
         item.food = food(c);
+        item.modifiers = super::modifiers::of(c).with_context(|| name.clone())?;
         item.remainder = REMAINDERS
             .iter()
             .find(|r| r.0 == name)

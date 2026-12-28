@@ -20,7 +20,13 @@ impl State {
             let rotation = at.map_or([0.0, 0.0], |p| [p.yaw, p.pitch]);
             let respawn = self.rest.respawn_point(entity);
             let waypoint = self.waypoint_of(entity);
-            if row.stance != stance
+            let uuid = if row.uuid.is_nil() {
+                self.uuid_of(entity).unwrap_or_default()
+            } else {
+                row.uuid
+            };
+            if row.uuid != uuid
+                || row.stance != stance
                 || row.rotation.map(f32::to_bits) != rotation.map(f32::to_bits)
                 || row.vitals != vitals
                 || row.ride != ride
@@ -28,6 +34,7 @@ impl State {
                 || row.waypoint != waypoint
             {
                 self.worlds.set_client(entity, |row| {
+                    row.uuid = uuid;
                     row.stance = stance;
                     row.rotation = rotation;
                     row.vitals = vitals;

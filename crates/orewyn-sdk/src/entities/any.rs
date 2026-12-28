@@ -171,7 +171,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When `uuid` is no UUID, the attribute is none that can be set or the value is out
+    /// When `uuid` is no UUID, the game has no such attribute or the value is out
     /// of its range.
     pub fn set_attribute_any(&mut self, uuid: &str, name: &str, value: f64) -> Result<(), Error> {
         Ok(any::set_attribute(uuid, name, value)?)
@@ -181,7 +181,7 @@ impl Ctx {
     ///
     /// # Errors
     ///
-    /// When `uuid` is no UUID or the attribute is none that can be set.
+    /// When `uuid` is no UUID or the game has no such attribute.
     pub fn reset_attribute_any(&mut self, uuid: &str, name: &str) -> Result<(), Error> {
         Ok(any::reset_attribute(uuid, name)?)
     }

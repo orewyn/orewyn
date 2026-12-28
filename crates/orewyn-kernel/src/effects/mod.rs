@@ -11,12 +11,13 @@ use crate::kernel::hunger::Exertion;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{
-    AttributeState, CombatCommand, Deed, Effect, EffectCommand, EffectInstance, EffectLook,
-    INFINITE, PlayerCommand,
+    AttributeKind, AttributeState, CombatCommand, Deed, Effect, EffectCommand, EffectInstance,
+    EffectLook, INFINITE, PlayerCommand,
 };
 
 mod asked;
 pub(crate) use asked::field_duration;
+pub(crate) use attributes::modifiers as attribute_modifiers;
 mod attributes;
 
 /// Vanilla sends a running effect again this often, so a client's count stays true.
@@ -152,9 +153,11 @@ impl State {
         if !states.is_empty() {
             // An update replaces all modifiers, also those of the items.
             for state in &mut states {
-                state.base = self.attribute_base(player, &state.attribute, state.base);
-                let items = self.attribute(player, &state.attribute, state.base);
-                state.modifiers.extend(items.modifiers);
+                if let Some(kind) = AttributeKind::named(&state.attribute) {
+                    let items = self.told_attribute(player, kind);
+                    state.base = items.base;
+                    state.modifiers.extend(items.modifiers);
+                }
             }
             news.push(EffectCommand::Attributes(states));
         }
@@ -177,10 +180,10 @@ impl State {
         items: AttributeState,
     ) -> AttributeState {
         let sprinting = self.body(player).stance.sprinting;
-        let Some(row) = attributes::row(&items.attribute) else {
+        let Some(name) = attributes::told(&items.attribute) else {
             return items;
         };
-        let states = attributes::states(self.living(player), &[row], sprinting);
+        let states = attributes::states(self.living(player), &[name], sprinting);
         let Some(mut state) = states.into_iter().next() else {
             return items;
         };

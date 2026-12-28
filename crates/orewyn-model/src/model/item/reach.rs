@@ -1,7 +1,5 @@
 //! What the components of an item say about how far its holder attacks.
 
-use crate::model::AttributeModifier;
-
 /// The `attack_range` of an item, which replaces the `entity_interaction_range` attribute.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct AttackRange {
@@ -18,7 +16,4 @@ pub struct AttackRange {
 pub struct ItemReach {
     /// The item's own range.
     pub attack_range: Option<AttackRange>,
-    /// What it adds to `entity_interaction_range`, each with its slot group (`mainhand`,
-    /// `armor`, `any` and so on).
-    pub modifiers: Vec<(String, AttributeModifier)>,
 }

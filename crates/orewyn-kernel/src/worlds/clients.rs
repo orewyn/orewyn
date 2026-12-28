@@ -1,10 +1,8 @@
-//! What plugins read and change about a player's client: the game mode and
-//! abilities, kicks and teleports
+//! What plugins read and change about a player's client: its mode, abilities, kicks, teleports
 //! ([ADR-0089](../../../../docs/adr/ADR-0089-host-clients-and-the-setback-rule.md)).
 //!
-//! Reads answer from the directory as of the last applied change. Changes
-//! are queued like every other request and applied after the plugin calls
-//! of a tick.
+//! Reads answer from the directory as of the last applied change. Changes are queued like
+//! every other request and applied after the plugin calls of a tick.
 
 mod shared;
 mod sound;
@@ -26,6 +24,8 @@ use crate::kernel::store::EntityId;
 /// What the kernel knows about a player's client.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct ClientRow {
+    /// Nil before the player's first tick.
+    pub uuid: Uuid,
     /// The name the player joined with.
     pub name: String,
     /// The game mode.
