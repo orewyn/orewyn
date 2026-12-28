@@ -43,15 +43,14 @@ async fn a_plugin_reads_components_items_predicates_and_particles() {
     let told = run(&mut ann, r#"shout {selector:"@a"}"#).await;
     assert!(told[0].contains("not a text component"), "{told:?}");
 
-    run(
-        &mut ann,
-        "gift diamond_sword[damage=3,custom_name='My sword']",
-    )
-    .await;
-    let held = ann.own.at(36).map(|s| (s.item, s.damage));
-    assert_eq!(held, Some((item("diamond_sword"), 3)));
-    run(&mut ann, "gift stick").await;
-    assert_eq!(ann.own.at(37), some("stick", 1));
+    // `gift` answers nothing: wait for what it gives.
+    let gift = "gift diamond_sword[damage=3,custom_name='My sword']";
+    ann.client.command(gift).await.unwrap();
+    let sword = item("diamond_sword");
+    ann.until(|ann| ann.own.at(36).map(|s| (s.item, s.damage)) == Some((sword, 3)))
+        .await;
+    ann.client.command("gift stick").await.unwrap();
+    ann.until(|ann| ann.own.at(37) == some("stick", 1)).await;
 
     assert_eq!(run(&mut ann, "zap *[damage=4]").await, ["zapped 0"]);
     assert_eq!(
