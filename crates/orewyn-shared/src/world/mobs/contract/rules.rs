@@ -30,14 +30,16 @@ impl Wire for Breeding {
 
 impl Wire for Taming {
     fn put(&self, out: &mut Vec<u8>) {
-        self.item.put(out);
+        self.items.put(out);
         self.one_in.put(out);
+        u8::from(self.trusts).put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
         Some(Self {
-            item: Wire::take(input)?,
+            items: Wire::take(input)?,
             one_in: Wire::take(input)?,
+            trusts: u8::take(input)? != 0,
         })
     }
 }

@@ -12,7 +12,7 @@ use crate::protocol::{BoundedString, PROTOCOL_VERSION, PrefixedBytes, RestBytes}
 use serde_json::Value;
 
 use crate::tools::testclient::client::TestClient;
-use crate::tools::testclient::error::ClientError;
+use crate::tools::testclient::error::{ClientError, unexpected};
 
 /// How a login ended.
 #[derive(Debug, Clone, PartialEq)]
@@ -159,8 +159,4 @@ impl TestClient {
         .await?;
         Ok(s.stream_keys(Side::Client))
     }
-}
-
-fn unexpected(e: impl std::fmt::Display) -> ClientError {
-    ClientError::Unexpected(e.to_string())
 }

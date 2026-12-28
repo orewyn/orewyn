@@ -4,6 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::instance::world_providers::biome_registry;
 use crate::model::RegistrySync;
 use crate::version::VERSION_NAME;
 use anyhow::{Context as _, bail};
@@ -137,10 +138,18 @@ fn player_type(data_dir: &Path) -> anyhow::Result<i32> {
 
 /// `reports/registries.json`.
 fn report(data_dir: &Path) -> anyhow::Result<Value> {
-    let path = data_dir.join(VERSION_NAME).join("reports/registries.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    serde_json::from_str(&text).with_context(|| path.display().to_string())
+    json(&data_dir.join(VERSION_NAME).join("reports/registries.json"))
+}
+
+/// Reads a file that `cargo xtask extract-data` wrote.
+pub(crate) fn extracted(path: &Path) -> anyhow::Result<String> {
+    std::fs::read_to_string(path)
+        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))
+}
+
+/// Reads a JSON file that `cargo xtask extract-data` wrote.
+pub(crate) fn json(path: &Path) -> anyhow::Result<Value> {
+    serde_json::from_str(&extracted(path)?).with_context(|| path.display().to_string())
 }
 
 /// The protocol ID of each entry of one registry of the report.
@@ -210,16 +219,14 @@ pub(crate) fn read_dimension_type(data_dir: &Path, id: &str) -> anyhow::Result<D
         .join(namespace)
         .join("dimension_type")
         .join(format!("{name}.json"));
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let text = extracted(&path)?;
     DimensionType::from_json(id, &text).map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))
 }
 
 /// The block states of the vanilla block report.
 pub(crate) fn read_blocks(data_dir: &Path) -> anyhow::Result<BlockRegistry> {
     let path = data_dir.join(VERSION_NAME).join("reports/blocks.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let text = extracted(&path)?;
     BlockRegistry::from_report(&text).with_context(|| path.display().to_string())
 }
 
@@ -231,13 +238,7 @@ pub(crate) fn registries(
     let block_entity_types = registry_ids(data_dir, "minecraft:block_entity_type")?;
     let blocks = read_blocks(data_dir)?.with_block_entity_types(block_entity_types);
     let blocks = Arc::new(blocks);
-    let names = sync
-        .registries
-        .iter()
-        .find(|(n, _)| n == "minecraft:worldgen/biome")
-        .map(|(_, e)| e.clone())
-        .unwrap_or_default();
-    Ok((blocks, BiomeRegistry::new(names)))
+    Ok((blocks, biome_registry(sync)))
 }
 
 /// The path report that `cargo xtask extract-data` writes, for `host:paths`.

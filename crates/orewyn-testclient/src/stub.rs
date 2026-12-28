@@ -4,28 +4,29 @@
 use std::collections::BTreeMap;
 use std::net::SocketAddr;
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Mutex, PoisonError};
+use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::protocol::Uuid;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::{TcpListener, TcpStream};
 use tokio::task::JoinHandle;
 
-type Joins = Arc<Mutex<BTreeMap<(String, String), Uuid>>>;
-/// The players the stub knows, by their name in lower case.
-type Profiles = Arc<Mutex<BTreeMap<String, (String, Uuid)>>>;
-
-#[derive(Debug, Clone, Default)]
+#[derive(Debug, Default)]
 struct State {
-    joins: Joins,
-    profiles: Profiles,
-    down: Arc<AtomicBool>,
+    joins: Mutex<BTreeMap<(String, String), Uuid>>,
+    /// The players the stub knows, by their name in lower case.
+    profiles: Mutex<BTreeMap<String, (String, Uuid)>>,
+    down: AtomicBool,
+}
+
+fn locked<T>(value: &Mutex<T>) -> MutexGuard<'_, T> {
+    value.lock().unwrap_or_else(PoisonError::into_inner)
 }
 
 /// The stub. It answers until dropped.
 pub struct StubSessionService {
     addr: SocketAddr,
-    state: State,
+    state: Arc<State>,
     task: JoinHandle<()>,
 }
 
@@ -38,11 +39,11 @@ impl StubSessionService {
     pub async fn start() -> std::io::Result<Self> {
         let listener = TcpListener::bind("127.0.0.1:0").await?;
         let addr = listener.local_addr()?;
-        let state = State::default();
-        let shared = state.clone();
+        let state = Arc::<State>::default();
+        let shared = Arc::clone(&state);
         let task = tokio::spawn(async move {
             while let Ok((stream, _)) = listener.accept().await {
-                tokio::spawn(answer(stream, addr, shared.clone()));
+                tokio::spawn(answer(stream, addr, Arc::clone(&shared)));
             }
         });
         Ok(Self { addr, state, task })
@@ -50,11 +51,7 @@ impl StubSessionService {
 
     /// Adds a player whom the lookup by name finds.
     pub fn register(&self, name: &str, id: Uuid) {
-        self.state
-            .profiles
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert(name.to_ascii_lowercase(), (name.to_owned(), id));
+        locked(&self.state.profiles).insert(name.to_ascii_lowercase(), (name.to_owned(), id));
     }
 
     /// The URL to put in `services-discovery-url`.
@@ -66,11 +63,7 @@ impl StubSessionService {
     /// Records that `name` joined with `server_id`, as the session service
     /// does when a vanilla client calls `join`.
     pub fn join(&self, name: &str, server_id: &str, id: Uuid) {
-        self.state
-            .joins
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner)
-            .insert((name.to_owned(), server_id.to_owned()), id);
+        locked(&self.state.joins).insert((name.to_owned(), server_id.to_owned()), id);
     }
 
     /// Makes every session check and lookup fail with 503, or work again.
@@ -85,7 +78,7 @@ impl Drop for StubSessionService {
     }
 }
 
-async fn answer(mut stream: TcpStream, addr: SocketAddr, state: State) {
+async fn answer(mut stream: TcpStream, addr: SocketAddr, state: Arc<State>) {
     let mut buf = Vec::new();
     let mut chunk = [0u8; 1024];
     while !buf.windows(4).any(|w| w == b"\r\n\r\n") && buf.len() < 16_384 {
@@ -100,13 +93,13 @@ async fn answer(mut stream: TcpStream, addr: SocketAddr, state: State) {
     let (status, body) = match path {
         "/discovery" => ("200 OK", discovery(addr)),
         _ if state.down.load(Ordering::Relaxed) => ("503 Service Unavailable", String::new()),
-        "/verify" => verify(query, &state.joins),
+        "/verify" => verify(query, &state),
         _ => path
             .strip_prefix("/profile/")
-            .map(|name| profile(name, &state.profiles))
+            .map(|name| profile(name, &state))
             .or_else(|| {
                 let id = path.strip_prefix("/session-profile/")?;
-                Some(textures(id, &state.profiles))
+                Some(textures(id, &state))
             })
             .unwrap_or_else(not_found),
     };
@@ -137,7 +130,7 @@ fn discovery(addr: SocketAddr) -> String {
     .to_string()
 }
 
-fn verify(query: &str, joins: &Joins) -> (&'static str, String) {
+fn verify(query: &str, state: &State) -> (&'static str, String) {
     let param = |key: &str| {
         query
             .split('&')
@@ -146,48 +139,39 @@ fn verify(query: &str, joins: &Joins) -> (&'static str, String) {
             .to_owned()
     };
     let (name, server_id) = (param("username"), param("serverId"));
-    let found = joins
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
+    let found = locked(&state.joins)
         .get(&(name.clone(), server_id))
         .copied();
     match found {
-        Some(id) => (
-            "200 OK",
-            serde_json::json!({
-                "id": id.simple().to_string(),
-                "name": name,
-                "properties": [{ "name": "textures", "value": "e30=", "signature": "c2ln" }],
-            })
-            .to_string(),
-        ),
+        Some(id) => signed(&id.simple().to_string(), &name),
         None => ("204 No Content", String::new()),
     }
 }
 
-/// The profile of an ID, with the skin that every registered player has.
-fn textures(id: &str, profiles: &Profiles) -> (&'static str, String) {
-    let profiles = profiles.lock().unwrap_or_else(PoisonError::into_inner);
-    profiles
+/// A profile with the skin that every registered player has.
+fn signed(id: &str, name: &str) -> (&'static str, String) {
+    let body = serde_json::json!({
+        "id": id,
+        "name": name,
+        "properties": [{ "name": "textures", "value": "e30=", "signature": "c2ln" }],
+    });
+    ("200 OK", body.to_string())
+}
+
+/// The profile of an ID.
+fn textures(id: &str, state: &State) -> (&'static str, String) {
+    locked(&state.profiles)
         .values()
         .find(|(_, known)| known.simple().to_string() == id)
-        .map_or_else(not_found, |(name, _)| {
-            let body = serde_json::json!({
-                "id": id,
-                "name": name,
-                "properties": [{ "name": "textures", "value": "e30=", "signature": "c2ln" }],
-            });
-            ("200 OK", body.to_string())
-        })
+        .map_or_else(not_found, |(name, _)| signed(id, name))
 }
 
 fn not_found() -> (&'static str, String) {
     ("404 Not Found", String::new())
 }
 
-fn profile(name: &str, profiles: &Profiles) -> (&'static str, String) {
-    let profiles = profiles.lock().unwrap_or_else(PoisonError::into_inner);
-    profiles
+fn profile(name: &str, state: &State) -> (&'static str, String) {
+    locked(&state.profiles)
         .get(&name.to_ascii_lowercase())
         .map_or_else(not_found, |(name, id)| {
             let body = serde_json::json!({ "id": id.simple().to_string(), "name": name });

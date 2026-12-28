@@ -1,4 +1,4 @@
-# ADR-0751. Plugins read which way a player looks
+# ADR-0752. Plugins read which way a player looks
 
 ## Context
 

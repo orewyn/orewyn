@@ -4,7 +4,6 @@ use std::time::Duration;
 
 use crate::net::NetError;
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{AcceptTeleportation, KeepAlive, PlayerLoaded};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;

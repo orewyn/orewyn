@@ -5,19 +5,20 @@ use crate::protocol::generated::play::Clientbound;
 use std::time::Duration;
 
 use crate::protocol::generated::play::serverbound::{
-    KeepAlive, PickItemFromBlock, SetCreativeModeSlot, SetStructureBlock, SetTestBlock,
+    PickItemFromBlock, SetCreativeModeSlot, SetStructureBlock, SetTestBlock,
     TestInstanceBlockAction,
 };
 use crate::protocol::generated::types::{
     DataComponent, TestBlockMode, TestInstanceAction, TestInstanceData, UntrustedComponentPatch,
     UntrustedItemStack,
 };
-use crate::protocol::{BoundedString, Delimited, Patch, Position, VarInt};
+use crate::protocol::{BoundedString, Delimited, Patch, VarInt};
 use orewyn_shared::world::ChunkPos;
 
 use crate::tools::testclient::chunks::{View, block_entities};
 use crate::tools::testclient::client::TestClient;
-use crate::tools::testclient::error::ClientError;
+use crate::tools::testclient::error::{ClientError, unexpected};
+use crate::tools::testclient::interact::position;
 
 impl TestClient {
     /// Reads play packets until the block at `at` is `state`, and looks after each one: a
@@ -35,11 +36,8 @@ impl TestClient {
     ) -> Result<bool, ClientError> {
         let deadline = tokio::time::Instant::now() + time;
         while self.block_at(x, y, z) != Some(state) {
-            let Some(packet) = self.recv_play_by(deadline).await? else {
+            if self.next_play_by(deadline).await?.is_none() {
                 return Ok(false);
-            };
-            if let Clientbound::KeepAlive(k) = packet {
-                self.send_packet(&KeepAlive { id: k.id }).await?;
             }
         }
         Ok(true)
@@ -111,8 +109,7 @@ impl TestClient {
         mode: TestBlockMode,
         message: &str,
     ) -> Result<(), ClientError> {
-        let message = BoundedString::new(message.to_owned())
-            .map_err(|e| ClientError::Unexpected(e.to_string()))?;
+        let message = BoundedString::new(message.to_owned()).map_err(unexpected)?;
         self.send_packet(&SetTestBlock {
             pos: position(at)?,
             mode,
@@ -151,10 +148,6 @@ impl TestClient {
         })
         .await
     }
-}
-
-fn position([x, y, z]: [i32; 3]) -> Result<Position, ClientError> {
-    Position::new(x, y, z).map_err(|e| ClientError::Unexpected(e.to_string()))
 }
 
 impl View {

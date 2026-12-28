@@ -88,16 +88,16 @@ impl State {
             return false;
         };
         let mode = self.mode_of(player);
-        let love = self
-            .mob_rules(&used.world, used.kind)
-            .breeding
-            .map(|b| b.love);
+        let rules = self.mob_rules(&used.world, used.kind);
+        let love = rules.breeding.map(|b| b.love);
+        // What tames a wild one is not food to it yet.
+        let tames = rules.taming.is_some_and(|t| t.items.contains(&item));
         let Some(e) = self.entities.all.get_mut(&target) else {
             return false;
         };
         let mut life = e.life;
         // A rolled up armadillo eats nothing.
-        if e.is_curled() || !life.feed(love) {
+        if e.is_curled() || (tames && e.tame.is_none()) || !life.feed(love) {
             return false;
         }
         e.life = life;

@@ -23,18 +23,13 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::sync::Arc;
 
+use crate::instance::vanilla::json;
 use crate::model::item::{ContainerFormat, ItemData, Pick};
 use crate::storage::anvil::VanillaContainers;
 use crate::version::VERSION_NAME;
 use anyhow::Context as _;
 use orewyn_datapack::Content;
 use serde_json::Value;
-
-fn json(path: &Path) -> anyhow::Result<Value> {
-    let text = std::fs::read_to_string(path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    serde_json::from_str(&text).with_context(|| path.display().to_string())
-}
 
 /// The tags of one registry.
 struct Tags<'a> {
@@ -52,10 +47,7 @@ impl Tags<'_> {
     /// The names that an ID, a `#tag` or a list of those means.
     fn expand(&self, value: &Value) -> anyhow::Result<BTreeSet<String>> {
         let mut out = BTreeSet::new();
-        let entries = value
-            .as_array()
-            .map_or_else(|| vec![value], |a| a.iter().collect());
-        for entry in entries {
+        for entry in one_or_many(value) {
             let entry = entry.as_str().context("an entry of a set is no string")?;
             if entry.starts_with('#') {
                 out.extend(self.members(entry)?.iter().cloned());
@@ -65,6 +57,13 @@ impl Tags<'_> {
         }
         Ok(out)
     }
+}
+
+/// The values of a list, or `value` itself when it is no list.
+fn one_or_many(value: &Value) -> Vec<&Value> {
+    value
+        .as_array()
+        .map_or_else(|| vec![value], |a| a.iter().collect())
 }
 
 /// The items with vanilla's recipes and no data pack.

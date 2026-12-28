@@ -8,10 +8,15 @@ use crate::wire::{Nbt, NbtCompound};
 const OWNER: &str = "Owner";
 const SITTING: &str = "Sitting";
 const TAMED: &str = "Tame";
+/// The key of an ocelot that trusts players.
+const TRUSTING: &str = "Trusting";
 
 /// The owner of a tamed animal. Items and projectiles have an `Owner` too, but no
 /// `Sitting`, which vanilla writes for every animal that can be tamed, or a `Tame` of 1.
 pub(super) fn read(nbt: &NbtCompound) -> Option<Tame> {
+    if matches!(nbt.get(TRUSTING), Some(Nbt::Byte(1))) {
+        return Some(Tame::TRUSTING);
+    }
     let Some(Nbt::IntArray(parts)) = nbt.get(OWNER) else {
         return None;
     };
@@ -31,6 +36,10 @@ pub(super) fn read(nbt: &NbtCompound) -> Option<Tame> {
 }
 
 pub(super) fn write(out: &mut NbtCompound, kind: &str, tame: Tame) {
+    if tame.is_trust() {
+        out.insert(TRUSTING, Nbt::Byte(1));
+        return;
+    }
     let (chunks, _) = tame.owner.as_chunks::<4>();
     let parts = chunks.iter().map(|c| i32::from_be_bytes(*c)).collect();
     out.insert(OWNER, Nbt::IntArray(parts));
@@ -59,6 +68,15 @@ mod tests {
         assert_eq!(out.get("Tame"), Some(&Nbt::Byte(1)));
         assert_eq!(out.get("Sitting"), None);
         assert_eq!(super::read(&out), Some(tame));
+    }
+
+    #[test]
+    fn an_ocelot_that_trusts_is_written_as_vanilla_reads_it() {
+        let mut out = NbtCompound::new();
+        super::write(&mut out, "ocelot", Tame::TRUSTING);
+        assert_eq!(out.get("Trusting"), Some(&Nbt::Byte(1)));
+        assert_eq!(out.get("Owner"), None);
+        assert_eq!(super::read(&out), Some(Tame::TRUSTING));
     }
 
     #[test]

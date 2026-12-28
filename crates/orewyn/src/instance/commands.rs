@@ -8,6 +8,7 @@ use crate::model::RegistrySync;
 use orewyn_datapack::Packs;
 
 use crate::config::{Cluster, Config, Mode, WorldDef};
+use crate::instance::first_party::ANVIL;
 use crate::kernel::CommandEnv;
 use crate::model::access::{Access, AccessFiles};
 use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
@@ -54,120 +55,107 @@ fn clocks(config: &Config) -> BTreeMap<String, ClockSlot> {
         (folder, clock)
     };
     let saved = || config.worlds.worlds.iter().filter(|w| w.storage.is_some());
-    saved()
+    per_world(config, None, |world, _| {
+        let (folder, clock) = of(world);
+        let mut shares: Vec<&WorldDef> = saved()
+            .filter(|w| of(w) == (folder.clone(), clock))
+            .collect();
+        shares.sort_by_key(|w| w.dimension != "minecraft:overworld");
+        ClockSlot {
+            id: format!("{}|{clock}", folder.display()),
+            saved: Arc::new(AnvilClock {
+                folder,
+                clock,
+                worlds: shares.iter().map(|w| w.id.clone()).collect(),
+                read_only: world.read_only,
+            }),
+        }
+    })
+}
+
+/// A value for each world with a storage, or with the storage `only`, from the world and the
+/// folder that its `path` names.
+fn per_world<T>(
+    config: &Config,
+    only: Option<&str>,
+    value: impl Fn(&WorldDef, PathBuf) -> T,
+) -> BTreeMap<String, T> {
+    let worlds = config.worlds.worlds.iter().filter(|w| {
+        let storage = w.storage.as_deref();
+        storage.is_some_and(|s| only.is_none_or(|only| only == s))
+    });
+    worlds
         .map(|world| {
-            let (folder, clock) = of(world);
-            let mut shares: Vec<&WorldDef> = saved()
-                .filter(|w| of(w) == (folder.clone(), clock))
-                .collect();
-            shares.sort_by_key(|w| w.dimension != "minecraft:overworld");
-            let slot = ClockSlot {
-                id: format!("{}|{clock}", folder.display()),
-                saved: Arc::new(AnvilClock {
-                    folder,
-                    clock,
-                    worlds: shares.iter().map(|w| w.id.clone()).collect(),
-                    read_only: world.read_only,
-                }),
-            };
-            (world.id.clone(), slot)
+            let folder = Path::new(&world.path).components().collect();
+            (world.id.clone(), value(world, folder))
         })
         .collect()
 }
 
 /// The game rules of each saved world: worlds of one save share them.
 fn rules(config: &Config) -> BTreeMap<String, RulesSlot> {
-    let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
-    saved
-        .map(|world| {
-            let folder: PathBuf = Path::new(&world.path).components().collect();
-            let slot = RulesSlot {
-                id: folder.display().to_string(),
-                saved: Arc::new(AnvilRules {
-                    folder,
-                    read_only: world.read_only,
-                }),
-            };
-            (world.id.clone(), slot)
-        })
-        .collect()
+    per_world(config, None, |world, folder| RulesSlot {
+        id: folder.display().to_string(),
+        saved: Arc::new(AnvilRules {
+            folder,
+            read_only: world.read_only,
+        }),
+    })
 }
 
 /// The weather of each saved world: worlds of one save share it.
 fn weather(config: &Config) -> BTreeMap<String, WeatherSlot> {
-    let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
-    saved
-        .map(|world| {
-            let folder: PathBuf = Path::new(&world.path).components().collect();
-            let slot = WeatherSlot {
-                id: folder.display().to_string(),
-                saved: Arc::new(AnvilWeather {
-                    folder,
-                    read_only: world.read_only,
-                }),
-            };
-            (world.id.clone(), slot)
-        })
-        .collect()
+    per_world(config, None, |world, folder| WeatherSlot {
+        id: folder.display().to_string(),
+        saved: Arc::new(AnvilWeather {
+            folder,
+            read_only: world.read_only,
+        }),
+    })
 }
 
 /// The world border of each saved world: worlds of one dimension of a save share it.
 fn borders(config: &Config) -> BTreeMap<String, BorderSlot> {
-    let saved = config.worlds.worlds.iter().filter(|w| w.storage.is_some());
-    saved
-        .map(|world| {
-            let folder: PathBuf = Path::new(&world.path).components().collect();
-            let slot = BorderSlot {
-                id: format!("{}|{}", folder.display(), world.dimension),
-                saved: Arc::new(AnvilBorder {
-                    folder,
-                    dimension: world.dimension.clone(),
-                    read_only: world.read_only,
-                }),
-            };
-            (world.id.clone(), slot)
-        })
-        .collect()
+    per_world(config, None, |world, folder| BorderSlot {
+        id: format!("{}|{}", folder.display(), world.dimension),
+        saved: Arc::new(AnvilBorder {
+            folder,
+            dimension: world.dimension.clone(),
+            read_only: world.read_only,
+        }),
+    })
 }
 
 /// The chunk tickets of each saved world.
 fn tickets(config: &Config) -> BTreeMap<String, Arc<dyn SavedTickets>> {
     // Only an Anvil save is a folder that can hold the file.
-    let saved = config
-        .worlds
-        .worlds
-        .iter()
-        .filter(|w| w.storage.as_deref() == Some("vanilla:anvil"));
-    saved
-        .map(|world| {
-            let saved: Arc<dyn SavedTickets> = Arc::new(AnvilTickets {
-                folder: Path::new(&world.path).components().collect(),
+    per_world(
+        config,
+        Some(ANVIL),
+        |world, folder| -> Arc<dyn SavedTickets> {
+            Arc::new(AnvilTickets {
+                folder,
                 dimension: world.dimension.clone(),
                 read_only: world.read_only,
-            });
-            (world.id.clone(), saved)
-        })
-        .collect()
+            })
+        },
+    )
 }
 
 /// Where the plugin values of each saved world are kept.
 fn world_values(config: &Config) -> BTreeMap<String, Arc<dyn SavedValues>> {
     // Only an Anvil save is a folder that can hold the file.
-    let saved = config
-        .worlds
-        .worlds
-        .iter()
-        .filter(|w| w.storage.as_deref() == Some("vanilla:anvil"));
-    saved
-        .map(|world| {
-            let saved: Arc<dyn SavedValues> = Arc::new(AnvilValues {
-                folder: Path::new(&world.path).components().collect(),
+    per_world(
+        config,
+        Some(ANVIL),
+        |world, folder| -> Arc<dyn SavedValues> {
+            Arc::new(AnvilValues {
+                folder,
                 dimension: world.dimension.clone(),
                 read_only: world.read_only,
-            });
-            (world.id.clone(), saved)
-        })
-        .collect()
+            })
+        },
+    )
 }
 
 /// The names of the dialog registry in the order the client numbers them, for `/dialog`.

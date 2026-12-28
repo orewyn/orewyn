@@ -58,10 +58,10 @@ let sheep = MobType {
 | Rule | What it says | What your mind does |
 |---|---|---|
 | `breeding` | Ticks of love after food, ticks of rest after a baby, ticks until the baby is grown, least and most experience | Name the [`mate`](#breeding) |
-| `taming` | The item, and one use in how many tames | |
+| `taming` | The items, one use in how many tames, and whether it only [trusts](#cats-and-ocelots) | |
 | `shearing` | The loot table, and the type that the mob turns into | |
 | `grazing` | Whether a bite takes the plant or the grass block, the seconds that it takes off growing, whether wool grows back | Set `graze` |
-| `laying` | The loot table and the sound | Set `lays` |
+| `laying` | The loot table and the sound, which can be empty | Set `lays` |
 | `gear` | What a new mob can [spawn with](#spawn-gear) | |
 
 - A baby takes its looks from a parent of its type. Food makes it grow faster.
@@ -69,6 +69,20 @@ let sheep = MobType {
 - A table is one of vanilla or of a data pack. It is rolled for the mob, so it can ask for the variant and the colour of a sheep.
 - In vanilla, a mooshroom becomes a `cow`, one bone or item in three tames, a chicken lays from `minecraft:gameplay/chicken_lay` and an armadillo from `minecraft:gameplay/armadillo_shed`.
 - A rest or growth of over 2,147,483,647 ticks, more than 1,000 experience, a `one_in` of 0, a name of over 256 bytes, or more than 64 pieces of gear or names in `wants` or `clicks` stops the instance at start.
+
+### Cats and ocelots
+
+`taming` can name several items, and any of them does. A wild mob takes such an item as a try to tame it, so it is not food to breed by until the mob is tamed.
+
+With `trusts`, a player wins only the mob's trust, as with an ocelot. It gets no owner and takes no order to sit, and its baby does not inherit the trust. Your mind reads `MobSenses::tamed` for both kinds.
+
+```rust,ignore
+use orewyn::chunks::mobs::Taming;
+
+let items = vec!["minecraft:cod".into(), "minecraft:salmon".into()];
+let cat = Taming { items: items.clone(), one_in: 3, trusts: false };
+let ocelot = Taming { items, one_in: 3, trusts: true };
+```
 
 ## Breeding
 

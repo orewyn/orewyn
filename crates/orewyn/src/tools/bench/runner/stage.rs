@@ -100,7 +100,7 @@ fn rcon_password() -> Result<String, BenchError> {
 }
 
 /// A port that was free a moment ago.
-fn free_port() -> Result<u16, BenchError> {
+pub(crate) fn free_port() -> Result<u16, BenchError> {
     let l = std::net::TcpListener::bind("127.0.0.1:0")?;
     Ok(l.local_addr()?.port())
 }

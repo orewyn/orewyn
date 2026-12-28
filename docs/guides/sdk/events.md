@@ -984,7 +984,7 @@ The instance does the rest for each command:
 - lists it in `/help` and in the client's command list, only for players who may run it;
 - stops the start if two plugins have the name, or if it is a command that operates the instance (`help`, `list`, `stop`, `op`, `deop`, `kick`, the bans and the whitelist, `save-*`, `backup`, `pregenerate`, `profiler`, `instance`, `transfer`, `setidletimeout`). Any other built-in name, such as `give` or `teleport`, is yours to take: your command replaces the built-in one, with its other names (`tp`), and a built-in command answers again when your plugin is off. A `execute <chain:text>` of your own shows the client the tree of vanilla's `execute`.
 
-**The pattern** is the name, then words and `<name:kind>` arguments. The doc comment's first line is the description. Methods with one name are one command with several forms; the most specific form wins, so `warp list` beats `warp <place:word>`.
+**The pattern** is the name, then words and `<name:kind>` arguments. Words and choices may have capitals, such as `friendlyFire` or `<value:never|hideForOwnTeam>`, and are typed as written; the name of the command and of each argument is lower case. The doc comment's first line is the description. Methods with one name are one command with several forms; the most specific form wins, so `warp list` beats `warp <place:word>`.
 
 | Argument | Parameter type |
 |---|---|

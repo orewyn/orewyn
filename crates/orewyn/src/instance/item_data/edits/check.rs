@@ -1,5 +1,6 @@
 //! What a plugin's recipe must be. Vanilla's data is trusted; a plugin's is not.
 
+use crate::instance::item_data::one_or_many;
 use crate::model::item::ItemTable;
 use crate::storage::anvil::VanillaContainers;
 use anyhow::{Context as _, ensure};
@@ -37,9 +38,7 @@ pub(super) fn id(id: &str) -> Result<(), String> {
 /// One item ID or `#tag`, or a list of at most 64 of them.
 fn ingredient(items: &ItemTable, value: Option<&Value>) -> anyhow::Result<()> {
     let value = value.context("an ingredient is missing")?;
-    let entries = value
-        .as_array()
-        .map_or_else(|| vec![value], |a| a.iter().collect());
+    let entries = one_or_many(value);
     ensure!(
         (1..=64).contains(&entries.len()),
         "1 to 64 items in a place"
@@ -96,6 +95,16 @@ fn pattern(items: &ItemTable, recipe: &Value) -> anyhow::Result<()> {
     Ok(())
 }
 
+/// Orbs are spawned for what a player takes, so it is bounded.
+fn experience(recipe: &Value) -> anyhow::Result<()> {
+    let experience = recipe.get("experience").map_or(Some(0.0), Value::as_f64);
+    ensure!(
+        experience.is_some_and(|e| (0.0..=MAX_EXPERIENCE).contains(&e)),
+        "an `experience` of 0 to {MAX_EXPERIENCE}"
+    );
+    Ok(())
+}
+
 /// The most entries of one ingredient of a recipe of a pack.
 const MAX_CHOICES: usize = 64;
 
@@ -124,12 +133,7 @@ pub(in crate::instance::item_data) fn bounds(recipe: &Value) -> anyhow::Result<(
         places.into_iter().all(few),
         "at most {MAX_CHOICES} items in a place"
     );
-    let experience = recipe.get("experience").map_or(Some(0.0), Value::as_f64);
-    ensure!(
-        experience.is_some_and(|e| (0.0..=MAX_EXPERIENCE).contains(&e)),
-        "an `experience` of 0 to {MAX_EXPERIENCE}"
-    );
-    Ok(())
+    experience(recipe)
 }
 
 pub(super) fn recipe(items: &ItemTable, tags: &Tags<'_>, recipe: &Value) -> anyhow::Result<()> {
@@ -155,12 +159,7 @@ pub(super) fn recipe(items: &ItemTable, tags: &Tags<'_>, recipe: &Value) -> anyh
                 time.is_some_and(|t| (1..=32_767).contains(&t)),
                 "a `cookingtime` of 1 to 32767 ticks"
             );
-            // Orbs are spawned for what a player takes, so it is bounded.
-            let experience = recipe.get("experience").map_or(Some(0.0), Value::as_f64);
-            ensure!(
-                experience.is_some_and(|e| (0.0..=MAX_EXPERIENCE).contains(&e)),
-                "an `experience` of 0 to {MAX_EXPERIENCE}"
-            );
+            experience(recipe)?;
         }
         "minecraft:smithing_transform" => {
             for key in ["template", "base", "addition"] {

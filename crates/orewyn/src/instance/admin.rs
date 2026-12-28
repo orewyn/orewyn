@@ -3,11 +3,12 @@
 //! unless the config turns them on.
 
 use std::net::SocketAddr;
+use std::time::Duration;
 
 use crate::config::Config;
 use crate::model::{EdgeLink, Notice};
 use anyhow::Context as _;
-use tokio::net::{TcpListener, UdpSocket};
+use tokio::net::{TcpListener, TcpStream, UdpSocket};
 use tokio_util::sync::CancellationToken;
 use tokio_util::task::TaskTracker;
 
@@ -42,6 +43,24 @@ async fn bind(addr: SocketAddr, what: &str) -> anyhow::Result<TcpListener> {
     TcpListener::bind(addr)
         .await
         .with_context(|| format!("binding {what} to {addr}"))
+}
+
+/// The next connection to `listener`, or `None` once `stop` is cancelled. A
+/// failed accept is retried after a pause.
+pub(crate) async fn accept(
+    listener: &TcpListener,
+    stop: &CancellationToken,
+) -> Option<(TcpStream, SocketAddr)> {
+    loop {
+        let accepted = tokio::select! {
+            a = listener.accept() => a,
+            () = stop.cancelled() => return None,
+        };
+        if let Ok(accepted) = accepted {
+            return Some(accepted);
+        }
+        tokio::time::sleep(Duration::from_millis(100)).await;
+    }
 }
 
 /// Whether another machine may reach `addr`.
@@ -195,5 +214,5 @@ impl Admin {
 async fn stop(token: &CancellationToken, tasks: &TaskTracker) {
     token.cancel();
     tasks.close();
-    let _ = tokio::time::timeout(std::time::Duration::from_secs(2), tasks.wait()).await;
+    let _ = tokio::time::timeout(Duration::from_secs(2), tasks.wait()).await;
 }

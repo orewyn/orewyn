@@ -47,7 +47,7 @@ impl NativeMobs for WasmMobs {
 
     fn tamed_by(&self, kind: &str) -> Option<&str> {
         let taming = self.kind(kind)?.rules.taming.as_ref()?;
-        Some(&taming.item)
+        taming.items.first().map(String::as_str)
     }
 
     fn mount(&self, kind: &str) -> Option<Mount> {
