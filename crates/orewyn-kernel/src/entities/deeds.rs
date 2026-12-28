@@ -225,8 +225,7 @@ impl State {
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };
-        let named = |&(number, _): &(u64, &Cart)| Fleet::<Cart>::uuid(world, number) == uuid;
-        let found = chunks.carts.iter().find(named).map(|(number, _)| number);
+        let found = chunks.carts.find(world, uuid);
         if let Some(cart) = found.and_then(|number| chunks.carts.get_mut(number)) {
             cart.velocity = velocity;
         }

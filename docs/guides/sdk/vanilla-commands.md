@@ -51,7 +51,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_from`, `stop_sound` | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
 | `recipe` | none; `ctx.add_recipe` changes the recipes, not a player's book | [#1736](https://github.com/orewyn/orewyn/issues/1736) |
-| `ride` | `ctx.mount_any`, `dismount_any` ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | Minecarts and boats as the vehicle |
+| `ride` | `ctx.mount_any`, `dismount_any` ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | |
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
 | `scoreboard`, `trigger` | `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |
