@@ -43,7 +43,7 @@ Counted:
 - Opening or using containers, furnaces, stations and campfires; playing and tuning note blocks, ringing bells, using cauldrons, eating cake, potting plants and enchanting.
 - Fish caught with a fishing rod.
 
-Not counted, because orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
+Not counted, because Orewyn does not have what they count yet: riding, breeding, trading, and damage and kills between players and mobs. `time_since_death` and `time_since_rest` start over at a death; `time_since_rest` also when the player sleeps, and it does not count while it lies in bed.
 
 ## Triggers
 
@@ -107,4 +107,4 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Left for later
 
-The triggers that wait in the table above, item components in toasts' icons, and a `triggers` scenario in `orewyn-bench`.
+The triggers that wait in the table above, item components in toasts' icons.

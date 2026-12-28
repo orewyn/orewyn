@@ -1,12 +1,12 @@
 ---
 name: orewyn-skills-maintain
-description: Use when changing the orewyn SDK, cargo-orewyn, the templates, the WIT contracts, the manifest or the SDK guides: which skills the change touches and how to pass cargo xtask skills.
+description: Use when changing the Orewyn SDK, cargo-orewyn, the templates, the WIT contracts, the manifest or the SDK guides: which skills the change touches and how to pass cargo xtask skills.
 ---
 Preview: this API can still change.
 
 # Keep the skills current
 
-The skills in `skills/` are the almanac for plugin authors. Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or the SDK guides updates the affected skills in the same commit. This skill is for work on orewyn itself.
+The skills in `skills/` are the almanac for plugin authors. Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or the SDK guides updates the affected skills in the same commit. This skill is for work on Orewyn itself.
 
 ## Steps
 

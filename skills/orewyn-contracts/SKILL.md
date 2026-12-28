@@ -1,6 +1,6 @@
 ---
 name: orewyn-contracts
-description: Use when an orewyn plugin defines, provides or calls a contract: plugin-defined WIT, versions, requires and optional, handling unavailable and busy, calls that name a world, and contracts that a whole cluster shares.
+description: Use when an Orewyn plugin defines, provides or calls a contract: plugin-defined WIT, versions, requires and optional, handling unavailable and busy, calls that name a world, and contracts that a whole cluster shares.
 ---
 Preview: this API can still change.
 

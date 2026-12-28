@@ -1,7 +1,7 @@
 //! `players/data/<uuid>.dat`: the data of one player in the vanilla format
 //! ([ADR-0152](../../../docs/adr/ADR-0152-player-data-in-the-vanilla-format.md)).
 //!
-//! orewyn writes only the keys it owns and leaves every other key of an
+//! Orewyn writes only the keys it owns and leaves every other key of an
 //! existing file unchanged.
 
 use crate::model::full_health;
@@ -24,7 +24,7 @@ use crate::locator_icon::{read_icon, write_icon};
 use crate::tag::list;
 use crate::world::{WorldFolder, read_gzip_nbt};
 
-/// What orewyn keeps of a player.
+/// What Orewyn keeps of a player.
 #[derive(Debug, Clone, PartialEq)]
 pub struct PlayerData {
     /// The dimension that the player is in.
@@ -144,7 +144,7 @@ impl WorldFolder {
     }
 
     /// The saved data of a player, or `None` if the world has none, or a
-    /// file without the keys that orewyn reads.
+    /// file without the keys that Orewyn reads.
     ///
     /// # Errors
     ///
@@ -194,7 +194,7 @@ impl PlayerData {
     }
 }
 
-/// Puts what orewyn owns into `root` and leaves every other key.
+/// Puts what Orewyn owns into `root` and leaves every other key.
 fn write(root: &mut NbtCompound, data: &PlayerData, data_version: i32) {
     let mut abilities = root
         .get("abilities")

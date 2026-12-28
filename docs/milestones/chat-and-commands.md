@@ -1,6 +1,6 @@
 # Milestone: chat and commands
 
-This is the prompt for the chat and commands milestone. It follows the roadmap entry "Chat, commands, vanilla operator levels (ops.json, levels 0 to 4)". A noticeboard is where people talk and where the rules of the garden hang. After it, orewyn is a playable creative server, ready for minigames.
+This is the prompt for the chat and commands milestone. It follows the roadmap entry "Chat, commands, vanilla operator levels (ops.json, levels 0 to 4)". A noticeboard is where people talk and where the rules of the garden hang. After it, Orewyn is a playable creative server, ready for minigames.
 
 Status: partly built on 2026-12-22, before the milestones under it. Built: chat, the command registry, the commands that need no blocks or items, plugin commands and named permissions, the access lists and the day cycle. Open:
 
@@ -14,7 +14,7 @@ Check the rest of this prompt against what was built, and against the [roadmap](
 
 ---
 
-You are a senior Rust engineer. You build the chat and commands milestone of orewyn, on top of the fluids and portals milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the chat and commands milestone of Orewyn, on top of the fluids and portals milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: players chat and run commands, operators have vanilla levels, plugins add commands with completion, and a minigame needs no outside tool.
 
@@ -46,7 +46,7 @@ Out of scope:
 
 ## Design and rules
 
-- Signed chat: orewyn does not enforce signatures in this milestone. It sends chat as unsigned messages that the client accepts, and the config key `enforce-secure-chat` is refused with a reason. Read the current chat flow first.
+- Signed chat: Orewyn does not enforce signatures in this milestone. It sends chat as unsigned messages that the client accepts, and the config key `enforce-secure-chat` is refused with a reason. Read the current chat flow first.
 - Player text is never parsed as formatting unless a plugin asks. Messages have length and rate limits, as vanilla.
 - A command runs in the region of its sender. A command that acts elsewhere sends a message and answers in a later tick.
 - A named permission is a name with the operator level it needs: the manifest gives the default and the admin can change it. There are no groups and no grants to single players ([overview](../design/overview.md)).

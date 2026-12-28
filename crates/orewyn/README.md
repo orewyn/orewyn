@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
-# orewyn
+# Orewyn
 
-Purpose: the orewyn binary. Loads the config, starts the listener, spawns one task per connection, and shuts down gracefully on SIGINT and SIGTERM.
+Purpose: the Orewyn binary. Loads the config, starts the listener, spawns one task per connection, and shuts down gracefully on SIGINT and SIGTERM.
 
 Public API (library part, for integration tests): `Instance::start(&config)` binds and starts accepting; `local_addr()` gives the bound address and `shutdown()` ends every connection and waits for them, up to 10 seconds.
 
@@ -15,7 +15,7 @@ Must not depend on: Java packet types directly. It talks to `orewyn::edge`.
 
 `orewyn --check-plugins` prints the conflict report and exits with 1 if it has errors.
 
-`--metrics-out <file>` writes one JSON line each second (tick durations, counters, tick number). With the `metrics` feature the binary also counts allocations (a counting allocator); the benchmark tool builds it with `--profile bench --features metrics` (the gate with `--profile gate`). `--record <file>` (or `[replay] record = true`) records every tick; `orewyn replay <file> [--config <file>] [--full]` runs a recording again with no network and exits with 1 when a tick differs and 2 when the plugins or config are not the recorded ones (`cargo xtask replay` calls it; [guide](../../docs/guides/replay.md)). The library has `replay::run` and `Instance::start_recorded`. The test harness records each instance in memory and writes `target/replays/<test>.orewynrpl` when a test fails. In debug builds the environment variable `OREWYN_TEST_DOUBLE_STATUS` makes each status answer twice as large, for the gate test.
+`--metrics-out <file>` writes one JSON line each second (tick durations, counters, tick number). With the `metrics` feature the binary also counts allocations (a counting allocator). `--record <file>` (or `[replay] record = true`) records every tick; `orewyn replay <file> [--config <file>] [--full]` runs a recording again with no network and exits with 1 when a tick differs and 2 when the plugins or config are not the recorded ones (`cargo xtask replay` calls it; [guide](../../docs/guides/replay.md)). The library has `replay::run` and `Instance::start_recorded`. The test harness records each instance in memory and writes `target/replays/<test>.orewynrpl` when a test fails.
 
 `orewyn certs <dir> [--proxy <name>]... [--game <name>]... [--service <name>]... [--days <n>]` makes the certificates of a cluster with `orewyn::net::link` ([guide](../../docs/guides/clusters.md)).
 

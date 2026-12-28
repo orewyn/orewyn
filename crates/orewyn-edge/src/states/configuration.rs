@@ -21,7 +21,7 @@ use crate::edge::registries::registry_tags;
 use crate::edge::states::{client_info, pause_links};
 
 /// The brand the client shows in its debug screen.
-const BRAND: &str = "orewyn";
+const BRAND: &str = "Orewyn";
 
 /// Sends what configuration sends and returns the connection; what the
 /// client says about itself goes into `info`. [`finish`] ends the state.
@@ -59,7 +59,7 @@ pub(crate) async fn begin(
     if !packs.iter().eq([&core]) {
         // ponytail: send the registry data itself, converted from the
         // extracted JSON to NBT, for clients without the core pack.
-        let reason = format!("orewyn needs the vanilla data of {VERSION_NAME}");
+        let reason = format!("Orewyn needs the vanilla data of {VERSION_NAME}");
         return Err(disconnect(&mut io, &reason).await);
     }
     let packets = &ctx.sync.packets;

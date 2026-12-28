@@ -2,7 +2,7 @@
 
 Preview: this API can still change.
 
-orewyn ships skills that teach a coding agent to build a plugin: which template, handlers, contracts, state for each world, reload and tests. A skill is a folder with a `SKILL.md`. Claude Code reads `.claude/skills/<name>/`; other agents read `.agent/skills/<name>/`. The agent loads a skill when its description matches the task.
+Orewyn ships skills that teach a coding agent to build a plugin: which template, handlers, contracts, state for each world, reload and tests. A skill is a folder with a `SKILL.md`. Claude Code reads `.claude/skills/<name>/`; other agents read `.agent/skills/<name>/`. The agent loads a skill when its description matches the task.
 
 | Skill | Use it when |
 |---|---|
@@ -14,11 +14,11 @@ orewyn ships skills that teach a coding agent to build a plugin: which template,
 | `orewyn-reload` | keeping state across a reload or a trap |
 | `orewyn-testing` | writing or debugging tests |
 | `orewyn-mob` | making a mob of your own |
-| `orewyn-skills-maintain` | changing orewyn itself (only in orewyn's repository) |
+| `orewyn-skills-maintain` | changing Orewyn itself (only in Orewyn's repository) |
 
 ## In your own repository
 
-`cargo orewyn new` copies the skills into the new crate: `skills/<name>/`, plus a link in `.claude/skills/` and in `.agent/skills/`. `--no-skills` leaves them out. The copy is pinned to the orewyn revision of your SDK dependency (`skills/.orewyn-rev`), and its links to orewyn's docs point at that revision.
+`cargo orewyn new` copies the skills into the new crate: `skills/<name>/`, plus a link in `.claude/skills/` and in `.agent/skills/`. `--no-skills` leaves them out. The copy is pinned to the Orewyn revision of your SDK dependency (`skills/.orewyn-rev`), and its links to Orewyn's docs point at that revision.
 
 When you change the SDK revision, run:
 
@@ -30,13 +30,13 @@ It replaces only the skills it installed and prints which changed. A skill that 
 
 To add your own skill, make `skills/<your-name>/SKILL.md` and link it in `.claude/skills/` and `.agent/skills/`. Do not start the name with `orewyn-`.
 
-## In orewyn's repository
+## In Orewyn's repository
 
 Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or these guides updates the affected skills in the same commit. `cargo xtask skills` checks the names, the code blocks, the coverage of each skill, and that a branch which changes a source of a skill also changes the skill or notes a review; `orewyn-skills-maintain` says how to pass it ([ADR-0079](../../adr/ADR-0079-the-skills-drift-check.md), [ADR-2566](../../adr/ADR-2566-a-skill-review-is-a-note-of-its-branch.md)).
 
 ## Evaluate the skills
 
-The milestone [agent skills](../../milestones/agent-skills.md) has a manual check: five tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR-0117](../../adr/ADR-0117-the-skill-evaluation-kit.md)). Run it from a checkout of orewyn, with a folder outside the checkout for each run:
+The milestone [agent skills](../../milestones/agent-skills.md) has a manual check: five tasks, each given to a coding agent with no other help. `cargo xtask skill-eval` prepares and scores a run ([ADR-0117](../../adr/ADR-0117-the-skill-evaluation-kit.md)). Run it from a checkout of Orewyn, with a folder outside the checkout for each run:
 
 ```sh
 cargo xtask skill-eval list                      # the five tasks

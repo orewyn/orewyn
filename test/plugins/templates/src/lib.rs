@@ -52,16 +52,6 @@ impl Templates {
         Ok(world)
     }
 
-    /// The step of the `world-template-copies` benchmark: a copy for each player, with 100
-    /// blocks written in it.
-    fn own_copy(&self, ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
-        let gold = ctx.block_state("minecraft:gold_block")?;
-        let name = format!("test:copy-{}", self.joined);
-        let world = Self::create(ctx, player, &name, &options(TEMPLATE, None, ""))?;
-        let blocks: Vec<_> = (0..100).map(|i| ([i % 10, 70, i / 10], gold)).collect();
-        ctx.set_blocks(world, &blocks, false)
-    }
-
     /// For the export test: writes a stored block that no player has loaded yet, and exports
     /// the lobby to the folder of the `export-to` setting, or to the file of `export-file`.
     fn export(ctx: &mut Ctx, dir: &str) -> Result<(), Error> {
@@ -201,8 +191,6 @@ impl Templates {
             Self::build_void(ctx, event.player)
         } else if ctx.setting("far").is_some() {
             self.write_far(ctx, event.player)
-        } else if ctx.setting("bench").is_some() {
-            self.own_copy(ctx, event.player)
         } else {
             self.step(ctx, event.player)
         };

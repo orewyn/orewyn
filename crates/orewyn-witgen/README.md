@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn-witgen
@@ -12,4 +12,4 @@ Purpose: the contract generator. It reads WIT and writes the Rust text of contra
 
 `orewyn` re-exports it as `tools::witgen`. These rules hold for every WIT it reads: each function returns `result<_, string>`, arguments use host handles, plugins export no resources.
 
-Must not depend on: any other orewyn crate.
+Must not depend on: any other Orewyn crate.
