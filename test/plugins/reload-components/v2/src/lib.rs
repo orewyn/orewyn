@@ -14,7 +14,6 @@ use orewyn_shared::guest::migrating_plugin::exports::orewyn::lifecycle::state::G
 use orewyn_shared::guest::migrating_plugin::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
-use orewyn_shared::guest::migrating_plugin::orewyn::status::ping::Span;
 use orewyn_shared::guest::state::Single;
 
 orewyn_shared::ping_decisions!(migrating_plugin);
@@ -64,15 +63,7 @@ impl Guest for Scores {
             || String::from("v2 no scores"),
             |(s, b)| format!("v2 score {s} bonus {b}"),
         );
-        let decided = ping_batch(&input, |_| PingDecision {
-            motd: Some(vec![Span {
-                text: text.clone(),
-                color: None,
-                style: 0,
-                extra: None,
-            }]),
-            ..PingDecision::default()
-        });
+        let decided = ping_batch(&input, |_| PingDecision::motd(&text));
         Ok(TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),

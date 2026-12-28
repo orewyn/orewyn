@@ -31,6 +31,21 @@ macro_rules! ping_decisions {
         }
 
         impl PingDecision {
+            /// The decision that sets the description to `text`, with no color and no style.
+            #[must_use]
+            pub fn motd(text: impl Into<$crate::guest::__alloc::string::String>) -> Self {
+                let span = $crate::guest::$m::orewyn::status::ping::Span {
+                    text: text.into(),
+                    color: None,
+                    style: 0,
+                    extra: None,
+                };
+                Self {
+                    motd: Some($crate::guest::__alloc::vec![span]),
+                    ..Self::default()
+                }
+            }
+
             /// The decisions that set the fields of this struct.
             pub fn decisions(
                 &self,

@@ -12,7 +12,7 @@ use orewyn_shared::guest::logging_plugin::orewyn::plugin::types::{
     Verdict,
 };
 
-use crate::{PingDecision, ping_batch, text};
+use crate::{PingDecision, ping_batch};
 
 const STEP: &str = "test:defines/step";
 
@@ -64,12 +64,8 @@ impl Seen {
                     items,
                 });
             }
-            out.decided.extend(ping_batch(input, |_| PingDecision {
-                motd: Some(text(&format!(
-                    "applied {} reacted {}",
-                    self.applied, self.reacted
-                ))),
-                ..PingDecision::default()
+            out.decided.extend(ping_batch(input, |_| {
+                PingDecision::motd(format!("applied {} reacted {}", self.applied, self.reacted))
             }));
         } else if let Some(r) = input.react.iter().find(|r| r.event == STEP) {
             self.reacted = count(&r.fields);

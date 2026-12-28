@@ -12,7 +12,6 @@ use orewyn_shared::guest::greeter_consumer::exports::orewyn::plugin::entry::{
     Guest, Requirements, TickInput, TickOutput,
 };
 use orewyn_shared::guest::greeter_consumer::host::types::handles::PlayerHandle;
-use orewyn_shared::guest::greeter_consumer::orewyn::status::ping::Span;
 
 orewyn_shared::ping_decisions!(greeter_consumer);
 use orewyn_shared::guest::greeter_consumer::test::greeter::api;
@@ -50,15 +49,7 @@ impl Guest for Consumer {
                 *kept
             },
         );
-        let decided = ping_batch(&input, |_| PingDecision {
-            motd: Some(vec![Span {
-                text: line(first),
-                color: None,
-                style: 0,
-                extra: None,
-            }]),
-            ..PingDecision::default()
-        });
+        let decided = ping_batch(&input, |_| PingDecision::motd(line(first)));
         Ok(TickOutput {
             writes: Vec::new(),
             commands: Vec::new(),
