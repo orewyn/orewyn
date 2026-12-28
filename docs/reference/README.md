@@ -6,6 +6,5 @@
 - [config.md](config.md): every config key and its default
 - [events.md](events.md): every host event, its fields and merge rules
 - [contracts.md](contracts.md): every platform contract, its version and functions
-- [bench.md](bench.md): the scenario and behaviour formats, and every scenario
 - [metrics.md](metrics.md): every metric
 - [telemetry.md](telemetry.md): every attribute of the log and the metrics
