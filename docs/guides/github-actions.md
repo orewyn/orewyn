@@ -33,8 +33,6 @@ The settings of the queue are in the ruleset:
 
 A merge of documents that no test reads starts no job on main but Gate.
 
-Every job runs 12 tests at once, three for each processor of its runner, because most tests wait for game ticks ([ADR-0797](../adr/ADR-0797-a-runner-runs-twelve-tests-at-once.md)).
-
 Every test runs once a night on main, and when someone starts the workflow by hand, and not after a change ([ADR-0732](../adr/ADR-0732-the-full-suite-runs-nightly.md)). So a change that breaks a test of a crate that it did not touch shows in the next nightly run.
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.

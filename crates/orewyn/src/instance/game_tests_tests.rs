@@ -33,6 +33,7 @@ fn an_environment_takes_a_bounded_number_of_others() {
         read_only: true,
         data_version: 0,
         kept: Mutex::default(),
+        held: Mutex::default(),
     };
     let of = |parts: usize| {
         let part = json!({"type": "weather", "weather": "rain"});
@@ -52,6 +53,7 @@ fn a_structure_kept_in_memory_reads_as_its_file() {
         read_only: true,
         data_version: 1,
         kept: Mutex::default(),
+        held: Mutex::default(),
     };
     assert_eq!(folder.saved_file("acme:house"), None);
     let kept = Structure {

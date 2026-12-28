@@ -4,13 +4,16 @@
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
+use orewyn::net::link::{Role, certs};
 use orewyn::protocol::generated::{login, play};
 use orewyn::protocol::{Packet, State};
-use orewyn::tools::testclient::{Captured, Seen, TestClient};
+use orewyn::tools::testclient::{Captured, LoginOutcome, Seen, TestClient};
 
 use super::external::external;
-use super::messages::{WAIT, cluster};
+use super::messages::{WAIT, cluster, start_game, start_proxy};
 use crate::common;
+use crate::common::folders::pack_meta;
+use crate::pack_content::{id, put, tag};
 
 /// A client in play, keeping every frame it got.
 pub(crate) async fn join(address: SocketAddr, name: &str) -> TestClient {
@@ -118,6 +121,47 @@ async fn a_client_of_a_proxy_sees_what_a_client_of_a_standalone_instance_sees() 
         "only on the standalone instance"
     );
     assert_eq!(only(&seen, &expected), [], "only through the proxy");
+}
+
+#[tokio::test(flavor = "multi_thread")]
+async fn a_client_of_a_proxy_gets_the_tags_of_the_game_instance_s_data_packs() {
+    let folder = tempfile::tempdir().unwrap();
+    pack_meta(folder.path(), "p");
+    let only = r#"{"replace": true, "values": ["minecraft:dirt"]}"#;
+    put(folder.path(), "minecraft/tags/block/wool.json", only);
+    let world = format!(
+        "storage = \"vanilla:anvil\"\npath = {:?}\n",
+        folder.path().display()
+    );
+    let dir = tempfile::tempdir().unwrap();
+    certs::create_ca(dir.path()).unwrap();
+    for (name, role) in [("game-1", Role::Game), ("proxy-1", Role::Proxy)] {
+        certs::issue(dir.path(), &name.parse().unwrap(), role, 1).unwrap();
+    }
+    let game = start_game(dir.path(), "game-1", "", "", &world).await;
+    let games = format!("game-1 = \"{}\"\n", game.local_addr());
+    let proxy = start_proxy(dir.path(), "proxy-1", &games, "").await;
+
+    // Until the game instance is linked and takes identities, a login is refused.
+    let started = Instant::now();
+    let mut client = loop {
+        let mut client = TestClient::connect(proxy.local_addr()).await.unwrap();
+        let outcome = client.login("Ann", |_, _| {}).await;
+        if matches!(outcome, Ok(LoginOutcome::Finished(_))) {
+            break client;
+        }
+        assert!(started.elapsed() < WAIT, "{outcome:?}");
+        tokio::time::sleep(Duration::from_millis(500)).await;
+    };
+    let configured = client.configure(None).await.unwrap();
+
+    let dirt = id("minecraft:block", "dirt");
+    assert_eq!(
+        tag(&configured, "minecraft:block", "minecraft:wool"),
+        [dirt]
+    );
+    proxy.shutdown().await;
+    game.shutdown().await;
 }
 
 #[tokio::test(flavor = "multi_thread")]
