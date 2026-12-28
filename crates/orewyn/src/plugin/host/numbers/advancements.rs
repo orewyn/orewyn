@@ -1,5 +1,5 @@
 //! `host:advancements/read`: the tree of advancements of the instance
-//! ([ADR-0782](../../../../../../docs/adr/ADR-0782-plugins-list-advancements.md)).
+//! ([ADR-0824](../../../../../../docs/adr/ADR-0824-plugins-list-advancements.md)).
 
 use wasmtime::component::{ComponentType, Lower};
 

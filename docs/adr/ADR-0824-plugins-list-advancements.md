@@ -1,4 +1,4 @@
-# ADR-0782. Plugins list the advancements
+# ADR-0824. Plugins list the advancements
 
 ## Context
 

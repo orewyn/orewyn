@@ -319,7 +319,7 @@ Plugins answer what claimed furnaces, brewing stands and enchanting tables make 
 - **review**: a campfire asks once when an item is put on it and once when it is done, and after a failed call again after 100 ticks ([ADR-0665](../adr/ADR-0665-the-smelt-hook-runs-campfires.md)).
 - **review**: `host:recipes/read` ([ADR-0666](../adr/ADR-0666-plugins-ask-what-recipes-make.md)) has a permission of its own, takes a fixed kind and an item that must exist, costs one lookup and tells nothing about players or worlds.
 
-A plugin with `host:advancements/read` lists the advancements ([ADR-0782](../adr/ADR-0782-plugins-list-advancements.md)). The [six questions](#before-you-merge-a-change):
+A plugin with `host:advancements/read` lists the advancements ([ADR-0824](../adr/ADR-0824-plugins-list-advancements.md)). The [six questions](#before-you-merge-a-change):
 
 - **review**: the call takes nothing. Its answer is bounded by vanilla's files and by the limits on what plugins add, and its cost is paid by the calling plugin's own deadline and memory. It tells nothing about players, and adds no listener, queue, key, config or log line.
 
