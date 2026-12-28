@@ -1,4 +1,4 @@
-# ADR-0761. A listed mob of no type keeps its share
+# ADR-0762. A listed mob of no type keeps its share
 
 ## Context
 
