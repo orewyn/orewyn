@@ -9,6 +9,7 @@ use anyhow::{Context as _, Result};
 use orewyn::telemetry::{attributes, spans};
 use proc_macro2::{Delimiter, TokenStream, TokenTree};
 
+use crate::files;
 use crate::workspace::Member;
 
 /// Fields that `tracing-opentelemetry` reads and does not export.
@@ -31,20 +32,14 @@ const MACROS: [&str; 11] = [
 
 pub fn check(root: &Path, members: &[Member], problems: &mut Vec<String>) -> Result<()> {
     for member in members {
-        scan(root, &root.join(&member.dir).join("src"), problems)?;
-    }
-    Ok(())
-}
-
-fn scan(root: &Path, dir: &Path, problems: &mut Vec<String>) -> Result<()> {
-    if !dir.exists() {
-        return Ok(());
-    }
-    for entry in fs::read_dir(dir)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            scan(root, &path, problems)?;
-        } else if path.extension().is_some_and(|e| e == "rs") {
+        let src = root.join(&member.dir).join("src");
+        if !src.exists() {
+            continue;
+        }
+        for path in files::walk(&src, &[])? {
+            if path.extension().is_none_or(|e| e != "rs") {
+                continue;
+            }
             let source = fs::read_to_string(&path)?;
             // Reading the tokens of every file takes seconds, looking for the word does not.
             if !source.contains("tracing::") {

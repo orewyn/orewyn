@@ -14,7 +14,7 @@ use serde_json::json;
 use super::dimension::Dimension;
 use super::plan::Batch;
 use super::run::Set;
-use crate::files::copy_dir;
+use crate::files::{self, copy_dir};
 
 /// The chunk keys that generation decides. The others (`LastUpdate`,
 /// `InhabitedTime`) are the clock of the run.
@@ -81,9 +81,7 @@ pub fn record(
     let mut a = first.dimension(dimension.id, false)?;
     let mut b = second.dimension(dimension.id, false)?;
     let world = WorldFolder::new(out);
-    if out.exists() {
-        fs::remove_dir_all(out)?;
-    }
+    files::remove_dir(out)?;
     let mut dst = world.dimension(dimension.id, true)?;
     let targets: BTreeSet<_> = batches.iter().flat_map(Batch::chunks).collect();
     let mut order_dependent = BTreeSet::new();

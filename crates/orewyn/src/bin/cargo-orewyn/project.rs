@@ -1,10 +1,11 @@
 //! Finds the plugin crates: the packages that have an `orewyn.toml`.
 
 use std::path::{Path, PathBuf};
-use std::process::Command;
 
 use anyhow::{Context, Result, bail};
 use serde_json::Value;
+
+use crate::run;
 
 /// One plugin crate.
 pub struct Crate {
@@ -29,6 +30,22 @@ pub fn own_checkout() -> PathBuf {
     krate.ancestors().nth(2).unwrap_or(krate).to_path_buf()
 }
 
+/// What `cargo metadata` says about the workspace of `dir`.
+pub fn metadata(dir: &Path) -> Result<Value> {
+    let out = run::command()
+        .current_dir(dir)
+        .args(["metadata", "--format-version", "1"])
+        .output()
+        .context("running cargo metadata")?;
+    if !out.status.success() {
+        bail!(
+            "cargo metadata failed: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+    }
+    Ok(serde_json::from_slice(&out.stdout)?)
+}
+
 /// Whether a package asks `orewyn-sdk` for the world with save and restore hooks.
 fn stateful(package: &Value) -> bool {
     package["dependencies"]
@@ -44,18 +61,7 @@ fn stateful(package: &Value) -> bool {
 /// The plugin crates under `dir`: the crate of `dir` itself, or every
 /// crate of the workspace when `dir` holds none.
 pub fn find(dir: &Path) -> Result<Vec<Crate>> {
-    let out = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
-        .current_dir(dir)
-        .args(["metadata", "--format-version", "1"])
-        .output()
-        .context("running cargo metadata")?;
-    if !out.status.success() {
-        bail!(
-            "cargo metadata failed: {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-    }
-    let meta: Value = serde_json::from_slice(&out.stdout)?;
+    let meta = metadata(dir)?;
     let target = PathBuf::from(meta["target_directory"].as_str().unwrap_or("target"));
     let members: Vec<&str> = meta["workspace_members"]
         .as_array()

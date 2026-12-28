@@ -109,30 +109,14 @@ pub(super) fn fields_strategy(fields: &[Field], ctor: &str) -> String {
     }
     // proptest implements Strategy for tuples of up to 12; nest groups of 8.
     let groups: Vec<&[Field]> = fields.chunks(8).collect();
-    let strategies: Vec<String> = groups
-        .iter()
-        .map(|g| {
-            format!(
-                "({},)",
-                g.iter()
-                    .map(|f| f.ty.strategy())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-        })
-        .collect();
-    let patterns: Vec<String> = groups
-        .iter()
-        .map(|g| {
-            format!(
-                "({},)",
-                g.iter()
-                    .map(|f| f.name.as_str())
-                    .collect::<Vec<_>>()
-                    .join(", ")
-            )
-        })
-        .collect();
+    // One tuple for each group, made of what `of` says about its fields.
+    let tuples = |of: fn(&Field) -> String| {
+        let tuple = |g: &&[Field]| {
+            let parts: Vec<String> = g.iter().map(of).collect();
+            format!("({},)", parts.join(", "))
+        };
+        groups.iter().map(tuple).collect::<Vec<_>>().join(", ")
+    };
     let names = fields
         .iter()
         .map(|f| f.name.as_str())
@@ -140,8 +124,8 @@ pub(super) fn fields_strategy(fields: &[Field], ctor: &str) -> String {
         .join(", ");
     format!(
         "({},).prop_map(|({},)| {ctor} {{ {names} }}).boxed()",
-        strategies.join(", "),
-        patterns.join(", ")
+        tuples(|f| f.ty.strategy()),
+        tuples(|f| f.name.clone())
     )
 }
 
