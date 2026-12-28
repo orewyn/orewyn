@@ -4,6 +4,7 @@
 mod frames;
 mod markers;
 mod marks;
+mod plugins;
 mod shelf;
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -14,8 +15,9 @@ use crate::model::PlayerCommand;
 use crate::model::item::MapTarget;
 use crate::model::map::{MapData, MapPatch, MapUpdate, Marker, SIDE};
 
+pub(crate) use plugins::{MapAsk, MapEdit, Overlays};
 use shelf::Area;
-pub(crate) use shelf::MapShelf;
+pub(crate) use shelf::{MapShelf, fits};
 
 /// Markers are sent every fifth time that there is something new to send, as in vanilla.
 const MARKER_PACE: u32 = 5;
@@ -54,6 +56,7 @@ pub(crate) struct Charts {
     targets: BTreeMap<i32, BTreeMap<String, MapTarget>>,
     /// The markers of each map as the last tick left them.
     markers: BTreeMap<i32, Vec<Marker>>,
+    overlays: Overlays,
 }
 
 /// A map in a player's inventory.
@@ -71,6 +74,7 @@ impl State {
         let players = self.everyone();
         let present: BTreeSet<EntityId> = players.iter().copied().collect();
         self.charts.holders.retain(|(_, p), _| present.contains(p));
+        self.charts.overlays.keep_players(|p| present.contains(&p));
         for holder in self.charts.holders.values_mut() {
             holder.carries = false;
         }
@@ -142,12 +146,19 @@ impl State {
             let sent = patched.entry(player).or_default();
             let due = holder.dirty.take_if(|_| *sent < PATCHES);
             *sent += usize::from(due.is_some());
-            let patch = due.map(|area| patch(&map, area));
+            let patch = due.map(|area| {
+                let mut patch = patch(&map, area);
+                let overlays = &self.charts.overlays;
+                overlays.cover((id, player), area, &mut patch.colors);
+                patch
+            });
             let mut markers = None;
             if holder.markers_dirty {
                 if holder.paced.is_multiple_of(MARKER_PACE) {
                     holder.markers_dirty = false;
-                    markers = self.charts.markers.get(&id).cloned();
+                    let mut all = self.charts.markers.get(&id).cloned().unwrap_or_default();
+                    all.extend(self.charts.overlays.cursors(id, player));
+                    markers = Some(all);
                 }
                 holder.paced = holder.paced.wrapping_add(1);
             }

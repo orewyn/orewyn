@@ -127,10 +127,10 @@ fn inspector(parts: &KernelParts, stats: &KernelStats) -> Arc<Inspector> {
 fn inventories(players: &crate::kernel::PlayerSettings) -> crate::kernel::inventory::Inventories {
     crate::kernel::inventory::Inventories {
         data: Arc::clone(&players.items),
-        maps: players
-            .maps
-            .clone()
-            .map(|store| Arc::new(crate::kernel::maps::MapShelf::new(store))),
+        maps: players.maps.clone().map(|store| {
+            let shelf = crate::kernel::maps::MapShelf::new(store);
+            Arc::new(shelf.with_rules(Arc::clone(&players.map_rules)))
+        }),
         ..Default::default()
     }
 }

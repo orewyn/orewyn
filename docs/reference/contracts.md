@@ -371,6 +371,12 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `create(target: Handle, x: i32, z: i32, scale: u8) -> i32`
+- `draw(map: i32, x: u8, y: u8, width: u8, colors: Vec<u8>) -> ()`
+- `draw-for(viewer: Handle, map: i32, x: u8, y: u8, width: u8, colors: Vec<u8>) -> ()`
+- `cursors(map: i32, cursors: Vec<u8>) -> ()`
+- `cursors-for(viewer: Handle, map: i32, cursors: Vec<u8>) -> ()`
+- `set-tracking(map: i32, tracking: bool) -> ()`
+- `info(map: i32) -> Vec<u8>`
 
 ## `host:menus/write`
 
