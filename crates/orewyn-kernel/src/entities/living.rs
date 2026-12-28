@@ -13,7 +13,7 @@ use std::sync::Arc;
 use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics};
 
 use super::sizes::living_size;
-use super::walkers::{AMPHIBIANS, FLYERS, WALKERS};
+use super::walkers::{AMPHIBIANS, FLYERS, HOVERERS, WALKERS};
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -127,8 +127,8 @@ impl State {
         body.no_gravity = e.no_gravity();
         let mut drive = body.drive.unwrap_or_default();
         let kind = e.kind.info().map(|k| k.name);
-        // A bat with no mind stays where it is: gravity would take it off its ceiling.
-        if body.drive.is_none() && kind == Some("bat") {
+        // One with no mind stays where it is: gravity would take a bat off its ceiling.
+        if body.drive.is_none() && kind.is_some_and(|k| HOVERERS.contains(&k)) {
             return None;
         }
         if !body.swims && !kind.is_some_and(|k| FLYERS.contains(&k)) {

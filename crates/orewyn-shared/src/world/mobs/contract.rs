@@ -4,7 +4,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{MAX_TYPE_ITEMS, MobForage, MobPeer, MobPlayer, MobRules, Monster, Mount};
+use super::{ANY_CLICK, MobForage, MobPeer, MobPlayer, MobRules, Monster, Mount, are_item_names};
 
 mod action;
 mod attack;
@@ -44,6 +44,8 @@ pub struct MobType {
     /// The loose items that its mind is told of and can take, as `namespace:name`.
     pub wants: Vec<String>,
     /// The items that a player can click it with and get an answer of its mind.
+    /// [`EMPTY_HAND`](super::EMPTY_HAND) is an empty hand, and [`ANY_CLICK`] is every
+    /// item and the empty hand.
     pub clicks: Vec<String>,
     /// How players ride it. `None` is for one that nobody rides.
     pub mount: Option<Mount>,
@@ -53,10 +55,15 @@ impl MobType {
     /// Whether every number and name is one that the core takes.
     #[must_use]
     pub fn is_valid(&self) -> bool {
-        let names = |list: &[String]| {
-            list.len() <= MAX_TYPE_ITEMS && list.iter().all(|n| !n.is_empty() && n.len() <= 256)
-        };
-        self.rules.is_valid() && names(&self.wants) && names(&self.clicks)
+        self.rules.is_valid() && are_item_names(&self.wants) && are_item_names(&self.clicks)
+    }
+
+    /// Whether a click with `item` goes to the mind.
+    #[must_use]
+    pub fn answers(&self, item: &str) -> bool {
+        self.clicks
+            .iter()
+            .any(|with| with == item || with == ANY_CLICK)
     }
 }
 

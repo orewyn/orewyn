@@ -10,7 +10,8 @@
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
-//! breeds on buckets of tropical fish: see [`Axolotl`].
+//! breeds on buckets of tropical fish: see [`Axolotl`]. An allay fetches for a player, dances and
+//! makes another: see [`Fetcher`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -21,6 +22,7 @@ mod axolotl;
 mod bronco;
 mod cross;
 mod dresser;
+mod fetcher;
 mod hunter;
 mod pack;
 mod porter;
@@ -30,7 +32,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount,
+    ANY_CLICK, Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld, Mount,
     Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
@@ -43,6 +45,7 @@ use axolotl::Axolotl;
 use bronco::Bronco;
 use cross::{Mare, eats};
 use dresser::Dresser;
+use fetcher::Fetcher;
 use hunter::Hunter;
 use pack::Pack;
 use porter::Porter;
@@ -102,7 +105,7 @@ fn taming(kind: &str) -> Option<Taming> {
 fn rules(kind: &str) -> MobRules {
     MobRules {
         taming: taming(kind),
-        breeding: (!eats(kind).is_empty()).then_some(Breeding {
+        breeding: (kind == "allay" || !eats(kind).is_empty()).then_some(Breeding {
             love: 600,
             rest: 6_000,
             growth: 24_000,
@@ -204,14 +207,19 @@ impl Herd {
             leashes: true,
             rules: rules(name),
             wants: of_goats(name, &["minecraft:emerald"]),
-            clicks: of_goats(
-                name,
-                &["minecraft:carrot", "minecraft:glass_bottle", "minecraft:stick"],
-            ),
+            clicks: if name == "allay" {
+                Vec::from([ANY_CLICK.to_string()])
+            } else {
+                of_goats(
+                    name,
+                    &["minecraft:carrot", "minecraft:glass_bottle", "minecraft:stick"],
+                )
+            },
             mount: mount(name),
             ..MobType::default()
         };
         let kinds = [
+            "allay",
             "axolotl",
             "cow",
             "sheep",
@@ -260,6 +268,7 @@ impl Herd {
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
             }
             Some(match kind {
+                "allay" => Box::new(Fetcher::default()),
                 "axolotl" => Box::new(Axolotl),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,

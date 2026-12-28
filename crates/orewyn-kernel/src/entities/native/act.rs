@@ -57,13 +57,11 @@ impl State {
             body.drive = Some(action.drive);
         }
         self.choose_target(id, action.target);
-        self.mob_carry(id, action.throw_item, action.take);
+        self.act_with_items(id, action.wants, action.throw_item, action.take);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
         }
-        if let Some(mate) = action.mate {
-            self.breed(id, mate, action.baby.as_deref());
-        }
+        self.act_on_young(id, action.mate, action.baby.as_deref(), action.duplicate);
         if action.gathered {
             self.set_nectar(id, true);
         }
@@ -92,6 +90,30 @@ impl State {
         }
         if let Some(attack) = action.attack {
             self.mob_attack(id, attack);
+        }
+    }
+
+    /// What the mob looks for, throws and takes.
+    fn act_with_items(
+        &mut self,
+        id: EntityId,
+        wants: Option<Vec<String>>,
+        throw: Option<[f64; 3]>,
+        take: Option<u128>,
+    ) {
+        if let Some(wants) = wants {
+            self.set_wants(id, wants);
+        }
+        self.mob_carry(id, throw, take);
+    }
+
+    /// The baby that the mob has, and the copy that it makes of itself.
+    fn act_on_young(&mut self, id: EntityId, mate: Option<u128>, baby: Option<&str>, copy: bool) {
+        if let Some(mate) = mate {
+            self.breed(id, mate, baby);
+        }
+        if copy {
+            self.duplicate(id);
         }
     }
 

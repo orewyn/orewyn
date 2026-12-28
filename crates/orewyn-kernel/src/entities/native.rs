@@ -33,6 +33,7 @@ mod carried;
 mod choose;
 mod fuse;
 mod looks;
+mod music;
 mod remote;
 mod threats;
 
@@ -99,6 +100,8 @@ struct Herd {
     physics: Option<Arc<dyn Physics>>,
     /// The minds, when a plugin has them.
     mobs: Option<Arc<dyn NativeMobs>>,
+    /// The note blocks that played since the last tick.
+    notes: Vec<[i32; 3]>,
 }
 
 impl State {
@@ -108,6 +111,7 @@ impl State {
     pub(crate) fn tick_native_mobs(&mut self) {
         // A click waits for one tick of the mind, and no longer.
         let clicks = std::mem::take(&mut self.entities.clicks);
+        let mut notes = std::mem::take(&mut self.entities.notes);
         let (remote, herds): (Vec<Herd>, Vec<Herd>) = self
             .minded(&clicks)
             .into_iter()
@@ -121,6 +125,7 @@ impl State {
                     .chunks
                     .get(&world)
                     .and_then(|c| c.providers.mobs.clone()),
+                notes: notes.remove(&world).unwrap_or_default(),
                 world,
                 ids,
             })
@@ -129,7 +134,7 @@ impl State {
         chosen.extend(self.think_remote(&remote));
         for (id, action) in chosen {
             if let (Some(click), Some(answer)) = (clicks.get(&id), &action.answer) {
-                self.answer_click(click, answer);
+                self.answer_click(id, click, answer);
             }
             if self.entities.all.get(&id).is_some_and(|e| e.no_ai) {
                 self.act_without_ai(id, &action);
