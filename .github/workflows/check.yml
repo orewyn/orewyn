@@ -7,8 +7,8 @@
 name: Check
 
 on:
+  # To any branch, so that every pull request of a stack is checked.
   pull_request:
-    branches: [main]
     # A draft runs no check. `closed` and `converted_to_draft` run none either,
     # but they end the run that goes on: see concurrency.
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft, closed]
@@ -36,7 +36,7 @@ concurrency:
 
 env:
   CARGO_TERM_COLOR: always
-  # What the two fast jobs take from main's build, the incremental data included.
+  # What the jobs take from main's build.
   BUILT_PATHS: |
     ~/.cargo/registry/cache
     ~/.cargo/registry/index
@@ -80,14 +80,14 @@ jobs:
     steps:
       # GitHub starts no run for a pull request with a conflict, but main can move
       # while the run waits for a runner. GitHub answers null until it knows.
-      - name: Refuse a pull request that conflicts with main
+      - name: Refuse a pull request with a conflict
         if: github.event_name == 'pull_request'
         env:
           GH_TOKEN: ${{ github.token }}
           PULL: repos/${{ github.repository }}/pulls/${{ github.event.pull_request.number }}
         run: |
           if [ "$(gh api "$PULL" --jq .mergeable)" = false ]; then
-            echo "::error::This pull request conflicts with main. Merge main into its branch."
+            echo "::error::This pull request conflicts with the branch that it goes to. Merge that branch into it."
             exit 1
           fi
       - uses: actions/checkout@v7.0.1
@@ -138,7 +138,6 @@ jobs:
       contents: read
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
-      # The builds of Lint and of the tests must fit in the 10 GB of caches together.
       CARGO_INCREMENTAL: "0"
     steps:
       - uses: actions/checkout@v7.0.1
@@ -146,6 +145,11 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      # Only the change of the pull request itself counts, also when it goes to the
+      # branch of another one. The commit checked out is its merge into that branch.
+      - name: Compare with the branch that the pull request goes to
+        if: github.event_name == 'pull_request'
+        run: git update-ref refs/remotes/origin/main HEAD^1
       # Fails when actions.lock does not match what the workflows use.
       - uses: github/gh-actions-lock@verify/v0.5.1
       - run: .github/scripts/install-tool.sh actionlint zizmor deny
@@ -191,8 +195,6 @@ jobs:
           printf '%s\n' "$TITLE" > "$RUNNER_TEMP/title"
           git reset --quiet --soft HEAD^1
           cargo xtask commit-msg "$RUNNER_TEMP/title"
-      - run: .github/scripts/trim-built.sh
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       # GitHub drops the least recently used cache when over 10 GB, and the old
       # and new builds of main are over it together. So the recordings are used
       # last: an older build goes first.
@@ -286,9 +288,12 @@ jobs:
       shards: ${{ steps.split.outputs.shards }}
     env:
       CARGO_PROFILE_DEV_DEBUG: "0"
-      # Plugins as they are tested here compile again in seconds: without link-time
-      # optimisation, and from the state of the last build.
-      CARGO_INCREMENTAL: "1"
+      # Every job that starts from this build downloads all of it, and every shard the
+      # test programs. The compiler's state would more than double the first, and
+      # names in the programs the second (ADR-2675).
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
+      # Without link-time optimisation the plugins compile again in seconds.
       CARGO_PROFILE_RELEASE_CODEGEN_UNITS: "16"
       CARGO_PROFILE_RELEASE_LTO: "off"
     steps:
@@ -297,6 +302,11 @@ jobs:
           fetch-depth: 0
           filter: blob:none
           persist-credentials: false
+      # Only the change of the pull request itself counts, also when it goes to the
+      # branch of another one. The commit checked out is its merge into that branch.
+      - name: Compare with the branch that the pull request goes to
+        if: github.event_name == 'pull_request'
+        run: git update-ref refs/remotes/origin/main HEAD^1
       - run: .github/scripts/install-tool.sh nextest
       - uses: actions/setup-java@v6.3.0
         with:
@@ -354,8 +364,6 @@ jobs:
         run: |
           cargo xtask plugins
           cargo nextest run --no-run --workspace --all-features
-      - run: .github/scripts/trim-built.sh
-        if: ${{ success() && github.ref == 'refs/heads/main' && steps.built.outputs.cache-primary-key != '' && steps.built.outputs.cache-hit != 'true' }}
       # GitHub drops the least recently used cache when over 10 GB, and the old
       # and new builds of main are over it together. So the recordings are used
       # last: an older build goes first.
@@ -481,7 +489,8 @@ jobs:
     env:
       # As in the build of main that it starts from.
       CARGO_PROFILE_DEV_DEBUG: "0"
-      CARGO_INCREMENTAL: "1"
+      CARGO_INCREMENTAL: "0"
+      CARGO_PROFILE_DEV_STRIP: symbols
     strategy:
       fail-fast: ${{ github.event_name == 'pull_request' || github.event_name == 'merge_group' }}
       matrix:
