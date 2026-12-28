@@ -158,7 +158,14 @@ async fn a_book_over_the_limits_is_refused() {
     packet.extend([b'x'; 33]);
     ann.client.send_raw(&packet).await.unwrap();
     // Vanilla drops the connection of a client that sends it.
-    let left = async { while ann.client.seen_in(Duration::from_millis(100)).await.is_ok() {} };
+    let left = async {
+        while ann
+            .client
+            .seen_for(Duration::from_millis(100))
+            .await
+            .is_ok()
+        {}
+    };
     tokio::time::timeout(Duration::from_secs(10), left)
         .await
         .unwrap();
