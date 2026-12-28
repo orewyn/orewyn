@@ -3,6 +3,8 @@
 
 #[cfg(orewyn_worlds)]
 mod calls {
+    use alloc::string::String;
+
     use crate::Vec3;
     use crate::ctx::Ctx;
     use crate::error::Error;
@@ -20,6 +22,16 @@ mod calls {
         /// When the world does not exist or the permission is missing.
         pub fn world(&self, name: &str) -> Result<WorldHandle, Error> {
             Ok(WorldHandle::from_wit(read::lookup(name)?))
+        }
+
+        /// The ID of the default world, which the config sets as `[worlds] default`.
+        /// Players join it. Needs `host:worlds/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the permission is missing.
+        pub fn default_world(&self) -> Result<String, Error> {
+            Ok(read::default_world()?)
         }
 
         /// The time of day of a world in ticks, counted over all days: 0 is
