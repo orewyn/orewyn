@@ -119,8 +119,7 @@ async fn forced_chunks_of_a_plugin_are_those_of_forceload_and_saved() {
     logs::capture();
     let saved = tempfile::tempdir().unwrap();
     let dir = package_of("orewyn_test_chunks");
-    // One command makes 300 host calls, which a short deadline cannot take on a slow runner.
-    let extra = extra(saved.path()).replace("hard-deadline-ms = 24", "hard-deadline-ms = 250");
+    let extra = extra(saved.path());
     let running = reload::start_on(dir.clone(), &extra, "stone").await;
     // More than the 256 that `keep-chunk` holds and that one `/forceload` takes.
     answers(&running.instance, "force 100 300", "heard forcing 300").await;
