@@ -196,7 +196,7 @@ fn no_entry(shared: &Shared, why: &wasmtime::Error) -> String {
         .find_map(|(name, _)| name.strip_prefix("orewyn:plugin/entry@").map(str::to_owned));
     match built {
         Some(version) => format!(
-            "it was built for orewyn:plugin@{version}, which this instance does not run; rebuild it with this version of orewyn"
+            "it was built for orewyn:plugin@{version}, which this instance does not run; rebuild it with this version of Orewyn"
         ),
         None => format!("exports: {why}"),
     }
