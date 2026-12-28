@@ -17,7 +17,7 @@ The settings of the queue are in the ruleset:
 | Setting | Value | Why |
 |---|---|---|
 | Merge method | Squash | One commit for each pull request |
-| Build concurrency | 5 | Each build takes runners that pull requests need too |
+| Build concurrency | 2 | Each build takes up to 25 of the 60 runners, and pull requests need some too |
 | Only merge non-failing pull requests | On | Each commit on main passed |
 | Minimum group size | 1 | Nothing waits for company |
 | Status check timeout | 180 minutes | The build and the shards may take an hour each, after they wait for runners |
@@ -55,7 +55,7 @@ Every test runs in the merge queue, once a night on main, and when someone start
 | Any other document | None |
 | Anything else, such as `Cargo.lock` | Every test |
 
-The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most 20 shards, eight in a pull request, and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
+The rules of the split are the constants in [`plan.rs`](../../crates/orewyn/src/bin/xtask/check/shards/plan.rs): about five minutes of tests for each shard, at most 20 shards, four in a pull request ([ADR-2670](../adr/ADR-2670-a-pull-request-gets-at-most-four-shards.md)), and none when all tests take less than two minutes. The log of *Build the tests* shows what each shard got. When the shards of a run of every test end far apart, bring the times up to date and commit the file:
 
 ```sh
 cargo xtask test-times <run id>
@@ -69,7 +69,7 @@ CI runs only on a pull request that is ready. On a draft every job is skipped bu
 
 A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs. `Result` runs in pull requests and in the merge queue, not after a merge.
 
-Lint, Build the tests and the examples start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state that nothing reads: of the build before the last, and of crates whose dependencies have changed since. Build the tests builds the test plugins without link-time optimisation, so that they compile again in seconds. Main starts from nothing when its build has grown past 16 GB. It keeps a build only from a job that passed. Lint builds without the compiler's incremental state, so that both builds fit in the cache. The nightly run restores no build.
+Lint, Build the tests and the examples start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state that nothing reads: of the build before the last, and of crates whose dependencies have changed since. Build the tests builds the test plugins without link-time optimisation, so that they compile again in seconds. Main starts from nothing when its build has grown past 40 GB. It keeps a build only from a job that passed. Lint builds without the compiler's incremental state, so that both builds fit in the cache. The nightly run restores no build.
 
 GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It, `End replaced queue runs` and `Stop a run that cannot merge` are the only jobs of the check that may write, and none runs code of the repository. The old and the new builds are over 10 GB together until then, so a job downloads the recordings right before it saves a build, and GitHub drops an older build first ([ADR-0695](../adr/ADR-0695-a-build-is-saved-after-the-recordings-are-used.md)).
 
