@@ -1017,7 +1017,7 @@ Each change applies at the end of the tick and does nothing when no entity has t
 
 ### Riders
 
-`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0780](../../adr/ADR-0780-plugins-seat-riders-on-boats-and-minecarts.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
+`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0818](../../adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
 
 ```rust
 use orewyn::cmd::Entity;

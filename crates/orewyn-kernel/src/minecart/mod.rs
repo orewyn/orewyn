@@ -3,7 +3,7 @@
 //! behaviour; the experimental one is not built.
 //!
 //! Only a plugin seats a rider
-//! ([ADR-0780](../../../../docs/adr/ADR-0780-plugins-seat-riders-on-boats-and-minecarts.md));
+//! ([ADR-0818](../../../../docs/adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md));
 //! the passenger controls are fallow's ([fallow#299](https://github.com/orewyn/fallow/issues/299)).
 //! Plugins only list carts (`host:entities/read.placed`).
 

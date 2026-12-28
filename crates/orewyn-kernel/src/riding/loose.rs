@@ -1,5 +1,5 @@
 //! Boats and minecarts as vehicles of riders. Neither is an entity of the store: each lives
-//! with its chunk ([ADR-0780](../../../../docs/adr/ADR-0780-plugins-seat-riders-on-boats-and-minecarts.md)).
+//! with its chunk ([ADR-0818](../../../../docs/adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)).
 
 use uuid::Uuid;
 

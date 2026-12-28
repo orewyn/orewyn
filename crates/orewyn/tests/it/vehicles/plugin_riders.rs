@@ -1,5 +1,5 @@
 //! A plugin seats players and mobs on a minecart and a boat, and clients see the riders
-//! (ADR-0780).
+//! (ADR-0818).
 
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 

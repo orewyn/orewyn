@@ -1,4 +1,4 @@
-# ADR-0780. Plugins seat riders on boats and minecarts
+# ADR-0818. Plugins seat riders on boats and minecarts
 
 ## Context
 
