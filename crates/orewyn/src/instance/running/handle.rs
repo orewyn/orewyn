@@ -57,6 +57,12 @@ impl Instance {
         self.console.logins_queued()
     }
 
+    /// Whether the edge has told the kernel that the player left.
+    #[cfg(feature = "harness")]
+    pub(crate) fn has_left(&self, uuid: uuid::Uuid) -> bool {
+        self.console.has_left(uuid)
+    }
+
     /// The bound address: the game port, or the link port of a game instance.
     #[must_use]
     pub const fn local_addr(&self) -> SocketAddr {
