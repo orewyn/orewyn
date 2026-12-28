@@ -13,10 +13,10 @@ The settings of the queue are in the ruleset:
 | Setting | Value | Why |
 |---|---|---|
 | Merge method | Squash | One commit for each pull request |
-| Build concurrency | 5 | Runners are shared with the pull requests |
+| Build concurrency | 10 | Lower it if pull requests wait for runners |
 | Only merge non-failing pull requests | On | Each commit on main passed |
 | Minimum group size | 1 | Nothing waits for company |
-| Status check timeout | 180 minutes | Tests of the change alone may take 100, after it waits for a runner |
+| Status check timeout | 360 minutes | Tests of the change alone may take 100, after it waits for a runner |
 
 ## The jobs
 
