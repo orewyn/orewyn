@@ -12,7 +12,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::config::cluster::InstanceMode;
 use crate::config::log::LogLevel;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 /// The value of a key that is gone. Only that the file has it counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
@@ -160,17 +160,10 @@ impl Hosts {
 /// Why a config that still has a key that limits a plugin to part of an instance is refused.
 pub(crate) const RUNS_ONCE: &str = "the plugin now runs once, so delete this key";
 
-pub(crate) fn bad(key: &'static str, reason: &str) -> ConfigError {
-    ConfigError::Value {
-        key,
-        reason: reason.to_owned(),
-    }
-}
-
 // complexity: 25, from before the limit (#1446)
 pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSettings, ConfigError> {
     if f.preset.is_some() {
-        return Err(bad("plugins.preset", RUNS_ONCE));
+        return Err(value("plugins.preset", RUNS_ONCE));
     }
     let mut toggles = BTreeMap::new();
     let mut approved = BTreeMap::new();
@@ -189,10 +182,10 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
                     toggles.insert(id.clone(), on);
                 }
                 if t.scope.is_some() {
-                    return Err(bad("plugins.<id>.scope", RUNS_ONCE));
+                    return Err(value("plugins.<id>.scope", RUNS_ONCE));
                 }
                 if t.worlds.is_some() {
-                    return Err(bad("plugins.<id>.worlds", RUNS_ONCE));
+                    return Err(value("plugins.<id>.worlds", RUNS_ONCE));
                 }
                 if let Some(band) = t.band {
                     bands.insert(id.clone(), band);

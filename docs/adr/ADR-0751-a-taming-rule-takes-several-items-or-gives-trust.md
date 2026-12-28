@@ -1,4 +1,4 @@
-# ADR-0750. A taming rule takes several items or gives trust
+# ADR-0751. A taming rule takes several items or gives trust
 
 ## Context
 

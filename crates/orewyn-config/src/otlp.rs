@@ -7,8 +7,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Key;
-use crate::config::plugins::bad;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 /// The `[otlp]` table as written.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -86,15 +85,15 @@ pub(crate) fn settings(f: OtlpFile) -> Result<OtlpSettings, ConfigError> {
         "grpc" => OtlpProtocol::Grpc,
         other => {
             let why = format!("`{other}` is not http or grpc");
-            return Err(bad("otlp.protocol", &why));
+            return Err(value("otlp.protocol", why));
         }
     };
     if f.metrics_interval_ms < MIN_INTERVAL_MS {
         let why = format!("must be at least {MIN_INTERVAL_MS}");
-        return Err(bad("otlp.metrics-interval-ms", &why));
+        return Err(value("otlp.metrics-interval-ms", why));
     }
     if !(0.0..=1.0).contains(&f.traces_sample_ratio) {
-        return Err(bad("otlp.traces-sample-ratio", "must be from 0 to 1"));
+        return Err(value("otlp.traces-sample-ratio", "must be from 0 to 1"));
     }
     Ok(OtlpSettings {
         logs: f.logs,
@@ -112,7 +111,7 @@ fn endpoint(url: String) -> Result<Option<String>, ConfigError> {
     if url.is_empty() {
         return Ok(None);
     }
-    let refuse = |why: &str| Err(bad("otlp.endpoint", why));
+    let refuse = |why: &str| Err(value("otlp.endpoint", why));
     let Some(rest) = url
         .strip_prefix("http://")
         .or_else(|| url.strip_prefix("https://"))
