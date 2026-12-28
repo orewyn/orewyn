@@ -66,7 +66,7 @@ const LIVING: &[(&str, f32, f32, f32)] = &[
     ("piglin_brute", 0.6, 1.95, 1.79),
     ("pillager", 0.6, 1.95, 1.657_5),
     ("polar_bear", 1.4, 1.4, 1.19),
-    ("pufferfish", 0.7, 0.7, 0.455),
+    ("pufferfish", 0.35, 0.35, 0.227_5),
     ("rabbit", 0.49, 0.6, 0.59),
     ("ravager", 1.95, 2.2, 1.87),
     ("salmon", 0.7, 0.4, 0.26),
