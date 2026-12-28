@@ -6,6 +6,7 @@ use super::library::{Library, Ready};
 use super::run::{Frame, Then};
 use crate::kernel::commands::block_arg::full_id;
 use crate::kernel::commands::{Heard, Source};
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::function::Arguments;
 
@@ -183,13 +184,27 @@ impl State {
         ) = outer;
     }
 
-    /// Runs `minecraft:load` once, and `minecraft:tick` unless the worlds are paused. One
-    /// budget bounds all of a tick's functions.
+    /// The sender of the function that an advancement rewards, as in vanilla: the player,
+    /// as an operator of level 2, with nothing said.
+    fn reward_source(&self, player: EntityId) -> Source {
+        Source {
+            level: LEVEL,
+            heard: Heard::Nothing,
+            ..self.source(Some(player))
+        }
+    }
+
+    /// Runs the functions that advancements rewarded, then `minecraft:load` once, and
+    /// `minecraft:tick` unless the worlds are paused. One budget bounds all of a tick's
+    /// functions.
     pub(crate) fn tick_functions(&mut self, paused: bool) {
         if self.commands.functions.functions.is_empty() {
             return;
         }
         let library = self.library();
+        // Taken before any runs, so that one that rewards itself again waits for the next tick.
+        let mut rewards = std::mem::take(&mut self.functions.rewards);
+        rewards.retain(|(player, _)| self.members.contains_key(player));
         let mut names = Vec::new();
         if !std::mem::replace(&mut self.functions.loaded, true) {
             names.extend_from_slice(library.load());
@@ -197,19 +212,25 @@ impl State {
         if !paused {
             names.extend_from_slice(library.tick());
         }
-        if names.is_empty() {
+        if names.is_empty() && rewards.is_empty() {
             return;
         }
         let world = self.worlds.default_world().to_owned();
         let by = self.server_source(&world);
+        let mut calls: Vec<_> = rewards
+            .into_iter()
+            .map(|(player, name)| (self.reward_source(player), name))
+            .collect();
+        calls.extend(names.into_iter().map(|name| (by.clone(), name)));
         self.start_runner(LEVEL, &world);
-        for name in names {
-            // Each is in the library, and a tick has no sender to tell what went wrong.
+        for (by, name) in calls {
+            // A function that was left out as broken answers here; a tick has no sender to
+            // tell what went wrong.
             if let Err(why) = self.call_function(&by, &name, None, None) {
                 tracing::warn!(
                     minecraft.function.id = %name,
                     exception.message = %why,
-                    "a tagged function did not run"
+                    "a function of a tick did not run"
                 );
             }
         }

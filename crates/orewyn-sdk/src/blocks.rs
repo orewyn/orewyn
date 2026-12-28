@@ -141,6 +141,8 @@ mod claims;
 #[cfg(orewyn_worlds)]
 mod gateway;
 #[cfg(orewyn_worlds)]
+mod heights;
+#[cfg(orewyn_worlds)]
 mod place;
 #[cfg(orewyn_worlds)]
 mod restore;

@@ -1,21 +1,24 @@
-//! What the packs change of the loot files: the tables, predicates and item modifiers.
+//! What the packs change of the files that their readers take from vanilla themselves: the
+//! loot tables, predicates, item modifiers and advancements.
 
 use std::collections::BTreeMap;
 
 use serde_json::Value;
 
-/// A kind of loot file.
+/// A kind of such a file.
 #[derive(Clone, Copy, Debug)]
 pub(crate) enum Kind {
     Table,
     Predicate,
     Modifier,
+    Advancement,
 }
 
-const FOLDERS: [(&str, Kind); 3] = [
+const FOLDERS: [(&str, Kind); 4] = [
     ("loot_table", Kind::Table),
     ("predicate", Kind::Predicate),
     ("item_modifier", Kind::Modifier),
+    ("advancement", Kind::Advancement),
 ];
 
 impl Kind {
@@ -45,14 +48,4 @@ pub struct Loot {
     pub predicates: Changes,
     /// The named functions of `item_modifier/`.
     pub modifiers: Changes,
-}
-
-impl Loot {
-    pub(crate) fn of(&mut self, kind: Kind) -> &mut Changes {
-        match kind {
-            Kind::Table => &mut self.tables,
-            Kind::Predicate => &mut self.predicates,
-            Kind::Modifier => &mut self.modifiers,
-        }
-    }
 }
