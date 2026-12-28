@@ -25,8 +25,8 @@ pub enum SpawnPlace {
 /// One mob of a spawn list.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ListedMob {
-    /// The type, without `minecraft:`. An empty one holds its share and spawns nothing, so
-    /// that the others of the list keep vanilla's rate beside mobs that the provider does not
+    /// The type, without `minecraft:`. An empty one holds its share and spawns nothing.
+    /// The others of the list then keep vanilla's rate beside mobs that the provider does not
     /// run.
     pub kind: String,
     /// Its share of the list.
