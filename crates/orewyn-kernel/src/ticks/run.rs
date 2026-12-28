@@ -41,7 +41,7 @@ impl State {
     pub(crate) fn begin_block_tick(&mut self, paused: bool) {
         // Frozen by a plugin or a test (`Pace::freeze_block_ticks`): the clock of blocks stands
         // still. `ponytail:` a minecart that a player rides stands still too; vanilla moves it.
-        self.blocks.stand = paused || self.ticking.stands() || !self.stats.pace().take_block_tick();
+        self.blocks.stand = paused || self.ticking.stands() || !self.stats.pace().blocks_tick();
         if self.blocks.stand {
             self.skip_block_ticks();
         }
@@ -53,6 +53,7 @@ impl State {
         if self.blocks.stand {
             return;
         }
+        self.stats.pace().take_block_step();
         let distance = i32::try_from(self.cfg.simulation_distance).unwrap_or(i32::MAX);
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();

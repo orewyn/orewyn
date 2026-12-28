@@ -66,13 +66,17 @@ impl Pace {
         self.block_steps.load(Ordering::SeqCst) > 0
     }
 
-    /// Whether blocks tick in the tick that starts now; takes a step if they are frozen.
-    pub(crate) fn take_block_tick(&self) -> bool {
-        !self.frozen.load(Ordering::SeqCst)
-            || self
-                .block_steps
-                .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1))
-                .is_ok()
+    /// Whether blocks tick in the tick that starts now.
+    pub(crate) fn blocks_tick(&self) -> bool {
+        !self.frozen.load(Ordering::SeqCst) || self.has_block_steps()
+    }
+
+    /// Takes the step that runs now, if one waits. Only as the blocks start: until then
+    /// [`Pace::has_block_steps`] says that it waits.
+    pub(crate) fn take_block_step(&self) {
+        let _ = self
+            .block_steps
+            .fetch_update(Ordering::SeqCst, Ordering::SeqCst, |n| n.checked_sub(1));
     }
 
     /// The loop does not run tick `tick` until it has applied a reload set.
