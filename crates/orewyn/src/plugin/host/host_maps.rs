@@ -1,5 +1,5 @@
 //! The host contract `host:maps/write`
-//! ([ADR-0763](../../../../../docs/adr/ADR-0763-a-plugin-makes-the-new-map.md)).
+//! ([ADR-0764](../../../../../docs/adr/ADR-0764-a-plugin-makes-the-new-map.md)).
 
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
