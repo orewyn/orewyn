@@ -3,9 +3,12 @@
 
 use crate::common;
 
+use common::building::providers;
+
 use common::plugins;
 use common::reload;
 use common::worlds::join;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
 use std::time::Duration;
@@ -111,9 +114,14 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
 #[tokio::test]
 async fn a_plugin_lists_the_advancements_and_grants_from_one_on() {
     let dir = plugins::package_of("orewyn_test_advancements");
-    let extra = format!("keep-alive-interval-ms = 100\n{WORLD}");
-    let running = reload::start_on(dir, &extra, "stone").await;
-    let (mut ann, _) = join(&running.instance, "Ann").await;
+    // The config of the tests has their deadline: an unoptimized host takes over the 20 ms of an
+    // instance to copy the whole list.
+    let config = plugins::config(&dir, WORLD);
+    let providers = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .expect("instance starts");
+    let (mut ann, _) = join(&instance, "Ann").await;
     heard(&mut ann, 1000).await;
 
     ann.command("from").await.unwrap();
@@ -125,5 +133,5 @@ async fn a_plugin_lists_the_advancements_and_grants_from_one_on() {
     // Two steps further down, and nothing above.
     assert!(has("minecraft:story/smelt_iron"), "{told:?}");
     assert!(!has("minecraft:story/root"), "{told:?}");
-    running.shutdown().await;
+    instance.shutdown().await;
 }
