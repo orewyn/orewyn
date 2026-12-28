@@ -68,8 +68,9 @@ async fn a_disc_goes_into_a_jukebox_by_hand_and_comes_out_again() {
     ann.wait(200).await;
     assert!(!holds_a_disc(&ann));
 
-    // Ann picks up the disc that popped out, and loses both.
-    instance.command("tp Ann 1.5 64.0 1.5");
+    // Ann picks up the disc that popped out, and loses both. Ann stands where a player reaches a
+    // disc on top of the jukebox and one in the hole that a broken jukebox leaves.
+    instance.command("tp Ann 1.5 63.4 1.5");
     ann.until(|ann| discs(ann) == 2).await;
     instance.command("clear Ann");
     instance.command("tp Ann 0.5 64.0 0.5");
@@ -83,7 +84,7 @@ async fn a_disc_goes_into_a_jukebox_by_hand_and_comes_out_again() {
     assert!(holds_a_disc(&ann));
     assert_eq!(discs(&ann), 0, "{:?}", ann.own);
     ann.use_on(JUKEBOX).await;
-    instance.command("tp Ann 1.5 64.0 1.5");
+    instance.command("tp Ann 1.5 63.4 1.5");
     ann.wait(2_000).await;
     assert_eq!(discs(&ann), 1, "{:?}", ann.own);
     let stats = Screen::ask(&mut ann.client).await;
@@ -102,7 +103,7 @@ async fn a_disc_goes_into_a_jukebox_by_hand_and_comes_out_again() {
     dig(&mut ann.client, started, JUKEBOX, 90).await;
     assert!(heard(&mut bob, STOP).await);
     instance.command("gamemode survival Ann");
-    instance.command("tp Ann 1.5 64.0 1.5");
+    instance.command("tp Ann 1.5 63.4 1.5");
     ann.wait(2_000).await;
     assert_eq!(discs(&ann), 1, "{:?}", ann.own);
     instance.shutdown().await;
