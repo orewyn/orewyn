@@ -48,6 +48,13 @@ pub enum Action {
     /// player sees none, so leave steps for the entity to appear. The instance ignores a use
     /// that is out of reach.
     UseEntity(String),
+    /// The player leaves the instance. A player who is gone does nothing until it joins again.
+    Leave,
+    /// The player joins again, as the client of a player who left, or of one whom no
+    /// [`Scenario::player`](crate::tools::harness::Scenario::player) names. A player who is
+    /// still there leaves first. The join takes effect in this step, so the player acts again
+    /// from the next one. What it sees from then on is recorded.
+    Join,
     /// The player runs a command, typed without its `/`.
     Command(String),
 }
@@ -58,6 +65,7 @@ pub(crate) enum Scripted {
     Act(String, Action),
     Console(String),
     Status,
+    Restart,
 }
 
 /// What one simulated player is, apart from its name. The default is a
@@ -119,6 +127,13 @@ pub struct Plan {
 }
 
 impl Plan {
+    /// Whether the run restarts its instance, which then saves every world.
+    pub(crate) fn restarts(&self) -> bool {
+        self.script
+            .iter()
+            .any(|(_, what)| *what == Scripted::Restart)
+    }
+
     pub(crate) fn new(name: &str) -> Self {
         Self {
             seed: 0,
