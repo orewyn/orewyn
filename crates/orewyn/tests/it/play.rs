@@ -1,7 +1,5 @@
 //! Play: joining the void world and staying connected.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

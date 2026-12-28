@@ -1,12 +1,11 @@
 //! Status effects: the client sees each one start and end, what it changes, and others see
 //! its particles (issue #199).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;
 use crate::mobs_hurt::{config, next, ranch};
+use crate::plugins::effect_events::watch;
 use common::building::{joined, start, world};
 use common::worlds::join;
 use orewyn::instance::Instance;
@@ -27,13 +26,6 @@ async fn ann() -> (Instance, TestClient) {
     let mut ann = joined(&instance, "Ann").await;
     ann.effected_for(Duration::from_millis(300)).await.unwrap();
     (instance, ann)
-}
-
-async fn watch(client: &mut TestClient, ms: u64) -> Vec<Effected> {
-    client
-        .effected_for(Duration::from_millis(ms))
-        .await
-        .unwrap()
 }
 
 fn started(got: &[Effected], id: i32) -> Option<(i32, i32, i8)> {

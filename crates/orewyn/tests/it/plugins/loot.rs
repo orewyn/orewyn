@@ -1,8 +1,6 @@
 //! `host:loot`: a plugin changes loot tables in `orewyn:loot/load`, and a client is told what
 //! a roll gives. It also drops what it rolls with a tool and for a mob.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, start_plugins, world};

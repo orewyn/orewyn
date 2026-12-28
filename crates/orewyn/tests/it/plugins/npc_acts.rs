@@ -1,8 +1,6 @@
 //! `host:npcs` beyond standing there: an NPC is dressed and animated (ADR-0376).
 //! Hits and uses of one are in `melee/hits.rs`.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

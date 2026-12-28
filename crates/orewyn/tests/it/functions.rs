@@ -1,7 +1,5 @@
 //! The functions of a world's data packs, with vanilla 26.4.1's answers.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use crate::common;

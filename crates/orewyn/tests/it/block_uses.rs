@@ -1,8 +1,6 @@
 //! Fluid ticks, the use of items on the world and the block events reach a client
 //! (milestone 0.2.3): a test provider answers for a sponge that "flows" and for buckets.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::Arc;

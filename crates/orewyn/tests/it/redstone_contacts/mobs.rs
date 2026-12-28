@@ -1,7 +1,5 @@
 //! Mobs, which dispensers put there from spawn eggs, press plates and tilt big dripleaves.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common::building::{joined, passes, start, world};

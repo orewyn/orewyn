@@ -2,8 +2,6 @@
 //! at its root and the other dimensions in `DIM-1` and `DIM1`, a later one keeps each under
 //! `dimensions/`. Vanilla's upgrade (`forced`) always has the later layout.
 
-#![allow(clippy::unwrap_used, reason = "test helpers")]
-
 use std::path::{Path, PathBuf};
 
 /// Each dimension and the folder of the old layout that holds it.

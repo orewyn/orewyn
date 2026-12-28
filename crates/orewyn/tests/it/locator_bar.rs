@@ -1,8 +1,6 @@
 //! The locator bar: what a client is told as another player moves, sneaks, hides and leaves, and
 //! what `/waypoint` changes (issue 416).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

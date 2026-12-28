@@ -1,8 +1,6 @@
 //! Slimes and magma cubes: a client sees them jump at it and is hurt by their touch, sees a
 //! dying one split, and gets slime balls of the smallest.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

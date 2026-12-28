@@ -1,8 +1,6 @@
 //! Runs every case of `tests/cases` and compares it, tick by tick, with what the vanilla
 //! server did (`tests/recordings`).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "a test")]
-
 use crate::vanilla::redstone::common;
 
 use std::fs;

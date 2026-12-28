@@ -2,8 +2,6 @@
 //! plugin reads what they typed; an answer to a dialog that was not shown is
 //! dropped.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 mod types;
 
 use crate::common;

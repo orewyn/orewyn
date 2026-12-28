@@ -1,7 +1,5 @@
 //! The tables of an instance with the edits of its plugins.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::loot::common::book;
 use orewyn_behaviour::loot::Book;
 use orewyn_shared::world::loot::{BlockLoot, EntityLoot, FishingLoot, LootBook, LootStack, Slayer};

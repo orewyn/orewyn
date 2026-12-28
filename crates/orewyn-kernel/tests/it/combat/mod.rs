@@ -1,7 +1,6 @@
 //! The vanilla combat rules. Expected numbers are worked out from the vanilla
 //! formulas; the damage types and enchantment values come from `data/vanilla`
 //! (`cargo xtask extract-data`).
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "test code")]
 #![allow(
     clippy::float_cmp,
     reason = "results are exact, or compared by `close`"

@@ -1,8 +1,6 @@
 //! Leads: a client leashes a cow, is followed by it, ties it to a fence and loses the lead
 //! when the leash breaks.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

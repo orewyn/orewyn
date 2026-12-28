@@ -1,5 +1,5 @@
 //! A second process cannot open a world that another process holds.
-#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
+#![allow(missing_docs, reason = "a test file")]
 
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};

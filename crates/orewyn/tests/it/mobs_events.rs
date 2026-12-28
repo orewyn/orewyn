@@ -1,8 +1,6 @@
 //! `orewyn:world/entity-damage` and `entity-death`: a plugin hears of the blows that animals
 //! take and of their deaths, and changes or cancels them.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

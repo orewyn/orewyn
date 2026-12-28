@@ -1,7 +1,5 @@
 //! The status ping event: what plugins can change in the server list.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

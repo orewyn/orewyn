@@ -1,8 +1,6 @@
 //! Scheduled ticks and random ticks reach a client: a block that a test provider answers for
 //! changes when its tick comes, also after a restart (milestone 0.2.3).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::Arc;

@@ -1,8 +1,6 @@
 //! `host:http/send`: a plugin sends requests to the hosts that the config lists for it
 //! (`cargo xtask plugins` builds the plugin).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::net::SocketAddr;
 use std::time::Duration;
 

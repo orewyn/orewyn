@@ -5,14 +5,18 @@
 //! names the check that enforces it. The checks that are not a lint live here.
 
 mod adr;
+mod allows;
 mod complexity;
 mod copies;
 mod deps;
 mod file_length;
+mod idioms;
 mod independence;
 mod lints;
 mod locks;
+mod modules;
 mod naming;
+mod orphans;
 mod releases;
 mod rustdoc;
 mod sdk;
@@ -20,6 +24,7 @@ mod skips;
 mod sources;
 mod telemetry;
 mod test_layout;
+mod twins;
 mod unused;
 
 use std::fs;
@@ -38,8 +43,8 @@ pub(crate) use locks::sync as sync_locks;
 pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     eprintln!(
         "check: coding standards (lint inheritance, workspace dependencies, file length, function \
-         complexity, copied code, unused code, test layout, ADR numbers, lock files, recording \
-         skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
+         complexity, copied code, twin functions, unused code, repeated allows, unreached files, long \
+         forms, test layout, ADR numbers, lock files, recording skips, telemetry names, the rustdoc and the conventions of the SDK, the name, standalone, \
          the oldest link version, conflict markers)"
     );
     let mut problems = Vec::new();
@@ -53,6 +58,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
         }
         problems.extend(deps::problems(&member.name, &manifest));
         copies::check(&sources, &member.dir, &mut problems);
+        twins::check(&sources, &member.dir, &mut problems)?;
         unused::items(&sources, &member.dir, &manifest, &words, &mut problems);
         unused::dependencies(
             &sources,
@@ -68,6 +74,9 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     // Fuzz targets are not members of the workspace.
     file_length::check(root, &root.join("test/fuzz"), &mut problems)?;
     complexity::check(&sources, &mut problems)?;
+    allows::check(&sources, &mut problems);
+    orphans::check(&sources, &mut problems);
+    idioms::check(&sources, &mut problems);
     rustdoc::check(&sources, &mut problems);
     sdk::check(root, &sources, &mut problems)?;
     lints::own_tables(root, members, &mut problems)?;

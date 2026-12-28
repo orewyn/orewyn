@@ -1,7 +1,5 @@
 //! The tags and recipes of a data pack, as a client meets them.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use crate::common;
@@ -14,7 +12,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{BookSeen, Configured, TestClient};
 
-fn put(folder: &Path, file: &str, text: &str) {
+pub(crate) fn put(folder: &Path, file: &str, text: &str) {
     let path = folder.join("datapacks/p/data").join(file);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();
     std::fs::write(path, text).unwrap();

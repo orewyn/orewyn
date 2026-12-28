@@ -1,8 +1,6 @@
 //! `host:registry`: a plugin reads tags, properties and right tools of blocks and items, and
 //! changes a property of a block state, and reads the names and climates of biomes.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins;

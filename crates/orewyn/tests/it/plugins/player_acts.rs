@@ -1,8 +1,6 @@
 //! The acts of a player that plugins hear, refuse and change (issue #1600): what the client
 //! sees when each is allowed and when it is stopped.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 mod interact;
 mod items;
 

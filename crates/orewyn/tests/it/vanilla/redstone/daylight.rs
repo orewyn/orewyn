@@ -1,7 +1,5 @@
 //! A player sees a daylight detector follow the sun, and inverts it.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, settles, start, world};

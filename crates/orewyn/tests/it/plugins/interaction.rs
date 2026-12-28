@@ -2,8 +2,6 @@
 //! held slot and custom payloads, and can cancel a dig or a use of a block
 //! (milestone 0.0.12, track B).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

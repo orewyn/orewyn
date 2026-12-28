@@ -2,8 +2,6 @@
 //! of them again after many traps, sees the cows walk on while the sheep traps, and sees only
 //! the mobs of its spawn lists appear by themselves.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::collections::BTreeSet;
 use std::time::Duration;
 

@@ -1,7 +1,5 @@
 //! Jigsaw blocks: an operator sets one on its screen and generates from it.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{joined, state, state_of};

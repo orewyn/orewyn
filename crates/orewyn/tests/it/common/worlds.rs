@@ -1,12 +1,5 @@
 //! Setup for the tests of worlds.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "test setup fails loudly; each test file uses some helpers"
-)]
-
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;

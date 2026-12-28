@@ -1,8 +1,6 @@
 //! Players of two proxies of one game instance see each other
 //! ([ADR-0402](../../../../docs/adr/ADR-0402-players-of-other-proxies.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 

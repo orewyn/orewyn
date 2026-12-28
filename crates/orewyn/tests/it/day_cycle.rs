@@ -1,8 +1,6 @@
 //! The day cycle of each world: a client sees it pass, `time` changes it and
 //! a saved world keeps it (milestone 0.2.4).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::path::Path;

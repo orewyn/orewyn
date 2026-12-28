@@ -1,8 +1,6 @@
 //! What a player does is counted as vanilla counts it, sent when the statistics
 //! screen asks, and kept.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 
 use crate::common;

@@ -105,7 +105,7 @@ impl<'a> File<'a> {
 }
 
 /// Whether a trimmed line is code that says something.
-fn counts(line: &str) -> bool {
+pub(super) fn counts(line: &str) -> bool {
     const PLAIN: [&str; 7] = [
         "//",
         "#[",

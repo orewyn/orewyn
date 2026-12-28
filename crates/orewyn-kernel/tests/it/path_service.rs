@@ -1,5 +1,4 @@
 //! The batched service: worker counts, the work limit and the cache.
-#![allow(clippy::expect_used, reason = "tests")]
 
 use crate::path_common;
 

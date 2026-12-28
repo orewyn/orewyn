@@ -1,7 +1,5 @@
 //! Contract calls by world and refusals.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins::{self, stage, world};

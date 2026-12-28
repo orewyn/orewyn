@@ -2,8 +2,6 @@
 //! (issues #643, #644 and #675 for crossbows). The submodule holds the other items that
 //! are used over time.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

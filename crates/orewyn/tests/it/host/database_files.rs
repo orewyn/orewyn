@@ -1,7 +1,5 @@
 //! A plugin's SQL cannot reach a file other than its database (CWE-73).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use orewyn::plugin::host::db::{Database, Limits, Migration, Namespace, Queue, Request, Sql};
 use tokio::runtime::Handle;
 

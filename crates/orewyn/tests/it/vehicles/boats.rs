@@ -1,7 +1,5 @@
 //! A client puts a boat on water, sits in it, rows, gets out, and breaks it (issue #1263).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     ContainerInput, EntityDataValue, InteractionHand,

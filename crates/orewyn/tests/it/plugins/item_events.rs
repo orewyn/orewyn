@@ -2,8 +2,6 @@
 //! them and refuse them (issues #514 and
 //! #799).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

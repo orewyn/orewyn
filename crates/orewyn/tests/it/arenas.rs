@@ -1,6 +1,5 @@
 //! The arenas of glibc that the binary starts with.
 #![cfg(all(target_os = "linux", target_env = "gnu"))]
-#![allow(clippy::unwrap_used, reason = "a failed step fails the test")]
 
 use std::net::{SocketAddr, TcpListener, TcpStream};
 use std::process::{Command, Stdio};

@@ -1,7 +1,5 @@
 //! Saved worlds of plugins: what a client sees after a restart, a copy, an unload and a delete.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::path::Path;

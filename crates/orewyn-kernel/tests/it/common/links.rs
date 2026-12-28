@@ -1,11 +1,5 @@
 //! Helpers for the edge side of a kernel test: requests, joins and waiting.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    reason = "each test file uses some helpers"
-)]
-
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};

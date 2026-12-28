@@ -1,14 +1,6 @@
 //! An instance that reloads: a config file on disk, a plugin directory that
 //! the test changes while the instance runs, and short polling.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "test setup fails loudly"
-)]
-
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 

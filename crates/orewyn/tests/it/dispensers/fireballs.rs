@@ -1,8 +1,6 @@
 //! A dispenser shoots a fire charge as a small fireball, which burns whom and what it hits
 //! (issue #1009).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

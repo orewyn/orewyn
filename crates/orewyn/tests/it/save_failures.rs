@@ -1,7 +1,5 @@
 //! A save that fails and a nearly full disk reach the operators, the metrics and the stop.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::model::world_storage::{WorldMeta, WorldStorage};
 use orewyn_shared::world::provider::OldChunks;
 use std::sync::Arc;

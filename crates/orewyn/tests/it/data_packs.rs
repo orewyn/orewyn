@@ -1,7 +1,5 @@
 //! Which data packs of a world are read, and in which order, as an operator sees it.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::io::Write as _;
 use std::path::Path;
 

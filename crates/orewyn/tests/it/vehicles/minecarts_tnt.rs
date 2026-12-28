@@ -1,7 +1,5 @@
 //! What sets a TNT minecart off, as a client sees it (issue #722).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Other;
 

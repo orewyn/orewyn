@@ -1,8 +1,6 @@
 //! `orewyn:player/connection`: a plugin reads the figures of a client that sends
 //! normally, in bursts and with packets that are refused.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::collections::BTreeMap;
 use std::time::Duration;
 

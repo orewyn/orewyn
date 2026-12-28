@@ -1,7 +1,5 @@
 //! A cluster of one proxy and two game instances.
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::path::Path;
 use std::time::Duration;
 

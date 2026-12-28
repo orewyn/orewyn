@@ -1,10 +1,9 @@
 //! A spectator views through an entity, follows it, goes back with sneak, and goes to
 //! entities with the spectator menu and `/spectate` (ADR-0323).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
+use crate::entity_tracking::put;
 use common::lists::{Lists, offline};
 use common::worlds::{join, message, seen};
 use orewyn::instance::Instance;
@@ -22,15 +21,6 @@ const WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 6000
     [worlds]\ndefault = \"orewyn:lobby\"\nview-distance = 4\n\
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"spectator\"\n\
     [worlds.\"orewyn:other\"]\nspawn = [0.5, 80.0, 0.5]\ngame-mode = \"survival\"\n";
-
-fn put(instance: &Instance, uuid: Uuid, x: f64) {
-    instance.entity(EntityOp::Move {
-        uuid,
-        position: [x, 64.0, 0.5],
-        rotation: [0.0; 2],
-        on_ground: false,
-    });
-}
 
 fn stand(instance: &Instance, number: u128, x: f64) -> Uuid {
     let uuid = Uuid::from_u128(number);

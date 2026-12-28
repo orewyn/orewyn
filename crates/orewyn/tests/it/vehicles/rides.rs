@@ -1,8 +1,6 @@
 //! A plugin hears who gets on and off a boat and each move of it, and refuses one
 //! (issue #1568).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -15,6 +13,7 @@ use crate::common::building::{HOTBAR, item};
 use crate::common::plugins;
 use crate::common::worlds::{TWO_WORLDS, join, others_until, seen};
 use crate::minecarts::spawned;
+use crate::plugins::changes::lines as messages;
 
 /// Reads until a message holds `part`, and returns all that was seen.
 async fn heard(ann: &mut TestClient, part: &str) -> Vec<Seen> {
@@ -29,15 +28,6 @@ async fn heard(ann: &mut TestClient, part: &str) -> Vec<Seen> {
             return got;
         }
     }
-}
-
-fn messages(got: &[Seen]) -> Vec<&str> {
-    got.iter()
-        .filter_map(|s| match s {
-            Seen::Message(m) => Some(m.as_str()),
-            _ => None,
-        })
-        .collect()
 }
 
 async fn use_boat(ann: &mut TestClient, boat: i32) {

@@ -1,8 +1,6 @@
 //! `host:display`: a plugin sets the links of the pause menu, for one player
 //! or for everyone, without a reconnect (ADR-0381).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

@@ -1,8 +1,6 @@
 //! Frames survive the trip between two connections, with and without
 //! compression and encryption, and bad frames fail with an error.
 
-#![allow(clippy::unwrap_used, reason = "test helpers fail loudly")]
-
 use orewyn_net::{Connection, ConnectionConfig, NetError, StreamKey, StreamKeys};
 use tokio::io::AsyncWriteExt;
 use tokio::net::{TcpListener, TcpStream};

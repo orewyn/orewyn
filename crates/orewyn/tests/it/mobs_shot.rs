@@ -1,7 +1,5 @@
 //! Arrows, tridents, snowballs and explosions on farm animals (issue #1181).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

@@ -1,8 +1,6 @@
 //! The mobs of a vanilla world show their colours, variants and names, and those without
 //! gravity stay up, when they load and after they were saved again.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::protocol::VarInt;
 use orewyn::protocol::generated::types::EntityDataValue;

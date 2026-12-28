@@ -1,8 +1,6 @@
 //! `host:recipes`: a plugin adds recipes and removes a vanilla one, and a client sees it at the
 //! grid and the stations.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{item, joined};

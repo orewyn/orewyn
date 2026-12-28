@@ -1,8 +1,6 @@
 //! `host:data-packs`, the value that a plugin gets for a function of a data pack
 //! (ADR-0708), and the predicates, item modifiers and dialogs that it uses.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn::instance::Instance;

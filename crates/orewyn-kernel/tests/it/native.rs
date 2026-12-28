@@ -1,7 +1,5 @@
 //! The kernel with native plugins: players, queries, writes, decisions, traps.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::sync::{Arc, Mutex};

@@ -1,8 +1,6 @@
 //! A hung tick and a panic of the kernel thread both end the process, with a
 //! crash report and a status that is not 0.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

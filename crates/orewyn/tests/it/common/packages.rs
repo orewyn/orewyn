@@ -1,13 +1,5 @@
 //! The packages that `cargo xtask plugins` builds, staged in a directory.
 
-#![allow(
-    dead_code,
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "test setup fails loudly"
-)]
-
 use std::fs;
 use std::path::Path;
 use std::sync::atomic::Ordering;

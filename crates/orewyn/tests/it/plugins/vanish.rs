@@ -1,8 +1,6 @@
 //! Those who are unlisted from everyone are left out of the server list ping, Query and
 //! `waypoint list` (ADR-0363).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::query::{ask, socket, stat, token};
 

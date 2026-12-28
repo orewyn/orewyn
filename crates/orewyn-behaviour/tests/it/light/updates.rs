@@ -1,8 +1,6 @@
 //! Light after block changes: the queues against lighting every chunk again, on a closed world
 //! of 3 by 3 chunks.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn_model::model::lighting::Lighting;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::{Chunk, SectionLight};

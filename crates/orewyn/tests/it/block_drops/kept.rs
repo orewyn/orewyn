@@ -1,7 +1,5 @@
 //! A broken block gives an item that keeps what its block entity held (issue #1087).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 use super::experience::ann_in;

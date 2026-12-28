@@ -1,7 +1,5 @@
 //! Dripstone that fills a cauldron, and the gas of potent sulfur.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Effected, TestClient};
 

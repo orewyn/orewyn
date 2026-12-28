@@ -1,7 +1,5 @@
 //! Which blocks around an enchanting table give it power.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::loot::common::book;
 use orewyn_shared::world::enchanting::EnchantingTable;
 

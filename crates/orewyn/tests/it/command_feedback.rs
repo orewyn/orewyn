@@ -1,7 +1,5 @@
 //! The grey line that operators and the console see for another's command, as in vanilla.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

@@ -1,8 +1,6 @@
 //! What an item says of the chick, the armour stand or the mob that it becomes, as a second
 //! player sees it (issue #1167).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::protocol::VarInt;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::Other;

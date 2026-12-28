@@ -1,14 +1,7 @@
 //! The management protocol, through its network interface. What a client gets
 //! was recorded from the vanilla server 26.4.1.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "tests fail loudly"
-)]
-
-mod access;
+pub(crate) mod access;
 mod lists;
 mod schema;
 mod settings;

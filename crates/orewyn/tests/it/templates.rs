@@ -1,7 +1,5 @@
 //! Temporary worlds from templates: what clients see in each copy.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::path::{Path, PathBuf};

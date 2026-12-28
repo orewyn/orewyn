@@ -1,8 +1,6 @@
 //! Block based tests of a data pack: their blocks start, log, fail and pass them, and a
 //! structure that an operator saves is what the next run places.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common::folders::pack_meta;
 use std::path::{Path, PathBuf};
 

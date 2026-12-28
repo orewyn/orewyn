@@ -2,7 +2,6 @@
 
 #![allow(
     dead_code,
-    clippy::unwrap_used,
     clippy::many_single_char_names,
     clippy::cast_possible_truncation,
     reason = "tests fail loudly and use short names"

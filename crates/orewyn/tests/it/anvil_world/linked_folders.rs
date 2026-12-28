@@ -1,7 +1,6 @@
 //! A world with a link to a folder outside it: a save would write there.
 
 #![cfg(unix)]
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use crate::common;
 use crate::save_failures::Broken;

@@ -1,8 +1,6 @@
 //! `pregenerate`: an area is generated with nobody there, the run goes on after a restart, and
 //! its chunks are the ones that a player would have made ([ADR-0334]).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
@@ -10,9 +8,10 @@ use std::time::Duration;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::storage::anvil::WorldFolder;
-use orewyn::wire::Nbt;
 
+use crate::backups::answers;
 use crate::common;
+use crate::plugins::critical::saved;
 use common::building::{joined, start, world};
 use common::logs;
 use common::worlds::join;
@@ -22,13 +21,6 @@ fn config(dir: &Path) -> String {
     let runs = dir.join("pregenerate.json");
     let world = world("creative", 0.5, Some(&dir.join("world")));
     format!("pregenerate-file = {:?}\n{world}", runs.display())
-}
-
-/// Runs a console line once and waits for a line of the log with `answer` in it.
-async fn answers(instance: &Instance, line: &str, answer: &str) {
-    let from = logs::lines().len();
-    instance.command(line);
-    waits_for(from, answer).await;
 }
 
 /// Waits up to five minutes: a debug build makes vanilla terrain slowly, and more so beside
@@ -60,20 +52,6 @@ async fn some_done(instance: &Instance) {
         }
     }
     panic!("no chunk was done: {:#?}", logs::lines());
-}
-
-/// The chunks that the save in `dir` holds, fully generated.
-fn saved(dir: &Path) -> BTreeSet<(i32, i32)> {
-    let mut regions = WorldFolder::new(dir.join("world"))
-        .dimension("minecraft:overworld", false)
-        .unwrap();
-    let all = regions.chunks().unwrap();
-    all.into_iter()
-        .filter(|&(x, z)| {
-            let chunk = regions.read_nbt(x, z).unwrap().unwrap();
-            matches!(chunk.get("status"), Some(Nbt::String(s)) if s.ends_with("full"))
-        })
-        .collect()
 }
 
 /// The chunks from -`r` to `r`.

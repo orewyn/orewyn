@@ -1,7 +1,5 @@
 //! How the tags and recipes of packs lie on those of vanilla.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 
 use orewyn_datapack::{Content, Lists, Packs};

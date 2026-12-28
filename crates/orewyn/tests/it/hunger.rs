@@ -1,8 +1,6 @@
 //! Hunger as a client sees it: sprinting costs food, food heals, eating feeds, starving
 //! hurts and the difficulty is the world's (issue #198).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

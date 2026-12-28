@@ -28,6 +28,16 @@ impl Aabb {
         }
     }
 
+    /// The box of the block at `pos`.
+    #[must_use]
+    pub fn of_block(pos: [i32; 3]) -> Self {
+        let min = pos.map(f64::from);
+        Self {
+            min,
+            max: min.map(|v| v + 1.0),
+        }
+    }
+
     /// The box moved by `by`.
     #[must_use]
     pub fn moved(self, by: [f64; 3]) -> Self {

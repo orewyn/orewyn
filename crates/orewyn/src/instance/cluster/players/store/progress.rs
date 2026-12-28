@@ -66,8 +66,7 @@ fn local(folder: &WorldFolder, uuid: Uuid, file: ProgressFile, version: i32) -> 
     match file {
         ProgressFile::Statistics => {
             let statistics = folder.read_statistics(uuid);
-            let any = statistics.iter().next().is_some();
-            any.then(|| statistics.to_json(version))
+            (!statistics.is_empty()).then(|| statistics.to_json(version))
         }
         ProgressFile::Advancements => folder.read_advancements(uuid).unwrap_or_else(|e| {
             tracing::error!(

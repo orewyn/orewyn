@@ -1,7 +1,5 @@
 //! The management protocol of an instance that is still starting.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::net::SocketAddr;
 use std::sync::mpsc;
 use std::time::Duration;

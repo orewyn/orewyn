@@ -1,7 +1,5 @@
 //! Slime maps of versions 9 to 11: a client sees what the tools of their time were given.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::common::flat::{config, flat, registry};
 

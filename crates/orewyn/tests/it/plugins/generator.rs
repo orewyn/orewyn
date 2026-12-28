@@ -1,7 +1,5 @@
 //! `test:flat`: a world generator that is a WebAssembly plugin (milestone 0.1.0).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

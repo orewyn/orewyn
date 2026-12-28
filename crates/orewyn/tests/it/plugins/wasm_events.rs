@@ -1,8 +1,6 @@
 //! A WebAssembly plugin that defines an event: it raises it, decides it, runs
 //! the apply hook and reacts.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::plugins::{self, pings, stage};

@@ -1,7 +1,5 @@
 //! Brewing stands: what a client sees, what is kept, and what a drunk potion does.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

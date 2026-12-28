@@ -1,10 +1,5 @@
 //! Compares the rules with what was recorded from vanilla 26.4.1
 //! (ADR-0104).
-#![allow(
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "a test fails by panicking"
-)]
 
 use orewyn_behaviour::rules::border::{Border, Status};
 use orewyn_behaviour::rules::game_rules::{GameRule, RuleKind};

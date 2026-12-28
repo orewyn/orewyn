@@ -1,5 +1,5 @@
 //! `kill -9` in the middle of writes leaves every chunk readable, in both region formats.
-#![allow(missing_docs, clippy::unwrap_used, reason = "a test file")]
+#![allow(missing_docs, reason = "a test file")]
 
 use std::io::{BufRead, BufReader};
 use std::process::{Command, Stdio};

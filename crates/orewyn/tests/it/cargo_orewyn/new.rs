@@ -1,5 +1,4 @@
 //! `cargo orewyn new` with each template of `templates/`, and with `--no-skills`.
-#![allow(clippy::unwrap_used, reason = "a test fails by panicking")]
 
 use std::fs;
 use std::path::{Path, PathBuf};

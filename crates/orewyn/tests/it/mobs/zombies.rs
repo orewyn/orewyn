@@ -1,8 +1,6 @@
 //! Zombies: a client is noticed, chased and bitten, the others are called when one is hurt,
 //! they burn in the sun unless they wear a helmet, break doors in a hard world and leave experience and their loot.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;

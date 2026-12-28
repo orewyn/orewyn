@@ -1,24 +1,17 @@
 //! Signs by hand: the editor of a placed sign, what others are shown, dyes, ink sacs and
 //! honeycomb, and what survives a restart.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::protocol::{Nbt, Position, VarInt};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SignUpdate;
 
-use crate::common::building::{item, joined, start, state_of, world};
+use crate::common::building::{item, joined, state_of};
 use crate::common::inventory::Player;
+use crate::displays::books::setup;
 
 /// The stone that the sign is placed on, and the sign.
 pub(crate) const GROUND: [i32; 3] = [1, 62, 1];
 pub(crate) const SIGN: [i32; 3] = [1, 63, 1];
-
-async fn setup(storage: Option<&std::path::Path>) -> (Instance, Player) {
-    let instance = start(&world("survival", 0.5, storage), "stone").await;
-    let ann = Player::new(joined(&instance, "Ann").await);
-    (instance, ann)
-}
 
 async fn give(instance: &Instance, ann: &mut Player, item: &str) {
     instance.command("clear Ann");

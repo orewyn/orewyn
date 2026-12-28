@@ -2,8 +2,6 @@
 //! what a client observes (milestone 0.5.2). The rules of blocks and fluids are tested in
 //! `orewyn-vanilla`, those of portals beside the portals.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{assert_blocks, joined, start, state, world};
@@ -17,7 +15,12 @@ use orewyn::tools::testclient::TestClient;
 use orewyn_shared::world::game_rules::{KEEP_INVENTORY, RANDOM_TICK_SPEED};
 
 /// Runs a console line, lets the client hear what follows, and says whether it was answered.
-async fn answers(instance: &Instance, client: &mut TestClient, line: &str, answer: &str) -> bool {
+pub(crate) async fn answers(
+    instance: &Instance,
+    client: &mut TestClient,
+    line: &str,
+    answer: &str,
+) -> bool {
     let from = logs::lines().len();
     instance.command(line);
     seen(client, 400).await;

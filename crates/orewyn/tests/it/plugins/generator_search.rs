@@ -1,8 +1,6 @@
 //! `test:landmarks`: what a plugin generator does beyond making terrain
 //! ([ADR-0558](../../../../../docs/adr/ADR-0558-plugin-generators-answer-searches.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::model::world_storage::WorldStorage;

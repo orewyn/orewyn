@@ -1,19 +1,17 @@
 //! What the world does to a boat: fire breaks it, a mob gets in, a player pushes it, a
 //! hopper fills its chest, a lead ties it and a plugin hears of it (issue #1398).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use super::boats::riders;
-use crate::common::building::{HOTBAR, item, joined, start, world};
+use crate::common::building::{HOTBAR, item};
 use crate::common::inventory::{Player, some};
 use crate::common::plugins;
 use crate::common::worlds::{TWO_WORLDS, join, others_until};
+use crate::golems::creative;
 use crate::minecarts::{open, others, removed, spawned};
 
 /// A boat on the stone floor at x = 3, z = 0, set down by a command of the client.
@@ -28,12 +26,6 @@ async fn set_on_land(ann: &mut TestClient, kind: &str) -> (i32, (f64, f64, f64))
         panic!("{got:?}");
     };
     boat
-}
-
-async fn creative() -> (Instance, TestClient) {
-    let instance = start(&world("creative", 0.5, None), "stone").await;
-    let ann = joined(&instance, "Ann").await;
-    (instance, ann)
 }
 
 fn block([x, y, z]: [f64; 3]) -> [i32; 3] {

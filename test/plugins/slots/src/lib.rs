@@ -101,11 +101,12 @@ impl Slots {
         let (_, player) = self.asked.remove(at);
         let text = match &reply.result {
             Ok(slots) => {
-                let held: Vec<String> = slots
+                let all: Vec<_> = slots.iter().collect();
+                let held: Vec<String> = all
                     .iter()
-                    .filter_map(|(name, item)| Some(format!("{name}={}", item?.id())))
+                    .filter_map(|(name, item)| Some(format!("{name}={}", (*item)?.id())))
                     .collect();
-                format!("{} slots: {}", slots.iter().count(), held.join(" "))
+                format!("{} slots: {}", all.len(), held.join(" "))
             }
             Err(e) => String::from(e.message()),
         };

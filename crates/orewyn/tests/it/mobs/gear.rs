@@ -1,8 +1,6 @@
 //! The gear of mobs: a client sees it, it protects, drops on death, is saved, and a mob that
 //! may pick up items takes better gear from the ground.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::{Duration, Instant};
 
 use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};

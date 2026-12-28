@@ -1,11 +1,6 @@
 //! Upgrades the old worlds that `cargo xtask reference-upgrades` recorded and compares
 //! them with vanilla's upgrade of the same worlds. Without them it says so and passes, unless
 //! `OREWYN_PARITY_REQUIRE` is set (the full check).
-#![expect(
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "a test reports through panics and messages"
-)]
 
 use crate::storage::common::layout::upgrade_files;
 use crate::storage::common::recordings;

@@ -1,8 +1,6 @@
 //! A proxy that stops sends its players to the proxy of `cluster.transfer-to`
 //! ([ADR-0492](../../../../docs/adr/ADR-0492-a-stopping-proxy-transfers-its-players.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests")]
-
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 

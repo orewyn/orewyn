@@ -2,8 +2,6 @@
 //! checks no moves because it has no physics provider
 //! ([ADR-0534](../../../docs/adr/ADR-0534-refuse-a-position-outside-the-world.md)).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 use common::building::{joined, start, world};
 use common::movement::{teleport, walk, walk_until};

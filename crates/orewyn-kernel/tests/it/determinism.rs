@@ -1,7 +1,5 @@
 //! The same inputs give the same outputs on 1, 2, 4 and 8 workers.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 use crate::fixtures;
 

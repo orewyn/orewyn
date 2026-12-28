@@ -1,6 +1,5 @@
 //! A plugin with its own contracts compiles its generated bindings inside `orewyn-sdk`;
 //! they must not warn.
-#![allow(clippy::unwrap_used, reason = "a test fails by panicking")]
 
 use std::path::Path;
 use std::process::Command;

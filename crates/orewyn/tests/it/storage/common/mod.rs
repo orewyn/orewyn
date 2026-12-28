@@ -1,7 +1,5 @@
 //! What the block parity checks share.
 
-#![allow(clippy::unwrap_used, reason = "test helpers")]
-
 pub mod canonical;
 pub mod layout;
 

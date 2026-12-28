@@ -1,10 +1,4 @@
 //! A player earns a chain of vanilla advancements and hears about it.
-#![allow(
-    clippy::unwrap_used,
-    clippy::expect_used,
-    clippy::panic,
-    reason = "a test"
-)]
 
 use crate::progress::common;
 

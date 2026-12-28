@@ -1,8 +1,6 @@
 //! A client sees entities spawn, move, teleport, take a velocity, carry passengers and leave, at
 //! vanilla's ranges and update rates (ADR-0239).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;
@@ -37,7 +35,7 @@ fn spawn(instance: &Instance, number: u128, kind: &str, x: f64) -> Uuid {
     uuid
 }
 
-fn put(instance: &Instance, uuid: Uuid, x: f64) {
+pub(crate) fn put(instance: &Instance, uuid: Uuid, x: f64) {
     instance.entity(EntityOp::Move {
         uuid,
         position: [x, 64.0, 0.5],

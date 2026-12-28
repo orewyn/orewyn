@@ -6,12 +6,7 @@
 //! compares every block of the middle chunk. It then makes the oracle's block changes one at a
 //! time, updates the light after each, and compares again.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::panic,
-    clippy::many_single_char_names,
-    reason = "tests fail loudly"
-)]
+#![allow(clippy::many_single_char_names, reason = "tests fail loudly")]
 
 use std::path::PathBuf;
 use std::sync::Arc;

@@ -146,6 +146,11 @@ impl Fallers {
         touched
     }
 
+    /// How many blocks are falling.
+    pub(crate) fn len(&self) -> usize {
+        self.all.len()
+    }
+
     /// Every falling block with its number.
     pub(crate) fn iter(&self) -> impl Iterator<Item = (u64, &Faller)> {
         self.all.iter().map(|(&id, f)| (id, f))

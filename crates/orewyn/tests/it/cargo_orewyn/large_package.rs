@@ -1,5 +1,4 @@
 //! A package of as many plugins as one package may hold.
-#![allow(clippy::unwrap_used, reason = "a test fails by panicking")]
 
 use std::fmt::Write as _;
 use std::fs;

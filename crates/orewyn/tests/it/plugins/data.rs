@@ -2,8 +2,6 @@
 //! with its owner, and only its plugin changes it unless it is shared (ADR-0424, ADR-0442,
 //! ADR-0447, ADR-0471).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 mod any_entity;

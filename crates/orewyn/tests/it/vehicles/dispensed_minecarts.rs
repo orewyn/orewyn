@@ -1,7 +1,5 @@
 //! A dispenser puts a minecart on a rail, and a second player sees it (issue #1085).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::tools::testclient::Other;
 
 use crate::common::building::{joined, start, world};

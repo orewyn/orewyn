@@ -1,15 +1,14 @@
 //! `orewyn:player/death` and `respawn`: a plugin keeps a player alive, keeps what the dead
 //! carry, holds them on the death screen or brings them back in another world (issue #960).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Seen, TestClient};
 
 use crate::common;
-use common::building::{item, joined, start, world};
+use crate::drops::carried as diamonds;
+use common::building::{joined, start, world};
 use common::clients::only;
 use common::plugins::{self, Dir};
 use common::portals;
@@ -57,13 +56,6 @@ fn respawned(got: &[Seen]) -> Option<(&str, (f64, f64, f64))> {
             position,
             ..
         } => Some((dimension.as_str(), *position)),
-        _ => None,
-    })
-}
-
-fn diamonds(got: &[Seen]) -> Option<i32> {
-    got.iter().rev().find_map(|s| match s {
-        Seen::Screen(s) if s.window == 0 => Some(s.total(item("diamond"))),
         _ => None,
     })
 }

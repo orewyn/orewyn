@@ -1,8 +1,6 @@
 //! Replay at the kernel: recorded inputs through a fresh kernel give the
 //! same outputs, and the file reads back what was written.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::collections::BTreeMap;

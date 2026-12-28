@@ -1,7 +1,5 @@
 //! What a hand gets from the dragon egg, a beehive and a copper golem statue: what a client sees.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

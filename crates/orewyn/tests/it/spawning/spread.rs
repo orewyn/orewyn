@@ -1,8 +1,6 @@
 //! Players appear around the world spawn by `respawn_radius`, and spectators want no chunks
 //! when `spectators_generate_chunks` is off, as a client sees it (issue #1043).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

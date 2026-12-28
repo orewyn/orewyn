@@ -1,8 +1,6 @@
 //! The teams of the instance: players see them, selectors find their members and friendly
 //! fire follows them (`cargo xtask plugins` builds the plugin).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::Seen;
 

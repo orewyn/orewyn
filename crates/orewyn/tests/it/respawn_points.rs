@@ -1,10 +1,9 @@
 //! Respawning at beds and respawn anchors, as a client sees it (issue #257).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;
+use crate::death::respawned;
 use common::beds::{
     HEAD, bed, die_and_respawn, killer, said, stand, target, teleported, walk_to_ann,
 };
@@ -18,13 +17,6 @@ fn heard(got: &[Seen], what: &str) -> bool {
     let name = format!("minecraft:block.respawn_anchor.{what}");
     got.iter()
         .any(|s| matches!(s, Seen::PlayedSound { name: n, .. } if *n == name))
-}
-
-fn respawned(got: &[Seen]) -> Option<(f64, f64, f64)> {
-    got.iter().find_map(|s| match s {
-        Seen::Respawn { position, .. } => Some(*position),
-        _ => None,
-    })
 }
 
 #[tokio::test]

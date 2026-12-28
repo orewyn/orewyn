@@ -1,8 +1,6 @@
 //! Kills, built golems and withers, smithing trims and smoked hives earn advancements
 //! (issue #1191).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::path::Path;
 use std::time::Duration;
 

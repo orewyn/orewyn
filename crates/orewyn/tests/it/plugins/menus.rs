@@ -1,8 +1,6 @@
 //! `host:menus` and the operator level: a plugin opens, changes and closes a
 //! menu, a click moves no item, and a plugin reads `ops.json` (milestone 0.0.12).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

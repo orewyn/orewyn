@@ -1,7 +1,5 @@
 //! Splash and lingering potions and tipped arrows on farm animals (issue #1272).
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::Instance;

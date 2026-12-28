@@ -1,8 +1,6 @@
 //! Configuration: what a client sees between login and play, the server links
 //! and the code of conduct among it.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

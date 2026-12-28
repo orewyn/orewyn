@@ -1,8 +1,6 @@
 //! What a player does with entities and projectiles: plugins hear each act, stop it and change
 //! what comes of it (issue #1601).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 mod fish;
 mod mobs;
 mod placed;

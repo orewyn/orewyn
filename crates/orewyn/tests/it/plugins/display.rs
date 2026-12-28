@@ -1,8 +1,6 @@
 //! `host:display`: a plugin shows a player a styled message, an action bar,
 //! a title, a boss bar, the sidebar, teams and numbers beside names.
 
-#![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::clients::only;

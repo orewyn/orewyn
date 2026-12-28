@@ -1,7 +1,5 @@
 //! A `read-only` world: players change it, and no byte of its folder changes.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use common::building::{acked, assert_blocks, dig, joined, place, start, state, world};

@@ -1,7 +1,5 @@
 //! A player builds a circuit and a client sees it work, with `vanilla:redstone` on and off.
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use std::time::Duration;

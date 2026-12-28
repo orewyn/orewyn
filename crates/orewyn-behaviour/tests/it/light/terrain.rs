@@ -3,11 +3,7 @@
 //! sit at any depth. Light is spread only in the heights that it can reach and only as far
 //! from the middle chunk as it can come back from; these worlds put light at the edges of both.
 
-#![allow(
-    clippy::unwrap_used,
-    clippy::cast_possible_truncation,
-    reason = "tests fail loudly"
-)]
+#![allow(clippy::cast_possible_truncation, reason = "tests fail loudly")]
 
 use crate::light::reference;
 

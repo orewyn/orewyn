@@ -1,8 +1,6 @@
 //! A peer cannot fill the log: not before login, and not through a full queue
 //! ([security standards](../../../../../docs/design/security.md)).
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::model::{

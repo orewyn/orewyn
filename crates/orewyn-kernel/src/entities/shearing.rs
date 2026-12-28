@@ -41,18 +41,10 @@ fn body(e: &Entity) -> Option<Aabb> {
     Some(Aabb::of_entity(e.position, width, height))
 }
 
-fn block(pos: Pos) -> Aabb {
-    let min = pos.map(f64::from);
-    Aabb {
-        min,
-        max: min.map(|v| v + 1.0),
-    }
-}
-
 impl State {
     /// The mobs of the vanilla kinds in the block at `pos` that no plugin runs.
     pub(super) fn mobs_in(&self, world: &str, pos: Pos) -> Vec<EntityId> {
-        let block = block(pos);
+        let block = Aabb::of_block(pos);
         let mobs = self.entities.all.of(world).filter(|(_, e)| {
             e.has_body() && !e.wounds.is_doomed() && body(e).is_some_and(|b| b.intersects(&block))
         });
@@ -71,7 +63,7 @@ impl State {
 
     /// The players in the block at `pos`, but for spectators.
     fn players_at(&self, world: &str, pos: Pos) -> Vec<EntityId> {
-        let block = block(pos);
+        let block = Aabb::of_block(pos);
         let players = self.players.values().copied().filter(|p| {
             self.members.get(p).is_some_and(|w| w == world)
                 && self.mode_of(*p) != GameMode::Spectator

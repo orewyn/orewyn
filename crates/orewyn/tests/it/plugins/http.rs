@@ -1,7 +1,5 @@
 //! `host:http`: a plugin answers requests that the instance takes for it.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::net::{Ipv4Addr, SocketAddr};
 use std::time::Duration;
 

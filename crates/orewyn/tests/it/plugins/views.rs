@@ -1,7 +1,5 @@
 //! `host:views` (ADR-0578): the view of the instance that a plugin reads.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};

@@ -1,8 +1,6 @@
 //! `host:entities`: a plugin makes loose items, experience orbs, primed TNT, projectiles,
 //! falling blocks and minecarts that the core runs, and finds, takes and pushes them.
 
-#![allow(clippy::unwrap_used, reason = "tests fail loudly")]
-
 use std::time::Duration;
 
 use crate::common;

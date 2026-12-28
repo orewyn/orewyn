@@ -1,8 +1,6 @@
 //! Items are neither copied nor lost when a furnace is replaced or the instance stops
 //! (milestone 0.2.2).
 
-#![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
-
 use crate::common;
 
 use super::place_and_open;
