@@ -26,7 +26,7 @@ pub enum ModifierOperation {
 /// A change of an attribute that has its own ID, as vanilla's `attribute ... modifier`.
 #[derive(Debug, Clone, PartialEq)]
 pub struct AttributeModifier {
-    /// `namespace:path`, such as `acme:boots`; one without a namespace is in `minecraft`.
+    /// `namespace:path`, such as `acme:boots`. One without a namespace is in `minecraft`.
     pub id: String,
     /// What it adds, or the part that it adds.
     pub amount: f64,

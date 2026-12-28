@@ -6,6 +6,7 @@ use crate::model::{AttributeModifier, BodyChange, Operation, full_id};
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_players::add_modifier;
 
+#[expect(clippy::enum_variant_names, reason = "the cases of the WIT enum")]
 #[derive(ComponentType, Lift, Lower, Clone, Copy)]
 #[component(enum)]
 #[repr(u8)]
