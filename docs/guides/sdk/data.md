@@ -898,6 +898,39 @@ fn answer(ctx: &mut Ctx, asked: &mut Vec<(Ticket, Later)>, reply: &Answer<Vec<Ta
 # let _ = (ask, answer);
 ```
 
+### Paths on a value that you hold
+
+A value that you hold, such as the NBT of a block entity, takes the same paths at once. These calls touch nothing of the world and need `host:registry/read`.
+
+| Method | What it does |
+|---|---|
+| `select_tag` | Returns every match of the path; empty when nothing matches. |
+| `write_tag` | Merges, sets, removes or inserts at the path, as `TagEdit` says. Returns `Edited`: how many tags changed, or why the path does not fit. |
+| `show_tag` | Returns the text that vanilla shows for a value: its SNBT, coloured. |
+
+`TagEdit::Insert(-1, &value)` appends to a list and `TagEdit::Insert(0, &value)` prepends. Unless `write_tag` answers `Edited::Changed` with a number over 0, the value stays as it was.
+
+Read the NBT of a block entity with `orewyn::chunks::tag::binary::read`, and write it back with `binary::write` and `set_block_entities`.
+
+```rust
+use orewyn::nbt_data::{Edited, TagEdit, Tag};
+use orewyn::chunks::tag::binary;
+use orewyn::prelude::*;
+
+/// Renames every item of the block entity whose NBT is `nbt`.
+fn rename(ctx: &mut Ctx, nbt: &mut Vec<u8>) -> Result<(), Error> {
+    let mut held = binary::read(nbt).map_err(|_| Error::new("bad NBT"))?;
+    let name = Tag::String("Loot".into());
+    let path = "Items[].components.\"minecraft:custom_name\"";
+    if ctx.write_tag(&mut held, path, TagEdit::Set(&name))? == Edited::Changed(0) {
+        return Ok(());
+    }
+    *nbt = binary::write(&held);
+    Ok(())
+}
+# let _ = rename;
+```
+
 ## Any entity
 
 A command that takes `<targets:entities>` can act on every entity that the selector names, also one that your plugin did not spawn. Ask for the permission `host:entities/any` and pass the `uuid` of the entity:

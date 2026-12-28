@@ -52,10 +52,10 @@ impl State {
             .entry(namespace.to_owned())
             .or_default();
         let data = all.get(path).map_or(&[][..], Vec::as_slice);
-        match call.action.apply(&call.path, data, &[])? {
+        match call.apply(data, &[])? {
             Applied::Answer(answer) => return Ok(Some(answer)),
             Applied::Unchanged => {}
-            Applied::Changed(new) => {
+            Applied::Changed(new, _) => {
                 if all.len() >= MOST_STORAGES && !all.contains_key(path) {
                     return Err(format!(
                         "a namespace holds at most {MOST_STORAGES} storages"

@@ -1,11 +1,17 @@
 //! The host contracts `host:nbt/read` and `write`
-//! ([ADR-0727](../../../docs/adr/ADR-0727-plugins-read-and-change-data-as-nbt.md)).
+//! ([ADR-0727](../../../docs/adr/ADR-0727-plugins-read-and-change-data-as-nbt.md)), and
+//! `path`, which works on a value that the plugin holds
+//! ([ADR-0767](../../../docs/adr/ADR-0767-plugins-use-nbt-paths-on-values-they-hold.md)).
+
+mod path;
 
 use crate::kernel::{NbtTarget, Sender, Worlds};
 use crate::model::{DataAction, NbtPath};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_entities::any::uuid;
+
+pub(crate) use path::call as path;
 
 /// The longest value, path and storage ID of a call, in bytes.
 const LONGEST_VALUE: usize = 64 * 1024;
@@ -33,10 +39,7 @@ pub(crate) fn call(
     } else {
         NbtTarget::Entity(uuid(name)?)
     };
-    if path.len() > LONGEST_PATH {
-        return Err(failed(format!("a path is at most {LONGEST_PATH} bytes")));
-    }
-    let path = NbtPath::parse(path).map_err(|e| failed(e.to_string()))?;
+    let path = parsed(path)?;
     let action = match (function, rest) {
         ("get", []) => DataAction::Get,
         ("remove", []) => DataAction::Remove,
@@ -50,6 +53,13 @@ pub(crate) fn call(
     } else {
         Value::Unit
     })
+}
+
+fn parsed(path: &str) -> Result<NbtPath, ContractError> {
+    if path.len() > LONGEST_PATH {
+        return Err(failed(format!("a path is at most {LONGEST_PATH} bytes")));
+    }
+    NbtPath::parse(path).map_err(|e| failed(e.to_string()))
 }
 
 fn sized(bytes: &[u8]) -> Result<&[u8], ContractError> {

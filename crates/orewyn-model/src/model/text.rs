@@ -7,6 +7,7 @@ mod resolve;
 mod wire;
 
 pub use extra::{Click, Content, Extra, Hover, MessageClick, PluginClick};
+pub(crate) use resolve::pretty;
 pub use resolve::{DataSource, Filled, MAX_PAGE, Reader, Shown, fill};
 pub use wire::KnownItem;
 
