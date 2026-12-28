@@ -50,6 +50,8 @@ pub async fn act(
         Action::FinishDig(x, y, z) => client.dig(finish, [x, y, z], BlockFace::Up, sequence).await,
         Action::Use(x, y, z, face) => client.use_item_on([x, y, z], face, sequence).await,
         Action::UseEntity(kind) => return use_entity(client, kinds, step, &kind).await,
+        // The player's task and the step loop do these.
+        Action::Leave | Action::Join => Ok(()),
         Action::ObserveBlock(x, y, z) => {
             pending.push((step, (x, y, z)));
             Ok(())
