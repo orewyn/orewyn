@@ -1,4 +1,4 @@
-# ADR-0780. Plugins change locator waypoints
+# ADR-0817. Plugins change locator waypoints
 
 ## Context
 
