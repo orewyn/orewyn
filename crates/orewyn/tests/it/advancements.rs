@@ -4,6 +4,7 @@
 mod creatures;
 mod deeds;
 mod falls;
+mod spyglass;
 
 use crate::common::clock::InGame;
 use std::path::Path;

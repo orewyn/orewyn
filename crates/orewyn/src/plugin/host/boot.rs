@@ -62,7 +62,7 @@ fn connected(
     parts.templates = std::mem::take(&mut pipeline.templates);
     crate::plugin::host::preload::load_mob_paths(
         parts.chunk_worlds.values(),
-        &pipeline.path_report,
+        pipeline.paths.as_ref(),
         &parts.worlds,
     );
     Ok((parts, prepared))

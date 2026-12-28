@@ -1,7 +1,7 @@
 //! What the surroundings do to a mob that can be hurt: fire, water, the blocks around it and
 //! long falls, by the rules for players
-//! ([ADR-0493](../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)).
-//! The world border hurts only players, as vanilla does.
+//! ([ADR-0493](../../../../../docs/adr/ADR-0493-mobs-share-the-exposure-of-players.md)). The
+//! world border hurts only players, as vanilla does.
 //!
 //! `ponytail:` fire, air and falls are not saved with the mob, a burning mob neither looks
 //! for water nor melts powder snow, and sweet berry bushes scratch only players. Upgrade
@@ -82,9 +82,8 @@ impl State {
         }
     }
 
-    /// The blocks of the world of a mob that can be hurt, its feet and its size.
+    /// The blocks, feet and size of a mob that can be hurt; `mob_box` is for any mob.
     fn mob_body(&self, id: EntityId) -> Option<(Cells<'_>, [f64; 3], [f64; 3])> {
-        // `mob_box` is for any mob: one that cannot be hurt lands too.
         self.mob_at(id).and_then(|_| self.mob_box(id))
     }
 

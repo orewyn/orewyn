@@ -55,7 +55,7 @@ tasks:
                           run each target of test/fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
   commit-msg <file>       check a commit message (the commit-msg hook)
   install-hooks           use the git hooks in .githooks/ (cargo xtask check does this too)
-  codegen [--check]       generate crates/orewyn-protocol/src/generated/ from schema/java/
+  codegen                 check schema/java/; the build generates the codecs from it
   plugins                 build the test and first-party plugins (wasm32-wasip2) into test/plugins/target/
   skills [--accept <name>] check the agent skills in skills/ against the SDK, templates and docs; --accept records that you read a skill against a change
   skills-examples         build and test each skill example, and check that cargo orewyn new installs the skills

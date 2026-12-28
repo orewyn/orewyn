@@ -1,6 +1,7 @@
 //! The mind of a mob whose looks the tests change. It stands, a bat in the air, and while a
 //! player holds a feather it dresses as its type says. A pig asks for a variant that only wolves
 //! have, and a pufferfish puffs up. A panda takes its dress off again while a player holds a bone.
+//! A sniffer digs, and rises for a bone.
 
 use orewyn::chunks::mobs::{MobAction, MobLooks, MobMind, MobPlayer, MobSenses, MobWorld};
 use orewyn::chunks::physics::Drive;
@@ -32,10 +33,12 @@ impl Dresser {
             "panda" => panda(true),
             "pig" => looks.name("variant", "ashen"),
             "pufferfish" => looks.number("puff_state", 2),
+            "sniffer" => looks.name("state", "digging"),
             _ => return None,
         };
         let undressed = match kind {
             "panda" => panda(false),
+            "sniffer" => MobLooks::default().name("state", "rising"),
             _ => MobLooks::default(),
         };
         Some(Self {

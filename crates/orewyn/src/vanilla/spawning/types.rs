@@ -24,6 +24,9 @@ pub(super) struct Kind {
     /// Its bit in the sets of a block kind.
     pub bit: u128,
     pub traits: Traits,
+    pub fire_immune: bool,
+    /// The block tag, without `minecraft:`, that keeps blocks from endangering it.
+    pub immune: String,
 }
 
 #[derive(Deserialize)]
@@ -33,6 +36,8 @@ pub(super) struct RawType {
     width: f64,
     height: f64,
     far: bool,
+    fire_immune: bool,
+    immune: String,
 }
 
 pub(super) fn kinds(path: &Path, raw: Vec<RawType>) -> Result<Vec<Kind>, SpawnDataError> {
@@ -58,6 +63,8 @@ pub(super) fn kinds(path: &Path, raw: Vec<RawType>) -> Result<Vec<Kind>, SpawnDa
                 height: t.height,
                 far: t.far,
                 bit: 1 << i,
+                fire_immune: t.fire_immune,
+                immune: strip(&t.immune).to_owned(),
             })
         })
         .collect()

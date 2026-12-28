@@ -10,9 +10,10 @@ use common::movement::PATIENCE;
 use common::plugins;
 use common::worlds::{join, seen};
 
-// No world is named, so the tests' void is the default world.
+// Without physics the player is sent no chunks in this world.
 const WORLD: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
-    [worlds]\nview-distance = 2\n";
+    [worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n\
+    [worlds.\"orewyn:world\"]\nspawn = [0.5, 64.0, 0.5]\nphysics = \"vanilla:physics\"\n";
 
 /// The colour and style of each waypoint that the client was told of.
 fn icons(seen: &[Seen]) -> Vec<(Option<[u8; 3]>, String)> {
@@ -36,7 +37,8 @@ async fn ask(client: &mut TestClient, what: &str) -> String {
     client.command(&format!("body {what}")).await.unwrap();
     let got = seen(client, 700).await;
     let said = got.iter().find_map(|s| match s {
-        Seen::Message(m) => Some(m.clone()),
+        // An earlier command may confirm only now.
+        Seen::Message(m) if !m.starts_with("done ") => Some(m.clone()),
         _ => None,
     });
     said.unwrap_or_else(|| panic!("no reply to {what}: {got:?}"))

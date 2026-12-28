@@ -25,11 +25,13 @@ interface read {
   /// `food-always-eat`.
   item: func(name: string) -> result<string, string>;
 
-  /// The members of a tag, one on each line. `registry` is `block` or `item`, and `tag` is
+  /// The members of a tag, one on each line, as the world's data packs merged it. `registry`
+  /// is `block`, `item`, `fluid`, `biome`, `enchantment` or `entity_type`, and `tag` is
   /// written as `minecraft:logs` or `logs`.
   tag: func(registry: string, tag: string) -> result<string, string>;
 
-  /// Whether a block or an item is in a tag. A block may be written with its properties.
+  /// Whether an entry of a registry, such as a block or a biome, is in a tag. A block may be
+  /// written with its properties.
   tagged: func(registry: string, tag: string, member: string) -> result<bool, string>;
 
   /// Whether mining the state with the item drops the block, as far as the tool decides it.
