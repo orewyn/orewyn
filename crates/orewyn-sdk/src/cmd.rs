@@ -26,6 +26,11 @@
 //! assert_eq!(shown.as_deref(), Some("no such warp"));
 //! ```
 //!
+//! A pattern is the name of the command, then words and arguments. The name of the command
+//! and of each argument is lower case. Words and choices may have capitals, as in
+//! `team modify <team:word> friendlyFire <allowed:bool>` or `<value:never|hideForOwnTeam>`.
+//! The player types them as written.
+//!
 //! | In the pattern | Parameter type | The player types |
 //! |---|---|---|
 //! | `<x:word>`, `<x:a\|b>` | `&str`, `String` | one word |
