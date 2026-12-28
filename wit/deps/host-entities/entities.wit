@@ -252,6 +252,7 @@ interface write {
 /// orewyn:contract host
 interface any {
   use host:types/handles@0.2.0.{world-handle};
+  use host:types/attributes@0.2.0.{attribute-modifier};
 
   /// Puts the entity at `x`, `y`, `z` of a world, looking to `yaw` and `pitch`. A
   /// player who is dead stays dead where they are.
@@ -300,6 +301,14 @@ interface any {
 
   /// Gives an attribute its vanilla base value again.
   reset-attribute: func(uuid: string, name: string) -> result<_, string>;
+
+  /// Adds or replaces a modifier, as `host:players/change.add-attribute-modifier`. It
+  /// lasts until it is removed or the entity unloads. A mob heeds those of `max_health`,
+  /// `jump_strength` and `step_height`.
+  add-attribute-modifier: func(uuid: string, name: string, modifier: attribute-modifier) -> result<_, string>;
+
+  /// Takes the modifier whose ID is `modifier` off an attribute. Does nothing when there is none.
+  remove-attribute-modifier: func(uuid: string, name: string, modifier: string) -> result<_, string>;
 
   /// Sets what a player or a mob holds and wears. `items` are entries of
   /// `orewyn_world::item_stacks`, where the slot is main hand, off hand, feet,
