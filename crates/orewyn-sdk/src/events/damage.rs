@@ -4,10 +4,10 @@
 use super::decl::{CANCEL, NUMBER, event, value};
 use alloc::string::String;
 
-use super::hit::target_entity;
-use super::{EntityDamage, TargetEntity};
 use super::decisions::{FieldDef, Hit, Modifier, decide_fn};
+use super::hit::target_entity;
 use super::{Decisions, Raised, Value};
+use super::{EntityDamage, TargetEntity};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
