@@ -110,18 +110,17 @@ impl Team {
     }
 }
 
-/// A team as [`Ctx::instance_teams`](crate::ctx::Ctx::instance_teams) lists it, with its
-/// texts without colors.
+/// A team as [`Ctx::instance_teams`](crate::ctx::Ctx::instance_teams) lists it.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TeamInfo {
     /// Its name.
     pub name: String,
     /// The name that players see.
-    pub title: String,
+    pub title: Text,
     /// Text before each member's name.
-    pub prefix: String,
+    pub prefix: Text,
     /// Text after each member's name.
-    pub suffix: String,
+    pub suffix: Text,
     /// A colour name, or empty for none.
     pub color: String,
     /// Whether members can hurt each other.
@@ -132,4 +131,22 @@ pub struct TeamInfo {
     pub name_tags: Who,
     /// Whom the members push.
     pub collision: Who,
+}
+
+impl TeamInfo {
+    /// The team as [`Ctx::set_instance_team`](crate::ctx::Ctx::set_instance_team) takes it,
+    /// to change one thing of it and write it back.
+    #[must_use]
+    pub fn team(&self) -> Team {
+        Team {
+            title: Some(self.title.clone()),
+            prefix: self.prefix.clone(),
+            suffix: self.suffix.clone(),
+            color: self.color.clone(),
+            friendly_fire: self.friendly_fire,
+            see_invisible: self.see_invisible,
+            name_tags: self.name_tags,
+            collision: self.collision,
+        }
+    }
 }

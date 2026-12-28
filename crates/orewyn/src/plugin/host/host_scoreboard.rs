@@ -11,10 +11,10 @@ use crate::plugin::host::host_worlds::done;
 mod teams;
 
 /// Appends a text of a packed list.
-fn pack(out: &mut Vec<u8>, text: &str) {
+fn pack(out: &mut Vec<u8>, text: &[u8]) {
     let length = u32::try_from(text.len()).unwrap_or(u32::MAX);
     out.extend_from_slice(&length.to_le_bytes());
-    out.extend_from_slice(text.as_bytes());
+    out.extend_from_slice(text);
 }
 
 /// Answers one call of `host:scoreboard/read`.
@@ -37,7 +37,7 @@ pub(crate) fn read(
         ("scores", [Value::Str(objective)]) => {
             let mut out = Vec::new();
             for (holder, score) in board.scores(objective) {
-                pack(&mut out, holder);
+                pack(&mut out, holder.as_bytes());
                 out.extend_from_slice(&score.value.to_le_bytes());
             }
             Value::Bytes(out)
@@ -53,8 +53,8 @@ pub(crate) fn read(
 fn objectives(board: &Scoreboard) -> Vec<u8> {
     let mut out = Vec::new();
     for (name, objective) in board.objectives() {
-        pack(&mut out, name);
-        pack(&mut out, &objective.title.to_plain());
+        pack(&mut out, name.as_bytes());
+        pack(&mut out, objective.title.to_plain().as_bytes());
         out.push(u8::from(objective.hearts) | u8::from(objective.trigger) << 1);
     }
     out

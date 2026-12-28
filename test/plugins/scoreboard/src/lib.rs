@@ -1,6 +1,7 @@
 //! `/muster` puts Ann and Bob on a team without friendly fire, which `/leave` takes Bob
 //! out of, `/shout` talks to, `/roster` reads and `/disband` removes; `/mine` and `/unmine`
-//! show one player a team of its own with Bob on it.
+//! show one player a team of its own with Bob on it. `/repaint` styles the team's texts and
+//! `/rewrite` writes each team back as it was read, without friendly fire.
 //!
 //! `/setup` shows Ann's kills in the sidebar, `/report` says what the plugin reads, `/own`
 //! and `/back` give one player a sidebar of its own and take it away, and `/use` enables a
@@ -115,6 +116,23 @@ impl Scores {
             ctx.team_members("red")?,
         );
         ctx.tell(cmd.player()?, &line)?;
+        Ok(())
+    }
+
+    #[orewyn::command("repaint")]
+    fn repaint(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let gold = Team::new()
+            .prefix(Text::plain("[Gold] ").color("gold").bold())
+            .suffix(Text::plain(" *").color("aqua"));
+        ctx.set_instance_team("red", &gold)
+    }
+
+    /// Writes each team back with one option changed.
+    #[orewyn::command("rewrite")]
+    fn rewrite(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        for info in ctx.instance_teams()? {
+            ctx.set_instance_team(&info.name, &info.team().no_friendly_fire())?;
+        }
         Ok(())
     }
 

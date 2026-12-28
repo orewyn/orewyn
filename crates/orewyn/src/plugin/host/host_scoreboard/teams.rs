@@ -2,8 +2,8 @@
 //! ([ADR-0742](../../../../docs/adr/ADR-0742-the-instance-keeps-the-teams.md)).
 
 use crate::kernel::Worlds;
-use crate::model::scoreboard::{self, Scoreboard, Team, TeamChange};
-use crate::model::team_color_index;
+use crate::model::scoreboard::{self, Scoreboard, Team, TeamChange, Teams};
+use crate::model::{Text, team_color_index};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_display::board::rules;
@@ -19,18 +19,13 @@ pub(super) fn read(
 ) -> Result<Value, ContractError> {
     let teams = board.teams();
     Ok(match (function, args) {
-        ("teams", []) => {
-            let mut out = Vec::new();
-            for (name, team) in teams.all() {
-                packed(&mut out, name, team);
-            }
-            Value::Bytes(out)
-        }
+        ("teams", []) => list(teams, |t| t.to_plain().into_bytes()),
+        ("styled-teams", []) => list(teams, Text::to_wire),
         ("team-of", [Value::Str(who)]) => Value::Str(teams.of(who).unwrap_or_default().to_owned()),
         ("team-members", [Value::Str(team)]) => {
             let mut out = Vec::new();
             for member in teams.members(team) {
-                pack(&mut out, member);
+                pack(&mut out, member.as_bytes());
             }
             Value::Bytes(out)
         }
@@ -38,17 +33,22 @@ pub(super) fn read(
     })
 }
 
-/// The name, the title, prefix and suffix as plain text, the colour, the two rules and one
-/// byte with 1 for friendly fire and 2 for seeing invisible members.
-fn packed(out: &mut Vec<u8>, name: &str, team: &Team) {
-    pack(out, name);
-    for text in [&team.title, &team.prefix, &team.suffix] {
-        pack(out, &text.to_plain());
+/// The teams, packed: the name, the title, prefix and suffix as `text` writes them, the
+/// colour, the two rules and one byte with 1 for friendly fire and 2 for seeing invisible
+/// members.
+fn list(teams: &Teams, text: impl Fn(&Text) -> Vec<u8>) -> Value {
+    let mut out = Vec::new();
+    for (name, team) in teams.all() {
+        pack(&mut out, name.as_bytes());
+        for part in [&team.title, &team.prefix, &team.suffix] {
+            pack(&mut out, &text(part));
+        }
+        pack(&mut out, team.color.as_bytes());
+        pack(&mut out, team.rules.name_tags.name().as_bytes());
+        pack(&mut out, team.rules.collision.name().as_bytes());
+        out.push(u8::from(team.friendly_fire) | u8::from(team.rules.see_invisible) << 1);
     }
-    pack(out, &team.color);
-    pack(out, team.rules.name_tags.name());
-    pack(out, team.rules.collision.name());
-    out.push(u8::from(team.friendly_fire) | u8::from(team.rules.see_invisible) << 1);
+    Value::Bytes(out)
 }
 
 fn named(name: &str) -> Result<String, ContractError> {
