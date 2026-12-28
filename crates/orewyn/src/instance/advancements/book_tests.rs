@@ -19,10 +19,9 @@ fn data_dir() -> PathBuf {
 fn a_plugin_keeps_as_many_of_vanillas_names_as_vanilla_has() {
     let ids = crate::instance::vanilla::items(&data_dir()).unwrap();
     let items = crate::instance::item_data::load_vanilla(&data_dir(), &ids).unwrap();
-    let load = || {
-        let version = data_dir().join(VERSION_NAME);
-        Source::load(&version, &orewyn_datapack::Tags::default()).unwrap()
-    };
+    let version = data_dir().join(VERSION_NAME);
+    let content = orewyn_datapack::Content::vanilla(&version).unwrap();
+    let load = || Source::load(&version, &content.tags).unwrap();
 
     let on = Book::new(load(), Arc::clone(&items)).unwrap();
     let refused = on.add("test:one", "minecraft:story/root", NOTHING);

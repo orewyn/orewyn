@@ -111,9 +111,9 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
 /// With vanilla's advancements off, the plugin's `minecraft:mine` is taken and earned.
 #[tokio::test]
 async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
-    let dir = plugins::package_of("orewyn_test_advancements");
-    let extra = format!("{WORLD}[plugins]\n\"vanilla:advancements\" = false\n");
-    let running = reload::start_on(dir, &extra, "stone").await;
+    let mut dir = plugins::package_of("orewyn_test_advancements");
+    dir.toggles.push(("vanilla:advancements".to_owned(), false));
+    let running = reload::start_on(dir, WORLD, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
     let told = heard(&mut ann, 1000).await;
     assert!(told.says("the icon is not an item"), "{told:?}");
