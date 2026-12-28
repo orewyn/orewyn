@@ -86,9 +86,14 @@ Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level
 A block that makes a sound plays it with `ctx.play_sound_at`, which every player near hears: closer than 16 blocks, or 16 times a volume above 1. It needs `host:display/write`, and a plugin plays at most 256 sounds a tick this way.
 
 ```rust
-let sound = Sound::new("block.piston.extend").category(SoundCategory::Block);
-let centre = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
-ctx.play_sound_at(level.world(), &sound, centre)?;
+use orewyn::blocks::Level;
+use orewyn::prelude::*;
+
+fn extend_sound(ctx: &mut Ctx, level: &Level<'_>, at: BlockPos) -> Result<(), Error> {
+    let sound = Sound::new("block.piston.extend").category(SoundCategory::Block);
+    let centre = [at.x, at.y, at.z].map(|v| f64::from(v) + 0.5);
+    ctx.play_sound_at(level.world(), &sound, centre)
+}
 ```
 
 ## Move blocks over ticks
