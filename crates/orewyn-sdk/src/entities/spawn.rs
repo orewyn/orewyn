@@ -1,13 +1,16 @@
 //! What a plugin makes that the core runs: loose items, experience orbs, primed TNT,
-//! projectiles, falling blocks and minecarts. Each is vanilla's from then on and is saved with the world, except a
+//! projectiles, falling blocks, minecarts and summoned mobs. Each is vanilla's from then on and is saved with the world, except a
 //! firework rocket. They appear at the end of the tick, where a chunk is loaded.
 
 use alloc::vec::Vec;
+
+use orewyn_shared::world::tag::binary;
 
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::{PlayerHandle, WorldHandle};
 use crate::items::{Item, pack};
+use crate::nbt_data::Compound;
 use crate::world::host::blocks::write as blocks;
 use crate::world::host::entities::write;
 use crate::{BlockPos, Vec3};
@@ -152,5 +155,43 @@ impl Ctx {
     ) -> Result<(), Error> {
         let Vec3 { x, y, z } = position.into();
         Ok(write::spawn_minecart(world.to_wit(), kind, x, y, z)?)
+    }
+
+    /// Summons a mob as `/summon` does, with the NBT `data`, such as its `CustomName` and
+    /// `equipment`. `kind` is a vanilla type that lives, such as `zombie`. It looks to
+    /// `yaw`. With data it gets none of the random looks of a new mob.
+    ///
+    /// The mob is not your
+    /// plugin's: it has no number, does not despawn and is saved as one that `/summon`
+    /// made. For one whose mind your plugin keeps, use [`Ctx::spawn_mob`]. Needs
+    /// `host:entities/write`.
+    ///
+    /// ```
+    /// use orewyn::nbt_data::{Compound, Tag};
+    /// use orewyn::prelude::*;
+    ///
+    /// fn guard(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ///     let data = Compound::from([("CustomName".into(), Tag::String("Guard".into()))]);
+    ///     ctx.summon(world, "zombie", [0.5, 64.0, 0.5], 90.0, Some(&data))
+    /// }
+    /// # let _ = guard;
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale, `kind` is no mob, a value is not finite or the data is
+    /// over 64 KiB. Also when the permission is missing or the plugin asked for too much in
+    /// this tick.
+    pub fn summon(
+        &mut self,
+        world: WorldHandle,
+        kind: &str,
+        position: impl Into<Vec3>,
+        yaw: f32,
+        data: Option<&Compound>,
+    ) -> Result<(), Error> {
+        let Vec3 { x, y, z } = position.into();
+        let data = data.map(binary::write).unwrap_or_default();
+        Ok(write::summon(world.to_wit(), kind, x, y, z, yaw, &data)?)
     }
 }

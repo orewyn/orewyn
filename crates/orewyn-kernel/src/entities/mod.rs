@@ -52,6 +52,7 @@ mod shearing;
 pub mod sizes;
 mod snip;
 mod spawning;
+mod summon;
 mod sunburn;
 mod table;
 pub(crate) mod tags;

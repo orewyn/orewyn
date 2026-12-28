@@ -8,10 +8,9 @@ use uuid::Uuid;
 use crate::kernel::EntityId;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::item_flow::{Cause, Holder};
-use crate::kernel::minecart::Cart;
 use crate::kernel::tick::State;
-use crate::kernel::vehicle::{Fleet, chunk_at};
-use crate::model::item::ItemStack;
+use crate::kernel::vehicle::chunk_at;
+use crate::model::item::{ItemStack, SummonData};
 
 /// One thing that a plugin makes or moves, as vanilla's own would be.
 #[derive(Debug, Clone)]
@@ -67,6 +66,17 @@ pub enum EntityDeed {
         at: [f64; 3],
         /// Which one.
         kind: CartKind,
+    },
+    /// A mob, as `summon` makes it.
+    Summon {
+        /// Its feet.
+        at: [f64; 3],
+        /// Where it looks to.
+        yaw: f32,
+        /// A vanilla entity type without `minecraft:`.
+        kind: String,
+        /// What its NBT says of it.
+        data: Option<Box<SummonData>>,
     },
     /// Items out of a loose stack.
     Take {
@@ -148,7 +158,18 @@ impl State {
             EntityDeed::Experience { at, points } if self.loaded_at(world, at) => {
                 self.award_experience(world, at, points);
             }
+            EntityDeed::Summon {
+                at,
+                yaw,
+                kind,
+                data,
+            } if self.loaded_at(world, at) => {
+                self.making(Cause::Plugin, |state| {
+                    state.summon_mob(world, &kind, at, yaw, data.map(|d| *d));
+                });
+            }
             EntityDeed::Item { .. }
+            | EntityDeed::Summon { .. }
             | EntityDeed::Experience { .. }
             | EntityDeed::Projectile { .. }
             | EntityDeed::Cart { .. }
@@ -169,13 +190,6 @@ impl State {
     fn loaded_at(&self, world: &str, at: [f64; 3]) -> bool {
         let chunks = self.chunks.get(world);
         chunks.is_some_and(|c| c.full(chunk_at(at)).is_some())
-    }
-
-    fn plugin_cart(&mut self, world: &str, at: [f64; 3], kind: CartKind) {
-        if let Some(chunks) = self.chunks.get_mut(world) {
-            let uuid = Fleet::<Cart>::uuid(world, chunks.add_cart(at, kind));
-            self.plugin_made(uuid);
-        }
     }
 
     /// Tells the item flow that a plugin is why the items of an entity change.
@@ -218,17 +232,6 @@ impl State {
         if let Some((id, stack)) = self.loose_stack(world, uuid) {
             self.plugin_made(uuid);
             self.leave_loose(id, stack.count.saturating_sub(count));
-        }
-    }
-
-    fn push_cart(&mut self, world: &str, uuid: Uuid, velocity: [f64; 3]) {
-        let Some(chunks) = self.chunks.get_mut(world) else {
-            return;
-        };
-        let named = |&(number, _): &(u64, &Cart)| Fleet::<Cart>::uuid(world, number) == uuid;
-        let found = chunks.carts.iter().find(named).map(|(number, _)| number);
-        if let Some(cart) = found.and_then(|number| chunks.carts.get_mut(number)) {
-            cart.velocity = velocity;
         }
     }
 }

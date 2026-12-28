@@ -1,15 +1,16 @@
 //! `host:entities`: a plugin makes loose items, experience orbs, primed TNT, projectiles,
-//! falling blocks and minecarts that the core runs, and finds, takes and pushes them.
+//! falling blocks and minecarts that the core runs, and finds, takes and pushes them. It
+//! also summons a mob with NBT.
 
 use std::time::Duration;
 
 use crate::common;
 
-use common::building::{joined, start_plugins, world};
+use common::building::{joined, registry_id, start_plugins, world};
 use common::plugins::{self, Dir};
 use common::worlds::{entity_kind, seen};
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 async fn start(dir: &Dir) -> Instance {
     common::logs::capture();
@@ -95,5 +96,55 @@ async fn a_player_picks_up_the_experience_that_a_plugin_drops() {
         _ => None,
     });
     assert_eq!(total, Some(10), "{got:?}");
+    instance.shutdown().await;
+}
+
+/// Reads what `client` is shown until the summoned zombie is there with its name and gear.
+async fn guard_in(client: &mut TestClient) {
+    let zombie = registry_id("entity_type", "zombie");
+    let helmet = registry_id("item", "iron_helmet");
+    let sword = registry_id("item", "iron_sword");
+    let mut seen = Vec::new();
+    loop {
+        let found = seen.iter().find_map(|o| match o {
+            Other::Spawned { id, kind, .. } if *kind == zombie => Some(*id),
+            _ => None,
+        });
+        let named = seen.iter().any(|o| {
+            matches!(o, Other::Described { id, values }
+                if Some(*id) == found && values.iter().any(|(index, _)| *index == 2))
+        });
+        let worn: Vec<_> = seen
+            .iter()
+            .filter_map(|o| match o {
+                Other::Equipped { id, slots } if Some(*id) == found => Some(slots),
+                _ => None,
+            })
+            .flatten()
+            .collect();
+        if named && worn.contains(&&(0, Some(sword))) && worn.contains(&&(5, Some(helmet))) {
+            return;
+        }
+        let more = client.others_for(Duration::from_millis(300)).await.unwrap();
+        assert!(!more.is_empty(), "no guard: {seen:?}");
+        seen.extend(more);
+    }
+}
+
+#[tokio::test]
+async fn a_summoned_mob_has_its_name_and_gear_also_after_a_restart() {
+    let dir = tempfile::tempdir().unwrap();
+    let extra = world("creative", 0.5, Some(&dir.path().join("world")));
+    let plugins_dir = plugins::package_of("orewyn_test_entities");
+
+    let instance = start_plugins(&plugins_dir, &extra).await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.command("made guard").await.unwrap();
+    guard_in(&mut ann).await;
+    instance.shutdown().await;
+
+    let instance = start_plugins(&plugins_dir, &extra).await;
+    let mut ann = joined(&instance, "Ann").await;
+    guard_in(&mut ann).await;
     instance.shutdown().await;
 }
