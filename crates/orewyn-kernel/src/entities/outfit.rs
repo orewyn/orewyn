@@ -1,5 +1,5 @@
 //! What a player or a dispenser puts on a mount of the provider, and the chest that it carries
-//! ([ADR-0753](../../../../docs/adr/ADR-0753-the-provider-of-mobs-says-what-a-mount-wears.md)).
+//! ([ADR-0754](../../../../docs/adr/ADR-0754-the-provider-of-mobs-says-what-a-mount-wears.md)).
 //! The core holds no list of mobs or items for it: the [`Mount`](orewyn_shared::world::mobs::Mount)
 //! of a type says both.
 

@@ -1,5 +1,5 @@
 //! The screen of a mount: its saddle, its body slot and the slots of its chest
-//! ([ADR-0753](../../../../docs/adr/ADR-0753-the-provider-of-mobs-says-what-a-mount-wears.md)).
+//! ([ADR-0754](../../../../docs/adr/ADR-0754-the-provider-of-mobs-says-what-a-mount-wears.md)).
 
 use std::sync::Arc;
 

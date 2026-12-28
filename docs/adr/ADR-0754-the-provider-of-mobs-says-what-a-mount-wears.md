@@ -1,4 +1,4 @@
-# ADR-0753. The provider of mobs says what a mount wears
+# ADR-0754. The provider of mobs says what a mount wears
 
 ## Context
 
