@@ -1,5 +1,5 @@
-//! `host:entities/any`: acts on a player or an entity that a plugin names by UUID, and reads its
-//! tags.
+//! `host:entities/any`: acts on a player or an entity that a plugin names by UUID, seats it, and
+//! reads its tags.
 
 use uuid::Uuid;
 
@@ -33,6 +33,8 @@ pub(crate) fn call(
         ("tags", []) => return tags(worlds, uuid),
         ("add-tag", [Value::Str(name)]) => tag(name, true)?,
         ("remove-tag", [Value::Str(name)]) => tag(name, false)?,
+        ("mount", [Value::Str(vehicle)]) => Act::Mount(self::uuid(vehicle)?),
+        ("dismount", []) => Act::Dismount,
         ("remove", []) => Act::Remove,
         ("kill", []) => Act::Kill,
         (

@@ -62,8 +62,8 @@ pub mod window;
 pub use appearance::{AppearanceFormat, Bucketed};
 pub use cluster_said::{ClusterSaid, Whisper};
 pub use nbt_data::{
-    Applied, CommandStore, DataAction, NbtPath, compound, empty_compound, overlay, storage_id,
-    without,
+    Applied, CommandStore, DataAction, MAX_DATA_BYTES, NbtPath, PathError, Refusal, compound,
+    empty_compound, overlay, shown, storage_id, without,
 };
 pub use player_data::full_health;
 pub use plugin_folder::{FolderChange, PluginFolder};

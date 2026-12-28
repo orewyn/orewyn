@@ -16,7 +16,7 @@ mod item;
 mod particle;
 mod predicate;
 mod split;
-mod text;
+pub(crate) mod text;
 
 use orewyn_shared::world::tag::{Tag, binary};
 

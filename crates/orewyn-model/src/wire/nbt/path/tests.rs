@@ -172,3 +172,26 @@ fn a_path_leads_to_what_it_names() {
     assert!(found("Items[2]").is_empty());
     assert!(found("Missing.deeper").is_empty());
 }
+
+#[test]
+fn insert_counts_from_both_ends_and_keeps_the_type_of_a_list() {
+    let mut data = nbt("{l:[1,3],a:[B;1b],x:1}");
+    let mut insert = |at: &str, index, value: &str| {
+        let done = path(at).insert(&mut data, index, &tag(value));
+        (done.map_err(|e| e.code()), format!("{data:?}"))
+    };
+    assert_eq!(insert("l", 1, "2").0, Ok(1));
+    assert_eq!(insert("l", -1, "4").0, Ok(1));
+    // A list takes no other type, and vanilla changes nothing then.
+    assert_eq!(insert("l", 0, "'no'").0, Ok(0));
+    assert_eq!(insert("a", -2, "7").0, Ok(1));
+    assert_eq!(insert("new", 0, "5").0, Ok(1));
+    assert_eq!(insert("l", 6, "9").0, Err(5));
+    assert_eq!(insert("x", 0, "9").0, Err(3));
+    let (_, after) = insert("l", -6, "0");
+    assert_eq!(
+        data,
+        nbt("{l:[1,2,3,4],a:[B;7b,1b],x:1,new:[5]}"),
+        "{after}"
+    );
+}

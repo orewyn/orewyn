@@ -25,7 +25,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
 | `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; biomes with `ctx.biomes` and `set_biomes` | |
 | `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
-| `data` | `ctx.block_entities`, `set_block_entities` for block entities; `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
+| `data` | `ctx.block_entities`, `set_block_entities` for block entities, with [paths on the NBT](data.md#paths-on-a-value-that-you-hold); `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
 | `datapack`, `reload` | `data_packs` lists and reads the files | Switching and reloading packs: [#2267](https://github.com/orewyn/orewyn/issues/2267) |
 | `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
 | `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla; `close_dialog` for the first kind | Dialogs of packs that lead back to each other: [data packs](data.md#data-packs) |
@@ -51,7 +51,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_from`, `stop_sound` | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
 | `recipe` | none; `ctx.add_recipe` changes the recipes, not a player's book | [#1736](https://github.com/orewyn/orewyn/issues/1736) |
-| `ride` | none | [#1735](https://github.com/orewyn/orewyn/issues/1735) |
+| `ride` | `ctx.mount_any`, `dismount_any` ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | Minecarts and boats as the vehicle |
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
 | `scoreboard`, `trigger` | `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |

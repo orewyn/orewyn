@@ -30,3 +30,36 @@ interface write {
   /// Takes away what the path selects.
   remove: func(storage: bool, target: string, path: string) -> result<_, string>;
 }
+
+/// Reads and changes a value that the plugin holds by a vanilla NBT path, and shows it as
+/// vanilla does, such as for the NBT of a block entity. Nothing of the world is touched.
+/// Needs the permission `host:registry/read`. A value is the network NBT of a compound, of
+/// at most 2 MiB.
+///
+/// orewyn:contract host
+interface path {
+  /// What the path selects: a byte 0, the number of matches and each as a little-endian
+  /// `u32` length and the network NBT of `{v: match}`.
+  select: func(value: list<u8>, path: string) -> result<list<u8>, string>;
+
+  /// Deep-merges the compound `{v: added}` into every compound that the path selects. This
+  /// and the other changes answer a byte 0, the number of tags that changed as a
+  /// little-endian `u32` and, unless it is 0, the value as it is now. A path that does not
+  /// fit answers a byte 1 (nothing found), 2 (no compound), 3 (no list), 4 (the wrong type)
+  /// or 5 (the index is outside the list), and why.
+  merge: func(value: list<u8>, path: string, added: list<u8>) -> result<list<u8>, string>;
+
+  /// Puts `{v: to}` in every place that the path selects.
+  set: func(value: list<u8>, path: string, to: list<u8>) -> result<list<u8>, string>;
+
+  /// Takes away what the path selects.
+  remove: func(value: list<u8>, path: string) -> result<list<u8>, string>;
+
+  /// Inserts `{v: element}` into every list and array that the path selects, at an index
+  /// that counts from the end if negative: -1 appends.
+  insert: func(value: list<u8>, path: string, index: s32, element: list<u8>) -> result<list<u8>, string>;
+
+  /// The text component that vanilla shows for `{v: value}`: its SNBT, coloured. The value
+  /// is at most 256 KiB.
+  show: func(value: list<u8>) -> result<list<u8>, string>;
+}

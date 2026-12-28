@@ -912,6 +912,39 @@ fn answer(ctx: &mut Ctx, asked: &mut Vec<(Ticket, Later)>, reply: &Answer<Vec<Ta
 # let _ = (ask, answer);
 ```
 
+### Paths on a value that you hold
+
+A value that you hold, such as the NBT of a block entity, takes the same paths at once. These calls touch nothing of the world and need `host:registry/read`.
+
+| Method | What it does |
+|---|---|
+| `select_tag` | Returns every match of the path; empty when nothing matches. |
+| `write_tag` | Merges, sets, removes or inserts at the path, as `TagEdit` says. Returns `Edited`: how many tags changed, or why the path does not fit. |
+| `show_tag` | Returns the text that vanilla shows for a value: its SNBT, coloured. |
+
+`TagEdit::Insert(-1, &value)` appends to a list and `TagEdit::Insert(0, &value)` prepends. Unless `write_tag` answers `Edited::Changed` with a number over 0, the value stays as it was.
+
+Read the NBT of a block entity with `orewyn::chunks::tag::binary::read`, and write it back with `binary::write` and `set_block_entities`.
+
+```rust
+use orewyn::nbt_data::{Edited, TagEdit, Tag};
+use orewyn::chunks::tag::binary;
+use orewyn::prelude::*;
+
+/// Renames every item of the block entity whose NBT is `nbt`.
+fn rename(ctx: &mut Ctx, nbt: &mut Vec<u8>) -> Result<(), Error> {
+    let mut held = binary::read(nbt).map_err(|_| Error::new("bad NBT"))?;
+    let name = Tag::String("Loot".into());
+    let path = "Items[].components.\"minecraft:custom_name\"";
+    if ctx.write_tag(&mut held, path, TagEdit::Set(&name))? == Edited::Changed(0) {
+        return Ok(());
+    }
+    *nbt = binary::write(&held);
+    Ok(())
+}
+# let _ = rename;
+```
+
 ## Any entity
 
 A command that takes `<targets:entities>` can act on every entity that the selector names, also one that your plugin did not spawn. Ask for the permission `host:entities/any` and pass the `uuid` of the entity:
@@ -940,8 +973,28 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
+| `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 
 Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)).
+
+### Riders
+
+`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)):
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
+    ctx.mount_any(&rider.uuid, &vehicle.uuid)
+}
+```
+
+- A vehicle takes any number of riders. A rider that already rides something gets off it first.
+- Nothing happens when the two are in different worlds, when the vehicle is the rider or rides it, or when one of them is dead or a spectator.
+- A rider stays until `dismount_any`, until it or its vehicle leaves the world, or until a player sneaks.
+- An entity on an entity is saved with it. A rider on a player, and a player on an entity, are not saved.
+- A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
 
 ## Player NPCs
 
