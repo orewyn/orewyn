@@ -19,6 +19,7 @@ mod server;
 mod settings;
 mod tls;
 
+use crate::instance::admin::accept;
 use std::ffi::OsString;
 use std::net::IpAddr;
 use std::sync::Arc;
@@ -221,15 +222,7 @@ pub(crate) async fn serve(
     tasks.spawn(async move { control.run(notices, until).await });
     let clients = Arc::new(Semaphore::new(MAX_CONNECTIONS));
     let handshakes = Places::new(MAX_HANDSHAKES, MAX_HANDSHAKES_PER_ADDRESS);
-    loop {
-        let accepted = tokio::select! {
-            a = listener.accept() => a,
-            () = stop.cancelled() => return,
-        };
-        let Ok((stream, peer)) = accepted else {
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            continue;
-        };
+    while let Some((stream, peer)) = accept(&listener, &stop).await {
         if management.guard.locked(peer.ip()) {
             continue;
         }

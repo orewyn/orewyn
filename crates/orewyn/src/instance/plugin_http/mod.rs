@@ -7,6 +7,7 @@ mod exchange;
 #[cfg(any(test, feature = "bench"))]
 pub(in crate::instance) mod fuzz;
 
+use crate::instance::admin::accept;
 use std::convert::Infallible;
 use std::net::SocketAddr;
 use std::sync::Arc;
@@ -47,15 +48,7 @@ pub(crate) async fn serve(
         local_only: address.ip().is_loopback(),
     });
     let places = Places::new(MAX_CONNECTIONS, per_address);
-    loop {
-        let accepted = tokio::select! {
-            a = listener.accept() => a,
-            () = stop.cancelled() => return,
-        };
-        let Ok((stream, peer)) = accepted else {
-            tokio::time::sleep(Duration::from_millis(100)).await;
-            continue;
-        };
+    while let Some((stream, peer)) = accept(&listener, &stop).await {
         let Some(place) = places.take(peer.ip()) else {
             continue;
         };
