@@ -146,11 +146,7 @@ pub(super) fn value(
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
         },
-        MetadataValue::Tint(color) => EntityDataValue::Particle {
-            value: crate::protocol::generated::types::Particle::EntityEffect {
-                color: color.cast_signed(),
-            },
-        },
+        MetadataValue::Tint(color) => tint(color),
         MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
             value: super::status_effects::particles(shown, faint),
         },
@@ -158,6 +154,15 @@ pub(super) fn value(
             value: IdOr::Id(ctx.sync.entry("painting_variant", name)),
         },
     })
+}
+
+/// The coloured particles of an area effect cloud.
+fn tint(color: u32) -> EntityDataValue {
+    EntityDataValue::Particle {
+        value: crate::protocol::generated::types::Particle::EntityEffect {
+            color: color.cast_signed(),
+        },
+    }
 }
 
 /// 0 is nothing, else the entity ID plus 1.
