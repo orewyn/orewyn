@@ -74,6 +74,7 @@ items = [
     "Ctx::npc_look",
     "Ctx::npc_viewer_skin",
     "Ctx::particle",
+    "Ctx::particle_burst",
     "Ctx::player_border",
     "Ctx::player_time",
     "Ctx::player_weather",
