@@ -29,6 +29,29 @@ impl State {
         }
     }
 
+    /// Starts with the scoreboard of the save.
+    pub(crate) fn load_saved_scoreboard(&mut self) {
+        let saved = std::mem::take(&mut self.player_settings.saved_scoreboard);
+        self.worlds.load_scoreboard(saved);
+    }
+
+    /// Writes the scoreboard if it changed, and returns what was not written.
+    pub(crate) fn save_scoreboard(&mut self) -> Vec<String> {
+        let Some(store) = self.player_settings.scoreboard.clone() else {
+            return Vec::new();
+        };
+        let Some(changed) = self.worlds.take_changed_scoreboard() else {
+            return Vec::new();
+        };
+        let Err(e) = store.save(&changed) else {
+            return Vec::new();
+        };
+        tracing::error!(exception.message = %e, "cannot save the scoreboard");
+        self.worlds.keep_changed_scoreboard();
+        self.save_failed(1);
+        vec!["the scoreboard".to_owned()]
+    }
+
     /// Ends the scores and the team of an entity that dies or is taken away for good, as
     /// vanilla does.
     /// A player is not in the entity table, and keeps its scores.

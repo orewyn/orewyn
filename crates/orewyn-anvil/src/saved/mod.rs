@@ -1,5 +1,5 @@
-//! The saved files of the world rules: `game_rules.dat`, `weather.dat`, `chunk_tickets.dat` and
-//! `world_border.dat`; what plugins store on a world, `data/orewyn/plugin_data.dat`; the default
+//! The saved files of the world rules: `game_rules.dat`, `weather.dat`, `chunk_tickets.dat`,
+//! `world_border.dat` and `scoreboard.dat`; what plugins store on a world, `data/orewyn/plugin_data.dat`; the default
 //! game mode that was set, `data/orewyn/default_game_mode.dat`; and the maps, `maps/<id>.dat` and `maps/last_id.dat`.
 //!
 //! In 26.4.1 each is gzip NBT `{data: {...}, DataVersion}` under
@@ -15,6 +15,7 @@ mod border;
 mod game_mode;
 mod maps;
 mod rules;
+mod scoreboard;
 mod tickets;
 mod time;
 mod values;
@@ -23,6 +24,7 @@ mod weather;
 pub use border::AnvilBorder;
 pub use maps::AnvilMaps;
 pub use rules::AnvilRules;
+pub use scoreboard::AnvilScoreboard;
 pub use tickets::AnvilTickets;
 pub use time::{AnvilClock, END_CLOCK, OVERWORLD_CLOCK};
 pub use values::AnvilValues;
