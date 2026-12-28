@@ -16,7 +16,7 @@
 //! | properties | `VarInt` count, then name, value and an optional signature (a bool, then a string) |
 //!
 //! Versions 2 and 3 add a chat key that only clients before 1.19.3 have;
-//! orewyn never asks for them. The payload has no nonce or timestamp: whoever
+//! Orewyn never asks for them. The payload has no nonce or timestamp: whoever
 //! reads the link between proxy and instance can send it again.
 
 use std::net::IpAddr;
@@ -97,7 +97,7 @@ pub enum ForwardingError {
     /// The signature does not fit: another secret, or a changed payload.
     #[error("wrong signature: the secrets differ or the payload was changed")]
     Signature,
-    /// A version that orewyn does not read.
+    /// A version that Orewyn does not read.
     #[error("forwarding version {0} is not supported")]
     Version(i32),
     /// The signed fields do not decode.

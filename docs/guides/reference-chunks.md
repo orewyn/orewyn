@@ -1,6 +1,6 @@
 # Reference chunks
 
-Reference chunks are chunks that the vanilla server wrote for a seed. The storage and client tests of orewyn read them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md)).
+Reference chunks are chunks that the vanilla server wrote for a seed. The storage and client tests of Orewyn read them ([parity](../design/parity.md)). They are vanilla data, so they live in `data/vanilla/` and are never committed ([ADR-0011](../adr/ADR-0011-vanilla-data-not-committed.md)).
 
 ## Record them
 
@@ -19,7 +19,7 @@ cargo xtask reference-chunks --accept-eula
 | `--set terrain`, `--set features` or `--set structures` | Record one set (default: all) |
 | `--seed <n>` | Record one seed instead of the three fixed ones |
 | `--preset <name>` | Record an overworld of a [world preset](worlds.md#world-presets), into `reference/preset_<name>/<set>/<seed>/`: `flat`, `flat_features` (a flat world with features and lakes), `large_biomes`, `amplified` or `single_biome_surface` |
-| `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after orewyn rewrote them. It also records, for three seeds, the chunks of an area with the animals that vanilla placed while it generated them, into `reference-animals/<seed>/` |
+| `--entities` | Record entity and POI files instead, into `data/vanilla/<version>/reference-entities/`, and check that vanilla reopens them after Orewyn rewrote them. It also records, for three seeds, the chunks of an area with the animals that vanilla placed while it generated them, into `reference-animals/<seed>/` |
 | `--quick` | A small chunk set: enough for the sample of `cargo xtask check`, and to try the recorder |
 | `--java <path>` | The Java binary (default: `$JAVA` or `java`) |
 | `--set light` | Make the `light` sets of one dimension from its `features` sets (see [the client tests](#the-client-tests)) |
@@ -58,7 +58,7 @@ The script extracts the vanilla data, makes every recording, as [GitHub Actions]
 
 `cargo xtask extract-data` removes the recordings, so record them again after it.
 
-## Check that vanilla opens an orewyn world
+## Check that vanilla opens an Orewyn world
 
 ```
 cargo xtask reference-chunks --accept-eula --verify worlds/world
@@ -66,7 +66,7 @@ cargo xtask reference-chunks --accept-eula --verify worlds/world --dimension net
 cargo xtask reference-chunks --accept-eula --verify worlds/world --dimension end
 ```
 
-The task copies the world (vanilla never changes yours), starts the vanilla server on the copy, loads every chunk that the region files of the dimension store, and prints the warnings and errors that the server logged. It ignores the offline-mode notice and "Can't keep up". It passes when nothing else is logged. Its server has a port of its own (25599), so it can run next to a recording. Stop the orewyn instance first or the copy carries nothing of its `session.lock`.
+The task copies the world (vanilla never changes yours), starts the vanilla server on the copy, loads every chunk that the region files of the dimension store, and prints the warnings and errors that the server logged. It ignores the offline-mode notice and "Can't keep up". It passes when nothing else is logged. Its server has a port of its own (25599), so it can run next to a recording. Stop the Orewyn instance first or the copy carries nothing of its `session.lock`.
 
 ## The client tests
 
@@ -74,7 +74,7 @@ The task copies the world (vanilla never changes yours), starts the vanilla serv
 
 ## Reference upgrades
 
-Reference upgrades are worlds that old vanilla versions wrote, together with vanilla's own upgrade of them. The upgrade parity check compares orewyn's upgrade with them.
+Reference upgrades are worlds that old vanilla versions wrote, together with vanilla's own upgrade of them. The upgrade parity check compares Orewyn's upgrade with them.
 
 ```
 cargo xtask extract-data
@@ -96,8 +96,8 @@ For each old version, `data/vanilla/<version>/reference/upgrade/<old-version>/` 
 
 Compare only the chunks within the manifest's bounds: the others in `expected/` were not loaded again.
 
-No test in orewyn compares `blend_input/` with `blended/`: the core does not generate vanilla terrain ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)).
+No test in Orewyn compares `blend_input/` with `blended/`: the core does not generate vanilla terrain ([ADR-0564](../adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)).
 
-The entity test (`upgrade_reference_entities`) compares the entity files of `input/`, upgraded, with those of `forced/`, entity by UUID. Vanilla's raw upgrade leaves some keys behind after it moved their value, such as `ArmorItems` next to `equipment`; the server drops them when it saves. The test lists them and ignores only their absence in orewyn's output. It skips the few entity chunks that `--forceUpgrade` leaves unchanged.
+The entity test (`upgrade_reference_entities`) compares the entity files of `input/`, upgraded, with those of `forced/`, entity by UUID. Vanilla's raw upgrade leaves some keys behind after it moved their value, such as `ArmorItems` next to `equipment`; the server drops them when it saves. The test lists them and ignores only their absence in Orewyn's output. It skips the few entity chunks that `--forceUpgrade` leaves unchanged.
 
 `--forceUpgrade` alone is not what a player sees. For a chunk from before 26.1 it writes `status: minecraft:noise_biomes`, the old biomes as `noise_biomes`, and `retrogen`, so that the next load makes `biomes` again. Loading fills `biomes`, which differ from the old ones in places, and sets the status back to `full`.

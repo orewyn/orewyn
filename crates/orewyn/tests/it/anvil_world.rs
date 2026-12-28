@@ -1,4 +1,4 @@
-//! `vanilla:anvil`: a world that orewyn saves comes back after a restart, and a world that vanilla
+//! `vanilla:anvil`: a world that Orewyn saves comes back after a restart, and a world that vanilla
 //! made opens with no generator.
 
 use crate::common;

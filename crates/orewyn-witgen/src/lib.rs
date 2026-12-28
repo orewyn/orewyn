@@ -1,4 +1,4 @@
-//! The contract generator of orewyn: it reads WIT and writes the Rust code
+//! The contract generator of Orewyn: it reads WIT and writes the Rust code
 //! of contracts (traits, adapters, proxies) and the guest bindings of a plugin
 //! that has its own WIT. The build script of `orewyn-contracts` runs it on the
 //! platform's `wit/`, and `cargo orewyn build` runs it on a plugin's WIT

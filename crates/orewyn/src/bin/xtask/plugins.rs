@@ -115,7 +115,7 @@ fn missing_target_message(rustup: bool) -> String {
         )
     } else {
         format!(
-            "the {TARGET} target is not installed and rustup was not found; orewyn needs rustup \
+            "the {TARGET} target is not installed and rustup was not found; Orewyn needs rustup \
              (a Rust from a package manager such as Homebrew cannot add targets). Install it from \
              https://rustup.rs or with `brew install rustup`, then run `rustup target add {TARGET}`"
         )

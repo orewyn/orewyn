@@ -90,7 +90,7 @@ pub(super) fn changes(data: &NbtCompound) -> Result<Vec<ScoreChange>, String> {
 }
 
 /// A team over what the file held of it. Only what differs is written, so that a component
-/// which says more than orewyn reads stays.
+/// which says more than Orewyn reads stays.
 fn over(name: &str, now: &Team, mut saved: NbtCompound) -> NbtCompound {
     let held = read(&saved, name);
     saved.insert("Name", Nbt::String(name.to_owned()));
