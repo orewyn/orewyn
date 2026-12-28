@@ -1018,7 +1018,7 @@ Each change applies at the end of the tick and does nothing when no entity has t
 
 ### Eyes
 
-`eye_height_any` gives how high the eyes of a player or an entity are above its feet. Add it to the position to aim at the eyes, as vanilla's `eyes` anchor does. You can call it in decide, and it answers what the last tick left ([ADR-0779](../../adr/ADR-0779-plugins-read-eye-heights.md)):
+`eye_height_any` gives how high the eyes of a player or an entity are above its feet. Add it to the position to aim at the eyes, as vanilla's `eyes` anchor does. You can call it in decide, and it answers what the last tick left ([ADR-0813](../../adr/ADR-0813-plugins-read-eye-heights.md)):
 
 ```rust
 use orewyn::cmd::Entity;
