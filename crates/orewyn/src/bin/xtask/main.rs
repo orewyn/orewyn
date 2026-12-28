@@ -47,6 +47,9 @@ tasks:
   check [--changed] [--fast | --tests]
                           every check (--changed: only what differs from origin/main, as the git hooks do;
                           --fast: no tests; --tests: only the tests); installs the git hooks
+  shards [--changed] --out <folder>
+                          build the tests (--changed: those that a change can break) and split them over runners, for GitHub Actions
+  test-times <run id>     write .config/test-times.toml, which balances the shards, from a run of every test
   merge <number>          merge a pull request through the merge queue, once its checks pass
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
   bench --gate            the bench gate: growth curves and codecs, on a lighter build
@@ -99,6 +102,8 @@ fn main() -> Result<()> {
         .map_or(("", &[][..]), |(t, r)| (t.as_str(), r));
     match task {
         "check" => check::run(rest),
+        "shards" => check::shards::run(rest),
+        "test-times" => check::shards::times::record(rest),
         "merge" => merge::run(rest),
         "commit-msg" => commit_msg::run(rest),
         "install-hooks" => hooks::install(),

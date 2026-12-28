@@ -11,6 +11,7 @@ const WORLD: &str = "orewyn:world";
 
 /// The repeater and where `/copy` puts its copy.
 const REPEATERS: [[i32; 3]; 2] = [[2, 64, 12], [2, 64, 14]];
+const REPEATER: &str = "minecraft:repeater[delay=4,facing=north,locked=false,powered=false]";
 
 /// What `/look` names, in this order.
 const LOOKED: [[i32; 3]; 6] = [
@@ -123,7 +124,7 @@ impl Causes {
         let [[x, y, z], _] = REPEATERS;
         let blocks = [
             ([x, y - 1, z], ctx.block_state("minecraft:stone")?),
-            ([x, y, z], ctx.block_state("minecraft:repeater[delay=4]")?),
+            ([x, y, z], ctx.block_state(REPEATER)?),
         ];
         ctx.set_blocks(world, &blocks, false)?;
         let tick = ScheduledTick {

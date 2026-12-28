@@ -12,6 +12,10 @@ The task needs Java 25 or newer and network access. It downloads the official se
 
 `extract-data` records which extraction wrote the data, in `data/vanilla/<version>/extraction.sha256`. When a later change to the extraction makes the data old, an instance and the tests that load it fail with a message that says to run `cargo xtask extract-data` again ([ADR-0411](../adr/ADR-0411-stale-vanilla-data-is-refused.md)).
 
+## Structure tags
+
+Structures are not in a synchronized registry, so no client gets their tags. `extract-data` copies `data/minecraft/tags/worldgen/structure`, and a plugin reads it through `host:vanilla-data` to answer `/locate structure #minecraft:village`.
+
 ## Structure templates
 
 The data generator does not write the structure templates. `extract-data` unpacks `data/minecraft/structure` from the server jar and converts each `.nbt` file to JSON next to it ([ADR-0160](../adr/ADR-0160-structure-templates-are-extracted-as-json.md)).
