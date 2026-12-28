@@ -227,6 +227,7 @@ The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/
 |---|---|---|
 | Loose items | Names what each type wants | Tells a mind of up to 8 of them within 16 blocks, and what its main hand holds |
 | Take, throw | When, and where to | Checks reach, pickup delay, empty hand and `mob_griefing`. What the mob takes drops for certain, and the mob no longer despawns |
+| Keep | That what its main hand holds is its own, such as an item from a chest | Makes it drop for certain, and the mob no longer despawns ([ADR-2560](../adr/ADR-2560-a-mind-keeps-what-its-mob-holds.md)) |
 | Spawn gear | `MobRules::gear`: slot, item and one in how many | Puts it on new mobs of the spawn cycle, new chunks, spawn eggs, spawners and `/summon` without data |
 | Clicks | Names the items that each type answers, then uses up or changes the one in the hand | Sends the click to the mind instead of any other use of the item |
 

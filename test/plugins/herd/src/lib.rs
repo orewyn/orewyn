@@ -11,7 +11,8 @@
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
 //! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
-//! [`Changeling`].
+//! [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
+//! weathered: see [`Golem`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -24,6 +25,7 @@ mod changeling;
 mod cross;
 mod dresser;
 mod fox;
+mod golem;
 mod hunter;
 mod pack;
 mod porter;
@@ -48,6 +50,7 @@ use changeling::Changeling;
 use cross::{Mare, eats};
 use dresser::Dresser;
 use fox::Fox;
+use golem::Golem;
 use hunter::Hunter;
 use pack::Pack;
 use porter::Porter;
@@ -241,6 +244,7 @@ impl Herd {
             "llama",
             "pufferfish",
             "zombie",
+            "copper_golem",
         ];
         Ok(types(&kinds.map(kind)))
     }
@@ -265,7 +269,13 @@ impl Herd {
         ]))
     }
 
-    fn think(&mut self, world: WorldHandle, mobs: Vec<u8>) -> Result<Vec<u8>, String> {
+    fn think(
+        &mut self,
+        ctx: &mut Ctx,
+        world: WorldHandle,
+        mobs: Vec<u8>,
+    ) -> Result<Vec<u8>, String> {
+        golem::hands(ctx, &mobs).map_err(|e| e.to_string())?;
         self.minds.think(world, &mobs, |kind, _seed| {
             if let Some(dresser) = Dresser::new(kind) {
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
@@ -282,6 +292,7 @@ impl Herd {
                 "donkey" => Box::new(Bronco),
                 "llama" => Box::new(Pack),
                 "zombie" => Box::new(Changeling),
+                "copper_golem" => Box::new(Golem),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",

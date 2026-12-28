@@ -178,6 +178,10 @@ impl Packed {
                 Out::Int => MetadataValue::Int(value),
                 Out::Bool => MetadataValue::Bool(value != 0),
                 Out::ArmadilloState => MetadataValue::ArmadilloState(value.to_le_bytes()[0]),
+                Out::CopperGolemState => MetadataValue::CopperGolemState(value.to_le_bytes()[0]),
+                Out::WeatheringCopperState => {
+                    MetadataValue::WeatheringCopperState(value.to_le_bytes()[0])
+                }
             };
             (index, value)
         }));

@@ -75,6 +75,10 @@ pub struct MobAction {
     /// throws and before it takes. What using the item does, such as healing, is the mind's
     /// to do. Only a plugin's mind sets it.
     pub consumes: bool,
+    /// It keeps what its main hand holds, as what it took: the stack drops for certain when
+    /// it dies, and it no longer despawns. For an item that a plugin put there. It counts
+    /// after `take`.
+    pub keep: bool,
     /// What the click of [`MobSenses::clicked`] does.
     pub answer: Option<ClickAnswer>,
 }
@@ -105,6 +109,7 @@ impl MobAction {
             take: None,
             throw_item: None,
             consumes: false,
+            keep: false,
             answer: None,
             becomes: None,
             throws: false,

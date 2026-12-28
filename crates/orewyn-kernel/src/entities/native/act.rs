@@ -66,7 +66,13 @@ impl State {
             body.drive = Some(action.drive);
         }
         self.choose_target(id, action.target);
-        self.mob_carry(id, action.throw_item, action.consumes, action.take);
+        self.mob_carry(
+            id,
+            action.throw_item,
+            action.consumes,
+            action.take,
+            action.keep,
+        );
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
         }
