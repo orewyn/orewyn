@@ -1,8 +1,8 @@
-//! The clock of the instances under test. It runs [`SPEED`] times as fast as a real one. A
-//! wait in a test lasts as many ticks as it would at 20 a second, and the ticks of a wait
-//! run one after the other without a pause (ADR-0840).
+//! The clock of the instances under test. It is a real one, unless a test calls [`hurry`]:
+//! then it runs [`SPEED`] times as fast, a wait lasts as many ticks as it would at 20 a
+//! second, and the ticks of a wait run one after the other without a pause (ADR-2652).
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -14,20 +14,30 @@ use orewyn::tools::testclient::{ClientError, Effected, Fought, Other, Seen, Test
 thread_local! {
     /// The clock of the instance that the test on this thread started last.
     static CLOCK: RefCell<Option<Arc<KernelStats>>> = const { RefCell::new(None) };
+    /// Whether the test on this thread runs on the fast clock.
+    static HURRIED: Cell<bool> = const { Cell::new(false) };
 }
 
 /// How long packets on the way get before the ticks of a wait start, and after them.
 const ARRIVE: Duration = Duration::from_millis(30);
 
-/// How many times as fast as 20 ticks a second the tests run.
+/// How many times as fast as 20 ticks a second a hurried test runs.
 const SPEED: u32 = 5;
 
 /// The least a wait lasts: what is sent in a tick still has to arrive.
 const LEAST: Duration = Duration::from_millis(100);
 
-/// `config` with the clock of the tests.
+/// Runs the instances that this test starts from now on on the fast clock. Only for a test
+/// that waits for timers of the game and asserts nothing about how long they take.
+pub fn hurry() {
+    HURRIED.set(true);
+}
+
+/// `config` with the clock of the test.
 pub fn fast(mut config: Config) -> Config {
-    config.tick_length /= SPEED;
+    if HURRIED.get() {
+        config.tick_length /= SPEED;
+    }
     config
 }
 
@@ -38,7 +48,7 @@ pub fn game(ms: u64) -> Duration {
 
 /// The waits of this test count the ticks of `instance` from now on.
 pub fn count_ticks(instance: &Instance) {
-    CLOCK.set(Some(instance.kernel_stats()));
+    CLOCK.set(HURRIED.get().then(|| instance.kernel_stats()));
 }
 
 /// What `read` gathers of the client in `ms` milliseconds of game time.
