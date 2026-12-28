@@ -5,6 +5,7 @@ mod book;
 mod checks;
 mod facts;
 mod files;
+mod packs;
 mod player;
 mod screen;
 #[cfg(test)]
@@ -106,7 +107,7 @@ pub(crate) fn of(
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
     shared: Option<&crate::instance::cluster::PlayerHolds>,
-    tags: &orewyn_datapack::Tags,
+    content: &orewyn_datapack::Content,
 ) -> Option<Arc<dyn Advancements>> {
     let files = match shared {
         Some(holds) => {
@@ -115,7 +116,7 @@ pub(crate) fn of(
         }
         None => files::local(config),
     };
-    Some(Arc::new(load(config, items, biomes, files, tags)?))
+    Some(Arc::new(load(config, items, biomes, files, content)?))
 }
 
 /// The advancements of a replay: it reads the saved files and writes none.
@@ -123,9 +124,9 @@ pub(crate) fn replayed(
     config: &Config,
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
-    tags: &orewyn_datapack::Tags,
+    content: &orewyn_datapack::Content,
 ) -> Option<Arc<dyn Advancements>> {
-    let Vanilla(shared) = load(config, items, biomes, files::local(config), tags)?;
+    let Vanilla(shared) = load(config, items, biomes, files::local(config), content)?;
     let mut shared = Arc::into_inner(shared)?;
     shared.memory = Some(Mutex::default());
     Some(Arc::new(Vanilla(Arc::new(shared))))
@@ -136,16 +137,17 @@ fn load(
     items: &Arc<ItemData>,
     biomes: BiomeRegistry,
     files: Option<Box<dyn AdvancementFiles>>,
-    tags: &orewyn_datapack::Tags,
+    content: &orewyn_datapack::Content,
 ) -> Option<Vanilla> {
     let parts = Parts::of(&config.plugins.toggles).unwrap_or_default();
-    let source = Source::load(&config.data_dir.join(VERSION_NAME), tags);
+    let source = Source::load(&config.data_dir.join(VERSION_NAME), &content.tags);
     let source = source.map(|s| {
-        if parts.on(Part::Advancements) {
+        let s = if parts.on(Part::Advancements) {
             s
         } else {
             s.without_vanilla()
-        }
+        };
+        packs::over(s, items, &content.advancements)
     });
     let book = match source.and_then(|s| book::Book::new(s, Arc::clone(items))) {
         Ok(book) => book,

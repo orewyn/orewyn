@@ -6,17 +6,17 @@ Pull requests, the merge queue and main are checked by [`check.yml`](../../.gith
 
 The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. Run `cargo xtask merge <number>` right after you open one: before the checks passed, it turns on auto-merge, and GitHub queues the pull request once they do.
 
-The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs again on that commit, for the event `merge_group`. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
+The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs on that commit, for the event `merge_group`. Only this run has the tests of the change, so a failing test shows here and not on the pull request. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
 
 The settings of the queue are in the ruleset:
 
 | Setting | Value | Why |
 |---|---|---|
 | Merge method | Squash | One commit for each pull request |
-| Build concurrency | 10 | Lower it if pull requests wait for runners |
+| Build concurrency | 5 | Each build takes runners that pull requests need too |
 | Only merge non-failing pull requests | On | Each commit on main passed |
 | Minimum group size | 1 | Nothing waits for company |
-| Status check timeout | 360 minutes | Tests of the change alone may take 100, after it waits for a runner |
+| Status check timeout | 180 minutes | Tests of the change alone may take 100, after it waits for a runner |
 
 ## The jobs
 
@@ -25,8 +25,8 @@ The settings of the queue are in the ruleset:
 | Gate | Refuses a pull request from a fork, and decides whether the change needs tests: a change to documents that no test reads does not |
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
-| Tests of the change | `cargo xtask check --changed --tests`: the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. A changed helper under `tests/` selects the module whose folder it is in and the test files that name it with its parent, such as `common::building`; a file that only declares modules selects nothing. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for pull requests to start from |
-| Result | Passes when Lint and Tests of the change passed. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
+| Tests of the change | In the merge queue, not in pull requests: `cargo xtask check --changed --tests`, the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. A changed helper under `tests/` selects the module whose folder it is in and the test files that name it with its parent, such as `common::building`; a file that only declares modules selects nothing. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for the queue to start from |
+| Result | Passes when Lint passed and, outside pull requests, Tests of the change. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
 | Build the tests | Builds the test plugins and every test once, in the nightly run |
 | Full suite | Runs what was built, in shards, in the nightly run. When the recordings are there, a missing one fails |
 | Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check, in the nightly run |
