@@ -68,7 +68,9 @@ async fn clients_see_what_a_plugin_seats_on_a_mob_and_on_a_player() {
     let cow = summon(&instance, &mut ann, "cow", 3.5).await;
     let pig = summon(&instance, &mut ann, "pig", 2.5).await;
     let stand = summon(&instance, &mut ann, "armor_stand", -2.5).await;
-    let (mut bob, own) = enter(&instance, "Bob").await;
+    // Bob is not made to wait for chunks, which would drop the spawns that the test reads.
+    let (mut bob, joined) = join(&instance, "Bob").await;
+    let own = joined.entity_id;
     let bob_at_ann = next(&mut ann, |s| !spawned(s, "player").is_empty()).await;
     let bob_id = spawned(&bob_at_ann, "player")[0];
     let at_bob = next(&mut bob, |s| {
