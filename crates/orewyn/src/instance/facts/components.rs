@@ -137,6 +137,8 @@ impl PredicateData for Components {
     }
 
     fn defaults(&self, item: &str) -> Option<NbtCompound> {
+        // An item inside a container is a name that a plugin wrote: only a known one names a file.
+        self.items.table.get(item)?;
         let lock = || self.defaults.lock().unwrap_or_else(PoisonError::into_inner);
         if let Some(known) = lock().get(item) {
             return Some(known.clone());

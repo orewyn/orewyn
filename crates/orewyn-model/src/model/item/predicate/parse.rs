@@ -15,6 +15,9 @@ fn exact(name: &str, value: &Nbt, data: &dyn PredicateData) -> Result<Test, Stri
     if name == "minecraft:count" {
         return Range::parse(value).map(Test::Count);
     }
+    if name == "minecraft:custom_data" {
+        return sub::custom_data(value).map(|v| Test::Is(name.to_owned(), v));
+    }
     match data.component(name, value) {
         Ok(stored) => Ok(Test::Is(name.to_owned(), stored)),
         Err(ComponentRefusal::Unknown) => Err(format!("Unknown item component '{name}'")),

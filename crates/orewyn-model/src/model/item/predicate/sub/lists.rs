@@ -4,7 +4,9 @@ mod effects;
 
 use crate::wire::{Nbt, NbtCompound};
 
-use crate::model::item::predicate::collection::{Collection, Range, compound, list, number};
+use crate::model::item::predicate::collection::{
+    Collection, Range, compound, list, number, unsigned,
+};
 use crate::model::item::predicate::view::ItemView;
 use crate::model::item::predicate::{ItemPredicate, PredicateData, parse, sets};
 
@@ -186,7 +188,7 @@ fn holds_fireworks(item: &ItemView, wanted: Option<&Collection<Explosion>>, flig
         .and_then(Nbt::as_compound);
     held.is_some_and(|held| {
         let explosions = list(held, "explosions").unwrap_or_default();
-        let duration = held.get("flight_duration").and_then(number);
+        let duration = held.get("flight_duration").and_then(unsigned);
         flight.holds_number(duration.unwrap_or(0.0))
             && wanted.is_none_or(|w| w.holds(explosions, &|e, x| e.holds(x)))
     })

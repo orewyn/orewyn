@@ -3,6 +3,7 @@
 mod book;
 mod lists;
 
+use crate::model::command::snbt_tag;
 use crate::wire::{Nbt, NbtCompound};
 
 use super::collection::{Range, compound};
@@ -61,12 +62,14 @@ fn part<'a>(item: &'a ItemView, name: &str) -> Option<&'a NbtCompound> {
     item.component(name).and_then(Nbt::as_compound)
 }
 
-/// Custom data as a compound, which a command may also write as SNBT in a string.
-fn custom_data(value: &Nbt, data: &dyn PredicateData) -> Result<NbtCompound, String> {
-    let stored = data
-        .component("minecraft:custom_data", value)
-        .map_err(|_| "custom data is a compound".to_owned())?;
-    compound(&stored).cloned()
+/// The value of custom data, which a command may also write as SNBT in a string.
+pub(super) fn custom_data(value: &Nbt) -> Result<Nbt, String> {
+    let read = match value {
+        Nbt::String(text) => snbt_tag(text),
+        other => Some(other.clone()),
+    };
+    read.filter(|v| v.as_compound().is_some())
+        .ok_or_else(|| "custom data is a compound".to_owned())
 }
 
 /// The test of `name~value`, where `name` is a full ID.
@@ -81,7 +84,7 @@ pub(super) fn named(name: &str, value: &Nbt, data: &dyn PredicateData) -> Result
                 damage: Range::field(of, "damage")?,
             }
         }
-        "custom_data" => Sub::CustomData(custom_data(value, data)?),
+        "custom_data" => Sub::CustomData(compound(&custom_data(value)?)?.clone()),
         "trim" => {
             let of = compound(value)?;
             Sub::Trim(

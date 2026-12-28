@@ -16,6 +16,14 @@ pub(super) fn number(value: &Nbt) -> Option<f64> {
     })
 }
 
+/// A number that vanilla stores as a byte and reads as unsigned, such as an amplifier.
+pub(super) fn unsigned(value: &Nbt) -> Option<f64> {
+    match value {
+        Nbt::Byte(v) => Some(f64::from(v.cast_unsigned())),
+        other => number(other),
+    }
+}
+
 /// The whole part of a number.
 pub(super) fn whole(value: &Nbt) -> Option<i64> {
     #[expect(clippy::cast_possible_truncation, reason = "as Java narrows it")]

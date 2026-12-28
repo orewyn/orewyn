@@ -5,7 +5,9 @@ use std::collections::BTreeMap;
 use crate::model::identifier::full_id;
 use crate::wire::{Nbt, NbtCompound};
 
-use crate::model::item::predicate::collection::{Collection, Range, compound, list, number};
+use crate::model::item::predicate::collection::{
+    Collection, Range, compound, list, number, unsigned,
+};
 use crate::model::item::predicate::view::ItemView;
 use crate::model::item::predicate::{PredicateData, sets};
 
@@ -62,7 +64,7 @@ impl Effect {
     fn holds(&self, held: &NbtCompound) -> bool {
         let value = |key| held.get(key).and_then(number);
         self.amplifier
-            .holds_number(value("amplifier").unwrap_or(0.0))
+            .holds_number(held.get("amplifier").and_then(unsigned).unwrap_or(0.0))
             && self.duration.holds_number(value("duration").unwrap_or(0.0))
             && self
                 .ambient
