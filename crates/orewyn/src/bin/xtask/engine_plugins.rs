@@ -7,7 +7,7 @@ use std::thread;
 
 use anyhow::{Context, Result, anyhow, ensure};
 
-use crate::cargo_orewyn::{deny_warnings, nested, target_dir};
+use crate::cargo_orewyn::{nested, target_dir, with_bindings};
 
 /// The test plugins that implement an engine contract, as `(directory, package file)`.
 const FIXTURES: &[(&str, &str)] = &[
@@ -19,9 +19,7 @@ const FIXTURES: &[(&str, &str)] = &[
     ("test/plugins/spill", "orewyn-test-spill"),
 ];
 
-/// Builds the test fixtures side by side and writes their packages to `out`. Each has a
-/// target folder of its own: the bindings are an input of the SDK, so in a shared one cargo
-/// would compile the SDK again for each fixture on every run.
+/// Builds the test fixtures and writes their packages to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
     thread::scope(|scope| {
         let mut builds = Vec::new();
@@ -40,8 +38,8 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
 fn fixture(root: &Path, out: &Path, dir: &str, name: &str) -> Result<()> {
     eprintln!("plugin: {name}");
     let mut command = Command::new(crate::cargo_orewyn::path(root));
-    let target = target_dir(root).join("with-wit").join(name);
-    let status = deny_warnings(nested(root, &mut command))
+    let target = target_dir(root).join("packages").join(name);
+    let status = with_bindings(root, nested(root, &mut command), name)
         .env("CARGO_TARGET_DIR", &target)
         .current_dir(root.join(dir))
         .args(["orewyn", "build", "--release"])

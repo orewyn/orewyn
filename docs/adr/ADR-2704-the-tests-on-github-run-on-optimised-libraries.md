@@ -12,4 +12,4 @@ Processor time limits the integration tests: a typical one used 11 seconds of it
 
 ## Consequences
 
-Twelve typical tests take 24 seconds instead of 44, and 42 seconds of processor time instead of 129. A build from nothing takes 13 minutes instead of 5 on the same machine, and a build after a change to the kernel 71 seconds instead of 34. A test can pass on GitHub and be too slow locally, or depend on time in a way that only one of the two shows. That is a bug in the test.
+Twelve typical tests take 24 seconds instead of 44, and 42 seconds of processor time instead of 129. A build from nothing takes 13 minutes instead of 5 on the same machine. Without incremental state ([ADR-2675](ADR-2675-the-build-of-main-holds-no-incremental-state.md)), a build after a change to the kernel takes 2 minutes 54 seconds instead of 2 minutes 3. A test can pass on GitHub and be too slow locally, or depend on time in a way that only one of the two shows. That is a bug in the test.
