@@ -114,6 +114,8 @@ forwarded! {
     fn points_found(ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::BlockPos>>);
     /// See [`Handlers::data_read`].
     fn data_read(ctx: &mut Ctx, reply: &crate::Answer<Vec<crate::nbt_data::Tag>>);
+    /// See [`Handlers::item_slots_read`].
+    fn item_slots_read(ctx: &mut Ctx, reply: &crate::Answer<crate::inventory::ItemSlots>);
     /// See [`Handlers::tick`].
     fn tick(ctx: &mut Ctx);
 }

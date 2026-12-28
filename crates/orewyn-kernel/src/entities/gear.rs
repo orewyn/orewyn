@@ -72,7 +72,7 @@ impl State {
     }
 
     /// What is in each slot of a mob.
-    pub(super) fn gear_slots(&self, id: EntityId) -> [Option<ItemStack>; GEAR_SLOTS.len()] {
+    pub(crate) fn gear_slots(&self, id: EntityId) -> [Option<ItemStack>; GEAR_SLOTS.len()] {
         let gear = self.entities.all.get(&id).and_then(|e| e.gear.as_deref());
         gear.map(|g| g.items.clone()).unwrap_or_default()
     }

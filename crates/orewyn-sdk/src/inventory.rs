@@ -1,6 +1,10 @@
 //! What players carry and what containers hold (`host:inventory`). Reads answer as of the
 //! start of this tick. Changes apply after this tick's calls, in the order asked.
 //!
+//! Every slot that vanilla's `/item` names, of any entity, is read with
+//! [`Ctx::fetch_item_slots`](crate::ctx::Ctx) and set with
+//! [`Ctx::set_item_slot`](crate::ctx::Ctx).
+//!
 //! ```
 //! use orewyn::prelude::*;
 //!
@@ -12,9 +16,14 @@
 //! # let _ = kit;
 //! ```
 
+mod slots;
+
 use alloc::vec::Vec;
 
 use crate::items::Item;
+
+pub use slots::ItemSlots;
+pub(crate) use slots::{SLOTS_SENDER, slots_reply};
 
 /// What a container block holds.
 #[derive(Debug, Clone, PartialEq)]

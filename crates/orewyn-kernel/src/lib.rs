@@ -65,6 +65,7 @@ mod instance_facts;
 mod inventory;
 mod item_events;
 mod item_flow;
+mod item_slots;
 mod kept;
 mod lifecycle;
 mod lightning;

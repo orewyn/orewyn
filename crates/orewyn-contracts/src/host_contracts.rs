@@ -116,6 +116,10 @@ pub fn read_only(contract: &str, function: &str) -> bool {
     if contract == "host:blocks/read" && matches!(function, "fetch" | "find-points") {
         return false;
     }
+    // Queued for the end of the tick, and answered later.
+    if contract == "host:inventory/read" && function == "slots" {
+        return false;
+    }
     if contract == "host:menus/write" {
         return function == "slot-items";
     }

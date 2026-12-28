@@ -48,6 +48,8 @@ fn senses(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) -> bool {
         inst.pathed(ctx, &crate::paths::reply(m.seq, &m.payload));
     } else if m.sender == crate::nbt_data::SENDER {
         inst.data_read(ctx, &crate::nbt_data::reply(m.seq, &m.payload));
+    } else if m.sender == crate::inventory::SLOTS_SENDER {
+        inst.item_slots_read(ctx, &crate::inventory::slots_reply(m.seq, &m.payload));
     } else if m.sender == crate::sensors::SENDER {
         inst.sensed(ctx, &crate::sensors::reply(m.seq, &m.payload));
     } else if m.sender == crate::vibrations::SENDER {

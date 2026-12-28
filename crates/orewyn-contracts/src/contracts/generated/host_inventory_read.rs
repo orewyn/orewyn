@@ -22,7 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["player", "selected", "container"],
+    functions: &["player", "selected", "container", "slots"],
 };
 
 /// The contract `host:inventory/read`.
@@ -45,6 +45,12 @@ pub trait InventoryRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn container(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<Vec<u8>, ContractError>;
+    /// `slots`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn slots(&self, uuid: String) -> Result<u64, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -71,6 +77,9 @@ impl InventoryRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.container(target, x, y, z)
+    }
+    fn slots(&self, uuid: String) -> Result<u64, ContractError> {
+        self.inner.slots(uuid)
     }
 }
 
@@ -101,6 +110,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.container(target, x, y, z).map(Value::from)
             }
+            "slots" => {
+                let mut a = Args::new("slots", args);
+                let uuid = a.string()?;
+                a.done()?;
+                self.0.slots(uuid).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -126,6 +141,9 @@ impl InventoryRead for Proxy {
                 Value::from(z),
             ],
         )?)
+    }
+    fn slots(&self, uuid: String) -> Result<u64, ContractError> {
+        from_value(self.0.call("slots", vec![Value::from(uuid)])?)
     }
 }
 

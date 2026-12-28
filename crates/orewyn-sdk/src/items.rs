@@ -31,6 +31,7 @@ use orewyn_shared::world::tag::{Compound, Tag};
 use crate::npcs::Skin;
 use crate::text::Text;
 
+pub(crate) use wire::entries;
 #[cfg(orewyn_worlds)]
 pub(crate) use wire::{pack, packed, unpack};
 
@@ -185,6 +186,14 @@ impl Item {
     #[must_use]
     pub fn get(&self, id: &str) -> Option<&Tag> {
         self.components.get(id)
+    }
+
+    /// Every changed component with its ID, such as for writing the item as NBT. The damage
+    /// is not one of them: see [`Item::used_durability`].
+    pub fn components(&self) -> impl Iterator<Item = (&str, &Tag)> {
+        self.components
+            .iter()
+            .map(|(id, value)| (id.as_str(), value))
     }
 
     /// The words of the name that a plugin or an anvil gave the item.

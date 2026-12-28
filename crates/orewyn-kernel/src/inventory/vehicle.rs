@@ -52,7 +52,7 @@ impl WorldChunks {
 
 impl State {
     /// The screen kind of a vehicle of `world` that holds items.
-    pub(super) fn vehicle_kind(&self, world: &str, held: Holding) -> Option<Kind> {
+    pub(crate) fn vehicle_kind(&self, world: &str, held: Holding) -> Option<Kind> {
         if let Holding::Mount(mob) = held {
             return self.mount_screen(world, mob);
         }
@@ -109,10 +109,19 @@ impl State {
         if let (Holding::Mount(mob), Kind::Mount { columns }) = (held, open.kind) {
             return self.mount_screen_slots(mob, columns);
         }
-        let data = self.held_contents(&open.world, held);
         let size = open.kind.entity().map_or(0, |e| usize::from(e.1));
+        self.held_slots(&open.world, held, size)
+    }
+
+    /// The `size` slots of a cart or a boat of `world`.
+    pub(crate) fn held_slots(
+        &self,
+        world: &str,
+        held: Holding,
+        size: usize,
+    ) -> Vec<Option<ItemStack>> {
         let mut slots = vec![None; size];
-        for (at, stack) in data.items {
+        for (at, stack) in self.held_contents(world, held).items {
             if let Some(slot) = slots.get_mut(usize::from(at)) {
                 *slot = Some(stack);
             }
@@ -141,6 +150,17 @@ impl State {
             self.show_vehicle_viewers(&open.world, held, Some(player));
             return;
         }
+        self.keep_held_slots(&open.world, held, slots, Some(player));
+    }
+
+    /// Keeps the slots of a cart or a boat, and shows those who look into it but `by`.
+    pub(crate) fn keep_held_slots(
+        &mut self,
+        world: &str,
+        held: Holding,
+        slots: Vec<Option<ItemStack>>,
+        by: Option<EntityId>,
+    ) {
         let items = slots.into_iter().enumerate();
         let data = ContainerData {
             items: items
@@ -148,11 +168,11 @@ impl State {
                 .collect(),
             ..ContainerData::default()
         };
-        if let Some(chunks) = self.chunks.get_mut(&open.world) {
+        if let Some(chunks) = self.chunks.get_mut(world) {
             let items = &self.inventories.data;
             chunks.set_vehicle_contents(held, items, &data);
         }
-        self.show_vehicle_viewers(&open.world, held, Some(player));
+        self.show_vehicle_viewers(world, held, by);
     }
 
     /// Shows the players who look into the vehicle what it holds now.

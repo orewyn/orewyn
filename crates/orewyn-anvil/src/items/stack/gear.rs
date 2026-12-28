@@ -2,7 +2,7 @@
 
 use super::read_stack;
 use crate::convert::EQUIPMENT_SLOTS;
-use crate::items::{VanillaContainers, read_slots, write_slots};
+use crate::items::{VanillaContainers, int, read_slots, write_slots};
 use crate::model::item::{DROP_CHANCE, Gear, GearFormat, ItemStack, ItemTable, Mount};
 use crate::wire::{Nbt, NbtCompound, encode_to_vec};
 
@@ -11,6 +11,7 @@ const CHANCES: &str = "drop_chances";
 const PICKS_UP: &str = "CanPickUpLoot";
 const CHEST: &str = "ChestedHorse";
 const ITEMS: &str = "Items";
+const INVENTORY: &str = "Inventory";
 
 /// The keys of `equipment`, in the order of [`Gear::items`].
 fn keys() -> impl Iterator<Item = &'static str> {
@@ -36,9 +37,9 @@ impl GearFormat for VanillaContainers {
         }
     }
 
-    fn with_chest(&self, mut nbt: &[u8]) -> Vec<u8> {
+    fn with_chest(&self, mut nbt: &[u8], carries: bool) -> Vec<u8> {
         let mut entity = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
-        entity.insert(CHEST, Nbt::Byte(1));
+        entity.insert(CHEST, Nbt::Byte(carries.into()));
         encode_to_vec(&entity)
     }
 
@@ -47,16 +48,40 @@ impl GearFormat for VanillaContainers {
         read_slots(table, entity.get(ITEMS))
     }
 
-    fn with_chest_items(&self, mut nbt: &[u8], items: &[(u8, ItemStack)]) -> Vec<u8> {
-        let mut entity = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
-        if items.is_empty() {
-            entity.remove(ITEMS);
-        } else {
-            let slots = items.iter().map(|(slot, stack)| (*slot, stack));
-            entity.insert(ITEMS, write_slots(slots));
-        }
-        encode_to_vec(&entity)
+    fn with_chest_items(&self, nbt: &[u8], items: &[(u8, ItemStack)]) -> Vec<u8> {
+        with_list(nbt, ITEMS, items)
     }
+
+    fn carried_items(&self, table: &ItemTable, mut nbt: &[u8]) -> Vec<(u8, ItemStack)> {
+        let entity = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
+        let Some(Nbt::List(list)) = entity.get(INVENTORY) else {
+            return Vec::new();
+        };
+        (0..)
+            .zip(list.items())
+            .filter_map(|(at, c)| {
+                let c = c.as_compound()?;
+                let slot = int(c.get("Slot")).and_then(|s| u8::try_from(s).ok());
+                Some((slot.unwrap_or(at), read_stack(table, c)?))
+            })
+            .collect()
+    }
+
+    fn with_carried_items(&self, nbt: &[u8], items: &[(u8, ItemStack)]) -> Vec<u8> {
+        with_list(nbt, INVENTORY, items)
+    }
+}
+
+/// `nbt` with `items` as its list `key`.
+fn with_list(mut nbt: &[u8], key: &str, items: &[(u8, ItemStack)]) -> Vec<u8> {
+    let mut entity = NbtCompound::decode_stored(&mut nbt).unwrap_or_default();
+    if items.is_empty() {
+        entity.remove(key);
+    } else {
+        let slots = items.iter().map(|(slot, stack)| (*slot, stack));
+        entity.insert(key, write_slots(slots));
+    }
+    encode_to_vec(&entity)
 }
 
 /// The gear of an entity.

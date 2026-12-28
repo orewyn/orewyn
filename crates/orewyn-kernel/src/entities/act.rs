@@ -167,7 +167,7 @@ impl State {
     }
 
     /// Whether a mob has no health left: its death plays, or waits for the plugins.
-    fn fallen(&self, id: EntityId) -> bool {
+    pub(crate) fn fallen(&self, id: EntityId) -> bool {
         self.entities
             .all
             .get(&id)
