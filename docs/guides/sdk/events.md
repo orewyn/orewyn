@@ -233,6 +233,7 @@ if !ctx.advancement(player, "minecraft:story/root")?.done {
 let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
 ctx.set_statistic(player, StatKind::Custom, "minecraft:jump", jumps + 1)?;
 ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
+ctx.give_recipe(player, "minecraft:chest")?;
 # Ok(())
 # }
 # let _ = progress;
@@ -256,6 +257,8 @@ ctx.raise_used_ender_eye(player, stronghold)?;
 | `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |
 | `orewyn:advancement/revoke` | When a plugin revoked something that the player had |
 | `orewyn:statistic/change` | For each change, with the new value and what was added. Distances and counters of time raise nothing |
+
+`ctx.give_recipe` and `ctx.take_recipe` unlock and lock a recipe of the player's recipe book, and `*` means every one, as for vanilla's `recipe` command. The book shows the crafting, smelting, blasting and smoking recipes, those of plugins too; any other name is an error. A plugin's new recipe can be given from the tick after `ctx.add_recipe`. The book is saved with the player, and each new unlock counts for `minecraft:recipe_unlocked` criteria. With `limited_crafting`, a player crafts only what is unlocked.
 
 ## Health, food, effects and movement
 

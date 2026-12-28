@@ -406,6 +406,14 @@ A plugin with `host:progress/write` tells a player's advancements of an eye of e
 - **review**: only a plugin that the owner approved for the permission can call it, and a decide handler cannot, as for every change of progress. It can earn a player no more than `grant` of the same permission.
 - **review**: it waits on no peer, adds no listener or config key, and logs nothing.
 
+### Recipe books of plugins
+
+A plugin with `host:progress/write` unlocks and locks the recipes of a player's recipe book ([ADR-0821](../adr/ADR-0821-plugins-give-and-take-recipes.md)). The [six questions](#before-you-merge-a-change):
+
+- **review**: it takes a live player handle and one name, which must be `*` or a recipe of the book, so a player's file holds no name that a plugin made up.
+- **review**: only a plugin that the owner approved for the permission can call it, and a decide handler cannot, as for every change of progress.
+- **review**: one call is one queued operation, and its cost is at most the number of recipes of the book, as for the `recipe` command. It adds no listener, file reader or config key, and logs nothing.
+
 ### Test instances of data packs
 
 A test instance block reads the data packs of the default world and saves structures ([ADR-0431](../adr/ADR-0431-block-based-tests-are-read-from-the-world-folder.md)). The [six questions](#before-you-merge-a-change):

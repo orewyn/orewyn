@@ -1,5 +1,7 @@
-//! The host contracts `host:progress`: statistics, advancements and toasts
-//! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md)).
+//! The host contracts `host:progress`: statistics, advancements, toasts and the
+//! recipes of the recipe book
+//! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md),
+//! [ADR-0821](../../../docs/adr/ADR-0821-plugins-give-and-take-recipes.md)).
 
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
@@ -74,6 +76,16 @@ pub(crate) fn call(
                 key,
                 value: *value,
                 add: function == "add-statistic",
+            })
+        }
+        ("host:progress/write", "give-recipe" | "take-recipe", [Value::Str(name)]) => {
+            let items = worlds.item_data().map_err(failed)?;
+            if items.recipes.book.named(name).is_none() {
+                return Err(failed(format!("the recipe book has no `{name}`")));
+            }
+            send(ClientOp::Recipe {
+                name: name.clone(),
+                give: function == "give-recipe",
             })
         }
         ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
