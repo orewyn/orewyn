@@ -133,7 +133,7 @@ One thread watches main; every other thread checks only what it changed ([ADR-01
 
 ## Template
 
-This repository follows [orewyn/template](https://github.com/orewyn/template) with [copier](https://copier.readthedocs.io/) ([ADR-0226](docs/adr/ADR-0226-follow-the-orewyn-template.md)). A change that every orewyn Rust repository should have goes into the template, then comes here with `copier update`, run with a clean working tree; `.copier-answers.yml` records the version and is never edited by hand. Where this repository is stricter or more specific than the template, its own text and code stay.
+This repository follows a template with [copier](https://copier.readthedocs.io/) ([ADR-0226](docs/adr/ADR-0226-follow-the-orewyn-template.md)). A change that every orewyn Rust repository should have goes into the template, then comes here with `copier update`, run with a clean working tree; `.copier-answers.yml` records the template and its version, and is never edited by hand. Where this repository is stricter or more specific than the template, its own text and code stay.
 
 ## Where documents go
 
