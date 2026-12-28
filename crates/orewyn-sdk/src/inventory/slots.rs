@@ -72,7 +72,7 @@ mod calls {
         ///
         /// # Errors
         ///
-        /// When too much is asked in this tick.
+        /// When too much is asked in this tick: a read counts with the changes of inventories.
         pub fn fetch_item_slots(&mut self, uuid: Uuid) -> Result<Ticket, Error> {
             Ok(Ticket(read::slots(&uuid.to_string())?))
         }

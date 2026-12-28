@@ -6,6 +6,7 @@ version = "0.1.0"
 [plugin.permissions]
 request = [
     "host:entities/read",
+    "host:entities/write",
     "host:inventory/read",
     "host:inventory/write",
     "host:players/message",

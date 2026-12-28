@@ -10,6 +10,8 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{GEAR_SLOTS, ItemStack};
 
+const STAND: &str = "armor_stand";
+
 /// The slot numbers of [`GEAR_SLOTS`], in its order.
 const GEAR: [u8; GEAR_SLOTS.len()] = [
     number::MAIN_HAND,
@@ -51,7 +53,25 @@ fn replace(held: &mut Vec<(u8, ItemStack)>, at: u8, stack: Option<ItemStack>) {
 impl State {
     fn mob_type(&self, mob: EntityId) -> Option<&'static str> {
         let kind = self.entities.all.get(&mob)?.kind.info()?.name;
-        is_mob(kind).then_some(kind)
+        (is_mob(kind) || kind == STAND).then_some(kind)
+    }
+
+    /// A stand of the entity store, such as of `/summon`, keeps its equipment only in its
+    /// NBT after a load. It is taken up, so that a change of one slot keeps the others.
+    fn take_up_stand_gear(&mut self, stand: EntityId) {
+        let items = &self.player_settings.items;
+        let Some(e) = self
+            .entities
+            .all
+            .get_mut(&stand)
+            .filter(|e| e.gear.is_none())
+        else {
+            return;
+        };
+        let kept = e.kept.as_deref().zip(items.format.as_ref());
+        e.gear = kept
+            .and_then(|(k, f)| f.gear(&items.table, &k.nbt))
+            .map(Box::new);
     }
 
     fn carried_by_mob(&self, mob: EntityId) -> Vec<(u8, ItemStack)> {
@@ -67,9 +87,17 @@ impl State {
         columns.unwrap_or_default().saturating_mul(3).min(15)
     }
 
-    pub(super) fn mob_slots(&self, mob: EntityId) -> Option<Vec<SlotStack>> {
+    pub(super) fn mob_slots(&mut self, mob: EntityId) -> Option<Vec<SlotStack>> {
         let kind = self.mob_type(mob)?;
-        let mut slots: Vec<SlotStack> = GEAR.into_iter().zip(self.gear_slots(mob)).collect();
+        // A stand has no body or saddle slot.
+        let worn = if kind == STAND {
+            self.take_up_stand_gear(mob);
+            GEAR.len() - 2
+        } else {
+            GEAR.len()
+        };
+        let gear = GEAR.into_iter().zip(self.gear_slots(mob));
+        let mut slots: Vec<SlotStack> = gear.take(worn).collect();
         let carried = self.carried_by_mob(mob);
         slots.extend(spread(number::VILLAGER_0, inventory_size(kind), &carried));
         if self.has_chest(mob) || self.chest_columns(mob) > 0 {

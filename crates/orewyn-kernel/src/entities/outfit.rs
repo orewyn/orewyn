@@ -8,10 +8,13 @@ use crate::kernel::inventory::Holding;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, KEPT_CHANCE, index_of};
-use crate::model::{EquipmentSlot, GameMode, SoundCategory};
+use crate::model::{EquipmentSlot, GameMode, MetadataValue, SoundCategory};
 
 /// The item that gives a mount its chest, and that the mount drops with what the chest holds.
 pub(crate) const CHEST_ITEM: &str = "minecraft:chest";
+
+/// The metadata index of a donkey, mule or llama that says it carries a chest.
+const CARRIES_CHEST: u8 = 19;
 
 impl State {
     /// The slot that the mount `mob` wears `item` in, if it takes it. A wild one that is
@@ -79,13 +82,9 @@ impl State {
         let Some(e) = self.entities.all.get_mut(&mob) else {
             return;
         };
-        let Some(kind) = e.kind.info().map(|k| k.name) else {
-            return;
-        };
         let kept = e.kept.get_or_insert_default();
         kept.nbt = format.with_chest(&kept.nbt, false);
-        let looks = format.appearance(kind, &kept.nbt);
-        e.describe(looks);
+        e.describe(vec![(CARRIES_CHEST, MetadataValue::Bool(false))]);
     }
 
     /// Puts `one` into `slot` of `mob`, which keeps it and stays.

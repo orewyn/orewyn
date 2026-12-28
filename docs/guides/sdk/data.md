@@ -554,7 +554,7 @@ fn stock(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ### Every item slot
 
-`ctx.fetch_item_slots(uuid)` and `ctx.set_item_slot(uuid, slot, item)` reach each slot that vanilla's `/item` names, with the same permissions ([ADR-0756](../../adr/ADR-0756-plugins-reach-every-item-slot.md)). A read is answered later, at `#[orewyn::item_slots_read]`, with every slot that the entity has, the empty ones too.
+`ctx.fetch_item_slots(uuid)` and `ctx.set_item_slot(uuid, slot, item)` reach each slot that vanilla's `/item` names, with the same permissions ([ADR-0756](../../adr/ADR-0756-plugins-reach-every-item-slot.md)). A read is answered later, at `#[orewyn::item_slots_read]`, with every slot that the entity has, the empty ones too. A read counts with the 4096 changes of a tick, and decide cannot ask it.
 
 ```rust
 use orewyn::inventory::ItemSlots;
@@ -584,7 +584,7 @@ fn told(_ctx: &mut Ctx, reply: &Answer<ItemSlots>) {
 | Donkey, mule, llama | also `horse.chest` when it can carry a chest, and `horse.0` on while it does |
 | Item entity | `contents` (or `container.0`) |
 | Chest or hopper minecart, chest boat | `container.0` on |
-| Armor stand | `weapon.*` and `armor.head` to `armor.feet` |
+| Armor stand, placed or summoned | `weapon.*` and `armor.head` to `armor.feet` |
 | Item frame | `contents` |
 
 - A write applies at the end of the tick and overwrites what is there. It does not compare with what you read, so do not write back contents that you kept.

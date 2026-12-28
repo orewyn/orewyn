@@ -70,7 +70,8 @@ impl Worlds {
             entity,
             write: None,
         };
-        self.push(by, Op::ItemSlots(Box::new(call)))?;
+        // Counts with the changes of a tick, which bounds what one plugin asks.
+        self.push_items(by, Op::ItemSlots(Box::new(call)))?;
         Ok(ticket)
     }
 

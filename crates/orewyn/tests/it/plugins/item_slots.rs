@@ -10,6 +10,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use tokio::time::Instant;
 
 use crate::common::building::{joined, providers};
+use crate::common::inventory::Player;
 use crate::common::plugins;
 
 /// Runs `line` until `ann` is told `wanted`: a change shows from the tick after it.
@@ -47,13 +48,19 @@ async fn a_plugin_reads_and_sets_every_item_slot() {
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
     let instance = instance.await.unwrap();
-    let mut ann = joined(&instance, "Ann").await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("op Ann");
+    of_a_player(&mut ann.client).await;
+    of_mobs_and_items(&instance, &mut ann.client).await;
+    of_placed_entities_and_carts(&mut ann).await;
+    instance.shutdown().await;
+}
 
-    // A player: 36 of the inventory, 6 worn and held, 4 of the grid, the cursor and the
-    // 27 of the ender chest.
+/// 36 of the inventory, 6 worn and held, 4 of the grid, the cursor and the 27 of the ender
+/// chest.
+async fn of_a_player(ann: &mut TestClient) {
     run(
-        &mut ann,
+        ann,
         &[
             "slot Ann enderchest.26 diamond",
             "slot Ann player.cursor emerald",
@@ -63,16 +70,19 @@ async fn a_plugin_reads_and_sets_every_item_slot() {
         ],
     )
     .await;
-    let held = "74 slots: armor.head=minecraft:iron_helmet player.cursor=minecraft:emerald \
-                container.9=minecraft:stone player.crafting.3=minecraft:stick \
+    let held = "74 slots: container.9=minecraft:stone armor.head=minecraft:iron_helmet \
+                player.cursor=minecraft:emerald player.crafting.3=minecraft:stick \
                 enderchest.26=minecraft:diamond";
-    read(&mut ann, "slots Ann", held).await;
+    read(ann, "slots Ann", held).await;
+}
 
-    // A mob: its gear with the body and the saddle, and what a villager carries.
+/// A mob has its gear with the body and the saddle, and what a villager carries. A stand of
+/// `/summon` has six slots, and an item entity one.
+async fn of_mobs_and_items(instance: &Instance, ann: &mut TestClient) {
     instance.command("summon villager 3.5 63 0.5 {NoAI:1b}");
     let villager = "@e[type=villager]";
     run(
-        &mut ann,
+        ann,
         &[
             &format!("slot {villager} saddle saddle"),
             &format!("slot {villager} armor.body wolf_armor"),
@@ -82,19 +92,36 @@ async fn a_plugin_reads_and_sets_every_item_slot() {
     .await;
     let held = "16 slots: armor.body=minecraft:wolf_armor saddle=minecraft:saddle \
                 villager.3=minecraft:bread";
-    read(&mut ann, &format!("slots {villager}"), held).await;
+    read(ann, &format!("slots {villager}"), held).await;
 
-    // An item entity.
-    instance
-        .command("summon item 6.5 63 0.5 {Item:{id:'minecraft:dirt',count:2},PickupDelay:32767}");
-    run(&mut ann, &["slot @e[type=item] contents gold_ingot"]).await;
+    instance.command("summon armor_stand -3.5 63 0.5");
+    let stand = "@e[type=armor_stand]";
+    run(ann, &[&format!("slot {stand} armor.head carved_pumpkin")]).await;
+    let held = "6 slots: armor.head=minecraft:carved_pumpkin";
+    read(ann, &format!("slots {stand}"), held).await;
+
+    run(ann, &["slots-spawn"]).await;
+    let item = "@e[type=item]";
+    read(
+        ann,
+        &format!("slots {item}"),
+        "1 slots: container.0=minecraft:dirt",
+    )
+    .await;
+    run(ann, &[&format!("slot {item} contents gold_ingot")]).await;
     let held = "1 slots: container.0=minecraft:gold_ingot";
-    read(&mut ann, "slots @e[type=item]", held).await;
+    read(ann, &format!("slots {item}"), held).await;
+}
 
-    // A minecart, a stand and a frame, which no selector names.
-    instance.command("summon chest_minecart 0.5 63 4.5");
-    instance.command("summon armor_stand 2.5 63 4.5");
-    instance.command("summon item_frame 4 63 4 {Facing:1b}");
+/// What no selector names: the cart of `slots-spawn`, and a stand and a frame that a player
+/// places.
+async fn of_placed_entities_and_carts(ann: &mut Player) {
+    for (item, at) in [("armor_stand", [2, 62, 2]), ("item_frame", [-2, 62, 2])] {
+        let give = format!("slot Ann hotbar.0 {item}");
+        run(&mut ann.client, &[&give]).await;
+        ann.wait(300).await;
+        ann.use_on(at).await;
+    }
     let cases = [
         ("chest_minecart", "container.26", 27, "container.26"),
         ("armor_stand", "weapon", 6, "weapon.mainhand"),
@@ -102,10 +129,10 @@ async fn a_plugin_reads_and_sets_every_item_slot() {
     ];
     for (kind, slot, size, named) in cases {
         let line = format!("slots-placed {kind}");
-        read(&mut ann, &line, &format!("{size} slots: ")).await;
-        run(&mut ann, &[&format!("slot-placed {kind} {slot} apple")]).await;
+        read(&mut ann.client, &line, &format!("{size} slots: ")).await;
+        let set = format!("slot-placed {kind} {slot} apple");
+        run(&mut ann.client, &[&set]).await;
         let held = format!("{size} slots: {named}=minecraft:apple");
-        read(&mut ann, &line, &held).await;
+        read(&mut ann.client, &line, &held).await;
     }
-    instance.shutdown().await;
 }

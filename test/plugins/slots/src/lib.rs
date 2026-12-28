@@ -84,6 +84,15 @@ impl Slots {
         set(ctx, uuid, slot, item)
     }
 
+    /// A loose item and a chest minecart, which `/summon` does not make.
+    #[orewyn::command("slots-spawn")]
+    fn spawn(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        let dirt = Item::new("dirt");
+        ctx.spawn_item(world, [6.5, 63.0, 0.5], [0.0, 0.0, 0.0], &dirt, 32767)?;
+        ctx.spawn_minecart(world, "chest_minecart", [0.5, 63.0, 4.5])
+    }
+
     #[orewyn::item_slots_read]
     fn told(&mut self, ctx: &mut Ctx, reply: &Answer<ItemSlots>) -> Result<(), Error> {
         let Some(at) = self.asked.iter().position(|a| a.0 == reply.ticket) else {
