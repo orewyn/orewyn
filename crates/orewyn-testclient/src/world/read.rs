@@ -61,6 +61,10 @@ impl TestClient {
                     }
                 }
                 other => {
+                    // A container or trade screen is clicked and closed like a plugin's menu.
+                    if let Clientbound::OpenScreen(s) = &other {
+                        self.menu = s.container_id.0;
+                    }
                     crate::tools::testclient::message_click::keep(&mut self.message_click, &other);
                     crate::tools::testclient::merchant::keep(&mut self.merchant, &other);
                     let screen = crate::tools::testclient::inventory::seen(&other).or_else(|| {

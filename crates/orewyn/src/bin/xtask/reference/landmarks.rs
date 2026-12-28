@@ -83,17 +83,17 @@ const STARTS: [(i64, [(i32, i32); 17]); 3] = [
 ];
 
 /// The start chunks of the woodland mansions, which are larger than the structures above.
-const MANSIONS: [(i64, (i32, i32)); 3] = [
-    (12_345, (291, 441)),
-    (-7_788_990_011, (263, -276)),
-    (424_242_424_242, (-110, 110)),
+const MANSIONS: [(i64, [(i32, i32); 1]); 3] = [
+    (12_345, [(291, 441)]),
+    (-7_788_990_011, [(263, -276)]),
+    (424_242_424_242, [(-110, 110)]),
 ];
 
 /// The start chunks of the end cities, in the End: the one of the second seed has a ship.
-const END_CITIES: [(i64, (i32, i32)); 3] = [
-    (12_345, (62, 24)),
-    (-7_788_990_011, (147, 182)),
-    (424_242_424_242, (-57, -35)),
+const END_CITIES: [(i64, [(i32, i32); 1]); 3] = [
+    (12_345, [(62, 24)]),
+    (-7_788_990_011, [(147, 182)]),
+    (424_242_424_242, [(-57, -35)]),
 ];
 
 /// How far around the start of a mansion or an end city is recorded; one `forceload` command
@@ -145,7 +145,7 @@ const CAMPS: [(i64, &[(i32, i32)]); 3] = [
 ];
 
 /// Not a structure: a mangrove swamp, whose trees `anvil_mangrove_parity` compares in whole.
-const MANGROVE_SWAMP: [(i64, (i32, i32)); 1] = [(424_242_424_242, (321, -284))];
+const MANGROVE_SWAMP: [(i64, [(i32, i32); 1]); 1] = [(424_242_424_242, [(321, -284)])];
 const MANGROVE_RADIUS: i32 = 2;
 
 /// The batches around the structures of `seed` in a dimension; none for a seed that is not
@@ -154,15 +154,15 @@ pub fn batches(dimension: &str, seed: i64) -> Vec<Batch> {
     match dimension {
         "minecraft:overworld" => {
             let mut out = around(&STARTS, seed, RADIUS);
-            out.extend(around_one(&MANSIONS, seed, WIDE_RADIUS));
+            out.extend(around(&MANSIONS, seed, WIDE_RADIUS));
             out.extend(scattered::batches(seed));
-            out.extend(around_each(&CAMPS, seed, CAMP_RADIUS));
+            out.extend(around(&CAMPS, seed, CAMP_RADIUS));
             // Last, so that the chunks above are generated as they were before it was added.
-            out.extend(around_one(&MANGROVE_SWAMP, seed, MANGROVE_RADIUS));
+            out.extend(around(&MANGROVE_SWAMP, seed, MANGROVE_RADIUS));
             out
         }
         "minecraft:the_nether" => around(&NETHER_STARTS, seed, NETHER_RADIUS),
-        "minecraft:the_end" => around_one(&END_CITIES, seed, WIDE_RADIUS),
+        "minecraft:the_end" => around(&END_CITIES, seed, WIDE_RADIUS),
         _ => Vec::new(),
     }
 }
@@ -174,28 +174,12 @@ fn square((x, z): (i32, i32), radius: i32) -> Batch {
     }
 }
 
-fn around_one(table: &[(i64, (i32, i32))], seed: i64, radius: i32) -> Vec<Batch> {
+/// The squares of `radius` chunks around the starts of `seed` in `table`.
+fn around(table: &[(i64, impl AsRef<[(i32, i32)]>)], seed: i64, radius: i32) -> Vec<Batch> {
     table
         .iter()
         .filter(|(listed, _)| *listed == seed)
-        .map(|&(_, at)| square(at, radius))
-        .collect()
-}
-
-fn around<const N: usize>(table: &[(i64, [(i32, i32); N])], seed: i64, radius: i32) -> Vec<Batch> {
-    table
-        .iter()
-        .filter(|(listed, _)| *listed == seed)
-        .flat_map(|(_, starts)| starts)
-        .map(|&at| square(at, radius))
-        .collect()
-}
-
-fn around_each(table: &[(i64, &[(i32, i32)])], seed: i64, radius: i32) -> Vec<Batch> {
-    table
-        .iter()
-        .filter(|(listed, _)| *listed == seed)
-        .flat_map(|(_, starts)| starts.iter())
+        .flat_map(|(_, starts)| starts.as_ref())
         .map(|&at| square(at, radius))
         .collect()
 }

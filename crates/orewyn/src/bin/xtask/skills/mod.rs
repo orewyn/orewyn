@@ -38,13 +38,6 @@ pub fn run(args: &[String]) -> Result<()> {
     check(&root, &skills)
 }
 
-/// Checks 1 to 5. Called by `cargo xtask check`.
-pub fn check_all() -> Result<()> {
-    let root = workspace_root();
-    let skills = skill::load_all(&root)?;
-    check(&root, &skills)
-}
-
 fn check(root: &std::path::Path, skills: &[skill::Skill]) -> Result<()> {
     eprintln!("check: skills (layout, names, code, coverage, fingerprints)");
     let mut problems = Vec::new();

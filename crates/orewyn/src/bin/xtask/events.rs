@@ -3,12 +3,11 @@
 
 use std::fmt::Write as _;
 use std::fs;
-use std::path::Path;
 
 use anyhow::{Result, bail};
-use orewyn::plugin::{MergeRule, SIDECARS, parse_sidecar};
+use orewyn::plugin::{MergeRule, SIDECARS, Timeout, parse_sidecar};
 
-use crate::workspace_root;
+use crate::{files, workspace_root};
 
 /// Every `events.toml` under `wit/` parses, follows the rules of the format
 /// and is compiled into the host; no compiled-in file is missing on disk.
@@ -16,7 +15,15 @@ pub fn check() -> Result<()> {
     eprintln!("check: event sidecar files");
     let root = workspace_root();
     let mut found = Vec::new();
-    collect(&root.join("wit"), &root, &mut found)?;
+    for path in files::walk(&root.join("wit"), &[])? {
+        if path.file_name().is_some_and(|n| n == "events.toml") {
+            found.push(
+                path.strip_prefix(&root)?
+                    .to_string_lossy()
+                    .replace('\\', "/"),
+            );
+        }
+    }
     let mut problems = Vec::new();
     for path in &found {
         let text = fs::read_to_string(root.join(path))?;
@@ -34,20 +41,6 @@ pub fn check() -> Result<()> {
     }
     if !problems.is_empty() {
         bail!("event sidecar problems:\n  {}", problems.join("\n  "));
-    }
-    Ok(())
-}
-
-fn collect(dir: &Path, root: &Path, out: &mut Vec<String>) -> Result<()> {
-    let mut entries: Vec<_> = fs::read_dir(dir)?.collect::<std::io::Result<_>>()?;
-    entries.sort_by_key(fs::DirEntry::path);
-    for e in entries {
-        let p = e.path();
-        if p.is_dir() {
-            collect(&p, root, out)?;
-        } else if p.file_name().is_some_and(|n| n == "events.toml") {
-            out.push(p.strip_prefix(root)?.to_string_lossy().replace('\\', "/"));
-        }
     }
     Ok(())
 }
@@ -86,15 +79,10 @@ pub fn reference(header: &str) -> String {
                 format!("{:?}", f.ty).to_lowercase(),
                 f.rule.as_str(),
                 kinds.join(", "),
-                match f.rule {
-                    MergeRule::Veto if format!("{:?}", f.timeout) == "Closed" =>
-                        "closed: counts as a Cancel",
-                    _ =>
-                        if format!("{:?}", f.timeout) == "Closed" {
-                            "closed"
-                        } else {
-                            "open: the field keeps its default"
-                        },
+                match (f.timeout, f.rule) {
+                    (Timeout::Closed, MergeRule::Veto) => "closed: counts as a Cancel",
+                    (Timeout::Closed, _) => "closed",
+                    (Timeout::Open, _) => "open: the field keeps its default",
                 }
             );
         }

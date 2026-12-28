@@ -9,6 +9,7 @@ use anyhow::{Context, Result};
 use orewyn::storage::anvil::WorldFolder;
 
 use super::server::Server;
+use crate::files;
 
 /// The seeds that the parity test reads.
 const SEEDS: [i64; 3] = [1, 12345, -42];
@@ -21,9 +22,7 @@ const OVERWORLD: &str = "minecraft:overworld";
 pub fn run(java: &str, jar: &Path, scratch: &Path, out: &Path) -> Result<()> {
     for seed in SEEDS {
         let dir = scratch.join(seed.to_string());
-        if dir.exists() {
-            fs::remove_dir_all(&dir)?;
-        }
+        files::remove_dir(&dir)?;
         let mut server = Server::start(java, jar, &dir, seed, EXTRA)?;
         // Frozen before the first chunk of the area, so that no animal takes a step.
         server.command("tick freeze")?;
@@ -42,7 +41,8 @@ pub fn run(java: &str, jar: &Path, scratch: &Path, out: &Path) -> Result<()> {
     Ok(())
 }
 
-fn copy(from: &Path, to: &Path) -> Result<()> {
+/// Copies the files of the folder `from` into `to`.
+pub(super) fn copy(from: &Path, to: &Path) -> Result<()> {
     fs::create_dir_all(to)?;
     for entry in fs::read_dir(from).with_context(|| format!("{}", from.display()))? {
         let entry = entry?;

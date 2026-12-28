@@ -38,9 +38,7 @@ pub fn run(args: &[String]) -> Result<()> {
         }
         // A crate with its own WIT needs the same bindings for the host build of its tests.
         let (_, _, manifests) = package::read_manifests(krate)?;
-        for (key, value) in bindings::environment(krate, &manifests)? {
-            env.push((key, value));
-        }
+        env.extend(bindings::environment(krate, &manifests)?);
         let mut test = vec!["test", "-p", krate.name.as_str()];
         test.extend(name);
         run::cargo(&krate.dir, &test, &env)?;

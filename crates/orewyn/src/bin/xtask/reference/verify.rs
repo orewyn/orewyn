@@ -11,7 +11,7 @@ use orewyn::storage::anvil::WorldFolder;
 
 use super::dimension::Dimension;
 use super::server::Server;
-use crate::files::copy_dir;
+use crate::files::{self, copy_dir};
 
 /// Not the port of a recording run, so that a check can run next to one. The later line wins.
 const OWN_PORT: &str = "server-port=25599\n";
@@ -32,9 +32,7 @@ pub fn run(
     if chunks.is_empty() {
         bail!("{} stores no {} chunks", world.display(), dimension.name);
     }
-    if scratch.exists() {
-        fs::remove_dir_all(scratch)?;
-    }
+    files::remove_dir(scratch)?;
     copy_dir(world, &scratch.join("world"))?;
     // The copy must not carry the lock of a running orewyn instance.
     let _ = fs::remove_file(scratch.join("world/session.lock"));

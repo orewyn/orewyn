@@ -214,11 +214,7 @@ pub fn from_name(name: &str) -> Option<Self> {{
             ty: Ty::Named(placeholder.to_owned()),
             doc: None,
         }];
-        fields.extend(f.fields.iter().map(|x| Field {
-            name: x.name.clone(),
-            ty: x.ty.clone(),
-            doc: None,
-        }));
+        fields.extend_from_slice(&f.fields);
         fields_strategy(&fields, &format!("Self::{}", camel(&f.name))).replace(
             &format!("{placeholder}::strategy_at(d + 1)"),
             &format!("Just({})", tag_literal(self.tag, free)),

@@ -25,6 +25,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "take-item",
         "move-item-into",
         "push-cart",
+        "take-into-hive",
+        "release-from-hive",
         "teleport",
         "teleport-many",
         "describe",

@@ -5,9 +5,10 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::Result;
+
+use super::sources;
 
 /// This check has to spell what it refuses.
 const EXEMPT: &str = "crates/orewyn/src/bin/xtask/standards/independence.rs";
@@ -18,13 +19,7 @@ const PRODUCTS: [&str; 2] = ["assay", "reeve"];
 /// Reports each manifest or lock file that names cooper, each Rust file that uses it
 /// and each tracked file or path that names a product.
 pub(super) fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
-    let out = Command::new("git")
-        .args(["ls-files", "-z"])
-        .current_dir(root)
-        .output()
-        .context("git ls-files")?;
-    ensure!(out.status.success(), "git ls-files failed");
-    for path in String::from_utf8(out.stdout)?.split('\0') {
+    for path in sources::tracked(root)?.split('\0') {
         if path.is_empty() || path == EXEMPT {
             continue;
         }

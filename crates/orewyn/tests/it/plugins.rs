@@ -73,6 +73,7 @@ mod recipes;
 mod resource_packs;
 mod rest;
 mod run_fishing;
+mod run_hives;
 mod server_list;
 mod sounds;
 mod status;

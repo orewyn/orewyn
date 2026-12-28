@@ -6,10 +6,10 @@ mod schema;
 mod ty;
 mod verify;
 
-use files::{list_rs, rustfmt};
+use files::{rustfmt, stale};
 use verify::{check_names, verify_against_report};
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::fs;
 use std::path::Path;
 
@@ -33,14 +33,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let version_path = root.join("crates/orewyn-model/src/version.rs");
     let out_dir = root.join("crates/orewyn-protocol/src/generated");
     if check {
-        let mut stale = Vec::new();
-        for (name, content) in &files {
-            if fs::read_to_string(out_dir.join(name)).ok().as_deref() != Some(content.as_str()) {
-                stale.push(name.clone());
-            }
-        }
-        let existing: BTreeSet<String> = list_rs(&out_dir)?;
-        stale.extend(existing.into_iter().filter(|f| !files.contains_key(f)));
+        let mut stale = stale(&out_dir, &files)?;
         if fs::read_to_string(&version_path).ok().as_deref() != Some(version.as_str()) {
             stale.push("../../../orewyn-model/src/version.rs".to_owned());
         }
@@ -50,10 +43,7 @@ pub fn run(args: &[String]) -> Result<()> {
         );
         eprintln!("generated code is current");
     } else {
-        fs::create_dir_all(&out_dir)?;
-        if out_dir.exists() {
-            fs::remove_dir_all(&out_dir)?;
-        }
+        crate::files::remove_dir(&out_dir)?;
         for (name, content) in &files {
             let path = out_dir.join(name);
             fs::create_dir_all(path.parent().context("no parent")?)?;

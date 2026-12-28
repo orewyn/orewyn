@@ -5,6 +5,10 @@
 //! or a chunk is loaded. The bees themselves are only in the block entity, so they are saved
 //! with the chunk.
 //!
+//! With `vanilla:hives` off, bees go in and come out only when a plugin says
+//! ([ADR-0743](../../../../../docs/adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)).
+//! A broken hive still lets its bees out.
+//!
 //! `ponytail:` the time inside is counted once a second, so a bee comes out up to a second
 //! late, and smoke, fire, anger and stinging are not here yet. Upgrade path: issue 810.
 
@@ -14,6 +18,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use crate::kernel::tick::State;
 use crate::model::item::Occupant;
 use crate::model::{NamedSound, SoundCategory};
+use orewyn_contracts::Part;
 
 mod forage;
 mod moves;
@@ -22,6 +27,8 @@ mod moves;
 const EVERY: u64 = 20;
 /// The bees that a hive holds.
 const ROOM: usize = 3;
+/// The most bees that a plugin can put into one hive, which bounds its block entity.
+const PLUGIN_ROOM: usize = 64;
 /// The ticks inside of a bee with nectar, and of one without.
 const WITH_NECTAR: u32 = 2_400;
 const WITHOUT: u32 = 600;
@@ -94,7 +101,7 @@ impl State {
     /// Once a second: counts the time of the bees inside, and lets those out whose time
     /// has come, unless it is night or it rains.
     pub(crate) fn tick_hives(&mut self) {
-        if !self.tick.is_multiple_of(EVERY) {
+        if !self.tick.is_multiple_of(EVERY) || !self.cfg.parts.on(Part::Hives) {
             return;
         }
         let all: Vec<(String, Pos)> = self

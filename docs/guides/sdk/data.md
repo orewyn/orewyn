@@ -759,6 +759,24 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
 
+## Beehives
+
+A plugin that runs hives turns `vanilla:hives` off, so that bees go in and come out only when it says ([ADR-0743](../../adr/ADR-0743-a-plugin-moves-the-bees-of-a-hive.md)). Both calls need `host:entities/write` and apply at the end of the tick, in loaded chunks. They count with the 256 causes of a tick.
+
+```rust
+# use orewyn::Uuid;
+# use orewyn::prelude::*;
+# fn example(ctx: &mut Ctx, world: WorldHandle, bee: Uuid) -> Result<(), Error> {
+ctx.take_into_hive(world, [8, 64, 0], bee, 600)?;
+ctx.release_from_hive(world, [8, 64, 0], 0, [8.5, 64.0, -0.5], false)?;
+# Ok(())
+# }
+```
+
+`take_into_hive` names the entity by its `Uuid`, which a string parses to, and saves a living entity, not a player and not one with a rider, into the `bees` of the block entity, with all its data. A hive takes 64 at most. `release_from_hive` lets one out by its place in that list, with a new UUID. With `delivered`, it comes out without its nectar, and the `honey_level` of the block is yours to raise.
+
+Read the list with [the block entities](#read-blocks): each entry has `entity_data`, `ticks_in_hive` and `min_ticks_in_hive`. The core does not count `ticks_in_hive` while the switch is off. A broken hive still lets its bees out.
+
 ## NBT of entities, players and storage
 
 What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.

@@ -15,8 +15,9 @@ use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use serde_json::Value;
 
 use super::dimension::Dimension;
+use super::run::is_full;
 use super::server::Server;
-use crate::files::copy_dir;
+use crate::files::{self, copy_dir};
 
 /// Not the port of a recording run, so that both can run at once. The later line wins.
 const OWN_PORT: &str = "server-port=25599\n";
@@ -72,10 +73,6 @@ fn inner_targets(manifest: &Value, regions: &mut Regions) -> Result<Vec<(i32, i3
     Ok(targets)
 }
 
-fn is_full(chunk: &NbtCompound) -> bool {
-    chunk.get("status").and_then(Nbt::as_str) == Some("minecraft:full")
-}
-
 /// Removes the light of a chunk, so that vanilla computes it again when it loads the chunk.
 fn strip_light(chunk: &mut NbtCompound) -> Result<()> {
     chunk.remove("isLightOn");
@@ -127,9 +124,7 @@ fn relight(
 ) -> Result<()> {
     let text = fs::read_to_string(features.join("manifest.json"))?;
     let mut manifest: Value = serde_json::from_str(&text)?;
-    if scratch.exists() {
-        fs::remove_dir_all(scratch)?;
-    }
+    files::remove_dir(scratch)?;
     let root = scratch.join("world");
     copy_dir(features, &root)?;
     fs::remove_file(root.join("manifest.json"))?;
@@ -157,9 +152,7 @@ fn relight(
         }
     }
     server.stop()?;
-    if out.exists() {
-        fs::remove_dir_all(out)?;
-    }
+    files::remove_dir(out)?;
     copy_dir(&root, out)?;
     manifest["set"] = "light".into();
     fs::write(
