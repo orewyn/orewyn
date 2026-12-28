@@ -38,6 +38,9 @@ fn vanilla(kind: &str, tamed_by: Option<&str>) -> MobRules {
             trusts: false,
         }),
         wild_young: false,
+        // No vanilla mob of the core is healed by food.
+        healing: Vec::new(),
+        tamed_food: false,
         shearing: sheared.then(|| Shearing {
             table: format!("minecraft:shearing/{kind}"),
             becomes: (kind == "mooshroom").then(|| "cow".to_owned()),

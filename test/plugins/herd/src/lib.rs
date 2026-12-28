@@ -6,7 +6,7 @@
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, pandas, pigs and pufferfish change
 //! their looks: see [`Dresser`]. A fox takes poses and uses up what it holds: see [`Fox`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
-//! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
+//! [`Porter`]. Beef heals a tamed wolf, and a wild one does not eat it. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
@@ -36,8 +36,8 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use orewyn::chunks::mobs::{
-    Breeding, GearSlot, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType, MobWorld,
-    Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
+    Breeding, GearSlot, Healing, ListedMob, MobAction, MobMind, MobRules, MobSenses, MobType,
+    MobWorld, Mount, Shearing, SpawnGear, SpawnList, SpawnPlace, Taming,
 };
 use orewyn::chunks::physics::Drive;
 use orewyn::chunks::spawning::Category;
@@ -131,6 +131,14 @@ fn rules(kind: &str) -> MobRules {
             .into_iter()
             .collect(),
         wild_young: matches!(kind, "horse" | "donkey" | "mule"),
+        healing: (kind == "wolf")
+            .then(|| Healing {
+                item: "minecraft:beef".to_string(),
+                health: 6,
+            })
+            .into_iter()
+            .collect(),
+        tamed_food: kind == "wolf",
         ..MobRules::default()
     }
 }
