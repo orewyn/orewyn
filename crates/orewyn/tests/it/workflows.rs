@@ -2,13 +2,29 @@
 
 use std::path::PathBuf;
 
+fn check_workflow() -> String {
+    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/check.yml");
+    std::fs::read_to_string(file).unwrap()
+}
+
+/// The merge queue waits for `Result`. A group whose run only builds the tests
+/// would merge untested, and one with no run would never merge.
+#[test]
+fn the_merge_queue_runs_the_checks_of_a_pull_request() {
+    let workflow = check_workflow();
+    assert!(workflow.contains("\n  merge_group:\n    types: [checks_requested]\n"));
+    assert!(workflow.contains(
+        "- if: github.event_name == 'pull_request' || github.event_name == 'merge_group'\n"
+    ));
+    assert!(workflow.contains("pull_request | merge_group) scope=(--changed)"));
+}
+
 /// GitHub keeps 10 GB of caches and drops the least recently used. The builds
 /// of main do not fit twice, so each job that saves one restores the recordings
 /// right before: an older build then goes first.
 #[test]
 fn a_build_is_saved_only_after_the_recordings_were_used() {
-    let file = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../.github/workflows/check.yml");
-    let workflow = std::fs::read_to_string(file).unwrap();
+    let workflow = check_workflow();
     let steps: Vec<&str> = workflow.split("\n      - ").collect();
     let mut saves = 0;
     for pair in steps.windows(2) {
