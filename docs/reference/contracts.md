@@ -63,6 +63,8 @@ Version 0.1.0; implemented by the host.
 
 - `kick(player: Handle, reason: String) -> ()`
 - `teleport(player: Handle, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
+- `set-camera(player: Handle, target: String) -> ()`
+- `reset-camera(player: Handle) -> ()`
 - `set-game-mode(player: Handle, mode: String) -> ()`
 - `set-abilities(player: Handle, invulnerable: bool, flying: bool, may_fly: bool, instabuild: bool, fly_speed: f32, walk_speed: f32) -> ()`
 - `ping(player: Handle, number: i32) -> ()`

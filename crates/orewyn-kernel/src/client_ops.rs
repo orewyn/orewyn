@@ -33,6 +33,7 @@ impl State {
                 self.play.floating.remove(&entity);
                 PlayerCommand::Teleport { position, rotation }
             }
+            ClientOp::Camera(target) => return self.set_camera(entity, target),
             ClientOp::GameMode(mode) => {
                 let abilities = Abilities::of(mode);
                 self.worlds.set_client(entity, |row| {

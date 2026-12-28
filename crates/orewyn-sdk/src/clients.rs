@@ -16,6 +16,8 @@
 //! # let _ = back;
 //! ```
 
+#[cfg(orewyn_worlds)]
+mod camera;
 mod info;
 mod riding;
 mod stance;

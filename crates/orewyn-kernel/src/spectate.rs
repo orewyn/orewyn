@@ -170,6 +170,24 @@ impl State {
         }
     }
 
+    /// Gives a client its own view back, and puts it where the camera was.
+    pub(crate) fn end_view(&mut self, player: EntityId) {
+        self.stop_camera(player);
+        self.set_back(player);
+    }
+
+    /// What a plugin asks for: a spectator views through `target`, or through itself again.
+    pub(crate) fn set_camera(&mut self, player: EntityId, target: Option<Uuid>) {
+        if self.game_mode(player) != GameMode::Spectator {
+            return;
+        }
+        match target.filter(|&t| self.uuid_of(player) != Some(t)) {
+            Some(target) => self.view_through(player, target),
+            None if self.cameras.contains_key(&player) => self.end_view(player),
+            None => {}
+        }
+    }
+
     /// The spectator menu: go to where an entity is, in any world.
     pub(crate) fn teleport_to_entity(&mut self, player: EntityId, target: Uuid) {
         if self.game_mode(player) != GameMode::Spectator {
@@ -202,9 +220,7 @@ impl State {
                 .filter(|s| self.members.get(&player) == Some(&s.world));
             let (Some(spot), false, GameMode::Spectator) = (spot, sneaks, self.game_mode(player))
             else {
-                self.stop_camera(player);
-                // The client is where the camera was.
-                self.set_back(player);
+                self.end_view(player);
                 continue;
             };
             if let Some(old) = self.activity.positions.get(&player).copied() {

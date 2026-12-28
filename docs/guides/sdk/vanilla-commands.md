@@ -57,7 +57,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn` | |
 | `spawnpoint` | `ctx.set_respawn_point` | |
-| `spectate` | none | [#1734](https://github.com/orewyn/orewyn/issues/1734) |
+| `spectate` | `ctx.spectate`, `stop_spectating` ([camera](events.md#camera)); refuse a player who is no spectator, as vanilla does | |
 | `spreadplayers` | `ctx.height`, `teleport`, `teleport_any`; to keep teams together, `ctx.team_of` | |
 | `summon` | `ctx.strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | [#1726](https://github.com/orewyn/orewyn/issues/1726) |
 | `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
