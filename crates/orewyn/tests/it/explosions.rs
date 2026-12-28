@@ -6,6 +6,7 @@ use std::time::Duration;
 use crate::common;
 use common::building::{HOTBAR, assert_blocks, item, joined, providers, start, state, world};
 use common::clients::only;
+use common::craters;
 use common::logs;
 use common::plugins;
 use common::worlds::join;
@@ -137,4 +138,18 @@ async fn primed_tnt_is_saved_and_explodes_after_a_restart() {
     assert_eq!(exploded(&got).len(), 1, "{got:?}");
     assert_eq!(came_and_went(&got), 1, "{got:?}");
     instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn the_tnt_decay_rule_decides_whether_loot_is_lost() {
+    for decay in [false, true] {
+        let instance = start(&world("creative", 0.5, None), "dirt").await;
+        instance.command(&format!("gamerule tnt_explosion_drop_decay {decay}"));
+        let mut ann = joined(&instance, "Ann").await;
+        instance.command("setblock 0 63 8 tnt");
+        instance.command("setblock 1 63 8 redstone_block");
+        let got = blast(&mut ann).await;
+        craters::assert_loot(&ann, &got, [0, 8], ("dirt", "dirt"), decay);
+        instance.shutdown().await;
+    }
 }

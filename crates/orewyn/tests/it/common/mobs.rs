@@ -10,6 +10,14 @@ const STACK: u8 = 8;
 
 /// The stack that each new item entity showed first. A later count of 2 is two that merged.
 pub fn dropped(of: &[Other]) -> Vec<i32> {
+    dropped_stacks(of)
+        .into_iter()
+        .map(|(item, _)| item)
+        .collect()
+}
+
+/// [`dropped`] with how many items each stack held.
+pub fn dropped_stacks(of: &[Other]) -> Vec<(i32, i32)> {
     let stack = |wanted: i32| {
         of.iter().find_map(|o| match o {
             Other::Described { id, values } if *id == wanted => {
@@ -17,9 +25,9 @@ pub fn dropped(of: &[Other]) -> Vec<i32> {
                     (
                         STACK,
                         EntityDataValue::ItemStack {
-                            value: ItemStack::Stack { item, .. },
+                            value: ItemStack::Stack { item, count, .. },
                         },
-                    ) => Some(item.0),
+                    ) => Some((item.0, count.0)),
                     _ => None,
                 })
             }

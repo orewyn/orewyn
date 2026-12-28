@@ -8,6 +8,7 @@ use common::beds::{
     HEAD, bed, die_and_respawn, killer, said, stand, target, teleported, walk_to_ann,
 };
 use common::building::{start, world};
+use common::craters;
 use common::worlds::{join, seen};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
@@ -46,10 +47,7 @@ async fn a_player_respawns_at_its_bed_and_at_the_world_spawn_once_the_bed_is_gon
 
 #[tokio::test]
 async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge() {
-    let config = "[worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n\
-         [worlds.\"orewyn:world\"]\ntype = \"minecraft:the_nether\"\ngame-mode = \"survival\"\n\
-         generator = \"test:flat\"\nspawn = [8.5, 63.0, 0.5]\n";
-    let instance = start(config, "stone").await;
+    let instance = start(NETHER, "stone").await;
     let mut ann = killer(&instance).await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     let id = target(&mut ann).await.unwrap();
@@ -79,12 +77,30 @@ async fn a_charged_anchor_sets_the_spawn_point_in_the_nether_and_spends_a_charge
     instance.shutdown().await;
 }
 
+/// A survival world of the Nether, where a bed explodes.
+const NETHER: &str = "[worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n\
+     [worlds.\"orewyn:world\"]\ntype = \"minecraft:the_nether\"\ngame-mode = \"survival\"\n\
+     generator = \"test:flat\"\nspawn = [8.5, 63.0, 0.5]\n";
+
+#[tokio::test]
+async fn the_block_decay_rule_decides_whether_a_beds_blast_loses_loot() {
+    for decay in [false, true] {
+        let instance = start(NETHER, "stone").await;
+        instance.command(&format!("gamerule block_explosion_drop_decay {decay}"));
+        let mut bob = stand(&instance, "Bob", 0.5).await;
+        instance.command("fill -3 63 -5 7 64 5 air");
+        bed(&instance, "red_bed");
+        seen(&mut bob, 300).await;
+        bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
+        let got = bob.others_for(Duration::from_secs(2)).await.unwrap();
+        craters::assert_loot(&bob, &got, [2, 0], ("stone", "cobblestone"), decay);
+        instance.shutdown().await;
+    }
+}
+
 #[tokio::test]
 async fn a_bed_in_the_nether_explodes_sets_fire_and_kills_by_design() {
-    let config = "[worlds]\nview-distance = 2\ndefault = \"orewyn:world\"\n\
-         [worlds.\"orewyn:world\"]\ntype = \"minecraft:the_nether\"\ngame-mode = \"survival\"\n\
-         generator = \"test:flat\"\nspawn = [8.5, 63.0, 0.5]\n";
-    let instance = start(config, "stone").await;
+    let instance = start(NETHER, "stone").await;
     let mut bob = stand(&instance, "Bob", 0.5).await;
     // The floor of this world is the bed's level: make room above the stone below.
     instance.command("fill -3 63 -5 7 64 5 air");

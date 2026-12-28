@@ -7,7 +7,7 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Fought, Other, Seen, TestClient};
 
 use crate::common;
-use common::building::{joined, start, world};
+use common::building::{joined, start, state, world};
 use common::worlds::{seen, until};
 
 /// Towards positive x, where Bob stands.
@@ -126,5 +126,27 @@ async fn pvp_off_spares_a_player_the_knockback_of_a_snowball() {
         .iter()
         .any(|f| matches!(f, Fought::Health(_) | Fought::Velocity { .. }));
     assert!(!hit, "{got:?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn projectiles_break_a_decorated_pot_only_while_the_rule_holds() {
+    let instance = start(&world("creative", 0.5, None), "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
+    instance.command("setblock 0 64 3 decorated_pot");
+    instance.command("give Ann snowball 2");
+    seen(&mut ann, 600).await;
+    let pot = ann.block_at(0, 64, 3);
+    for (sequence, breaks) in [(1, false), (2, true)] {
+        instance.command(&format!("gamerule projectiles_can_break_blocks {breaks}"));
+        seen(&mut ann, 300).await;
+        // Due south, level: it falls little over two and a half blocks.
+        throw(&mut ann, (0.0, 0.0), sequence).await;
+        seen(&mut ann, 1500).await;
+        let left = ann.block_at(0, 64, 3);
+        assert_eq!(left == pot, !breaks, "{left:?}");
+    }
+    assert_eq!(ann.block_at(0, 64, 3), state("air"));
     instance.shutdown().await;
 }

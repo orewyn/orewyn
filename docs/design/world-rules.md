@@ -10,6 +10,8 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 
 ### Which rules are applied
 
+The rules that orewyn applies itself, each with a test of its effect:
+
 | Rule | What it changes |
 |---|---|
 | `advance_time` | Whether the time of day passes |
@@ -45,7 +47,7 @@ One typed registry holds every rule of vanilla 26.4.1 with its ID, category, typ
 | `block_drops`, `entity_drops`, `projectiles_can_break_blocks`, `block_explosion_drop_decay` | Whether broken blocks and carts drop, whether projectiles break decorated pots, and whether beds and anchors that explode lose loot |
 | `mob_griefing`, `show_advancement_messages` | Whether a burning projectile removes the powder snow that it hits and a [grazing](ai.md#grazing) sheep takes the grass, and whether advancements are announced |
 
-Every other rule is kept and saved and changes nothing yet: its behaviour is not built, and comes with the rule's effect. A replay starts from the default rules.
+orewyn keeps and saves every other rule and applies none of it. A plugin that has the behaviour, such as [fallow](https://github.com/orewyn/fallow)'s, reads the value with `ctx.game_rule` and tests the effect there. A replay starts from the default rules.
 
 ## Pushing and cramming
 
