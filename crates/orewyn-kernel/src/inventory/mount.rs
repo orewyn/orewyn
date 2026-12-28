@@ -42,9 +42,8 @@ impl State {
     /// client has no screen for, or that is wild and tamed by riding.
     pub(super) fn mount_screen(&self, world: &str, mob: EntityId) -> Option<Kind> {
         let e = self.entities.all.get(&mob)?;
-        let dies = e.wounds.is_dying() || e.wounds.health.is_some_and(|h| h <= 0.0);
         let shows = e.kind.info().is_some_and(|k| has_client_screen(k.name));
-        if dies || !shows || e.world() != world {
+        if e.wounds.is_doomed() || !shows || e.world() != world {
             return None;
         }
         self.mount_of(mob)?;

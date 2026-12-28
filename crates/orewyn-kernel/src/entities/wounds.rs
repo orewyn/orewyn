@@ -65,6 +65,12 @@ impl Wounds {
         self.dead.is_some()
     }
 
+    /// Whether it is dead or has no health left while plugins still decide over its death,
+    /// so that nothing put on it would drop.
+    pub(crate) fn is_doomed(&self) -> bool {
+        self.is_dying() || self.health.is_some_and(|h| h <= 0.0)
+    }
+
     /// The player who hurt it, for as long as vanilla remembers them.
     pub(crate) fn hurt_by(&self) -> Option<EntityId> {
         self.by.filter(|_| self.credit > 0)

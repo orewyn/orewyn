@@ -29,7 +29,7 @@ impl State {
         }
         let held = self.used_item(player, hand, queued);
         let e = self.entities.all.get(&target)?;
-        let own = e.steered || e.owner.is_some() || e.wounds.is_dying();
+        let own = e.steered || e.owner.is_some() || e.wounds.is_doomed();
         if self.members.get(&player) != Some(e.world()) || own {
             return None;
         }

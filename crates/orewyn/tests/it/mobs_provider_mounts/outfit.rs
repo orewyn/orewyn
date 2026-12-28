@@ -8,7 +8,7 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{Dropped, Other, Seen, TestClient};
 
 use super::{click, empty_hand, hold, riders, summon, until_seen, world};
-use crate::common::building::item;
+use crate::common::building::{HOTBAR, item};
 use crate::common::inventory::Player;
 use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{entity_kind, join, others_until, seen};
@@ -109,6 +109,11 @@ async fn a_llama_keeps_what_its_chest_holds_and_drops_it_when_it_dies() {
     hold(&mut ann, "chest").await;
     click(&mut ann, llama).await;
 
+    // Beside the hand that `open` empties.
+    ann.set_creative_slot(HOTBAR + 1, item("emerald"))
+        .await
+        .unwrap();
+
     // The mind gave it a strength of 2: 6 slots of chest.
     let mut ann = Player::new(ann);
     open(&mut ann, llama).await;
@@ -116,10 +121,7 @@ async fn a_llama_keeps_what_its_chest_holds_and_drops_it_when_it_dies() {
     assert_eq!(ann.screen().size, 44);
     assert_eq!(at(&ann, 1), Some(item("red_carpet")));
     let window = ann.window();
-    hold(&mut ann.client, "emerald").await;
-    ann.until(|p| at(p, usize::try_from(hotbar(2)).unwrap()).is_some())
-        .await;
-    ann.click(window, hotbar(2), 0, ContainerInput::QuickMove)
+    ann.click(window, hotbar(2) + 1, 0, ContainerInput::QuickMove)
         .await;
     ann.until(|p| at(p, 2) == Some(item("emerald"))).await;
     instance.shutdown().await;
