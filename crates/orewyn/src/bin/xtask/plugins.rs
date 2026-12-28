@@ -13,7 +13,7 @@ use std::thread;
 
 use anyhow::{Context, Result, anyhow, bail, ensure};
 
-use crate::cargo_orewyn::{self, deny_warnings};
+use crate::cargo_orewyn::{self, deny_warnings, with_bindings};
 use crate::workspace_root;
 
 /// Builds every plugin of `test/plugins/` and writes the packages.
@@ -158,13 +158,12 @@ fn build(root: &Path, names: &[String]) -> Result<()> {
 }
 
 /// A plugin with its own WIT needs generated bindings: `cargo orewyn build` makes them
-/// and the package. It gets a target folder of its own: the bindings are an input of the SDK,
-/// so in a shared folder cargo would compile the SDK and every plugin again on each run.
+/// and the package.
 fn build_with_wit(dir: &Path, root: &Path, name: &str, out: &Path) -> Result<()> {
     eprintln!("plugin: {name}");
     let cargo_orewyn = cargo_orewyn::path(&workspace_root());
     let target = root.join("target/with-wit").join(name);
-    let status = deny_warnings(&mut Command::new(cargo_orewyn))
+    let status = with_bindings(&workspace_root(), &mut Command::new(cargo_orewyn), name)
         .current_dir(dir)
         .env("CARGO_TARGET_DIR", &target)
         .args(["orewyn", "build", "--release"])
