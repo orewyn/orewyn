@@ -1,7 +1,7 @@
 //! Cakes and candle cakes: as in vanilla. A click eats a slice, and a candle stands on a whole
 //! cake.
 
-use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Side, Used, Vary};
+use orewyn_shared::world::behaviour::{BlockUse, Held, Pos, Side, Used};
 use orewyn_shared::world::ticks::Reaction;
 
 use crate::vanilla::blocks::family::Family;
@@ -31,13 +31,9 @@ fn with_candle(w: &World<'_>, item: &str) -> Option<State> {
 }
 
 fn add_candle(w: &World<'_>, pos: Pos, state: State) -> Used {
-    let sound = w
-        .data
-        .sounds
-        .named("block.cake.add_candle", 1.0, (1.0, Vary::No));
     let reaction = Reaction {
         blocks: vec![(pos, state)],
-        effects: sound.into_iter().map(|s| (pos, Effect::Sound(s))).collect(),
+        effects: w.heard(pos, "block.cake.add_candle"),
         ..Reaction::default()
     };
     done(reaction, Held::UseOne)

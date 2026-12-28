@@ -40,20 +40,13 @@ const FLOWERS: &[&str] = &[
 
 pub(super) const BEE: Animal = Animal {
     health: Some(10.0),
-    fights: None,
     flight: Some(0.6),
     panic: 1.0,
     speed: 0.3,
-    stroll: 1.0,
     tempt: 1.25,
     follow_parent: 1.25,
     food: FLOWERS,
     feeds: FLOWERS,
-    tamed_by: None,
     hive: true,
-    curls: false,
-    grazes: false,
-    lays: false,
-    hare: None,
-    hostile: None,
+    ..Animal::PLAIN
 };

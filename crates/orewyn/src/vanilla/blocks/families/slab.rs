@@ -10,9 +10,8 @@ pub(crate) struct Slab;
 
 impl Family for Slab {
     fn merges(&self, cx: &Place<'_>, there: State, clicked: bool) -> bool {
-        let same = cx.blocks.first().is_some_and(|b| b == cx.w.name(there));
         let half = cx.w.prop(there, "type");
-        if !same || half == "double" {
+        if !cx.is_own(there) || half == "double" {
             return false;
         }
         if !clicked {
@@ -28,7 +27,7 @@ impl Family for Slab {
 
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let there = cx.there();
-        let state = if cx.blocks.first().is_some_and(|b| b == cx.w.name(there)) {
+        let state = if cx.is_own(there) {
             let double = cx.w.with(there, "type", "double");
             cx.w.with(double, "waterlogged", "false")
         } else {

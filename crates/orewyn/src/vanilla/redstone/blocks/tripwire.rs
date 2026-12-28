@@ -3,7 +3,7 @@
 use orewyn_shared::world::BlockPos;
 use orewyn_shared::world::behaviour::TouchBox;
 
-use crate::vanilla::redstone::state::{Info, Kind, Prop, Side};
+use crate::vanilla::redstone::state::{Kind, Prop, Side};
 use crate::vanilla::redstone::{Direction, Entities, Flags, Host, Redstone, TickPriority, offset};
 
 /// The end of the search for the other hook: a line has at most 40 tripwires.
@@ -90,11 +90,6 @@ impl Redstone {
         }
     }
 
-    fn notify_hook<H: Host>(h: &mut H, pos: BlockPos, i: &Info, facing: Direction) {
-        h.update_neighbors(pos, i.block);
-        h.update_neighbors(offset(pos, facing.opposite()), i.block);
-    }
-
     /// A hook was removed.
     pub(crate) fn hook_removed<H: Host>(&self, h: &mut H, pos: BlockPos, old: u32) {
         let i = self.table.info(old);
@@ -102,7 +97,7 @@ impl Redstone {
             self.calculate_line(h, pos, old, Change::Removed);
         }
         if i.powered {
-            Self::notify_hook(h, pos, &i, i.facing);
+            Self::notify_with(h, pos, i.facing.opposite(), i.block);
         }
     }
 
@@ -161,7 +156,7 @@ impl Redstone {
             let facing = dir.opposite();
             let end = self.table.with_facing(new, facing);
             h.set_state(far, end, Flags::ALL);
-            Self::notify_hook(h, far, &i, facing);
+            Self::notify_with(h, far, facing.opposite(), i.block);
             if self.table.info(h.state(pos)).kind != Kind::TripwireHook {
                 self.hook_removed(h, pos, new);
                 return;
@@ -170,7 +165,7 @@ impl Redstone {
         if !removed {
             h.set_state(pos, new, Flags::ALL);
             if change != Change::Placed {
-                Self::notify_hook(h, pos, &i, dir);
+                Self::notify_with(h, pos, dir.opposite(), i.block);
             }
         }
         if i.attached != attached {

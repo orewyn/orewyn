@@ -3,7 +3,7 @@
 use orewyn_shared::world::BlockPos;
 
 use crate::vanilla::redstone::state::{Info, Prop};
-use crate::vanilla::redstone::{Direction, Flags, Host, Redstone, TickPriority, offset};
+use crate::vanilla::redstone::{Direction, Flags, Host, Redstone, TickPriority};
 
 /// The delay of the pulse, and its length, in ticks.
 const PULSE: u32 = 2;
@@ -23,7 +23,7 @@ impl Redstone {
         if !i.powered {
             h.schedule_tick(pos, i.block, PULSE, TickPriority::Normal);
         }
-        Self::notify_behind(h, pos, &i);
+        Self::update_front(h, pos, &i);
     }
 
     /// An observer that is placed powered, with no tick to turn it off, turns off at once.
@@ -33,14 +33,7 @@ impl Redstone {
             let off = self.table.with_bool(state, Prop::Powered, false);
             // ponytail: vanilla sends no shape updates here. Upgrade path: a flag for that.
             h.set_state(pos, off, Flags::SHAPES);
-            Self::notify_behind(h, pos, &i);
+            Self::update_front(h, pos, &i);
         }
-    }
-
-    /// Tells the block behind the observer, and the blocks around that one.
-    pub(crate) fn notify_behind<H: Host>(h: &mut H, pos: BlockPos, i: &Info) {
-        let behind = offset(pos, i.facing.opposite());
-        h.neighbor_changed(behind, i.block);
-        h.update_neighbors_except(behind, i.block, i.facing);
     }
 }

@@ -8,6 +8,7 @@ use orewyn_shared::world::spawning::{Cycle, Group, NewMob, SpawnView, Spawning};
 use super::data::{Entry, Kind};
 use super::kinds::Placement;
 use super::looks::roll;
+use super::pick::by_weight;
 use super::place::Place;
 use super::{Category, VanillaSpawning};
 use crate::vanilla::worldgen::math::java::{d2f, d2i};
@@ -66,13 +67,8 @@ pub(super) fn run(
         spawned: Vec::new(),
     };
     while herds.random.next_float() < biome.animals {
-        let mut pick = herds.random.next_int_bounded(total).unsigned_abs();
-        let entry = list.iter().find(|e| {
-            let found = pick < e.weight;
-            pick = pick.wrapping_sub(e.weight);
-            found
-        });
-        if let Some(&entry) = entry {
+        let drawn = herds.random.next_int_bounded(total).unsigned_abs();
+        if let Some(entry) = by_weight(list, drawn) {
             herds.herd(entry);
         }
     }

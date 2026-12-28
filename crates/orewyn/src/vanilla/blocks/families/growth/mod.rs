@@ -5,7 +5,7 @@
 //! the table names, as in vanilla 26.4.1. The chances are vanilla's; the random numbers are not
 //! (ADR-0188).
 
-use orewyn_shared::world::behaviour::{Effect, Pos, Side};
+use orewyn_shared::world::behaviour::{Effect, Pos};
 use orewyn_shared::world::ticks::Reaction;
 
 use crate::vanilla::blocks::families::fluid::Fluid;
@@ -32,7 +32,7 @@ mod vine;
 pub(crate) use bonemeal::{bonemeal, tree_now};
 pub(crate) use cx::{Cx, Dice};
 pub(crate) use decay::leaf_distance;
-pub(crate) use tree::Trees;
+pub(crate) use plants::PLANTS;
 
 /// The rules of one kind of growing block.
 pub(crate) trait Growth: Sync {
@@ -144,19 +144,4 @@ pub(crate) const fn off([x, y, z]: Pos, dx: i32, dy: i32, dz: i32) -> Pos {
         y.saturating_add(dy),
         z.saturating_add(dz),
     ]
-}
-
-/// Vanilla's `Direction.Plane.HORIZONTAL`.
-pub(crate) const HORIZONTAL: [Side; 4] = [Side::North, Side::East, Side::South, Side::West];
-
-/// The name of a horizontal or vertical side, as block properties use it.
-pub(crate) const fn side_name(side: Side) -> &'static str {
-    match side {
-        Side::Down => "down",
-        Side::Up => "up",
-        Side::North => "north",
-        Side::South => "south",
-        Side::West => "west",
-        Side::East => "east",
-    }
 }

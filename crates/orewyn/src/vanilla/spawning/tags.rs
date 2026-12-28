@@ -1,6 +1,6 @@
 //! The tags that the spawn rules of vanilla name.
 
-pub(super) const BLOCK_TAGS: [&str; 11] = [
+pub(super) const BLOCK_TAGS: [&str; 14] = [
     "animals_spawnable_on",
     "armadillo_spawnable_on",
     "axolotls_spawnable_on",
@@ -12,8 +12,6 @@ pub(super) const BLOCK_TAGS: [&str; 11] = [
     "mooshrooms_spawnable_on",
     "parrots_spawnable_on",
     "rabbits_spawnable_on",
-];
-pub(super) const MORE_BLOCK_TAGS: [&str; 3] = [
     "wolves_spawnable_on",
     "polar_bears_spawnable_on_alternate",
     "sand",

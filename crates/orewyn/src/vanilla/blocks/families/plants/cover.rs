@@ -7,35 +7,26 @@ use orewyn_shared::world::ticks::Reaction;
 use crate::vanilla::blocks::families::fluid::ray;
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
-use crate::vanilla::blocks::look;
+use crate::vanilla::blocks::look::{self, ORDINAL};
 use crate::vanilla::worldgen::features::{State, can_survive, flag};
-
-const FACES: [(Side, &str); 6] = [
-    (Side::Down, "down"),
-    (Side::Up, "up"),
-    (Side::North, "north"),
-    (Side::South, "south"),
-    (Side::West, "west"),
-    (Side::East, "east"),
-];
 
 pub(crate) struct HugeMushroom;
 
 impl Family for HugeMushroom {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let mut state = cx.block()?;
-        for (side, key) in FACES {
+        for side in ORDINAL {
             let same = cx.w.same_block(cx.w.get(side.from(cx.pos)), state);
-            state = cx.w.with(state, key, if same { "false" } else { "true" });
+            state = cx.w.with_bool(state, look::name(side), !same);
         }
         Some(vec![(cx.pos, state)])
     }
 
     fn update(&self, w: &World<'_>, _: Pos, state: State, side: Side, neighbour: State) -> State {
-        let face = FACES.iter().find(|f| f.0 == side);
-        match face {
-            Some((_, key)) if w.same_block(neighbour, state) => w.with(state, key, "false"),
-            _ => state,
+        if w.same_block(neighbour, state) {
+            w.with(state, look::name(side), "false")
+        } else {
+            state
         }
     }
 }
@@ -54,15 +45,13 @@ fn count(w: &World<'_>, state: State) -> &'static str {
 
 impl Family for Petals {
     fn merges(&self, cx: &Place<'_>, there: State, _: bool) -> bool {
-        let same = cx.blocks.first().is_some_and(|b| b == cx.w.name(there));
         let amount = cx.w.prop(there, count(&cx.w, there)).parse::<u8>();
-        same && !cx.sneaking && amount.is_ok_and(|n| n < 4)
+        cx.is_own(there) && !cx.sneaking && amount.is_ok_and(|n| n < 4)
     }
 
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let there = cx.there();
-        let same = cx.blocks.first().is_some_and(|b| b == cx.w.name(there));
-        let state = if same {
+        let state = if cx.is_own(there) {
             let key = count(&cx.w, there);
             let amount: u8 = cx.w.prop(there, key).parse().unwrap_or(1);
             cx.w.with(there, key, &amount.saturating_add(1).min(4).to_string())

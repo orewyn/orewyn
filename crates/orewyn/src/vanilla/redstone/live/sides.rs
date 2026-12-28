@@ -16,18 +16,6 @@ pub(super) fn direction(side: Side) -> Direction {
     }
 }
 
-/// The side for a direction of the engine.
-pub(super) fn side(dir: Direction) -> Side {
-    match dir {
-        Direction::Down => Side::Down,
-        Direction::Up => Side::Up,
-        Direction::North => Side::North,
-        Direction::South => Side::South,
-        Direction::West => Side::West,
-        Direction::East => Side::East,
-    }
-}
-
 /// The horizontal direction that a player with `yaw` degrees looks in.
 pub(super) fn facing(yaw: f32) -> Direction {
     let yaw = yaw.rem_euclid(360.0);

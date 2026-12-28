@@ -3,7 +3,8 @@
 use orewyn_shared::world::behaviour::Side;
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{Cx, Dice, Growth, HORIZONTAL, crop, side_name};
+use super::{Cx, Dice, Growth, crop};
+use crate::vanilla::blocks::look::{self, HORIZONTAL};
 
 pub(crate) struct Stem;
 
@@ -38,6 +39,6 @@ fn fruit(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
     let attached = cx.default_of(&format!("minecraft:attached_{kind}_stem"));
     cx.grow(vec![
         (place, cx.default_of(&format!("minecraft:{kind}"))),
-        (cx.pos, cx.w.with(attached, "facing", side_name(side))),
+        (cx.pos, cx.w.with(attached, "facing", look::name(side))),
     ])
 }

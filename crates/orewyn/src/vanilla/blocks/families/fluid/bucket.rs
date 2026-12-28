@@ -59,10 +59,7 @@ fn snow(w: &World<'_>, pos: Pos) -> Option<Done> {
     if !w.flag(w.view.state(pos)?, flag::AIR) {
         return None;
     }
-    let sound = w
-        .data
-        .sounds
-        .named("item.bucket.empty_powder_snow", 1.0, (1.0, Vary::No));
+    let sound = w.sound("item.bucket.empty_powder_snow");
     Some(Done {
         at: pos,
         state: w.data.states.default_state("minecraft:powder_snow")?,
@@ -138,7 +135,7 @@ fn fill(w: &World<'_>, pos: Pos) -> Option<Done> {
     };
     // Powder snow also breaks to the eye.
     let broke = (item == "minecraft:powder_snow_bucket").then(|| Effect::broken(state));
-    let sound = w.data.sounds.named(filled, 1.0, (1.0, Vary::No));
+    let sound = w.sound(filled);
     Some(Done {
         at: pos,
         state: left,
@@ -169,7 +166,7 @@ fn pour(w: &World<'_>, pos: Pos, kind: Kind) -> Option<Done> {
     };
     let mut broke = None;
     let mut washes = false;
-    let mut sound = w.data.sounds.named(emptied, 1.0, (1.0, Vary::No));
+    let mut sound = w.sound(emptied);
     let next = if kind == Kind::Water && w.view.ultrawarm() {
         // The water boils away, and the bucket is empty all the same.
         let pitch = (2.6, Vary::Around(0.8));
@@ -179,8 +176,7 @@ fn pour(w: &World<'_>, pos: Pos, kind: Kind) -> Option<Done> {
         // Water puts out a campfire or a candle that it goes into.
         let wet = w.with(state, "waterlogged", "true");
         if w.prop(state, "lit") == "true" && !w.is(state, "CopperBulbBlock") {
-            let pitch = (1.0, Vary::No);
-            sound = w.data.sounds.named("block.fire.extinguish", 1.0, pitch);
+            sound = w.sound("block.fire.extinguish");
             w.with(wet, "lit", "false")
         } else {
             wet

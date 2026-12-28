@@ -7,6 +7,7 @@
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::{Flag, Flags, Goal};
 
+use super::body::block_near;
 use super::{Body, Wanted};
 
 /// The blocks within which a player frightens.
@@ -79,17 +80,13 @@ impl Goal<Body> for Flee {
     }
 
     fn start(&mut self, body: &mut Body) {
-        let [x, y, z] = block_of(body.feet);
-        let [side, height] = RADIUS;
+        let at = block_of(body.feet);
         let from = block_of(self.from);
         let far =
             |[a, _, c]: [i32; 3]| i64::from(a - from[0]).pow(2) + i64::from(c - from[2]).pow(2);
-        let here = far([x, y, z]);
+        let here = far(at);
         let targets: Vec<[i32; 3]> = (0..TRIES * 3)
-            .map(|_| {
-                let mut near = |r: i32| body.random.next_between(-r, r);
-                [x + near(side), y + near(height), z + near(side)]
-            })
+            .map(|_| block_near(&mut body.random, at, RADIUS))
             .filter(|&t| far(t) > here)
             .take(TRIES)
             .collect();

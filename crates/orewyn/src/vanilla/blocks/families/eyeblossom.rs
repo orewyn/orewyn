@@ -1,6 +1,6 @@
 //! Eyeblossoms, in the ground and in a flower pot, which open at night and close by day.
 
-use orewyn_shared::world::behaviour::{Effect, Pos, Vary};
+use orewyn_shared::world::behaviour::{Effect, Pos};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use crate::vanilla::blocks::family::Family;
@@ -91,7 +91,7 @@ fn turn(
         return Reaction::default();
     };
     let mut effects = vec![(pos, trail(pos, color, random))];
-    let heard = w.data.sounds.named(sound, 1.0, (1.0, Vary::No));
+    let heard = w.sound(sound);
     effects.extend(heard.map(|s| (pos, Effect::Sound(s))));
     Reaction {
         blocks: vec![(pos, next)],

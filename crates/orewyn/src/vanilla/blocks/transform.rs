@@ -4,7 +4,7 @@
 //! `ponytail:` the rules of those files are written here by hand, and tests check them against
 //! the files and in the world. Upgrade path: read the files, when a data pack changes them.
 
-use orewyn_shared::world::behaviour::{Effect, Held, ItemUse, Pos, Side, Used, Vary};
+use orewyn_shared::world::behaviour::{Effect, Held, ItemUse, Pos, Side, Used};
 use orewyn_shared::world::ticks::Reaction;
 
 use super::families::{chest, growth};
@@ -111,7 +111,7 @@ fn changed(w: &World<'_>, pos: Pos, change: Change) -> Option<Reaction> {
     // Both halves of a double chest at once, so that neither sees a partner of another block.
     // A door's other half follows by its shape update.
     let other = other_half(w, pos).and_then(|p| Some((p, change.state(w, p)?)));
-    let sound = w.data.sounds.named(change.sound(), 1.0, (1.0, Vary::No));
+    let sound = w.sound(change.sound());
     let particles = change.particles().map(|event| Effect::Particles { event });
     Some(Reaction {
         blocks: std::iter::once((pos, state)).chain(other).collect(),

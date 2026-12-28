@@ -3,15 +3,15 @@
 use orewyn_shared::world::behaviour::{Effect, Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
-use super::{breaks_soon, broken, name_at};
+use super::name_at;
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look::{self, HORIZONTAL};
 use crate::vanilla::worldgen::features::State;
 
 const PLANT: &str = "minecraft:chorus_plant";
 const FLOWER: &str = "minecraft:chorus_flower";
 const END_STONE: &str = "minecraft:end_stone";
-const SIDES: [Side; 4] = [Side::North, Side::East, Side::South, Side::West];
 /// The level events of a flower that grows and one that dies.
 const GREW: i32 = 1033;
 const DIED: i32 = 1034;
@@ -22,21 +22,10 @@ fn air(w: &World<'_>, pos: Pos) -> bool {
 
 /// Whether every horizontal neighbour of `pos` but the one on `from` is air.
 fn alone(w: &World<'_>, pos: Pos, from: Option<Side>) -> bool {
-    SIDES
+    HORIZONTAL
         .into_iter()
         .filter(|&s| Some(s) != from)
         .all(|s| air(w, s.from(pos)))
-}
-
-const fn key(side: Side) -> &'static str {
-    match side {
-        Side::Down => "down",
-        Side::Up => "up",
-        Side::North => "north",
-        Side::South => "south",
-        Side::West => "west",
-        Side::East => "east",
-    }
 }
 
 /// Whether a plant connects to the block on `side`.
@@ -49,10 +38,10 @@ fn joins(w: &World<'_>, pos: Pos, side: Side) -> bool {
 /// The plant at `pos` with its connections, and with one to each of `more`.
 fn connected(w: &World<'_>, pos: Pos, more: &[Side]) -> Option<State> {
     let mut state = w.data.states.default_state(PLANT)?;
-    let all = [Side::Down, Side::Up].into_iter().chain(SIDES);
+    let all = [Side::Down, Side::Up].into_iter().chain(HORIZONTAL);
     for side in all {
         let joined = more.contains(&side) || joins(w, pos, side);
-        state = w.with(state, key(side), if joined { "true" } else { "false" });
+        state = w.with_bool(state, look::name(side), joined);
     }
     Some(state)
 }
@@ -66,7 +55,7 @@ impl ChorusPlant {
             w.name(below) == PLANT || w.tagged(below, "supports_chorus_plant")
         };
         let enclosed = !air(w, Side::Up.from(pos)) && !air(w, Side::Down.from(pos));
-        for side in SIDES {
+        for side in HORIZONTAL {
             if name_at(w, pos, side) != PLANT {
                 continue;
             }
@@ -90,25 +79,10 @@ impl Family for ChorusPlant {
         if !Self::holds(w, pos) {
             return state;
         }
-        let joined = joins(w, pos, side);
-        w.with(state, key(side), if joined { "true" } else { "false" })
+        w.with_bool(state, look::name(side), joins(w, pos, side))
     }
 
-    fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-        Self::holds(w, pos)
-    }
-
-    fn breaks_unsupported(&self) -> bool {
-        false
-    }
-
-    fn tick_after_update(&self, w: &World<'_>, pos: Pos, _: State) -> Option<(u32, TickPriority)> {
-        breaks_soon(Self::holds(w, pos))
-    }
-
-    fn scheduled_tick(&self, w: &World<'_>, pos: Pos, _: State, _: &mut TickRandom) -> Reaction {
-        broken(Self::holds(w, pos), pos)
-    }
+    breaks_by_tick!();
 }
 
 pub(crate) struct ChorusFlower;
@@ -119,7 +93,7 @@ impl ChorusFlower {
         if matches!(below, PLANT | END_STONE) {
             return true;
         }
-        let mut plants = SIDES.into_iter().filter(|&s| !air(w, s.from(pos)));
+        let mut plants = HORIZONTAL.into_iter().filter(|&s| !air(w, s.from(pos)));
         let one = plants.next();
         air(w, Side::Down.from(pos))
             && one.is_some_and(|s| name_at(w, pos, s) == PLANT)
@@ -161,7 +135,7 @@ fn grow(w: &World<'_>, pos: Pos, state: State, age: u32, random: &mut TickRandom
     } else if age < 4 {
         let tries = random.next_below(4) + u32::from(stone);
         for _ in 0..tries {
-            let side = SIDES[random.next_below(4) as usize % 4];
+            let side = HORIZONTAL[random.next_below(4) as usize % 4];
             let target = side.from(pos);
             let free = air(w, target)
                 && air(w, Side::Down.from(target))
@@ -186,21 +160,7 @@ fn grow(w: &World<'_>, pos: Pos, state: State, age: u32, random: &mut TickRandom
 }
 
 impl Family for ChorusFlower {
-    fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-        Self::holds(w, pos)
-    }
-
-    fn breaks_unsupported(&self) -> bool {
-        false
-    }
-
-    fn tick_after_update(&self, w: &World<'_>, pos: Pos, _: State) -> Option<(u32, TickPriority)> {
-        breaks_soon(Self::holds(w, pos))
-    }
-
-    fn scheduled_tick(&self, w: &World<'_>, pos: Pos, _: State, _: &mut TickRandom) -> Reaction {
-        broken(Self::holds(w, pos), pos)
-    }
+    breaks_by_tick!();
 
     fn ticks_randomly(&self) -> bool {
         true

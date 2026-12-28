@@ -3,7 +3,7 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
-use super::{breaks_soon, broken, name_at};
+use super::name_at;
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::look;
@@ -58,19 +58,5 @@ impl BigDripleafStem {
 }
 
 impl Family for BigDripleafStem {
-    fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-        Self::holds(w, pos)
-    }
-
-    fn breaks_unsupported(&self) -> bool {
-        false
-    }
-
-    fn tick_after_update(&self, w: &World<'_>, pos: Pos, _: State) -> Option<(u32, TickPriority)> {
-        breaks_soon(Self::holds(w, pos))
-    }
-
-    fn scheduled_tick(&self, w: &World<'_>, pos: Pos, _: State, _: &mut TickRandom) -> Reaction {
-        broken(Self::holds(w, pos), pos)
-    }
+    breaks_by_tick!();
 }

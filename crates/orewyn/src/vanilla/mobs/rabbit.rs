@@ -17,24 +17,15 @@ const FOOD: &[&str] = &[
 
 pub(super) const RABBIT: Animal = Animal {
     health: Some(3.0),
-    flight: None,
     panic: 2.2,
     speed: 0.3,
     stroll: 0.6,
-    tempt: 1.0,
-    follow_parent: 1.0,
     feeds: FOOD,
     food: FOOD,
-    lays: false,
-    grazes: false,
-    hive: false,
-    fights: None,
-    curls: false,
     hare: Some(Hare {
         flee: 2.2,
         breed: 0.8,
         look: 10.0,
     }),
-    hostile: None,
-    tamed_by: None,
+    ..Animal::PLAIN
 };

@@ -38,7 +38,7 @@ pub use fish::FishMind;
 pub use mind::Mind;
 pub use squid::SquidMind;
 
-use body::{Body, SEEN};
+use body::Body;
 use orewyn_shared::world::mobs::Monster;
 
 /// What differs between the animals.
@@ -83,6 +83,29 @@ pub struct Animal {
     pub hare: Option<Hare>,
     /// What a mob does that goes for players on its own.
     pub hostile: Option<Hostile>,
+}
+
+impl Animal {
+    /// A grown animal with nothing of its own, which each mob changes.
+    pub(super) const PLAIN: Self = Self {
+        health: None,
+        fights: None,
+        flight: None,
+        panic: 1.0,
+        speed: 0.0,
+        stroll: 1.0,
+        tempt: 1.0,
+        food: &[],
+        follow_parent: 1.0,
+        feeds: &[],
+        tamed_by: None,
+        hive: false,
+        grazes: false,
+        lays: false,
+        curls: false,
+        hare: None,
+        hostile: None,
+    };
 }
 
 /// A creeper goes for players, swells beside them and runs from cats.

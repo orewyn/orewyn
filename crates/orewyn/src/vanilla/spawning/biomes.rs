@@ -8,7 +8,6 @@ use serde_json::Value;
 use super::Category;
 use super::data::{Biome, Entry, Kind, read, strip, wrong};
 use super::error::SpawnDataError;
-use super::light::Provider;
 use crate::vanilla::worldgen::math::java::d2f;
 
 /// The members of a tag that `known` names, each `namespace:name`.
@@ -111,7 +110,7 @@ pub(super) fn entries(
                 kind: index(path, e["type"].as_str().unwrap_or_default(), kinds)?,
                 rule: None,
                 weight: number(path, &e["weight"])?,
-                count: count.bounds(),
+                count,
             })
         })
         .collect()
@@ -124,16 +123,16 @@ fn number(path: &Path, value: &Value) -> Result<u32, SpawnDataError> {
         .ok_or_else(|| wrong(path, format!("`{value}` is no count")))
 }
 
-/// A number, or a uniform range of numbers.
-pub(super) fn provider(path: &Path, value: &Value) -> Result<Provider, SpawnDataError> {
+/// A number, or a uniform range of numbers, as the least and the most to draw.
+pub(super) fn provider(path: &Path, value: &Value) -> Result<(u32, u32), SpawnDataError> {
     if value.is_number() {
         let n = number(path, value)?;
-        return Ok(Provider::new(n, n));
+        return Ok((n, n));
     }
     if value["type"] != "minecraft:uniform" {
         return Err(wrong(path, format!("unknown number provider `{value}`")));
     }
     let low = number(path, &value["min_inclusive"])?;
     let high = number(path, &value["max_inclusive"])?;
-    Ok(Provider::new(low, high))
+    Ok((low, high.max(low)))
 }

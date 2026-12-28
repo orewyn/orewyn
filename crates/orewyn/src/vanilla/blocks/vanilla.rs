@@ -10,16 +10,16 @@ use orewyn_shared::world::behaviour::{Pistons, Pushing, Signals};
 use crate::vanilla::blocks::LeftOut;
 use crate::vanilla::blocks::data::{Data, LoadError};
 use crate::vanilla::blocks::families;
-use crate::vanilla::blocks::families::growth::Trees;
 use crate::vanilla::blocks::family;
 use crate::vanilla::blocks::level::World;
 use crate::vanilla::blocks::ticking::Nowhere;
-use crate::vanilla::worldgen::features::flag;
+use crate::vanilla::worldgen::features::{Library, flag, library_of};
 
 /// The vanilla blocks.
 pub struct VanillaBlocks {
     pub(super) data: Data,
-    pub(super) trees: Trees,
+    /// The tree features of world generation.
+    pub(super) trees: Arc<Library>,
     /// `data/vanilla/<version>`, which jigsaw blocks read pools and templates from.
     pub(super) data_dir: PathBuf,
     /// The hooks of the blocks that change the world themselves.
@@ -51,7 +51,7 @@ impl VanillaBlocks {
     pub fn load_with(vanilla_dir: &Path, tags: &orewyn_datapack::Tags) -> Result<Self, LoadError> {
         Ok(Self {
             data: Data::load(vanilla_dir, tags)?,
-            trees: Trees::load(vanilla_dir, tags)?,
+            trees: library_of(vanilla_dir, tags)?,
             data_dir: vanilla_dir.to_path_buf(),
             live: None,
             left_out: LeftOut::default(),

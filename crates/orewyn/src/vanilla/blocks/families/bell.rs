@@ -51,19 +51,11 @@ impl Family for Bell {
         };
         // A wall that does not hold leaves the floor, and then the ceiling.
         let second = (!look::vertical(cx.face)).then(|| w.with(first, "attachment", below));
-        [Some(first), second]
-            .into_iter()
-            .flatten()
-            .find(|s| self.survives(w, cx.pos, *s))
-            .map(|s| vec![(cx.pos, s)])
+        cx.first_standing(self, [Some(first), second].into_iter().flatten())
     }
 
     fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
         let attachment = w.prop(state, "attachment");
-        let held = holder(w, state);
-        if side == held && attachment != "double_wall" && !self.survives(w, pos, state) {
-            return w.data.air;
-        }
         let facing = look::parse(w.prop(state, "facing"));
         if side != facing && side != facing.opposite() {
             return state;

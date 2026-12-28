@@ -1,7 +1,7 @@
 //! Copper golem statues: a click changes the pose, and an axe wakes a golem that has not weathered.
 //! Otherwise an axe scrapes or unwaxes it, and honeycomb waxes it, as any copper.
 
-use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Used, Vary};
+use orewyn_shared::world::behaviour::{BlockUse, Held, Pos, Used};
 use orewyn_shared::world::ticks::Reaction;
 
 use crate::vanilla::blocks::family::{Family, Place};
@@ -18,8 +18,7 @@ pub(crate) struct Statue;
 
 impl Family for Statue {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let facing = look::name(cx.look().opposite());
-        Some(vec![(cx.pos, cx.w.with(cx.block()?, "facing", facing))])
+        cx.facing(cx.look().opposite())
     }
 }
 
@@ -32,12 +31,7 @@ fn wake(w: &World<'_>, pos: Pos, state: State) -> Used {
         Some(w.data.air)
     };
     let [x, y, z] = pos.map(f64::from);
-    let yaw = match w.prop(state, "facing") {
-        "west" => 90.0,
-        "north" => 180.0,
-        "east" => 270.0,
-        _ => 0.0,
-    };
+    let yaw = look::yaw_of(w.prop(state, "facing"));
     Used::Done {
         reaction: Reaction {
             blocks: left.map(|s| (pos, s)).into_iter().collect(),
@@ -68,17 +62,10 @@ pub(crate) fn use_block(w: &World<'_>, used: &BlockUse<'_>) -> Used {
     let now = w.prop(state, "copper_golem_pose");
     let at = POSES.iter().position(|p| *p == now).unwrap_or(0);
     let next = POSES[(at + 1) % POSES.len()];
-    let sound = w
-        .data
-        .sounds
-        .named("entity.copper_golem.become_statue", 1.0, (1.0, Vary::No));
     Used::Done {
         reaction: Reaction {
             blocks: vec![(used.pos, w.with(state, "copper_golem_pose", next))],
-            effects: sound
-                .map(|s| (used.pos, Effect::Sound(s)))
-                .into_iter()
-                .collect(),
+            effects: w.heard(used.pos, "entity.copper_golem.become_statue"),
             ..Reaction::default()
         },
         held: Held::Keep,

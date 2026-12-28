@@ -2,9 +2,7 @@
 
 use orewyn_shared::ai::block_of;
 use orewyn_shared::ai::goals::is_full_tick;
-use orewyn_shared::world::mobs::{
-    MobAction, MobAttack, MobLooks, MobMind, MobSenses, MobTarget, MobWorld,
-};
+use orewyn_shared::world::mobs::{MobAction, MobAttack, MobMind, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 
 use super::anger::Jaws;
@@ -17,7 +15,7 @@ use super::lay::Lay;
 use super::leash;
 use super::swell::Charge;
 use super::way::Path;
-use super::{Body, SEEN};
+use super::{Body, body::seen};
 
 mod spawn;
 
@@ -59,7 +57,6 @@ impl std::fmt::Debug for Mind {
 
 impl Mind {
     fn choose(&mut self, senses: &MobSenses<'_>, world: &dyn MobWorld) {
-        self.body.feet = senses.feet;
         self.body.grazeable = self.grazes && world.grazeable(block_of(senses.feet));
         self.body.graze = None;
         self.body.eye_y = senses.feet[1] + f64::from(senses.size[2]);
@@ -76,14 +73,11 @@ impl Mind {
         self.body.breaks_doors = senses.breaks_doors;
         self.body.mate = None;
         self.body.peers.clear();
-        let feet = senses.feet;
-        let near = |at: [f64; 3]| {
-            let far: f64 = (0..3).map(|i| (at[i] - feet[i]).powi(2)).sum();
-            far <= SEEN * SEEN
-        };
         if senses.baby || senses.in_love {
             let others = senses.peers.iter().filter(|p| p.id != senses.id);
-            self.body.peers.extend(others.filter(|p| near(p.feet)));
+            self.body
+                .peers
+                .extend(others.filter(|p| seen(senses.feet, p.feet)));
         }
         self.remember(senses);
         self.age = self.age.saturating_add(1);
@@ -154,29 +148,19 @@ impl MobMind for Mind {
         let door = self.breach.tick(&senses, world, yaw, walks);
         MobAction {
             door,
-            target: MobTarget::Keep,
             attack: bites.then_some(MobAttack::Bite),
-            yaw,
             head,
             drive,
             mate,
-            baby: None,
             lays,
             hop,
             teleport,
             enter: self.body.hive.enter.take(),
             gathered: std::mem::take(&mut self.body.hive.gathered),
             graze: self.body.graze.take(),
-            jet: None,
             curl,
             fuse,
-            looks: MobLooks::default(),
-            take: None,
-            throw_item: None,
-            answer: None,
-            throws: false,
-            tames: false,
-            attributes: None,
+            ..MobAction::facing(yaw)
         }
     }
 }

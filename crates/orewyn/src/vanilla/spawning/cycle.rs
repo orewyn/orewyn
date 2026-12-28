@@ -34,6 +34,11 @@ pub(super) struct Run<'a> {
     pub(super) fresh: Vec<Aabb>,
 }
 
+/// The middle of the floor of the block at `pos`.
+fn feet_of([x, y, z]: [i32; 3]) -> [f64; 3] {
+    [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5]
+}
+
 pub(super) fn run(
     spawning: &VanillaSpawning,
     view: &dyn SpawnView,
@@ -127,7 +132,7 @@ impl Run<'_> {
             tried += 1;
             x += self.random.next_int_bounded(6) - self.random.next_int_bounded(6);
             z += self.random.next_int_bounded(6) - self.random.next_int_bounded(6);
-            let feet = [f64::from(x) + 0.5, f64::from(y), f64::from(z) + 0.5];
+            let feet = feet_of([x, y, z]);
             let players = self.cycle.players.iter();
             let nearest = players
                 .map(|p| distance_sq(*p, feet))
@@ -176,11 +181,7 @@ impl Run<'_> {
     /// simulated.
     fn far_enough(&self, chunk: ChunkPos, pos: [i32; 3], nearest_sq: f64) -> bool {
         let at = ChunkPos::of_block(pos[0], pos[2]);
-        let centre = [
-            f64::from(pos[0]) + 0.5,
-            f64::from(pos[1]),
-            f64::from(pos[2]) + 0.5,
-        ];
+        let centre = feet_of(pos);
         let kept_clear = self.cycle.spawn_point.is_some_and(|s| {
             let middle = [s[0].floor() + 0.5, s[1].floor() + 0.5, s[2].floor() + 0.5];
             distance_sq(middle, centre) < 576.0
@@ -204,11 +205,7 @@ impl Run<'_> {
         }
         let mut random = self.random.clone();
         let place = self.place(pos);
-        let feet = [
-            f64::from(pos[0]) + 0.5,
-            f64::from(pos[1]),
-            f64::from(pos[2]) + 0.5,
-        ];
+        let feet = feet_of(pos);
         let ok = place.holds(kind)
             && rule.map_or_else(
                 || place.allows(kind, &mut random),

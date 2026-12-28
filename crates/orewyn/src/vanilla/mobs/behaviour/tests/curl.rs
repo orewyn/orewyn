@@ -1,8 +1,8 @@
 //! An armadillo's shell: what rolls it up, when it unrolls, and what it does meanwhile.
 
-use orewyn_shared::world::mobs::{Curl, MobAction, MobPlayer, MobSenses};
+use orewyn_shared::world::mobs::{Curl, MobPlayer, MobSenses};
 
-use super::{ANIMAL, Animal, Floor, Mind, MobMind, alone};
+use super::{ANIMAL, Animal, Floor, Mind, MobMind, alone, run};
 
 const ARMADILLO: Animal = Animal {
     curls: true,
@@ -98,17 +98,7 @@ fn an_undead_mob_and_a_hit_roll_it_up_and_water_and_a_lead_open_it() {
 #[test]
 fn a_rolled_up_one_stays_put_and_peeks_but_still_sheds() {
     let players = runner(3.5, true);
-    let mut mind = Mind::new(ARMADILLO, 7);
-    let mut floor = Floor::default();
-    let actions: Vec<MobAction> = (0..40_000)
-        .map(|_| {
-            let senses = MobSenses {
-                players: &players,
-                ..alone()
-            };
-            mind.tick(senses, &mut floor)
-        })
-        .collect();
+    let actions = run(ARMADILLO, &mut Floor::default(), &players, 40_000);
 
     assert!(actions.iter().all(|a| a.drive.ahead == 0.0));
     assert!(actions.iter().any(|a| a.curl == Some(Curl::Peeks)));

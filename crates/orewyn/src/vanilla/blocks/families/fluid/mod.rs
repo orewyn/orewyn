@@ -12,7 +12,7 @@ mod shape;
 mod slope;
 mod sponge;
 
-use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::game_rules::{LAVA_SOURCE_CONVERSION, WATER_SOURCE_CONVERSION};
 use orewyn_shared::world::ticks::{Reaction, TickPriority};
 
@@ -24,9 +24,6 @@ pub(crate) use bubble::Bubble;
 pub(crate) use bucket::{dispense, use_item};
 pub(crate) use mix::mixed;
 pub(crate) use shape::Holds;
-
-/// The horizontal sides in the order of vanilla's `Direction.Plane.HORIZONTAL`.
-const HORIZONTAL: [Side; 4] = [Side::North, Side::East, Side::South, Side::West];
 
 /// Water or lava.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

@@ -44,12 +44,7 @@ impl Growth for Grass {
             let above = cx.at(Side::Up.from(to));
             let water = cx.w.flag(above, flag::FLUID) && !cx.w.flag(above, flag::LAVA);
             if cx.w.name(cx.at(to)) == base && stays(cx, fresh, to) && !water {
-                let snowy = if cx.w.tagged(above, "snow") {
-                    "true"
-                } else {
-                    "false"
-                };
-                let grass = cx.w.with(fresh, "snowy", snowy);
+                let grass = cx.w.with_bool(fresh, "snowy", cx.w.tagged(above, "snow"));
                 out.changes
                     .push(cx.change(Cause::Spread, vec![(to, grass)]));
             }
@@ -71,8 +66,8 @@ impl Growth for Nylium {
 
 pub(crate) struct Mushroom;
 
-/// At most 4 of the same mushroom, this one included, in the 9 by 3 by 9 blocks around it.
-fn crowded(cx: Cx<'_>) -> bool {
+/// More than 4 of the same block, this one included, in the 9 by 3 by 9 blocks around it.
+pub(super) fn crowded(cx: Cx<'_>) -> bool {
     let mut found = 0;
     (-4..=4).any(|dx| {
         (-1..=1).any(|dy| {

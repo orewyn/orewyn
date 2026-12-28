@@ -10,6 +10,7 @@ use orewyn_shared::world::ticks::{Reaction, TickPriority, TickRandom};
 
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
+use crate::vanilla::blocks::look;
 use crate::vanilla::worldgen::features::State;
 
 /// What sets the three blocks apart.
@@ -118,17 +119,9 @@ fn thickness(w: &World<'_>, name: &str, pos: Pos, tip: Side, merge: bool) -> &'s
 /// The state of a speleothem of `kind` at `pos`, as growth and merging set it.
 fn made(w: &World<'_>, kind: Kind, pos: Pos, tip: Side, thickness: &str) -> Option<State> {
     let state = w.data.states.default_state(kind.name)?;
-    let state = w.with(state, "vertical_direction", side_name(tip));
+    let state = w.with(state, "vertical_direction", look::name(tip));
     let state = w.with(state, "thickness", thickness);
-    let wet = if w.water_source(pos) { "true" } else { "false" };
-    Some(w.with(state, "waterlogged", wet))
-}
-
-const fn side_name(side: Side) -> &'static str {
-    match side {
-        Side::Up => "up",
-        _ => "down",
-    }
+    Some(w.with_bool(state, "waterlogged", w.water_source(pos)))
 }
 
 /// Whether a column starts here: a stalactite or stalagmite with nothing of its own behind.
@@ -149,7 +142,7 @@ impl Family for Speleothem {
             .find(|&tip| holds(&cx.w, name, cx.pos, tip))?;
         let merge = !cx.sneaking;
         let thickness = thickness(&cx.w, name, cx.pos, tip, merge);
-        let state = cx.w.with(state, "vertical_direction", side_name(tip));
+        let state = cx.w.with(state, "vertical_direction", look::name(tip));
         let mut state = cx.w.with(state, "thickness", thickness);
         if name == ICICLE.name && starts(&cx.w, cx.pos, state) {
             state = cx.w.with(state, "attached", "true");

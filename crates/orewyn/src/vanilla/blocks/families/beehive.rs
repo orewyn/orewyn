@@ -4,12 +4,11 @@
 //!
 //! `ponytail:` a harvest angers no bee, with smoke or without. Upgrade path: issue 810.
 
-use orewyn_shared::world::behaviour::{BlockUse, Effect, Held, Pos, Used, Vary};
+use orewyn_shared::world::behaviour::{BlockUse, Held, Pos, Used};
 use orewyn_shared::world::ticks::Reaction;
 
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
-use crate::vanilla::blocks::look;
 use crate::vanilla::worldgen::features::State;
 
 /// The combs that shears cut out of a full hive.
@@ -19,8 +18,7 @@ pub(crate) struct Beehive;
 
 impl Family for Beehive {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let facing = look::name(cx.look().opposite());
-        Some(vec![(cx.pos, cx.w.with(cx.block()?, "facing", facing))])
+        cx.facing(cx.look().opposite())
     }
 }
 
@@ -41,11 +39,10 @@ pub(crate) fn harvest(w: &World<'_>, pos: Pos, item: Option<&str>) -> Used {
         }
         _ => return Used::NotMine,
     };
-    let sound = w.data.sounds.named(key, 1.0, (1.0, Vary::No));
     Used::Done {
         reaction: Reaction {
             blocks: vec![(pos, w.with(state, "honey_level", "0"))],
-            effects: sound.map(|s| (pos, Effect::Sound(s))).into_iter().collect(),
+            effects: w.heard(pos, key),
             spills,
             ..Reaction::default()
         },

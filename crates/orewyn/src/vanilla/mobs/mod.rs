@@ -18,8 +18,6 @@ mod cow;
 mod creeper;
 mod cube;
 mod fish;
-mod goat;
-mod mooshroom;
 mod pig;
 mod rabbit;
 mod sheep;
@@ -38,8 +36,8 @@ const MOBS: [(&str, Animal); 11] = [
     ("chicken", chicken::CHICKEN),
     ("cow", cow::COW),
     ("creeper", creeper::CREEPER),
-    ("goat", goat::GOAT),
-    ("mooshroom", mooshroom::MOOSHROOM),
+    ("goat", cow::COW),
+    ("mooshroom", cow::COW),
     ("pig", pig::PIG),
     ("rabbit", rabbit::RABBIT),
     ("sheep", sheep::SHEEP),

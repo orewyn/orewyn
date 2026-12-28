@@ -4,7 +4,8 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
-use crate::vanilla::blocks::families::growth::{Cx, Dice, HORIZONTAL, side_name};
+use crate::vanilla::blocks::families::growth::{Cx, Dice};
+use crate::vanilla::blocks::look::{self, HORIZONTAL};
 use crate::vanilla::worldgen::features::{State, flag};
 
 /// The most blocks of one plant that a walk goes over.
@@ -59,7 +60,7 @@ fn room(cx: Cx<'_>, pos: Pos) -> bool {
 fn part(cx: Cx<'_>, block: &str, pos: Pos, facing: &str) -> State {
     let state = cx.w.with(cx.default_of(block), "facing", facing);
     let wet = cx.w.water_source(pos) || cx.w.prop(cx.at(pos), "waterlogged") == "true";
-    cx.w.with(state, "waterlogged", if wet { "true" } else { "false" })
+    cx.w.with_bool(state, "waterlogged", wet)
 }
 
 /// One more block of stem, with the leaf above.
@@ -117,7 +118,7 @@ fn topper(cx: Cx<'_>) -> Option<Reaction> {
     let mut lower = cx.state;
     let mut faces = 0;
     for side in HORIZONTAL {
-        let key = side_name(side);
+        let key = look::name(side);
         let climbs = cx.w.sturdy_at(above, side);
         upper = cx.w.with(upper, key, if climbs { "low" } else { "none" });
         if cx.w.sturdy_at(cx.pos, side) {

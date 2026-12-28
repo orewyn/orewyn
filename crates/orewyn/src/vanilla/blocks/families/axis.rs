@@ -14,6 +14,6 @@ impl Family for Pillar {
             Side::North | Side::South => "z",
             Side::West | Side::East => "x",
         };
-        Some(vec![(cx.pos, cx.w.with(cx.block()?, "axis", axis))])
+        cx.block_with("axis", axis)
     }
 }

@@ -3,16 +3,8 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
-use crate::vanilla::blocks::families::growth::{Cx, Dice, side_name};
-
-const SIDES: [Side; 6] = [
-    Side::Down,
-    Side::Up,
-    Side::North,
-    Side::South,
-    Side::West,
-    Side::East,
-];
+use crate::vanilla::blocks::families::growth::{Cx, Dice};
+use crate::vanilla::blocks::look::{self, ORDINAL};
 
 const fn axis(side: Side) -> u8 {
     match side {
@@ -25,10 +17,10 @@ const fn axis(side: Side) -> u8 {
 /// Every face that the lichen can reach from one of its own in one step, the first of the three
 /// ways that works for each pair: on the same block, along the surface, around the corner.
 fn targets(cx: Cx<'_>) -> Vec<(Pos, Side)> {
-    let has = |side| cx.w.prop(cx.state, side_name(side)) == "true";
+    let has = |side| cx.w.prop(cx.state, look::name(side)) == "true";
     let mut out = Vec::new();
-    for from in SIDES.into_iter().filter(|s| has(*s)) {
-        for toward in SIDES {
+    for from in ORDINAL.into_iter().filter(|s| has(*s)) {
+        for toward in ORDINAL {
             if axis(toward) == axis(from) || has(toward) {
                 continue;
             }
@@ -50,7 +42,7 @@ fn takes(cx: Cx<'_>, pos: Pos, face: Side) -> bool {
         return false;
     };
     let free = if cx.w.same_block(old, cx.state) {
-        cx.w.prop(old, side_name(face)) != "true"
+        cx.w.prop(old, look::name(face)) != "true"
     } else {
         cx.empty(pos) || cx.w.water_source(pos)
     };
@@ -64,12 +56,7 @@ pub(super) fn lichen(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
         old
     } else {
         let new = cx.default_of("minecraft:glow_lichen");
-        let wet = if cx.w.water_source(pos) {
-            "true"
-        } else {
-            "false"
-        };
-        cx.w.with(new, "waterlogged", wet)
+        cx.w.with_bool(new, "waterlogged", cx.w.water_source(pos))
     };
-    Some(cx.grow(vec![(pos, cx.w.with(base, side_name(face), "true"))]))
+    Some(cx.grow(vec![(pos, cx.w.with(base, look::name(face), "true"))]))
 }

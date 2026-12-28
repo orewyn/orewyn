@@ -2,7 +2,7 @@
 //! remembered for a while, and the mob rolls up, hides and unrolls as that memory fades.
 
 use orewyn_shared::ai::block_of;
-use orewyn_shared::world::mobs::{Curl, MobAction, MobLooks, MobSenses, MobTarget, MobWorld};
+use orewyn_shared::world::mobs::{Curl, MobAction, MobSenses, MobWorld};
 use orewyn_shared::world::physics::Drive;
 use orewyn_shared::world::ticks::TickRandom;
 
@@ -129,33 +129,13 @@ impl Mind {
     pub(super) fn lie(&mut self, senses: &MobSenses<'_>, curl: Option<Curl>) -> MobAction {
         (self.path, self.body.wanted) = (None, None);
         MobAction {
-            yaw: senses.yaw,
-            head: [senses.yaw, 0.0],
             drive: Drive {
                 floats: true,
                 ..Drive::default()
             },
-            mate: None,
-            baby: None,
             lays: self.shed(senses),
-            hop: None,
-            teleport: None,
-            enter: None,
-            gathered: false,
-            graze: None,
-            door: None,
-            target: MobTarget::Keep,
-            attack: None,
-            jet: None,
             curl,
-            fuse: None,
-            looks: MobLooks::default(),
-            take: None,
-            throw_item: None,
-            answer: None,
-            throws: false,
-            tames: false,
-            attributes: None,
+            ..MobAction::facing(senses.yaw)
         }
     }
 

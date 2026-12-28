@@ -102,9 +102,8 @@ impl Redstone {
     /// The strongest strong signal into `pos`.
     #[must_use]
     pub fn direct_signal_to<H: Host>(&self, h: &H, pos: BlockPos, wires: Wires) -> u8 {
-        use Direction::{Down, East, North, South, Up, West};
         let mut best = 0;
-        for dir in [Down, Up, North, South, West, East] {
+        for dir in Direction::ALL {
             best = best.max(self.direct_signal(h, offset(pos, dir), dir, wires));
             if best >= 15 {
                 break;

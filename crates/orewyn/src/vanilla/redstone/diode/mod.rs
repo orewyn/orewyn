@@ -45,7 +45,8 @@ impl Redstone {
         ahead.is_diode() && ahead.facing != back
     }
 
-    /// Notifies the block in front and its other neighbours.
+    /// Notifies the block that the output of a diode or observer feeds, then that block's other
+    /// neighbours.
     pub(crate) fn update_front<H: Host>(h: &mut H, pos: BlockPos, i: &Info) {
         let front = offset(pos, i.facing.opposite());
         h.neighbor_changed(front, i.block);

@@ -2,28 +2,10 @@
 
 pub(super) mod plot;
 
-use std::path::Path;
-use std::sync::Arc;
-
-use orewyn_shared::world::behaviour::Side;
+use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
 use super::{Cx, Dice, Growth, off, set};
-use crate::vanilla::worldgen::data::DataError;
-use crate::vanilla::worldgen::features::Library;
-
-/// The tree features of world generation.
-pub(crate) struct Trees(pub(crate) Arc<Library>);
-
-impl Trees {
-    /// The library of the data directory, which world generation shares.
-    pub(crate) fn load(
-        vanilla_dir: &Path,
-        tags: &orewyn_datapack::Tags,
-    ) -> Result<Self, DataError> {
-        crate::vanilla::worldgen::features::library_of(vanilla_dir, tags).map(Self)
-    }
-}
 
 /// `TreeGrower`: the features of one kind of sapling, with their weights.
 struct Grower {
@@ -124,8 +106,19 @@ pub(super) fn grow(cx: Cx<'_>, dice: &mut Dice<'_>) -> Reaction {
         };
         (feature, vec![cx.pos], cx.pos)
     };
+    featured(cx, dice, feature, origin, &saplings)
+}
+
+/// A feature of the data placed at `origin`, with the blocks of `cleared` gone.
+pub(super) fn featured(
+    cx: Cx<'_>,
+    dice: &mut Dice<'_>,
+    name: &str,
+    origin: Pos,
+    cleared: &[Pos],
+) -> Reaction {
     let seed = dice.0.next_u64().cast_signed();
-    let blocks = plot::feature(cx, &cx.trees.0, feature, origin, &saplings, seed);
+    let blocks = plot::feature(cx, cx.trees, name, origin, cleared, seed);
     if blocks.is_empty() {
         Reaction::default()
     } else {

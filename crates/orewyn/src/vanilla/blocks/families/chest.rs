@@ -95,9 +95,7 @@ pub(crate) struct FacingPlayer;
 
 impl Family for FacingPlayer {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
-        let state =
-            cx.w.with(cx.block()?, "facing", look::name(cx.look().opposite()));
-        Some(vec![(cx.pos, state)])
+        cx.facing(cx.look().opposite())
     }
 }
 
@@ -107,8 +105,6 @@ pub(crate) struct TowardPlayer;
 impl Family for TowardPlayer {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let [first, ..] = look::nearest(cx.yaw, cx.pitch);
-        let state =
-            cx.w.with(cx.block()?, "facing", look::name(first.opposite()));
-        Some(vec![(cx.pos, state)])
+        cx.facing(first.opposite())
     }
 }

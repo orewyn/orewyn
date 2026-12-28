@@ -1,7 +1,7 @@
 //! What the rules read of the running world.
 
 use crate::vanilla::worldgen::features::{Level, State, StateRegistry, Tags, flag};
-use orewyn_shared::world::behaviour::{BlockView, Pos, Side};
+use orewyn_shared::world::behaviour::{BlockView, Effect, Pos, Side, Sound, Vary};
 
 use crate::vanilla::blocks::data::Data;
 
@@ -87,8 +87,23 @@ impl World<'_> {
 
     /// The state with its `open` property turned over.
     pub fn toggled(&self, state: State) -> State {
-        let open = self.prop(state, "open") != "true";
-        self.with(state, "open", if open { "true" } else { "false" })
+        self.with_bool(state, "open", self.prop(state, "open") != "true")
+    }
+
+    /// The state with a `true` or `false` property set.
+    pub fn with_bool(&self, state: State, key: &str, on: bool) -> State {
+        self.with(state, key, if on { "true" } else { "false" })
+    }
+
+    /// The sound of `key` at full volume and pitch.
+    pub fn sound(&self, key: &str) -> Option<Sound> {
+        self.data.sounds.named(key, 1.0, (1.0, Vary::No))
+    }
+
+    /// The effect of that sound at `pos`, if there is one.
+    pub fn heard(&self, pos: Pos, key: &str) -> Vec<(Pos, Effect)> {
+        let sound = self.sound(key).map(|s| (pos, Effect::Sound(s)));
+        sound.into_iter().collect()
     }
 
     /// Whether two states are of the same block.

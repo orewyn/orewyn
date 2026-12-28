@@ -4,8 +4,9 @@
 use orewyn_shared::world::behaviour::{Pos, Side};
 use orewyn_shared::world::ticks::Reaction;
 
-use super::{featured, rolled};
-use crate::vanilla::blocks::families::growth::{Cx, Dice, HORIZONTAL, off};
+use super::{featured, older, rolled};
+use crate::vanilla::blocks::families::growth::{Cx, Dice, off};
+use crate::vanilla::blocks::look::HORIZONTAL;
 use crate::vanilla::worldgen::features::State;
 
 /// What bone meal does to one of these blocks; `None` where it does nothing and is kept.
@@ -28,20 +29,15 @@ pub(super) fn decor(cx: Cx<'_>, dice: &mut Dice<'_>) -> Option<Reaction> {
         "minecraft:mangrove_leaves" => cx.empty(below).then(|| propagule(cx, below)),
         "minecraft:seagrass" => seagrass(cx),
         "minecraft:sea_pickle" => pickles(cx, dice),
-        "minecraft:shelf_mushroom" => aged(cx, "age", 1),
+        "minecraft:shelf_mushroom" => older(cx, "age", 1),
         "minecraft:pink_petals" | "minecraft:wildflowers" => petals(cx),
         _ => None,
     }
 }
 
-fn aged(cx: Cx<'_>, key: &str, max: u32) -> Option<Reaction> {
-    let now = cx.number(cx.state, key);
-    (now < max).then(|| cx.grow(vec![(cx.pos, cx.set_number(cx.state, key, now + 1))]))
-}
-
 /// One flower more in the block; a full block drops one instead.
 fn petals(cx: Cx<'_>) -> Option<Reaction> {
-    aged(cx, "flower_amount", 4).or_else(|| {
+    older(cx, "flower_amount", 4).or_else(|| {
         let item = cx.w.name(cx.state).to_owned();
         Some(Reaction {
             spills: vec![(cx.pos, item)],

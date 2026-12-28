@@ -15,23 +15,14 @@ mod hover;
 mod hunter;
 
 const ANIMAL: Animal = Animal {
-    flight: None,
     health: Some(10.0),
-    fights: None,
     panic: 2.0,
     speed: 0.25,
-    stroll: 1.0,
     tempt: 1.2,
     food: &["minecraft:wheat"],
     follow_parent: 1.25,
     feeds: &["minecraft:wheat"],
-    lays: false,
-    hare: None,
-    hostile: None,
-    tamed_by: None,
-    hive: false,
-    curls: false,
-    grazes: false,
+    ..Animal::PLAIN
 };
 
 /// A floor at y = 62, under water where `flooded`.
@@ -110,15 +101,20 @@ fn alone() -> MobSenses<'static> {
     }
 }
 
-/// The actions of 4,000 ticks of a mob that stays at the middle of the floor.
-fn ticks(floor: &mut Floor, players: &[MobPlayer]) -> Vec<MobAction> {
-    let mut mind = Mind::new(ANIMAL, 7);
-    (0..4_000)
+/// The actions of `count` ticks of an `animal` that stays at the middle of the floor.
+fn run(animal: Animal, floor: &mut Floor, players: &[MobPlayer], count: usize) -> Vec<MobAction> {
+    let mut mind = Mind::new(animal, 7);
+    (0..count)
         .map(|_| {
             let senses = MobSenses { players, ..alone() };
             mind.tick(senses, floor)
         })
         .collect()
+}
+
+/// The actions of 4,000 ticks of the plain animal.
+fn ticks(floor: &mut Floor, players: &[MobPlayer]) -> Vec<MobAction> {
+    run(ANIMAL, floor, players, 4_000)
 }
 
 fn holding(item: &str, x: f64) -> MobPlayer {

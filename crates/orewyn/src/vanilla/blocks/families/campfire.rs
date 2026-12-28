@@ -16,18 +16,14 @@ pub(crate) struct Campfire;
 
 fn signals(w: &World<'_>, state: State, below: State) -> State {
     let hay = w.name(below) == "minecraft:hay_block";
-    w.with(state, "signal_fire", if hay { "true" } else { "false" })
+    w.with_bool(state, "signal_fire", hay)
 }
 
 impl Family for Campfire {
     fn place(&self, cx: &Place<'_>) -> Option<Vec<(Pos, State)>> {
         let state = cx.block()?;
-        let lit = if cx.w.prop(state, "waterlogged") == "true" {
-            "false"
-        } else {
-            "true"
-        };
-        let state = cx.w.with(state, "lit", lit);
+        let dry = cx.w.prop(state, "waterlogged") != "true";
+        let state = cx.w.with_bool(state, "lit", dry);
         let state = cx.w.with(state, "facing", look::name(cx.look()));
         let below = cx.w.get(Side::Down.from(cx.pos));
         Some(vec![(cx.pos, signals(&cx.w, state, below))])

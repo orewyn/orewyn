@@ -3,56 +3,29 @@
 use crate::vanilla::worldgen::features::State;
 use orewyn_shared::world::behaviour::{Pos, Side};
 
-use crate::vanilla::blocks::families::growth;
+use crate::vanilla::blocks::families::growth::{self, PLANTS};
 use crate::vanilla::blocks::family::{Family, Place};
 use crate::vanilla::blocks::level::World;
 
-/// Air when the block on `side` changed and the plant cannot stay.
-fn held(family: &dyn Family, w: &World<'_>, pos: Pos, state: State, changed: bool) -> State {
-    if changed && !family.survives(w, pos, state) {
-        w.data.air
-    } else {
-        state
+/// Crops, stems and nether wart stand on one block only.
+pub(crate) struct OnBlock(pub &'static str);
+
+impl Family for OnBlock {
+    fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
+        w.name(w.get(Side::Down.from(pos))) == self.0
     }
 }
-
-macro_rules! on_block {
-    ($name:ident, $block:literal) => {
-        pub(crate) struct $name;
-
-        impl Family for $name {
-            fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-                held(self, w, pos, state, side == Side::Down)
-            }
-
-            fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
-                w.name(w.get(Side::Down.from(pos))) == $block
-            }
-        }
-    };
-}
-
-on_block!(OnFarmland, "minecraft:farmland");
-on_block!(OnSoulSand, "minecraft:soul_sand");
-
-/// The head and body blocks of each growing plant.
-const PARTS: [(&str, &str); 4] = [
-    ("minecraft:kelp", "minecraft:kelp_plant"),
-    ("minecraft:cave_vines", "minecraft:cave_vines_plant"),
-    ("minecraft:twisting_vines", "minecraft:twisting_vines_plant"),
-    ("minecraft:weeping_vines", "minecraft:weeping_vines_plant"),
-];
 
 /// A head with its plant beyond it becomes body; a body that lost what was beyond it becomes
 /// the head, with an age from its place in place of vanilla's random one.
 fn turned(w: &World<'_>, pos: Pos, state: State, beyond: State) -> State {
     let name = w.name(state);
-    let Some((head, body)) = PARTS.iter().find(|(h, b)| name == *h || name == *b) else {
+    let Some(&(head, body, _)) = PLANTS.iter().find(|p| name == p.0 || name == p.1) else {
         return state;
     };
     let other = w.name(beyond);
-    let more = other == *head || other == *body;
-    let block = match (name == *head, more) {
+    let more = other == head || other == body;
+    let block = match (name == head, more) {
         (true, true) => body,
         (false, false) => head,
         _ => return state,
@@ -108,10 +81,6 @@ impl Family for Growing {
 pub(crate) struct Hanging;
 
 impl Family for Hanging {
-    fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-        held(self, w, pos, state, side == Side::Up)
-    }
-
     fn survives(&self, w: &World<'_>, pos: Pos, _: State) -> bool {
         w.center_sturdy(w.get(Side::Up.from(pos)), Side::Down)
     }

@@ -19,15 +19,20 @@ use crate::vanilla::worldgen::features::flag;
 // ponytail: the overworld's, also for a custom generator. Upgrade path: ask the generator.
 const SEA_LEVEL: i32 = 63;
 
+impl Climate {
+    /// What falls from the sky at `pos`.
+    fn falls(self, [x, y, z]: Pos) -> Precipitation {
+        let at = BlockPos::new(x, y, z);
+        precipitation(self.has_precipitation, self.temperature, at, SEA_LEVEL)
+    }
+}
+
 #[cfg(feature = "instance")]
 impl Data {
     /// Whether rain, not snow, falls at `pos` in the biome named `biome`.
-    pub(crate) fn rainy(&self, biome: &str, [x, y, z]: Pos) -> bool {
-        self.biome_climates.get(biome).is_some_and(|c| {
-            let at = BlockPos::new(x, y, z);
-            let falls = precipitation(c.has_precipitation, c.temperature, at, SEA_LEVEL);
-            falls == Precipitation::Rain
-        })
+    pub(crate) fn rainy(&self, biome: &str, pos: Pos) -> bool {
+        let climate = self.biome_climates.get(biome);
+        climate.is_some_and(|c| c.falls(pos) == Precipitation::Rain)
     }
 }
 
@@ -38,11 +43,8 @@ impl World<'_> {
     }
 
     fn falls(&self, pos: Pos) -> Precipitation {
-        self.climate(pos).map_or(Precipitation::None, |c| {
-            let [x, y, z] = pos;
-            let at = BlockPos::new(x, y, z);
-            precipitation(c.has_precipitation, c.temperature, at, SEA_LEVEL)
-        })
+        let climate = self.climate(pos);
+        climate.map_or(Precipitation::None, |c| c.falls(pos))
     }
 
     /// Whether rain falls on a block: as in vanilla.

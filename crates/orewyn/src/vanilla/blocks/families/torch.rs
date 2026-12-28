@@ -65,14 +65,6 @@ macro_rules! standing_and_wall {
                 standing_or_wall(self, cx, Side::Down, $turned)
             }
 
-            fn update(&self, w: &World<'_>, pos: Pos, state: State, side: Side, _: State) -> State {
-                if side == support(w, state) && !self.survives(w, pos, state) {
-                    w.data.air
-                } else {
-                    state
-                }
-            }
-
             fn survives(&self, w: &World<'_>, pos: Pos, state: State) -> bool {
                 let side = support(w, state);
                 let holder = w.get(side.from(pos));

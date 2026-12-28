@@ -5,6 +5,26 @@ use orewyn_shared::world::behaviour::Side;
 /// The horizontal sides, clockwise from north.
 pub(crate) const HORIZONTAL: [Side; 4] = [Side::North, Side::East, Side::South, Side::West];
 
+/// The sides in the order of vanilla's `Direction` enum.
+pub(crate) const ORDINAL: [Side; 6] = [
+    Side::Down,
+    Side::Up,
+    Side::North,
+    Side::South,
+    Side::West,
+    Side::East,
+];
+
+/// The yaw of a mob that looks the way a horizontal `facing` property names.
+pub(crate) fn yaw_of(facing: &str) -> f32 {
+    match facing {
+        "west" => 90.0,
+        "north" => 180.0,
+        "east" => 270.0,
+        _ => 0.0,
+    }
+}
+
 /// The name of a side in a block property.
 pub(crate) const fn name(side: Side) -> &'static str {
     match side {

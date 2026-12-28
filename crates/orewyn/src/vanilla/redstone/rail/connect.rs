@@ -172,23 +172,19 @@ impl Redstone {
             west: self.has_neighbor_rail(h, pos, Direction::West),
             east: self.has_neighbor_rail(h, pos, Direction::East),
         };
-        let shape = if rail.straight {
-            match (sides.north_south(), sides.east_west()) {
-                (true, false) => RailShape::NorthSouth,
-                (false, true) => RailShape::EastWest,
-                _ => old,
-            }
-        } else {
-            sides.only_corner().unwrap_or_else(|| {
-                match (sides.north_south(), sides.east_west()) {
-                    (true, false) => RailShape::NorthSouth,
-                    (false, true) => RailShape::EastWest,
-                    // Both axes or none: the old shape, unless the signal picks a curve.
-                    _ => sides.switched(powered).unwrap_or(old),
-                }
-            })
+        let axis = match (sides.north_south(), sides.east_west()) {
+            (true, false) => Some(RailShape::NorthSouth),
+            (false, true) => Some(RailShape::EastWest),
+            _ => None,
         };
-        let shape = self.climbing(h, pos, shape);
+        // Both axes or none: the old shape, unless the signal picks a curve.
+        let shape = if rail.straight {
+            axis
+        } else {
+            let curve = sides.only_corner().or(axis);
+            curve.or_else(|| sides.switched(powered))
+        };
+        let shape = self.climbing(h, pos, shape.unwrap_or(old));
         rail.connections = shape.connections(pos).to_vec();
         rail.state = self.table.with_shape(rail.state, shape);
         if first || h.state(pos) != rail.state {

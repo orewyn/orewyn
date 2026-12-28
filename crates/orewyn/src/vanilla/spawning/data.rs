@@ -11,7 +11,7 @@ use super::biomes::{biome, every_tag, tag};
 use super::error::SpawnDataError;
 use super::light::Light;
 use super::structures::{self, Structure};
-use super::tags::{BIOME_TAGS, BLOCK_TAGS, MORE_BLOCK_TAGS};
+use super::tags::{BIOME_TAGS, BLOCK_TAGS};
 pub(super) use super::types::Kind;
 use super::types::{RawType, kinds};
 use super::variants::Variants;
@@ -137,7 +137,6 @@ impl Data {
         let names: Vec<String> = blocks.block_names().to_vec();
         let block_tags = BLOCK_TAGS
             .into_iter()
-            .chain(MORE_BLOCK_TAGS)
             .map(|t| Ok((t, tag(tags, "block", t, &names)?)))
             .collect::<Result<_, SpawnDataError>>()?;
         let biome_names: Vec<String> = (0..biomes.len())
