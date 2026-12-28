@@ -1,5 +1,6 @@
 //! What an explosion does to blocks: the rays, the event, the loot and the TNT that it lights.
 
+use orewyn_random::{LegacyRandom, RandomSource as _};
 use orewyn_shared::world::behaviour::{BlockView as _, Flags, Pos};
 use orewyn_shared::world::ticks::Cause;
 
@@ -23,7 +24,7 @@ pub(crate) fn taken(
     radius: f32,
     spares_rails: bool,
 ) -> Vec<Pos> {
-    let mut random = std::mem::replace(&mut chunks.blasts, super::super::path::JavaRandom::new(0));
+    let mut random = std::mem::replace(&mut chunks.blasts, LegacyRandom::new(0));
     // A rail, or what a rail lies on.
     let mut spared = Vec::new();
     let mut found = exploded(
@@ -58,7 +59,7 @@ pub(crate) fn taken(
 fn shuffled(chunks: &mut WorldChunks, mut blocks: Vec<Pos>) -> Vec<Pos> {
     for last in (1..blocks.len()).rev() {
         let bound = i32::try_from(last + 1).unwrap_or(i32::MAX);
-        let other = usize::try_from(chunks.blasts.next_int(bound)).unwrap_or(0);
+        let other = usize::try_from(chunks.blasts.next_int_bounded(bound)).unwrap_or(0);
         blocks.swap(last, other);
     }
     blocks
@@ -116,7 +117,7 @@ impl State {
             let Some(chunks) = self.chunks.get_mut(world) else {
                 return;
             };
-            if chunks.blasts.next_int(3) != 0 {
+            if chunks.blasts.next_int_bounded(3) != 0 {
                 continue;
             }
             let lit = chunks
@@ -171,7 +172,7 @@ impl State {
             return;
         };
         let (short, spread) = SHORT_FUSE;
-        let fuse = short + u16::try_from(chunks.blasts.next_int(spread)).unwrap_or(0);
+        let fuse = short + u16::try_from(chunks.blasts.next_int_bounded(spread)).unwrap_or(0);
         let changed = self.blocks.changed.entry(world.to_owned()).or_default();
         let mut editor = Editor::new(chunks, changed);
         if explosive {

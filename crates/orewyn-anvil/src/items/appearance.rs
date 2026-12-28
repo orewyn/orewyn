@@ -107,6 +107,9 @@ fn looks(kind: &str, c: &NbtCompound, out: &mut Packed) {
     if let Some(size) = number(c, "size") {
         key("size", Tag::Int(size));
     }
+    if let Some(state) = number(c, "PuffState") {
+        key("puff_state", Tag::Int(state));
+    }
     of_a_villager(kind, c, out);
 }
 

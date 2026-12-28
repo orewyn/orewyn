@@ -185,6 +185,16 @@ impl Scenario {
         self
     }
 
+    /// Restarts the instance before the actions of a step. The players leave and the instance
+    /// stops. A new one starts with the same saved worlds, players and database. Those who
+    /// were there join it again. Every world is saved, as with [`Scenario::keep_players`]. What
+    /// they see on joining is recorded under this step.
+    #[must_use]
+    pub fn restart_at(mut self, step: u64) -> Self {
+        self.plan.script.push((step, Scripted::Restart));
+        self
+    }
+
     /// Runs the scenario and calls `check` with what the players saw. Panics, with a message that says what is wrong, when a check fails.
     ///
     /// # Panics

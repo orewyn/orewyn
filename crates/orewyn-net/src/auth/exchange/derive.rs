@@ -6,6 +6,7 @@ use sha2::Sha256;
 
 use super::java_random::iv_pair;
 use super::{Common, ExchangeError, PeerInfo, Side};
+use crate::net::StreamKey;
 use crate::net::auth::base32;
 
 /// Vanilla's fixed HKDF salt, after the session salt.
@@ -17,21 +18,6 @@ const SALT: [i64; 3] = [
 
 /// The separator byte vanilla puts between digest inputs (`+`).
 const SEP: u8 = 43;
-
-/// The AES key and IV of one direction.
-#[derive(Clone, PartialEq, Eq)]
-pub struct DirectionKey {
-    /// The AES-128 key.
-    pub key: [u8; 16],
-    /// The initial vector.
-    pub iv: [u8; 16],
-}
-
-impl std::fmt::Debug for DirectionKey {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.write_str("DirectionKey(..)")
-    }
-}
 
 /// The keys of one login, derived from the shared secret.
 pub struct Session {
@@ -122,13 +108,13 @@ impl Session {
 
     /// The outbound and inbound keys of `side`.
     #[must_use]
-    pub fn stream_keys(&self, side: Side) -> (DirectionKey, DirectionKey) {
+    pub fn stream_keys(&self, side: Side) -> (StreamKey, StreamKey) {
         let (server_to_client, client_to_server) = iv_pair(&self.integrity_digest());
-        let a_to_b = DirectionKey {
+        let a_to_b = StreamKey {
             key: self.a_to_b,
             iv: server_to_client,
         };
-        let b_to_a = DirectionKey {
+        let b_to_a = StreamKey {
             key: self.b_to_a,
             iv: client_to_server,
         };

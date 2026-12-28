@@ -1,6 +1,6 @@
 //! The client side of login, offline and online.
 
-use crate::net::auth::exchange::{Common, DirectionKey, KeyPair, PeerInfo, Side};
+use crate::net::auth::exchange::{Common, KeyPair, PeerInfo, Side};
 use crate::net::{StreamKey, StreamKeys};
 use crate::protocol::generated::login::Clientbound;
 use crate::protocol::generated::login::clientbound::Key as ServerKey;
@@ -67,17 +67,10 @@ impl TestClient {
                     // Like vanilla: answer in the clear, then encrypt.
                     self.send_packet(&OptionsApplied).await?;
                     if o.options & 1 != 0 {
-                        let (out, inb) = keys.take().ok_or_else(|| unexpected("no key"))?;
-                        self.conn.enable_encryption(&StreamKeys {
-                            outbound: StreamKey {
-                                key: out.key,
-                                iv: out.iv,
-                            },
-                            inbound: StreamKey {
-                                key: inb.key,
-                                iv: inb.iv,
-                            },
-                        });
+                        let (outbound, inbound) =
+                            keys.take().ok_or_else(|| unexpected("no key"))?;
+                        self.conn
+                            .enable_encryption(&StreamKeys { outbound, inbound });
                     }
                 }
                 Clientbound::SetupCompression(c) => threshold = Some(c.threshold.0),
@@ -134,7 +127,7 @@ impl TestClient {
         name: &str,
         k: &ServerKey,
         join: &mut impl FnMut(&str, &str),
-    ) -> Result<(DirectionKey, DirectionKey), ClientError> {
+    ) -> Result<(StreamKey, StreamKey), ClientError> {
         let pair = KeyPair::generate().map_err(unexpected)?;
         let own_key = pair.public_spki();
         let server = PeerInfo {

@@ -1,8 +1,8 @@
 //! Online mode: the X25519 key exchange, the session check, and encryption.
 
+use crate::net::StreamKeys;
 use crate::net::auth::exchange::{Common, KeyPair, PeerInfo, SERVER_NAME, Side, random_salt};
 use crate::net::auth::session::{Profile, SessionService};
-use crate::net::{StreamKey, StreamKeys};
 use crate::protocol::generated::login::Serverbound;
 use crate::protocol::generated::login::clientbound::{ApplyOptions, Key};
 use crate::protocol::{BoundedString, PROTOCOL_VERSION, PrefixedBytes, marker};
@@ -72,15 +72,6 @@ pub(super) async fn run(
         return Err(EdgeError::Unexpected("login packet before options_applied"));
     };
     let (outbound, inbound) = session.stream_keys(Side::Server);
-    io.enable_encryption(&StreamKeys {
-        outbound: StreamKey {
-            key: outbound.key,
-            iv: outbound.iv,
-        },
-        inbound: StreamKey {
-            key: inbound.key,
-            iv: inbound.iv,
-        },
-    });
+    io.enable_encryption(&StreamKeys { outbound, inbound });
     Ok(profile)
 }

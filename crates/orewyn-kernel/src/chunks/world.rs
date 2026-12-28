@@ -103,7 +103,7 @@ pub struct WorldChunks {
     /// does not run.
     pub(super) populated: BTreeMap<ChunkPos, Vec<SavedEntity>>,
     /// Draws what vanilla draws from the random source of a level for explosions.
-    pub(crate) blasts: crate::kernel::path::JavaRandom,
+    pub(crate) blasts: orewyn_random::LegacyRandom,
     pub(crate) live: crate::kernel::blocks::live::LiveState,
     /// The loaded chunks with circuit blocks.
     pub(super) circuits: super::circuits::Circuits,
@@ -128,7 +128,7 @@ impl WorldChunks {
         }
         let pipeline = Pipeline::new(&providers, &ctx);
         let engines = super::jobs::Engines::new(&ctx, &providers);
-        let seed = ctx.seed.cast_unsigned();
+        let seed = ctx.seed;
         let mut world = Self {
             shape: Arc::new(Shape::new(&pipeline, settings.view_distance)),
             ctx,
@@ -167,7 +167,7 @@ impl WorldChunks {
             placed: BTreeSet::new(),
             arrived: Vec::new(),
             populated: BTreeMap::new(),
-            blasts: crate::kernel::path::JavaRandom::new(seed),
+            blasts: orewyn_random::LegacyRandom::new(seed),
             live: crate::kernel::blocks::live::LiveState::default(),
             circuits: super::circuits::Circuits::default(),
             held: super::held::Held::default(),

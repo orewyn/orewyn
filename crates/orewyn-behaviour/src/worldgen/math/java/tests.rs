@@ -1,6 +1,7 @@
 //! The corners where Java's conversions differ from what one might expect.
 
 use super::*;
+use orewyn_random::java::l2f;
 
 #[test]
 fn integers_keep_their_low_bits() {

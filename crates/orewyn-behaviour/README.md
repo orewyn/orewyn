@@ -24,16 +24,14 @@ Tests: unit tests next to the code, and the integration tests that need only thi
 
 Purpose: what vanilla world data drives in a running world. The core generates no vanilla terrain ([ADR-0564](../../docs/adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)).
 
-- `random`: `RandomSource` and `PositionalFactory`, with `LegacyRandom`, `XoroshiroRandom` and their factories, `get_seed` (`Mth.getSeed`), `java_string_hash` and `seed_from_text`.
-- `math`: `strict_sin` and `strict_cos` (fdlibm, for arguments below 12), `sin` and `cos` (the `Mth` tables, built with fdlibm's `sin`), `floor`, `lerp`, `lerp2`, `lerp3`, `smoothstep`, `pow2` and `log`, fdlibm's `__ieee754_log`, which is what `StrictMath.log` runs. The crate-private `math::java` holds Java's number conversions (`l2i`, `d2i`, `i2f` and the rest) and the conversions between `int` and `usize`; the generator has no cast lint exception, so it converts through these, `From` and `cast_signed`/`cast_unsigned`.
+- `random`: the crate [`orewyn-random`](../orewyn-random/README.md), re-exported: the Java random sources, the position seed and the seed text rule.
+- `math`: `strict_sin` and `strict_cos` (fdlibm, for arguments below 12), `sin` and `cos` (the `Mth` tables, built with fdlibm's `sin`), `floor`, `lerp`, `lerp2`, `lerp3`, `smoothstep`, `pow2` and `log` (from `orewyn-random`). The crate-private `math::java` holds Java's number conversions (`l2i`, `d2i`, `i2f` and the rest, some from `orewyn-random`) and the conversions between `int` and `usize`; the generator has no cast lint exception, so it converts through these, `From` and `cast_signed`/`cast_unsigned`.
 - `features`: the features of the vanilla data for `/place feature` and tree growth, the behaviour of block states (`State`, flags, survival) and the placement of templates and jigsaw pieces.
 - `structure`: jigsaw assembly over template pools, for `/place jigsaw` and jigsaw blocks.
 - `biome`: biome temperatures and the zoom from noise biomes to block biomes.
 - `noise`, `data`: the noises that state providers read, and the worldgen JSON of `data/vanilla/<version>`.
 
 Must not depend on: `orewyn::protocol`, `orewyn::edge`, `orewyn::kernel`, Wasmtime.
-
-Known gap: gaussians use fdlibm `log`, while vanilla calls `Math.log` (an Intel libm routine on x86-64), so a gaussian can differ in its last bit. No terrain step draws one.
 
 ## `light`
 
