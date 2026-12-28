@@ -111,3 +111,37 @@ async fn a_kept_chunk_ticks_until_its_plugin_is_turned_off() {
     drop(client);
     running.shutdown().await;
 }
+
+#[tokio::test]
+async fn forced_chunks_of_a_plugin_are_those_of_forceload_and_saved() {
+    logs::capture();
+    let saved = tempfile::tempdir().unwrap();
+    let dir = package_of("orewyn_test_chunks");
+    let running = reload::start_on(dir.clone(), &extra(saved.path()), "stone").await;
+    // More than the 256 that `keep-chunk` holds and that one `/forceload` takes.
+    answers(&running.instance, "force 100 300", "heard forcing 300").await;
+    answers(
+        &running.instance,
+        "forceload query",
+        "300 force loaded chunks were found in orewyn:world at: [100, 0]",
+    )
+    .await;
+    running.shutdown().await;
+
+    let running = reload::start_on(dir, &extra(saved.path()), "stone").await;
+    answers(
+        &running.instance,
+        "forceload query 6384 0",
+        "Chunk at [399, 0] in orewyn:world is marked",
+    )
+    .await;
+    answers(&running.instance, "forced", "heard 300 forced").await;
+    answers(&running.instance, "unforce 100 300", "heard unforcing 300").await;
+    answers(
+        &running.instance,
+        "forceload query",
+        "No force loaded chunks were found",
+    )
+    .await;
+    running.shutdown().await;
+}

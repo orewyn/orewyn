@@ -51,7 +51,7 @@ impl State {
                 Op::SaveWorld { world } => self.save_world(&world),
                 Op::LoadStored { world, chunks } => self.load_stored(&world, &chunks),
                 Op::Export { world, request } => self.export_world(&world, request),
-                op @ Op::ChunkTicket { .. } => self.apply_chunk_ticket(op),
+                Op::ChunkTicket(ask) => self.apply_chunk_ticket(ask),
                 Op::Unload { id } => self.unload_world(&id),
                 Op::Move { entity, world, at } => self.move_asked(entity, &world, at),
                 op @ (Op::SetBlocks(..)

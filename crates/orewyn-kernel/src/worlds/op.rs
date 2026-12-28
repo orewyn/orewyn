@@ -144,16 +144,7 @@ pub enum Op {
         request: super::ExportRequest,
     },
     /// Keep a chunk loaded, or let it go.
-    ChunkTicket {
-        /// The plugin that asks.
-        plugin: String,
-        /// The world ID.
-        world: String,
-        /// The chunk.
-        chunk: orewyn_shared::world::ChunkPos,
-        /// Whether to keep it.
-        keep: bool,
-    },
+    ChunkTicket(super::ChunkAsk),
     /// End a temporary world.
     Unload {
         /// Its ID.

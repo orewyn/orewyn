@@ -62,6 +62,31 @@ impl Chunks {
         }
     }
 
+    /// Force loads the chunks `[from..from + count, 0]`.
+    #[orewyn::command("force <from:int> <count:int>")]
+    fn force(&mut self, ctx: &mut Ctx, _: &Command, from: i32, count: i32) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        (from..from + count).try_for_each(|x| ctx.add_forced_chunk(world, [x, 0]))?;
+        ctx.info(format!("heard forcing {count}"));
+        Ok(())
+    }
+
+    #[orewyn::command("unforce <from:int> <count:int>")]
+    fn unforce(&mut self, ctx: &mut Ctx, _: &Command, from: i32, count: i32) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        (from..from + count).try_for_each(|x| ctx.remove_forced_chunk(world, [x, 0]))?;
+        ctx.info(format!("heard unforcing {count}"));
+        Ok(())
+    }
+
+    #[orewyn::command("forced")]
+    fn forced(&mut self, ctx: &mut Ctx, _: &Command) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        let count = ctx.forced_chunks(world)?.len();
+        ctx.info(format!("heard {count} forced"));
+        Ok(())
+    }
+
     #[orewyn::timer]
     fn timer(&mut self, ctx: &mut Ctx, name: &str) {
         let done = match name {
