@@ -71,7 +71,7 @@ impl Player {
 
     /// Takes in what arrives in the next `ms` milliseconds. Returns the chat messages.
     pub async fn wait(&mut self, ms: u64) -> Vec<String> {
-        let arrived = self.client.seen_for(Duration::from_millis(ms)).await;
+        let arrived = self.client.seen_for(super::clock::game(ms)).await;
         self.take(arrived.unwrap())
     }
 

@@ -151,7 +151,8 @@ pub const HARD_DEADLINE: Duration = Duration::from_millis(250);
 
 /// The config for an instance with plugins from `dir`, with [`HARD_DEADLINE`] unless `extra` sets one.
 pub fn config(dir: &Dir, extra: &str) -> Config {
-    let mut config = Config::from_toml(&config_text(dir, extra)).expect("test config is valid");
+    let parsed = Config::from_toml(&config_text(dir, extra)).expect("test config is valid");
+    let mut config = super::clock::fast(parsed);
     if !extra.contains("hard-deadline-ms") {
         config.plugin_limits.hard_deadline = HARD_DEADLINE;
     }

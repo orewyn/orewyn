@@ -91,7 +91,7 @@ pub fn save(path: &Path, mode: &str) -> Config {
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
         worlds(path, mode)
     );
-    Config::from_toml(&text).expect("test config")
+    super::clock::fast(Config::from_toml(&text).expect("test config"))
 }
 
 /// The `[worlds]` tables of [`save`].

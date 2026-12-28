@@ -28,7 +28,7 @@ pub fn plain(extra: &str) -> Config {
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
     );
-    Config::from_toml(&text).expect("test config")
+    super::clock::fast(Config::from_toml(&text).expect("test config"))
 }
 
 /// The ID of an item in the registry of the data generator.

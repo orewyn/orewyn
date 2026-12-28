@@ -54,7 +54,8 @@ pub fn header(config: &Config) -> Header {
     Header {
         orewyn: env!("CARGO_PKG_VERSION").to_owned(),
         protocol: crate::version::PROTOCOL_VERSION,
-        tick_ms: crate::instance::running::TICK
+        tick_ms: config
+            .tick_length
             .as_millis()
             .try_into()
             .unwrap_or(u64::MAX),

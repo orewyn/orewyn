@@ -27,7 +27,7 @@ pub async fn start(toml: &str) -> Instance {
         // The default world is vanilla; these tests want the void.
         text.push_str("\n[worlds.\"orewyn:world\"]\n");
     }
-    let config = Config::from_toml(&text).expect("test config is valid");
+    let config = clock::fast(Config::from_toml(&text).expect("test config is valid"));
     let recording = replays::capture(&config, &text, &config.plugins.dir, false);
     Instance::start_recorded(&config, Vec::new(), Some(recording))
         .await
@@ -37,6 +37,7 @@ pub async fn start(toml: &str) -> Instance {
 pub mod beds;
 pub mod building;
 pub mod clients;
+pub mod clock;
 pub mod dimensions;
 pub mod edit;
 pub mod farm;

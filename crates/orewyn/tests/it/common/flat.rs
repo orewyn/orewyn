@@ -24,7 +24,7 @@ pub fn config(storage: &str, path: &Path) -> Config {
          path = {:?}\n",
         path.display()
     );
-    Config::from_toml(&text).expect("test config")
+    super::clock::fast(Config::from_toml(&text).expect("test config"))
 }
 
 /// Runs the world with a flat generator of these blocks, and returns the blocks that a client
