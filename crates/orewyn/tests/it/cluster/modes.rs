@@ -1,5 +1,6 @@
 //! A cluster of one proxy and two game instances.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::time::Duration;
 
@@ -99,6 +100,10 @@ async fn a_certificate_of_the_other_role_is_refused() {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let proxy_as_game = format!("data-dir = {data:?}\n{}", game_toml(dir.path(), "proxy-1"));
     let config = Config::from_toml(&proxy_as_game).unwrap();
-    let error = Instance::start(&config).await.err().unwrap();
+    let error = Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .err()
+        .unwrap();
     assert!(format!("{error:#}").contains("proxy instance"), "{error:#}");
 }

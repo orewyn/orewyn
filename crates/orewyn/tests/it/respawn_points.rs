@@ -1,5 +1,6 @@
 //! Respawning at beds and respawn anchors, as a client sees it (issue #257).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -93,7 +94,7 @@ async fn the_block_decay_rule_decides_whether_a_beds_blast_loses_loot() {
         seen(&mut bob, 300).await;
         let before = craters::ground_around(&bob, [2, 0], "stone");
         bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
-        let got = bob.others_for(Duration::from_secs(2)).await.unwrap();
+        let got = bob.others_in(Duration::from_secs(2)).await.unwrap();
         let taken = before - craters::ground_around(&bob, [2, 0], "stone");
         craters::assert_loot(&got, taken, "cobblestone", decay);
         instance.shutdown().await;
@@ -109,7 +110,7 @@ async fn a_bed_in_the_nether_explodes_sets_fire_and_kills_by_design() {
     bed(&instance, "red_bed");
     seen(&mut bob, 300).await;
     bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
-    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(800)).await.unwrap();
     let died = "death.attack.badRespawnPoint.message\
                 (Bob,chat.square_brackets(death.attack.badRespawnPoint.link()))";
     assert!(got.contains(&Fought::Died(died.to_owned())), "{got:?}");
@@ -140,10 +141,10 @@ async fn dies_and_leaves(instance: &Instance, block: &str) -> TestClient {
     walk_to_ann(&mut bob).await;
     for _ in 0..4 {
         ann.attack(id).await.unwrap();
-        bob.fought_for(Duration::from_millis(800)).await.unwrap();
+        bob.fought_in(Duration::from_millis(800)).await.unwrap();
     }
     drop(bob);
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     ann
 }
 

@@ -5,6 +5,7 @@
     reason = "test setup fails loudly; each test file uses some helpers"
 )]
 
+use crate::common::clock::count_ticks;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 
@@ -27,16 +28,18 @@ pub async fn start(toml: &str) -> Instance {
         // The default world is vanilla; these tests want the void.
         text.push_str("\n[worlds.\"orewyn:world\"]\n");
     }
-    let config = Config::from_toml(&text).expect("test config is valid");
+    let config = clock::fast(Config::from_toml(&text).expect("test config is valid"));
     let recording = replays::capture(&config, &text, &config.plugins.dir, false);
     Instance::start_recorded(&config, Vec::new(), Some(recording))
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 
 pub mod beds;
 pub mod building;
 pub mod clients;
+pub mod clock;
 pub mod craters;
 pub mod dimensions;
 pub mod edit;

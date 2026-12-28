@@ -2,6 +2,7 @@
 //! them.
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -166,7 +167,7 @@ async fn a_trapped_chest_powers_what_is_beside_it_while_it_is_open() {
     ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
     becomes(&mut bob, LAMP, "redstone_lamp[lit=true]").await;
 
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     ann.close_menu().await.unwrap();
     becomes(&mut bob, LAMP, "redstone_lamp").await;
 

@@ -1,6 +1,7 @@
 //! `NoAI`: a mob with it neither thinks nor moves by itself, as in vanilla, also after a
 //! restart. A lit creeper with it still explodes (issue #2367).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
@@ -51,14 +52,14 @@ async fn a_mob_with_no_ai_hangs_where_it_is_also_after_a_hit_and_a_restart() {
     let (cow, mut seen) = above(&instance, &mut ann, "cow", "{NoAI:1b}").await;
     ann.attack(cow).await.unwrap();
     seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await);
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     assert!(!moved(&seen, cow), "{seen:#?}");
     instance.shutdown().await;
 
     let (instance, mut ann) = rejoined(&config).await;
     let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     assert!(!moved(&seen, cow), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -87,7 +88,7 @@ async fn the_halves_of_a_slime_with_no_ai_have_it_too() {
     instance.command("give Ann netherite_sword");
     let (slime, _) = above(&instance, &mut ann, "slime", "{NoAI:1b,Size:1}").await;
     let mut seen = hunt("slime", &instance, &mut ann, slime).await;
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     let children = spawned(&seen, "slime");
     assert!(!children.is_empty(), "{seen:#?}");
     for child in children {

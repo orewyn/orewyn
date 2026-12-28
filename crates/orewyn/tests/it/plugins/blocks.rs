@@ -2,6 +2,7 @@
 //! fetches chunks that are not loaded, and sets blocks in bounded batches (milestone 0.2.1).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 use orewyn::model::world_storage::{WorldMeta, WorldStorage};
 use orewyn_shared::world::provider::OldChunks;
 
@@ -115,6 +116,7 @@ async fn a_plugin_reads_blocks_heights_and_biomes_of_loaded_chunks() {
         .storage("test:far", Arc::new(Far));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let (mut client, _) = join(&instance, "Ann").await;
     let said = messages_until(&mut client, "after ").await;

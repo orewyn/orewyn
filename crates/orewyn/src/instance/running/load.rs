@@ -19,8 +19,6 @@ use crate::model::{EdgeEvents, EdgeLink, RegistrySync};
 use crate::plugin::host::{ClusterCalls, Host, NativePlugin, PipelineSettings};
 use orewyn_shared::world::BiomeRegistry;
 
-use super::TICK;
-
 /// What the start was asked for.
 pub(super) struct Start<'a> {
     pub(super) config: &'a Config,
@@ -92,7 +90,7 @@ pub(super) fn load(
     let mut players =
         player_store::settings(config, chunked.physics, &items, shared, &packs, &content)?;
     players.hardcore.clone_from(&worlds.hardcore);
-    players.advancements = advancements::of(config, &players.items, biomes, shared, &content.tags);
+    players.advancements = advancements::of(config, &players.items, biomes, shared, &content);
     players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
     let services = settings::services(
         config,
@@ -111,7 +109,7 @@ pub(super) fn load(
         &worlds,
         natives,
         events,
-        TICK,
+        config.tick_length,
         PipelineSettings {
             events: &config.events,
             regions: config.regions,

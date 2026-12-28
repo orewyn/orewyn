@@ -2,6 +2,7 @@
 //! walk, live both in water and out of it, play dead, show the variant that they have, and
 //! breed on buckets of tropical fish that leave their water.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -43,7 +44,7 @@ async fn pool(instance: &Instance, client: &mut TestClient) {
     let deadline = Instant::now() + Duration::from_secs(30);
     while client.block_at(5, 61, 0) != state("water") {
         assert!(Instant::now() < deadline, "the pool was not filled");
-        client.seen_for(Duration::from_millis(100)).await.unwrap();
+        client.seen_in(Duration::from_millis(100)).await.unwrap();
     }
 }
 
@@ -54,7 +55,7 @@ async fn water_left(client: &mut TestClient, mob: i32) {
     let mut seen = Vec::new();
     while inventory(&seen).and_then(|s| s.at(HELD)).map(|s| s.item) != water {
         assert!(Instant::now() < deadline, "{mob} left no water: {seen:#?}");
-        seen.extend(client.seen_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(client.seen_in(Duration::from_millis(100)).await.unwrap());
     }
 }
 
@@ -106,7 +107,7 @@ async fn an_axolotl_swims_and_walks_and_lives_in_water_and_out_of_it() {
     );
     let swimmer = spawned(&seen, "axolotl")[1];
     // Longer than a land mob lasts under water, or a fish out of it.
-    let quiet = ann.others_for(Duration::from_secs(22)).await.unwrap();
+    let quiet = ann.others_in(Duration::from_secs(22)).await.unwrap();
     let harmed = quiet.iter().any(|o| match o {
         Other::Damaged(_) => true,
         Other::Removed(ids) => ids.contains(&walker) || ids.contains(&swimmer),
@@ -177,7 +178,7 @@ async fn two_axolotls_fed_tropical_fish_breed_and_the_water_stays() {
     for parent in &parents {
         instance.command("clear Ann");
         instance.command("give Ann tropical_fish_bucket");
-        ann.seen_for(Duration::from_millis(500)).await.unwrap();
+        ann.seen_in(Duration::from_millis(500)).await.unwrap();
         ann.use_entity(*parent, InteractionHand::MainHand)
             .await
             .unwrap();

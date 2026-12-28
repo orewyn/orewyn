@@ -4,6 +4,7 @@
 mod interact;
 mod items;
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -81,6 +82,8 @@ async fn a_plate_waits_for_the_answer() {
 
 /// Ann drops three blocks onto farmland.
 async fn trample(instance: &Instance, ann: &mut Player) -> Vec<String> {
+    // No random tick dries the farmland to dirt before Ann lands on it.
+    instance.command("gamerule random_tick_speed 0");
     instance.command("setblock 0 62 0 farmland");
     ann.until(|p| shows(p, FARMLAND, "farmland")).await;
     teleported(instance, &mut ann.client, 66.0).await;
@@ -169,9 +172,9 @@ async fn others_see_no_swing_that_a_plugin_refuses() {
     for (id, swings) in [(SEE, true), (STOP, false)] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         let mut bob = joined(&instance, "Bob").await;
-        bob.others_for(Duration::from_millis(500)).await.unwrap();
+        bob.others_in(Duration::from_millis(500)).await.unwrap();
         ann.client.swing().await.unwrap();
-        let got: Vec<Other> = bob.others_for(Duration::from_millis(1200)).await.unwrap();
+        let got: Vec<Other> = bob.others_in(Duration::from_millis(1200)).await.unwrap();
         let swung = got.iter().any(|o| matches!(o, Other::Swung { .. }));
         assert_eq!(swung, swings, "{id} {got:?}");
         instance.shutdown().await;

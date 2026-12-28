@@ -71,9 +71,16 @@ impl Player {
 
     /// Takes in what arrives in the next `ms` milliseconds. Returns the chat messages.
     pub async fn wait(&mut self, ms: u64) -> Vec<String> {
+        let read = async |c: &mut TestClient, time| c.seen_for(time).await;
+        let arrived = super::clock::during(&mut self.client, ms, read).await;
+        self.take(arrived)
+    }
+
+    /// Takes in what the client was shown, for a test that reads more of it than the
+    /// player keeps. Returns the chat messages.
+    pub fn take(&mut self, arrived: Vec<Seen>) -> Vec<String> {
         let mut messages = Vec::new();
-        let arrived = self.client.seen_for(Duration::from_millis(ms)).await;
-        for event in arrived.unwrap() {
+        for event in arrived {
             match event {
                 Seen::Screen(s) if s.window == 0 => self.own = s,
                 Seen::Screen(s) => self.open = Some(s),

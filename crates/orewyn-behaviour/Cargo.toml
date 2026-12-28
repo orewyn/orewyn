@@ -17,6 +17,7 @@ bench = []
 [dependencies]
 orewyn-datapack = { path = "../orewyn-datapack" }
 orewyn-model = { path = "../orewyn-model" }
+orewyn-random = { path = "../orewyn-random" }
 orewyn-shared = { path = "../orewyn-shared" }
 imbl = { workspace = true }
 md-5 = { workspace = true }

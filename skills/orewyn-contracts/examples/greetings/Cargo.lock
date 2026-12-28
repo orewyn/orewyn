@@ -2020,6 +2020,7 @@ dependencies = [
  "md-5",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "serde",
  "serde_json",
@@ -2047,8 +2048,10 @@ dependencies = [
 name = "orewyn-contracts"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
  "orewyn-model",
  "orewyn-shared",
+ "orewyn-witgen",
  "semver",
  "serde",
  "serde_json",
@@ -2103,6 +2106,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "orewyn-telemetry",
  "rayon",
@@ -2170,6 +2174,7 @@ dependencies = [
  "libdeflater",
  "md-5",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-telemetry",
  "rcgen",
  "reqwest",
@@ -2205,6 +2210,13 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-random"
+version = "0.0.1"
+dependencies = [
+ "md-5",
 ]
 
 [[package]]
@@ -2289,6 +2301,16 @@ dependencies = [
  "thiserror",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-witgen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "wit-bindgen-core",
+ "wit-bindgen-rust",
+ "wit-parser",
 ]
 
 [[package]]

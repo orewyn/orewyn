@@ -2,6 +2,7 @@
 //! player's health, food, experience, effects, attributes and velocity
 //! (ADR-0340).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -31,7 +32,7 @@ async fn start() -> (Instance, Dir, TestClient) {
 /// Runs `/body what` and returns what the client was shown of effects.
 async fn body(ann: &mut TestClient, what: &str) -> Vec<Effected> {
     ann.command(&format!("body {what}")).await.unwrap();
-    ann.effected_for(WINDOW).await.unwrap()
+    ann.effected_in(WINDOW).await.unwrap()
 }
 
 /// The reply to `/body what`.
@@ -143,7 +144,7 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
 
     body(&mut ann, "boost").await;
     ann.command("body kill").await.unwrap();
-    let fought = ann.fought_for(WINDOW).await.unwrap();
+    let fought = ann.fought_in(WINDOW).await.unwrap();
     assert!(
         fought.iter().any(|f| matches!(f, Fought::Died(_))),
         "{fought:?}"
@@ -210,7 +211,7 @@ async fn a_launch_is_not_set_back() {
     let (_instance, _dir, mut ann) = start().await;
 
     ann.command("body launch").await.unwrap();
-    let fought = ann.fought_for(WINDOW).await.unwrap();
+    let fought = ann.fought_in(WINDOW).await.unwrap();
     let pushed = fought.iter().any(|f| {
         matches!(f, Fought::Velocity { velocity: (x, y, _), .. }
             if (x - 0.5).abs() < 0.01 && (y - 1.5).abs() < 0.01)

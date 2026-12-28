@@ -7,6 +7,7 @@ mod spawners;
 mod spread;
 pub(crate) mod structures;
 
+use crate::common::clock::InGame;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -18,7 +19,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 /// The mobs that the client was told of and not yet told to forget, by ID.
 async fn watch(client: &mut TestClient, mobs: &mut BTreeMap<i32, (f64, f64, f64)>, ms: u64) {
-    for seen in client.others_for(Duration::from_millis(ms)).await.unwrap() {
+    for seen in client.others_in(Duration::from_millis(ms)).await.unwrap() {
         match seen {
             Other::Spawned { id, position, .. } => {
                 mobs.insert(id, position);

@@ -1,6 +1,7 @@
 //! Angry wolves: a client hurts one, which runs up and bites it with the wolves near by,
 //! until it dies or their anger ends. A tamed one does not turn on its owner.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -39,7 +40,7 @@ pub(crate) async fn fight(
     let mut seen = Vec::new();
     while !done(&seen) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(client.fought_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(client.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     seen
 }
@@ -102,7 +103,7 @@ async fn a_wolf_calms_down_after_a_while() {
     let deadline = Instant::now() + Duration::from_secs(60);
     while anger_end(&seen, wolf) != Some(-1) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     }
     instance.shutdown().await;
 }
@@ -114,13 +115,13 @@ async fn a_tamed_wolf_has_more_health_and_does_not_turn_on_its_owner() {
     let mut seen = Vec::new();
     // Two swings of 6 would kill a wild one, which has 8 health.
     for _ in 0..2 {
-        ann.others_for(BETWEEN_SWINGS).await.unwrap();
+        ann.others_in(BETWEEN_SWINGS).await.unwrap();
         instance.command("tp Ann @e[type=wolf,limit=1]");
-        ann.others_for(Duration::from_millis(200)).await.unwrap();
+        ann.others_in(Duration::from_millis(200)).await.unwrap();
         ann.attack(wolf).await.unwrap();
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(wolf))).await);
     }
-    seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
 
     assert!(!seen.contains(&Other::Signalled(wolf, 3)), "{seen:#?}");
     assert!(anger_end(&seen, wolf).is_none(), "{seen:#?}");

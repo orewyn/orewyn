@@ -1,5 +1,6 @@
 //! Players throw snowballs and ender pearls, and both clients see what they do (issue #642).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -21,8 +22,8 @@ async fn pair(held: &str) -> (Instance, TestClient, TestClient) {
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(2.0, 63.0, 0.5).await.unwrap();
     instance.command(&format!("give Ann {held}"));
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(600)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     (instance, ann, bob)
 }
 
@@ -43,7 +44,7 @@ fn spawned(got: &[Other]) -> usize {
 async fn a_snowball_knocks_a_player_back_without_damage() {
     let (instance, mut ann, mut bob) = pair("snowball 16").await;
     throw(&mut ann, (EAST, 0.0), 1).await;
-    let got = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(600)).await.unwrap();
     let health = got.iter().find_map(|f| match f {
         Fought::Health(h) => Some(*h),
         _ => None,
@@ -63,7 +64,7 @@ async fn another_player_sees_a_thrown_snowball() {
     let (instance, mut ann, mut bob) = pair("snowball 16").await;
     // North, away from Bob, and up.
     throw(&mut ann, (180.0, -30.0), 1).await;
-    let got = bob.others_for(Duration::from_millis(600)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(600)).await.unwrap();
     assert_eq!(spawned(&got), 1, "{got:?}");
     instance.shutdown().await;
 }
@@ -74,7 +75,7 @@ async fn an_ender_pearl_takes_its_thrower_there_and_hurts_them() {
     // North, away from Bob. A second throw within a second does nothing.
     throw(&mut ann, (180.0, -10.0), 1).await;
     throw(&mut ann, (180.0, -10.0), 2).await;
-    let got = bob.others_for(Duration::from_millis(100)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(100)).await.unwrap();
     assert_eq!(spawned(&got), 1, "{got:?}");
     let landing = |s: &Seen| match s {
         Seen::Teleport { position, .. } => Some(*position),
@@ -104,7 +105,7 @@ async fn a_pearl_lands_after_its_thrower_is_taken_far_away() {
     let (instance, mut ann, _bob) = pair("ender_pearl 16").await;
     // Almost straight up, so that it flies for longer than one ticket lasts.
     throw(&mut ann, (180.0, -85.0), 1).await;
-    ann.others_for(Duration::from_millis(200)).await.unwrap();
+    ann.others_in(Duration::from_millis(200)).await.unwrap();
     // Far from the pearl, with no other player near it but Bob.
     instance.command("tp Ann 5000 63 5000");
     instance.command("tp Bob 5000 63 5000");
@@ -121,7 +122,7 @@ async fn pvp_off_spares_a_player_the_knockback_of_a_snowball() {
     let (instance, mut ann, mut bob) = pair("snowball 16").await;
     instance.command("gamerule pvp false");
     throw(&mut ann, (EAST, 0.0), 1).await;
-    let got = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(600)).await.unwrap();
     let hit = got
         .iter()
         .any(|f| matches!(f, Fought::Health(_) | Fought::Velocity { .. }));

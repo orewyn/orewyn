@@ -1,6 +1,7 @@
 //! A plugin seats players and entities on each other through `host:entities/any`, and clients
 //! see the riders (ADR-0768).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -26,7 +27,7 @@ async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
             Instant::now() < deadline,
             "{step}: wanted {expected:?}, heard {heard:?}"
         );
-        let seen = who.others_for(Duration::from_millis(100)).await.unwrap();
+        let seen = who.others_in(Duration::from_millis(100)).await.unwrap();
         heard.extend(
             seen.into_iter()
                 .filter(|o| matches!(o, Other::Passengers { .. })),

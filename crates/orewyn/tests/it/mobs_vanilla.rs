@@ -1,6 +1,7 @@
 //! The vanilla animals: a client sees one follow its food, walk about on its own, and stay
 //! where it is when `[plugins]` turns it off. A bee does so in the air.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -27,7 +28,7 @@ async fn animal_and_player(animal: &str, extra: &str) -> (Instance, TestClient, 
     let wanted = registry_id("entity_type", animal);
     let deadline = Instant::now() + Duration::from_secs(10);
     while Instant::now() < deadline {
-        for seen in ann.others_for(Duration::from_millis(100)).await.unwrap() {
+        for seen in ann.others_in(Duration::from_millis(100)).await.unwrap() {
             if let Other::Spawned { id, kind, .. } = seen
                 && kind == wanted
             {
@@ -48,7 +49,7 @@ async fn places(
     let deadline = Instant::now() + time;
     let mut places = Vec::new();
     while Instant::now() < deadline && !places.last().is_some_and(|&p| done(p)) {
-        for seen in client.others_for(Duration::from_millis(100)).await.unwrap() {
+        for seen in client.others_in(Duration::from_millis(100)).await.unwrap() {
             if let Other::Moved { id, position, .. } = seen
                 && id == of
             {
@@ -160,7 +161,7 @@ async fn a_cow_turns_its_head_to_a_player_near_it() {
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut turned = false;
     while !turned && Instant::now() < deadline {
-        let seen = ann.others_for(Duration::from_millis(100)).await.unwrap();
+        let seen = ann.others_in(Duration::from_millis(100)).await.unwrap();
         turned = seen.iter().any(
             |o| matches!(o, Other::HeadTurned(id, yaw) if *id == cow && (yaw - 90.0).abs() < 10.0),
         );

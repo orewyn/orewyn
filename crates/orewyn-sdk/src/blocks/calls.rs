@@ -3,7 +3,7 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{BiomeId, BlockState, BoxMove, HeightKind};
+use super::{BiomeId, BlockState, BoxMove};
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -20,7 +20,7 @@ pub(crate) fn pack(at: &[impl Into<BlockPos> + Copy]) -> Vec<u8> {
         .collect()
 }
 
-fn words(bytes: &[u8]) -> impl Iterator<Item = u32> + '_ {
+pub(super) fn words(bytes: &[u8]) -> impl Iterator<Item = u32> + '_ {
     bytes
         .as_chunks::<4>()
         .0
@@ -58,6 +58,18 @@ impl Ctx {
     /// When no such state exists.
     pub fn block_state_name(&mut self, state: BlockState) -> Result<String, Error> {
         Ok(read::state_name(state.0)?)
+    }
+
+    /// The block entity type of the block of a state, such as `minecraft:sign` for an oak
+    /// sign, or `None` for a block without one. A block that was never written has a type
+    /// but nothing in [`Ctx::block_entities`].
+    ///
+    /// # Errors
+    ///
+    /// When no such state exists.
+    pub fn block_entity_type(&self, state: BlockState) -> Result<Option<String>, Error> {
+        let kind = read::block_entity_type(state.0)?;
+        Ok((!kind.is_empty()).then_some(kind))
     }
 
     /// The block at a position, or `None` if its chunk is neither loaded
@@ -211,26 +223,5 @@ impl Ctx {
             .flatten()
             .collect();
         Ok(write::set_biomes(world.to_wit(), &bytes)?)
-    }
-
-    /// The y of the first free block above the top block of the column of `at`, whose `y`
-    /// does not count. It is `None` if the chunk is not loaded.
-    ///
-    /// # Errors
-    ///
-    /// When the world handle is stale or the permission is missing.
-    pub fn height(
-        &mut self,
-        world: WorldHandle,
-        kind: HeightKind,
-        at: impl Into<BlockPos>,
-    ) -> Result<Option<i32>, Error> {
-        let BlockPos { x, z, .. } = at.into();
-        let column: Vec<u8> = [x, z].iter().flat_map(|v| v.to_le_bytes()).collect();
-        let bytes = read::height(world.to_wit(), kind as u8, &column)?;
-        Ok(words(&bytes)
-            .next()
-            .map(u32::cast_signed)
-            .filter(|v| *v != i32::MIN))
     }
 }

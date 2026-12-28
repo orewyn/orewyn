@@ -5,6 +5,7 @@
 mod sources;
 mod stations;
 
+use crate::common::clock::count_ticks;
 use std::sync::Arc;
 
 use orewyn::instance::{Instance, WorldProviders};
@@ -92,6 +93,7 @@ async fn start(dir: &Dir) -> Instance {
     let config = config(dir, &extra(4096));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

@@ -1,6 +1,8 @@
 //! Chunks to the client: a world with a generator sends the chunks around the player.
 
 use crate::common;
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 
 use std::time::Duration;
 
@@ -57,7 +59,7 @@ async fn a_void_world_sends_heightmaps_that_follow_its_blocks() {
     let stone = common::flat::registry().state_id("minecraft:stone", &[]);
     let deadline = tokio::time::Instant::now() + wait;
     while first.block_at(2, 63, 0) != stone && tokio::time::Instant::now() < deadline {
-        first.seen_for(Duration::from_millis(100)).await.unwrap();
+        first.seen_in(Duration::from_millis(100)).await.unwrap();
     }
     // A client that joins now gets the chunk as it is.
     let mut second = TestClient::connect(instance.local_addr()).await.unwrap();
@@ -111,7 +113,7 @@ async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
             break;
         }
         assert!(std::time::Instant::now() < deadline, "{at:?}");
-        client.seen_for(Duration::from_millis(100)).await.unwrap();
+        client.seen_in(Duration::from_millis(100)).await.unwrap();
     }
     instance.shutdown().await;
 }
@@ -121,7 +123,7 @@ async fn a_world_with_no_generator_sends_no_chunks() {
     let instance =
         start("online-mode = false\ngamemode = \"spectator\"\n[worlds.\"orewyn:world\"]\n").await;
     let mut client = join(&instance, "Steve").await.0;
-    let seen = client.seen_for(Duration::from_millis(500)).await.unwrap();
+    let seen = client.seen_in(Duration::from_millis(500)).await.unwrap();
     assert!(seen.is_empty());
     assert!(client.chunk_positions().is_empty());
     instance.shutdown().await;
@@ -136,6 +138,7 @@ async fn a_world_that_names_a_missing_generator_stops_the_start() {
     let config = Config::from_toml(&text).expect("test config");
     let err = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .err()
         .expect("the start fails");
     assert!(err.to_string().contains("nobody:gen"), "{err}");

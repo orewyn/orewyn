@@ -23,11 +23,11 @@ Rules:
 
 ## Where the tests run
 
-GitHub Actions runs the tests of the change for each pull request, and every test once a night ([ADR-0732](../adr/ADR-0732-the-full-suite-runs-nightly.md), [guide](../guides/github-actions.md)). The tests of the change are the whole suite of each changed crate. For `orewyn` they are the tests written in or beside each changed file.
+GitHub Actions runs the tests of the change for each group of the merge queue ([ADR-0795](../adr/ADR-0795-the-merge-queue-runs-the-tests.md)), and every test once a night ([ADR-0732](../adr/ADR-0732-the-full-suite-runs-nightly.md), [guide](../guides/github-actions.md)). The tests of the change are the whole suite of each changed crate. For `orewyn` they are the tests written in or beside each changed file.
 
 ## Kinds of test
 
-- **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests it wrote ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)).
+- **Layout**: the integration tests of a crate are modules of one test binary, `tests/it/`, and `cargo xtask check` runs them with nextest, one process for each test ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)). Select some with `cargo test -p <crate> --test it <module>`. A change runs only the tests it wrote ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)). The instances of the `orewyn` tests tick five times as fast as a real one, and `common::clock::game` runs the ticks of a wait back to back, and fails a test whose ticks are too slow for 20 a second ([ADR-0840](../adr/ADR-0840-the-integration-tests-run-a-faster-clock.md)).
 - **Integration tests**: `crates/orewyn/tests/it/`. Each test starts an instance in the same process on a free port and drives it with `orewyn::tools::testclient`.
 - **Property tests**: every generated packet round-trips (`decode(encode(p)) == p`). VarInt, VarLong, NBT and text components round-trip.
 - **Capture tests**: traffic recorded from a vanilla server (`cargo xtask capture`) decodes and encodes again to the same bytes. Without a capture, the test prints a note and passes.

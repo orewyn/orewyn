@@ -2,6 +2,7 @@
 //! changes a property of a block state, and reads the names and climates of biomes.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::plugins;
 use common::worlds::{join, seen};
@@ -14,7 +15,10 @@ async fn a_plugin_reads_the_facts_of_blocks_items_and_biomes() {
     let dir = plugins::package_of("orewyn_test_facts");
     let text = plugins::config_text(&dir, "");
     let config = Config::from_toml(&text).expect("test config");
-    let instance = Instance::start(&config).await.expect("instance starts");
+    let instance = Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .expect("instance starts");
     let (mut client, _) = join(&instance, "Ann").await;
     let said: Vec<String> = seen(&mut client, 1000)
         .await
@@ -35,6 +39,9 @@ async fn a_plugin_reads_the_facts_of_blocks_items_and_biomes() {
             "minecraft:stone has no property `facing`",
             "minecraft:desert 2 false false",
             "0 true",
+            "map 11/11 12/12 13/12 0/0",
+            "heights true",
+            "[Some(\"minecraft:chest\"), Some(\"minecraft:sign\"), None]",
         ]
     );
     instance.shutdown().await;

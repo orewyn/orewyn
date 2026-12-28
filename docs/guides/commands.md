@@ -51,7 +51,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
 | `weather clear|rain|thunder [<time>]` | 2 | The [weather](#weather) of your world |
-| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse`, a negative `{Age:-24000}` on an animal that grows up (a baby), `Owner` with `Sitting`, `{Trusting:1b}` and `{InLove:600}` on an animal, `{IsBaby:1b}` and `{CanBreakDoors:1b}` on a `zombie` and `{powered:1b}` on a `creeper` |
+| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse`, a negative `{Age:-24000}` on an animal that grows up (a baby), `Owner` with `Sitting`, `{Trusting:1b}` and `{InLove:600}` on an animal, `{IsBaby:1b}` and `{CanBreakDoors:1b}` on a `zombie` and `{powered:1b}` on a `creeper`. `Tags` on any mob, such as `{Tags:["keeper"]}`, gives it those tags at once |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `test run <test>`, `test runclosest`, `test resetclosest`, `test stop`, `test clearall [<radius>]` | 2 | The [game tests](#game-tests) of data packs |
@@ -154,7 +154,7 @@ As in vanilla, once `as`, `at` or another step with targets has run, failures ar
 
 ## Functions
 
-A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in a [data pack](worlds.md#data-packs) of the default world. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
+A function is a file of commands, `<world>/datapacks/<pack>/data/<namespace>/function/<path>.mcfunction`, in a [data pack](worlds.md#data-packs) of the default world. `function <namespace>:<path>` runs it, and `function #<namespace>:<name>` runs the functions of the tag `data/<namespace>/tags/function/<name>.json`. The functions of `#minecraft:load` run once when the instance starts, those of `#minecraft:tick` every tick. An advancement that [rewards a function](worlds.md#data-packs) runs it in the tick after, as the player who earned it, at operator level 2. Only the `function` folders are read for this: recipes, loot tables and the rest of a pack are not. Files are read at the start, so a change needs a restart.
 
 A file is written as in vanilla: one command a line without `/`, `#` starts a comment, a line that ends in `\` goes on with the next. A function runs as who called it, at least at operator level 2, and what its commands answer is told to nobody; `say` and `tellraw` still speak. A tick function and a load function run as the server at the world spawn.
 
@@ -167,7 +167,7 @@ A file that cannot be read, or has a line that no command takes, is named in the
 
 Where orewyn differs ([ADR-0515](../adr/ADR-0515-functions-run-from-a-stack.md)):
 
-- Every pack in the folder counts, whatever the world's list of enabled packs says, a later name winning over an earlier one.
+- The function of an advancement runs in the tick after it is earned, not at once.
 - A line cannot name a command of a plugin. Arguments that name nothing, such as an unknown item, are found when the line runs, not when the file loads.
 - `function … with block`, `entity` and `storage` are not there yet, and Tab does not complete function names.
 - `return run` answers the count of what `clear`, `list` and `execute if entity` or `blocks` found and the value of `time query` and `gamerule`; every other command answers 1, or 0 when it fails.

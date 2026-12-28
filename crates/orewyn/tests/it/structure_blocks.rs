@@ -7,6 +7,7 @@ use crate::common;
 
 mod buttons;
 mod others;
+mod replays;
 mod signals;
 
 use buttons::said;

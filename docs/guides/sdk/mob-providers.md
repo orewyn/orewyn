@@ -230,9 +230,9 @@ The instance picks no target for your mobs. Your mind does it, with two fields o
 |---|---|
 | `Bite` | A hit on the target with the `bite` of the type |
 | `Hit` | A hit on the target with your damage (0 to 1024) and up to 8 effects |
-| `Shoot` | An arrow, snowball or small fireball from the eyes of the mob to the point `at`, at most one in 5 ticks |
+| `Shoot` | An arrow, snowball, small fireball or llama spit from the eyes of the mob to the point `at`, at most one in 5 ticks |
 
-A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on.
+A hit of 0 damage only gives its effects. An instant effect has at most level 8. A small fireball lights blocks only while `mob_griefing` is on. Llama spit does 1 damage, falls faster than an arrow, and ends at the first block or in water. A llama of vanilla spits at 1.5 blocks a tick with a spread of 10, at a third of the height of its target plus a fifth of the flat distance.
 
 A tamed mob that sits stands up when anything hurts it. The instance does this, so your mind only reads `MobSenses::sitting`.
 
@@ -336,6 +336,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `collar_color` | `name` | A dye colour, for a `wolf` or `cat` that is `tamed` |
 | `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
 | `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling` |
+| `puff_state` | `number` | `pufferfish`: 0 small, 1 half puffed up, 2 puffed up. The mob's box grows with it, to 1.4 and 2 times |
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`; `fox` |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |

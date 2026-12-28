@@ -1,5 +1,6 @@
 //! Players and ender pearls go through end gateways that have an exit (issue #1280).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -101,7 +102,7 @@ async fn an_ender_pearl_takes_its_thrower_through_a_gateway() {
     ann.use_item(InteractionHand::MainHand, (180.0, 0.0), 1)
         .await
         .unwrap();
-    let got = ann.seen_for(Duration::from_secs(3)).await.unwrap();
+    let got = ann.seen_in(Duration::from_secs(3)).await.unwrap();
     let to = teleports(&got);
     let [(x, y, z)] = to[..] else {
         panic!("one landing: {got:?}");

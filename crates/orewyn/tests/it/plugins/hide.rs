@@ -3,6 +3,7 @@
 mod outline;
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -18,7 +19,7 @@ use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 async fn others(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_millis(600)).await.unwrap()
+    client.others_in(Duration::from_millis(600)).await.unwrap()
 }
 
 /// The entity ID of the last spawn of `who`.
@@ -110,7 +111,7 @@ async fn a_hidden_player_is_lost_to_one_viewer_also_after_it_reconnects() {
 
     // Without its package, the next reload removes the plugin and what it hid.
     std::fs::remove_dir_all(&dir.path).unwrap();
-    let got = ann.others_for(Duration::from_secs(4)).await.unwrap();
+    let got = ann.others_in(Duration::from_secs(4)).await.unwrap();
     assert!(listed(&got, b), "{got:?}");
     assert!(spawned(&got, b).is_some(), "{got:?}");
     drop(bob);

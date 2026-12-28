@@ -1,5 +1,6 @@
 //! A player throws a bottle o' enchanting, and it breaks into experience (issue #975).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::InteractionHand;
@@ -21,22 +22,22 @@ async fn a_thrown_bottle_splashes_and_gives_its_thrower_experience() {
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(4.5, 63.0, 0.5).await.unwrap();
     instance.command("gamemode creative Ann");
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     ann.set_creative_stack(HOTBAR, item("experience_bottle"), 1, Vec::new())
         .await
         .unwrap();
     // Before the mode changes back, the slot has to be filled.
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     instance.command("gamemode survival Ann");
     seen(&mut ann, 300).await;
-    bob.others_for(Duration::from_millis(100)).await.unwrap();
+    bob.others_in(Duration::from_millis(100)).await.unwrap();
 
     ann.use_item(InteractionHand::MainHand, DOWN, 1)
         .await
         .unwrap();
     let got = seen(&mut ann, 2_500).await;
 
-    let others = bob.others_for(Duration::from_millis(200)).await.unwrap();
+    let others = bob.others_in(Duration::from_millis(200)).await.unwrap();
     let came = |kind| spawned(&others, kind) > 0;
     assert!(
         came("experience_bottle") && came("experience_orb"),

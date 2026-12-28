@@ -7,16 +7,29 @@ fn check_workflow() -> String {
     std::fs::read_to_string(file).unwrap()
 }
 
-/// The merge queue waits for `Result`. A group whose run only builds the tests
-/// would merge untested, and one with no run would never merge.
+/// The merge queue waits for `Result`. Pull requests run no tests, so a group
+/// whose run only builds them would merge untested.
 #[test]
 fn the_merge_queue_runs_the_checks_of_a_pull_request() {
     let workflow = check_workflow();
     assert!(workflow.contains("\n  merge_group:\n    types: [checks_requested]\n"));
-    assert!(workflow.contains(
-        "- if: github.event_name == 'pull_request' || github.event_name == 'merge_group'\n"
-    ));
+    assert!(workflow.contains("- if: github.event_name == 'merge_group'\n"));
     assert!(workflow.contains("pull_request | merge_group) scope=(--changed)"));
+    // Only a pull request passes without the tests.
+    assert!(workflow.contains(
+        "(.changed == \"success\" or $tests == \"false\"\n                or $event == \"pull_request\")"
+    ));
+}
+
+/// A draft runs no job. `Result` still runs and fails there, because a skipped
+/// job would count as passed for that commit.
+#[test]
+fn a_draft_runs_no_check_and_does_not_pass() {
+    let workflow = check_workflow();
+    assert!(workflow.contains("ready_for_review, converted_to_draft, closed]\n"));
+    assert!(workflow.contains("!github.event.pull_request.draft))\n"));
+    assert!(workflow.contains("name: Result\n    if: ${{ always() && "));
+    assert!(!workflow.contains("if: ${{ always() && !github.event.pull_request.draft"));
 }
 
 /// GitHub keeps 10 GB of caches and drops the least recently used. The builds

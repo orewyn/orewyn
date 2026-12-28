@@ -1,6 +1,7 @@
 //! Arrows, tridents and thrown things are saved with their chunks (ADR-0464): they are there
 //! after a restart.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -28,9 +29,9 @@ fn config(dir: &Path) -> String {
 async fn comes_back(instance: &Instance, client: &mut TestClient, name: &str) -> Vec<Other> {
     let pause = Duration::from_secs(2);
     instance.command(&format!("tp {name} 1000 63 0"));
-    client.others_for(pause).await.unwrap();
+    client.others_in(pause).await.unwrap();
     instance.command(&format!("tp {name} 0.5 63 30.5"));
-    client.others_for(pause).await.unwrap()
+    client.others_in(pause).await.unwrap()
 }
 
 /// The UUID and the position of the first thing that is no player.
@@ -65,7 +66,7 @@ async fn ann(instance: &Instance, items: &[&str]) -> TestClient {
     for item in items {
         instance.command(&format!("give Ann {item} 1"));
     }
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
+    ann.others_in(Duration::from_millis(600)).await.unwrap();
     ann
 }
 
@@ -77,13 +78,10 @@ async fn an_arrow_in_the_ground_is_there_after_a_restart_and_is_picked_up() {
     let mut shooter = ann(&instance, &["bow", "arrow"]).await;
     shoot(&mut shooter, DOWN, 600).await;
     // She leaves before the arrow stops shaking, when it could be picked up.
-    let got = shooter
-        .others_for(Duration::from_millis(100))
-        .await
-        .unwrap();
+    let got = shooter.others_in(Duration::from_millis(100)).await.unwrap();
     let (uuid, _) = thing(&got).expect("the arrow is shown");
     instance.command("tp Ann 1000 63 0");
-    shooter.others_for(Duration::from_secs(1)).await.unwrap();
+    shooter.others_in(Duration::from_secs(1)).await.unwrap();
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
@@ -105,10 +103,7 @@ async fn a_snowball_in_flight_is_there_after_a_restart_and_falls_on() {
         .use_item(InteractionHand::MainHand, (0.0, -90.0), 1)
         .await
         .unwrap();
-    let got = thrower
-        .others_for(Duration::from_millis(300))
-        .await
-        .unwrap();
+    let got = thrower.others_in(Duration::from_millis(300)).await.unwrap();
     let (uuid, _) = thing(&got).expect("the snowball is shown");
     instance.shutdown().await;
 
@@ -128,13 +123,10 @@ async fn a_saved_trident_is_still_its_owner_s() {
     let instance = start(&config, "stone").await;
     let mut thrower = ann(&instance, &["trident"]).await;
     shoot(&mut thrower, DOWN, 700).await;
-    let got = thrower
-        .others_for(Duration::from_millis(100))
-        .await
-        .unwrap();
+    let got = thrower.others_in(Duration::from_millis(100)).await.unwrap();
     let (uuid, _) = thing(&got).expect("the trident is shown");
     instance.command("tp Ann 1000 63 0");
-    thrower.others_for(Duration::from_secs(1)).await.unwrap();
+    thrower.others_in(Duration::from_secs(1)).await.unwrap();
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
@@ -158,12 +150,9 @@ async fn a_tipped_arrow_in_the_ground_is_picked_up_as_one_after_a_restart() {
     let instance = start(&config, "stone").await;
     let mut shooter = ann(&instance, &["bow", "tipped_arrow"]).await;
     shoot(&mut shooter, DOWN, 600).await;
-    shooter
-        .others_for(Duration::from_millis(100))
-        .await
-        .unwrap();
+    shooter.others_in(Duration::from_millis(100)).await.unwrap();
     instance.command("tp Ann 1000 63 0");
-    shooter.others_for(Duration::from_secs(1)).await.unwrap();
+    shooter.others_in(Duration::from_secs(1)).await.unwrap();
     instance.shutdown().await;
 
     let instance = start(&config, "stone").await;
@@ -195,7 +184,7 @@ async fn an_arrow_of_an_anvil_world_is_picked_up_and_one_that_stays_is_written_a
     let config = config(&path);
     let instance = start(&config, "stone").await;
     let mut first = joined(&instance, "Ann").await;
-    first.others_for(Duration::from_secs(1)).await.unwrap();
+    first.others_in(Duration::from_secs(1)).await.unwrap();
     instance.shutdown().await;
 
     let folder = WorldFolder::new(&path);

@@ -16,7 +16,7 @@ use serde_json::Value;
 mod fire;
 mod row;
 use fire::{flammable, infiniburn};
-use row::{BLAST, Row, row};
+use row::{MAP, Row, row};
 
 /// Why the data could not be read.
 #[derive(Debug, thiserror::Error)]
@@ -93,10 +93,8 @@ impl Data {
             .map(row)
             .collect();
         let columns = doc["states"][0].as_array().map_or(0, Vec::len);
-        if columns <= BLAST {
-            return Err(bad(
-                "no blast resistance; run `cargo xtask extract-data` again",
-            ));
+        if columns <= MAP + 1 {
+            return Err(bad("no map colours; run `cargo xtask extract-data` again"));
         }
         if rows.len() != states.len() {
             return Err(bad("the state count differs from `blocks.json`"));
@@ -157,6 +155,11 @@ impl Data {
             sounds: Sounds::new(&doc).ok_or_else(|| bad("no sounds"))?,
             air,
         })
+    }
+
+    /// What a map shows of a state, and of a column of fluid that the state tops.
+    pub(crate) fn map_colors(&self, state: u32) -> [u8; 2] {
+        self.rows.get(state as usize).map_or([0; 2], |r| r.4)
     }
 
     /// Whether light gets from a block of `above` into the top of a block of `below`: their

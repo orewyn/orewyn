@@ -2,6 +2,7 @@
 //! rain puts fire out, and the weather survives a restart (milestone 0.5.2).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::building::{joined, start, state, state_of, world};
 use common::logs;
@@ -109,7 +110,10 @@ pub(crate) async fn flat(biome: &str) -> Instance {
          layers = [\"minecraft:bedrock\", \"3*minecraft:stone\"]\n"
     );
     let config = Config::from_toml(&text).expect("test config");
-    Instance::start(&config).await.expect("instance starts")
+    Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .expect("instance starts")
 }
 
 /// Waits until the client sees one of the states at each position.

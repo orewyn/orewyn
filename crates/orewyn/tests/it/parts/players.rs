@@ -1,6 +1,7 @@
 //! What players no longer get from the core: hunger, vanilla's recipes, unlocked recipes,
 //! statistics and vanilla's advancements.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -27,7 +28,7 @@ async fn without(part: &str) -> (Instance, TestClient) {
 }
 
 async fn watch(client: &mut TestClient, ms: u64) -> Vec<Fought> {
-    client.fought_for(Duration::from_millis(ms)).await.unwrap()
+    client.fought_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// Eats the bread in the hand, which takes 32 ticks.
@@ -138,7 +139,7 @@ async fn without_advancements_a_cobblestone_earns_none() {
     let (instance, mut ann) = without("vanilla:advancements").await;
     instance.command("give Ann cobblestone");
     // Not `seen`, which leaves advancements out.
-    let got = ann.seen_for(Duration::from_secs(3)).await.unwrap();
+    let got = ann.seen_in(Duration::from_secs(3)).await.unwrap();
     let mut told = Told::default();
     told.take(got);
     assert!(!told.has("story/mine_stone", "get_stone"));

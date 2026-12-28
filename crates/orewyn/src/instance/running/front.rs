@@ -90,6 +90,7 @@ impl Front {
                     spawns: parts.spawns,
                     view_distance: config.worlds.view_distance,
                     simulation_distance: config.regions.simulation_distance_chunks,
+                    tags: parts.registries.tags.clone(),
                 };
                 let (addr, accept) = cluster::accept_proxies(
                     member,

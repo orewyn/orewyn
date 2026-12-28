@@ -1,6 +1,7 @@
 //! Kills, built golems and withers, smithing trims and smoked hives earn advancements
 //! (issue #1191).
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -19,7 +20,7 @@ const ABOVE: [i32; 3] = [2, 63, 0];
 /// The id of the first entity that appears to `client`.
 async fn appeared(client: &mut TestClient) -> i32 {
     for _ in 0..100 {
-        let got = client.others_for(Duration::from_millis(100)).await.unwrap();
+        let got = client.others_in(Duration::from_millis(100)).await.unwrap();
         let spawned = got.iter().find_map(|o| match o {
             Other::Spawned { id, .. } => Some(*id),
             _ => None,
@@ -35,12 +36,12 @@ async fn appeared(client: &mut TestClient) -> i32 {
 /// animal runs, so Ann goes after it as `follow` says.
 async fn slay(instance: &Instance, client: &mut TestClient, target: i32, follow: &str) {
     for _ in 0..3 {
-        client.others_for(Duration::from_millis(900)).await.unwrap();
+        client.others_in(Duration::from_millis(900)).await.unwrap();
         instance.command(follow);
-        client.others_for(Duration::from_millis(200)).await.unwrap();
+        client.others_in(Duration::from_millis(200)).await.unwrap();
         client.attack(target).await.unwrap();
     }
-    client.others_for(Duration::from_millis(500)).await.unwrap();
+    client.others_in(Duration::from_millis(500)).await.unwrap();
 }
 
 /// A survival world in `folder`, where mobs walk.
@@ -105,7 +106,7 @@ async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
     for z in -1..=1 {
         set([2, 64, z], "iron_block");
     }
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     place(&mut ann, "carved_pumpkin", [2, 64, 0], 1).await;
     appeared(&mut ann).await;
 
@@ -116,7 +117,7 @@ async fn building_an_iron_golem_and_the_wither_earns_their_advancements() {
     for z in [-1, 1] {
         set([5, 65, z], "wither_skeleton_skull");
     }
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     place(&mut ann, "wither_skeleton_skull", [5, 64, 0], 2).await;
     appeared(&mut ann).await;
     instance.shutdown().await;

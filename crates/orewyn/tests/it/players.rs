@@ -1,6 +1,7 @@
 //! Players see each other, in the game modes of their worlds (milestone 0.2.0).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -16,7 +17,7 @@ const WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"adventure\"\n";
 
 async fn others(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_millis(500)).await.unwrap()
+    client.others_in(Duration::from_millis(500)).await.unwrap()
 }
 
 fn spawned(of: &[Other]) -> (i32, (f64, f64, f64)) {

@@ -2218,6 +2218,7 @@ dependencies = [
  "orewyn-storage",
  "orewyn-telemetry",
  "orewyn-testclient",
+ "orewyn-witgen",
  "png",
  "proc-macro2",
  "prometheus",
@@ -2257,9 +2258,6 @@ dependencies = [
  "wasmparser",
  "wasmtime",
  "wat",
- "wit-bindgen-core",
- "wit-bindgen-rust",
- "wit-parser",
  "xxhash-rust",
  "zip",
  "zstd",
@@ -2293,6 +2291,7 @@ dependencies = [
  "md-5",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "proptest",
  "serde",
@@ -2322,9 +2321,11 @@ dependencies = [
 name = "orewyn-contracts"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
  "orewyn-contracts",
  "orewyn-model",
  "orewyn-shared",
+ "orewyn-witgen",
  "proptest",
  "semver",
  "serde",
@@ -2384,6 +2385,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "orewyn-telemetry",
  "proptest",
@@ -2460,6 +2462,7 @@ dependencies = [
  "md-5",
  "orewyn-model",
  "orewyn-net",
+ "orewyn-random",
  "orewyn-telemetry",
  "proptest",
  "rcgen",
@@ -2501,6 +2504,13 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-random"
+version = "0.0.1"
+dependencies = [
+ "md-5",
 ]
 
 [[package]]
@@ -2594,6 +2604,16 @@ dependencies = [
  "thiserror",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-witgen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "wit-bindgen-core",
+ "wit-bindgen-rust",
+ "wit-parser",
 ]
 
 [[package]]

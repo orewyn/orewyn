@@ -1,6 +1,8 @@
 //! A player is sent more commands than one queue holds, and then a creeper explodes beside a
 //! cow. The replay has no client that reads the queue, and still records the same ticks.
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::{Duration, Instant};
 
 use crate::common;
@@ -32,6 +34,7 @@ async fn a_replay_sends_more_than_a_command_queue_holds() {
     let providers = WorldProviders::default();
     let instance = Instance::start_full(&config, Vec::new(), recorder, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     common::worlds::generated_chunks(&mut ann).await;
@@ -42,14 +45,14 @@ async fn a_replay_sends_more_than_a_command_queue_holds() {
         for (x, z) in (-1..=1).flat_map(|x| (-1..=1).map(move |z| (x, z))) {
             instance.command(&format!("setblock {} 70 {} {block}", x * 16, z * 16));
         }
-        ann.others_for(Duration::from_millis(100)).await.unwrap();
+        ann.others_in(Duration::from_millis(100)).await.unwrap();
     }
     instance.command("summon creeper 5.5 63 5.5 {ignited:1b}");
     let deadline = Instant::now() + Duration::from_mins(2);
     let mut exploded = false;
     while !exploded {
         assert!(Instant::now() < deadline, "the creeper did not explode");
-        let seen = ann.others_for(Duration::from_millis(100)).await.unwrap();
+        let seen = ann.others_in(Duration::from_millis(100)).await.unwrap();
         exploded = seen.iter().any(|o| matches!(o, Other::Exploded { .. }));
     }
     drop(ann);

@@ -1,6 +1,7 @@
 //! `host:entities/any`: a plugin acts on a mob that it did not spawn and on a player,
 //! named by a selector, and another client sees each act (ADR-0642).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -140,7 +141,7 @@ async fn told(
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         instance.command(&format!("any tags {who}"));
-        let seen = ann.seen_for(Duration::from_millis(500)).await.unwrap();
+        let seen = ann.seen_in(Duration::from_millis(500)).await.unwrap();
         let told: Vec<String> = seen
             .into_iter()
             .filter_map(|s| match s {
