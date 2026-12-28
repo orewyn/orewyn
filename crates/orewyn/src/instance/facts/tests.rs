@@ -62,6 +62,12 @@ fn every_block_state_matches_the_reports() {
                 (row[1] == 1).to_string(),
                 "{name} {id}"
             );
+            assert_eq!(answer["map-color"], row[9].to_string(), "{name} {id}");
+            assert_eq!(
+                answer["fluid-map-color"],
+                row[10].to_string(),
+                "{name} {id}"
+            );
             // The light report has a row of emission, dampening and more for each state.
             let row = &light["states"][at];
             assert_eq!(answer["light-emission"], row[0].to_string(), "{name} {id}");

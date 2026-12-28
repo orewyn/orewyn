@@ -13,6 +13,7 @@ import java.util.Map;
 import java.util.TreeMap;
 import net.minecraft.SharedConstants;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponentInitializers;
@@ -47,6 +48,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
 import net.minecraft.world.level.block.state.properties.BlockSetType;
 import net.minecraft.world.level.block.state.properties.WoodType;
+import net.minecraft.world.level.material.FluidState;
 
 /**
  * Writes what placing and breaking blocks needs and the other reports lack: for each block state
@@ -58,7 +60,7 @@ import net.minecraft.world.level.block.state.properties.WoodType;
  * <p>Sound IDs are those of the sound event registry; a place sound of -1 is none.
  *
  * <p>Output: {@code {"states": [[hardness, requiresTool, ignitedByLava, placeSound, volume,
- * pitch, pushReaction, hasBlockEntity], ...], "toggles": {...}, "use": {...},
+ * pitch, pushReaction, hasBlockEntity, blastResistance, mapColor, fluidTopMapColor], ...], "toggles": {...}, "use": {...},
  * "flammable": {"minecraft:oak_planks": [igniteOdds, burnOdds], ...},
  * "items": {"minecraft:torch": ["minecraft:torch", "minecraft:wall_torch"], ...}}}. The first
  * block of an item is the one that it stands on; a second one is its wall form.
@@ -90,7 +92,9 @@ public final class BehaviourReport {
                 .append(',').append(set.pitch())
                 .append(",\"").append(s.getPistonPushReaction().name().toLowerCase(Locale.ROOT))
                 .append("\",").append(s.hasBlockEntity() ? 1 : 0)
-                .append(',').append(blastResistance(s)).append(']');
+                .append(',').append(blastResistance(s))
+                .append(',').append(mapColor(s))
+                .append(',').append(mapColor(surface(s))).append(']');
         }
         out.append("],\"flammable\":{").append(flammable()).append("},\"toggles\":{")
             .append(toggles()).append("},\"use\":{")
@@ -152,6 +156,21 @@ public final class BehaviourReport {
     }
 
     /** What vanilla's `getCloneItemStack` gives without block entity data. */
+    private static int mapColor(BlockState s) {
+        return s.getMapColor(EmptyBlockGetter.INSTANCE, BlockPos.ZERO).id;
+    }
+
+    /**
+     * The state that a map colours a column of fluid by, where {@code s} is its top: the
+     * fluid's own block when the state holds a fluid and its up face is not sturdy.
+     */
+    private static BlockState surface(BlockState s) {
+        FluidState fluid = s.getFluidState();
+        boolean own = fluid.isEmpty()
+                || s.isFaceSturdy(EmptyBlockGetter.INSTANCE, BlockPos.ZERO, Direction.UP);
+        return own ? s : fluid.createLegacyBlock();
+    }
+
     private static String picks() {
         // An item stack needs the default components of its item.
         BuiltInRegistries.DATA_COMPONENT_INITIALIZERS

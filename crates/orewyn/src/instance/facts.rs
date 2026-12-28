@@ -131,9 +131,11 @@ impl Facts for VanillaFacts {
         let data = &self.state(state)?.blocks;
         let traits = data.traits(state);
         let light = data.light.get(data.light.class(state));
+        let [color, surface] = data.map_colors(state);
         Ok(format!(
             "solid={}\nfull-cube={}\nreplaceable={}\nair={}\nliquid={}\nrequires-tool={}\n\
-             hardness={}\nlight-emission={}\nlight-opacity={}",
+             hardness={}\nlight-emission={}\nlight-opacity={}\n\
+             map-color={color}\nfluid-map-color={surface}",
             traits.blocks_motion,
             traits.full_cube,
             traits.replaceable,

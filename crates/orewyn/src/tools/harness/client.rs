@@ -106,6 +106,28 @@ async fn heard(
     Ok(gone)
 }
 
+/// Does the action that is due, and tells the instance that it did. `true` when the player
+/// leaves: dropping the client closes the connection.
+async fn perform(
+    client: &mut TestClient,
+    shared: &Shared,
+    name: &str,
+    (step, action): Command,
+    pending: &mut Vec<Pending>,
+) -> Result<bool, String> {
+    if action == Action::Leave {
+        return Ok(true);
+    }
+    act(client, step, action, pending, &shared.kinds)
+        .await
+        .map_err(|e| format!("{name}: {e}"))?;
+    client
+        .pong(SCRIPT_BARRIER)
+        .await
+        .map_err(|e| e.to_string())?;
+    Ok(false)
+}
+
 /// A player. It logs in, waits for `go` and joins. Then it reads what the instance shows and does
 /// what the script says, until the mark of the last tick of the run.
 // complexity: 21, from before the limit (#1446)
@@ -113,7 +135,7 @@ pub async fn player(
     name: String,
     addr: std::net::SocketAddr,
     shared: Shared,
-    go: oneshot::Receiver<()>,
+    go: oneshot::Receiver<u64>,
     mut commands: mpsc::UnboundedReceiver<Command>,
 ) -> Result<(), String> {
     let mut client = TestClient::connect(addr).await.map_err(|e| e.to_string())?;
@@ -123,24 +145,19 @@ pub async fn player(
         .await
         .map_err(|e| e.to_string())?;
     shared.logged_in.fetch_add(1, Ordering::Relaxed);
-    go.await.map_err(|e| e.to_string())?;
+    // The last tick that is over: what arrives now is of the tick after it.
+    let mut over = go.await.map_err(|e| e.to_string())?;
     client.configure(None).await.map_err(|e| e.to_string())?;
     client.join().await.map_err(|e| e.to_string())?;
     shared.joined.fetch_add(1, Ordering::Relaxed);
     let mut pending: Vec<Pending> = Vec::new();
-    // The last tick that is over: what arrives now is of the tick after it.
-    let mut over = 0;
     let watches = shared.persona.watches_entities;
     let mut script = Scripted::default();
     loop {
-        if let Some((step, action)) = script.due(&mut commands, shared.grid.get(), over) {
-            act(&mut client, step, action, &mut pending, &shared.kinds)
-                .await
-                .map_err(|e| format!("{name}: {e}"))?;
-            client
-                .pong(SCRIPT_BARRIER)
-                .await
-                .map_err(|e| e.to_string())?;
+        if let Some(due) = script.due(&mut commands, shared.grid.get(), over)
+            && perform(&mut client, &shared, &name, due, &mut pending).await?
+        {
+            break;
         }
         observe(&client, &shared.blocks, &shared.log, &name, &mut pending);
         let next = client
@@ -181,16 +198,15 @@ pub async fn player(
             None => {}
         }
     }
-    for (at, (x, y, z)) in pending {
-        push(
-            &shared.log,
-            at,
-            &name,
-            "block",
-            format!("{x},{y},{z} unloaded"),
-        );
-    }
+    give_up(&shared.log, &name, pending);
     Ok(())
+}
+
+/// Files the blocks whose chunk never came.
+fn give_up(log: &Seen2, name: &str, pending: Vec<Pending>) {
+    for (at, (x, y, z)) in pending {
+        push(log, at, name, "block", format!("{x},{y},{z} unloaded"));
+    }
 }
 
 pub fn push(log: &Seen2, step: u64, subject: &str, kind: &str, value: String) {
