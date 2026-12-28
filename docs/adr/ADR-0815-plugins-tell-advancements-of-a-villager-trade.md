@@ -1,4 +1,4 @@
-# ADR-0780. Plugins tell advancements of a villager trade
+# ADR-0815. Plugins tell advancements of a villager trade
 
 ## Context
 
