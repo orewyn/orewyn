@@ -13,6 +13,7 @@ use common::lists::{Lists, may, run};
 use common::plugins;
 use common::worlds::{TWO_WORLDS, join, message, seen};
 
+mod capitals;
 mod nested;
 
 #[tokio::test]
@@ -82,7 +83,7 @@ async fn an_operator_gets_a_tree_that_restricts_what_others_may_not_run() {
 }
 
 /// What the client is offered for `line`.
-async fn completions(client: &mut TestClient, line: &str) -> Vec<String> {
+pub(super) async fn completions(client: &mut TestClient, line: &str) -> Vec<String> {
     client.complete(line).await.unwrap();
     let found = seen(client, 800).await;
     found
