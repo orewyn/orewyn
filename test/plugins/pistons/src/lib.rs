@@ -7,6 +7,8 @@ use orewyn::prelude::*;
 
 /// Vanilla's update flags of the steps of a push.
 const TO_MOVING: u32 = 324;
+/// And of the place that a block left, which clients are told of.
+const TO_LEFT: u32 = 82;
 const TO_EXTENDED: u32 = 67;
 /// The block event that extends, and the number of the side east.
 const EXTEND: u8 = 0;
@@ -37,7 +39,7 @@ fn push(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error>
     let mut moving = Moving::new(pushed, Side::East, true);
     moving.block_entity = carried;
     level.set_moving(to, &moving)?;
-    level.set_flagged(arm, ctx.block_state("minecraft:air")?, TO_MOVING)?;
+    level.set_flagged(arm, ctx.block_state("minecraft:air")?, TO_LEFT)?;
     let extended = ctx.block_state("minecraft:piston[facing=east,extended=true]")?;
     level.set_flagged(at, extended, TO_EXTENDED)
 }

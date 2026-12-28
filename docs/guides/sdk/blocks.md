@@ -108,7 +108,7 @@ level.set_flagged(to, holder, 324)?;
 let mut moving = Moving::new(state, Side::East, true);
 moving.block_entity = carried;
 level.set_moving(to, &moving)?;
-level.set_flagged(from, air, 324)?;
+level.set_flagged(from, air, 82)?;
 ```
 
 A hook also has `level.update_neighbours`, `level.notify`, `level.shape_update`, `level.shaped` and `level.drop_resources`, for the updates that a move sends itself.

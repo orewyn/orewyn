@@ -137,11 +137,22 @@ impl Editor<'_> {
     /// Runs the block events, for the chunks that tick. The others keep theirs.
     pub(crate) fn run_block_events(&mut self, active: &BTreeSet<ChunkPos>) {
         let mut later = VecDeque::new();
+        // The plugin whose events were noted and have not run.
+        let mut waiting = None;
         while let Some(event) = self.chunks.live.pistons.events.pop_front() {
             let (pos, queued, id, param) = event;
             if !active.contains(&ChunkPos::of_block(pos[0], pos[2])) {
                 later.push_back(event);
                 continue;
+            }
+            let owner = self.chunks.state(pos).and_then(|state| {
+                let claimed = &self.chunks.ticks.claimed;
+                claimed.owner(state, BlockHook::BlockEvent)
+            });
+            // What follows the events of a plugin runs after them: the next call.
+            if waiting.is_some() && waiting != owner {
+                later.push_back(event);
+                break;
             }
             // An approval is good for this one try, whatever comes of it.
             let approved = self.chunks.live.pistons.approved.remove(&event);
@@ -154,6 +165,7 @@ impl Editor<'_> {
             let data = Some(u64::from(id) | u64::from(param) << 8);
             let claimed = &mut self.chunks.ticks.claimed;
             if claimed.note(state, BlockHook::BlockEvent, pos, data) {
+                waiting = owner;
                 continue;
             }
             if self.holds_piston(event, state, approved) {
@@ -173,6 +185,7 @@ impl Editor<'_> {
                 self.changed.events.push(Cue::new(pos, effect));
             }
         }
+        later.append(&mut self.chunks.live.pistons.events);
         self.chunks.live.pistons.events = later;
     }
 

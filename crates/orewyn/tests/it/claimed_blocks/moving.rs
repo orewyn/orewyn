@@ -2,9 +2,12 @@
 //! and arrive with its items
 //! ([ADR-0785](../../../../../docs/adr/ADR-0785-plugins-move-blocks-over-ticks.md)).
 
-use orewyn::instance::Instance;
+use std::time::Duration;
 
-use crate::common::building::{joined, passes, start_plugins, world};
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::Seen;
+
+use crate::common::building::{joined, passes, registry_id, start_plugins, world};
 use crate::common::inventory::{Player, some};
 use crate::common::logs;
 use crate::common::plugins::{Dir, stage};
@@ -12,7 +15,7 @@ use crate::common::plugins::{Dir, stage};
 async fn start() -> (Dir, Instance, Player) {
     logs::capture();
     let manifest = "id = \"test:pistons\"\nversion = \"1.0.0\"\n\
-        [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\"]\n\
+        [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\", \"host:worlds/read\"]\n\
         [blocks]\n\"minecraft:piston\" = [\"neighbour-change\", \"block-event\"]\n\
         \"minecraft:moving_piston\" = [\"moving-tick\"]\n"
         .to_owned();
@@ -31,7 +34,11 @@ async fn a_claimed_piston_slides_a_chest_that_keeps_its_items_and_pushes_an_item
     ann.wait(500).await;
     instance.command("setblock 1 63 0 redstone_block");
 
-    passes(&mut ann.client, [4, 63, 0], "moving_piston[facing=east]").await;
+    // The block event is what makes a client slide the blocks.
+    let got = ann.client.seen_for(Duration::from_secs(2)).await.unwrap();
+    let block = registry_id("block", "piston");
+    let slid = Seen::BlockEvent((2, 63, 0), 0, 5, block);
+    assert!(got.contains(&slid), "{got:?} {:#?}", logs::lines());
     passes(&mut ann.client, [4, 63, 0], "chest").await;
     passes(&mut ann.client, [3, 63, 0], "air").await;
     passes(

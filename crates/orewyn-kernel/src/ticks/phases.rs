@@ -10,7 +10,7 @@ use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
 
 /// The most rounds of block events in a tick.
-const EVENT_ROUNDS: u32 = 64;
+const EVENT_ROUNDS: u32 = 1024;
 
 /// A world that ticks: its name, the chunks that tick and those that get random ticks, and the
 /// random tick speed.

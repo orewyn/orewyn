@@ -35,9 +35,12 @@ pub struct Level {
     pub(super) held: Held,
     sets: u32,
     /// Where a block entity was written, whose viewers are told after the call.
-    pub(super) written: Vec<Pos>,
+    pub(super) written: BTreeSet<Pos>,
     /// The bytes of the block entities that the call wrote.
     pub(super) written_bytes: usize,
+    /// The bytes of carried block entities that left moving blocks in the call, which the
+    /// plugin writes back for free.
+    pub(super) freed_bytes: usize,
 }
 
 /// The blocks of a section of a loaded chunk.
@@ -64,8 +67,9 @@ impl Level {
             changed,
             held,
             sets: 0,
-            written: Vec::new(),
+            written: BTreeSet::new(),
             written_bytes: 0,
+            freed_bytes: 0,
         }
     }
 

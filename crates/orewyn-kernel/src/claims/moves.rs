@@ -52,9 +52,10 @@ impl Level {
         if state == self.chunks.air() {
             return Err("air has no block entity".to_owned());
         }
+        self.count()?;
         let nbt = self.checked_entity(nbt)?;
         self.chunks.set_block_entity(pos, nbt);
-        self.written.push(pos);
+        self.written.insert(pos);
         Ok(())
     }
 
@@ -73,7 +74,9 @@ impl Level {
 
     /// A block entity from a plugin, within the limits of the call.
     fn checked_entity(&mut self, nbt: &[u8]) -> Result<Vec<u8>, String> {
-        self.written_bytes = self.written_bytes.saturating_add(nbt.len());
+        let free = self.freed_bytes.min(nbt.len());
+        self.freed_bytes -= free;
+        self.written_bytes = self.written_bytes.saturating_add(nbt.len() - free);
         if nbt.len() > MAX_ENTITY || self.written_bytes > MAX_ENTITIES {
             return Err("the block entities are too large".to_owned());
         }
@@ -121,12 +124,19 @@ impl Level {
         }
         self.checked(&travelling.moving, travelling.moving.progress)?;
         self.count()?;
-        let carried = travelling.block_entity.as_deref().map(|nbt| {
-            let checked = self.checked_entity(nbt)?;
-            let compound = binary::read(&checked).map_err(|e| e.to_string())?;
-            Ok::<_, String>(compound)
-        });
-        let carried = carried.transpose()?;
+        // What travels already is not written again.
+        let held = self.chunks.carried(pos);
+        let same = held.as_ref().map(binary::write) == travelling.block_entity;
+        let carried = travelling
+            .block_entity
+            .as_deref()
+            .filter(|_| !same)
+            .map(|nbt| {
+                let checked = self.checked_entity(nbt)?;
+                let compound = binary::read(&checked).map_err(|e| e.to_string())?;
+                Ok::<_, String>(compound)
+            });
+        let carried = if same { held } else { carried.transpose()? };
         self.chunks.set_moving_with(pos, travelling.moving, carried);
         Ok(())
     }
@@ -138,7 +148,11 @@ impl Level {
     /// Another world than the call's.
     pub fn remove_moving(&mut self, world: Handle, at: u64) -> Result<(), String> {
         self.check(world)?;
-        self.chunks.remove_moving(packed::block_at(at));
+        let pos = packed::block_at(at);
+        let carried = self.chunks.carried(pos);
+        let freed = carried.map_or(0, |c| binary::write(&c).len());
+        self.freed_bytes = self.freed_bytes.saturating_add(freed);
+        self.chunks.remove_moving(pos);
         Ok(())
     }
 
