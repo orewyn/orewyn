@@ -11,6 +11,11 @@ on:
       - .github/scripts/data-key.sh
       - .github/workflows/recordings.yml
       - schema/java/version.toml
+      # The data extraction, whose hash is part of the name.
+      - crates/orewyn-model/src/extraction.rs
+      - crates/orewyn/src/bin/xtask/extract_data/**
+      - crates/orewyn/java/**
+      - schema/java/registries.toml
   # A cache that no run used for a week is gone.
   schedule:
     - cron: "43 3 * * *"
