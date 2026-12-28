@@ -4,17 +4,15 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use crate::config::Config;
-use crate::instance::Instance;
-use crate::kernel::replay::{MemorySink, RecordingRequest};
 
 use crate::tools::harness::client::{Seen2, Shared};
 use crate::tools::harness::config;
 use crate::tools::harness::data;
-use crate::tools::harness::join;
+use crate::tools::harness::live::Live;
 use crate::tools::harness::observe::ObservationLog;
 use crate::tools::harness::package::Staged;
 use crate::tools::harness::reports::{read_blocks, read_registry};
-use crate::tools::harness::scenario::{Persona, Plan};
+use crate::tools::harness::scenario::{Persona, Plan, Scripted};
 use crate::tools::harness::steps::Steps;
 use crate::tools::harness::wait;
 
@@ -60,16 +58,6 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     config.reload.budget = Duration::MAX;
     // Only the join runs ticks, so that each run lets the players in at the same tick.
     config.regions.held_start = true;
-    let sink = MemorySink::new();
-    let mut header = crate::instance::replay::header(&config);
-    header.full = true;
-    let recording = RecordingRequest {
-        sink: Box::new(sink.writer()),
-        header,
-    };
-    let instance = Instance::start_recorded(&config, Vec::new(), Some(recording))
-        .await
-        .map_err(|e| format!("the instance did not start: {e:#}"))?;
     let shared = Shared {
         log: Seen2::default(),
         grid: Arc::default(),
@@ -80,39 +68,40 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
         kinds: Arc::new(read_registry(&config.data_dir, "minecraft:entity_type")?),
         persona: Persona::default(),
     };
-    if let Some(step) = plan.reload_at {
-        // The grid is not known before the join; the step loop arms the reload.
+    let script = plan.script.iter();
+    let restarts = script.filter(|(_, what)| *what == Scripted::Restart);
+    // The grid is not known before the join; the step loop arms the reload.
+    let at = (restarts.map(|(at, _)| ("restart_at", *at)))
+        .chain(plan.reload_at.map(|at| ("reload_at", at)));
+    for (what, step) in at {
         if step == 0 || step > plan.steps {
             return Err(format!(
-                "reload_at({step}) is outside the {} steps of the run",
+                "{what}({step}) is outside the {} steps of the run",
                 plan.steps
             ));
         }
     }
-    let players = join::join(plan, &instance, &shared).await?;
-    let ctx = Steps {
-        plan,
-        staged,
-        senders: &players.senders,
-        log: &shared.log,
-        grid: players.grid,
-    };
-    ctx.play(&instance).await?;
-    for task in players.tasks {
+    let live = Live::start(plan, config, shared).await?;
+    let mut live = Box::pin(Steps { plan, staged }.play(live)).await?;
+    for task in std::mem::take(&mut live.players.tasks) {
         let abort = task.abort_handle();
         wait::until("a player to see the end of the run", || abort.is_finished()).await?;
         task.await.map_err(|e| e.to_string())??;
     }
-    let stats = instance.kernel_stats();
-    let (paused, trapped) = (stats.pauses(), stats.traps());
-    instance.shutdown().await;
-    let observed = shared.log.lock().map(|l| l.clone()).unwrap_or_default();
+    live.note_traps();
+    live.instance.shutdown().await;
+    let observed = live
+        .shared
+        .log
+        .lock()
+        .map(|l| l.clone())
+        .unwrap_or_default();
     Ok(RunResult {
         log: ObservationLog::new(observed),
-        replay: sink.bytes(),
+        replay: live.sink.bytes(),
         config: text,
-        paused,
-        trapped,
+        paused: live.paused,
+        trapped: live.trapped,
     })
 }
 

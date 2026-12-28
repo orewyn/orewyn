@@ -13,19 +13,28 @@ use crate::vanilla::progress::{Error, Id, Tags};
 /// Deepest tree accepted, so that walks over it cannot exhaust the stack.
 pub(super) const MAX_DEPTH: usize = 256;
 
-/// The advancement files and tags of an extraction.
+/// The advancement files and tags of an extraction, with what data packs change.
 #[derive(Debug)]
 pub struct Source {
     files: BTreeMap<Id, File>,
     tags: Tags,
 }
 
-/// One advancement file of vanilla's, kept as text: a tree of JSON values takes several
+/// One advancement file, kept as text: a tree of JSON values takes several
 /// times the memory, and it is read again only to build a catalogue.
 #[derive(Debug)]
 struct File {
     parent: Option<String>,
     json: Box<str>,
+}
+
+impl File {
+    fn of(value: &Value) -> Self {
+        Self {
+            parent: parent_of(value).map(str::to_owned),
+            json: value.to_string().into_boxed_str(),
+        }
+    }
 }
 
 /// An advancement that is waiting to be placed.
@@ -71,11 +80,7 @@ impl Source {
         let tags = Tags::of(tags)?;
         let mut files = BTreeMap::new();
         read_dir(&dir, "", &mut |name, value| {
-            let file = File {
-                parent: parent_of(&value).map(str::to_owned),
-                json: value.to_string().into_boxed_str(),
-            };
-            files.insert(Id::parse(name)?, file);
+            files.insert(Id::parse(name)?, File::of(&value));
             Ok(())
         })?;
         Ok(Self { files, tags })
@@ -85,6 +90,22 @@ impl Source {
     #[must_use]
     pub fn without_vanilla(mut self) -> Self {
         self.files.clear();
+        self
+    }
+
+    /// Takes what data packs change: each advancement replaces vanilla's of its name, and
+    /// `None` takes it away.
+    #[must_use]
+    pub fn replaced<'a>(
+        mut self,
+        given: impl IntoIterator<Item = (Id, Option<&'a Value>)>,
+    ) -> Self {
+        for (id, value) in given {
+            match value {
+                Some(value) => self.files.insert(id, File::of(value)),
+                None => self.files.remove(&id),
+            };
+        }
         self
     }
 
@@ -109,8 +130,8 @@ impl Source {
         Err(Error::invalid(id.as_str(), why))
     }
 
-    /// The catalogue of vanilla's advancements and `added`. An added one whose parent
-    /// is in neither is left out, as vanilla does, and so is what hangs below it.
+    /// The catalogue of the files and `added`, which wins over a file of its name. One whose
+    /// parent is in neither is left out, as vanilla does, and so is what hangs below it.
     ///
     /// # Errors
     ///
@@ -119,13 +140,14 @@ impl Source {
         &'a self,
         added: impl IntoIterator<Item = (&'a Id, &'a Value)>,
     ) -> Result<Catalogue, Error> {
-        // Vanilla's are placed like the added ones, so that the depth limit counts them.
+        // The files are placed like the added ones, so that the depth limit counts them.
         let mut depths: BTreeMap<&Id, usize> = BTreeMap::new();
-        let vanilla = self.files.iter();
-        let vanilla = vanilla.map(|(id, f)| (id, f.parent.as_deref(), Body::Text(&f.json)));
-        let added = added.into_iter();
-        let added = added.map(|(id, v)| (id, parent_of(v), Body::Tree(v)));
-        let mut waiting: Vec<_> = vanilla.chain(added).collect();
+        let added: BTreeMap<&Id, &Value> = added.into_iter().collect();
+        let files = self.files.iter().filter(|(id, _)| !added.contains_key(id));
+        let files = files.map(|(id, f)| (id, f.parent.as_deref(), Body::Text(&f.json)));
+        let added = added.iter();
+        let added = added.map(|(&id, &v)| (id, parent_of(v), Body::Tree(v)));
+        let mut waiting: Vec<_> = files.chain(added).collect();
         let mut kept = Vec::new();
         loop {
             let before = waiting.len();
@@ -157,12 +179,6 @@ impl Source {
             files.push((id.clone(), body.tree(id)?));
         }
         Catalogue::from_json(files, &self.tags)
-    }
-
-    /// Whether vanilla has an advancement of this identifier.
-    #[must_use]
-    pub fn has(&self, id: &Id) -> bool {
-        self.files.contains_key(id)
     }
 }
 
