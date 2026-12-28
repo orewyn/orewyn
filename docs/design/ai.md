@@ -230,14 +230,14 @@ The provider also has its mobs carry items and answer clicks ([ADR-0735](../adr/
 
 The provider also says how its mobs are ridden, and can throw their riders off ([ADR-0736](../adr/ADR-0736-the-provider-of-mobs-says-how-they-are-ridden.md), [riding](riding.md#mounts-of-a-plugins-mobs)). It says what a mount wears and how large its chest is ([ADR-0754](../adr/ADR-0754-the-provider-of-mobs-says-what-a-mount-wears.md)).
 
-The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world.
+The provider also chooses whom its mobs fight ([ADR-0691](../adr/ADR-0691-the-provider-of-mobs-chooses-targets-and-attacks.md)). The core picks no target in such a world. It can also shoot llama spit ([ADR-0781](../adr/ADR-0781-the-provider-of-mobs-shoots-llama-spit.md)).
 
 | Part | Plugin | Core |
 |---|---|---|
 | Target | A player or mob by its ID, or nobody | Drops one that dies, leaves, goes into creative or spectator, or a player in peaceful |
 | Senses | | Who hit the mob, and up to 8 living mobs of other types near it |
 | Hit | Damage, effects, and when | Difficulty, armour, knockback, the death message |
-| Shot | Arrow, snowball or small fireball, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
+| Shot | Arrow, snowball, small fireball or llama spit, a point to aim at, speed and spread | The flight and the hit; the kill is the mob's |
 | Looks | Variant, colour, pose and state that change ([ADR-0726](../adr/ADR-0726-the-provider-of-mobs-sets-how-they-look.md)) | Checks them against the type, shows them to every client and saves them |
 
 ## Vanilla mobs
