@@ -1,6 +1,7 @@
 //! A plugin hears who gets on and off a boat and each move of it, and refuses one
 //! (issue #1568).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -90,7 +91,7 @@ async fn moves(ann: &mut TestClient, bob: &mut TestClient, boat: i32, at: (f64, 
     ann.move_vehicle((8.0, at.1, at.2), -90.0).await.unwrap();
     let back = put_back(ann).await;
     assert!((back.0 - at.0 - 1.0).abs() < 0.01, "{back:?}");
-    let got = bob.others_for(Duration::from_millis(500)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(500)).await.unwrap();
     assert!(
         !got.iter()
             .any(|o| matches!(o, Other::Moved { id, .. } if *id == boat)),

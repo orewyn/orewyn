@@ -18,11 +18,13 @@ mod attributes;
 mod effects;
 mod fishing;
 mod rest;
+mod waypoint;
 
 pub use attributes::{AttributeModifier, ModifierOperation};
 pub use effects::StatusEffect;
 pub use fishing::FishingLine;
 pub use rest::RespawnPoint;
+pub use waypoint::Waypoint;
 
 use crate::ctx::Ctx;
 use crate::error::Error;

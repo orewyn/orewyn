@@ -2,6 +2,7 @@
 //! chose and leave them, hit with the plugin's damage and effect, hit a cow, hit back, and
 //! shoot an arrow whose kill is its own, and spit at them as a llama does. A sitting pet that is hurt stands up.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -64,7 +65,7 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
     };
     while !(seen.contains(&Effected::Health(17.5)) && seen.iter().any(poisoned)) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(ann.effected_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(ann.effected_in(Duration::from_millis(100)).await.unwrap());
     }
 
     instance.command("clear Ann");
@@ -74,7 +75,7 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
     })
     .await;
     // Longer than the time between two hits.
-    let later = ann.fought_for(Duration::from_secs(3)).await.unwrap();
+    let later = ann.fought_in(Duration::from_secs(3)).await.unwrap();
     assert_eq!(hurt_by(&later, skeleton), None, "{later:#?}");
     instance.shutdown().await;
 }

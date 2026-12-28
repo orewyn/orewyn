@@ -5,7 +5,7 @@
 //! instance does meanwhile. The settings files of the plugin, its database and the progress
 //! of players are not part of a view. They are read as they are now.
 //!
-//! [`Ctx::latest_view`](crate::Ctx) moves to the newest one, and
+//! [`Ctx::move_to_latest_view`](crate::Ctx) moves to the newest one, and
 //! `Ctx::keep_view` keeps one for the handlers that follow.
 //!
 //! A write does not show in the view that the handler reads. `Ctx::after_applied` (with the
@@ -24,7 +24,7 @@
 //! fn on_timer(ctx: &mut Ctx, name: &str) {
 //!     if name == "arena-lost" {
 //!         // The kept view held too much memory: this handler reads the newest one.
-//!         ctx.latest_view();
+//!         ctx.move_to_latest_view();
 //!     }
 //! }
 //! # let _ = (freeze_the_arena, on_timer);
@@ -46,12 +46,12 @@ mod calls {
 
         /// Moves to the newest view, keeps none, and returns its number. 0 when the host
         /// refuses the call.
-        pub fn latest_view(&mut self) -> u64 {
+        pub fn move_to_latest_view(&mut self) -> u64 {
             read::latest().unwrap_or(0)
         }
 
         /// Keeps the view of this handler for the handlers that follow, until
-        /// [`Ctx::latest_view`]. A view that alone holds more than
+        /// [`Ctx::move_to_latest_view`]. A view that alone holds more than
         /// `plugin-limits.view-memory-mib` is taken away, and the `#[orewyn::timer]` method
         /// gets `lost`.
         ///

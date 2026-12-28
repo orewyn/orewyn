@@ -2,6 +2,7 @@
 //! saved world.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::path::Path;
 use std::time::Duration;
@@ -30,6 +31,7 @@ async fn play(world: &str) -> (Instance, TestClient, plugins::Dir) {
     let config = Config::from_toml(&text).expect("test config");
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let (mut client, _) = join(&instance, "Steve").await;
     let side = usize::try_from(2 * VIEW + 1).unwrap();

@@ -46,6 +46,7 @@ impl Shared {
         let mut limits = self.limits;
         limits.soft_deadline = limits.job_deadline;
         limits.hard_deadline = limits.job_deadline;
+        limits.hang_deadline = limits.job_deadline;
         Arc::new(Self {
             engine: self.engine.clone(),
             component: self.component.clone(),

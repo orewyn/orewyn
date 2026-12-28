@@ -1,6 +1,7 @@
 //! The gear of mobs: a client sees it, it protects, drops on death, is saved, and a mob that
 //! may pick up items takes better gear from the ground.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};
@@ -69,13 +70,13 @@ async fn armour_lowers_the_damage_that_a_mob_takes() {
     // Ten health and six damage for each swing: a bare cow is dead after two.
     let mut seen = Vec::new();
     for _ in 0..2 {
-        seen.extend(ann.others_for(Duration::from_millis(900)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(900)).await.unwrap());
         instance.command("tp Ann @e[type=cow,limit=1]");
-        seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
         ann.attack(cow).await.unwrap();
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(cow))).await);
     }
-    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     assert!(!seen.contains(&Other::Signalled(cow, DIES)), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -106,7 +107,7 @@ async fn a_dead_mob_drops_the_gear_that_its_chances_say() {
     let data = "{equipment:{head:{id:\"minecraft:iron_helmet\"},\
                 feet:{id:\"minecraft:iron_boots\"}},drop_chances:{head:2f,feet:0f}}";
     let (chicken, _) = summoned(&instance, &mut ann, "chicken", data, HEAD).await;
-    ann.others_for(Duration::from_millis(900)).await.unwrap();
+    ann.others_in(Duration::from_millis(900)).await.unwrap();
     ann.attack(chicken).await.unwrap();
     let seen = next(&mut ann, |s| removed(s, chicken)).await;
     let drops = dropped(&seen);
@@ -148,7 +149,7 @@ async fn a_mob_that_may_pick_up_takes_better_gear_from_the_ground() {
     instance.command(
         "setblock 2 63 0 dropper[facing=west]{Items:[{Slot:0b,id:\"minecraft:iron_helmet\",count:1}]}",
     );
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     instance.command("setblock 3 63 0 redstone_block");
     let seen = next(&mut ann, |s| {
         slot_of(s, zombie, HEAD) == Some(item("iron_helmet"))
@@ -167,7 +168,7 @@ async fn a_mob_from_a_spawn_egg_wears_what_the_egg_says() {
         "setblock 2 63 0 dispenser[facing=up]{{Items:[{{Slot:0b,id:\"minecraft:zombie_spawn_egg\",\
          count:1,components:{{\"minecraft:entity_data\":{data}}}}}]}}"
     ));
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     instance.command("setblock 3 63 0 redstone_block");
     let seen = next(&mut ann, |s| {
         spawned(s, "zombie")
@@ -193,7 +194,7 @@ async fn the_weapon_of_a_mob_raises_what_it_deals() {
     let mut seen = Vec::new();
     while !seen.contains(&Fought::Health(11.0)) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(ann.fought_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
     instance.shutdown().await;
 }

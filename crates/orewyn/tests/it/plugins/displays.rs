@@ -2,6 +2,7 @@
 //! and an interaction entity that a plugin spawns (ADR-0261).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -49,7 +50,7 @@ async fn a_client_sees_the_display_and_interaction_entities_of_a_plugin() {
     let (mut eve, _) = join(&instance, "Eve").await;
     let (said, seen) = tokio::join!(
         messages_until(&mut eve, "displays done", Duration::from_secs(5)),
-        watcher.others_for(Duration::from_secs(3))
+        watcher.others_in(Duration::from_secs(3))
     );
     assert_eq!(said.iter().filter(|m| *m == "ok").count(), 4, "{said:?}");
     for line in [

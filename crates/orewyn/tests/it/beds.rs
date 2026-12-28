@@ -1,6 +1,7 @@
 //! Sleeping in beds, as a client sees it (issue #257).
 
 use crate::common;
+use crate::common::clock::InGame;
 use crate::statistics::Screen;
 use common::beds::{HEAD, SLEEPING, bed, poses, said, stand, teleported};
 use common::building::{joined, start, world};
@@ -41,13 +42,13 @@ async fn half_the_players_are_counted_and_one_may_get_up_again() {
     let mut bob = stand(&instance, "Bob", 1.5).await;
     instance.command("time set night");
     seen(&mut ann, 300).await;
-    ann.others_for(Duration::from_millis(100)).await.unwrap();
-    bob.others_for(Duration::from_millis(100)).await.unwrap();
+    ann.others_in(Duration::from_millis(100)).await.unwrap();
+    bob.others_in(Duration::from_millis(100)).await.unwrap();
 
     ann.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
     let got = seen(&mut ann, 800).await;
     assert!(said(&got, "sleep.players_sleeping(1,2)"), "{got:?}");
-    let others = bob.others_for(Duration::from_millis(300)).await.unwrap();
+    let others = bob.others_in(Duration::from_millis(300)).await.unwrap();
     assert!(poses(&others).contains(&SLEEPING), "{others:?}");
 
     bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
@@ -109,10 +110,10 @@ async fn a_sleeper_who_leaves_comes_back_beside_the_bed() {
     ann.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
     seen(&mut ann, 500).await;
     drop(ann);
-    bob.others_for(Duration::from_millis(500)).await.unwrap();
+    bob.others_in(Duration::from_millis(500)).await.unwrap();
 
     let _ann = joined(&instance, "Ann").await;
-    let got = bob.others_for(Duration::from_millis(700)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(700)).await.unwrap();
     let at = got.iter().find_map(|o| match o {
         Other::Spawned { position, .. } => Some(*position),
         _ => None,

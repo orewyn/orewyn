@@ -1,6 +1,6 @@
-//! The fixed facts of blocks, items and biomes (`host:registry/read`). These are tags,
-//! properties, right tools, changing one property of a state, and the names and climates of
-//! biomes. Needs the permission `host:registry/read`.
+//! The fixed facts of blocks, items and biomes (`host:registry/read`). These are properties,
+//! right tools, changing one property of a state, the names and climates of biomes, and the
+//! tags of the registries of [`TagRegistry`]. Needs the permission `host:registry/read`.
 //!
 //! No answer changes while the instance runs, so a plugin can keep one.
 //!
@@ -17,6 +17,24 @@
 //! }
 //! # let _ = turn_north;
 //! ```
+
+/// A registry whose tags a plugin reads with [`Ctx::registry_tag`](crate::ctx::Ctx).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
+pub enum TagRegistry {
+    /// Blocks, such as the tag `logs`.
+    Block,
+    /// Items, such as the tag `beds`.
+    Item,
+    /// Fluids, such as the tag `water`.
+    Fluid,
+    /// Biomes, such as the tag `is_forest`.
+    Biome,
+    /// Enchantments, such as the tag `exclusive_set/damage`.
+    Enchantment,
+    /// Entity types, such as the tag `skeletons`.
+    EntityType,
+}
 
 /// The properties of a block state.
 #[derive(Debug, Clone, PartialEq)]

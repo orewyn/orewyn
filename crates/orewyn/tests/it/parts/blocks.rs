@@ -1,6 +1,7 @@
 //! What blocks no longer do by themselves: growth, fire spread, ageing copper, portals and
 //! the loot of structures.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -98,7 +99,7 @@ async fn without_loot_a_chest_of_a_structure_is_empty() {
     let instance = loot_chests::start_with(&path, &off(&["vanilla:loot"])).await;
     let mut ann = loot_chests::open(&instance).await;
     ann.client
-        .seen_for(Duration::from_millis(500))
+        .seen_in(Duration::from_millis(500))
         .await
         .unwrap();
     assert!((0..27).all(|slot| ann.screen().at(slot).is_none()));

@@ -1,6 +1,7 @@
 //! The setup of the portal tests: a save with all three dimensions, the items that stand in
 //! for flint and steel, and a client that waits for blocks and arrivals.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -91,7 +92,7 @@ pub fn save(path: &Path, mode: &str) -> Config {
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
         worlds(path, mode)
     );
-    Config::from_toml(&text).expect("test config")
+    super::clock::fast(Config::from_toml(&text).expect("test config"))
 }
 
 /// The `[worlds]` tables of [`save`].
@@ -121,6 +122,7 @@ pub async fn start(config: &Config) -> Instance {
     let providers = providers("stone").block_behaviour(Arc::new(sticks));
     Instance::start_full(config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

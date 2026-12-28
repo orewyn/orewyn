@@ -1,6 +1,7 @@
 //! An instance that reloads: a config file on disk, a plugin directory that
 //! the test changes while the instance runs, and short polling.
 
+use crate::common::clock::count_ticks;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
@@ -47,9 +48,11 @@ pub async fn start_on(dir: Dir, extra: &str, ground: &str) -> Running {
     std::fs::write(&config, plugins::config_text(&dir, &extra)).unwrap();
     let config_file = Config::load(&config).expect("test config is valid");
     let instance = if ground.is_empty() {
-        Instance::start(&config_file).await
+        Instance::start(&config_file).await.inspect(count_ticks)
     } else {
-        Instance::start_full(&config_file, Vec::new(), None, &providers(ground)).await
+        Instance::start_full(&config_file, Vec::new(), None, &providers(ground))
+            .await
+            .inspect(count_ticks)
     }
     .expect("instance starts");
     Running {

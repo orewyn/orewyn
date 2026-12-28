@@ -1,6 +1,8 @@
 //! With every part off, the core still is a game: a player joins, moves, builds, fights, dies,
 //! respawns, and uses a chest and the menu of a plugin.
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -36,6 +38,7 @@ async fn start() -> Instance {
     let providers = WorldProviders::default().generator("test:flat", generator);
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 
@@ -146,7 +149,7 @@ async fn fight(ann: &mut TestClient, mut bob: TestClient, bob_id: i32) {
     let mut got = Vec::new();
     for _ in 0..30 {
         ann.attack(bob_id).await.unwrap();
-        got.extend(bob.fought_for(Duration::from_millis(650)).await.unwrap());
+        got.extend(bob.fought_in(Duration::from_millis(650)).await.unwrap());
         if got.contains(&Fought::Health(0.0)) {
             break;
         }

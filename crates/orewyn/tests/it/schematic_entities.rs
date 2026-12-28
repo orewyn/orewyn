@@ -1,6 +1,7 @@
 //! Entities in schematics: a plugin exports a box that holds them, and another instance
 //! places what it wrote (issue 660).
 
+use crate::common::clock::count_ticks;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::{Duration, Instant};
@@ -60,6 +61,7 @@ async fn export(path: &Path, out: &str) -> Vec<u8> {
     let config = plugins::config(&dir, &worlds);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let ann = joined(&instance, "Ann").await;
     let file = Path::new(out).join("spawn.schem");
@@ -109,6 +111,7 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
     ann.say("paste").await.unwrap();
@@ -162,7 +165,7 @@ async fn a_plugin_removes_the_entities_that_it_placed_with_a_tag_and_no_others()
     let stone = providers("stone");
     let start = || Instance::start_full(&config, Vec::new(), None, &stone);
 
-    let instance = start().await.unwrap();
+    let instance = start().await.inspect(count_ticks).unwrap();
     let mut ann = joined(&instance, "Ann").await;
     ann.say("paste").await.unwrap();
     let before = left(&mut ann, 5).await;

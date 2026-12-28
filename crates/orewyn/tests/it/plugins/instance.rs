@@ -1,6 +1,7 @@
 //! `host:instance`: what a plugin reads about its instance.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::time::Duration;
 
@@ -19,7 +20,10 @@ async fn motd_of(online: bool) -> String {
         text = text.replace("online-mode = false", "online-mode = true");
     }
     let config = orewyn::config::Config::from_toml(&text).unwrap();
-    let instance = orewyn::instance::Instance::start(&config).await.unwrap();
+    let instance = orewyn::instance::Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .unwrap();
     let motd = status(&instance).await["description"].to_string();
     instance.shutdown().await;
     motd

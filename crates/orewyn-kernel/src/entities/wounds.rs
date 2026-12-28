@@ -13,7 +13,6 @@ mod loot;
 
 pub(crate) use blow::mob_size;
 pub(crate) use death::Fallen;
-pub(crate) use kinds::undead;
 
 use crate::kernel::combat::Exposure;
 use crate::kernel::store::EntityId;

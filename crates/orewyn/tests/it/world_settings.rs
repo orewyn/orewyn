@@ -1,6 +1,7 @@
 //! The vanilla settings of how the worlds treat their players (`config/play.rs`), as a
 //! client of the game sees them.
 
+use crate::common::clock::count_ticks;
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -29,6 +30,7 @@ pub(crate) async fn started(keys: &str, world: &str) -> (Instance, SocketAddr) {
     let config = Config::from_toml(&text).unwrap();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let addr = instance.management_addr().unwrap();
     (instance, addr)

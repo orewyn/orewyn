@@ -148,11 +148,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When the handle is stale or the permission is missing.
-    pub fn entity(
-        &mut self,
-        world: WorldHandle,
-        number: u32,
-    ) -> Result<Option<EntityState>, Error> {
+    pub fn entity(&self, world: WorldHandle, number: u32) -> Result<Option<EntityState>, Error> {
         let row = read::entity(world.to_wit(), number)?;
         Ok(row.map(|e| EntityState {
             kind: e.kind,
@@ -201,7 +197,7 @@ impl Ctx {
     ///
     /// When the handle is stale or the permission is missing.
     pub fn entity_component(
-        &mut self,
+        &self,
         world: WorldHandle,
         number: u32,
         component: &str,

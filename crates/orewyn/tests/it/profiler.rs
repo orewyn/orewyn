@@ -1,5 +1,6 @@
 //! `profiler start` and `stop`: what each plugin cost in between, the dearest first.
 
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::tools::testclient::TestClient;
@@ -35,7 +36,10 @@ async fn a_slow_plugin_is_at_the_top_of_the_report() {
     let mut config = plugins::config(&dir, "[plugin-limits]\nsoft-deadline-ms = 1\n");
     // No load on the test machine may turn the slow answer into a trap.
     config.plugin_limits.hard_deadline = Duration::from_secs(10);
-    let instance = orewyn::instance::Instance::start(&config).await.unwrap();
+    let instance = orewyn::instance::Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .unwrap();
     answers(&instance, "profiler stop", "The profiler is not running").await;
     answers(&instance, "profiler start", "Started the profiler").await;
     answers(

@@ -1,5 +1,6 @@
 //! A service instance and the game instances that link to it.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::time::Duration;
 
@@ -137,7 +138,11 @@ async fn an_instance_and_a_service_do_not_start_in_each_others_place() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
     let config = service_config(dir.path(), "127.0.0.1:0");
-    let error = Instance::start(&config).await.err().unwrap();
+    let error = Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .err()
+        .unwrap();
     assert!(
         format!("{error:#}").contains("start a `Service`"),
         "{error:#}"

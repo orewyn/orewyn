@@ -1,0 +1,49 @@
+//! The parrot of `test:herd`, as a client sees it fly and fall.
+
+use std::time::{Duration, Instant};
+
+use orewyn::tools::testclient::Other;
+
+use super::{at, started};
+use crate::mobs_hurt::{next, spawned};
+
+#[tokio::test]
+async fn a_parrot_sinks_slowly_unhurt_and_flies_by_a_drive_and_along_a_path() {
+    let dir = tempfile::tempdir().unwrap();
+    let (instance, mut ann) = started(&dir.path().join("world")).await;
+    let dropped = Instant::now();
+    instance.command("summon parrot 0.5 90 -2.5");
+    let mut seen = next(&mut ann, |s| spawned(s, "parrot").len() == 1).await;
+    let parrot = spawned(&seen, "parrot")[0];
+    let down = next(&mut ann, |s| at(s, parrot).is_some_and(|p| p.1 < 63.1)).await;
+    // A fall of 27 blocks takes a mob that does not flap about 2 seconds.
+    assert!(
+        dropped.elapsed() > Duration::from_secs(7),
+        "{:?}",
+        dropped.elapsed()
+    );
+    seen.extend(down);
+    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    let harmed = seen.iter().any(|o| match o {
+        Other::Damaged(_) => true,
+        Other::Removed(ids) => ids.contains(&parrot),
+        _ => false,
+    });
+    assert!(!harmed, "{seen:#?}");
+
+    // By its drive: up, then south.
+    instance.command("give Ann compass");
+    next(&mut ann, |s| {
+        at(s, parrot).is_some_and(|p| p.1 > 66.5 && p.2 > 2.0)
+    })
+    .await;
+
+    // Along a path: to the west, at the height of its goal.
+    instance.command("clear Ann");
+    instance.command("give Ann feather");
+    next(&mut ann, |s| {
+        at(s, parrot).is_some_and(|p| p.0 < -6.0 && (p.1 - 68.0).abs() < 1.5)
+    })
+    .await;
+    instance.shutdown().await;
+}

@@ -1,5 +1,6 @@
 //! Players place end crystals and set them off (issue #1279).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
@@ -34,7 +35,7 @@ async fn put(client: &mut TestClient, at: [i32; 3], sequence: i32) -> Vec<Other>
         .use_item_on(at, BlockFace::Up, sequence)
         .await
         .unwrap();
-    client.others_for(Duration::from_secs(1)).await.unwrap()
+    client.others_in(Duration::from_secs(1)).await.unwrap()
 }
 
 #[tokio::test]
@@ -45,7 +46,7 @@ async fn a_hit_crystal_explodes_and_takes_the_next_one_with_it() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 0 63 2 obsidian");
     instance.command("setblock 3 63 2 bedrock");
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     // Stone holds none.
     assert_eq!(
         spawned(&put(&mut ann, [1, 62, 2], 1).await, "end_crystal"),
@@ -74,14 +75,14 @@ async fn a_hit_crystal_explodes_and_takes_the_next_one_with_it() {
     let instance = start(&config, "stone").await;
     let (mut ann, _) = join(&instance, "Ann").await;
     // The entities arrive with their chunks, so nothing may wait for the chunks and skip them.
-    let got = ann.others_for(Duration::from_secs(10)).await.unwrap();
+    let got = ann.others_in(Duration::from_secs(10)).await.unwrap();
     let ids = spawned(&got, "end_crystal");
     assert_eq!(ids.len(), 2, "saved and shown again: {got:?}");
     let mut saved: Vec<_> = crystals(&ann).iter().map(|c| c.position).collect();
     saved.sort_by(|a, b| a.0.total_cmp(&b.0));
     assert_eq!(saved, [(0.5, 64.0, 2.5), (3.5, 64.0, 2.5)]);
     ann.attack(ids[0]).await.unwrap();
-    let got = ann.others_for(Duration::from_secs(2)).await.unwrap();
+    let got = ann.others_in(Duration::from_secs(2)).await.unwrap();
     let radii: Vec<f32> = got
         .iter()
         .filter_map(|o| match o {
@@ -105,23 +106,23 @@ async fn an_arrow_sets_off_a_crystal_that_hurts_the_shooter() {
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("setblock 0 63 10 obsidian");
     instance.command("give Ann end_crystal 1");
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
+    ann.others_in(Duration::from_millis(600)).await.unwrap();
     // Out of reach of the hand of a player, so it is put there from near.
     ann.move_to(0.5, 63.0, 7.5).await.unwrap();
     ann.use_item_on([0, 63, 10], BlockFace::Up, 1)
         .await
         .unwrap();
-    let got = ann.others_for(Duration::from_secs(1)).await.unwrap();
+    let got = ann.others_in(Duration::from_secs(1)).await.unwrap();
     assert_eq!(spawned(&got, "end_crystal").len(), 1, "{got:?}");
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("give Ann bow 1");
     instance.command("give Ann arrow 1");
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
+    ann.others_in(Duration::from_millis(600)).await.unwrap();
     // South and a little up, as the arrow falls on the way.
     ann.use_item(InteractionHand::MainHand, (0.0, -3.0), 2)
         .await
         .unwrap();
-    ann.seen_for(Duration::from_millis(1300)).await.unwrap();
+    ann.seen_in(Duration::from_millis(1300)).await.unwrap();
     ann.dig(
         PlayerActionKind::ReleaseUseItem,
         [0, 0, 0],
@@ -130,7 +131,7 @@ async fn an_arrow_sets_off_a_crystal_that_hurts_the_shooter() {
     )
     .await
     .unwrap();
-    let got = ann.fought_for(Duration::from_secs(2)).await.unwrap();
+    let got = ann.fought_in(Duration::from_secs(2)).await.unwrap();
     assert!(got.contains(&Fought::Exploded), "{got:?}");
     let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
     assert!(got.iter().any(hurt), "{got:?}");

@@ -31,7 +31,12 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
     // Its tests name the crate itself, to turn on the contracts.
     (
         "orewyn-contracts",
-        &["orewyn-contracts", "orewyn-model", "orewyn-shared"],
+        &[
+            "orewyn-contracts",
+            "orewyn-model",
+            "orewyn-shared",
+            "orewyn-witgen",
+        ],
     ),
     (
         "orewyn-edge",
@@ -62,7 +67,10 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
         "orewyn-linear",
         &["orewyn-linear", "orewyn-model", "orewyn-storage"],
     ),
-    ("orewyn-model", &["orewyn-shared", "orewyn-telemetry"]),
+    (
+        "orewyn-model",
+        &["orewyn-shared", "orewyn-telemetry", "orewyn-codegen"],
+    ),
     // Its tests name the crate itself, to turn on the link.
     (
         "orewyn-net",
@@ -74,7 +82,10 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
         ],
     ),
     // Its tests name the crate itself, to turn on the `Arbitrary` packets.
-    ("orewyn-protocol", &["orewyn-model", "orewyn-protocol"]),
+    (
+        "orewyn-protocol",
+        &["orewyn-model", "orewyn-protocol", "orewyn-codegen"],
+    ),
     (
         "orewyn-schematic",
         &["orewyn-anvil", "orewyn-model", "orewyn-shared"],
@@ -97,6 +108,8 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
         &["orewyn-model", "orewyn-shared", "orewyn-storage"],
     ),
     ("orewyn-telemetry", &[]),
+    ("orewyn-witgen", &[]),
+    ("orewyn-codegen", &[]),
     (
         "orewyn-testclient",
         &["orewyn-net", "orewyn-protocol", "orewyn-shared"],

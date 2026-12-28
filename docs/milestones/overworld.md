@@ -49,7 +49,7 @@ Out of scope:
 
 ## Tracks
 
-This milestone is large, so it is built as five tracks that can run in parallel, after a short shared step. Each track is its own implementation thread and pushes to `main` on its own. A track touches only the paths in its row, plus docs, so tracks rarely conflict. ADR numbers: take the next free number when you commit, and rebase if another track took it first.
+This milestone is large, so it is built as five tracks that can run in parallel, after a short shared step. Each track is its own implementation thread and pushes to `main` on its own. A track touches only the paths in its row, plus docs, so tracks rarely conflict. ADR numbers: [the rules](../adr/README.md#names).
 
 | Track | What | Paths | Starts after |
 |---|---|---|---|

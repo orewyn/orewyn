@@ -15,7 +15,9 @@ macro_rules! __export_blocks {
             placings Placed,
             removings Removed,
             block_events Event,
-            entity_contacts Entity
+            entity_contacts Entity,
+            moving_ticks Moving,
+            block_entity_ticks EntityTick
         );
     };
     ($ty:ident, $($batch:ident $hook:ident),*) => {
@@ -30,6 +32,20 @@ macro_rules! __export_blocks {
                     $crate::rt::blocks::batch(target, seed, hook, &starts)
                 }
             )*
+            fn step_ons(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                steps: $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::Footstep>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::step_ons(target, seed, steps)
+            }
+            fn fall_ons(
+                target: $crate::world::host::types::handles::WorldHandle,
+                seed: u64,
+                falls: $crate::__private::Vec<$crate::world::exports::orewyn::block::behaviour::Footstep>,
+            ) -> Result<(), $crate::__private::String> {
+                $crate::rt::blocks::fall_ons(target, seed, falls)
+            }
             fn use_block(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

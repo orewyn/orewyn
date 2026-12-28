@@ -60,6 +60,16 @@ fn variant(ctx: &EdgeContext, registry: VariantRegistry, name: &str) -> EntityDa
     }
 }
 
+fn villager(kind: u8, profession: u8, level: u8) -> EntityDataValue {
+    EntityDataValue::VillagerData {
+        value: VillagerData {
+            villager_type: VarInt(kind.into()),
+            profession: VarInt(profession.into()),
+            level: VarInt(level.into()),
+        },
+    }
+}
+
 pub(super) fn value(
     ctx: &EdgeContext,
     value: &MetadataValue,
@@ -77,6 +87,15 @@ pub(super) fn value(
         MetadataValue::ArmadilloState(state) => EntityDataValue::ArmadilloState {
             value: VarInt(state.into()),
         },
+        MetadataValue::CopperGolemState(state) => EntityDataValue::CopperGolemState {
+            value: VarInt(state.into()),
+        },
+        MetadataValue::WeatheringCopperState(state) => EntityDataValue::WeatheringCopperState {
+            value: VarInt(state.into()),
+        },
+        MetadataValue::SnifferState(state) => EntityDataValue::SnifferState {
+            value: VarInt(state.into()),
+        },
         MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
             value: wire(&ctx.components, Some(stack)),
         },
@@ -92,18 +111,13 @@ pub(super) fn value(
         MetadataValue::OptionalText(ref text) => EntityDataValue::OptionalComponent {
             value: Some(component(text)?),
         },
+        MetadataValue::NoText => EntityDataValue::OptionalComponent { value: None },
         MetadataValue::Variant(registry, ref name) => variant(ctx, registry, name),
         MetadataValue::Villager {
             kind,
             profession,
             level,
-        } => EntityDataValue::VillagerData {
-            value: VillagerData {
-                villager_type: VarInt(kind.into()),
-                profession: VarInt(profession.into()),
-                level: VarInt(level.into()),
-            },
-        },
+        } => villager(kind, profession, level),
         MetadataValue::Text(ref text) => EntityDataValue::Component {
             value: component(text)?,
         },
@@ -132,11 +146,7 @@ pub(super) fn value(
         MetadataValue::Direction(face) => EntityDataValue::Direction {
             value: direction(face),
         },
-        MetadataValue::Tint(color) => EntityDataValue::Particle {
-            value: crate::protocol::generated::types::Particle::EntityEffect {
-                color: color.cast_signed(),
-            },
-        },
+        MetadataValue::Tint(color) => tint(color),
         MetadataValue::EffectParticles { shown, faint } => EntityDataValue::Particles {
             value: super::status_effects::particles(shown, faint),
         },
@@ -144,6 +154,15 @@ pub(super) fn value(
             value: IdOr::Id(ctx.sync.entry("painting_variant", name)),
         },
     })
+}
+
+/// The coloured particles of an area effect cloud.
+fn tint(color: u32) -> EntityDataValue {
+    EntityDataValue::Particle {
+        value: crate::protocol::generated::types::Particle::EntityEffect {
+            color: color.cast_signed(),
+        },
+    }
 }
 
 /// 0 is nothing, else the entity ID plus 1.

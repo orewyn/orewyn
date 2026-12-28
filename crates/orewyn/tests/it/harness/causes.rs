@@ -50,3 +50,32 @@ fn a_plugin_causes_what_vanilla_causes() {
             );
         });
 }
+
+#[test]
+fn a_copied_tick_is_due_with_its_source() {
+    Scenario::new()
+        .plugin(package("orewyn_test_flat"))
+        .plugin(package("orewyn_test_causes"))
+        .generator("test:flat")
+        .physics()
+        .player("alice")
+        .operator("alice", 2)
+        .steps(70)
+        .at(5, "alice", Action::Command("repeat".into()))
+        .at(15, "alice", Action::Command("copy".into()))
+        // Both repeaters still wait, the copy as long as its source.
+        .at(25, "alice", Action::Command("repeaters".into()))
+        // The repeater was due 40 ticks after `repeat`, and stays on for 8.
+        .at(48, "alice", Action::Command("repeaters".into()))
+        .assert(|view| {
+            let said = view.messages("alice");
+            let waiting = ["2 ticks, same delay true", "powered false", "powered false"];
+            let fired = ["2 ticks, same delay true", "powered true", "powered true"];
+            let mut expected: Vec<&str> = waiting.into_iter().chain(fired).collect();
+            let mut said: Vec<&str> = said.iter().map(AsRef::as_ref).collect();
+            // What one step tells is in the order of the texts.
+            said.sort_unstable();
+            expected.sort_unstable();
+            assert_eq!(said, expected);
+        });
+}

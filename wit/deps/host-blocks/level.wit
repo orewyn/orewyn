@@ -44,4 +44,81 @@ interface level {
 
   /// Plays a vanilla level event (a sound or particles that the client knows by number).
   effect: func(target: world-handle, at: u64, event: s32, data: s32) -> result<_, string>;
+
+  // What follows lets a plugin move blocks over several ticks, as a piston does
+  // ([ADR-0785](../../../docs/adr/ADR-0785-plugins-move-blocks-over-ticks.md)). A side is
+  // down, up, north, south, west or east, as 0 to 5. The answer of a function that can
+  // change blocks is as for `set`.
+
+  /// A block on its way, which is a `minecraft:moving_piston` block and its block entity.
+  record moving {
+    /// The block state that moves.
+    state: u32,
+    /// The side towards which the piston faces.
+    facing: u8,
+    extending: bool,
+    /// Whether this is the head or the base of the piston itself.
+    source: bool,
+    /// How far it has come, 0 to 1.
+    progress: f32,
+    /// How far it had come a tick before, which clients and saved worlds hold.
+    previous: f32,
+    /// The game time of its last move.
+    ticked: u64,
+    /// The NBT compound of a block entity that travels with the block.
+    block-entity: option<list<u8>>,
+  }
+
+  /// Queues a neighbour update for the six blocks around `at`, as from a block of the state
+  /// `source`, except for the one on the side `except`.
+  update-neighbours: func(target: world-handle, at: u64, source: u32, except: option<u8>) -> result<list<u64>, string>;
+
+  /// Queues a neighbour update for the block at `at` itself, as from a block of `source`.
+  notify: func(target: world-handle, at: u64, source: u32) -> result<list<u64>, string>;
+
+  /// Tells the block at `at` to take its shape from its neighbour on the side `side`.
+  shape-update: func(target: world-handle, at: u64, side: u8) -> result<list<u64>, string>;
+
+  /// `state` as its neighbours would shape it at `at`. Air means that it cannot stay there.
+  shaped: func(target: world-handle, at: u64, state: u32) -> result<u32, string>;
+
+  /// Drops the loot of a block of `state` at `at`, and leaves the block there.
+  drop-resources: func(target: world-handle, at: u64, state: u32) -> result<_, string>;
+
+  /// The NBT compound of the block entity at `at`, without the position keys, as it is now.
+  block-entity: func(target: world-handle, at: u64) -> result<option<list<u8>>, string>;
+
+  /// Sets the block entity of the block at `at` now. The compound names its type in `id`.
+  set-block-entity: func(target: world-handle, at: u64, nbt: list<u8>) -> result<_, string>;
+
+  /// Raises the block event `id` of a block of `state` at `at` for the clients, which play it
+  /// themselves, such as the arm of a piston. Call it before the blocks change.
+  show-event: func(target: world-handle, at: u64, state: u32, id: u8, param: u8) -> result<_, string>;
+
+  /// The moving block at `at`.
+  get-moving: func(target: world-handle, at: u64) -> result<option<moving>, string>;
+
+  /// Sets what moves at `at`, which holds a `minecraft:moving_piston` block. A claim of the
+  /// hook `moving-tick` is called for it in each tick. It goes when the block changes.
+  set-moving: func(target: world-handle, at: u64, block: moving) -> result<_, string>;
+
+  /// Removes the block entity of the moving block at `at`.
+  remove-moving: func(target: world-handle, at: u64) -> result<_, string>;
+
+  /// Pushes the entities that `block` at `at` meets on its way from its progress to
+  /// `progress`, at the end of the tick.
+  push-entities: func(target: world-handle, at: u64, block: moving, progress: f32) -> result<_, string>;
+
+  /// The container block at `at` as it is now, the writes of this call included: one byte with
+  /// its number of slots (54 for a double chest), then the slots that hold something, packed
+  /// as in `host:inventory/read`. Needs the permission `host:inventory/read` too. Fails where
+  /// the chunk is not loaded or the block holds no items.
+  container: func(target: world-handle, at: u64) -> result<list<u8>, string>;
+
+  /// Sets slots of the container at `at`, 0 first; an entry with count 0 empties its slot,
+  /// and a slot that the container does not have is left out. It applies at once, in the
+  /// order of the other writes, and comparators hear of it. Needs the permission
+  /// `host:inventory/write` too. It counts as a block that is set, and a question of a
+  /// station may not call it.
+  set-container: func(target: world-handle, at: u64, items: list<u8>) -> result<_, string>;
 }

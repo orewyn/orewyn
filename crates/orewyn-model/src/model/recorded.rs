@@ -83,6 +83,8 @@ pub enum Input {
     Database(Box<HostReply>),
     /// A structure search of a plugin ended; a replay searches nothing.
     Located(Box<HostReply>),
+    /// A search of a plugin for the nearest biome or point ended; a replay searches nothing.
+    Nearest(Box<HostReply>),
     /// A picture of a plugin was drawn; a replay draws nothing.
     Rendered(Box<HostReply>),
     /// A job of a plugin ended.
@@ -154,6 +156,7 @@ impl EdgeLink {
             Input::Acted(acted) => self.queue_action(acted),
             Input::Database(reply) => answered(&self.database(reply), "database reply"),
             Input::Located(reply) => answered(&self.located(reply), "structure search"),
+            Input::Nearest(reply) => answered(&self.nearest(reply), "nearest search"),
             Input::Folder(change) => {
                 if !self.folder(*change) {
                     tracing::warn!("a replayed folder change found the queue full");

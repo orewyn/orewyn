@@ -2,6 +2,7 @@
 //! border, and takes them back (ADR-0366).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -14,7 +15,7 @@ use orewyn_shared::world::border::MAX_SIZE;
 
 /// The weather events of the next moments, in which the time and border arrive too.
 async fn weather(client: &mut TestClient, ms: u64) -> Vec<(u8, f32)> {
-    let seen = client.seen_for(Duration::from_millis(ms)).await.unwrap();
+    let seen = client.seen_in(Duration::from_millis(ms)).await.unwrap();
     seen.into_iter()
         .filter_map(|s| match s {
             Seen::Weather(event, level) => Some((event, level)),
@@ -87,7 +88,7 @@ async fn what_a_player_sees_stays_in_another_world() {
     assert_eq!(weather(&mut ann, 500).await, THUNDER);
 
     ann.say("arena").await.unwrap();
-    let seen = ann.seen_for(Duration::from_millis(1500)).await.unwrap();
+    let seen = ann.seen_in(Duration::from_millis(1500)).await.unwrap();
     assert!(
         seen.iter()
             .any(|s| matches!(s, Seen::Respawn { dimension, .. } if dimension == "orewyn:arena")),
@@ -131,9 +132,9 @@ async fn a_players_weather_holds_while_the_worlds_changes_and_a_reset_shows_it()
 async fn a_border_without_a_width_is_refused() {
     let instance = plugins::start(&only("test:environment"), TWO_WORLDS).await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    ann.seen_for(Duration::from_millis(300)).await.unwrap();
+    ann.seen_in(Duration::from_millis(300)).await.unwrap();
     ann.say("wrong").await.unwrap();
-    let seen = ann.seen_for(Duration::from_millis(500)).await.unwrap();
+    let seen = ann.seen_in(Duration::from_millis(500)).await.unwrap();
     assert!(
         seen.iter()
             .any(|s| matches!(s, Seen::Message(m) if m.contains("width of 1 to"))),

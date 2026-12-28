@@ -52,7 +52,7 @@ mod calls {
         /// When the handle is stale, a point is not finite, or the rays are too many or too
         /// long. Also when the world has no physics or the permission is missing.
         pub fn trace(
-            &mut self,
+            &self,
             world: WorldHandle,
             rays: &[Ray],
         ) -> Result<Vec<Option<RayHit>>, Error> {

@@ -94,7 +94,7 @@ pub use pos::{BlockPos, ChunkPos};
 pub use preset::Preset;
 pub use registry::{BiomeRegistry, BlockRegistry, Properties, StateInfo};
 pub use rotation::Rotation;
-pub use rows::{CartRow, LooseItemRow};
+pub use rows::{CartRow, LooseItemRow, NearMobRow};
 pub use saved_effect::SavedEffect;
 pub use section::{ChunkSection, biome_index, block_index};
 pub use seed::{java_hash, seed_from_text};

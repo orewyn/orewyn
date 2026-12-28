@@ -1,6 +1,7 @@
 //! A player hits another: health, knockback and what both clients are shown, and the
 //! `orewyn:player/attack` and `orewyn:player/damage` events (issue #196).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -13,6 +14,7 @@ use common::worlds::join;
 
 mod gear;
 mod hits;
+mod poses;
 mod range;
 mod use_range;
 
@@ -53,7 +55,7 @@ pub async fn duel_on(instance: Instance, y: f64) -> Duel {
     let (mut bob, bob_joined) = join(&instance, "Bob").await;
     ann.move_to(0.5, y, 0.5).await.unwrap();
     bob.move_to(2.0, y, 0.5).await.unwrap();
-    let got = ann.others_for(Duration::from_millis(800)).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(800)).await.unwrap();
     let bob_seen = got
         .iter()
         .find_map(|o| match o {
@@ -61,7 +63,7 @@ pub async fn duel_on(instance: Instance, y: f64) -> Duel {
             _ => None,
         })
         .unwrap_or_else(|| panic!("Ann does not see Bob: {got:?}"));
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     Duel {
         instance,
         ann,
@@ -73,7 +75,7 @@ pub async fn duel_on(instance: Instance, y: f64) -> Duel {
 }
 
 pub async fn fought(client: &mut TestClient) -> Vec<Fought> {
-    client.fought_for(Duration::from_millis(600)).await.unwrap()
+    client.fought_in(Duration::from_millis(600)).await.unwrap()
 }
 
 pub fn health(got: &[Fought]) -> Vec<f32> {
@@ -120,7 +122,7 @@ async fn a_hit_hurts_knocks_back_and_is_shown_to_both() {
 async fn a_player_out_of_reach_is_not_hit() {
     let mut d = duel("").await;
     d.bob.move_to(9.0, 64.0, 0.5).await.unwrap();
-    d.ann.others_for(Duration::from_millis(300)).await.unwrap();
+    d.ann.others_in(Duration::from_millis(300)).await.unwrap();
     d.ann.attack(d.bob_seen).await.unwrap();
     assert!(health(&fought(&mut d.bob).await).is_empty());
     d.instance.shutdown().await;
@@ -153,7 +155,7 @@ async fn a_plugin_cancels_the_damage() {
     let mut d = duel_on(common::plugins::start(&dir, &config).await, 64.0).await;
     d.instance.command("op Bob");
     // The operator level reaches Bob's client before the hit.
-    d.bob.others_for(Duration::from_millis(300)).await.unwrap();
+    d.bob.others_in(Duration::from_millis(300)).await.unwrap();
     d.ann.attack(d.bob_seen).await.unwrap();
     // No health, hurt animation or knockback.
     assert_eq!(fought(&mut d.bob).await, []);

@@ -130,6 +130,38 @@ mod calls {
             Ok(manage::release_chunk(world.to_wit(), x, z)?)
         }
 
+        /// Force loads a chunk, by its chunk coordinates, at the end of the tick, as
+        /// `/forceload add` does. Unlike [`Ctx::keep_chunk`], the chunk belongs to the world.
+        /// It is saved with the world and stays when the plugin is turned off. A plugin has
+        /// no limit of them. [`Ctx::forced_chunks`] lists them. Needs `host:worlds/manage`.
+        ///
+        /// # Errors
+        ///
+        /// When the world is gone, or the chunk is outside the world.
+        pub fn add_forced_chunk(
+            &mut self,
+            world: WorldHandle,
+            at: impl Into<ChunkPos>,
+        ) -> Result<(), Error> {
+            let ChunkPos { x, z } = at.into();
+            Ok(manage::add_forced_chunk(world.to_wit(), x, z)?)
+        }
+
+        /// Ends the force loading of a chunk at the end of the tick, as `/forceload remove`
+        /// does, whoever asked for it. Needs `host:worlds/manage`.
+        ///
+        /// # Errors
+        ///
+        /// When the world is gone, or the chunk is outside the world.
+        pub fn remove_forced_chunk(
+            &mut self,
+            world: WorldHandle,
+            at: impl Into<ChunkPos>,
+        ) -> Result<(), Error> {
+            let ChunkPos { x, z } = at.into();
+            Ok(manage::remove_forced_chunk(world.to_wit(), x, z)?)
+        }
+
         /// Saves a copy as a new template at `path` under `exports/`, which holds nothing, at the
         /// end of the tick. It has the format of the copy's template: a folder for Anvil, a
         /// file for Polar. Needs `host:templates/write`.

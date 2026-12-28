@@ -76,9 +76,8 @@ fn one(skill: &Skill, problems: &mut Vec<String>) {
     }
     if !skill.dir.join("sources.toml").exists() {
         problems.push(format!(
-            "{}: missing; list the files the skill teaches from, then run `cargo xtask skills --accept {}`",
-            at("sources.toml"),
-            skill.name
+            "{}: missing; list the files the skill teaches from, then run `cargo xtask skills`",
+            at("sources.toml")
         ));
     }
 }

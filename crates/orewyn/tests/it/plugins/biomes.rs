@@ -2,6 +2,7 @@
 //! and the world keeps them.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::clients::only;
 use common::plugins;
@@ -15,6 +16,7 @@ async fn start(config: &Config) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
     Instance::start_full(config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

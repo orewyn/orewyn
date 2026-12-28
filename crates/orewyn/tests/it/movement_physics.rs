@@ -2,6 +2,7 @@
 //! course, to the last digit, on each tick
 //! ([ADR-0214](../../../../docs/adr/ADR-0214-player-movement-in-vanilla-physics.md)).
 
+use crate::common::clock::count_ticks;
 use std::sync::Arc;
 
 use crate::common;
@@ -120,6 +121,7 @@ async fn setbacks(name: String) -> (String, Vec<Seen>) {
     let config = common::plugins::config(&dir, &extra);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     assert!(ann.wait_for_chunks(81, PATIENCE).await.unwrap());

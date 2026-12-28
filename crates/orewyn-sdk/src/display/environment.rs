@@ -16,6 +16,7 @@
 
 /// The weather that a player sees.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Weather {
     /// No rain.
     Clear,

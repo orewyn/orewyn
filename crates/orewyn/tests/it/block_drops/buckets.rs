@@ -4,6 +4,7 @@
 //! the block's shape leaves free, and the shapes of plants and torches are whole cubes (the
 //! `ponytail:` note of the ray).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -31,7 +32,7 @@ async fn dispense(
     ));
     seen(ann, 300).await;
     instance.command("setblock 4 63 0 redstone_block");
-    dropped(&ann.seen_for(Duration::from_millis(1_000)).await.unwrap())
+    dropped(&ann.seen_in(Duration::from_millis(1_000)).await.unwrap())
 }
 
 #[tokio::test]
@@ -80,7 +81,7 @@ async fn a_flower_pot_drops_under_a_players_bucket() {
     ann.use_item(InteractionHand::MainHand, (-90.0, 43.6), 1)
         .await
         .unwrap();
-    let got = ann.seen_for(Duration::from_millis(1_000)).await.unwrap();
+    let got = ann.seen_in(Duration::from_millis(1_000)).await.unwrap();
     assert_eq!(dropped(&got), [item("flower_pot")]);
     instance.shutdown().await;
 }

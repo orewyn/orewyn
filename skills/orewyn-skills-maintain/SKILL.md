@@ -13,7 +13,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 1. Make the change.
 2. Run `cargo xtask skills`. Each failure names the skill, the file and the fix.
 3. For each skill named, read it against the change, correct it, and update its example if the code changed.
-4. Run `cargo xtask skills --accept <name>` for each skill you read. This records the new fingerprint only; it says you read the skill, so do read it.
+4. For each skill you read that needs no edit, run `cargo xtask skills --accept <name>`. It writes a note of your branch in `skills/<name>/reviews/`; commit it. The note says you read the skill, so do read it.
 5. After a change to an example, run `cargo xtask skills-examples`. It builds each example and installs the skills into a new crate.
 
 ## Which skill a change touches
@@ -33,7 +33,7 @@ The skills in `skills/` are the almanac for plugin authors. Every change to the 
 
 ## What the check does
 
-Layout and symlinks, every `orewyn::` path and `cargo orewyn` flag and ID, every code block and manifest block, coverage of every SDK module, harness item, manifest key, command, template and guide, and the fingerprints of the sources in each `sources.toml`. A new item that no skill names fails until a skill covers it, or `skills/uncovered.toml` lists it with a reason. Rust blocks are `rust` (items), `rust,fn` (statements) or `rust,ignore` quoting a file of an example, which the examples check builds. Manifest blocks are `toml manifest`.
+Layout and symlinks, every `orewyn::` path and `cargo orewyn` flag and ID, every code block and manifest block, coverage of every SDK module, harness item, manifest key, command, template and guide, and drift: a branch that changes a source listed in a `sources.toml` changes that skill's folder too. A new item that no skill names fails until a skill covers it, or `skills/uncovered.toml` lists it with a reason. Rust blocks are `rust` (items), `rust,fn` (statements) or `rust,ignore` quoting a file of an example, which the examples check builds. Manifest blocks are `toml manifest`.
 
 ## Evaluate with agents
 

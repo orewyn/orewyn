@@ -1,5 +1,6 @@
 //! `orewyn import`: the config of a vanilla server folder starts an instance.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::process::Command;
 
@@ -67,6 +68,9 @@ async fn the_config_of_a_vanilla_folder_starts_and_the_folder_stays() {
     let text = text.replace("fallow:world-gen", "orewyn:flat");
     let mut config = Config::from_toml(&format!("data-dir = {DATA:?}\n{text}")).unwrap();
     config.plugins.dir = temp.path().join("plugins");
-    let instance = Instance::start(&config).await.expect("instance starts");
+    let instance = Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .expect("instance starts");
     instance.shutdown().await;
 }

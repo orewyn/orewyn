@@ -101,6 +101,25 @@ fn looks_of(parent: &Entity, kind: &str) -> Vec<Metadata> {
     looks
 }
 
+impl Entity {
+    /// Makes a mob that another turned into as old as that one was, if its type has babies.
+    pub(super) fn keep_age(&mut self, old: Life) {
+        let Some(kind) = self.kind.info().map(|k| k.name) else {
+            return;
+        };
+        let forever = old.age == FOR_GOOD.age;
+        let life = match (STAYS.contains(&kind), old.is_baby()) {
+            (true, true) => FOR_GOOD,
+            (true, false) => Life::default(),
+            (false, true) if forever => Life::newborn(),
+            (false, _) => old,
+        };
+        if STAYS.contains(&kind) || kind == "sulfur_cube" || AGEABLE.contains(&kind) {
+            self.grown_to(life);
+        }
+    }
+}
+
 impl State {
     /// Makes a summoned animal the baby that a negative `age` says, if its type grows up.
     pub(crate) fn set_young(&mut self, id: EntityId, age: i32) {

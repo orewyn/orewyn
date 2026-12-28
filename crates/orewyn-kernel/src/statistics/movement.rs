@@ -10,19 +10,6 @@ use crate::model::Stance;
 
 /// How far the eyes of a standing player are above its feet.
 const EYES: f64 = 1.62;
-/// The blocks that vanilla's `#climbable` tag holds.
-const CLIMBABLE: [&str; 9] = [
-    "minecraft:ladder",
-    "minecraft:vine",
-    "minecraft:scaffolding",
-    "minecraft:weeping_vines",
-    "minecraft:weeping_vines_plant",
-    "minecraft:twisting_vines",
-    "minecraft:twisting_vines_plant",
-    "minecraft:cave_vines",
-    "minecraft:cave_vines_plant",
-];
-
 /// What the counters of one move depend on.
 pub(crate) struct Step {
     pub from: Position,
@@ -57,10 +44,7 @@ impl State {
 
     fn climbable_at(&self, player: EntityId, at: [f64; 3]) -> bool {
         let world = self.members.get(&player);
-        let registry = world.and_then(|w| self.chunks.get(w)?.registry());
-        let name = registry.zip(self.state_at(player, at));
-        let name = name.and_then(|(r, s)| r.block_name(s));
-        name.is_some_and(|n| CLIMBABLE.contains(&n))
+        world.is_some_and(|w| self.climbable_block(w, at))
     }
 
     // complexity: 21, from before the limit (#1446)

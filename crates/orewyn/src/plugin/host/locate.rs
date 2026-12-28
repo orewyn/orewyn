@@ -1,31 +1,42 @@
-//! The thread that answers the structure searches of `host:structures`. A search can cost
-//! tens of milliseconds, so it never runs in a tick
+//! The thread that answers the searches of `host:structures` and the `nearest` searches of
+//! `host:blocks`. A search can cost tens of milliseconds, so it never runs in a tick
 //! ([ADR-0200](../../../docs/adr/ADR-0200-structure-searches-run-beside-the-tick.md)).
 
-use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
+use std::sync::mpsc::{Receiver, Sender, channel};
 
-use crate::kernel::Searchable;
+use crate::kernel::{PointSearch, Searchable};
 use crate::model::{EdgeLink, HostReply};
 use crate::plugin::host::later;
+use orewyn_shared::world::codec::encode_nearest;
+use orewyn_shared::world::provider::Sought;
 use orewyn_shared::world::structures::encode_located;
 
-/// Searches that wait for the thread. A plugin has few open, so only an instance with
-/// hundreds of searching plugins fills it.
-const QUEUE: usize = 1024;
+/// What one search looks for.
+pub(crate) enum Work {
+    Structure {
+        world: Searchable,
+        structure: String,
+        from: [i32; 3],
+        radius: i32,
+    },
+    Biome {
+        world: Searchable,
+        biome: String,
+        from: [i32; 3],
+    },
+    Point(PointSearch),
+}
 
 /// One search, with the reply that waits for its answer.
 pub(crate) struct Search {
-    pub(crate) world: Searchable,
-    pub(crate) structure: String,
-    pub(crate) from: [i32; 3],
-    pub(crate) radius: i32,
+    pub(crate) work: Work,
     pub(crate) reply: HostReply,
 }
 
 /// The way to the search thread. The default has none.
 #[derive(Default)]
 pub struct Locator {
-    jobs: Option<SyncSender<Search>>,
+    jobs: Option<Sender<Search>>,
 }
 
 impl Locator {
@@ -36,31 +47,49 @@ impl Locator {
     ///
     /// When the thread cannot start.
     pub fn new(link: EdgeLink) -> std::io::Result<Self> {
-        let (jobs, waiting) = sync_channel(QUEUE);
+        // It needs no bound of its own: each search holds one of the few `Job::Search` slots
+        // of its plugin until its answer arrives.
+        let (jobs, waiting) = channel();
         crate::kernel::spawn_thread("orewyn-locate", move || run(&waiting, &link))?;
         Ok(Self { jobs: Some(jobs) })
     }
 
-    pub(crate) fn submit(&self, search: Search) -> Result<(), String> {
-        match &self.jobs {
-            Some(jobs) => jobs
-                .try_send(search)
-                .map_err(|_| "the structure search is busy".to_owned()),
-            None => Ok(()),
+    /// Queues a search. Without a thread, as in a replay, nothing searches.
+    pub(crate) fn submit(&self, search: Search) {
+        if let Some(jobs) = &self.jobs {
+            // The thread ends only after the locator.
+            let _ = jobs.send(search);
         }
     }
 }
 
 fn run(waiting: &Receiver<Search>, link: &EdgeLink) {
-    for search in waiting {
-        let answer = search.world.generator.locate_structure(
-            &search.world.ctx,
-            &search.structure,
-            search.from,
-            search.radius,
-        );
-        let mut reply = Box::new(search.reply);
-        reply.bytes = encode_located(&answer);
-        later::deliver(reply, |reply| link.located(reply));
+    for Search { work, reply } in waiting {
+        let mut reply = Box::new(reply);
+        match work {
+            Work::Structure {
+                world,
+                structure,
+                from,
+                radius,
+            } => {
+                let found = world
+                    .generator
+                    .locate_structure(&world.ctx, &structure, from, radius);
+                reply.bytes = encode_located(&found);
+                later::deliver(reply, |reply| link.located(reply));
+            }
+            Work::Biome { world, biome, from } => {
+                let found = world
+                    .generator
+                    .find(&world.ctx, Sought::Biome(&biome), from);
+                reply.bytes = encode_nearest(&found);
+                later::deliver(reply, |reply| link.nearest(reply));
+            }
+            Work::Point(search) => {
+                reply.bytes = encode_nearest(&search());
+                later::deliver(reply, |reply| link.nearest(reply));
+            }
+        }
     }
 }

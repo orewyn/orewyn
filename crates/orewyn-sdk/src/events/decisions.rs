@@ -9,6 +9,7 @@ use crate::text::Text;
 
 /// How the host merges the decisions of many plugins on one field.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Rule {
     /// Any Cancel wins.
     Veto,
@@ -22,6 +23,7 @@ pub enum Rule {
 
 /// The kinds of decision.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Kind {
     /// Admin band only: overrules a Cancel.
     Allow,
@@ -43,6 +45,7 @@ pub enum Kind {
 
 /// A change of a number.
 #[derive(Debug, Clone, Copy, PartialEq)]
+#[non_exhaustive]
 pub enum Modifier {
     /// Adds a number.
     Plus(f64),
@@ -59,6 +62,7 @@ pub enum Modifier {
 
 /// One step of a text pipeline.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum Step {
     /// Puts a text before.
     Prefix(Text),
@@ -72,6 +76,7 @@ pub enum Step {
 
 /// The value of a field.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum Value {
     /// A text.
     Text(Text),
@@ -93,6 +98,7 @@ pub enum Value {
 
 /// What a decision does.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum Op {
     /// See [`Kind::Allow`].
     Allow,

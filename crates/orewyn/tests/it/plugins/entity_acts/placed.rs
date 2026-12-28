@@ -1,5 +1,6 @@
 //! `place-hanging`, `edit-stand` and `break-hanging`, on an item frame on a wall.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -31,7 +32,7 @@ async fn wall(id: &str) -> (Instance, Player, Player, plugins::Dir) {
 }
 
 async fn watched(bob: &mut Player) -> Vec<Other> {
-    bob.client.others_for(Duration::from_secs(1)).await.unwrap()
+    bob.client.others_in(Duration::from_secs(1)).await.unwrap()
 }
 
 async fn hang(ann: &mut Player) {
