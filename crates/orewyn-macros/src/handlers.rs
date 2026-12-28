@@ -20,6 +20,7 @@ const PLAIN: [&str; 26] = [
     "timer",
     "database",
     "command_ran",
+    "test_ended",
     "resolved",
     "located",
     "pathed",

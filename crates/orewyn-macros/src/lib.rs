@@ -56,6 +56,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::tick]` | every tick | none |
 /// | `#[orewyn::timer]` | when a timer is due | `name: &str` |
 /// | `#[orewyn::command_ran]` | when a line that the plugin ran has a result | `ran: &Ran` |
+/// | `#[orewyn::test_ended]` | when a game test that the plugin ran ended | `ended: &Ended` |
 /// | `#[orewyn::resolved]` | with the values that `Ctx::resolve` asked for | `resolved: &Resolved` |
 /// | `#[orewyn::database]` | with the answer of the database | `reply: &Answer<Vec<db::Output>>` |
 /// | `#[orewyn::http]` | when an HTTP request for the plugin arrives | `request: &Incoming` |

@@ -1,5 +1,6 @@
 //! Requests about temporary worlds and their blocks: create, reset and save as a template.
 
+use crate::model::WorldInfo;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Component, Path};
 
@@ -110,8 +111,10 @@ impl Worlds {
             &mut q,
             by,
             Op::Create {
-                id: id.to_owned(),
-                spawn,
+                info: WorldInfo {
+                    id: id.to_owned(),
+                    spawn,
+                },
                 from,
             },
         );

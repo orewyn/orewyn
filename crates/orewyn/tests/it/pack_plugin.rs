@@ -15,6 +15,8 @@ use crate::common::worlds::{message, seen};
 use crate::structure_blocks::{press, screen};
 use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 
+mod game_tests;
+
 fn put(world: &Path, file: &str, text: &str) {
     let path = world.join("datapacks").join(file);
     std::fs::create_dir_all(path.parent().unwrap()).unwrap();

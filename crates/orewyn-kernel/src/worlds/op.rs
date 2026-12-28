@@ -1,7 +1,7 @@
 //! The changes that plugins ask for.
 
 use crate::kernel::{chunks::CopyRequest, store::EntityId, worlds::ClientOp};
-use crate::model::{GameMode, Text, item::InventoryOp, item::SlotWrite};
+use crate::model::{GameMode, Text, WorldInfo, item::InventoryOp, item::SlotWrite};
 
 mod fakes;
 mod fetch;
@@ -36,6 +36,8 @@ pub enum Op {
     CommandSuccess(Box<crate::kernel::commands::Success>),
     /// A command line that a plugin runs.
     Run(Box<crate::kernel::commands::Asked>),
+    /// What a plugin asks of the tests, from `host:tests/run`.
+    Test(crate::kernel::testing::TestAsk),
     /// A change of an NPC, from `host:npcs/write`.
     NpcChange {
         /// Which.
@@ -52,10 +54,8 @@ pub enum Op {
     },
     /// A new temporary world.
     Create {
-        /// Its ID.
-        id: String,
-        /// Its spawn point.
-        spawn: (f64, f64, f64),
+        /// Its ID and spawn point.
+        info: WorldInfo,
         /// What its chunks are made of.
         from: CopyRequest,
     },

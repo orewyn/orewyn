@@ -64,7 +64,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message` ([teams](data.md#teams)); `deathMessageVisibility` has no setting | |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
 | `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
-| `test` | none | [#1750](https://github.com/orewyn/orewyn/issues/1750) |
+| `test` | `ctx.run_test`, `rerun_test`, `reset_test`, `clear_test`, `stop_tests` ([game tests](data.md#run-game-tests)); the block for `run` and the closest block with `ctx.height` and `ctx.block_entities` | |
 | `tick` | `ctx.set_tick_rate`, `set_frozen`, `step_ticks`, `sprint_ticks`; `ctx.ticking` and `tick_time` for `query` | |
 | `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time`, `set_world_clock_rate`, `set_world_clock_paused` | |
 | `waypoint` | `ctx.waypoints`, `waypoint`, `set_waypoint` ([locator waypoints](data.md#locator-waypoints)) | Only players have a waypoint |

@@ -721,6 +721,15 @@ Version 0.1.0; implemented by the host.
 
 - `save-template(target: Handle, template_name: String, path: String) -> ()`
 
+## `host:tests/run`
+
+Version 0.1.0; implemented by the host.
+
+- `run(target: Handle, position: Vec<u8>, test: String, tag: u32) -> ()`
+- `reset(target: Handle, position: Vec<u8>) -> ()`
+- `clear(target: Handle, position: Vec<u8>) -> ()`
+- `stop() -> ()`
+
 ## `host:vanilla-data/files`
 
 Version 0.1.0; implemented by the host.

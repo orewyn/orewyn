@@ -60,6 +60,9 @@ pub trait Handlers: BlockHandlers {
     /// A line that the plugin ran with a tag gave its result (`#[orewyn::command_ran]`).
     fn command_ran(&mut self, _ctx: &mut Ctx, _ran: &crate::cmd::Ran) {}
 
+    /// A game test that the plugin ran ended (`#[orewyn::test_ended]`, [`crate::game_tests`]).
+    fn test_ended(&mut self, _ctx: &mut Ctx, _ended: &crate::game_tests::Ended) {}
+
     /// The values of words that [`Ctx::resolve`] asked for (`#[orewyn::resolved]`).
     fn resolved(&mut self, _ctx: &mut Ctx, _resolved: &crate::cmd::Resolved) {}
 
