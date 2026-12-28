@@ -29,7 +29,7 @@ The settings of the queue are in the ruleset:
 | Gate | Refuses a pull request from a fork or a draft, and decides whether the change needs tests: a change to documents that no test reads does not |
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
 | End replaced queue runs | In the merge queue and on main: cancels every `merge_group` run whose queue branch is gone. GitHub leaves such a run going when the queue replaces its group, and it holds runners that pull requests wait for ([ADR-2632](../adr/ADR-2632-the-check-ends-replaced-queue-runs.md)) |
-| Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
+| Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft and of the extraction |
 | Tests of the change | In the merge queue, not in pull requests: `cargo xtask check --changed --tests`, the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. A changed helper under `tests/` selects the module whose folder it is in and the test files that name it with its parent, such as `common::building`; a file that only declares modules selects nothing. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for the queue to start from |
 | Result | Passes when Lint passed and, outside pull requests, Tests of the change. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
 | Build the tests | Builds the test plugins and every test once, in the nightly run |
@@ -40,7 +40,7 @@ A merge of documents that no test reads starts no job on main but Gate.
 
 Every test runs once a night on main, and when someone starts the workflow by hand, and not after a change ([ADR-0732](../adr/ADR-0732-the-full-suite-runs-nightly.md)). So a change that breaks a test of a crate that it did not touch shows in the next nightly run.
 
-[`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
+[`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version, a number and a hash of the data extraction. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 
 CI runs only on a pull request that is ready. On a draft every job is skipped but `Result`, which fails: a skipped job counts as passed, and it would stay the answer for that commit while the run of the ready pull request starts. Marking a draft ready starts the run, and turning a pull request into a draft ends the one that goes on. The merge queue is not affected, as a draft cannot enter it.
 
@@ -94,7 +94,7 @@ If it says that a lock file needs an update, run `cargo xtask sync-locks` and co
 - Read the diff of `actions.lock` as you read code: a changed `commit` is what runs next, and a changed `owner_id` or `repo_id` means that another repository answers to the name.
 - Dependabot opens a pull request with new versions and their lock entries once a week, a week after their release.
 - A tool is a line in [`install-tool.sh`](../../.github/scripts/install-tool.sh) with its address and checksum.
-- Raise the number in [`data-key.sh`](../../.github/scripts/data-key.sh) when a change to `test-data.sh` or to a recorder needs new data for the same Minecraft version. Nothing overwrites a cache. Run *Recordings* and then *Check* by hand on the branch to test the change with new recordings before the merge.
+- Raise the number in [`data-key.sh`](../../.github/scripts/data-key.sh) when a change to `test-data.sh` or to a recorder needs new data for the same Minecraft version. Nothing overwrites a cache. A change to the data extraction needs no raise: the name of the cache holds its hash ([ADR-2664](../adr/ADR-2664-the-data-cache-is-named-by-the-extraction.md)). Run *Recordings* and then *Check* by hand on the branch to test the change with new recordings before the merge.
 - Call the standard actions directly: this repository has no actions of its own.
 - Give a job `permissions` of its own, and check out with `persist-credentials: false`.
 - Pass a title, a branch name or any other text of a pull request through `env`, never inside `run`.
