@@ -5,5 +5,5 @@
 # the same version.
 set -eu
 
-version=$(sed -n 's/^pub const VERSION_NAME: &str = "\(.*\)";$/\1/p' crates/orewyn-model/src/version.rs)
+version=$(sed -n 's/^name = "\(.*\)"$/\1/p' schema/java/version.toml)
 echo "vanilla-${version:?}-2"

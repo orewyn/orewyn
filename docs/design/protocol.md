@@ -2,7 +2,7 @@
 
 ## Schema and codegen
 
-`schema/java/` describes every packet ([format](../../schema/README.md)). `cargo xtask codegen` generates `crates/orewyn-protocol/src/generated/`. Hand-written code in `orewyn::wire` and `orewyn::protocol` covers only primitive types, NBT and text components.
+`schema/java/` describes every packet ([format](../../schema/README.md)). The build generates the codecs from it ([ADR-2643](../adr/ADR-2643-generated-packet-codecs-are-built.md)). Hand-written code in `orewyn::wire` and `orewyn::protocol` covers only primitive types, NBT and text components.
 
 ## Decoding rules
 

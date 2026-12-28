@@ -30,13 +30,6 @@ fn dye(color: u8) -> EntityDataValue {
     EntityDataValue::DyeColor { value }
 }
 
-fn tint(color: u32) -> EntityDataValue {
-    let color = color.cast_signed();
-    EntityDataValue::Particle {
-        value: crate::protocol::generated::types::Particle::EntityEffect { color },
-    }
-}
-
 fn wire_pose(pose: ModelPose) -> Pose {
     match pose {
         ModelPose::Standing => Pose::Standing,
@@ -106,6 +99,9 @@ pub(super) fn value(
         MetadataValue::WeatheringCopperState(state) => EntityDataValue::WeatheringCopperState {
             value: VarInt(state.into()),
         },
+        MetadataValue::SnifferState(state) => EntityDataValue::SnifferState {
+            value: VarInt(state.into()),
+        },
         MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
             value: wire(&ctx.components, Some(stack)),
         },
@@ -165,6 +161,15 @@ pub(super) fn value(
             value: IdOr::Id(ctx.sync.entry("painting_variant", name)),
         },
     })
+}
+
+/// The coloured particles of an area effect cloud.
+fn tint(color: u32) -> EntityDataValue {
+    EntityDataValue::Particle {
+        value: crate::protocol::generated::types::Particle::EntityEffect {
+            color: color.cast_signed(),
+        },
+    }
 }
 
 /// 0 is nothing, else the entity ID plus 1.
