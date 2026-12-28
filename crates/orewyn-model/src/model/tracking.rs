@@ -162,8 +162,8 @@ pub enum Tracked {
     Update(Arc<EntityUpdate>),
     /// Who rides an entity. It follows the spawns of the same tick.
     Passengers {
-        /// The entity that is ridden.
-        vehicle: u64,
+        /// The entity that is ridden, `None` for the client's own player.
+        vehicle: Option<u64>,
         /// Its riders, in seat order, `None` for the client's own player; empty when the
         /// last one left.
         riders: Vec<Option<u64>>,

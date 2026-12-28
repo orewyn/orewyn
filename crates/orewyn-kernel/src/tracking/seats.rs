@@ -26,18 +26,20 @@ impl State {
             if !scene.sources.contains_key(&vehicle) {
                 continue;
             }
-            // A mob carries entities, and players by their seats.
+            // A mob carries entities; players and entities also sit on seats.
             let entities = self.entities.all.get(&vehicle);
             let entities = entities.map_or(&[][..], |e| e.riders.as_slice());
             let mut riders = entities.to_vec();
             let seated = self.entities.riding.riders(vehicle);
             riders.extend(seated.iter().filter(|r| !entities.contains(r)));
-            for client in tracker.watchers(vehicle) {
+            // Nobody watches their own player, but its client draws what rides it.
+            let own = self.members.contains_key(&vehicle).then_some(&vehicle);
+            for client in tracker.watchers(vehicle).iter().chain(own) {
                 let due = changed.contains(&vehicle)
                     || reseat.get(&vehicle).is_some_and(|c| c.contains(client));
                 if due {
                     let passengers = Tracked::Passengers {
-                        vehicle: vehicle.0,
+                        vehicle: (vehicle != *client).then_some(vehicle.0),
                         // A client's own player is none of the entities that it was shown.
                         riders: riders
                             .iter()

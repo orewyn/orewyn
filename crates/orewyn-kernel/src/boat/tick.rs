@@ -128,8 +128,8 @@ impl State {
     fn drop_stranded_riders(&mut self) {
         let mut gone = Vec::new();
         for vehicle in self.entities.riding.vehicles() {
-            // Mobs look after their own riders.
-            if self.entities.all.contains_key(&vehicle) {
+            // Entities and players look after their own riders.
+            if self.entities.all.contains_key(&vehicle) || self.members.contains_key(&vehicle) {
                 continue;
             }
             let world = self.tracking.boat_world(vehicle);
