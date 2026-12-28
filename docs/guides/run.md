@@ -126,7 +126,7 @@ A player in spectator mode:
 - Gets their own view back with the sneak key, or when the target is gone or leaves the world, when they are teleported, or when they stop being a spectator. They stay where the target was.
 - Picks a player in the spectator menu (number keys) to go there, in any world, and stays a spectator even where the world's `game-mode` is another one.
 
-Operators use [`/spectate`](commands.md#built-in-commands) to do this for any spectator, at any distance.
+Operators use [`/spectate`](commands.md#built-in-commands) to do this for any spectator, at any distance. Plugins use [`ctx.spectate`](sdk/events.md#camera).
 
 ## Compasses
 

@@ -361,6 +361,26 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 
 The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
 
+### Camera
+
+`ctx.spectate(player, uuid)` gives a spectator the view through a player, an entity or an NPC, as `/spectate` does, and `ctx.stop_spectating(player)` gives its own view back. Both need `host:clients/manage`.
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn watch(ctx: &mut Ctx, player: PlayerHandle, what: &Entity) -> Result<(), Error> {
+    ctx.set_game_mode(player, GameMode::Spectator)?;
+    ctx.spectate(player, &what.uuid)
+}
+# let _ = watch;
+```
+
+- Only a spectator views through something. Set the mode first: both changes apply after the call, in the order asked.
+- The player goes to the target, also in another world, and follows it.
+- The view ends when the player sneaks, is teleported or leaves spectator mode, or the target leaves the world ([spectating](../run.md#spectating)). No event tells of this.
+- Nothing happens when nobody has the UUID, or what has it is hidden from the player. The player's own UUID gives its own view back.
+
 ### Vehicles
 
 `ctx.riding(player)` gives the `Ride` a player sits on, or `None` on foot; it needs `host:clients/read`. `orewyn:player/mount` (`PlayerMount`) and `orewyn:player/dismount` (`PlayerDismount`, with a `DismountReason`) tell of getting on and off. `orewyn:player/vehicle-move` (`PlayerVehicleMove`) is each move of a steered vehicle: `vehicle.position` is where the instance has it, `to` where the client says it is. `Decisions::new().cancel()` refuses it and puts the client's vehicle back; the manifest asks for that with `sets = ["cancel"]`. `mount` and `dismount` take only `#[orewyn::react]`, with `react = true` in the manifest.

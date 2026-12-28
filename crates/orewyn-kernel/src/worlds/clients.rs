@@ -70,6 +70,9 @@ pub enum ClientOp {
         /// `[yaw, pitch]`.
         rotation: [f32; 2],
     },
+    /// A spectator's view through the player or entity with this UUID; `None` gives it its
+    /// own view back.
+    Camera(Option<uuid::Uuid>),
     /// A new game mode, with its vanilla abilities.
     GameMode(GameMode),
     /// New abilities.

@@ -12,6 +12,8 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         "kick",
         "teleport",
+        "set-camera",
+        "reset-camera",
         "set-game-mode",
         "set-abilities",
         "ping",

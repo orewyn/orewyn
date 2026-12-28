@@ -10,6 +10,7 @@ mod body;
 mod build_events;
 mod builds;
 mod cache;
+mod camera;
 pub(crate) mod changes;
 mod clients;
 mod command_levels;
