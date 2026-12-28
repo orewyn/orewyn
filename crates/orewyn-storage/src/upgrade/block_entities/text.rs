@@ -45,7 +45,8 @@ pub(crate) fn block_entity(
 }
 
 /// Calls `f` for each text component that an entity holds.
-pub(crate) fn entity(c: &mut NbtCompound, f: &mut dyn FnMut(&mut Nbt)) {
+#[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
+pub(crate) fn entity(c: &mut NbtCompound, f: &mut dyn FnMut(&mut Nbt)) -> Result<(), FixError> {
     let own = if super::util::is_id(c, "minecraft:text_display") {
         Some("text")
     } else if super::util::is_id(c, "minecraft:command_block_minecart")
@@ -60,6 +61,7 @@ pub(crate) fn entity(c: &mut NbtCompound, f: &mut dyn FnMut(&mut Nbt)) {
             f(tag);
         }
     }
+    Ok(())
 }
 
 /// Calls `f` for each text component in the data components of an item stack.

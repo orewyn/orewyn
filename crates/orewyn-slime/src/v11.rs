@@ -7,7 +7,7 @@ use orewyn_anvil::ChunkCodec;
 use super::Slime;
 use super::chunk::{Layout, read_body};
 use super::cursor::Cursor;
-use super::v12::light;
+use super::v12::LAYOUT;
 use orewyn_storage::WorldImage;
 
 pub(super) fn read(
@@ -17,10 +17,8 @@ pub(super) fn read(
 ) -> Result<WorldImage, String> {
     let data_version = slime.check_version(input.i32()?)?;
     let layout = Layout {
-        flags: 0,
-        light,
         packed: true,
-        repeats: true,
+        ..LAYOUT
     };
     read_body(slime, codec, input, data_version, &layout)
 }

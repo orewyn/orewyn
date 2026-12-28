@@ -5,12 +5,12 @@ use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text;
 use crate::storage::upgrade::block_entities::util::{bool_tag, rename_key, str_at};
-use crate::storage::upgrade::fixer::{FixError, Fixer};
+use crate::storage::upgrade::fixer::Fixer;
 
 pub(crate) const FIXER: Fixer = Fixer {
-    block_entity: Some(block_entity),
-    item: Some(item),
-    entity: Some(entity),
+    block_entity: Some(|c| text::block_entity(c, &mut walk)),
+    item: Some(|c| text::item(c, &mut walk)),
+    entity: Some(|c| text::entity(c, &mut walk)),
     ..Fixer::new(4291, "hover events and style flags")
 };
 
@@ -38,18 +38,4 @@ fn component(c: &mut NbtCompound) {
 
 fn walk(tag: &mut Nbt) {
     text::each_component(tag, component);
-}
-
-fn block_entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    text::block_entity(c, &mut walk)
-}
-
-fn item(c: &mut NbtCompound) -> Result<(), FixError> {
-    text::item(c, &mut walk)
-}
-
-#[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
-fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    text::entity(c, &mut walk);
-    Ok(())
 }

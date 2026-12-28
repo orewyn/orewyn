@@ -2,7 +2,7 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
-use crate::storage::upgrade::block_entities::util::{int_at, is_id};
+use crate::storage::upgrade::block_entities::util::{int_at, is_one_of};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::each;
 
@@ -12,8 +12,7 @@ pub(crate) const FIXER: Fixer = Fixer {
 };
 
 fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    let chested = ["llama", "trader_llama", "mule", "donkey"];
-    if !chested.iter().any(|m| is_id(c, &format!("minecraft:{m}"))) {
+    if !is_one_of(c, "llama trader_llama mule donkey") {
         return Ok(());
     }
     each(c, "Items", |stack| {

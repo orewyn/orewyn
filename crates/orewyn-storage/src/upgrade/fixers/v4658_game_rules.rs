@@ -3,9 +3,9 @@
 use crate::wire::{Nbt, NbtCompound};
 
 use super::game_rule_names::{self, Kind};
+use crate::storage::upgrade::block_entities::util::{bool_tag, rename_key};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
-use crate::storage::upgrade::nbt_values::{boolean, rename_key};
 use crate::storage::upgrade::walk;
 
 const FIRE: &str = "minecraft:fire_spread_radius_around_player";
@@ -26,8 +26,8 @@ fn is_true(rules: &NbtCompound, key: &str, default: bool) -> bool {
 fn convert(old: &Nbt, kind: Kind) -> Nbt {
     let text = old.as_str().unwrap_or("");
     match kind {
-        Kind::Bool => boolean(text.eq_ignore_ascii_case("true")),
-        Kind::NotBool => boolean(!text.eq_ignore_ascii_case("true")),
+        Kind::Bool => bool_tag(text.eq_ignore_ascii_case("true")),
+        Kind::NotBool => bool_tag(!text.eq_ignore_ascii_case("true")),
         Kind::Int(min, max) => text
             .parse::<i32>()
             .map_or_else(|_| old.clone(), |v| Nbt::Int(v.clamp(min, max))),

@@ -3,7 +3,7 @@
 use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
-    compound, compound_at, flag_at, is_id, text_tag,
+    compound, compound_at, flag_at, is_id, is_one_of, text_tag,
 };
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 
@@ -24,10 +24,7 @@ fn keep_saddle(c: &mut NbtCompound) {
 
 #[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
 fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    let with_item = WITH_ITEM
-        .split_whitespace()
-        .any(|m| is_id(c, &format!("minecraft:{m}")));
-    if with_item {
+    if is_one_of(c, WITH_ITEM) {
         if let Some(saddle) = c.remove("SaddleItem") {
             c.insert("saddle", saddle);
             keep_saddle(c);

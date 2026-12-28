@@ -3,7 +3,7 @@
 use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::text::EMPTY;
-use crate::storage::upgrade::block_entities::util::{flag_at, list, list_at, str_at, text_tag};
+use crate::storage::upgrade::block_entities::util::{flag_at, is_sign, list, list_at, text_tag};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
 
@@ -13,10 +13,7 @@ pub(crate) const FIXER: Fixer = Fixer {
 };
 
 fn block_entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    if !matches!(
-        str_at(c, "id"),
-        Some("minecraft:sign" | "minecraft:hanging_sign")
-    ) {
+    if !is_sign(c) {
         return Ok(());
     }
     // Set by the 1.20 conversion, whose filtered text is right.

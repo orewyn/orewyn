@@ -4,7 +4,7 @@
 use crate::wire::{Nbt, NbtCompound};
 
 use crate::storage::upgrade::block_entities::util::{
-    compound_at, int_at, is_id, rename_key, str_at,
+    compound_at, int_at, is_id, is_one_of, rename_key, str_at,
 };
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt::child;
@@ -66,10 +66,7 @@ fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
             move_position(c, from, to);
         }
     }
-    let patrols = PATROLLERS
-        .split_whitespace()
-        .any(|m| is_id(c, &format!("minecraft:{m}")));
-    if patrols {
+    if is_one_of(c, PATROLLERS) {
         move_position(c, "PatrolTarget", "patrol_target");
     }
     move_position(c, "Leash", "leash");

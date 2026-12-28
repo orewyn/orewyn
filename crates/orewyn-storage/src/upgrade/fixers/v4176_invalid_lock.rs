@@ -31,12 +31,10 @@ fn drop_broken(c: &mut NbtCompound, key: &str) {
 
 fn block_entity(c: &mut NbtCompound) -> Result<(), FixError> {
     drop_broken(c, "lock");
-    child(c, "components", |m| {
-        drop_broken(m, "minecraft:lock");
-        Ok(())
-    })
+    item(c)
 }
 
+/// The lock component, of an item stack or a block entity.
 fn item(c: &mut NbtCompound) -> Result<(), FixError> {
     child(c, "components", |m| {
         drop_broken(m, "minecraft:lock");
