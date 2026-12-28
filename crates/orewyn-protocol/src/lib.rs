@@ -20,6 +20,7 @@ mod types;
 pub mod arbitrary;
 #[allow(
     unused_parens,
+    clippy::double_parens,
     clippy::too_many_lines,
     clippy::match_same_arms,
     clippy::struct_excessive_bools,
