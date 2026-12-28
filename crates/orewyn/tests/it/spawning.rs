@@ -2,6 +2,7 @@
 //! from players (ADR-0275).
 
 mod eggs;
+mod phantoms;
 mod spawners;
 mod spread;
 pub(crate) mod structures;

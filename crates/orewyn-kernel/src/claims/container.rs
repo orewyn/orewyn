@@ -1,0 +1,165 @@
+//! The containers of the blocks that a claim call reads and writes. A write is in the block
+//! entity at once, so later reads and writes of the same call see it, and comparators hear of
+//! it in the order of the other writes.
+
+use std::sync::Arc;
+
+use orewyn_shared::world::behaviour::{BlockView, Pos};
+use orewyn_shared::world::packed;
+
+use super::level::Level;
+use crate::kernel::blocks::write::Editor;
+use crate::kernel::inventory::{Active, Kind, Stand, change_slots, resolve, unpack_loot};
+use crate::model::item::{ContainerData, ItemData, ItemStack, SlotStacks};
+use orewyn_contracts::contracts::Handle;
+
+/// The slot of the input of a furnace, and of the ingredient of a brewing stand.
+const INPUT: u8 = 0;
+const INGREDIENT: u8 = 3;
+
+/// The kind of a container, its blocks and the slots of each.
+type Found = (Kind, Vec<Pos>, u8);
+
+fn item_in(data: &ContainerData, slot: u8) -> Option<i32> {
+    data.items.iter().find(|i| i.0 == slot).map(|i| i.1.kind.id)
+}
+
+impl Level {
+    /// What the instance knows about items.
+    ///
+    /// # Errors
+    ///
+    /// An instance with no items.
+    pub fn items(&self) -> Result<Arc<ItemData>, String> {
+        let items = self.chunks.live.items.clone();
+        items.ok_or_else(|| "this instance has no items".to_owned())
+    }
+
+    fn find(&self, at: u64) -> Result<Found, String> {
+        let pos = packed::block_at(at);
+        let chunks = &self.chunks;
+        chunks
+            .registry()
+            .and_then(|r| resolve(r, |p| chunks.state(p), pos))
+            .filter(|(kind, _)| kind.has_screen())
+            .and_then(|(kind, at)| Some((kind, at, kind.entity().filter(|e| e.1 > 0)?.1)))
+            .ok_or_else(|| "no container is there, or its chunk is not loaded".to_owned())
+    }
+
+    /// What one block of a container holds now, after it got its loot.
+    fn contents(&mut self, pos: Pos, kind: Kind, size: u8) -> Result<ContainerData, String> {
+        let items = self.items()?;
+        let format = items
+            .format
+            .as_ref()
+            .ok_or("this instance keeps no block entities")?;
+        let stock = &mut self.stock;
+        // Rolling loot writes the container.
+        if stock.writes
+            && let Some(book) = &stock.loot
+            && let Some(unpacked) = unpack_loot(
+                &mut self.chunks,
+                &**format,
+                &**book,
+                &items.table,
+                (&stock.world, pos, size),
+            )
+        {
+            self.store(pos, kind, &unpacked.1)?;
+        }
+        // An active furnace or stand holds its timers, which its block entity has late. One
+        // that another block replaced in this call is of no use.
+        let (world, stock) = (&self.stock.world, &self.stock);
+        let active = self.chunks.block_entity(pos).and_then(|_| match kind {
+            Kind::Furnace(_) => stock.furnaces.get(world, pos).map(Active::data),
+            Kind::Brewing => stock.stands.get(world, pos).map(Stand::data),
+            _ => None,
+        });
+        Ok(active.unwrap_or_else(|| {
+            let nbt = self.chunks.block_entity(pos);
+            nbt.map_or_else(ContainerData::default, |n| format.read(&items.table, n))
+        }))
+    }
+
+    fn store(&mut self, pos: Pos, kind: Kind, data: &ContainerData) -> Result<(), String> {
+        let items = self.items()?;
+        let (Some(format), Some((entity, _))) = (&items.format, kind.entity()) else {
+            return Err("this instance keeps no block entities".to_owned());
+        };
+        let old = self.chunks.block_entity(pos).unwrap_or_default();
+        let nbt = format.write(old, entity, data);
+        self.chunks.set_block_entity(pos, nbt);
+        self.stock.furnaces.forget(&self.stock.world, pos);
+        self.stock.stands.forget(&self.stock.world, pos);
+        self.stock.written.insert(pos);
+        Editor::new(&mut self.chunks, &mut self.changed).tell_comparators(pos);
+        Ok(())
+    }
+
+    /// The number of slots of the container at `at`, and what they hold, both halves of a
+    /// large chest together.
+    ///
+    /// # Errors
+    ///
+    /// Another world than the call's, or a block that holds no items.
+    pub fn container(&mut self, world: Handle, at: u64) -> Result<(u8, SlotStacks), String> {
+        self.check(world)?;
+        let (kind, halves, size) = self.find(at)?;
+        let mut slots = SlotStacks::new();
+        let mut first = 0_u8;
+        for pos in halves {
+            for (slot, stack) in self.contents(pos, kind, size)?.items {
+                if slot < size {
+                    slots.push((first + slot, Some(stack)));
+                }
+            }
+            first = first.saturating_add(size);
+        }
+        Ok((first, slots))
+    }
+
+    /// Sets slots of the container at `at`; a slot that it does not have is left out.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Self::container`], a question of a station, or more than 32,768 blocks and
+    /// containers in one call.
+    pub fn set_container(
+        &mut self,
+        world: Handle,
+        at: u64,
+        writes: &[(u8, Option<ItemStack>)],
+    ) -> Result<(), String> {
+        self.check(world)?;
+        if !self.stock.writes {
+            return Err("a station's question changes no container".to_owned());
+        }
+        self.count()?;
+        let (kind, halves, size) = self.find(at)?;
+        for (half, pos) in halves.into_iter().enumerate() {
+            let first = half * usize::from(size);
+            let changes: Vec<(usize, Option<ItemStack>)> = writes
+                .iter()
+                .filter_map(|(slot, stack)| {
+                    let i = usize::from(*slot).checked_sub(first)?;
+                    (i < usize::from(size)).then(|| (i, stack.clone()))
+                })
+                .collect();
+            if changes.is_empty() {
+                continue;
+            }
+            let mut data = self.contents(pos, kind, size)?;
+            let [input, ingredient] = [INPUT, INGREDIENT].map(|s| item_in(&data, s));
+            change_slots(&mut data, &changes);
+            // Another input cooks from the beginning, and another ingredient brews anew.
+            if matches!(kind, Kind::Furnace(_)) && item_in(&data, INPUT) != input {
+                (data.furnace.cooked, data.furnace.cook_total) = (0, 0);
+            }
+            if kind == Kind::Brewing && item_in(&data, INGREDIENT) != ingredient {
+                (data.brewing.brew_time, data.brewing.total_brew_time) = (0, 0);
+            }
+            self.store(pos, kind, &data)?;
+        }
+        Ok(())
+    }
+}

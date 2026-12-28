@@ -74,6 +74,12 @@ pub(crate) struct Tracking {
     pub(super) builds: Vec<(String, EntityId)>,
 }
 
+/// The key of the entity ID `id` among those of the boats or the minecarts.
+fn world_of(ids: &BTreeMap<(String, u64), EntityId>, id: EntityId) -> Option<(String, u64)> {
+    let found = ids.iter().find(|(_, known)| **known == id);
+    found.map(|(key, _)| key.clone())
+}
+
 impl Tracking {
     /// Forgets what a plugin that stops had changed: the tab list, what it hid and
     /// what it outlined.
@@ -109,8 +115,12 @@ impl Tracking {
 
     /// The world and number of the boat that clients know as `id`.
     pub(crate) fn boat_world(&self, id: EntityId) -> Option<(String, u64)> {
-        let found = self.boats.iter().find(|(_, known)| **known == id);
-        found.map(|(key, _)| key.clone())
+        world_of(&self.boats, id)
+    }
+
+    /// The world and number of the minecart that clients know as `id`.
+    pub(crate) fn cart_world(&self, id: EntityId) -> Option<(String, u64)> {
+        world_of(&self.carts, id)
     }
 
     /// The number of the minecart of `world` that clients know as `target`.

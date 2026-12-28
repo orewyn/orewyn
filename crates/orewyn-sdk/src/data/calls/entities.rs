@@ -17,6 +17,7 @@ use crate::world::host::data::{read, write};
 ///
 /// The values are saved with the entity and go when it is removed.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum EntityName<'a> {
     /// An entity of a plugin, `None` for the calling one.
     Spawned(Option<&'a str>, u32),

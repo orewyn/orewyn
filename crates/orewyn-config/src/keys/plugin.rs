@@ -33,7 +33,11 @@ pub(super) const KEYS: &[Key] = &[
     },
     Key {
         name: "plugin-limits.hard-deadline-ms",
-        doc: "A plugin call over this many milliseconds traps. Must be under 25, half a tick. A plugin whose manifest asks for more gets it only with `raise-limits = true` in its `[plugins.\"<id>\"]` table.",
+        doc: "The most milliseconds that a tick waits for a call that it needs at once: a decision, the apply hook of a plugin's own event, a command inside a command, a use of a claimed block and a station question. The time that the call waits for its turn counts. A call that is late counts as timed out, and so does each further one to that plugin until its handler has ended. The handler is not stopped. Must be under 25, half a tick. A plugin whose manifest asks for more gets it only with `raise-limits = true` in its `[plugins.\"<id>\"]` table.",
+    },
+    Key {
+        name: "plugin-limits.hang-deadline-ms",
+        doc: "A plugin call that runs for more than this many milliseconds traps: it guards against a plugin that hangs. At least the hard deadline and at most 60000.",
     },
     Key {
         name: "plugin-limits.memory-mib",

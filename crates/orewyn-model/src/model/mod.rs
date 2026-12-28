@@ -115,7 +115,7 @@ pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
 };
-pub use body::{BodyChange, MAX_VELOCITY, Modifiers, SETTABLE, Settable, Vitals};
+pub use body::{AttributesRead, BodyChange, MAX_VELOCITY, Modifiers, SETTABLE, Settable, Vitals};
 pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo, Steering};
@@ -123,7 +123,7 @@ pub use combat::{CombatCommand, DeathMessage, Hurt};
 pub use criteria::AdvancementCriteria;
 pub use dialog::{
     AfterAction, ButtonAction, DIALOG_BODY, DIALOG_BUTTONS, DIALOG_BYTES, DIALOG_COMMAND,
-    DIALOG_COPY, DIALOG_DEPTH, DIALOG_HEIGHT, DIALOG_INPUTS, DIALOG_KEY, DIALOG_LINES,
+    DIALOG_COPY, DIALOG_DEPTH, DIALOG_HEIGHT, DIALOG_INPUTS, DIALOG_KEY, DIALOG_LINES, DIALOG_LINK,
     DIALOG_NODES, DIALOG_OPTIONS, DIALOG_TEXT, DIALOG_URL, Dialog, DialogAnswer, DialogBody,
     DialogButton, DialogInput, DialogKind, DialogValue, InputKind, Multiline,
 };
@@ -133,7 +133,7 @@ pub use display::DisplayFormat;
 pub use display::is_display_or_interaction;
 pub use earned::{
     AdvancementBook, AdvancementReads, AdvancementState, Advancements, Announcement, Earned,
-    PlayerAdvancements,
+    ListedAdvancement, PlayerAdvancements,
 };
 pub use effect::WorldEffect;
 pub use entity::{
@@ -214,7 +214,8 @@ pub use title::TitlePart;
 pub use tracking::{EffectLook, EquipmentSlot, Equipped, Stance, Tracked};
 pub use travel::{MAX_COOKIE, Travel};
 pub use waypoint::{
-    DEFAULT_WAYPOINT_STYLE, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
+    DEFAULT_WAYPOINT_STYLE, PlayerWaypoint, WaypointChange, WaypointIcon, WaypointOp,
+    WaypointTarget,
 };
 pub use weather::WeatherShown;
 pub use world::PlayerCommand;

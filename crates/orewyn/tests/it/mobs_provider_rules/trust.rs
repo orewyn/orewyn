@@ -5,8 +5,8 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::plugins;
-use crate::common::worlds::{entity_kind, join, others_until};
+use crate::common::mobs::herd_world;
+use crate::common::worlds::{entity_kind, others_until};
 use crate::mobs_taming::{TAMED, flags};
 
 /// The flags of a sitting tamed cat.
@@ -15,16 +15,6 @@ const SITS_TAMED: i8 = TAMED | 0x01;
 const TRUSTING: u8 = 18;
 /// The entity event of an ocelot that came to trust.
 const TRUSTS: i8 = 41;
-
-async fn world() -> (Instance, TestClient) {
-    let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
-    let config = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngame-mode = \"survival\"\n\
-                  generator = \"test:flat\"\nphysics = \"vanilla:physics\"\nmobs = \"test:herd\"\n\
-                  spawn = [0.5, 63.0, 0.5]\n";
-    let instance = plugins::start(&dir, config).await;
-    let (ann, _) = join(&instance, "Ann").await;
-    (instance, ann)
-}
 
 /// Summons a mob of `kind` beside Ann, has her use `item` on it, and gives what she saw
 /// until `done` holds.
@@ -53,7 +43,7 @@ async fn offered(
 
 #[tokio::test]
 async fn salmon_tames_a_wild_cat_which_sits() {
-    let (instance, mut ann) = world().await;
+    let (instance, mut ann) = herd_world().await;
     // It eats salmon too, so a wild one that was fed instead would not be tamed.
     offered(&instance, &mut ann, ["cat", "salmon"], |got, cat| {
         flags(got, cat) == Some(SITS_TAMED)
@@ -64,7 +54,7 @@ async fn salmon_tames_a_wild_cat_which_sits() {
 
 #[tokio::test]
 async fn cod_wins_the_trust_of_an_ocelot() {
-    let (instance, mut ann) = world().await;
+    let (instance, mut ann) = herd_world().await;
     offered(&instance, &mut ann, ["ocelot", "cod"], |got, ocelot| {
         let trusting = got.iter().any(|o| match o {
             Other::Described { id, values } if *id == ocelot => values

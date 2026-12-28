@@ -2,6 +2,9 @@
 //! client, carrots keep the rule of the core, and two claims of one pair stop the start
 //! ([ADR-0561](../../../../docs/adr/ADR-0561-plugins-give-blocks-their-behaviour.md)).
 
+mod entities;
+mod late;
+mod moving;
 mod sources;
 mod stations;
 
@@ -68,7 +71,7 @@ impl WorldGenerator for Field {
 fn crops(id: &str) -> String {
     format!(
         "id = \"{id}\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\", \"host:players/state\"]\n\
          [blocks]\n\"minecraft:wheat\" = [\"random-tick\"]\n"
     )
 }
@@ -90,7 +93,7 @@ async fn start(dir: &Dir) -> Instance {
         },
     };
     let providers = WorldProviders::default().generator("test:flat", Arc::new(field));
-    let config = config(dir, &extra(4096));
+    let config = config(dir, &extra(0));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
         .inspect(count_ticks)
@@ -117,6 +120,8 @@ async fn a_claimed_crop_grows_by_the_random_ticks_of_its_plugin() {
     let dir = stage(&[("orewyn_test_crops", &[crops("test:crops")])]);
     let instance = start(&dir).await;
     let mut ann = joined(&instance, "Ann").await;
+    // Random ticks start only now: their load can keep the chunks from the joining player.
+    instance.command("gamerule random_tick_speed 4096");
     for at in WHEAT {
         sees(&mut ann, at, "wheat[age=7]").await;
     }

@@ -1,4 +1,4 @@
-//! A player's advancements, statistics and toasts. Needs `host:progress/read` to read and
+//! A player's advancements, statistics, toasts and recipe book. Needs `host:progress/read` to read and
 //! `host:progress/write` to change. Changes apply after the plugin calls of the tick.
 //!
 //! [`orewyn:advancement/done`](crate::events::AdvancementDone),
@@ -24,6 +24,7 @@ use alloc::vec::Vec;
 
 /// What a statistic counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StatKind {
     /// Blocks mined.
     Mined,
@@ -82,6 +83,7 @@ impl StatKind {
 
 /// The frame of a toast, which picks its first line and sound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum Frame {
     /// "Advancement Made!"
     #[default]

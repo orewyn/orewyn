@@ -222,6 +222,6 @@ pub(super) fn events(biomes: &BiomeRegistry, doer: &Doer, deed: &Deed) -> Vec<Tr
         | Deed::ContainerLoot(_)
         | Deed::Crafted(_)
         | Deed::Unlocked(_)
-        | Deed::Traded(_) => items::events(&event, deed),
+        | Deed::Traded { .. } => items::events(&event, deed),
     }
 }

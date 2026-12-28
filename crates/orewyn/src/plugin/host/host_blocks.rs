@@ -10,6 +10,7 @@ use orewyn_shared::world::HeightmapKind;
 
 pub(crate) mod points;
 mod rain;
+mod ticks;
 
 /// The answer for a position in a chunk that is not loaded.
 const NONE: u32 = u32::MAX;
@@ -147,6 +148,10 @@ pub(crate) fn call(
             .block_entities_in(&id, &ints::<2>(b)?)
             .map(Value::Bytes)
             .map_err(failed),
+        ("ticks", [Value::Bytes(b)]) => worlds
+            .ticks_in(&id, &ints::<2>(b)?)
+            .map(Value::Bytes)
+            .map_err(failed),
         ("height", [Value::U8(k), Value::Bytes(b)]) => Ok(Value::Bytes(
             worlds
                 .heights_at(&id, kind(*k)?, &ints::<2>(b)?)
@@ -211,8 +216,8 @@ fn entities(mut bytes: &[u8]) -> Result<Vec<Entity>, ContractError> {
     Ok(out)
 }
 
-/// Answers `host:blocks/write.set-biomes` and `set-block-entities`. A biome is packed as `set`
-/// packs a block, with the biome ID in the place of the state.
+/// Answers `host:blocks/write.set-biomes`, `set-block-entities` and `schedule-ticks`. A biome is
+/// packed as `set` packs a block, with the biome ID in the place of the state.
 pub(crate) fn write_bytes(
     worlds: &Worlds,
     by: &Sender<'_>,
@@ -223,6 +228,7 @@ pub(crate) fn write_bytes(
     let asked = match function {
         "set-biomes" => worlds.set_biomes(by, world, blocks(bytes)?),
         "set-block-entities" => worlds.set_block_entities(by, world, entities(bytes)?),
+        "schedule-ticks" => worlds.schedule_ticks(by, world, ticks::unpack(bytes)?),
         _ => Err(format!("no function `{function}`")),
     };
     asked.map(|()| Value::Unit).map_err(failed)

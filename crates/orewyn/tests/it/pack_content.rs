@@ -1,6 +1,7 @@
 //! The tags and recipes of a data pack, as a client meets them.
 
 mod advancements;
+mod rules;
 
 use std::path::Path;
 

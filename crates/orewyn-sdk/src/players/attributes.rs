@@ -173,4 +173,34 @@ impl Ctx {
         let uuid = alloc::format!("{uuid}");
         Ok(any::remove_attribute_modifier(&uuid, name, id)?)
     }
+
+    /// The base value of an attribute of any player or mob, without what modifiers,
+    /// effects and items add, as the last tick left it. The base of a mob is what a plugin
+    /// set, else what the mob has of its own, else the default of the attribute. Needs
+    /// `host:entities/any`.
+    ///
+    /// # Errors
+    ///
+    /// When no player or mob has the UUID, or the attribute is none that can be set. Also
+    /// for the `movement_speed` or `max_health` of a mob that has none of its own or its type.
+    pub fn attribute_any(&self, uuid: Uuid, name: &str) -> Result<f64, Error> {
+        let uuid = alloc::format!("{uuid}");
+        Ok(any::attribute(&uuid, name)?)
+    }
+
+    /// The modifiers that plugins added to an attribute of any player or mob, as
+    /// [`Self::attribute_modifiers`] gives them. Needs `host:entities/any`.
+    ///
+    /// # Errors
+    ///
+    /// When no player or mob has the UUID or the attribute is none that can be set.
+    pub fn attribute_modifiers_any(
+        &self,
+        uuid: Uuid,
+        name: &str,
+    ) -> Result<Vec<AttributeModifier>, Error> {
+        let uuid = alloc::format!("{uuid}");
+        let all = any::attribute_modifiers(&uuid, name)?;
+        Ok(all.into_iter().map(AttributeModifier::from_wit).collect())
+    }
 }

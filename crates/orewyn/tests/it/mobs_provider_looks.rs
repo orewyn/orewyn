@@ -3,6 +3,9 @@
 //! after a restart, and what a type does not have is refused.
 
 mod axolotl;
+mod fox;
+mod panda;
+mod parrot;
 
 use std::path::Path;
 
@@ -41,6 +44,14 @@ async fn started(world: &Path) -> (Instance, TestClient) {
     logs::capture();
     let (ann, _) = join(&instance, "Ann").await;
     (instance, ann)
+}
+
+/// Where the mob was last told to be.
+fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
+    seen.iter().rev().find_map(|o| match o {
+        Other::Moved { id, position, .. } if *id == mob => Some(*position),
+        _ => None,
+    })
 }
 
 /// The last value that the client was told of at an index of a mob.

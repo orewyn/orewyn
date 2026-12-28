@@ -18,6 +18,7 @@ const TICKET: u64 = 1 << 63;
 
 /// Words to resolve, of the kind that a command argument of this name has.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Words<'a> {
     /// A name, a UUID or a selector of one entity.
     Entity(&'a str),

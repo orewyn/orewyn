@@ -67,3 +67,13 @@ fn a_bat_hangs_and_takes_off() {
     let off = mob_looks("bat", &hung, &look("resting", Tag::Byte(0))).unwrap();
     assert_eq!(off, vec![(16, MetadataValue::Byte(0))]);
 }
+
+#[test]
+fn a_panda_rolls_while_it_sits_and_stops() {
+    let sits = mob_looks("panda", &[], &look("sitting", Tag::Byte(1))).unwrap();
+    assert_eq!(sits, vec![(23, MetadataValue::Byte(0x08))]);
+    let rolls = mob_looks("panda", &sits, &look("rolling", Tag::Byte(1))).unwrap();
+    assert_eq!(rolls, vec![(23, MetadataValue::Byte(0x0c))]);
+    let stops = mob_looks("panda", &rolls, &look("rolling", Tag::Byte(0))).unwrap();
+    assert_eq!(stops, sits);
+}

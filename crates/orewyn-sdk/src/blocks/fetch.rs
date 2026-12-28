@@ -62,7 +62,7 @@ pub struct BlockEntity {
 }
 
 #[cfg(orewyn_worlds)]
-mod calls {
+pub(super) mod calls {
     use alloc::vec::Vec;
 
     use super::{BlockEntity, Light};
@@ -74,7 +74,7 @@ mod calls {
     use crate::world::host::blocks::read;
     use crate::{BlockPos, ChunkPos};
 
-    fn columns(at: &[impl Into<ChunkPos> + Copy]) -> Vec<u8> {
+    pub(crate) fn columns(at: &[impl Into<ChunkPos> + Copy]) -> Vec<u8> {
         at.iter()
             .flat_map(|&p| <[i32; 2]>::from(p.into()).map(i32::to_le_bytes))
             .flatten()
@@ -145,7 +145,7 @@ mod calls {
         ///
         /// When the world handle is stale or the permission is missing.
         pub fn light(
-            &mut self,
+            &self,
             world: WorldHandle,
             at: &[impl Into<BlockPos> + Copy],
         ) -> Result<Vec<Option<Light>>, Error> {
@@ -166,7 +166,7 @@ mod calls {
         /// When there are over 4 MiB of them, the world handle is stale or the permission is
         /// missing.
         pub fn block_entities(
-            &mut self,
+            &self,
             world: WorldHandle,
             chunks: &[impl Into<ChunkPos> + Copy],
         ) -> Result<Vec<BlockEntity>, Error> {

@@ -60,6 +60,16 @@ fn variant(ctx: &EdgeContext, registry: VariantRegistry, name: &str) -> EntityDa
     }
 }
 
+fn villager(kind: u8, profession: u8, level: u8) -> EntityDataValue {
+    EntityDataValue::VillagerData {
+        value: VillagerData {
+            villager_type: VarInt(kind.into()),
+            profession: VarInt(profession.into()),
+            level: VarInt(level.into()),
+        },
+    }
+}
+
 pub(super) fn value(
     ctx: &EdgeContext,
     value: &MetadataValue,
@@ -77,6 +87,12 @@ pub(super) fn value(
         MetadataValue::ArmadilloState(state) => EntityDataValue::ArmadilloState {
             value: VarInt(state.into()),
         },
+        MetadataValue::CopperGolemState(state) => EntityDataValue::CopperGolemState {
+            value: VarInt(state.into()),
+        },
+        MetadataValue::WeatheringCopperState(state) => EntityDataValue::WeatheringCopperState {
+            value: VarInt(state.into()),
+        },
         MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
             value: wire(&ctx.components, Some(stack)),
         },
@@ -92,18 +108,13 @@ pub(super) fn value(
         MetadataValue::OptionalText(ref text) => EntityDataValue::OptionalComponent {
             value: Some(component(text)?),
         },
+        MetadataValue::NoText => EntityDataValue::OptionalComponent { value: None },
         MetadataValue::Variant(registry, ref name) => variant(ctx, registry, name),
         MetadataValue::Villager {
             kind,
             profession,
             level,
-        } => EntityDataValue::VillagerData {
-            value: VillagerData {
-                villager_type: VarInt(kind.into()),
-                profession: VarInt(profession.into()),
-                level: VarInt(level.into()),
-            },
-        },
+        } => villager(kind, profession, level),
         MetadataValue::Text(ref text) => EntityDataValue::Component {
             value: component(text)?,
         },

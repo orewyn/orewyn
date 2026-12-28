@@ -34,7 +34,7 @@ pub(crate) fn add(
     storages(p, config, blocks, biomes)?;
     let behaviour = block_behaviour::vanilla(config, blocks, biomes, tags)?;
     p.blocks.push(Arc::new(behaviour));
-    physics(p, config, blocks)?;
+    physics(p, config, blocks, tags)?;
     worldgen(p, blocks, biomes);
     let wants = config
         .worlds
@@ -178,7 +178,12 @@ fn chunk_codec(
 }
 
 /// `vanilla:physics`: what worlds name in `physics`, and what stops falling blocks.
-fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> anyhow::Result<()> {
+fn physics(
+    p: &mut WorldProviders,
+    config: &Config,
+    blocks: &BlockRegistry,
+    tags: &orewyn_datapack::Tags,
+) -> anyhow::Result<()> {
     if p.physics.contains_key(PHYSICS) {
         return Ok(());
     }
@@ -189,6 +194,8 @@ fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> a
     let text = extracted(&path)?;
     let physics = crate::vanilla::physics::VanillaPhysics::from_report(&text, blocks)
         .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
+    let climbable = tags.members("block", "climbable").unwrap_or_default();
+    let physics = physics.with_climbable(blocks, climbable);
     p.physics.insert(PHYSICS.to_owned(), Arc::new(physics));
     Ok(())
 }

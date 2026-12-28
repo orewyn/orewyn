@@ -56,6 +56,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:players/change", "host:players/change"),
     ("host:schedule/timers", "host:schedule/timers"),
     ("host:commands/run", "host:commands/run"),
+    ("host:tests/run", "host:tests/run"),
     ("host:clients/read", "host:clients/read"),
     ("host:clients/manage", "host:clients/manage"),
     ("host:settings/read", "host:settings/read"),
@@ -81,6 +82,7 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
     ("host:recipes/edit", "host:recipes/write"),
     ("host:recipes/read", "host:recipes/read"),
     ("host:advancements/tree", "host:advancements/write"),
+    ("host:advancements/read", "host:advancements/read"),
     ("host:progress/read", "host:progress/read"),
     ("host:progress/write", "host:progress/write"),
     (REGISTRY, "host:registry/read"),
@@ -119,7 +121,12 @@ pub const HOST_CONTRACTS: &[(&str, &str)] = &[
 /// Whether a host contract function only reads. Decide may call these.
 #[must_use]
 pub fn read_only(contract: &str, function: &str) -> bool {
-    if contract == "host:blocks/read" && matches!(function, "fetch" | "find-points") {
+    if contract == "host:blocks/read"
+        && matches!(
+            function,
+            "fetch" | "find-points" | "locate-biome" | "locate-point"
+        )
+    {
         return false;
     }
     // Queued for the end of the tick, and answered later.
@@ -130,7 +137,10 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         return function == "slot-items";
     }
     if contract == "host:entities/any" {
-        return function == "tags";
+        return matches!(
+            function,
+            "tags" | "eye-height" | "attribute" | "attribute-modifiers"
+        );
     }
     if contract == "host:loot/tables" {
         return matches!(
@@ -148,6 +158,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
             | "host:settings/read"
             | "host:inventory/read"
             | "host:recipes/read"
+            | "host:advancements/read"
             | "host:blocks/read"
             | "host:entities/read"
             | "host:data/read"

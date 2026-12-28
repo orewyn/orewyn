@@ -5,7 +5,7 @@ use std::sync::{Arc, OnceLock, RwLock};
 
 use super::{Sender, Worlds};
 use crate::model::statistics::{StatIds, Statistics};
-use crate::model::{AdvancementBook, AdvancementReads};
+use crate::model::{AdvancementBook, AdvancementReads, ListedAdvancement};
 use orewyn_contracts::contracts::Handle;
 
 /// What the instance has of players' progress, given as the worlds are made.
@@ -104,6 +104,16 @@ impl Worlds {
         {
             *table = now;
         }
+    }
+
+    /// Every advancement that the instance awards.
+    ///
+    /// # Errors
+    ///
+    /// The instance has no advancements.
+    pub fn advancements(&self) -> Result<Vec<ListedAdvancement>, String> {
+        let book = self.advancement_book();
+        Ok(book.ok_or("this instance has no advancements")?.all())
     }
 
     /// Adds an advancement of the calling plugin.

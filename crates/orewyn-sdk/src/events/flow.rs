@@ -7,6 +7,7 @@ use core::fmt::Write as _;
 
 /// Who holds items.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum ItemOwner {
     /// A player, by UUID with hyphens: the inventory, ender chest, cursor, open station and
     /// plugin menu.

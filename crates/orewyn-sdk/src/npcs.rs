@@ -7,7 +7,7 @@
 //! use orewyn::prelude::*;
 //!
 //! fn arm(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
-//!     ctx.equip_npc(world, 1, &[(NpcSlot::MainHand, Item::new("iron_sword"))])
+//!     ctx.equip_npc(world, 1, &[(EquipmentSlot::MainHand, Item::new("iron_sword"))])
 //! }
 //! # let _ = arm;
 //! ```
@@ -16,7 +16,7 @@ mod acts;
 mod form;
 mod npc;
 mod pose;
-pub use acts::{NpcAnimation, NpcSlot};
+pub use acts::NpcAnimation;
 pub use form::NpcForm;
 pub use npc::{ALL_SKIN_PARTS, Npc, Skin};
 pub use pose::NpcPose;

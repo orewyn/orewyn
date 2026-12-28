@@ -60,6 +60,7 @@ pub mod entities;
 mod error;
 pub mod events;
 mod export;
+pub mod game_tests;
 pub mod handles;
 pub mod hooks;
 pub mod http;
