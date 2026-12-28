@@ -7,6 +7,19 @@ package orewyn:block@0.1.0;
 /// orewyn:contract hook
 interface behaviour {
   use host:types/handles@0.2.0.{player-handle, world-handle};
+  use orewyn:player/events@0.1.0.{hit-target};
+
+  /// A player or a mob on a claimed block.
+  record footstep {
+    /// The block, as a packed position.
+    at: u64,
+    /// Who it is.
+    who: hit-target,
+    /// Whether it is a player who sneaks.
+    sneaking: bool,
+    /// How far it fell to land here, in blocks; 0 for a step.
+    fallen: f64,
+  }
 
   /// The random ticks of one world in this tick that picked a claimed block, as packed
   /// positions (see `host:blocks/level`) in the order of the picks. A block can have changed
@@ -16,7 +29,7 @@ interface behaviour {
 
   /// The other hooks take the same arguments. Each list holds the starts of one world in the
   /// order they happened: one word, the packed position, for `scheduled-ticks`,
-  /// `neighbour-changes`, `shapes` and `entity-contacts`; two words for the others, the
+  /// `neighbour-changes`, `shapes`, `entity-contacts` and `moving-ticks`; two words for the others, the
   /// position and then the state before (`placings`, `removings`) or the ID of the block
   /// event with its parameter shifted up by eight (`block-events`).
   scheduled-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
@@ -25,7 +38,17 @@ interface behaviour {
   placings: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   removings: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   block-events: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  /// One word for each claimed block entity of the world that ticks in this tick: its packed
+  /// position.
+  block-entity-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
   entity-contacts: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+  moving-ticks: func(target: world-handle, seed: u64, starts: list<u64>) -> result<_, string>;
+
+  /// The players and mobs of one world that are on a claimed block in this tick, one entry
+  /// for each of them.
+  step-ons: func(target: world-handle, seed: u64, steps: list<footstep>) -> result<_, string>;
+  /// Those of one world that landed on a claimed block after a fall.
+  fall-ons: func(target: world-handle, seed: u64, falls: list<footstep>) -> result<_, string>;
 
   /// Bone meal reaches a claimed block: from a hand that `use-block` did not take, a
   /// dispenser or a plugin. True if the block took it, which uses up one bone meal and shows

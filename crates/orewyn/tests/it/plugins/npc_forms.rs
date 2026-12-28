@@ -1,6 +1,7 @@
 //! `host:npcs` with an NPC that is another kind of entity (ADR-0382).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -89,7 +90,7 @@ async fn an_npc_becomes_another_entity_with_its_look_and_stays_so() {
 
     // It does not walk or fall, and a hit neither hurts nor removes it.
     ann.attack(id).await.unwrap();
-    let after = ann.others_for(Duration::from_millis(500)).await.unwrap();
+    let after = ann.others_in(Duration::from_millis(500)).await.unwrap();
     let stirred = after.iter().any(|o| {
         matches!(o, Other::Moved { id: of, .. } | Other::Damaged(of) if *of == id)
             || matches!(o, Other::Spawned { .. })
@@ -166,7 +167,7 @@ async fn a_villager_has_its_profession_and_pose_and_a_cow_its_variant() {
     ann.command("act sign").await.unwrap();
     let (id, _) = becomes(&mut ann, "text_display", |s, id| value(s, id, 12).is_some()).await;
     ann.command("act play").await.unwrap();
-    let after = ann.others_for(Duration::from_millis(500)).await.unwrap();
+    let after = ann.others_in(Duration::from_millis(500)).await.unwrap();
     assert!(
         !after
             .iter()

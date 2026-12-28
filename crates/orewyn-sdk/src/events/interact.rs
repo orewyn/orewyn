@@ -13,6 +13,7 @@ use crate::{BlockPos, Vec3};
 
 /// What a player did.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum InteractAction {
     /// The attack key on a block.
     LeftClickBlock,

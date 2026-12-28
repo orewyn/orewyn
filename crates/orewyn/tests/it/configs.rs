@@ -1,6 +1,7 @@
 //! Every configuration in `tests/configs/` starts, and so does every one of an
 //! earlier schema.
 
+use crate::common::clock::count_ticks;
 use std::path::{Path, PathBuf};
 
 use orewyn::config::Config;
@@ -54,6 +55,7 @@ async fn starts(file: &Path) {
     std::fs::create_dir_all(&config.plugins.dir).unwrap();
     let instance = Instance::start(&config)
         .await
+        .inspect(count_ticks)
         .unwrap_or_else(|e| panic!("{name}: {e:#}"));
     let report = instance.load_report();
     assert!(report.disabled.is_empty(), "{name}: {:?}", report.disabled);

@@ -1,6 +1,7 @@
 //! `host:entities`: a plugin finds the armour stands, frames, paintings, carts and boats that
 //! a player placed, turns and dresses a stand and changes a frame, and the changes are saved.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use super::made::run;
@@ -85,7 +86,7 @@ async fn a_plugin_finds_and_changes_placed_entities() {
         run(&mut ann, "stand decorate", "decorated").await.last(),
         Some(&"decorated, refused [true, true]".to_owned())
     );
-    let others = ann.others_for(Duration::from_secs(1)).await.unwrap();
+    let others = ann.others_in(Duration::from_secs(1)).await.unwrap();
     assert!((shown(&ann, "armor_stand").yaw - 45.0).abs() < 0.1);
     assert!(
         others

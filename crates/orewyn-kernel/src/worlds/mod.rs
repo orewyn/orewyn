@@ -17,21 +17,15 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use orewyn_contracts::contracts::Handle;
+use orewyn_shared::world::ChunkPos;
 
+use row::Directory;
 pub use row::WorldRow;
-use table::Table;
+use table::{Table, lock_err};
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::EntityId;
 use crate::model::InstanceFacts;
-
-#[derive(Debug, Clone, Default)]
-struct Directory {
-    worlds: BTreeMap<String, WorldRow>,
-    player_world: imbl::OrdMap<EntityId, String>,
-    /// What plugins can read about each player's client.
-    player_client: imbl::OrdMap<EntityId, ClientRow>,
-}
 
 /// The worlds, shared between the kernel thread and the plugin host. The kernel publishes a
 /// copy of it, a view, that plugins read while the kernel changes this one (`view`): each
@@ -80,8 +74,8 @@ pub struct Worlds {
     states: Table<BTreeMap<String, WorldState>>,
     /// What can search each world for structures.
     searchable: Table<BTreeMap<String, Searchable>>,
-    /// The names of the biomes, by their IDs in the biome registry.
-    biomes: Arc<std::sync::OnceLock<Arc<[String]>>>,
+    /// The biomes and the point of interest tags that the instance started with.
+    names: Arc<std::sync::OnceLock<reads::Names>>,
     /// The physics of each world that has one.
     physics: Table<collide::Physics>,
     /// Which worlds storage is written for, and the exports.
@@ -102,12 +96,15 @@ pub struct Worlds {
     /// What rays can hit.
     targets: published::Wanted<BTreeMap<String, Crowd>>,
     placed: published::Wanted<published::Lists<Seen>>,
+    mobs: published::Wanted<published::Lists<SeenMob>>,
     loose: published::Wanted<published::Lists<SeenItem>>,
     carts: published::Wanted<published::Lists<SeenCart>>,
     /// What plugins run later.
     timers: Arc<Mutex<timers::TimerBooks>>,
     /// The chunks that plugins keep loaded.
     tickets: Arc<Mutex<chunk_tickets::TicketBooks>>,
+    /// The force loaded chunks of each world, published by the kernel.
+    forced: Table<BTreeMap<String, Arc<[ChunkPos]>>>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: Table<EntityViews>,
     /// What plugins read of entities that they name by UUID.
@@ -123,14 +120,11 @@ pub struct Worlds {
     progressed: Table<imbl::OrdMap<EntityId, advancements::Progressed>>,
     /// The stored values that are taken and that the tables do not show yet.
     flight: flight::Layer,
+    ticks: published::Wanted<BTreeMap<String, blocks::Waiting>>,
     /// The number of this view; 0 for the worlds that the kernel changes.
     number: u64,
     /// The newest view, the views that plugins keep and who waits for one.
     books: view::Books,
-}
-
-pub(super) fn lock_err() -> String {
-    "the world service is unavailable".to_owned()
 }
 
 impl Worlds {
@@ -165,8 +159,9 @@ impl Worlds {
 }
 
 mod advancements;
-mod blocks;
+pub(crate) mod blocks;
 mod chunk_tickets;
+pub use chunk_tickets::ChunkAsk;
 mod clients;
 mod collide;
 mod copies;
@@ -188,8 +183,9 @@ pub(crate) mod vibrations;
 mod view;
 pub use copies::{Catalog, check_template_path};
 pub use dialogs::DialogIds;
+pub use op::*;
 pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op, PointHold, PointsOp};
-pub use published::{Seen, SeenCart, SeenItem, Spot};
+pub use published::{Seen, SeenCart, SeenItem, SeenMob, Spot};
 pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};
 pub(crate) use sensors::SenseBatch;
@@ -216,8 +212,8 @@ mod plugin_entities;
 mod points;
 mod published;
 mod world_data;
-pub(crate) use plugin_data::NamedValues;
 pub use plugin_data::{DataOwner, DataWrite, EntityTarget, EntityWrite, PlayerWrite};
+pub(crate) use plugin_data::{NamedAttributes, NamedValues, Seating};
 pub(crate) use plugin_entities::EntityViews;
 pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;

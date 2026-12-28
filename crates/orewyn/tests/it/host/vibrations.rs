@@ -2,6 +2,7 @@
 //! vanilla's frequency and delay, unless she sneaks or wool keeps it quiet, and Ann sees
 //! the vibration fly.
 
+use crate::common::clock::count_ticks;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, InteractionHand, PlayerActionKind,
@@ -21,6 +22,7 @@ async fn start() -> (Instance, TestClient, plugins::Dir) {
     let config = plugins::config(&dir, &config);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
     ann.command("listen").await.unwrap();

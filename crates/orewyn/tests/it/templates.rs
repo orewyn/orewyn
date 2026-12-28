@@ -1,6 +1,7 @@
 //! Temporary worlds from templates: what clients see in each copy.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::path::{Path, PathBuf};
 use std::time::Duration;
@@ -40,7 +41,9 @@ async fn start(
         .settings("test:templates", &format!("save-to = {saved:?}"));
     let config = config(&dir, format, template, more);
     let providers = WorldProviders::default().generator("test:other", other());
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers).await?;
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .inspect(count_ticks)?;
     Ok((instance, dir))
 }
 
@@ -142,6 +145,7 @@ async fn a_plugin_writes_stored_chunks_and_exports_them() {
     let providers = WorldProviders::default();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     expect(&mut ann, [1, 70, 1], "minecraft:gold_block").await;
@@ -210,7 +214,7 @@ async fn an_export_outside_the_exports_folder_is_refused_and_the_instance_restar
     let config = plugins::config(&dir, &worlds);
     let providers = WorldProviders::default();
     let start = || Instance::start_full(&config, Vec::new(), None, &providers);
-    let instance = start().await.unwrap();
+    let instance = start().await.inspect(count_ticks).unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     // The plugin tells the player why, or else the file appears.
     expect_message(&mut ann, "is not a path inside `exports/`").await;

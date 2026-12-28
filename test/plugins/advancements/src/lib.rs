@@ -1,16 +1,34 @@
 //! `test:advancements` adds an advancement that a stick earns, with loot, experience and a
-//! function as its reward, and another that nothing reaches.
+//! function as its reward, and another that nothing reaches. `/from` grants everything from
+//! one of vanilla's advancements on.
 #![no_std]
 extern crate alloc;
 
 use alloc::format;
 use alloc::string::String;
+use alloc::vec::Vec;
 
 use orewyn::events::{AdvancementLoad, AdvancementReward, LootLoad, PlayerUseOnBlock, Reaction};
 use orewyn::prelude::*;
 
 const PRIZE: &str =
     r#"{"pools":[{"rolls":1,"entries":[{"type":"minecraft:item","name":"minecraft:diamond"}]}]}"#;
+
+/// Where `/from` starts.
+const FROM: &str = "minecraft:story/mine_stone";
+
+/// `from` and everything below it.
+fn below(all: &[ListedAdvancement], from: &str) -> Vec<String> {
+    let mut found = Vec::from([String::from(from)]);
+    let mut next = 0;
+    while let Some(parent) = found.get(next).cloned() {
+        let children = all.iter();
+        let children = children.filter(|a| a.parent.as_deref() == Some(parent.as_str()));
+        found.extend(children.map(|a| a.id.clone()));
+        next += 1;
+    }
+    found
+}
 
 fn advancement(parent: Option<&str>, icon: &str) -> String {
     let parent = parent.map_or_else(String::new, |p| format!(r#""parent":"{p}","#));
@@ -57,6 +75,22 @@ impl Advancements {
                 ctx.warn(e.message());
             }
         }
+    }
+
+    /// As vanilla's `advancement grant @s from`.
+    #[orewyn::command("from")]
+    fn from(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let all = ctx.advancements()?;
+        for node in all.iter().filter(|a| a.id == FROM) {
+            let parent = node.parent.as_deref().unwrap_or("none");
+            let criteria = node.criteria.join(", ");
+            ctx.tell(player, &format!("{FROM} under {parent}: {criteria}"))?;
+        }
+        for id in below(&all, FROM) {
+            ctx.grant_advancement(player, &id)?;
+        }
+        Ok(())
     }
 
     #[orewyn::react("orewyn:player/use-on-block")]

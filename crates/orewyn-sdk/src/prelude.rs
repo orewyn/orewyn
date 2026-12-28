@@ -14,6 +14,7 @@ pub use alloc::string::{String, ToString};
 pub use alloc::vec;
 pub use alloc::vec::Vec;
 
+pub use crate::advancements::ListedAdvancement;
 #[cfg(orewyn_worlds)]
 pub use crate::blocks::Explosion;
 pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};
@@ -56,17 +57,17 @@ pub use crate::events::{
 pub use crate::handles::{PlayerHandle, WorldHandle};
 pub use crate::hooks::StateHooks;
 pub use crate::inventory::Container;
-pub use crate::items::{Item, slot};
+pub use crate::items::{EquipmentSlot, Item, slot};
 #[cfg(orewyn_worlds)]
 pub use crate::loot::{LootContext, LootMob};
 pub use crate::menus::{Menu, MenuItem, Screen, Station, Trade, TradeMenu};
-pub use crate::npcs::{Npc, NpcAnimation, NpcSlot};
+pub use crate::npcs::{Npc, NpcAnimation};
 #[cfg(orewyn_worlds)]
 pub use crate::players::{RespawnPoint, StatusEffect, Vitals};
 pub use crate::plugin::{Handlers, Plugin};
 pub use crate::progress::{Advancement, Frame, StatKind};
 pub use crate::random::Random;
-pub use crate::registry::{BiomeClimate, BlockProperties, ItemProperties};
+pub use crate::registry::{BiomeClimate, BlockProperties, ItemProperties, TagRegistry};
 pub use crate::resource_packs::ResourcePack;
 pub use crate::saved_worlds::SavedWorldOptions;
 pub use crate::storage::ExportFormat;

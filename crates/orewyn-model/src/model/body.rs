@@ -82,6 +82,30 @@ impl Modifiers {
     }
 }
 
+/// The attributes of one player or mob, as plugins read them by UUID.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct AttributesRead {
+    /// The base values that are known, in the order of [`SETTABLE`].
+    bases: [Option<f64>; SETTABLE.len()],
+    /// The modifiers that plugins added.
+    pub modifiers: Modifiers,
+}
+
+impl AttributesRead {
+    /// With the base value that `base` knows of each attribute.
+    pub fn new(modifiers: Modifiers, mut base: impl FnMut(&Settable) -> Option<f64>) -> Self {
+        let bases = std::array::from_fn(|i| SETTABLE.get(i).and_then(&mut base));
+        Self { bases, modifiers }
+    }
+
+    /// The base value of `attribute`, if it is known.
+    #[must_use]
+    pub fn base(&self, attribute: &Settable) -> Option<f64> {
+        let mut all = SETTABLE.iter().zip(self.bases);
+        all.find(|(a, _)| a.name == attribute.name)?.1
+    }
+}
+
 /// The fastest launch along one axis, in blocks per tick. Three of them stay
 /// below what movement validation takes for too quick.
 pub const MAX_VELOCITY: f64 = 3.9;

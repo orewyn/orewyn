@@ -73,7 +73,7 @@ mod calls {
         /// # Errors
         ///
         /// When there is no such table or the permission is missing.
-        pub fn vanilla_loot_table(&mut self, table: &str) -> Result<String, Error> {
+        pub fn vanilla_loot_table(&self, table: &str) -> Result<String, Error> {
             Ok(tables::vanilla(table)?)
         }
 

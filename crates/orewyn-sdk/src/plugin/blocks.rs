@@ -1,0 +1,163 @@
+//! What a plugin does for the blocks that it claims. `#[orewyn::handlers]` writes this trait
+//! next to [`Handlers`](super::Handlers).
+
+use super::StationHandlers;
+#[cfg(orewyn_blocks)]
+use crate::ctx::Ctx;
+
+/// The block hooks of a plugin. Every method has a default that does nothing.
+pub trait BlockHandlers: StationHandlers {
+    /// A random tick of a claimed block (`#[orewyn::random_tick]`, `block-plugin` world).
+    #[cfg(orewyn_blocks)]
+    fn random_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// A scheduled tick of a claimed block is due (`#[orewyn::scheduled_tick]`).
+    #[cfg(orewyn_blocks)]
+    fn scheduled_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`).
+    #[cfg(orewyn_blocks)]
+    fn neighbour_changed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// A claimed block is told to take its shape from a neighbour (`#[orewyn::shape_changed]`).
+    #[cfg(orewyn_blocks)]
+    fn shape_changed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// The tick of a claimed block entity, in every game tick (`#[orewyn::block_entity_tick]`).
+    #[cfg(orewyn_blocks)]
+    fn block_entity_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// An entity is in a claimed block (`#[orewyn::entity_inside]`).
+    #[cfg(orewyn_blocks)]
+    fn entity_inside(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// A player or a mob is on a claimed block, in each tick that it is
+    /// (`#[orewyn::stepped_on]`). `sneaking` is for a player only.
+    #[cfg(orewyn_blocks)]
+    fn stepped_on(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _who: &crate::events::HitTarget,
+        _sneaking: bool,
+    ) {
+    }
+
+    /// A player or a mob landed on a claimed block after a fall of `fallen` blocks
+    /// (`#[orewyn::fallen_on]`).
+    #[cfg(orewyn_blocks)]
+    fn fallen_on(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _who: &crate::events::HitTarget,
+        _fallen: f64,
+    ) {
+    }
+
+    /// A claimed block was set where `old` was (`#[orewyn::placed]`).
+    #[cfg(orewyn_blocks)]
+    fn placed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _old: crate::blocks::BlockState,
+    ) {
+    }
+
+    /// A claimed block, `old`, is gone (`#[orewyn::removed]`).
+    #[cfg(orewyn_blocks)]
+    fn removed(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _old: crate::blocks::BlockState,
+    ) {
+    }
+
+    /// A block event of a claimed block is due (`#[orewyn::block_event]`).
+    #[cfg(orewyn_blocks)]
+    fn block_event(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _id: u8,
+        _param: u8,
+    ) {
+    }
+
+    /// A moving block at a claimed block goes on (`#[orewyn::moving_tick]`).
+    #[cfg(orewyn_blocks)]
+    fn moving_tick(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) {
+    }
+
+    /// Bone meal reaches a claimed block (`#[orewyn::bone_meal]`). Return true to take it.
+    #[cfg(orewyn_blocks)]
+    fn bone_meal(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+    ) -> bool {
+        false
+    }
+
+    /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return true to take the use.
+    #[cfg(orewyn_blocks)]
+    fn use_block(
+        &mut self,
+        _ctx: &mut Ctx,
+        _level: &mut crate::blocks::Level<'_>,
+        _at: crate::BlockPos,
+        _used: crate::blocks::BlockUse,
+        _item: &str,
+    ) -> bool {
+        false
+    }
+}

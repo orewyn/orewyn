@@ -1,6 +1,7 @@
 //! A new chunk comes with the animals that vanilla places in its biome, when its generator
 //! asks for them (ADR-0408).
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use crate::common;
@@ -36,7 +37,7 @@ async fn sees(client: &mut TestClient, kind: i32) -> bool {
     let inside = |v: f64, edge: f64| (edge..edge + 16.0).contains(&v);
     let deadline = Instant::now() + GENERATED;
     while Instant::now() < deadline {
-        let seen = client.others_for(Duration::from_millis(500)).await.unwrap();
+        let seen = client.others_in(Duration::from_millis(500)).await.unwrap();
         let found = seen.iter().any(|s| match s {
             Other::Spawned {
                 position: (x, _, z),

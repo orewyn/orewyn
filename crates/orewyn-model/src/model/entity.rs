@@ -1,12 +1,16 @@
 //! An entity as clients are told of it, neutral of any protocol.
 
+mod stored;
+mod unset;
+
+pub use stored::stored_flag;
+
 use std::sync::Arc;
 
 use uuid::Uuid;
 
 use crate::model::item::ItemStack;
 use crate::model::{EntityLook, Hooked, Text};
-use crate::wire::{Nbt, NbtCompound};
 
 /// An angle in degrees as the protocol's byte.
 #[allow(
@@ -16,13 +20,6 @@ use crate::wire::{Nbt, NbtCompound};
 #[must_use]
 pub fn pack_degrees(degrees: f32) -> u8 {
     ((degrees * 256.0 / 360.0).floor() as i32).to_le_bytes()[0]
-}
-
-/// Whether the stored NBT of an entity sets the flag `key`, such as `NoGravity` or `NoAI`.
-#[must_use]
-pub fn stored_flag(mut nbt: &[u8], key: &str) -> bool {
-    NbtCompound::decode_stored(&mut nbt)
-        .is_ok_and(|c| matches!(c.get(key), Some(Nbt::Byte(v)) if *v != 0))
 }
 
 /// A pose of an entity, as far as orewyn sets one.
@@ -82,6 +79,10 @@ pub enum MetadataValue {
     Bool(bool),
     /// The number of the state of an armadillo, from 0 (open) to 3 (unrolling).
     ArmadilloState(u8),
+    /// The number of what a copper golem does, from 0 (idle) to 4 (drops no item).
+    CopperGolemState(u8),
+    /// The number of the stage of weathered copper, from 0 (unaffected) to 3 (oxidized).
+    WeatheringCopperState(u8),
     /// A pose.
     Pose(Pose),
     /// The stack of an item, on the ground or in a display.
@@ -96,6 +97,8 @@ pub enum MetadataValue {
     Owner(Uuid),
     /// A name that an entity may lack, such as its custom name.
     OptionalText(Text),
+    /// No text, where one was.
+    NoText,
     /// An entry of a synchronised registry by name, such as a cow's variant.
     Variant(VariantRegistry, Arc<str>),
     /// A villager's type, profession and level, by their numbers.
@@ -132,6 +135,8 @@ pub enum MetadataValue {
     },
     /// The entity that a fishing bobber hangs on, or none.
     Hooked(Option<Hooked>),
+    /// The number of what a sniffer does, from 0 (idling) to 6 (rising).
+    SnifferState(u8),
 }
 
 /// The registry of a [`MetadataValue::Variant`].

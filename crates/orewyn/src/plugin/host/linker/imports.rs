@@ -30,6 +30,13 @@ pub(super) fn link_host(
     if (contract, function) == ("host:rays/query", "trace") {
         worlds.want_targets();
     }
+    // A schedule counts from the tick that the plugin read, so it needs the ticks too.
+    if matches!(
+        (contract, function),
+        ("host:blocks/read", "ticks") | ("host:blocks/write", "schedule-ticks")
+    ) {
+        worlds.want_ticks();
+    }
     if contract == "host:entities/read" {
         worlds.want(function);
     }
@@ -38,6 +45,15 @@ pub(super) fn link_host(
         ("host:data/read", "any-entity") | ("host:data/write", "set-any-entity")
     ) {
         worlds.want_named_entities();
+    }
+    if (contract, function) == ("host:entities/any", "eye-height") {
+        worlds.want_eye_heights();
+    }
+    if contract == "host:entities/any" && matches!(function, "attribute" | "attribute-modifiers") {
+        worlds.want_named_attributes();
+    }
+    if (contract, function) == ("host:entities/any", "riding") {
+        worlds.want_seatings();
     }
     if contract == "host:progress/read" {
         worlds.want_progress();

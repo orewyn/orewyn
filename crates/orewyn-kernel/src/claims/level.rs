@@ -2,14 +2,16 @@
 //! move into the call, so that what the plugin sets applies at once, and come back after it.
 
 use std::collections::{BTreeMap, BTreeSet};
+use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::{BlockView, Flags, Pos};
+use orewyn_shared::world::behaviour::{Flags, Pos};
+use orewyn_shared::world::loot::LootBook;
 use orewyn_shared::world::palette::PalettedContainer;
-use orewyn_shared::world::ticks::Cause;
 use orewyn_shared::world::{ChunkPos, packed};
 
 use crate::kernel::blocks::write::{Changed, Editor};
 use crate::kernel::chunks::WorldChunks;
+use crate::kernel::inventory::{Furnaces, Stands};
 use orewyn_contracts::contracts::Handle;
 
 /// The most blocks that a plugin sets in one call, as for `host:blocks/write` in a tick.
@@ -28,13 +30,35 @@ pub(crate) struct Held {
     sections: BTreeMap<u64, Copy>,
 }
 
+/// What the containers of a world need beside its chunks, lent for the call.
+pub(crate) struct Stock {
+    pub(crate) world: String,
+    pub(crate) furnaces: Furnaces,
+    pub(crate) stands: Stands,
+    /// The loot tables, where containers still get loot.
+    pub(crate) loot: Option<Arc<dyn LootBook>>,
+    /// Whether the call may write containers. A question of a station may not: it is asked
+    /// while the core works on the same containers.
+    pub(crate) writes: bool,
+    /// The containers that the call wrote.
+    pub(crate) written: BTreeSet<Pos>,
+}
+
 /// The blocks of one world while a plugin is called.
 pub struct Level {
     world: Handle,
+    pub(super) stock: Stock,
     pub(super) chunks: WorldChunks,
     pub(super) changed: Changed,
     pub(super) held: Held,
     sets: u32,
+    /// Where a block entity was written, whose viewers are told after the call.
+    pub(super) written: BTreeSet<Pos>,
+    /// The bytes of the block entities that the call wrote.
+    pub(super) written_bytes: usize,
+    /// The bytes of carried block entities that left moving blocks in the call, which the
+    /// plugin writes back for free.
+    pub(super) freed_bytes: usize,
 }
 
 /// The blocks of a section of a loaded chunk.
@@ -51,16 +75,21 @@ impl Level {
         chunks: WorldChunks,
         changed: Changed,
         mut held: Held,
+        stock: Stock,
     ) -> Self {
         if held.sections.len() > PRUNE_AT {
             held.sections.retain(|&s, _| blocks(&chunks, s).is_some());
         }
         Self {
             world,
+            stock,
             chunks,
             changed,
             held,
             sets: 0,
+            written: BTreeSet::new(),
+            written_bytes: 0,
+            freed_bytes: 0,
         }
     }
 
@@ -103,7 +132,8 @@ impl Level {
         Ok(Some((version, words)))
     }
 
-    fn count(&mut self) -> Result<(), String> {
+    /// Counts a write towards the limit of the call.
+    pub(super) fn count(&mut self) -> Result<(), String> {
         self.sets = self.sets.saturating_add(1);
         if self.sets > MAX_SETS {
             return Err(format!("at most {MAX_SETS} blocks in one call"));
@@ -111,7 +141,28 @@ impl Level {
         Ok(())
     }
 
-    fn known(&self, state: u32) -> Result<(), String> {
+    /// Runs what can change blocks, and gives the sections whose copies are stale because of it.
+    /// The plugin applies `own` to its copy itself.
+    pub(super) fn journaled(
+        &mut self,
+        mut own: Option<(Pos, u32)>,
+        run: impl FnOnce(&mut Editor<'_>) -> Result<(), String>,
+    ) -> Result<Vec<u64>, String> {
+        self.chunks.journal = Some(Vec::new());
+        let done = run(&mut Editor::new(&mut self.chunks, &mut self.changed));
+        let journal = self.chunks.journal.take().unwrap_or_default();
+        done?;
+        let outdated: BTreeSet<u64> = journal
+            .into_iter()
+            .filter(|&change| own.take_if(|o| *o == change).is_none())
+            .map(|(p, _)| packed::section_of(p))
+            .filter(|s| self.held.sections.contains_key(s))
+            .collect();
+        Ok(outdated.into_iter().collect())
+    }
+
+    /// An error for a state that does not exist.
+    pub(super) fn known(&self, state: u32) -> Result<(), String> {
         let count = self
             .chunks
             .registry()
@@ -120,23 +171,6 @@ impl Level {
             return Err(format!("no block state has the ID {state}"));
         }
         Ok(())
-    }
-
-    /// Runs `write` and gives what it changed.
-    fn written<T>(&mut self, write: impl FnOnce(&mut Editor<'_>) -> T) -> (T, Vec<(Pos, u32)>) {
-        self.chunks.journal = Some(Vec::new());
-        let done = write(&mut Editor::new(&mut self.chunks, &mut self.changed));
-        (done, self.chunks.journal.take().unwrap_or_default())
-    }
-
-    /// The sections of `changes` that the plugin holds copies of.
-    fn outdated(&self, changes: impl IntoIterator<Item = (Pos, u32)>) -> Vec<u64> {
-        let sections: BTreeSet<u64> = changes
-            .into_iter()
-            .map(|(p, _)| packed::section_of(p))
-            .filter(|s| self.held.sections.contains_key(s))
-            .collect();
-        sections.into_iter().collect()
     }
 
     /// Breaks a block, which drops its loot and tells the neighbours, and gives the sections
@@ -148,43 +182,10 @@ impl Level {
     pub fn destroy(&mut self, world: Handle, at: u64) -> Result<Vec<u64>, String> {
         self.check(world)?;
         self.count()?;
-        let ((), journal) = self.written(|editor| {
+        self.journaled(None, |editor| {
             editor.destroy(packed::block_at(at));
-        });
-        Ok(self.outdated(journal))
-    }
-
-    /// Changes blocks for `cause`, which raises its event. Gives the stale sections, or
-    /// `None` while the change waits for the plugins that watch the event.
-    ///
-    /// # Errors
-    ///
-    /// Another world than the call's, no block, a state that does not exist, a block where no
-    /// chunk is loaded, or more than 32,768 blocks in one call.
-    pub fn change(
-        &mut self,
-        world: Handle,
-        from: u64,
-        cause: Cause,
-        blocks: &[(u64, u32)],
-    ) -> Result<Option<Vec<u64>>, String> {
-        self.check(world)?;
-        if blocks.is_empty() {
-            return Err("a change needs a block".to_owned());
-        }
-        let mut changes = Vec::with_capacity(blocks.len());
-        for &(at, state) in blocks {
-            self.count()?;
-            self.known(state)?;
-            let pos = packed::block_at(at);
-            if BlockView::state(&self.chunks, pos).is_none() {
-                return Err("the block is not loaded".to_owned());
-            }
-            changes.push((pos, state));
-        }
-        let from = packed::block_at(from);
-        let (applied, journal) = self.written(|editor| editor.caused(from, cause, changes));
-        Ok(applied.then(|| self.outdated(journal)))
+            Ok(())
+        })
     }
 
     /// Sets a block as vanilla does with these update flags, and gives the sections whose copies
@@ -211,21 +212,16 @@ impl Level {
                 blocks(&self.chunks, section).is_some_and(|now| *copy == now)
             });
         let flags = Flags::new(u16::try_from(flags).map_err(|_| "no such flags")?);
-        let (done, journal) = self.written(|editor| {
+        let outdated = self.journaled(Some((pos, state)), |editor| {
             editor.hear(pos, state, None);
-            editor.change(pos, state, flags)
-        });
-        if !done {
-            return Err("the block is not loaded".to_owned());
-        }
+            let done = editor.change(pos, state, flags);
+            done.then_some(())
+                .ok_or_else(|| "the block is not loaded".to_owned())
+        })?;
         // The plugin applies its own write to its copy, so a current copy stays current.
         if current && let Some((_, copy)) = self.held.sections.get_mut(&section) {
             copy.set(packed::index(pos), state);
         }
-        let mut own = Some((pos, state));
-        let others = journal
-            .into_iter()
-            .filter(|&change| own.take_if(|o| *o == change).is_none());
-        Ok(self.outdated(others))
+        Ok(outdated)
     }
 }

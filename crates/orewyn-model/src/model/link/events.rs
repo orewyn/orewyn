@@ -210,6 +210,8 @@ pub enum EdgeEvent {
     Database(Box<crate::model::reply::HostReply>),
     /// A structure search of a plugin ended.
     Located(Box<crate::model::reply::HostReply>),
+    /// A search of a plugin for the nearest biome or point of interest ended.
+    Nearest(Box<crate::model::reply::HostReply>),
     /// A picture of a plugin was drawn.
     Rendered(Box<crate::model::reply::HostReply>),
     /// A job of a plugin ended.

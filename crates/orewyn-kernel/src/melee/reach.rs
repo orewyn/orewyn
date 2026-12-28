@@ -12,6 +12,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 use crate::kernel::inventory::enchantments::ARMOR;
+use crate::kernel::movement::eye_height;
 
 const WIDTH: f64 = 0.6;
 impl State {
@@ -30,14 +31,13 @@ impl State {
             .get(&player)
             .map(|b| b.stance)
             .unwrap_or_default();
-        let (height, eye) = if stance.gliding {
-            (0.6, 0.4)
-        } else if stance.sneaking {
-            (1.5, 1.27)
+        // Vanilla's sleeping box, which is narrower too.
+        let (width, height, eye) = if stance.sleeping.is_some() {
+            (0.2, 0.2, 0.2)
         } else {
-            (1.8, 1.62)
+            (WIDTH, self.player_height(player), eye_height(stance))
         };
-        Some((at, Aabb::of_entity(at.block(), WIDTH, height), eye))
+        Some((at, Aabb::of_entity(at.block(), width, height), eye))
     }
 
     pub(super) fn in_reach(&self, attacker: EntityId, target: EntityId) -> bool {

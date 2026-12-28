@@ -1,5 +1,6 @@
 //! A plugin whose behaviour a world uses is never turned off.
 
+use crate::common::clock::count_ticks;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
@@ -25,7 +26,9 @@ fn world(dir: &Path) -> String {
 
 async fn start(dir: &plugins::Dir, extra: &str) -> anyhow::Result<Instance> {
     let config = plugins::config(dir, extra);
-    Instance::start_full(&config, Vec::new(), None, &WorldProviders::default()).await
+    Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
+        .await
+        .inspect(count_ticks)
 }
 
 /// The chunks that the save in `dir` holds, fully generated.
@@ -131,6 +134,7 @@ async fn a_toggle_of_a_plugin_in_use_applies_at_the_next_start() {
     let config = Config::load(&file).expect("test config is valid");
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .unwrap();
     let off = plugins::config_text(&dir.toggle("test:faulty", false), &extra);
     assert_ne!(off, on);
@@ -161,6 +165,7 @@ async fn an_approval_taken_from_a_plugin_in_use_refuses_the_reload() {
     let config = Config::load(&file).expect("test config is valid");
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .unwrap();
     let withheld = dir.withhold("test:flat", "host:blocks/read");
     std::fs::write(&file, plugins::config_text(&withheld, &extra)).unwrap();
@@ -187,6 +192,7 @@ async fn a_toggle_does_not_hide_an_approval_taken_from_a_plugin_in_use() {
     let config = Config::load(&file).expect("test config is valid");
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .unwrap();
     // A plugin in use stays on when it is turned off, so its approvals still count.
     let changed = dir

@@ -3,11 +3,12 @@
 
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
-use crate::kernel::{Level, PluginFault};
+use crate::kernel::{Footstep, Lent, PluginFault};
 
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::cell::Cell;
+use crate::plugin::host::convert::client::footstep::WitStep;
 use crate::plugin::host::copy::Copy;
 use crate::plugin::host::deadline::arm;
 use crate::plugin::host::host_level::WitWorld;
@@ -27,6 +28,8 @@ pub(crate) const STATION_VERSION: &str = "0.1.0";
 const BEHAVIOURS: (&str, &str) = (BEHAVIOUR, BEHAVIOUR_VERSION);
 
 type Batch<'a> = (WitWorld, u64, &'a [u64]);
+type Steps<'a> = (WitWorld, u64, &'a [WitStep]);
+
 type Done = (Result<(), String>,);
 type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, bool, &'a str);
 type Taken = (Result<bool, String>,);
@@ -36,7 +39,7 @@ impl Copy {
     /// Calls the function `name`; the level is in the store while the call runs.
     pub(super) fn with_level<P, R>(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         (interface, version): (&str, &str),
         name: &str,
         params: impl FnOnce(WitWorld) -> P,
@@ -45,12 +48,12 @@ impl Copy {
         P: ComponentNamedList + Lower,
         R: ComponentNamedList + Lift + 'static,
     {
-        let Some(world) = level.as_ref().map(|l| WitWorld::from(l.world())) else {
-            return Err(PluginFault::Failed("no world".to_owned()));
-        };
-        std::mem::swap(level, &mut self.store.data_mut().level);
+        let world = level
+            .with(|l| Ok(WitWorld::from(l.world())))
+            .map_err(PluginFault::Failed)?;
+        self.store.data_mut().level = Some(level.clone());
         let result = self.call_behaviour((interface, version), name, params(world));
-        std::mem::swap(level, &mut self.store.data_mut().level);
+        self.store.data_mut().level = None;
         result
     }
 
@@ -97,7 +100,7 @@ impl Cell {
     /// Calls the function of a hook with its starts.
     pub(crate) fn block_hook(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         hook: BlockHook,
         seed: u64,
         starts: &[u64],
@@ -112,7 +115,7 @@ impl Cell {
     /// Calls `bone-meal`; whether the block took it.
     pub(crate) fn bone_meal(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
     ) -> Result<bool, PluginFault> {
@@ -124,10 +127,26 @@ impl Cell {
         })
     }
 
+    /// Calls `step-ons` or `fall-ons`.
+    pub(crate) fn block_steps(
+        &mut self,
+        level: &Lent,
+        hook: BlockHook,
+        seed: u64,
+        steps: &[Footstep],
+    ) -> Result<(), PluginFault> {
+        let steps: Vec<WitStep> = steps.iter().map(WitStep::from).collect();
+        self.claim_call(|copy| {
+            let params = |world| -> Steps<'_> { (world, seed, &steps) };
+            copy.with_level::<_, Done>(level, BEHAVIOURS, hook.export(), params)
+                .map(|(r,)| r)
+        })
+    }
+
     /// Calls `use-block`; whether the plugin took the use.
     pub(crate) fn block_use(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         player: Handle,

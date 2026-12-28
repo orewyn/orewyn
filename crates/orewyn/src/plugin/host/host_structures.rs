@@ -8,24 +8,35 @@ use crate::plugin::contracts::{ContractError, Value};
 use wasmtime::component::LinkerInstance;
 
 use crate::plugin::host::ctx::Ctx;
+use crate::plugin::host::host_api::{STRUCTURES, failed};
+use crate::plugin::host::host_nearest;
 use crate::plugin::host::later;
-use crate::plugin::host::locate::Search;
+use crate::plugin::host::locate::{Search, Work};
 use crate::plugin::host::services::HostServices;
 
 /// The largest radius, in placement cells: the one of the `/locate` command.
 const MAX_RADIUS: u32 = 100;
-/// The longest structure ID.
+/// The longest ID that a search takes.
 const MAX_NAME: usize = 256;
 /// The largest x and z, in blocks: the world border.
 const BORDER: i32 = 30_000_000;
 
-/// Defines `nearest` for one plugin.
+/// Whether the searches of the search thread answer `function`: `host:structures/query`,
+/// and `locate-biome` and `locate-point` of `host:blocks/read`.
+pub(crate) fn answers(contract: &str, function: &str) -> bool {
+    contract == STRUCTURES || (contract == "host:blocks/read" && function.starts_with("locate-"))
+}
+
+/// Defines one of these functions for one plugin.
 pub(crate) fn link(
     def: &mut LinkerInstance<'_, Ctx>,
     function: &str,
     services: &Arc<HostServices>,
     worlds: &Arc<Worlds>,
 ) -> wasmtime::Result<()> {
+    if function.starts_with("locate-") {
+        return host_nearest::link(def, function, services, worlds);
+    }
     let (services, worlds) = (Arc::clone(services), Arc::clone(worlds));
     later::link(def, function, "search for structures", move |data, args| {
         nearest(&services, &worlds, data, args)
@@ -48,12 +59,8 @@ fn nearest(
         return Err(crate::plugin::host::host_api::bad("nearest"));
     };
     let caller = &data.caller;
-    let from = position(from).map_err(ContractError::Failed)?;
-    if structure.len() > MAX_NAME {
-        return Err(ContractError::Failed(format!(
-            "a structure ID is at most {MAX_NAME} bytes"
-        )));
-    }
+    let from = position(from)?;
+    check_name(structure)?;
     let radius = i32::try_from(*radius)
         .ok()
         .filter(|_| *radius <= MAX_RADIUS)
@@ -63,30 +70,38 @@ fn nearest(
     let searched = view.searchable(*world).map_err(ContractError::Failed)?;
     let reply = later::open(worlds, caller, Job::Search)?;
     let ticket = reply.ticket;
-    let search = Search {
+    let work = Work::Structure {
         world: searched,
         structure: structure.clone(),
         from,
         radius,
-        reply,
     };
-    services
-        .structures
-        .submit(search)
-        .map_err(ContractError::Failed)?;
+    services.structures.submit(Search { work, reply });
     Ok(Value::U64(ticket))
 }
 
-fn position(bytes: &[u8]) -> Result<[i32; 3], String> {
+fn position(bytes: &[u8]) -> Result<[i32; 3], ContractError> {
     let (words, rest) = bytes.as_chunks::<4>();
     let ([x, y, z], []) = (words, rest) else {
-        return Err("a position is 12 bytes".to_owned());
+        return Err(failed("a position is 12 bytes".to_owned()));
     };
-    let at = [*x, *y, *z].map(i32::from_le_bytes);
+    check_position([*x, *y, *z].map(i32::from_le_bytes))
+}
+
+/// The position that a search starts at, if it is inside the world border.
+pub(crate) fn check_position(at: [i32; 3]) -> Result<[i32; 3], ContractError> {
     if at.iter().any(|v| !(-BORDER..=BORDER).contains(v)) {
-        return Err(format!("a position is within {BORDER} blocks of 0"));
+        return Err(failed(format!("a position is within {BORDER} blocks of 0")));
     }
     Ok(at)
+}
+
+/// Bounds what a search looks for.
+pub(crate) fn check_name(name: &str) -> Result<(), ContractError> {
+    if name.len() > MAX_NAME {
+        return Err(failed(format!("a searched ID is at most {MAX_NAME} bytes")));
+    }
+    Ok(())
 }
 
 #[cfg(test)]
@@ -96,7 +111,7 @@ mod tests {
     #[test]
     fn a_position_is_three_words_inside_the_border() {
         let bytes = |v: [i32; 3]| v.map(i32::to_le_bytes).concat();
-        assert_eq!(position(&bytes([1, -2, 3])), Ok([1, -2, 3]));
+        assert_eq!(position(&bytes([1, -2, 3])).ok(), Some([1, -2, 3]));
         assert!(position(&bytes([30_000_001, 0, 0])).is_err());
         assert!(position(&bytes([0, i32::MIN, 0])).is_err());
         assert!(position(&[0; 11]).is_err());

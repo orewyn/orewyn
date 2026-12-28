@@ -1,9 +1,11 @@
 //! The test plugin of claimed blocks: each random tick of wheat grows it by one stage, and the
 //! crop says how many calls and ticks it saw once it is ripe. The other hooks each put a block
-//! of their own above the block that they were called for.
+//! of their own above the block that they were called for. Steps and falls are logged, and a
+//! fall of 6 blocks or more breaks the block.
 #![no_std]
 
 use orewyn::blocks::{BlockUse, Cause, Level};
+use orewyn::events::HitTarget;
 use orewyn::prelude::*;
 
 /// The stages of wheat.
@@ -15,6 +17,16 @@ struct Crops {
     /// The state of wheat at stage 0, once asked for; the others follow it. The block states
     /// are not there yet when the plugin starts.
     seedling: Option<u32>,
+    /// Who has stepped, so that each is said once.
+    walkers: Vec<String>,
+}
+
+/// The name of a player, or the type of a mob.
+fn named(ctx: &Ctx, who: &HitTarget) -> String {
+    match who {
+        HitTarget::Player(player) => ctx.player_name(*player).unwrap_or_default(),
+        HitTarget::Entity(mob) => mob.kind.clone(),
+    }
 }
 
 /// Sets `block` above `at`.
@@ -80,6 +92,40 @@ impl Crops {
     #[orewyn::entity_inside]
     fn touched(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
         mark(ctx, level, at, "minecraft:redstone_block");
+    }
+
+    #[orewyn::stepped_on]
+    fn walked(
+        &mut self,
+        ctx: &mut Ctx,
+        _level: &mut Level<'_>,
+        _at: BlockPos,
+        who: &HitTarget,
+        _sneaking: bool,
+    ) {
+        let name = named(ctx, who);
+        if !self.walkers.contains(&name) {
+            ctx.info(format!("crops felt a step of {name}"));
+            self.walkers.push(name);
+        }
+    }
+
+    #[orewyn::fallen_on]
+    fn landed(
+        &mut self,
+        ctx: &mut Ctx,
+        level: &mut Level<'_>,
+        at: BlockPos,
+        who: &HitTarget,
+        fallen: f64,
+    ) {
+        let name = named(ctx, who);
+        ctx.info(format!("crops felt {name} fall {fallen:.0}"));
+        if fallen > 5.5
+            && let Err(e) = level.destroy(at)
+        {
+            ctx.warn(format!("could not break: {e}"));
+        }
     }
 
     #[orewyn::block_event]

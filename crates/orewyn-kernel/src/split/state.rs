@@ -111,7 +111,6 @@ impl State {
             graph: _,
             registry: _,
             pool: _,
-            pace: _,
             routes: _,
             trapped: _,
             reload: _,

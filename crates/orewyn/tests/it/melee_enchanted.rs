@@ -1,5 +1,6 @@
 //! What the enchantments on held and worn items do in a fight (issue #663).
 
+use crate::common::clock::InGame;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
 use orewyn::tools::testclient::protocol::generated::types::{
     DataComponent, EnchantmentLevel, UntrustedComponentPatch, UntrustedItemStack,
@@ -44,7 +45,7 @@ pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, compone
     d.instance.command(&format!("gamemode creative {who}"));
     let client: &mut TestClient = if who == "Ann" { &mut d.ann } else { &mut d.bob };
     client
-        .fought_for(std::time::Duration::from_millis(300))
+        .fought_in(std::time::Duration::from_millis(300))
         .await
         .unwrap();
     client
@@ -64,7 +65,7 @@ pub(crate) async fn give(d: &mut Duel, who: &str, slot: i16, name: &str, compone
         .await
         .unwrap();
     client
-        .fought_for(std::time::Duration::from_millis(300))
+        .fought_in(std::time::Duration::from_millis(300))
         .await
         .unwrap();
     d.instance.command(&format!("gamemode survival {who}"));
@@ -125,7 +126,7 @@ async fn fire_aspect_burns_and_thorns_hurts_back() {
     );
     let later = d
         .bob
-        .fought_for(std::time::Duration::from_millis(2_500))
+        .fought_in(std::time::Duration::from_millis(2_500))
         .await
         .unwrap();
     assert!(health(&later).iter().any(|h| *h < 13.0), "{later:?}");

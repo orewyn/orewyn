@@ -1,25 +1,35 @@
 //! One plugin in the kernel's schedule.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
+use std::time::Duration;
 
 use orewyn_contracts::{DecisionKind, EventDef, Manifest, PluginId};
 
 use crate::kernel::plugin::PluginInstance;
-use crate::kernel::query::QueryState;
+use crate::kernel::tick::beside::Beside;
 use crate::kernel::trap_pause::Pause;
 
 pub(crate) mod deliver;
+pub(crate) mod lane;
 pub(crate) mod port;
+pub(crate) mod seat;
 mod send;
 
 /// A plugin that the kernel calls each tick.
 pub struct PluginSlot {
     /// The checked manifest.
     pub manifest: Manifest,
-    /// The running plugin, native or WebAssembly.
-    instance: Box<dyn PluginInstance>,
-    /// What the plugin has been sent.
-    pub(crate) state: QueryState,
+    /// The running plugin, native or WebAssembly, and what it has been sent.
+    pub(crate) seat: Arc<seat::Seat>,
+    /// The inbox, which the plugins that it can reach share.
+    pub(crate) lane: Arc<lane::Lane>,
+    /// The threads that run it; `None` until the kernel has them, and then calls run inline.
+    pub(crate) threads: Option<Arc<Beside>>,
+    /// Its own limit for a call in step, if it has one.
+    pub(crate) deadline: Option<Duration>,
+    /// Whether it has a tick system. Kept here, so that no reload waits to ask.
+    pub(crate) ticks: bool,
     /// Traps so far.
     pub(crate) traps: u32,
     /// What its traps led to: a pause, and what waits for its end.
@@ -30,10 +40,15 @@ impl PluginSlot {
     /// A slot for a plugin that starts on.
     #[must_use]
     pub fn new(manifest: Manifest, instance: Box<dyn PluginInstance>) -> Self {
+        let deadline = instance.deadline();
+        let ticks = instance.ticks();
         Self {
             manifest,
-            instance,
-            state: QueryState::default(),
+            seat: Arc::new(seat::Seat::new(instance)),
+            lane: Arc::default(),
+            threads: None,
+            deadline,
+            ticks,
             traps: 0,
             pause: Pause::default(),
         }

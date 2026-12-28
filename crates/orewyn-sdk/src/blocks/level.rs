@@ -6,10 +6,12 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::packed;
 
-use super::{BlockState, Cause};
+use super::BlockState;
 use crate::BlockPos;
 use crate::error::Error;
 use crate::handles::WorldHandle;
+use crate::inventory::Container;
+use crate::items::{Item, packed as packed_items};
 use crate::random::Random;
 use crate::world::host::blocks::level as host;
 
@@ -56,12 +58,12 @@ impl Sections {
 /// }
 /// ```
 pub struct Level<'a> {
-    world: WorldHandle,
+    pub(super) world: WorldHandle,
     seed: u64,
     sections: &'a mut Sections,
 }
 
-fn words_of(at: BlockPos) -> [i32; 3] {
+pub(super) fn words_of(at: BlockPos) -> [i32; 3] {
     [at.x, at.y, at.z]
 }
 
@@ -133,8 +135,23 @@ impl<'a> Level<'a> {
     pub fn set(&mut self, at: BlockPos, state: BlockState) -> Result<(), Error> {
         /// Vanilla's update flags: neighbours and clients.
         const UPDATE_ALL: u32 = 3;
+        self.set_flagged(at, state, UPDATE_ALL)
+    }
+
+    /// Sets the block at `at` with vanilla's update flags. 3 updates neighbours and clients.
+    /// 18 tells clients only, without shape updates. 64 says that a piston moved the block.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::set`].
+    pub fn set_flagged(
+        &mut self,
+        at: BlockPos,
+        state: BlockState,
+        flags: u32,
+    ) -> Result<(), Error> {
         let pos = words_of(at);
-        let outdated = host::set(self.world.to_wit(), packed::block(pos), state.0, UPDATE_ALL)?;
+        let outdated = host::set(self.world.to_wit(), packed::block(pos), state.0, flags)?;
         if let Some(s) = self.sections.held.get_mut(&packed::section_of(pos)) {
             packed::set_state(&mut s.words, packed::index(pos), state.0);
         }
@@ -142,42 +159,7 @@ impl<'a> Level<'a> {
         Ok(())
     }
 
-    /// Changes blocks for a cause, as the core's own rules do. It raises the
-    /// `orewyn:block/*` event of the cause, which a plugin can cancel. The event names the
-    /// block at `from` and the first of `blocks`.
-    ///
-    /// True if the blocks are set now. False while a plugin watches the event. Then they are
-    /// set in the next tick, unless that plugin cancels them.
-    ///
-    /// ```ignore
-    /// #[orewyn::random_tick]
-    /// fn grow(&mut self, _ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) {
-    ///     let _ = level.change(Cause::Grow, at, &[(at, self.ripe)]);
-    /// }
-    /// ```
-    ///
-    /// # Errors
-    ///
-    /// No block, where no chunk is loaded, a state that does not exist, or more than 32,768
-    /// blocks in one call.
-    pub fn change(
-        &mut self,
-        cause: Cause,
-        from: BlockPos,
-        blocks: &[(BlockPos, BlockState)],
-    ) -> Result<bool, Error> {
-        let list: Vec<(u64, u32)> = blocks
-            .iter()
-            .map(|&(at, state)| (packed::block(words_of(at)), state.0))
-            .collect();
-        let from = packed::block(words_of(from));
-        let done = host::change(self.world.to_wit(), from, cause.to_wit(), &list)?;
-        let applied = done.is_some();
-        self.stale(done.unwrap_or_default());
-        Ok(applied)
-    }
-
-    fn stale(&mut self, sections: Vec<u64>) {
+    pub(super) fn stale(&mut self, sections: Vec<u64>) {
         for section in sections {
             if let Some(s) = self.sections.held.get_mut(&section) {
                 s.version = 0;
@@ -215,6 +197,35 @@ impl<'a> Level<'a> {
     /// Where no chunk is loaded.
     pub fn event(&mut self, at: BlockPos, id: u8, param: u8) -> Result<(), Error> {
         host::event(self.world.to_wit(), packed::block(words_of(at)), id, param)?;
+        Ok(())
+    }
+
+    /// What the container at `at` holds now, the writes of this call included.
+    ///
+    /// # Errors
+    ///
+    /// Where no chunk is loaded or the block holds no items, and without the permission
+    /// `host:inventory/read`.
+    pub fn container(&mut self, at: BlockPos) -> Result<Container, Error> {
+        let bytes = host::container(self.world.to_wit(), packed::block(words_of(at)))?;
+        Container::unpack(&bytes)
+    }
+
+    /// Sets slots of the container at `at`, 0 first. `None` empties a slot. It applies at
+    /// once, in the order of the other writes, and comparators hear of it.
+    ///
+    /// # Errors
+    ///
+    /// As for [`Level::container`], with the permission `host:inventory/write`, and an item
+    /// that does not exist or passes its limit, and in a question of a station.
+    pub fn set_container(
+        &mut self,
+        at: BlockPos,
+        slots: &[(u8, Option<&Item>)],
+    ) -> Result<(), Error> {
+        let items = packed_items(slots.iter().copied())?;
+        let at = packed::block(words_of(at));
+        host::set_container(self.world.to_wit(), at, &items)?;
         Ok(())
     }
 

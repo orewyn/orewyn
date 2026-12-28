@@ -8,6 +8,7 @@ use crate::world::orewyn::player::events as pe;
 
 /// What brings a bolt down.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum LightningCause {
     /// A thunderstorm.
     Weather,

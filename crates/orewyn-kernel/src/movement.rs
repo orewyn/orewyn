@@ -21,6 +21,8 @@ use crate::kernel::worlds::ClientOp;
 const WIDTH: f64 = 0.6;
 /// The heights of a player: standing, sneaking, and swimming or gliding.
 const HEIGHTS: [f64; 3] = [1.8, 1.5, 0.6];
+/// Vanilla's eye heights in the same poses.
+const EYES: [f64; 3] = [1.62, 1.27, 0.4];
 const STEP: f64 = 0.6;
 /// The square of the distance in blocks that one move packet may cover, on
 /// foot and gliding.
@@ -48,13 +50,18 @@ impl BlockReader for Loaded<'_> {
     }
 }
 
-/// The index in `HEIGHTS` of the pose of a player.
+/// The index in `HEIGHTS` and `EYES` of the pose of a player.
 fn pose(stance: Stance) -> usize {
     if stance.gliding || stance.swimming {
         2
     } else {
         usize::from(stance.sneaking)
     }
+}
+
+/// How high above the feet the eyes of a player are in the pose that they are in.
+pub(crate) fn eye_height(stance: Stance) -> f64 {
+    EYES.get(pose(stance)).copied().unwrap_or(EYES[0])
 }
 
 impl State {

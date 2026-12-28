@@ -1,5 +1,6 @@
 //! The instance of a case: the flat world with the case's blocks generated into it.
 
+use crate::common::clock::count_ticks;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
@@ -89,5 +90,6 @@ pub async fn start(case: &Case) -> Instance {
     let providers = WorldProviders::default().generator("test:case", Arc::new(setup));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap()
 }

@@ -45,7 +45,12 @@ impl State {
 impl State {
     /// Makes the table of the loaded plugins again.
     pub(crate) fn route(&mut self) {
-        self.routes = Routes::build(&self.catalog, &mut self.slots, &mut self.store);
+        // A kernel without plugins starts no thread for them.
+        let threads = (!self.slots.is_empty())
+            .then(|| self.pool.plugins())
+            .flatten();
+        let threads = threads.as_ref();
+        self.routes = Routes::build(&self.catalog, &mut self.slots, &mut self.store, threads);
         for slot in &mut self.slots {
             slot.report_traps(&self.trapped);
         }

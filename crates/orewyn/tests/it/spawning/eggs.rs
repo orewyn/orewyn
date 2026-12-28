@@ -1,5 +1,6 @@
 //! A player uses a spawn egg on a block or on water (issue #1436), or on a mob (issue #2024).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -25,7 +26,7 @@ async fn arena(mode: &str) -> (Instance, TestClient) {
 
 async fn got(client: &mut TestClient) -> Vec<Other> {
     client
-        .others_for(Duration::from_millis(1_000))
+        .others_in(Duration::from_millis(1_000))
         .await
         .unwrap()
 }
@@ -112,7 +113,7 @@ async fn summoned(instance: &Instance, ann: &mut TestClient, kind: &str) -> i32 
 /// Uses the one mob of `kind`, brought back beside Ann first, as it may have wandered off.
 async fn use_on(instance: &Instance, ann: &mut TestClient, kind: &str, entity: i32) -> Vec<Other> {
     instance.command(&format!("tp @e[type={kind},limit=1] 2.5 63 0.5"));
-    ann.others_for(Duration::from_millis(200)).await.unwrap();
+    ann.others_in(Duration::from_millis(200)).await.unwrap();
     ann.use_entity(entity, InteractionHand::MainHand)
         .await
         .unwrap();

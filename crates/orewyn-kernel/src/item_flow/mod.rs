@@ -152,8 +152,10 @@ impl State {
     /// Counts a stack that a command made, with what is inside it.
     pub(crate) fn command_made(&mut self, stack: &ItemStack) {
         if self.inventories.flow.on {
+            // A plugin that summons says so with `making`.
+            let cause = self.inventories.flow.spawning.unwrap_or(Cause::Command);
             for ((item, _), count) in tally::count(&self.inventories.data, [stack]) {
-                self.inventories.flow.made(&item, count, Cause::Command);
+                self.inventories.flow.made(&item, count, cause);
             }
         }
     }

@@ -1,6 +1,8 @@
 //! `host:inventory`: a plugin reads and sets every slot that `/item` names, of a player, a
 //! mob, an item entity, a minecart, a stand and a frame (ADR-0758).
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -16,7 +18,7 @@ async fn read(ann: &mut TestClient, line: &str, wanted: &str) {
     let deadline = Instant::now() + Duration::from_secs(30);
     loop {
         ann.command(line).await.unwrap();
-        let seen = ann.seen_for(Duration::from_millis(300)).await.unwrap();
+        let seen = ann.seen_in(Duration::from_millis(300)).await.unwrap();
         let told: Vec<_> = seen
             .iter()
             .filter_map(|s| match s {
@@ -49,7 +51,7 @@ async fn a_plugin_reads_and_sets_every_item_slot() {
     let config = plugins::config(&dir, &extra);
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    let instance = instance.await.unwrap();
+    let instance = instance.await.inspect(count_ticks).unwrap();
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("op Ann");
     of_a_player(&mut ann.client).await;

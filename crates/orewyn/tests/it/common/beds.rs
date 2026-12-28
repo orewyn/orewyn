@@ -1,5 +1,6 @@
 //! Setup of the tests of beds and respawn anchors.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -64,7 +65,7 @@ pub async fn killer(instance: &Instance) -> TestClient {
 
 /// Bob as Ann's client numbers it, from what it was told lately.
 pub async fn target(ann: &mut TestClient) -> Option<i32> {
-    spawned(&ann.others_for(Duration::from_millis(700)).await.unwrap())
+    spawned(&ann.others_in(Duration::from_millis(700)).await.unwrap())
 }
 
 pub fn spawned(others: &[Other]) -> Option<i32> {
@@ -83,7 +84,7 @@ pub async fn die_and_respawn(
     // Three blows kill; a fourth makes up for one that came too soon to count.
     for _ in 0..4 {
         ann.attack(bob_seen).await.unwrap();
-        bob.fought_for(Duration::from_millis(800)).await.unwrap();
+        bob.fought_in(Duration::from_millis(800)).await.unwrap();
     }
     bob.respawn().await.unwrap();
     seen(bob, 1_500).await

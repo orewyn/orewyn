@@ -162,6 +162,37 @@ impl Commands {
         text!("at {} {} {}: {note}", spot.x, spot.y, spot.z).color("gold")
     }
 
+    #[orewyn::command("view <who:player> <through:entities>")]
+    fn view(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: PlayerHandle,
+        through: &[Entity],
+    ) -> Result<(), Error> {
+        through
+            .iter()
+            .try_for_each(|one| ctx.spectate(who, &one.uuid))
+    }
+
+    /// Makes a spectator and views through in one tick.
+    #[orewyn::command("watch <who:player> <through:entities>")]
+    fn watch(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        who: PlayerHandle,
+        through: &[Entity],
+    ) -> Result<(), Error> {
+        ctx.set_game_mode(who, GameMode::Spectator)?;
+        self.view(ctx, cmd, who, through)
+    }
+
+    #[orewyn::command("unview <who:player>")]
+    fn unview(&mut self, ctx: &mut Ctx, _: &Command, who: PlayerHandle) -> Result<(), Error> {
+        ctx.stop_spectating(who)
+    }
+
     /// Says where it was run from, past the reply that a sign drops.
     #[orewyn::command("poke <at:position>", level = 2)]
     fn poke(&mut self, ctx: &mut Ctx, cmd: &Command, at: Vec3) -> Result<&'static str, Error> {

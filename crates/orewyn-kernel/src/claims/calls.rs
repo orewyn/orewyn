@@ -1,12 +1,14 @@
 //! What a plugin that claims blocks is called for.
 
-use super::{Answer, Level, Question};
+use super::{Answer, Lent, Question};
+use crate::kernel::claims::Footstep;
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
 
 /// The calls of a plugin that claims blocks. The blocks of one world are lent to it in
-/// `level` for the call.
+/// `level` for the call, and the tick takes them back at the hard deadline of a call in step
+/// ([ADR-0649](../../../../docs/adr/ADR-0649-a-call-in-step-never-keeps-the-tick.md)).
 pub trait ClaimedBlocks {
     /// Gives the plugin what happened to its claimed blocks of one world.
     ///
@@ -15,10 +17,23 @@ pub trait ClaimedBlocks {
     /// A trap, the plugin's error, or no behaviour.
     fn block_hook(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         hook: BlockHook,
         seed: u64,
         starts: &[u64],
+    ) -> Result<(), PluginFault>;
+
+    /// Calls `step-ons` or `fall-ons` with those on the claimed blocks of one world.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_steps(
+        &mut self,
+        level: &Lent,
+        hook: BlockHook,
+        seed: u64,
+        steps: &[Footstep],
     ) -> Result<(), PluginFault>;
 
     /// A player right-clicks a claimed block; whether the plugin took the use.
@@ -28,7 +43,7 @@ pub trait ClaimedBlocks {
     /// A trap, the plugin's error, or no behaviour.
     fn block_use(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         player: Handle,
@@ -41,12 +56,7 @@ pub trait ClaimedBlocks {
     /// # Errors
     ///
     /// A trap, the plugin's error, or no behaviour.
-    fn bone_meal(
-        &mut self,
-        level: &mut Option<Box<Level>>,
-        seed: u64,
-        at: u64,
-    ) -> Result<bool, PluginFault>;
+    fn bone_meal(&mut self, level: &Lent, seed: u64, at: u64) -> Result<bool, PluginFault>;
 
     /// Asks the plugin that claims a station block what it does.
     ///
@@ -55,7 +65,7 @@ pub trait ClaimedBlocks {
     /// A trap, the plugin's error, or no behaviour.
     fn station(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         question: &Question,

@@ -1,5 +1,7 @@
 //! A plugin freezes, steps, speeds up and sprints the ticks, and the client hears of it.
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
@@ -31,7 +33,7 @@ async fn ticking(client: &mut TestClient) -> (u64, String) {
 
 /// Lets the instance tick for a while and returns what `/ticking` answers after it.
 async fn later(client: &mut TestClient) -> (u64, String) {
-    client.seen_for(Duration::from_millis(500)).await.unwrap();
+    client.seen_in(Duration::from_millis(500)).await.unwrap();
     ticking(client).await
 }
 
@@ -40,7 +42,7 @@ async fn a_plugin_freezes_steps_and_unfreezes_a_world() {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_ticks");
     let config = plugins::config(&dir, "[worlds]\nview-distance = 2\n");
-    let instance = Instance::start(&config).await.unwrap();
+    let instance = Instance::start(&config).await.inspect(count_ticks).unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     assert_eq!(ticking(&mut ann).await.1, "20 false 0 0");
     assert_eq!(ann.ticking(), None);
@@ -73,7 +75,7 @@ async fn a_plugin_slows_the_ticks_and_sprints_past_the_rate() {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_ticks");
     let config = plugins::config(&dir, "[worlds]\nview-distance = 2\n");
-    let instance = Instance::start(&config).await.unwrap();
+    let instance = Instance::start(&config).await.inspect(count_ticks).unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
 
     ann.command("pace 0").await.unwrap();
@@ -104,7 +106,7 @@ async fn a_plugin_unfreezes_a_game_that_sprints() {
     common::logs::capture();
     let dir = plugins::package_of("orewyn_test_ticks");
     let config = plugins::config(&dir, "[worlds]\nview-distance = 2\n");
-    let instance = Instance::start(&config).await.unwrap();
+    let instance = Instance::start(&config).await.inspect(count_ticks).unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     ann.command("hold").await.unwrap();
     read_until(&mut ann, |c| c.ticking() == Some((20.0, true))).await;

@@ -40,6 +40,24 @@ impl WaypointIcon {
     }
 }
 
+/// A player's waypoint as plugins read it.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PlayerWaypoint {
+    /// Whether the player is on the locator bar: not while crouching or with a head covered.
+    pub transmits: bool,
+    /// How it is drawn.
+    pub icon: WaypointIcon,
+}
+
+impl Default for PlayerWaypoint {
+    fn default() -> Self {
+        Self {
+            transmits: true,
+            icon: WaypointIcon::default(),
+        }
+    }
+}
+
 /// Where a waypoint points. The farther the source, the less a client is told.
 #[derive(Debug, Clone, Copy, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum WaypointTarget {

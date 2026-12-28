@@ -29,9 +29,6 @@ use crate::instance::metrics::Metrics;
 use crate::instance::world_providers::WorldProviders;
 use crate::model::{EdgeEvents, EdgeLink};
 
-/// The kernel tick: 20 TPS.
-pub(crate) const TICK: Duration = Duration::from_millis(50);
-
 /// Slack on top of one tick and the hard deadline for the edge's wait.
 const STATUS_SLACK: Duration = Duration::from_millis(30);
 
@@ -59,7 +56,7 @@ pub struct Instance {
 /// the hard deadline and a little slack, then answers with its defaults
 /// ([ADR-0027](../../docs/adr/ADR-0027-tick-loop-and-channels.md)).
 fn channel(config: &Config, metrics: &Metrics) -> (EdgeLink, EdgeEvents) {
-    let wait = TICK + longest_call(config) + STATUS_SLACK;
+    let wait = config.tick_length + longest_call(config) + STATUS_SLACK;
     let (link, events) = crate::model::edge_channel(4096, 256, wait);
     (link.measured(metrics.instruments()), events)
 }

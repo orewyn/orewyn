@@ -2,6 +2,7 @@
 //! in, and everything else is refused.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::net::IpAddr;
 
@@ -149,7 +150,11 @@ async fn a_secret_under_twelve_bytes_stops_the_start() {
         file.display().to_string()
     ))
     .unwrap();
-    let error = Instance::start(&config).await.err().expect("short secret");
+    let error = Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .err()
+        .expect("short secret");
     std::fs::remove_file(file).unwrap();
     let error = format!("{error:#}");
     assert!(error.contains("at least 12 bytes"), "{error}");

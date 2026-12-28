@@ -1,6 +1,7 @@
 //! The advancements of a data pack: a client sees and earns them, gets their rewards, and
 //! keeps them while the pack is away.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -66,7 +67,7 @@ async fn joined(instance: &Instance) -> (Player, Told) {
 async fn rewarded(ann: &mut Player, told: &mut Told) {
     let made = some("diamond", 1).map(|s| (s.item, s.count));
     for _ in 0..200 {
-        let got = ann.client.seen_for(Duration::from_millis(100)).await;
+        let got = ann.client.seen_in(Duration::from_millis(100)).await;
         let got = got.unwrap();
         told.take(got.clone());
         ann.take(got);
