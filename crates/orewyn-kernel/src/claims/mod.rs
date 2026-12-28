@@ -4,14 +4,24 @@
 
 mod actions;
 mod calls;
+mod container;
+mod entity_tick;
+mod lent;
 mod level;
+mod moves;
 mod run;
 mod station;
+mod steps;
 mod table;
+mod updates;
 
 pub use calls::ClaimedBlocks;
+pub use lent::Lent;
 pub use level::Level;
+pub use moves::Travelling;
 pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };
+pub use steps::Footstep;
 pub(crate) use table::{Claimed, Claims};
+pub use updates::side_of;

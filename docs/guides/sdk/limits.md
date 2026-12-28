@@ -11,7 +11,7 @@ Preview: this API can still change.
 
 ## What the host enforces
 
-- **Time.** Each call has a deadline (the plugin time limit, see the [plugins guide](../plugins.md)). A call that runs past it is stopped, repeated failures [pause the plugin](../plugins.md#a-plugin-that-keeps-trapping), and the host logs the reason. A [plugin that a world uses](../plugins.md#plugins-that-a-world-uses) stays on.
+- **Time.** A tick waits at most the hard deadline for a call that it needs at once: a decision, the apply hook of your own event, a command inside a command, a use of a claimed block and a station question. A later answer is dropped, the fields take their timeout results, and what a claimed block handler sets afterwards is refused. Your handler is not stopped, and further such calls time out at once until it ends. Every call also has a hang deadline, 10 seconds by default ([plugins guide](../plugins.md)). A call that runs past it is stopped, repeated failures [pause the plugin](../plugins.md#a-plugin-that-keeps-trapping), and the host logs the reason. A [plugin that a world uses](../plugins.md#plugins-that-a-world-uses) stays on.
 - **Memory.** Each plugin copy has a memory limit set by the admin. All its linear memories count against it together.
 - **What one call carries.** The arguments and results that the host copies out of a plugin cost at most the memory limit, and at most 128 MiB. A `list<u8>` of a typed call costs its length. In a call without static types, each element costs 48 bytes, so a byte list of 1 MiB costs 48 MiB. A call over the limit traps.
 - **Parts of a component.** A component has at most 8 core instances, 2 memories and 4 tables. A component over these does not load. One that `cargo orewyn build` makes has 3, 1 and 2.

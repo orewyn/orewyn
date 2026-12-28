@@ -1,6 +1,7 @@
 //! A plugin whose permissions the config does not approve stays off, and the lines that the
 //! instance prints approve it ([ADR-0307](../../../../../docs/adr/ADR-0307-approve-plugin-permissions-one-by-one.md)).
 
+use crate::common::clock::count_ticks;
 use std::process::Command;
 
 use crate::common;
@@ -43,6 +44,7 @@ async fn the_printed_lines_approve_a_refused_plugin() {
 
     let refused = Instance::start(&Config::from_toml(before).unwrap())
         .await
+        .inspect(count_ticks)
         .unwrap();
     assert!(refused.load_report().loaded.is_empty());
     refused.shutdown().await;
@@ -50,6 +52,7 @@ async fn the_printed_lines_approve_a_refused_plugin() {
     let approved = format!("{before}\n{}\n", lines.join("\n"));
     let instance = Instance::start(&Config::from_toml(&approved).unwrap())
         .await
+        .inspect(count_ticks)
         .unwrap();
     assert_eq!(instance.load_report().loaded, ["test:motd"]);
     instance.shutdown().await;

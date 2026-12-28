@@ -101,6 +101,10 @@ impl State {
                 let sender = crate::kernel::STRUCTURES_SENDER;
                 self.job_reply(Input::Located, Job::Search, sender, reply);
             }
+            EdgeEvent::Nearest(reply) => {
+                let sender = crate::kernel::NEAREST_SENDER;
+                self.job_reply(Input::Nearest, Job::Search, sender, reply);
+            }
             EdgeEvent::Rendered(reply) => {
                 let sender = crate::kernel::IMAGES_SENDER;
                 self.job_reply(Input::Rendered, Job::Render, sender, reply);

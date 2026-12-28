@@ -1,6 +1,7 @@
 //! `orewyn:player/exertion` and `damage`: a plugin hears what a player spent, sets its food
 //! and starves it (issue #1544).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::{Fought, TestClient};
@@ -14,7 +15,7 @@ const SURVIVAL: &str = "gamemode = \"survival\"\n[worlds]\ndefault = \"orewyn:lo
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\n";
 
 async fn watch(client: &mut TestClient) -> Vec<Fought> {
-    client.fought_for(Duration::from_secs(1)).await.unwrap()
+    client.fought_in(Duration::from_secs(1)).await.unwrap()
 }
 
 #[tokio::test]

@@ -52,7 +52,9 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
     write_operators(plan, &staged.dir)?;
     config::write_settings(&staged.dir, &plan.settings)?;
     let mut config = Config::from_toml(&text).map_err(|e| format!("the config of the run: {e}"))?;
-    config.plugin_limits.hard_deadline = HARD_DEADLINE;
+    // The tick waits for longer than any call may run, so that plugins run in step with it.
+    config.plugin_limits.hard_deadline = 2 * HARD_DEADLINE;
+    config.plugin_limits.hang_deadline = HARD_DEADLINE;
     // A test asserts what players see, not how long a reload takes (ADR-0700). The config
     // refuses a budget of a tick or more, so it is set here.
     config.reload.budget = Duration::MAX;

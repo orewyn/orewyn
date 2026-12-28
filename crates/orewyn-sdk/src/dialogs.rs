@@ -41,6 +41,7 @@ pub use input::DialogInput;
 
 /// What the client does with the screen after a button.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum AfterAction {
     /// Closes it. The dialog answers once.
     #[default]

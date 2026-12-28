@@ -2,7 +2,7 @@
 
 use wasmtime::component::{ComponentType, Lift, Lower};
 
-use crate::kernel::{Answer, Gift, Level, Nearby, PluginFault, Question};
+use crate::kernel::{Answer, Gift, Lent, Nearby, PluginFault, Question};
 use crate::plugin::BlockHook;
 use crate::plugin::host::cell::Cell;
 use crate::plugin::host::host_level::WitWorld;
@@ -31,7 +31,7 @@ impl Cell {
     /// Asks the plugin what a beacon or conduit gives.
     pub(super) fn giving(
         &mut self,
-        level: &mut Option<Box<Level>>,
+        level: &Lent,
         seed: u64,
         at: u64,
         question: &Question,

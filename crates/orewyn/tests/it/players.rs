@@ -1,6 +1,7 @@
 //! Players see each other, in the game modes of their worlds (milestone 0.2.0).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -16,7 +17,14 @@ const WORLDS: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000
     [worlds.\"orewyn:lobby\"]\nspawn = [0.5, 64.0, 0.5]\ngame-mode = \"adventure\"\n";
 
 async fn others(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_millis(500)).await.unwrap()
+    client.others_in(Duration::from_millis(500)).await.unwrap()
+}
+
+/// The same without positions: every 60 ticks one is sent again, moved or not.
+async fn poses(client: &mut TestClient) -> Vec<Other> {
+    let mut got = others(client).await;
+    got.retain(|o| !matches!(o, Other::Moved { .. }));
+    got
 }
 
 fn spawned(of: &[Other]) -> (i32, (f64, f64, f64)) {
@@ -73,18 +81,18 @@ async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
         flags,
         pose,
     };
-    assert_eq!(others(&mut ann).await, [posed(2, 5)]);
+    assert_eq!(poses(&mut ann).await, [posed(2, 5)]);
     bob.sneak(false).await.unwrap();
     bob.sprint(true).await.unwrap();
-    let got = others(&mut ann).await;
+    let got = poses(&mut ann).await;
     assert_eq!(got.last(), Some(&posed(8, 0)));
     bob.sprint(false).await.unwrap();
     // Nobody glides on nothing.
     bob.glide().await.unwrap();
-    assert!(!others(&mut ann).await.contains(&posed(-128, 1)));
+    assert!(!poses(&mut ann).await.contains(&posed(-128, 1)));
     wear_elytra(&instance, &mut bob, "Bob").await;
     bob.glide().await.unwrap();
-    let got = others(&mut ann).await;
+    let got = poses(&mut ann).await;
     assert_eq!(got.last(), Some(&posed(-128, 1)), "{got:?}");
 
     // Four chunks of view: 200 blocks away is out of it.

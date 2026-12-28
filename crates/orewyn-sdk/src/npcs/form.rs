@@ -124,6 +124,30 @@ impl NpcForm {
         self.flag("sleeping", true)
     }
 
+    /// A crouching `fox`.
+    #[must_use]
+    pub fn crouching(self) -> Self {
+        self.flag("crouching", true)
+    }
+
+    /// A `fox` that tilts its head.
+    #[must_use]
+    pub fn interested(self) -> Self {
+        self.flag("interested", true)
+    }
+
+    /// A `fox` in the air of its pounce.
+    #[must_use]
+    pub fn pouncing(self) -> Self {
+        self.flag("pouncing", true)
+    }
+
+    /// A `fox` with its head in the snow.
+    #[must_use]
+    pub fn faceplanted(self) -> Self {
+        self.flag("faceplanted", true)
+    }
+
     /// A shorn `sheep` or `bogged`.
     #[must_use]
     pub fn sheared(self) -> Self {

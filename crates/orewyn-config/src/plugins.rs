@@ -37,6 +37,8 @@ pub struct PluginsFile {
     /// Approve every permission that a plugin asks for.
     #[serde(rename = "approve-all-permissions")]
     pub approve_all_permissions: bool,
+    /// Threads that run the plugins; 0 is as many as there are cores.
+    pub threads: usize,
     /// Gone: only refused, with a message that says why.
     #[serde(skip_serializing)]
     pub preset: Option<Gone>,
@@ -51,6 +53,7 @@ impl Default for PluginsFile {
             dir: "plugins".to_owned(),
             cache_dir: "cache/plugins".to_owned(),
             approve_all_permissions: false,
+            threads: 0,
             preset: None,
             entries: BTreeMap::new(),
         }
@@ -122,6 +125,8 @@ pub struct PluginSettings {
     pub cache_dir: PathBuf,
     /// Every permission that a plugin asks for counts as approved.
     pub approve_all: bool,
+    /// Threads that run the plugins; 0 is as many as there are cores.
+    pub threads: usize,
     /// The toggle of each plugin ID that has one.
     pub toggles: BTreeMap<String, bool>,
     /// The approved permissions of each plugin ID.
@@ -159,6 +164,15 @@ impl Hosts {
 
 /// Why a config that still has a key that limits a plugin to part of an instance is refused.
 pub(crate) const RUNS_ONCE: &str = "the plugin now runs once, so delete this key";
+
+/// Above any number of cores, and it bounds the threads that a typo starts.
+const MAX_THREADS: usize = 256;
+
+fn threads(n: usize) -> Result<usize, ConfigError> {
+    (n <= MAX_THREADS)
+        .then_some(n)
+        .ok_or_else(|| value("plugins.threads", "must be 0 to 256"))
+}
 
 // complexity: 25, from before the limit (#1446)
 pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSettings, ConfigError> {
@@ -210,6 +224,7 @@ pub(crate) fn settings(f: PluginsFile, mode: InstanceMode) -> Result<PluginSetti
         dir: PathBuf::from(f.dir),
         cache_dir: PathBuf::from(f.cache_dir),
         approve_all: f.approve_all_permissions,
+        threads: threads(f.threads)?,
         toggles,
         approved,
         hosts,

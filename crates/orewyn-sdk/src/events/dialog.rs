@@ -8,6 +8,7 @@ use crate::handles::PlayerHandle;
 
 /// What one input of a dialog held.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum DialogValue {
     /// Of a text input, or the ID of the chosen option.
     Text(String),

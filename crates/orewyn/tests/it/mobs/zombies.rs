@@ -1,6 +1,7 @@
 //! Zombies: a client is noticed, chased and bitten, the others are called when one is hurt,
 //! they burn in the sun unless they wear a helmet, break doors in a hard world and leave experience and their loot.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -44,7 +45,7 @@ pub(super) async fn health_reaches(ann: &mut TestClient, health: f32) {
     let mut seen = Vec::new();
     while !seen.contains(&Fought::Health(health)) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(ann.fought_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(ann.fought_in(Duration::from_millis(100)).await.unwrap());
     }
 }
 
@@ -80,7 +81,7 @@ async fn a_hurt_zombie_calls_one_that_did_not_see_the_player() {
     let (instance, mut ann) = night("normal", "").await;
     instance.command("fill -2 63 4 3 65 4 stone");
     let hidden = zombie(&instance, &mut ann, "0.5 63 8.5", "{IsBaby:0b}").await;
-    let seen = ann.others_for(Duration::from_secs(2)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(2)).await.unwrap();
     assert!(!raises_arms(&seen, hidden), "{seen:#?}");
 
     instance.command("summon zombie 1.5 63 0.5 {IsBaby:0b}");
@@ -104,7 +105,7 @@ async fn a_zombie_burns_in_the_sun_and_not_in_water() {
     instance.command("summon zombie 3.5 63 3.5 {IsBaby:0b}");
     let seen = next(&mut ann, |s| !spawned(s, "zombie").is_empty()).await;
     let wet = spawned(&seen, "zombie")[0];
-    let seen = ann.others_for(Duration::from_secs(5)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(5)).await.unwrap();
     assert!(!burns(&seen, dry), "{seen:#?}");
 
     instance.command("time set noon");
@@ -112,7 +113,7 @@ async fn a_zombie_burns_in_the_sun_and_not_in_water() {
         burns(s, dry) && s.contains(&Other::Damaged(dry))
     })
     .await;
-    seen.extend(ann.others_for(Duration::from_secs(3)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(3)).await.unwrap());
     assert!(!burns(&seen, wet), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -124,7 +125,7 @@ async fn a_helmet_keeps_the_sun_off() {
     let data = "{IsBaby:0b,equipment:{head:{id:\"minecraft:iron_helmet\",count:1}}}";
     let id = zombie(&instance, &mut ann, "2.5 63 0.5", data).await;
     instance.command("time set noon");
-    let seen = ann.others_for(Duration::from_secs(5)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(5)).await.unwrap();
     assert!(!burns(&seen, id), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -157,9 +158,9 @@ async fn kill(instance: &Instance, ann: &mut TestClient, data: &str) -> (i32, Ve
     while !seen.contains(&Other::Signalled(id, 3)) {
         assert!(Instant::now() < deadline, "{seen:#?}");
         instance.command("tp Ann @e[type=zombie,limit=1]");
-        seen.extend(ann.others_for(Duration::from_millis(900)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(900)).await.unwrap());
         ann.attack(id).await.unwrap();
-        seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
     // Its body goes a second later.
     if !removed(&seen, id) {
@@ -201,7 +202,7 @@ async fn a_zombie_that_is_turned_off_goes_for_nobody() {
     let off = "\n[plugins]\n\"vanilla:mobs/zombie\" = false\n";
     let (instance, mut ann) = night("normal", off).await;
     let id = zombie(&instance, &mut ann, "2.5 63 0.5", "{IsBaby:0b}").await;
-    let seen = ann.others_for(Duration::from_secs(3)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
     assert!(!raises_arms(&seen, id), "{seen:#?}");
     instance.shutdown().await;
 }

@@ -44,8 +44,8 @@ impl Actor {
     #[orewyn::command("act dress")]
     fn dress(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
         let worn = [
-            (NpcSlot::MainHand, Item::new("iron_sword")),
-            (NpcSlot::Head, Item::new("iron_helmet")),
+            (EquipmentSlot::MainHand, Item::new("iron_sword")),
+            (EquipmentSlot::Head, Item::new("iron_helmet")),
         ];
         self.with(|w| ctx.equip_npc(w, 1, &worn))
     }
@@ -53,8 +53,8 @@ impl Actor {
     #[orewyn::command("act redress")]
     fn redress(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
         let worn = [
-            (NpcSlot::Head, Item::new("iron_helmet")),
-            (NpcSlot::MainHand, Item::new("iron_sword")),
+            (EquipmentSlot::Head, Item::new("iron_helmet")),
+            (EquipmentSlot::MainHand, Item::new("iron_sword")),
         ];
         self.with(|w| ctx.equip_npc(w, 1, &worn))
     }

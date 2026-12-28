@@ -83,11 +83,11 @@ impl Copy {
             },
         );
         bind(&mut store, |c| &mut c.limits);
-        let extra = millis(limits.hard_deadline).saturating_sub(millis(limits.soft_deadline));
+        let extra = millis(limits.hang_deadline).saturating_sub(millis(limits.soft_deadline));
         let id = shared.manifest.id.to_string();
         store.epoch_deadline_callback(move |mut cx| {
             if cx.data().overrun {
-                return Err(wasmtime::Error::msg("the hard deadline passed"));
+                return Err(wasmtime::Error::msg("the hang deadline passed"));
             }
             cx.data_mut().overrun = true;
             tracing::warn!(plugin.id = %id, "a call passed the soft deadline");

@@ -47,7 +47,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When no such state exists.
-    pub fn block_state(&mut self, name: &str) -> Result<BlockState, Error> {
+    pub fn block_state(&self, name: &str) -> Result<BlockState, Error> {
         Ok(BlockState(read::state_id(name)?))
     }
 
@@ -56,8 +56,20 @@ impl Ctx {
     /// # Errors
     ///
     /// When no such state exists.
-    pub fn block_state_name(&mut self, state: BlockState) -> Result<String, Error> {
+    pub fn block_state_name(&self, state: BlockState) -> Result<String, Error> {
         Ok(read::state_name(state.0)?)
+    }
+
+    /// The block entity type of the block of a state, such as `minecraft:sign` for an oak
+    /// sign, or `None` for a block without one. A block that was never written has a type
+    /// but nothing in [`Ctx::block_entities`].
+    ///
+    /// # Errors
+    ///
+    /// When no such state exists.
+    pub fn block_entity_type(&self, state: BlockState) -> Result<Option<String>, Error> {
+        let kind = read::block_entity_type(state.0)?;
+        Ok((!kind.is_empty()).then_some(kind))
     }
 
     /// The block at a position, or `None` if its chunk is neither loaded
@@ -86,7 +98,7 @@ impl Ctx {
     ///
     /// When the world handle is stale or the permission is missing.
     pub fn blocks(
-        &mut self,
+        &self,
         world: WorldHandle,
         at: &[impl Into<BlockPos> + Copy],
     ) -> Result<Vec<Option<BlockState>>, Error> {
@@ -105,7 +117,7 @@ impl Ctx {
     /// When the world has no `physics`, a number is not finite or the world handle is stale.
     /// Also when the boxes of the call sweep more than 65536 blocks together or the permission is
     /// missing.
-    pub fn collide(&mut self, world: WorldHandle, moves: &[BoxMove]) -> Result<Vec<Vec3>, Error> {
+    pub fn collide(&self, world: WorldHandle, moves: &[BoxMove]) -> Result<Vec<Vec3>, Error> {
         let mut packed = Vec::with_capacity(moves.len() * 64);
         for m in moves {
             for v in [m.feet, m.motion].into_iter().flat_map(<[f64; 3]>::from) {
@@ -131,7 +143,7 @@ impl Ctx {
     ///
     /// When the world has no `physics`, the world handle is stale or the permission is
     /// missing.
-    pub fn has_collision(&mut self, world: WorldHandle, state: BlockState) -> Result<bool, Error> {
+    pub fn has_collision(&self, world: WorldHandle, state: BlockState) -> Result<bool, Error> {
         Ok(read::has_collision(world.to_wit(), state.0)?)
     }
 
@@ -142,7 +154,7 @@ impl Ctx {
     ///
     /// When the world handle is stale or the permission is missing.
     pub fn rains_at(
-        &mut self,
+        &self,
         world: WorldHandle,
         at: &[impl Into<BlockPos> + Copy],
     ) -> Result<Vec<bool>, Error> {
@@ -177,7 +189,7 @@ impl Ctx {
     ///
     /// When the world handle is stale or the permission is missing.
     pub fn biomes(
-        &mut self,
+        &self,
         world: WorldHandle,
         at: &[impl Into<BlockPos> + Copy],
     ) -> Result<Vec<Option<BiomeId>>, Error> {

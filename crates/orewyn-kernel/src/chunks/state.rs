@@ -142,6 +142,8 @@ impl State {
         for (world, jobs) in jobs {
             self.note_jobs(world, jobs);
         }
+        // With the chunks that were just published.
+        self.publish_ticks(false);
         reports
     }
 

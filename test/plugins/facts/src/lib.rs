@@ -20,6 +20,24 @@ impl Facts {
     }
 }
 
+/// Whether an entry of each other registry with tags is in one of its tags.
+fn tagged(ctx: &mut Ctx) -> Result<String, Error> {
+    let asked = [
+        (TagRegistry::Fluid, "lava", "water"),
+        (TagRegistry::Biome, "desert", "is_forest"),
+        (TagRegistry::Enchantment, "mending", "exclusive_set/damage"),
+        (TagRegistry::EntityType, "pig", "skeletons"),
+    ];
+    let mut out = String::from("tags");
+    for (registry, member, tag) in asked {
+        let inside = ctx.registry_tagged(registry, member, tag)?;
+        let id = format!("minecraft:{member}");
+        let listed = ctx.registry_tag(registry, tag)?.contains(&id);
+        out += &format!(" {inside}/{listed}");
+    }
+    Ok(out)
+}
+
 /// What the host says a map shows of a state.
 fn mapped(ctx: &mut Ctx, state: &str) -> Result<String, Error> {
     let state = ctx.block_state(state)?;
@@ -92,5 +110,16 @@ fn lines(ctx: &mut Ctx, player: PlayerHandle) -> Result<Vec<String>, Error> {
             mapped(ctx, "minecraft:air")?
         ),
         format!("heights {}", heights(ctx, player)?),
+        entities(ctx)?,
+        tagged(ctx)?,
     ])
+}
+
+fn entities(ctx: &mut Ctx) -> Result<String, Error> {
+    let mut kinds = Vec::new();
+    for block in ["minecraft:chest", "minecraft:oak_sign", "minecraft:stone"] {
+        let state = ctx.block_state(block)?;
+        kinds.push(ctx.block_entity_type(state)?);
+    }
+    Ok(format!("{kinds:?}"))
 }

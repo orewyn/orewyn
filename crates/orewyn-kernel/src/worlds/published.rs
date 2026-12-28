@@ -1,4 +1,4 @@
-//! What plugins read by point and radius: placed entities, loose items and minecarts
+//! What plugins read by point and radius: placed entities, mobs, loose items and minecarts
 //! ([ADR-0518](../../../../docs/adr/ADR-0518-plugins-name-placed-entities-by-uuid.md)). The
 //! kernel publishes a kind only once a plugin imports its read.
 
@@ -27,6 +27,17 @@ pub struct Seen {
     pub turn: u8,
     /// The slot and the network NBT of each stack that it holds or wears.
     pub stacks: Vec<(u8, Vec<u8>)>,
+}
+
+/// One living mob as the last tick left it.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SeenMob {
+    /// The UUID, as a number.
+    pub uuid: u128,
+    /// Without `minecraft:`.
+    pub kind: &'static str,
+    /// Its feet.
+    pub position: [f64; 3],
 }
 
 /// One loose item as the last tick left it.
@@ -81,6 +92,7 @@ macro_rules! spots {
 }
 spots! {
     Seen in placed: |s| s.uuid;
+    SeenMob in mobs: |s| s.uuid;
     SeenItem in loose: |s| s.uuid;
     SeenCart in carts: |s| s.uuid.as_u128();
 }
@@ -123,6 +135,7 @@ impl Worlds {
     pub fn want(&self, read: &str) {
         match read {
             "placed" => self.placed.want(),
+            "mobs" => self.mobs.want(),
             "items" => self.loose.want(),
             "carts" => self.carts.want(),
             _ => {}

@@ -164,7 +164,7 @@ impl Ctx {
     /// A generator for one entity or chunk `id` in this tick.
     #[must_use]
     pub fn random(&self, id: u64) -> Random {
-        let salt = hash_name("");
-        Random::seeded(salt, id, self.tick)
+        let seed = hash_name("");
+        Random::seeded(seed, id, self.tick)
     }
 }

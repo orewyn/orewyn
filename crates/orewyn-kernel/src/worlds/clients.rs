@@ -8,16 +8,17 @@
 
 mod shared;
 mod sound;
-
 pub use shared::Shared;
 pub use sound::SoundSource;
 
+use crate::model::DeedItem;
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{
     Abilities, BodyChange, ClientInfo, GameMode, NamedSound, PlayerAdvancements, PlayerCommand,
     Stance, Station, Text, Vitals,
 };
 use orewyn_contracts::contracts::Handle;
+use uuid::Uuid;
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::store::EntityId;
@@ -43,8 +44,7 @@ pub struct ClientRow {
     pub rotation: [f32; 2],
     /// What the player sits on, as of the start of this tick.
     pub ride: Option<crate::model::Ride>,
-    /// Health, food, experience, effects and attributes, as of the start of
-    /// this tick.
+    /// Health, food, experience, effects and attributes, as of the start of this tick.
     pub vitals: Vitals,
     /// Where the player respawns, if not at the world's spawn, as of the start of this tick.
     pub respawn: Option<crate::model::RespawnPoint>,
@@ -54,6 +54,8 @@ pub struct ClientRow {
     pub advancements: Option<Shared<Box<dyn PlayerAdvancements>>>,
     /// The player's bobber, as of the start of this tick.
     pub line: Option<crate::model::FishingLine>,
+    /// The player's waypoint on the locator bar, as of the start of this tick.
+    pub waypoint: crate::model::PlayerWaypoint,
 }
 
 /// A change of a player's client, as a plugin asked for it.
@@ -70,12 +72,13 @@ pub enum ClientOp {
         /// `[yaw, pitch]`.
         rotation: [f32; 2],
     },
+    /// A spectator's view through the entity with this UUID; `None` gives its own view back.
+    Camera(Option<Uuid>),
     /// A new game mode, with its vanilla abilities.
     GameMode(GameMode),
     /// New abilities.
     Abilities(Abilities),
-    /// Something to show the client that changes no state of the kernel:
-    /// an action bar, a title.
+    /// Something to show the client that changes no state of the kernel: an action bar, a title.
     Show(PlayerCommand),
     /// Open a working station with no block.
     Station(Station),
@@ -94,10 +97,19 @@ pub enum ClientOp {
     },
     /// Play a sound that comes from another entity; the kernel names it when it applies.
     Sound(SoundSource, NamedSound),
+    /// Draw the player's waypoint differently.
+    Waypoint(Box<crate::model::WaypointIcon>),
     /// Change the player's body.
     Body(BodyChange),
     /// Put the player to sleep, wake it or set its respawn point.
     Rest(crate::kernel::RestChange),
+    /// Unlock or lock a recipe of the player's recipe book.
+    Recipe {
+        /// Its name, or `*` for every recipe.
+        name: String,
+        /// Unlock it; else lock it.
+        give: bool,
+    },
     /// Set a statistic, or add to it.
     Statistic {
         /// What it counts.
@@ -120,6 +132,13 @@ pub enum ClientOp {
     },
     /// Tell the player's advancements of an eye of ender that flies towards this column.
     EnderEye([i32; 2]),
+    /// Tell the player's advancements of a trade with the entity of this UUID.
+    VillagerTrade {
+        /// The entity, in the player's world.
+        villager: Uuid,
+        /// What the player got.
+        item: DeedItem,
+    },
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
 }
@@ -154,8 +173,7 @@ impl Worlds {
             .ok_or_else(|| "not a live player handle".to_owned())
     }
 
-    /// Looks at the client row of a player, without copying it. `look` runs under the
-    /// lock of the directory, so it must not ask the worlds again.
+    /// Looks at a player's client row without a copy. `look` holds a lock: it asks no worlds.
     ///
     /// # Errors
     ///

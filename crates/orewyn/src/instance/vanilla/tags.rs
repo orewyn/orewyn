@@ -60,7 +60,8 @@ fn content(
     // A registry that the data does not list, such as of villager trades, is not checked.
     let known = |registry: &str, id: &str| {
         let ids = entries.get(registry);
-        ids.is_none_or(|ids| ids.contains_key(id))
+        // The dialogs of packs are no entries of the registry, but their tags name them.
+        ids.is_none_or(|ids| ids.contains_key(id)) || (registry == "dialog" && packs.has_dialog(id))
     };
     let content = Content::load(&data_dir.join(VERSION_NAME), packs, &known)
         .context("reading the tags and recipes: run `cargo xtask extract-data`")?;

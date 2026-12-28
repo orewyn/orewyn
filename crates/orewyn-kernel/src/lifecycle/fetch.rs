@@ -1,12 +1,13 @@
-//! The end of a `fetch`, of a `find-points` and of a `claim-point`: the chunks reach the reads, and the answers
+//! The end of a `fetch`, of a `find-points`, of a `locate-point` and of a `claim-point`: the chunks reach the reads, and the answers
 //! reach the copy.
 
 use crate::model::HostReply;
 use orewyn_contracts::logs::{self, Quote};
 use orewyn_shared::world::ChunkPos;
 
+use crate::kernel::chunks::LOCATE_REACH;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::{Fetch, FindPoints, PointsOp};
+use crate::kernel::worlds::{Fetch, FindPoints, NearestPoint, PointsOp};
 
 /// The sender of the answer.
 const SENDER: &str = "host:blocks";
@@ -59,6 +60,7 @@ impl State {
     pub(crate) fn points_asked(&mut self, op: PointsOp) {
         match op {
             PointsOp::Find(search) => self.find_points(search),
+            PointsOp::Nearest(search) => self.locate_point(search),
             PointsOp::Claim {
                 hold,
                 plugin,
@@ -75,6 +77,19 @@ impl State {
             }
             PointsOp::Release(hold) => self.release_point_of(&hold.world, hold.mob, hold.pos),
         }
+    }
+
+    /// Takes what a `locate-point` needs of the loaded chunks and hands on the rest of it.
+    fn locate_point(&self, search: NearestPoint) {
+        let survey = self
+            .chunks
+            .get(&search.world)
+            .and_then(|c| c.survey(search.center, LOCATE_REACH, search.wanted));
+        let missing = format!("no blocks in `{}`", search.world);
+        (search.then)(
+            search.ticket,
+            Box::new(move || survey.ok_or(missing)?.nearest()),
+        );
     }
 
     /// Searches the points of interest of one world, loaded and stored, and answers.

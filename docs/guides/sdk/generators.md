@@ -113,7 +113,7 @@ Provide `orewyn:world-gen/structures` beside the generator, with `#[orewyn::prov
 
 | Function | Who asks | Answer |
 |---|---|---|
-| `find(world, about, biome, sought, x, y, z)` | `/locate` | `encode_found`; no bytes for nothing |
+| `find(world, about, biome, sought, x, y, z)` | `/locate`, `host:blocks/read.locate-biome` | `encode_found`; no bytes for nothing |
 | `locate(world, about, structure, x, y, z, radius)` | `host:structures/query` | `encode_spawn` of the position; no bytes for none |
 | `place_area(world, about, structure, x, y, z)` | `/place structure` | `encode_area` of the chunks that the start covers; no bytes when it does not start there |
 | `place(world, about, structure, x, y, z, around)` | `/place structure` | `encode_built`; `around` (`decode_chunks`) holds the loaded chunks of the area |

@@ -1,6 +1,7 @@
 //! Monster spawners: mobs appear around one while a player is near, by the settings that its
 //! block entity holds (ADR-0505).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -33,7 +34,7 @@ fn place(instance: &Instance, x: i32, kind: &str, more: &str) {
 }
 
 async fn watch(ann: &mut TestClient, seconds: u64) -> Vec<Other> {
-    ann.others_for(Duration::from_secs(seconds)).await.unwrap()
+    ann.others_in(Duration::from_secs(seconds)).await.unwrap()
 }
 
 #[tokio::test]

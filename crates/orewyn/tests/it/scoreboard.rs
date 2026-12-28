@@ -1,6 +1,7 @@
 //! `host:scoreboard`: what a plugin puts on the scoreboard of the instance, players see and
 //! selectors read (`cargo xtask plugins` builds the plugin).
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 
 use orewyn::instance::Instance;
@@ -89,7 +90,7 @@ async fn start_saved(dir: &common::plugins::Dir, world: &Path) -> Instance {
     let config = common::plugins::config(dir, &extra);
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    instance.await.unwrap()
+    instance.await.inspect(count_ticks).unwrap()
 }
 
 #[tokio::test]
@@ -146,7 +147,7 @@ async fn the_scores_and_team_of_an_entity_end_when_it_dies_or_is_removed() {
     let config = common::plugins::config(&dir, &config(None));
     let flat = providers("stone");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    let instance = instance.await.unwrap();
+    let instance = instance.await.inspect(count_ticks).unwrap();
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setup");
     see(&mut ann, |s| s.contains(&score("Ann", 3))).await;

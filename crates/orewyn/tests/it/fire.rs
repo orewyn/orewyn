@@ -2,6 +2,7 @@
 //! a plugin keeps it from spreading.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::building::{
     HOTBAR, assert_blocks, item, joined, place, plain, providers, state, world,
@@ -59,6 +60,7 @@ async fn flint_and_steel_lights_a_fire_that_burns_wool() {
     let config = plain(&world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let mut ann = joined(&instance, "Ann").await;
     light(&mut ann).await;
@@ -75,6 +77,7 @@ async fn a_plugin_stops_the_spread() {
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let mut ann = joined(&instance, "Ann").await;
     light(&mut ann).await;

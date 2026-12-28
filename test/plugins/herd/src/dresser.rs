@@ -1,12 +1,16 @@
 //! The mind of a mob whose looks the tests change. It stands, a bat in the air, and while a
-//! player holds a feather it dresses as its type says. A pig asks for a variant that only wolves have.
+//! player holds a feather it dresses as its type says. A pig asks for a variant that only wolves
+//! have, and a pufferfish puffs up. A panda takes its dress off again while a player holds a bone.
+//! A sniffer digs, and rises for a bone.
 
-use orewyn::chunks::mobs::{MobAction, MobLooks, MobMind, MobSenses, MobWorld};
+use orewyn::chunks::mobs::{MobAction, MobLooks, MobMind, MobPlayer, MobSenses, MobWorld};
 use orewyn::chunks::physics::Drive;
 
 #[derive(Debug)]
 pub struct Dresser {
     looks: MobLooks,
+    /// What it shows while a player holds a bone.
+    undressed: MobLooks,
     drive: Drive,
 }
 
@@ -26,26 +30,45 @@ impl Dresser {
                 .flag("tamed", true)
                 .flag("sitting", true),
             "creeper" => looks.flag("charged", true),
-            "fox" => looks.name("pose", "sleeping"),
+            "panda" => panda(true),
             "pig" => looks.name("variant", "ashen"),
+            "pufferfish" => looks.number("puff_state", 2),
+            "sniffer" => looks.name("state", "digging"),
             _ => return None,
         };
-        Some(Self { looks, drive })
+        let undressed = match kind {
+            "panda" => panda(false),
+            "sniffer" => MobLooks::default().name("state", "rising"),
+            _ => MobLooks::default(),
+        };
+        Some(Self {
+            looks,
+            undressed,
+            drive,
+        })
     }
 }
 
 impl MobMind for Dresser {
     fn tick(&mut self, senses: MobSenses<'_>, _: &mut dyn MobWorld) -> MobAction {
-        let feather = Some("minecraft:feather");
-        let asked = senses
-            .players
-            .iter()
-            .any(|p| p.held[0].as_deref() == feather);
+        let holds = |item| {
+            let held = |p: &MobPlayer| p.held[0].as_deref() == Some(item);
+            senses.players.iter().any(held)
+        };
         let mut action = MobAction::facing(senses.yaw);
         action.drive = self.drive;
-        if asked {
+        if holds("minecraft:feather") {
             action.looks = self.looks.clone();
+        } else if holds("minecraft:bone") {
+            action.looks = self.undressed.clone();
         }
         action
     }
+}
+
+/// Everything that a panda does at once, on or off.
+fn panda(on: bool) -> MobLooks {
+    ["eating", "sneezing", "rolling", "sitting", "on_back"]
+        .into_iter()
+        .fold(MobLooks::default(), |looks, key| looks.flag(key, on))
 }

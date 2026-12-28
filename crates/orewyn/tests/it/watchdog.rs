@@ -1,6 +1,7 @@
 //! A hung tick and a panic of the kernel thread both end the process, with a
 //! crash report and a status that is not 0.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::time::Duration;
 
@@ -70,6 +71,7 @@ async fn run_until_ended(dir: &Path, fail: Fail) {
     crashes.install();
     let instance = Instance::start_with(&config, vec![Box::new(Broken(fail))])
         .await
+        .inspect(count_ticks)
         .unwrap();
     crashes.watch(&instance);
     // Nobody listens, as a caller that is stuck: the process still ends.

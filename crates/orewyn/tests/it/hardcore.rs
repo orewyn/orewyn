@@ -1,5 +1,6 @@
 //! Hardcore worlds, as a client sees them (issue #418).
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -43,7 +44,7 @@ async fn a_hardcore_death_leaves_a_spectator_also_after_a_restart() {
     drop(bob);
     let mut bob = stand(&instance, "Bob", 0.5).await;
     instance.command("difficulty easy");
-    let told = bob.fought_for(Duration::from_millis(500)).await.unwrap();
+    let told = bob.fought_in(Duration::from_millis(500)).await.unwrap();
     assert!(
         !told.contains(&Fought::Difficulty(Difficulty::Easy)),
         "{told:?}"
@@ -74,7 +75,7 @@ async fn who_leaves_dead_comes_back_as_a_spectator() {
     walk_to_ann(&mut bob).await;
     for _ in 0..4 {
         ann.attack(id).await.unwrap();
-        bob.fought_for(Duration::from_millis(800)).await.unwrap();
+        bob.fought_in(Duration::from_millis(800)).await.unwrap();
     }
     drop(bob);
     seen(&mut ann, 500).await;

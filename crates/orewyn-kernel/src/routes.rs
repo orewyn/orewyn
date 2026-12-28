@@ -1,5 +1,5 @@
-//! The table of the loaded plugins: who hears each event, who has work in every tick and
-//! the lane of each. It is built at start and at a reload, so that no tick looks at a plugin
+//! The table of the loaded plugins: who hears each event and who has work in every tick.
+//! Building it also gives the plugins of a lane one inbox. It is built at start and at a reload, so that no tick looks at a plugin
 //! that has nothing to do
 //! ([ADR-0573](../../../docs/adr/ADR-0573-one-table-says-which-plugin-hears-an-event.md)).
 //!
@@ -7,10 +7,13 @@
 //! paused: the caller looks.
 
 use std::collections::BTreeMap;
+use std::sync::Arc;
 
 use crate::kernel::events::Catalog;
 use crate::kernel::slot::PluginSlot;
+use crate::kernel::slot::lane::Lane;
 use crate::kernel::store::Store;
+use crate::kernel::tick::beside::Beside;
 
 /// The plugins of one event.
 #[derive(Debug, Default, Clone)]
@@ -29,31 +32,41 @@ pub(crate) struct Routes {
     systems: Vec<usize>,
     /// The plugins that claim blocks.
     claimants: Vec<usize>,
-    /// Plugins that can reach each other through contracts have one lane.
-    lanes: Vec<usize>,
     ids: BTreeMap<String, usize>,
 }
 
 impl Routes {
     /// Makes the table, and looks up the components of each plugin's queries.
-    pub(crate) fn build(catalog: &Catalog, slots: &mut [PluginSlot], store: &mut Store) -> Self {
+    pub(crate) fn build(
+        catalog: &Catalog,
+        slots: &mut [PluginSlot],
+        store: &mut Store,
+        threads: Option<&Arc<Beside>>,
+    ) -> Self {
         let manifests: Vec<_> = slots.iter().map(|s| &s.manifest).collect();
         let components = crate::kernel::pipeline::components::components(&manifests);
         let mut routes = Self {
             events: vec![Listeners::default(); catalog.all().count()],
             ..Self::default()
         };
+        // The plugins of a lane share one inbox, the one that its first plugin has.
+        let mut inboxes: BTreeMap<usize, Arc<Lane>> = BTreeMap::new();
         for (i, slot) in slots.iter_mut().enumerate() {
-            slot.state.compile(&slot.manifest.queries, store);
+            slot.seat.state().compile(&slot.manifest.queries, store);
+            slot.threads = threads.cloned();
             routes.listen(catalog, i, slot);
-            if !slot.manifest.queries.is_empty() || slot.ticks() {
+            if !slot.manifest.queries.is_empty() || slot.ticks {
                 routes.systems.push(i);
             }
             if !slot.manifest.blocks.is_empty() {
                 routes.claimants.push(i);
             }
             let lane = components.get(slot.id()).copied().unwrap_or(usize::MAX);
-            routes.lanes.push(lane);
+            slot.lane = Arc::clone(
+                inboxes
+                    .entry(lane)
+                    .or_insert_with(|| Arc::clone(&slot.lane)),
+            );
             routes.ids.insert(slot.id().to_string(), i);
         }
         routes
@@ -102,10 +115,6 @@ impl Routes {
 
     pub(crate) fn claimants(&self) -> &[usize] {
         &self.claimants
-    }
-
-    pub(crate) fn lane(&self, plugin: usize) -> usize {
-        self.lanes.get(plugin).copied().unwrap_or(usize::MAX)
     }
 
     /// The place of a plugin in the schedule, by its ID.

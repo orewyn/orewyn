@@ -1,5 +1,5 @@
-//! What plugins read of entities in the next tick: their own entities, the values of every
-//! entity and the boxes that rays hit.
+//! What plugins read of entities in the next tick: their own entities, the values and eye
+//! heights of every entity and the boxes that rays hit.
 //!
 //! Each is a map that stays from tick to tick, and only what changed is written to it, so an
 //! entity that stands still costs nothing
@@ -7,7 +7,10 @@
 //! the store say what changed. A debug build builds each map again from nothing and compares,
 //! so a change that goes past them fails the tests.
 
+mod attributes;
+mod eyes;
 mod named;
+mod rides;
 mod tags;
 mod targets;
 mod views;
@@ -24,6 +27,9 @@ pub(crate) struct Reads {
     named: named::Named,
     targets: targets::Targets,
     tags: tags::Tagged,
+    eyes: eyes::Eyes,
+    attributes: attributes::Published,
+    rides: rides::Rides,
 }
 
 impl State {
@@ -34,9 +40,13 @@ impl State {
         self.publish_named_entities(&changed);
         self.publish_targets(&changed);
         self.publish_placed();
+        self.publish_mobs();
         self.publish_loose();
         self.publish_carts();
         self.publish_tags();
+        self.publish_eyes(&changed);
+        self.publish_attributes(&changed);
+        self.publish_seatings(&changed);
     }
 
     /// The entities that changed since the last tick, each once. Some may be gone, and some

@@ -137,7 +137,7 @@ pub(crate) fn prepare(
         registry: Arc::clone(&registry),
         handles,
         players: pipeline.players.clone(),
-        config: kernel_config(&settings.toggles, limits, pipeline, tick),
+        config: kernel_config(settings, limits, pipeline, tick),
         events_settings: kernel_settings(settings, pipeline.events)?,
         recording: None,
         reload: Some(rx),
@@ -213,6 +213,7 @@ fn worlds_for(
     worlds.set_dialogs(crate::kernel::DialogIds {
         packs: pipeline.services.data_packs.packs(),
         registry: Arc::clone(&pipeline.commands.dialogs),
+        tags: Arc::clone(&pipeline.commands.dialog_tags),
     });
     if let Some(loot) = &pipeline.loot {
         worlds.set_loot_book(Arc::clone(loot));

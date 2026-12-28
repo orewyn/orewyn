@@ -2,6 +2,7 @@
 //! changes when its tick comes, also after a restart (milestone 0.2.3).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
 
@@ -108,6 +109,7 @@ async fn start(extra: &str) -> Instance {
     let providers = providers("stone").block_behaviour(ticking());
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

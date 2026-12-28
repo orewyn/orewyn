@@ -54,6 +54,11 @@ pub struct MobAction {
     pub fuse: Option<Fuse>,
     /// What changes of how it looks. Only a plugin's mind sets it.
     pub looks: MobLooks,
+    /// The type that it turns into now, in place, such as `drowned`, with or without
+    /// `minecraft:`. Its name, gear, age, vehicle and riders stay, and so does whether it can
+    /// despawn. Its own type and a name that is not a mob change nothing. Only a plugin's mind
+    /// sets it, as the one below.
+    pub becomes: Option<String>,
     /// It throws off the players who ride it. Only a plugin's mind sets it.
     pub throws: bool,
     /// The rider who steers has tamed it: it belongs to them from now on. Nothing for a mob
@@ -66,6 +71,14 @@ pub struct MobAction {
     pub take: Option<u128>,
     /// It throws what its main hand holds towards this point. It does so before it takes.
     pub throw_item: Option<[f64; 3]>,
+    /// It uses up one of what its main hand holds, as when it eats it. It does so after it
+    /// throws and before it takes. What using the item does, such as healing, is the mind's
+    /// to do. Only a plugin's mind sets it.
+    pub consumes: bool,
+    /// It keeps what its main hand holds, as what it took: the stack drops for certain when
+    /// it dies, and it no longer despawns. For an item that a plugin put there. It counts
+    /// after `take`.
+    pub keep: bool,
     /// What the click of [`MobSenses::clicked`] does.
     pub answer: Option<ClickAnswer>,
 }
@@ -95,7 +108,10 @@ impl MobAction {
             looks: MobLooks::default(),
             take: None,
             throw_item: None,
+            consumes: false,
+            keep: false,
             answer: None,
+            becomes: None,
             throws: false,
             tames: false,
             attributes: None,

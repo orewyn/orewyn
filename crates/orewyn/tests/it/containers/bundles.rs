@@ -1,6 +1,7 @@
 //! Bundles: filling one by clicks, scrolling in it, emptying it by use and what a destroyed
 //! one leaves (#1335).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -45,7 +46,7 @@ async fn fill(ann: &mut Player, slots: &[i16]) {
 
 /// The stacks that appear on the ground in the next `ms` milliseconds.
 async fn dropped(ann: &mut Player, ms: u64) -> Vec<Stack> {
-    let arrived = ann.client.seen_for(Duration::from_millis(ms)).await;
+    let arrived = ann.client.seen_in(Duration::from_millis(ms)).await;
     let mut stacks = Vec::new();
     for event in arrived.unwrap() {
         match event {

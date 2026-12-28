@@ -49,6 +49,12 @@ impl Commands {
         format!("show {name}")
     }
 
+    /// A word that is `*`, as vanilla's `random reset *` has.
+    #[orewyn::command("kit reset *")]
+    fn reset_all(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> &'static str {
+        "reset all kits"
+    }
+
     #[orewyn::command("kit list")]
     fn list(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> &'static str {
         "list of kits"
@@ -154,6 +160,37 @@ impl Commands {
     #[orewyn::command("kit at <spot:position> <note:text>")]
     fn at(&mut self, _ctx: &mut Ctx, _cmd: &Command, spot: Vec3, note: String) -> Text {
         text!("at {} {} {}: {note}", spot.x, spot.y, spot.z).color("gold")
+    }
+
+    #[orewyn::command("view <who:player> <through:entities>")]
+    fn view(
+        &mut self,
+        ctx: &mut Ctx,
+        _: &Command,
+        who: PlayerHandle,
+        through: &[Entity],
+    ) -> Result<(), Error> {
+        through
+            .iter()
+            .try_for_each(|one| ctx.spectate(who, &one.uuid))
+    }
+
+    /// Makes a spectator and views through in one tick.
+    #[orewyn::command("watch <who:player> <through:entities>")]
+    fn watch(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        who: PlayerHandle,
+        through: &[Entity],
+    ) -> Result<(), Error> {
+        ctx.set_game_mode(who, GameMode::Spectator)?;
+        self.view(ctx, cmd, who, through)
+    }
+
+    #[orewyn::command("unview <who:player>")]
+    fn unview(&mut self, ctx: &mut Ctx, _: &Command, who: PlayerHandle) -> Result<(), Error> {
+        ctx.stop_spectating(who)
     }
 
     /// Says where it was run from, past the reply that a sign drops.
