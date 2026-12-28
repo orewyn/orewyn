@@ -1,6 +1,7 @@
 //! What a TNT minecart does beside the ride that all carts share (`MinecartTNT`): what lights
 //! its fuse, what sets it off at once and how strong its explosion is.
 
+use orewyn_random::RandomSource as _;
 use orewyn_shared::world::CartKind;
 use orewyn_shared::world::behaviour::{BlockView as _, Effect};
 use orewyn_shared::world::game_rules::{TNT_EXPLODES, TNT_EXPLOSION_DROP_DECAY};
@@ -129,7 +130,7 @@ impl Editor<'_> {
         }
         // As in vanilla, a world that lets no TNT explode still gives it the fuse.
         let random = &mut self.chunks.blasts;
-        let fuse = random.next_int(20) + random.next_int(20);
+        let fuse = random.next_int_bounded(20) + random.next_int_bounded(20);
         cart.set_fuse(i16::try_from(fuse).unwrap_or(FUSE));
     }
 

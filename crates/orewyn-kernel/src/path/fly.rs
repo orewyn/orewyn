@@ -1,10 +1,10 @@
 //! Flying.
 
+use orewyn_random::{LegacyRandom, RandomSource as _};
 use orewyn_shared::world::BlockPos;
 
 use super::ctx::{Ctx, containing, floor, offset};
 use super::nodes::NONE;
-use super::random::JavaRandom;
 use super::{PathType, PathWorld};
 
 /// The 26 neighbours in vanilla's order, as offsets.
@@ -142,12 +142,12 @@ impl<W: PathWorld + ?Sized> Ctx<'_, W> {
         }
         let low = containing(min[0], min[1], min[2]);
         let high = containing(max[0], max[1], max[2]);
-        let mut random = JavaRandom::new(self.mover.seed);
+        let mut random = LegacyRandom::new(self.mover.seed.cast_signed());
         (0..10)
             .map(|_| {
-                let x = low.x + random.next_int(high.x - low.x + 1);
-                let y = low.y + random.next_int(high.y - low.y + 1);
-                let z = low.z + random.next_int(high.z - low.z + 1);
+                let x = low.x + random.next_int_bounded(high.x - low.x + 1);
+                let y = low.y + random.next_int_bounded(high.y - low.y + 1);
+                let z = low.z + random.next_int_bounded(high.z - low.z + 1);
                 BlockPos { x, y, z }
             })
             .find(|&c| self.can_start_flying(c))

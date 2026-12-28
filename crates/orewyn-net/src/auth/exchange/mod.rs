@@ -9,7 +9,7 @@ pub mod spki;
 
 use x25519_dalek::{PublicKey, StaticSecret};
 
-pub use derive::{DirectionKey, Session};
+pub use derive::Session;
 
 /// The name the server uses for itself in the exchange, as vanilla.
 pub const SERVER_NAME: &str = "server";

@@ -1,5 +1,6 @@
 //! A wind burst: the push of an explosion without its harm.
 
+use orewyn_random::{LegacyRandom, RandomSource as _};
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 use orewyn_shared::world::physics::Aabb;
 
@@ -10,7 +11,6 @@ use crate::kernel::blocks::react::Reactor;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::combat::Burst;
-use crate::kernel::path::JavaRandom;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{CombatCommand, GameMode, PlayerCommand, SoundCategory};
@@ -125,7 +125,7 @@ impl State {
 
 /// The positions that the rays of the gust reach.
 fn reached(chunks: &mut WorldChunks, blast: Blast) -> Vec<Pos> {
-    let mut random = std::mem::replace(&mut chunks.blasts, JavaRandom::new(0));
+    let mut random = std::mem::replace(&mut chunks.blasts, LegacyRandom::new(0));
     let found = exploded(
         blast.center,
         blast.radius,
