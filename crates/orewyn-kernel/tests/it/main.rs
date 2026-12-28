@@ -25,6 +25,7 @@ mod forged_events;
 mod grid;
 mod hostile;
 mod intake;
+mod late;
 mod log_text;
 mod login;
 #[path = "../../../orewyn/tests/it/common/logs.rs"]

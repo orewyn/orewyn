@@ -49,7 +49,7 @@ fn id_of(of: &[Other], uuid: Uuid) -> i32 {
         .unwrap_or_else(|| panic!("{uuid} was not shown: {of:?}"))
 }
 
-fn cameras(of: &[Seen]) -> Vec<i32> {
+pub(crate) fn cameras(of: &[Seen]) -> Vec<i32> {
     of.iter()
         .filter_map(|s| match s {
             Seen::Camera(id) => Some(*id),

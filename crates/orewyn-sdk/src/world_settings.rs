@@ -30,6 +30,7 @@ use crate::Vec3;
 pub use orewyn_shared::world::weather::Weather as WeatherTimers;
 /// How hard a world is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Difficulty {
     /// No hunger loss, and mobs deal no damage.
     Peaceful,

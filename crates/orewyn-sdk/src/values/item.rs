@@ -15,7 +15,7 @@ impl Ctx {
     /// # Errors
     ///
     /// No such item, the text does not read, or the permission is missing.
-    pub fn parse_item(&mut self, text: &str) -> Result<Item, Error> {
+    pub fn parse_item(&self, text: &str) -> Result<Item, Error> {
         let bad = || Error::new(alloc::format!("not an item: {text}"));
         let (id, components) = bracketed(text, '[', ']').ok_or_else(bad)?;
         self.item_properties(id)?;

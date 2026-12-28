@@ -17,6 +17,8 @@ use crate::events::{Decision, Raised, WorldEvent};
 
 mod id;
 pub use id::Plugin;
+mod blocks;
+pub use blocks::BlockHandlers;
 mod stations;
 pub use stations::StationHandlers;
 
@@ -26,7 +28,7 @@ pub use stations::StationHandlers;
     message = "`{Self}` has no handlers block",
     label = "add `#[orewyn::handlers]` to an impl block of this plugin (it can be empty)"
 )]
-pub trait Handlers: StationHandlers {
+pub trait Handlers: BlockHandlers {
     /// Whether the host calls the plugin every tick for [`Handlers::tick`].
     /// `#[orewyn::handlers]` sets it for a `#[orewyn::tick]` system. A plugin
     /// with queries is called every tick in any case.
@@ -52,108 +54,14 @@ pub trait Handlers: StationHandlers {
     /// A player entered a world or left it.
     fn world_event(&mut self, _ctx: &mut Ctx, _event: &WorldEvent) {}
 
-    /// A random tick of a claimed block (`#[orewyn::random_tick]`, `block-plugin` world).
-    #[cfg(orewyn_blocks)]
-    fn random_tick(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
-
-    /// A scheduled tick of a claimed block is due (`#[orewyn::scheduled_tick]`).
-    #[cfg(orewyn_blocks)]
-    fn scheduled_tick(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
-
-    /// A neighbour of a claimed block changed (`#[orewyn::neighbour_changed]`).
-    #[cfg(orewyn_blocks)]
-    fn neighbour_changed(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
-
-    /// A claimed block is told to take its shape from a neighbour (`#[orewyn::shape_changed]`).
-    #[cfg(orewyn_blocks)]
-    fn shape_changed(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
-
-    /// An entity is in a claimed block (`#[orewyn::entity_inside]`).
-    #[cfg(orewyn_blocks)]
-    fn entity_inside(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-    ) {
-    }
-
-    /// A claimed block was set where `old` was (`#[orewyn::placed]`).
-    #[cfg(orewyn_blocks)]
-    fn placed(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _old: crate::blocks::BlockState,
-    ) {
-    }
-
-    /// A claimed block, `old`, is gone (`#[orewyn::removed]`).
-    #[cfg(orewyn_blocks)]
-    fn removed(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _old: crate::blocks::BlockState,
-    ) {
-    }
-
-    /// A block event of a claimed block is due (`#[orewyn::block_event]`).
-    #[cfg(orewyn_blocks)]
-    fn block_event(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _id: u8,
-        _param: u8,
-    ) {
-    }
-
-    /// A player right-clicks a claimed block (`#[orewyn::use_block]`). Return true to take the use.
-    #[cfg(orewyn_blocks)]
-    fn use_block(
-        &mut self,
-        _ctx: &mut Ctx,
-        _level: &mut crate::blocks::Level<'_>,
-        _at: crate::BlockPos,
-        _used: crate::blocks::BlockUse,
-        _item: &str,
-    ) -> bool {
-        false
-    }
-
     /// A timer of this copy is due ([`crate::schedule`], `#[orewyn::timer]`).
     fn timer(&mut self, _ctx: &mut Ctx, _name: &str) {}
 
     /// A line that the plugin ran with a tag gave its result (`#[orewyn::command_ran]`).
     fn command_ran(&mut self, _ctx: &mut Ctx, _ran: &crate::cmd::Ran) {}
+
+    /// A game test that the plugin ran ended (`#[orewyn::test_ended]`, [`crate::game_tests`]).
+    fn test_ended(&mut self, _ctx: &mut Ctx, _ended: &crate::game_tests::Ended) {}
 
     /// The values of words that [`Ctx::resolve`] asked for (`#[orewyn::resolved]`).
     fn resolved(&mut self, _ctx: &mut Ctx, _resolved: &crate::cmd::Resolved) {}
@@ -214,6 +122,13 @@ pub trait Handlers: StationHandlers {
     /// A claim of a point of interest that this copy asked for was answered
     /// (`#[orewyn::point_claimed]`).
     fn point_claimed(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<bool>) {}
+    /// A search for the nearest biome or point of interest ended (`#[orewyn::located_nearest]`).
+    fn located_nearest(
+        &mut self,
+        _ctx: &mut Ctx,
+        _reply: &crate::Answer<Option<crate::blocks::Nearest>>,
+    ) {
+    }
     /// Points of interest that this copy asked for were found (`#[orewyn::points_found]`).
     fn points_found(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::BlockPos>>) {}
 

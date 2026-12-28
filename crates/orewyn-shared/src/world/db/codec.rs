@@ -1,6 +1,6 @@
 //! A small length-prefixed encoding, little endian.
 
-use crate::world::{CartRow, LooseItemRow};
+use crate::world::{CartRow, LooseItemRow, NearMobRow};
 use alloc::string::String;
 use alloc::vec::Vec;
 
@@ -209,6 +209,7 @@ records! {
     Output { columns, rows, affected }
     LooseItemRow { uuid, position, item }
     CartRow { uuid, kind, position, velocity }
+    NearMobRow { uuid, kind, position }
 }
 
 impl Wire for Request {

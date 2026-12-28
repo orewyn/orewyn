@@ -26,3 +26,16 @@ fn a_later_rider_can_take_the_helm() {
     riding.lead(b);
     assert_eq!(riding.riders(boat), [b, a]);
 }
+
+#[test]
+fn a_successor_takes_the_seat_and_the_riders() {
+    let mut riding = Riding::default();
+    let [boat, old, new, player] = [1, 2, 3, 4].map(EntityId);
+    assert!(riding.mount(old, boat, 2));
+    assert!(riding.mount(player, old, 1));
+    riding.succeed(old, new);
+    assert_eq!(riding.riders(boat), [new]);
+    assert_eq!(riding.riders(new), [player]);
+    assert_eq!(riding.vehicle_of(player), Some(new));
+    assert!(riding.riders(old).is_empty());
+}

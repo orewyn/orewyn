@@ -10,7 +10,7 @@ A rider gets off with the sneak key, or is thrown off when the vehicle has been 
 
 Players and mobs ride. Riders are not saved: a player who leaves a boat and joins again stands where they sat, and a mob comes back where it sat and gets in again.
 
-A mob that turns into another, by shears or lightning, gives it its seat and its riders (`hand_over_rides`), as vanilla's `convertTo` does.
+A mob that turns into another, by shears, by lightning or because the provider of its mobs says so, gives it its seat and its riders (`hand_over_rides`), as vanilla's `convertTo` does.
 
 ## Mounts of a plugin's mobs
 

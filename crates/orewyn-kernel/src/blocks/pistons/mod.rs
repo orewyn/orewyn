@@ -10,6 +10,7 @@ use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::behaviour::{BlockView, Effect, Moving, Pos};
+use orewyn_shared::world::tag::Compound;
 use orewyn_shared::world::ticks::Cause;
 
 use super::effects::Cue;
@@ -75,11 +76,22 @@ impl WorldChunks {
         self.live.pistons.moving.get(&pos).copied()
     }
 
+    /// Keeps the block entity that travels with the moving block that is there.
     pub(crate) fn set_moving(&mut self, pos: Pos, moving: Moving) {
+        let carried = self.carried(pos);
+        self.set_moving_with(pos, moving, carried);
+    }
+
+    pub(crate) fn set_moving_with(&mut self, pos: Pos, moving: Moving, carried: Option<Compound>) {
         if let Some(registry) = self.registry_arc() {
-            self.set_block_entity(pos, nbt::encode(&registry, &moving));
+            self.set_block_entity(pos, nbt::encode(&registry, &moving, carried));
         }
         self.live.pistons.keep(pos, moving);
+    }
+
+    /// The block entity that travels with the moving block at `pos`.
+    pub(crate) fn carried(&self, pos: Pos) -> Option<Compound> {
+        nbt::carried(self.block_entity(pos)?)
     }
 
     pub(crate) fn remove_moving(&mut self, pos: Pos) {
@@ -125,11 +137,22 @@ impl Editor<'_> {
     /// Runs the block events, for the chunks that tick. The others keep theirs.
     pub(crate) fn run_block_events(&mut self, active: &BTreeSet<ChunkPos>) {
         let mut later = VecDeque::new();
+        // The plugin whose events were noted and have not run.
+        let mut waiting = None;
         while let Some(event) = self.chunks.live.pistons.events.pop_front() {
             let (pos, queued, id, param) = event;
             if !active.contains(&ChunkPos::of_block(pos[0], pos[2])) {
                 later.push_back(event);
                 continue;
+            }
+            let owner = self.chunks.state(pos).and_then(|state| {
+                let claimed = &self.chunks.ticks.claimed;
+                claimed.owner(state, BlockHook::BlockEvent)
+            });
+            // What follows the events of a plugin runs after them: the next call.
+            if waiting.is_some() && waiting != owner {
+                later.push_back(event);
+                break;
             }
             // An approval is good for this one try, whatever comes of it.
             let approved = self.chunks.live.pistons.approved.remove(&event);
@@ -142,16 +165,13 @@ impl Editor<'_> {
             let data = Some(u64::from(id) | u64::from(param) << 8);
             let claimed = &mut self.chunks.ticks.claimed;
             if claimed.note(state, BlockHook::BlockEvent, pos, data) {
+                waiting = owner;
                 continue;
             }
             if self.holds_piston(event, state, approved) {
                 continue;
             }
-            // Clients must see what came before the event before they play it.
-            if self.changed.events.is_empty() {
-                let before = std::mem::take(&mut self.changed.blocks);
-                self.changed.before_events.extend(before);
-            }
+            self.changed.before_event();
             let mut played = None;
             self.live(state, |live, level| {
                 played = live.block_event(level, pos, id, param);
@@ -165,6 +185,7 @@ impl Editor<'_> {
                 self.changed.events.push(Cue::new(pos, effect));
             }
         }
+        later.append(&mut self.chunks.live.pistons.events);
         self.chunks.live.pistons.events = later;
     }
 
@@ -204,7 +225,11 @@ impl Editor<'_> {
             if !active.contains(&ChunkPos::of_block(pos[0], pos[2])) {
                 continue;
             }
-            if let Some(state) = self.chunks.state(pos) {
+            let Some(state) = self.chunks.state(pos) else {
+                continue;
+            };
+            let claimed = &mut self.chunks.ticks.claimed;
+            if !claimed.note(state, BlockHook::MovingTick, pos, None) {
                 self.live(state, |live, level| live.tick_moving(level, pos));
             }
         }

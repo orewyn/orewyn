@@ -40,6 +40,7 @@ fn settings(dir: &std::path::Path) -> PluginSettings {
     let mut approved = approve(&["test:status", "test:status/frames"], &[]);
     approved.extend(approve(&["test:status/sample"], &["host:players/read"]));
     PluginSettings {
+        threads: 0,
         approve_all: false,
         approved,
         ..common::settings(dir, std::path::Path::new(""))
@@ -55,6 +56,7 @@ fn main() {
     let limits = PluginLimits {
         soft_deadline: Duration::from_millis(5),
         hard_deadline: Duration::from_millis(20),
+        hang_deadline: Duration::from_secs(10),
         memory_mib: 64,
         view_memory_mib: 64,
         traps_before_pause: 3,

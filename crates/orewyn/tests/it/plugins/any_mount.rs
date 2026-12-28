@@ -5,17 +5,18 @@ use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
+use orewyn::tools::testclient::{Other, Seen, TestClient};
 use tokio::time::Instant;
 
-use crate::common::building::start_plugins;
+use crate::common::building::{HOTBAR, item, start_plugins};
 use crate::common::plugins;
 use crate::common::worlds::join;
 use crate::mobs_hurt::{config, next, spawned};
 
 /// Reads until `who` hears that `vehicle` carries exactly `riders`. A failure names `step`
 /// and every rider list that was heard instead.
-async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
+pub(crate) async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
     let expected = Other::Passengers {
         vehicle,
         riders: riders.to_vec(),
@@ -36,7 +37,7 @@ async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
 }
 
 /// Runs `line` and reads until `who` hears that `vehicle` carries exactly `riders`.
-async fn carries(
+pub(crate) async fn carries(
     instance: &Instance,
     who: &mut TestClient,
     line: &str,
@@ -47,15 +48,40 @@ async fn carries(
     hears(who, line, vehicle, riders).await;
 }
 
+/// Asks `line` until the answer that `who` hears has every part of `parts`: a read sees the
+/// last tick, and the command that seats may still be queued.
+async fn reads(instance: &Instance, who: &mut TestClient, line: &str, parts: &[&str]) {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut last = String::new();
+    loop {
+        instance.command(line);
+        let seen = who.seen_for(Duration::from_millis(200)).await.unwrap();
+        for seen in seen {
+            if let Seen::Message(m) = seen
+                && m.starts_with("riding: ")
+            {
+                last = m;
+            }
+        }
+        if parts.iter().all(|part| last.contains(&format!("{part};"))) {
+            return;
+        }
+        assert!(
+            Instant::now() < deadline,
+            "{line}: wanted {parts:?}, heard {last:?}"
+        );
+    }
+}
+
 /// A joined client and its own entity ID.
-async fn enter(instance: &Instance, name: &str) -> (TestClient, i32) {
+pub(crate) async fn enter(instance: &Instance, name: &str) -> (TestClient, i32) {
     let (mut client, info) = join(instance, name).await;
     let wait = Duration::from_secs(30);
     assert!(client.wait_for_chunks(25, wait).await.unwrap());
     (client, info.entity_id)
 }
 
-async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, x: f64) -> i32 {
+pub(crate) async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, x: f64) -> i32 {
     instance.command(&format!("summon {kind} {x} 63 0.5"));
     let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
     spawned(&seen, kind)[0]
@@ -105,5 +131,53 @@ async fn clients_see_what_a_plugin_seats_on_a_mob_and_on_a_player() {
         &[ann_own],
     )
     .await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_reads_who_rides_what_and_in_which_world() {
+    let dir = plugins::package_of("orewyn_test_entities");
+    let instance = start_plugins(&dir, &config(None)).await;
+    let (mut ann, _) = enter(&instance, "Ann").await;
+    summon(&instance, &mut ann, "cow", 3.5).await;
+    summon(&instance, &mut ann, "pig", 2.5).await;
+    let all = "riding @e";
+    let alone = [
+        "Ann in orewyn:world on - with []",
+        "cow in orewyn:world on - with []",
+        "pig in orewyn:world on - with []",
+    ];
+    reads(&instance, &mut ann, all, &alone).await;
+
+    // A pig on a cow, and Ann on the pig.
+    instance.command("seat @e[type=pig] @e[type=cow]");
+    instance.command("seat Ann @e[type=pig]");
+    let stacked = [
+        "Ann in orewyn:world on pig with []",
+        "pig in orewyn:world on cow with [Ann]",
+        "cow in orewyn:world on - with [pig]",
+    ];
+    reads(&instance, &mut ann, all, &stacked).await;
+
+    instance.command("any dismount Ann");
+    instance.command("any dismount @e[type=pig]");
+    reads(&instance, &mut ann, all, &alone).await;
+
+    // A boat is in no selector, so it is `?`. Ann places one and gets in by hand.
+    instance.command("gamemode creative Ann");
+    instance.command("fill 0 63 -4 8 63 4 stone");
+    ann.set_creative_slot(HOTBAR, item("oak_boat"))
+        .await
+        .unwrap();
+    ann.use_item(InteractionHand::MainHand, (-90.0, 45.0), 1)
+        .await
+        .unwrap();
+    let seen = next(&mut ann, |s| !spawned(s, "oak_boat").is_empty()).await;
+    let boat = spawned(&seen, "oak_boat")[0];
+    ann.use_entity(boat, InteractionHand::MainHand)
+        .await
+        .unwrap();
+    let boated = ["Ann in orewyn:world on ? with []"];
+    reads(&instance, &mut ann, "riding Ann", &boated).await;
     instance.shutdown().await;
 }

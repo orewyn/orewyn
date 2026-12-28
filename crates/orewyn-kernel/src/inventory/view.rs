@@ -142,13 +142,18 @@ impl State {
         mut data: ContainerData,
         changes: &[(usize, Option<ItemStack>)],
     ) {
-        for (i, stack) in changes {
-            data.items.retain(|s| usize::from(s.0) != *i);
-            if let (Ok(i), Some(stack)) = (u8::try_from(*i), stack) {
-                data.items.push((i, stack.clone()));
-            }
-        }
-        data.items.sort_by_key(|s| s.0);
+        change_slots(&mut data, changes);
         self.put_contents(world, pos, kind, &data);
     }
+}
+
+/// Puts the new content of each changed slot into `data`, in slot order.
+pub(crate) fn change_slots(data: &mut ContainerData, changes: &[(usize, Option<ItemStack>)]) {
+    for (i, stack) in changes {
+        data.items.retain(|s| usize::from(s.0) != *i);
+        if let (Ok(i), Some(stack)) = (u8::try_from(*i), stack) {
+            data.items.push((i, stack.clone()));
+        }
+    }
+    data.items.sort_by_key(|s| s.0);
 }

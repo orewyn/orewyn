@@ -2,6 +2,8 @@
 //! of them again after many traps, sees the cows walk on while the sheep traps, and sees only
 //! the mobs of its spawn lists appear by themselves.
 
+mod becomes;
+
 use crate::common::clock::InGame;
 use std::collections::BTreeSet;
 use std::time::Duration;

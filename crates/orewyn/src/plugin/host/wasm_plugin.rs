@@ -34,6 +34,10 @@ impl PluginInstance for WasmPlugin {
         self.locked()?.tick(input)
     }
 
+    fn deadline(&self) -> Option<std::time::Duration> {
+        self.cell.lock().ok().map(|c| c.shared.limits.hard_deadline)
+    }
+
     fn ticks(&self) -> bool {
         self.cell
             .lock()
@@ -62,7 +66,8 @@ impl PluginInstance for WasmPlugin {
     }
 
     fn memory_bytes(&mut self) -> u64 {
-        let Ok(cell) = self.cell.lock() else {
+        // A call of a contract may hold the cell.
+        let Ok(cell) = self.cell.try_lock() else {
             return 0;
         };
         let held = cell.copy.as_ref().map(|c| c.store.data().limits.held);
@@ -170,7 +175,7 @@ impl PluginInstance for WasmPlugin {
 impl crate::kernel::ClaimedBlocks for WasmPlugin {
     fn block_hook(
         &mut self,
-        level: &mut Option<Box<crate::kernel::Level>>,
+        level: &crate::kernel::Lent,
         hook: crate::plugin::BlockHook,
         seed: u64,
         starts: &[u64],
@@ -178,9 +183,19 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.block_hook(level, hook, seed, starts)
     }
 
+    fn block_steps(
+        &mut self,
+        level: &crate::kernel::Lent,
+        hook: crate::plugin::BlockHook,
+        seed: u64,
+        steps: &[crate::kernel::Footstep],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.block_steps(level, hook, seed, steps)
+    }
+
     fn block_use(
         &mut self,
-        level: &mut Option<Box<crate::kernel::Level>>,
+        level: &crate::kernel::Lent,
         seed: u64,
         at: u64,
         player: crate::plugin::contracts::Handle,
@@ -193,7 +208,7 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
 
     fn station(
         &mut self,
-        level: &mut Option<Box<crate::kernel::Level>>,
+        level: &crate::kernel::Lent,
         seed: u64,
         at: u64,
         question: &crate::kernel::Question,

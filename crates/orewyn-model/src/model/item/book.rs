@@ -6,6 +6,8 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::model::full_id;
+
 use super::Ingredient;
 use super::recipe::covers;
 
@@ -156,6 +158,18 @@ impl Book {
             listed = true;
         }
         listed
+    }
+
+    /// The names that `wanted` means to `recipe give` and to plugins: every recipe for `*`,
+    /// else the one of this name, which may lack `minecraft:`. `None` for a recipe that the
+    /// book does not show.
+    #[must_use]
+    pub fn named(&self, wanted: &str) -> Option<Vec<&str>> {
+        if wanted == "*" {
+            return Some(self.recipes.iter().map(|r| &*r.name).collect());
+        }
+        let found = self.id(&full_id(wanted)).and_then(|id| self.get(id))?;
+        Some(vec![&*found.name])
     }
 
     /// Every recipe, in the order of the IDs.

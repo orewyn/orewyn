@@ -4,9 +4,12 @@
 use crate::common;
 use crate::common::clock::InGame;
 
+use common::building::providers;
+
 use common::plugins;
 use common::reload;
 use common::worlds::join;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::{Seen, TestClient};
 use std::time::Duration;
@@ -107,4 +110,49 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     assert!(!told.says("chat.type.advancement"), "{told:?}");
     assert!(!told.says("reward:"), "{told:?}");
     running.shutdown().await;
+}
+
+/// With vanilla's advancements off, the plugin's `minecraft:mine` is taken and earned.
+#[tokio::test]
+async fn without_vanillas_advancements_a_plugin_adds_under_vanillas_names() {
+    let mut dir = plugins::package_of("orewyn_test_advancements");
+    dir.toggles.push(("vanilla:advancements".to_owned(), false));
+    let running = reload::start_on(dir, WORLD, "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    let told = heard(&mut ann, 1000).await;
+    assert!(told.says("the icon is not an item"), "{told:?}");
+    assert!(!told.says("vanilla's"), "{told:?}");
+
+    running.instance.command("give Ann stick");
+    let told = heard(&mut ann, 2000).await;
+    assert!(
+        told.toasts.iter().any(|t| t == "minecraft:mine"),
+        "{told:?}"
+    );
+    running.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_lists_the_advancements_and_grants_from_one_on() {
+    let dir = plugins::package_of("orewyn_test_advancements");
+    // The config of the tests has their deadline: an unoptimized host takes over the 20 ms of an
+    // instance to copy the whole list.
+    let config = plugins::config(&dir, WORLD);
+    let providers = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
+        .await
+        .expect("instance starts");
+    let (mut ann, _) = join(&instance, "Ann").await;
+    heard(&mut ann, 1000).await;
+
+    ann.command("from").await.unwrap();
+    let told = heard(&mut ann, 2000).await;
+    let node = "minecraft:story/mine_stone under minecraft:story/root: get_stone";
+    assert!(told.says(node), "{told:?}");
+    let has = |id: &str| told.obtained.iter().any(|a| a == id);
+    assert!(has("minecraft:story/mine_stone"), "{told:?}");
+    // Two steps further down, and nothing above.
+    assert!(has("minecraft:story/smelt_iron"), "{told:?}");
+    assert!(!has("minecraft:story/root"), "{told:?}");
+    instance.shutdown().await;
 }

@@ -66,7 +66,7 @@ impl Views {
                 Self::say(ctx, "kept")
             }
             "latest" => {
-                ctx.latest_view();
+                ctx.move_to_latest_view();
                 Self::say(ctx, "latest")
             }
             "flip" => {

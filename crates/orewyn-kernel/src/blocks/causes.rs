@@ -2,7 +2,7 @@
 //! their vanilla causes, so they raise the same events.
 
 use orewyn_shared::world::behaviour::{BlockView, Effect, Growing, Pos};
-use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::ticks::{TickPriority, TickRandom};
 
 use super::effects::Cue;
 use super::react::Reactor;
@@ -53,6 +53,22 @@ pub enum Deed {
     },
     /// Something of `host:entities/write` that the core runs.
     Entity(EntityDeed),
+    /// Ticks of blocks and fluids that a plugin schedules, with the tick of blocks that the
+    /// plugin read, which their delays count from.
+    Schedule(Option<i64>, Vec<AskedTick>),
+}
+
+/// One tick that a plugin schedules, for the block or the fluid that is then at the position.
+#[derive(Debug, Clone, Copy)]
+pub struct AskedTick {
+    /// Where.
+    pub pos: Pos,
+    /// Ticks until it is due, counted as [`Deed::Schedule`] says.
+    pub delay: u32,
+    /// Its priority.
+    pub priority: TickPriority,
+    /// Whether it is a tick of the fluid, not of the block.
+    pub fluid: bool,
 }
 
 /// Keeps the rolls of a plugin's growth apart from the other random numbers.
@@ -117,6 +133,26 @@ impl State {
                 self.level_event(world, pos, event, data);
             }
             Deed::Entity(deed) => self.entity_deed(world, deed),
+            Deed::Schedule(read_at, ticks) => self.schedule_asked(world, read_at, &ticks),
+        }
+    }
+
+    /// A tick is due as long after `read_at` as its delay says, however long the write took.
+    /// So a tick that is copied is due with the one that it is a copy of.
+    fn schedule_asked(&mut self, world: &str, read_at: Option<i64>, ticks: &[AskedTick]) {
+        let Some(chunks) = self.chunks.get_mut(world) else {
+            return;
+        };
+        let now = chunks.now();
+        let late = now.saturating_sub(read_at.unwrap_or(now)).max(0);
+        for t in ticks {
+            let delay = i64::from(t.delay).saturating_sub(late).max(0);
+            let delay = u32::try_from(delay).unwrap_or(u32::MAX);
+            if t.fluid {
+                chunks.schedule_fluid_tick(t.pos, delay, t.priority);
+            } else {
+                chunks.schedule_tick(t.pos, delay, t.priority);
+            }
         }
     }
 

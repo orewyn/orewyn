@@ -2,7 +2,9 @@
 //! plugins how the bodies are
 //! ([ADR-0340](../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
-use crate::model::{AttributeModifier, BodyChange, CombatCommand, PlayerCommand, Settable, Vitals};
+use crate::model::{
+    AttributeModifier, AttributesRead, BodyChange, CombatCommand, PlayerCommand, Settable, Vitals,
+};
 
 use crate::kernel::events::wire::ExperienceCause;
 use crate::kernel::store::EntityId;
@@ -128,6 +130,15 @@ impl State {
             inventory.bases.get(a.name).copied()
         });
         set.unwrap_or(vanilla)
+    }
+
+    /// The base values and modifiers of a player, for plugins that name them by UUID.
+    pub(crate) fn player_attributes(&self, player: EntityId) -> AttributesRead {
+        let inventory = self.inventories.players.get(&player);
+        let modifiers = inventory.map(|i| i.modifiers.clone()).unwrap_or_default();
+        AttributesRead::new(modifiers, |a| {
+            Some(self.attribute_base(player, a.name, a.base))
+        })
     }
 
     /// How a player's body is, for plugins to read.

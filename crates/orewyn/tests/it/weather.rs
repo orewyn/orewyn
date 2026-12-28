@@ -173,3 +173,18 @@ async fn rain_fills_cauldrons_and_wets_farmland() {
     assert_eq!(ann.block_at(6, -60, 12), state("air"));
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn snow_grows_as_high_as_the_rule_lets_it() {
+    let instance = flat("minecraft:snowy_plains").await;
+    let mut ann = joined(&instance, "Ann").await;
+    instance.command("gamerule random_tick_speed 1000");
+    instance.command("gamerule max_snow_accumulation_height 3");
+    instance.command("weather rain 1000s");
+    let high = state_of("snow[layers=3]");
+    shows(&mut ann, &[([4, -60, 4], &[high])]).await;
+    // It snows on, and the column stays at the bound.
+    seen(&mut ann, 3000).await;
+    assert_eq!(ann.block_at(4, -60, 4), high);
+    instance.shutdown().await;
+}

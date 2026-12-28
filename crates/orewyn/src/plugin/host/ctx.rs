@@ -36,5 +36,5 @@ pub struct Ctx {
     /// The view that this call reads.
     pub reading: crate::kernel::Reading,
     /// The blocks of the world that a claim call is for, only while it runs.
-    pub level: Option<Box<crate::kernel::Level>>,
+    pub level: Option<crate::kernel::Lent>,
 }

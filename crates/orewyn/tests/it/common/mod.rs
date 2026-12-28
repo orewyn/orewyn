@@ -40,6 +40,7 @@ pub mod beds;
 pub mod building;
 pub mod clients;
 pub mod clock;
+pub mod craters;
 pub mod dimensions;
 pub mod edit;
 pub mod farm;

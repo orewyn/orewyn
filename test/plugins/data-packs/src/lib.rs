@@ -2,6 +2,7 @@
 //! `/pack-list <folder>` and `/pack-read <path>` tell what the data packs hold.
 //! `/pack-test <predicate>`, `/pack-modify <modifier>` and `/pack-dialog <dialog>` use one.
 //! `/pack-saved <structure>` tells the size of a structure that a structure block saved.
+//! `/pack-game <line>` runs, resets, clears or stops a game test, and tells how a run ended.
 #![no_std]
 
 extern crate alloc;
@@ -13,6 +14,7 @@ use alloc::vec::Vec;
 use orewyn::cmd::Ran;
 use orewyn::data_packs;
 use orewyn::events::CommandSource;
+use orewyn::game_tests::Ended;
 use orewyn::loot::LootContext;
 use orewyn::prelude::*;
 use orewyn::structure_file::Structure;
@@ -23,6 +25,8 @@ use orewyn::structures;
 struct Packs {
     /// The source of each line that waits for its result, by its tag less one.
     asked: Vec<CommandSource>,
+    /// Who waits for each run of a game test, by its tag less one.
+    games: Vec<PlayerHandle>,
 }
 
 fn text(bytes: &[u8]) -> String {
@@ -102,6 +106,50 @@ impl Packs {
         let player = cmd.player()?;
         ctx.show_named_dialog(player, dialog)
             .or_else(|e| ctx.tell(player, e.message()))
+    }
+
+    /// `run <test>`, `rerun`, `reset`, `clear` or `stop`, all for one test instance block.
+    #[orewyn::command("pack-game <line:text>")]
+    fn game(&mut self, ctx: &mut Ctx, cmd: &Command, line: &str) -> Result<(), Error> {
+        const AT: [i32; 3] = [0, 63, 3];
+        let player = cmd.player()?;
+        let world = ctx.world_of(player)?;
+        let (op, test) = line.split_once(' ').unwrap_or((line, ""));
+        match op {
+            "run" | "rerun" => {
+                self.games.push(player);
+                let tag = u32::try_from(self.games.len()).unwrap_or(u32::MAX);
+                if op == "run" {
+                    ctx.run_test(world, AT, test, tag)
+                } else {
+                    ctx.rerun_test(world, AT, tag)
+                }
+            }
+            "reset" => ctx.reset_test(world, AT),
+            "clear" => ctx.clear_test(world, AT),
+            _ => ctx.stop_tests(),
+        }
+    }
+
+    #[orewyn::test_ended]
+    fn ended(&mut self, ctx: &mut Ctx, ended: &Ended) -> Result<(), Error> {
+        let at = usize::try_from(ended.tag)
+            .ok()
+            .and_then(|t| t.checked_sub(1));
+        let Some(&player) = at.and_then(|at| self.games.get(at)) else {
+            return Ok(());
+        };
+        let Ended {
+            tag,
+            test,
+            outcome,
+            required,
+            ..
+        } = ended;
+        ctx.tell(
+            player,
+            &format!("ended {tag} {test} {required} {outcome:?}"),
+        )
     }
 
     #[orewyn::command("pack-saved <structure:text>")]
