@@ -116,7 +116,7 @@ impl Horde {
         let zombies = mobs.iter().filter(|m| m.kind == "zombie").count();
         let healthy = mobs.iter().filter(|m| m.health == Some(20.0)).count();
         let grounded = mobs.iter().filter(|m| m.on_ground).count();
-        let first = mobs.first().map(|m| (m.number, m.position, &m.components));
+        let first = mobs.first().map(|m| (m.number, <[f64; 3]>::from(m.position), &m.components));
         ctx.tell(
             player,
             &format!("read {zombies} {healthy} {grounded} {first:?}"),

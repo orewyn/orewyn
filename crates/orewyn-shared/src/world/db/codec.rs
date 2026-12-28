@@ -1,5 +1,6 @@
 //! A small length-prefixed encoding, little endian.
 
+use crate::world::{BlockPos, Rotation, Vec3};
 use crate::world::{CartRow, LooseItemRow};
 use alloc::string::String;
 use alloc::vec::Vec;
@@ -86,6 +87,21 @@ impl<T: Wire + Default, const N: usize> Wire for [T; N] {
         Some(all)
     }
 }
+
+/// A position type travels as its array.
+macro_rules! as_array {
+    ($($t:ty: $a:ty),*) => {$(
+        impl Wire for $t {
+            fn put(&self, out: &mut Vec<u8>) {
+                <$a>::from(*self).put(out);
+            }
+            fn take(input: &mut &[u8]) -> Option<Self> {
+                <$a>::take(input).map(Self::from)
+            }
+        }
+    )*};
+}
+as_array!(BlockPos: [i32; 3], Vec3: [f64; 3], Rotation: [f32; 2]);
 
 impl<A: Wire, B: Wire> Wire for (A, B) {
     fn put(&self, out: &mut Vec<u8>) {

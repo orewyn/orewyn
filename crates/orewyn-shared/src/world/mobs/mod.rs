@@ -1,6 +1,7 @@
 //! What a plugin asks of `host:entities/write.drive`, with its byte form.
 
 use crate::world::prelude::*;
+use crate::world::{Rotation, Vec3};
 
 use crate::world::physics::Drive;
 
@@ -57,11 +58,11 @@ pub struct MobState {
     /// Its type, without `minecraft:`.
     pub kind: String,
     /// Where it is.
-    pub position: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub position: Vec3,
+    /// Where it faces.
+    pub rotation: Rotation,
     /// Its velocity, in blocks a tick.
-    pub velocity: [f64; 3],
+    pub velocity: Vec3,
     /// Whether it stands on a block.
     pub on_ground: bool,
     /// Its health. `None` is for a type that has none.
@@ -76,9 +77,9 @@ pub struct EntityPlace {
     /// Its type, without `minecraft:`.
     pub kind: String,
     /// Where it is.
-    pub position: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub position: Vec3,
+    /// Where it faces.
+    pub rotation: Rotation,
 }
 
 /// One move of `host:entities/write.teleport-many`.
@@ -87,9 +88,9 @@ pub struct EntityMove {
     /// The plugin's number for the entity.
     pub number: u32,
     /// Where it goes.
-    pub position: [f64; 3],
-    /// `[yaw, pitch]`.
-    pub rotation: [f32; 2],
+    pub position: Vec3,
+    /// Where it faces.
+    pub rotation: Rotation,
 }
 
 /// What steers one mob of a plugin, until the next one for it.

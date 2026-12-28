@@ -1174,7 +1174,7 @@ With the permission `host:rays/read` (a `world-plugin` or `stateful-world-plugin
 use orewyn::prelude::*;
 use orewyn::rays::{Ray, RayHit};
 
-fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: [f64; 3], end: [f64; 3]) -> Result<(), Error> {
+fn shoot(ctx: &mut Ctx, world: WorldHandle, eye: Vec3, end: Vec3) -> Result<(), Error> {
     let glass = ctx.block_state("minecraft:glass")?;
     let mut shot = Ray::new(eye, end).and_entities();
     if let Some(blocks) = &mut shot.blocks {

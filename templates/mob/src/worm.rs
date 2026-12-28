@@ -18,9 +18,9 @@ pub const THINK: u64 = 10;
 
 /// What the goals of one worm see, and where they want it to go.
 pub struct Mind {
-    pub at: [f64; 3],
-    pub player: Option<[f64; 3]>,
-    pub wants: Option<[i32; 3]>,
+    pub at: Vec3,
+    pub player: Option<Vec3>,
+    pub wants: Option<BlockPos>,
     random: TickRandom,
 }
 
@@ -59,9 +59,9 @@ impl Goal<Mind> for Wander {
         self.left > 0
     }
     fn start(&mut self, mind: &mut Mind) {
-        let [x, y, z] = block_of(mind.at);
+        let BlockPos { x, y, z } = block_of(mind.at);
         let mut aside = || i32::try_from(mind.random.below(11)).unwrap_or(0) - 5;
-        mind.wants = Some([x + aside(), y, z + aside()]);
+        mind.wants = Some(BlockPos::new(x + aside(), y, z + aside()));
         self.left = 40;
     }
     fn tick(&mut self, _mind: &mut Mind) {
@@ -88,7 +88,7 @@ impl Worm {
         goals.add(2, Wander::default());
         let random = TickRandom::new(&[u64::from(number)]);
         let mind = Mind {
-            at: [0.0; 3],
+            at: Vec3::default(),
             player: None,
             wants: None,
             random,

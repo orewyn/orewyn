@@ -32,7 +32,7 @@ impl From<Rotation> for [f32; 2] {
 #[cfg(test)]
 mod tests {
     use super::Rotation;
-    use crate::{BlockPos, ChunkPos, Vec3};
+    use crate::world::{BlockPos, ChunkPos, Vec3};
 
     #[test]
     fn each_position_type_converts_from_and_to_its_array() {

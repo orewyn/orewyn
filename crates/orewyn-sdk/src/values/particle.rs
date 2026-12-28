@@ -5,11 +5,11 @@ use alloc::string::String;
 use orewyn_shared::world::tag::{Compound, Tag};
 
 use super::split::{bracketed, namespaced};
+use crate::Vec3;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::particles::{Data, Particle};
 use crate::text::Rgb;
-use crate::vec3::Vec3;
 
 fn bad(text: &str) -> Error {
     Error::new(alloc::format!("not a particle that can be read: {text}"))

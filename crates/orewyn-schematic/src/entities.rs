@@ -56,7 +56,7 @@ fn entity(mut thing: StructureThing, min: [i32; 3], blocks: &BlockRegistry) -> O
     };
     data.remove("Pos");
     Some(Entity {
-        pos,
+        pos: pos.into(),
         id,
         data: encode_to_vec(&data),
     })

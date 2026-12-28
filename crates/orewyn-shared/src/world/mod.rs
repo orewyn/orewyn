@@ -56,6 +56,7 @@ pub mod profiles;
 pub mod provider;
 pub mod rays;
 mod registry;
+mod rotation;
 mod rows;
 mod saved_effect;
 mod section;
@@ -69,6 +70,7 @@ pub mod structures;
 pub mod tag;
 pub mod telemetry;
 pub mod ticks;
+mod vec3;
 pub mod vibrations;
 pub mod weather;
 
@@ -91,6 +93,7 @@ pub use placed::{
 pub use pos::{BlockPos, ChunkPos};
 pub use preset::Preset;
 pub use registry::{BiomeRegistry, BlockRegistry, Properties, StateInfo};
+pub use rotation::Rotation;
 pub use rows::{CartRow, LooseItemRow};
 pub use saved_effect::SavedEffect;
 pub use section::{ChunkSection, biome_index, block_index};
@@ -98,3 +101,4 @@ pub use seed::{java_hash, seed_from_text};
 pub use status::{Status, StatusPlan, Step};
 pub use status_effect::StatusEffect;
 pub use tag::{Compound, Tag};
+pub use vec3::Vec3;
