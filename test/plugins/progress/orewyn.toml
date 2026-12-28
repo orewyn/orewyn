@@ -1,5 +1,5 @@
 # `test:progress` grants, revokes and reads advancements and statistics and shows a toast when
-# a player picks a hotbar slot, and tells the player what it heard.
+# a player picks a hotbar slot, tells of a trade when they use an entity, and tells the player what it heard.
 [[plugin]]
 id = "test:progress"
 version = "1.0.0"
@@ -11,6 +11,9 @@ request = ["host:advancements/write", "host:players/message", "host:progress/rea
 [plugin.events."orewyn:advancement/load"]
 
 [plugin.events."orewyn:player/held-slot"]
+react = true
+
+[plugin.events."orewyn:player/interact-entity"]
 react = true
 
 # The message of `upgrade_tools` is the one that it stops.

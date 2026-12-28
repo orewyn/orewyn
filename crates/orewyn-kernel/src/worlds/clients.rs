@@ -12,12 +12,14 @@ mod sound;
 pub use shared::Shared;
 pub use sound::SoundSource;
 
+use crate::model::DeedItem;
 use crate::model::statistics::{StatType, Statistics};
 use crate::model::{
     Abilities, BodyChange, ClientInfo, GameMode, NamedSound, PlayerAdvancements, PlayerCommand,
     Stance, Station, Text, Vitals,
 };
 use orewyn_contracts::contracts::Handle;
+use uuid::Uuid;
 
 use super::{Op, Sender, Worlds, lock_err};
 use crate::kernel::store::EntityId;
@@ -123,6 +125,13 @@ pub enum ClientOp {
     },
     /// Tell the player's advancements of an eye of ender that flies towards this column.
     EnderEye([i32; 2]),
+    /// Tell the player's advancements of a trade with the entity of this UUID.
+    VillagerTrade {
+        /// The entity, in the player's world.
+        villager: Uuid,
+        /// What the player got.
+        item: DeedItem,
+    },
     /// Start a bite on the player's line, with what the reel brings up; `None` ends it.
     Bite(Option<Box<crate::model::Baited>>),
 }

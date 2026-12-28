@@ -71,6 +71,9 @@ impl State {
             ClientOp::EnderEye(target) => {
                 return self.deed(entity, || Deed::UsedEnderEye { target });
             }
+            ClientOp::VillagerTrade { villager, item } => {
+                return self.traded_elsewhere(entity, villager, item);
+            }
             ClientOp::Sound(source, sound) => match self.sound_entity(entity, &source) {
                 Some(uuid) => PlayerCommand::Sound(SoundFrom::Entity(uuid), sound),
                 // Nothing to follow: the player left, or there is no such NPC.
