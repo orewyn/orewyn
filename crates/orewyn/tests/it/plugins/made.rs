@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use crate::common;
 
-use common::building::{joined, providers, world};
+use common::building::{joined, start_plugins, world};
 use common::plugins::{self, Dir};
 use common::worlds::{entity_kind, seen};
 use orewyn::instance::Instance;
@@ -15,14 +15,11 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 async fn start(dir: &Dir) -> Instance {
     common::logs::capture();
-    let config = plugins::config(dir, &world("creative", 0.5, None));
-    Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap()
+    start_plugins(dir, &world("creative", 0.5, None)).await
 }
 
 /// Sends a command and reads the messages up to the one that starts with `last`.
-async fn run(client: &mut TestClient, command: &str, last: &str) -> Vec<String> {
+pub(super) async fn run(client: &mut TestClient, command: &str, last: &str) -> Vec<String> {
     client.command(command).await.unwrap();
     let mut said = Vec::new();
     while said.last().is_none_or(|m: &String| !m.starts_with(last)) {

@@ -15,9 +15,9 @@ use std::path::Path;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use crate::common::building::{joined, providers, registry_id, state_of, world};
+use crate::common::building::{give_ann, joined, registry_id, start_plugins, state_of, world};
 use crate::common::inventory::{Player, some};
-use crate::common::plugins::{Dir, config, stage};
+use crate::common::plugins::{Dir, stage};
 use crate::containers::enchanting::set_experience;
 
 const FLOOR: [i32; 3] = [2, 62, 0];
@@ -25,10 +25,8 @@ const BLOCK: [i32; 3] = [2, 63, 0];
 
 /// A hotbar with `items` after the block, the block placed on the floor.
 async fn place(instance: &Instance, ann: &mut Player, block: &str, items: &[&str]) {
-    for item in std::iter::once(&block).chain(items) {
-        instance.command(&format!("give Ann {item}"));
-        ann.wait(300).await;
-    }
+    give_ann(instance, ann, &[block]).await;
+    give_ann(instance, ann, items).await;
     ann.use_on(FLOOR).await;
     ann.wait(300).await;
 }
@@ -60,14 +58,7 @@ fn stations_and(others: &[(&str, &[String])]) -> Dir {
 }
 
 async fn start_in(dir: &Dir, save: &Path) -> Instance {
-    start_with(dir, &world("survival", 0.5, Some(save))).await
-}
-
-async fn start_with(dir: &Dir, extra: &str) -> Instance {
-    let config = config(dir, extra);
-    Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts")
+    start_plugins(dir, &world("survival", 0.5, Some(save))).await
 }
 
 /// Ann places `block` on the floor, takes `items` in the first slots of the hotbar and opens

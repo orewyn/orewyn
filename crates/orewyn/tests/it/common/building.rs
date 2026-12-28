@@ -19,6 +19,10 @@ use orewyn::vanilla::worldgen::features::StateRegistry;
 
 use super::flat::{Flat, registry};
 use super::logs;
+pub use super::setups::{
+    give_ann, hold_in_survival, inventory, mob_world, rejoined, settles, standing, start_plugins,
+    with_mobs,
+};
 use super::worlds::{join, seen};
 
 /// The first hotbar slot of the inventory.
@@ -41,10 +45,7 @@ pub fn item(name: &str) -> i32 {
 
 /// The ID of an entry of a vanilla registry, such as `stone` in `item`.
 pub fn registry_id(registry: &str, name: &str) -> i32 {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1/reports/registries.json"
-    );
+    let path = super::vanilla::dir().join("reports/registries.json");
     let report: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
     let entries = &report[format!("minecraft:{registry}")]["entries"];
@@ -59,8 +60,7 @@ pub fn state(name: &str) -> Option<u32> {
 
 /// A state with properties, such as `oak_door[half=upper]`; the others have their defaults.
 pub fn state_of(text: &str) -> Option<u32> {
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");
-    let states = StateRegistry::load(Path::new(data)).unwrap();
+    let states = StateRegistry::load(&super::vanilla::dir()).unwrap();
     states.parse(&format!("minecraft:{text}"))
 }
 
@@ -85,12 +85,7 @@ pub fn world(mode: &str, spawn: f64, storage: Option<&Path>) -> String {
 }
 
 pub async fn start(extra: &str, ground: &str) -> Instance {
-    logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
-    );
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plain(extra);
     Instance::start_full(&config, Vec::new(), None, &providers(ground))
         .await
         .expect("instance starts")

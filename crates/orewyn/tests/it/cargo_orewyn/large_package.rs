@@ -6,6 +6,7 @@ use std::fs;
 use std::path::Path;
 use std::process::Command;
 
+use super::succeeds;
 use crate::common::plugins::{self, Dir};
 
 /// The most manifests in one package.
@@ -47,15 +48,10 @@ fn write_crate(dir: &Path) {
 async fn a_package_of_256_plugins_builds_and_loads() {
     let krate = Path::new(env!("CARGO_TARGET_TMPDIR")).join("large-package");
     write_crate(&krate);
-    let out = Command::new(env!("CARGO_BIN_EXE_cargo-orewyn"))
-        .current_dir(&krate)
-        .args(["orewyn", "build", "--release"])
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
+    succeeds(
+        Command::new(env!("CARGO_BIN_EXE_cargo-orewyn"))
+            .current_dir(&krate)
+            .args(["orewyn", "build", "--release"]),
     );
     let packages = tempfile::tempdir().unwrap().keep();
     fs::copy(

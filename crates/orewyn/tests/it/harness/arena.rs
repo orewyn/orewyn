@@ -2,9 +2,9 @@
 //! to a player (`cargo xtask plugins` builds the plugin; `cargo xtask extract-data` makes the
 //! data).
 
-use std::path::PathBuf;
-
 use orewyn::tools::harness::prelude::*;
+
+use super::common::package;
 
 /// Where the player stands: the spawn point of a run.
 const PLAYER: [f64; 3] = [0.5, 64.0, 0.5];
@@ -43,10 +43,8 @@ fn a_native_mob_follows_its_food_around_a_wall() {
 
 #[test]
 fn a_plugin_mob_walks_around_a_wall_to_a_player() {
-    let mobs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_mobs.wasm");
     walled()
-        .plugin(mobs)
+        .plugin(package("orewyn_test_mobs"))
         .console(3, "worm 8 64 0")
         .steps(80)
         .assert(|view| walked_around(view, "silverfish"));
@@ -54,11 +52,9 @@ fn a_plugin_mob_walks_around_a_wall_to_a_player() {
 
 #[test]
 fn a_provider_runs_the_mobs_of_the_arena() {
-    let herd = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_herd.wasm");
     Scenario::new()
         .arena()
-        .plugin(herd)
+        .plugin(package("orewyn_test_herd"))
         .mobs("test:herd")
         .player("alice")
         .watch_entities("alice")
@@ -74,10 +70,8 @@ fn a_provider_runs_the_mobs_of_the_arena() {
 
 #[test]
 fn a_scenario_turns_off_a_plugin_of_its_own_packages() {
-    let mobs = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_mobs.wasm");
     walled()
-        .plugin(mobs)
+        .plugin(package("orewyn_test_mobs"))
         .without("test:mobs")
         // The command of the plugin makes its mob, so it makes none now.
         .console(3, "worm 8 64 0")

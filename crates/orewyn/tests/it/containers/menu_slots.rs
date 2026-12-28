@@ -4,7 +4,7 @@
 
 use crate::common;
 
-use common::building::{joined, providers, world};
+use common::building::{joined, start_plugins, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
@@ -15,18 +15,11 @@ use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 /// The hotbar's first slot below a menu of one row.
 const HOTBAR: i16 = 36;
 
-async fn start(dir: &plugins::Dir, world: &str) -> Instance {
-    let config = plugins::config(dir, world);
-    Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts")
-}
-
 /// An instance with `test:station`, and Ann with five stone and the menu open.
 async fn ann_at_the_menu(world: &str) -> (Instance, Player, plugins::Dir) {
     common::logs::capture();
     let dir = only("test:station");
-    let instance = start(&dir, world).await;
+    let instance = start_plugins(&dir, world).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     instance.command("give Ann stone 5");
     ann.until(|p| p.own.at(HOTBAR.unsigned_abs().into()) == some("stone", 5))
@@ -148,7 +141,7 @@ async fn an_instance_that_stops_saves_what_lies_in_the_menu() {
     assert_eq!(ann.screen().at(3), some("stone", 5));
     instance.shutdown().await;
 
-    let instance = start(&dir, &world).await;
+    let instance = start_plugins(&dir, &world).await;
     // The inventory comes with the chunks, which `joined` reads past.
     let mut ann = Player::new(join(&instance, "Ann").await.0);
     ann.until(|p| (9..45).any(|i| p.own.at(i) == some("stone", 5)))

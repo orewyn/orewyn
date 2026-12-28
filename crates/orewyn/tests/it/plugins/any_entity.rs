@@ -10,8 +10,9 @@ use orewyn::tools::testclient::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 use tokio::time::Instant;
 
-use crate::common::building::{joined, providers, registry_id};
+use crate::common::building::{joined, registry_id, start_plugins};
 use crate::common::mobs::byte;
+use crate::common::mobs::removed;
 use crate::common::plugins;
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -51,11 +52,6 @@ fn helmet(of: &[Other], entity: i32) -> bool {
     )
 }
 
-fn removed(of: &[Other], entity: i32) -> bool {
-    of.iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&entity)))
-}
-
 async fn summon(instance: &Instance, ann: &mut TestClient) -> i32 {
     instance.command("summon cow 3.5 63 0.5");
     let seen = next(ann, |s| !spawned(s, "cow").is_empty()).await;
@@ -65,10 +61,7 @@ async fn summon(instance: &Instance, ann: &mut TestClient) -> i32 {
 #[tokio::test]
 async fn a_plugin_acts_on_a_mob_and_a_player_that_a_selector_names() {
     let dir = plugins::package_of("orewyn_test_entities");
-    let config = plugins::config(&dir, &config(None));
-    let flat = providers("stone");
-    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    let instance = instance.await.unwrap();
+    let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
     let cow = summon(&instance, &mut ann).await;
 
@@ -162,10 +155,7 @@ async fn told(
 #[tokio::test]
 async fn a_plugin_tags_a_player_and_a_mob_that_the_tag_selector_then_finds() {
     let dir = plugins::package_of("orewyn_test_entities");
-    let config = plugins::config(&dir, &config(None));
-    let flat = providers("stone");
-    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    let instance = instance.await.unwrap();
+    let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
     summon(&instance, &mut ann).await;
     let _bob = joined(&instance, "Bob").await;

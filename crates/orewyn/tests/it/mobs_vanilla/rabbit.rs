@@ -9,7 +9,7 @@ use orewyn::protocol::generated::types::EntityDataValue;
 use orewyn::tools::testclient::Other;
 
 use crate::common;
-use common::building::{HOTBAR, item, joined, start, world};
+use common::building::{HOTBAR, item, joined, start, with_mobs, world};
 
 use crate::mobs_hurt::{config, hunt, next, spawned};
 
@@ -19,10 +19,7 @@ const COAT: u8 = 18;
 
 #[tokio::test]
 async fn a_rabbit_hops_to_a_player_with_a_carrot() {
-    let config = world("creative", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = with_mobs(&world("creative", 0.5, None));
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     ann.set_creative_slot(HOTBAR, item("carrot")).await.unwrap();

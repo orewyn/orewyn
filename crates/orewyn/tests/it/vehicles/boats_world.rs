@@ -9,11 +9,12 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
+use super::boats::riders;
 use crate::common::building::{HOTBAR, item, joined, start, world};
 use crate::common::inventory::{Player, some};
 use crate::common::plugins;
 use crate::common::worlds::{TWO_WORLDS, join, others_until};
-use crate::minecarts::{others, removed, spawned};
+use crate::minecarts::{open, others, removed, spawned};
 
 /// A boat on the stone floor at x = 3, z = 0, set down by a command of the client.
 async fn set_on_land(ann: &mut TestClient, kind: &str) -> (i32, (f64, f64, f64)) {
@@ -61,11 +62,7 @@ async fn a_mob_that_fits_gets_into_a_boat() {
     })
     .await;
     let pig = spawned(&got)[0].0;
-    let riders = got.iter().rev().find_map(|o| match o {
-        Other::Passengers { vehicle, riders } if *vehicle == boat => Some(riders.clone()),
-        _ => None,
-    });
-    assert_eq!(riders, Some(vec![pig]), "{got:?}");
+    assert_eq!(riders(&got, boat), Some(vec![pig]), "{got:?}");
     instance.shutdown().await;
 }
 
@@ -117,11 +114,7 @@ async fn a_hopper_fills_a_chest_boat() {
     others(&mut ann, 1500).await;
     ann.sneak(true).await.unwrap();
     let mut ann = Player::new(ann);
-    ann.client
-        .use_entity(boat, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    ann.until(|p| p.open.is_some()).await;
+    open(&mut ann, boat).await;
     ann.until(|p| p.screen().at(0) == some("apple", 1)).await;
     instance.shutdown().await;
 }

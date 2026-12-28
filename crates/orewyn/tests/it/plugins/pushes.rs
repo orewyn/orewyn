@@ -11,18 +11,15 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use crate::common;
 use crate::fishing::{pool_on, use_rod};
 use crate::melee::duel;
-use common::building::{joined, providers, world};
+use common::building::{joined, start_plugins, world};
 use common::clients::only;
-use common::plugins::{self, Dir};
+use common::plugins::Dir;
 use common::worlds::{join, seen};
 
 /// An instance with the plugin, a stone floor and a world of `mode`.
 async fn started(dir: &Dir, mode: &str) -> Instance {
-    let config = plugins::config(dir, &world(mode, 0.5, None));
     common::logs::capture();
-    Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap()
+    start_plugins(dir, &world(mode, 0.5, None)).await
 }
 
 /// What the plugin said of pushes within `time` milliseconds.

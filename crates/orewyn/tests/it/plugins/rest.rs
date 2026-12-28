@@ -9,18 +9,15 @@ use orewyn::tools::testclient::protocol::generated::types::BlockFace;
 
 use crate::common;
 use common::beds::{HEAD, bed, said, stand, teleported};
-use common::building::{providers, world};
+use common::building::{start_plugins, world};
 use common::clients::only;
-use common::plugins::{self, Dir};
+use common::plugins::Dir;
 use common::worlds::seen;
 
 /// Ann beside a red bed at night, with only the plugin `id`.
 async fn at_night(dir: &Dir) -> (Instance, TestClient) {
-    let config = plugins::config(dir, &world("survival", 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(dir, &world("survival", 0.5, None)).await;
     let mut ann = stand(&instance, "Ann", 0.5).await;
     // A second player keeps the night from being skipped.
     let _bob = stand(&instance, "Bob", 1.5).await;

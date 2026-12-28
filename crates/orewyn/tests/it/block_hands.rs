@@ -6,7 +6,9 @@ use std::time::Duration;
 
 use crate::common;
 
-use common::building::{HOTBAR, assert_blocks, dig, item, joined, start, state_of, world};
+use common::building::{
+    HOTBAR, assert_blocks, dig, inventory, item, joined, start, state_of, world,
+};
 use common::worlds::{entity_kind, seen};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
@@ -81,11 +83,7 @@ async fn pouring_powder_snow_leaves_the_empty_bucket() {
     seen(&mut ann, 300).await;
     ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
     let got = seen(&mut ann, 800).await;
-    let inventory = got.iter().rev().find_map(|e| match e {
-        Seen::Screen(s) if s.window == 0 => Some(s),
-        _ => None,
-    });
-    let held = inventory.and_then(|s| s.at(36)).map(|s| s.item);
+    let held = inventory(&got).and_then(|s| s.at(36)).map(|s| s.item);
     assert_eq!(held, Some(item("bucket")), "{got:?}");
     assert_blocks(
         &ann,

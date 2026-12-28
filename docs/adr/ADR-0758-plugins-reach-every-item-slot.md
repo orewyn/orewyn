@@ -1,4 +1,4 @@
-# ADR-0757. Plugins reach every item slot by the names of /item
+# ADR-0758. Plugins reach every item slot by the names of /item
 
 ## Context
 

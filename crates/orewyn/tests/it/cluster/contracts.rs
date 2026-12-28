@@ -9,22 +9,20 @@ use std::time::Duration;
 use orewyn::instance::replay::{header, run};
 use orewyn::instance::{Instance, Service};
 use orewyn::kernel::replay::{MemorySink, RecordingRequest, read};
-use orewyn::net::link::{Role, certs};
+use orewyn::net::link::Role;
 
+use super::players::linked_to_service;
+use super::service::certify;
 use crate::common::plugins::{Dir, config, package_of};
 use crate::common::{logs, user_cache};
 
-const WAIT: Duration = Duration::from_secs(30);
-
 fn certificates(dir: &Path) {
-    certs::create_ca(dir).unwrap();
-    for (instance, role) in [
+    let instances = [
         ("service-1", Role::Service),
         ("game-1", Role::Game),
         ("game-2", Role::Game),
-    ] {
-        certs::issue(dir, &instance.parse().unwrap(), role, 1).unwrap();
-    }
+    ];
+    certify(dir, &instances);
 }
 
 async fn service(certs: &Path, plugins: &Dir) -> Service {
@@ -65,12 +63,6 @@ async fn answer(instance: &Instance, command: &str, expected: &str) {
     panic!("`{command}` was not answered: {:#?}", logs::lines());
 }
 
-async fn linked(instance: &Instance, up: bool) {
-    let mut linked = instance.service_linked();
-    let changed = linked.wait_for(|linked| *linked == up);
-    let _ = tokio::time::timeout(WAIT, changed).await.unwrap().unwrap();
-}
-
 #[tokio::test(flavor = "multi_thread")]
 async fn two_game_instances_share_the_state_of_a_provider_on_the_service() {
     logs::capture();
@@ -95,8 +87,8 @@ async fn two_game_instances_share_the_state_of_a_provider_on_the_service() {
         .unwrap();
     let second = game(dir.path(), &users, "game-2", &cluster);
     let two = Instance::start(&second).await.unwrap();
-    linked(&one, true).await;
-    linked(&two, true).await;
+    linked_to_service(&one, true).await;
+    linked_to_service(&two, true).await;
 
     answer(&one, "draw 3", "Ok(U32(7))").await;
     answer(&two, "draw 4", "Ok(U32(3))").await;
@@ -111,7 +103,7 @@ async fn two_game_instances_share_the_state_of_a_provider_on_the_service() {
 
     // With no service instance a call does not run, and the game goes on.
     cluster.shutdown().await;
-    linked(&one, false).await;
+    linked_to_service(&one, false).await;
     answer(&one, "draw 1", "Err(Unavailable(").await;
 
     one.shutdown().await;

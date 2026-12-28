@@ -10,8 +10,9 @@ use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
+use crate::mobs_hurt::spawned;
 use common::plugins;
-use common::worlds::{entity_kind, join, others_until};
+use common::worlds::{join, others_until};
 
 /// The index of the baby flag, and the entity event of the hearts.
 const BABY: u8 = 16;
@@ -25,15 +26,6 @@ async fn world() -> (Instance, TestClient) {
     let instance = plugins::start(&dir, config).await;
     let (ann, _) = join(&instance, "Ann").await;
     (instance, ann)
-}
-
-fn spawned(seen: &[Other], wanted: &str) -> Vec<i32> {
-    let wanted = entity_kind(wanted);
-    let of = |o: &Other| match o {
-        Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
-        _ => None,
-    };
-    seen.iter().filter_map(of).collect()
 }
 
 /// Summons a horse and a mob of the type `other`, and feeds both. Returns what Ann has seen

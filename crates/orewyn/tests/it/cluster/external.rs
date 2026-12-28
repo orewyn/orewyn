@@ -10,7 +10,7 @@ use std::time::{Duration, Instant};
 
 use orewyn::config::Config;
 use orewyn::edge::forwarding::{self, Forwarded, ForwardingSecret, Profile, ProfileProperty};
-use orewyn::instance::{Instance, Proxy, WorldProviders};
+use orewyn::instance::{Instance, Proxy};
 use orewyn::tools::testclient::protocol::Uuid;
 use orewyn::tools::testclient::{LoginOutcome, Pumped, TestClient};
 
@@ -30,10 +30,7 @@ pub(super) async fn external(extra: &str) -> Instance {
          generator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n"
     ))
     .unwrap();
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
-        .unwrap()
+    common::flat::start(&config).await
 }
 
 /// A game instance behind a proxy that also knows `externals`, as name and
@@ -75,7 +72,7 @@ pub(super) fn at(address: SocketAddr) -> String {
 }
 
 /// The reason that a login through the proxy is refused with.
-async fn refused(proxy: SocketAddr, name: &str) -> String {
+pub(super) async fn refused(proxy: SocketAddr, name: &str) -> String {
     let mut client = TestClient::connect(proxy).await.unwrap();
     match client.login(name, |_, _| {}).await.unwrap() {
         LoginOutcome::Disconnected(reason) => reason.to_string(),

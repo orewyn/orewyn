@@ -19,13 +19,14 @@ use orewyn::net::link::{Role, certs};
 use orewyn::tools::testclient::TestClient;
 
 use super::balancer::{Proxies, balancer};
-use super::configs::{game_config, proxy_config, start_instance};
+use super::configs::{game_config, proxy_config};
 use super::failover::moved;
-use super::messages::WAIT;
+use super::messages::{WAIT, linked_games};
 use super::play::join;
 use super::players::{certificates, served, service_linked};
 use super::proxy_stop::{arrive, sent_to};
 use super::service::service_config;
+use crate::common::flat::start as start_instance;
 use crate::common::lists::{Lists, offline, run};
 
 const GAMES: [&str; 2] = ["game-1", "game-2"];
@@ -122,9 +123,7 @@ impl Running {
     /// Every proxy that runs has linked both game instances.
     async fn all_linked(&self) {
         for proxy in self.proxies.iter().flatten() {
-            let mut linked = proxy.linked();
-            let both = tokio::time::timeout(WAIT, linked.wait_for(|l| l.len() == 2));
-            both.await.unwrap().unwrap();
+            linked_games(proxy, 2).await;
         }
     }
 

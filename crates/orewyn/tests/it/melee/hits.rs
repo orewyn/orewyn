@@ -7,7 +7,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 use orewyn::tools::testclient::{Seen, TestClient};
 
-use crate::common::building::{HOTBAR, item, joined, providers, world};
+use crate::common::building::{HOTBAR, item, joined, start_plugins, world};
 use crate::common::clients::only;
 use crate::common::plugins;
 use crate::common::worlds::seen;
@@ -26,10 +26,7 @@ async fn said(ann: &mut TestClient) -> Vec<String> {
 /// The directory of the plugins must live as long as the instance.
 async fn flat(on: &str) -> (plugins::Dir, Instance, TestClient) {
     let dir = only(on);
-    let config = plugins::config(&dir, &world("creative", 0.5, None));
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts");
+    let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
     let ann = joined(&instance, "Ann").await;
     (dir, instance, ann)
 }

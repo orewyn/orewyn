@@ -7,18 +7,36 @@ use crate::common;
 use common::clients::only;
 use common::lists::{Lists, may, offline, refused, run, stops};
 use common::movement::PATIENCE;
-use common::plugins;
+use common::plugins::{self, Dir};
 use common::worlds::{TWO_WORLDS, join, message, seen};
-use orewyn::tools::testclient::Seen;
+use orewyn::instance::Instance;
 use orewyn::tools::testclient::auth::offline_uuid;
+use orewyn::tools::testclient::{Seen, TestClient};
+/// `Ann` and `Bob`, joined and past what the join sends.
+pub(super) async fn ann_and_bob(instance: &Instance) -> (TestClient, TestClient) {
+    let (mut ann, _) = join(instance, "Ann").await;
+    let (mut bob, _) = join(instance, "Bob").await;
+    seen(&mut ann, 400).await;
+    seen(&mut bob, 400).await;
+    (ann, bob)
+}
+
+/// An instance with two worlds and the plugin of the commands. The lists and
+/// the plugin folder are to be held: the instance reloads when its plugin
+/// directory goes away.
+pub(super) async fn with_commands(name: &str) -> (Lists, Dir, Instance) {
+    let lists = Lists::new(name);
+    let toml = format!("{}{TWO_WORLDS}", lists.toml());
+    let dir = only("test:commands");
+    let instance = plugins::start(&dir, &toml).await;
+    (lists, dir, instance)
+}
+
 #[tokio::test]
 async fn the_tree_and_the_commands_follow_the_operator_level() {
     let lists = Lists::new("tree");
     let instance = common::start(&offline(&lists, TWO_WORLDS)).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
     assert!(may(&ann, "stop") && may(&bob, "help") && may(&bob, "msg <"));
     assert!(!may(&bob, "stop") && !may(&bob, "op "));
     let answer = run(&mut bob, "stop").await;
@@ -47,10 +65,7 @@ async fn the_tree_and_the_commands_follow_the_operator_level() {
 async fn talk_teleport_and_game_mode_reach_the_clients() {
     let lists = Lists::new("talk");
     let instance = common::start(&offline(&lists, TWO_WORLDS)).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
     run(&mut bob, "msg Ann psst").await;
     let got = seen(&mut ann, 400).await;
     assert!(format!("{got:?}").contains("psst"), "{got:?}");
@@ -116,15 +131,8 @@ async fn vanilla_ban_and_whitelist_files_decide_who_joins() {
 
 #[tokio::test]
 async fn a_plugin_adds_commands_behind_a_named_permission() {
-    let lists = Lists::new("plugin");
-    let toml = format!("{}{TWO_WORLDS}", lists.toml());
-    // Held: the instance reloads when its plugin directory goes away.
-    let dir = only("test:commands");
-    let instance = plugins::start(&dir, &toml).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
+    let (_lists, _dir, instance) = with_commands("plugin").await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
     assert!(may(&ann, "warp <place>") && !may(&bob, "warp"));
     ann.complete("/warp ").await.unwrap();
     let found = seen(&mut ann, 800).await;
@@ -146,10 +154,7 @@ async fn a_plugin_adds_commands_behind_a_named_permission() {
 async fn an_operator_is_told_its_level_so_the_game_mode_switcher_works() {
     let lists = Lists::new("switcher");
     let instance = common::start(&offline(&lists, TWO_WORLDS)).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
     assert_eq!(ann.operator_level(), Some(4));
     assert_eq!(bob.operator_level(), Some(0));
     ann.ask_game_mode(1).await.unwrap();

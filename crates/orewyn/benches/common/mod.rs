@@ -15,7 +15,10 @@ use std::path::{Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use orewyn::config::{PluginLimits, PluginSettings};
-use orewyn::model::{WorldInfo, WorldSet};
+use orewyn::model::{
+    ClientInfo, ConnectionInfo, Input, PlayerProfile, StatusRequest, StatusView, Text, WorldInfo,
+    WorldSet,
+};
 use orewyn::plugin::host::{Headless, Host, NativePlugin, PipelineSettings};
 
 pub const PERMS: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
@@ -33,6 +36,55 @@ pub fn package_bytes(name: &str) -> Vec<u8> {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join(format!("../../test/plugins/target/packages/{name}.wasm"));
     std::fs::read(path).expect("run `cargo xtask plugins` first")
+}
+
+/// Writes `component` with `manifest` as `p.wasm` of `dir`.
+pub fn stage(dir: &Path, component: &str, manifest: &str) {
+    std::fs::write(
+        dir.join("p.wasm"),
+        orewyn::plugin::wasm_with_manifests(&wasm(component), manifest),
+    )
+    .unwrap();
+}
+
+fn connection(host: &str, protocol: i32, port: u16) -> ConnectionInfo {
+    ConnectionInfo {
+        protocol,
+        host: host.to_owned(),
+        port,
+        remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
+        client: ClientInfo::default(),
+        operator: 0,
+    }
+}
+
+/// The player with the UUID `uuid` and the name `name`, who has just joined.
+pub fn joined(uuid: u128, name: String) -> Input {
+    Input::Joined {
+        saved: None,
+        profile: PlayerProfile {
+            uuid: uuid::Uuid::from_u128(uuid),
+            name,
+        },
+        connection: connection("bench", 0, 0),
+    }
+}
+
+/// A status ping of the address `host`.
+pub fn ping_request(host: &str, version_name: &str) -> StatusRequest {
+    StatusRequest {
+        connection: connection(host, 1, 25565),
+        online: 0,
+        defaults: StatusView {
+            motd: Text::plain("bench"),
+            version_name: version_name.to_owned(),
+            protocol: 1,
+            online: 0,
+            max: 20,
+            sample: Vec::new(),
+            favicon: None,
+        },
+    }
 }
 
 pub fn limits() -> PluginLimits {

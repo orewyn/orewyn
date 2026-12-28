@@ -9,7 +9,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, item, joined, registry_id, start, world};
+use common::building::{HOTBAR, item, joined, registry_id, start, with_mobs, world};
 
 use crate::mobs_hurt::{next, spawned};
 
@@ -22,10 +22,7 @@ async fn cow_and_player(extra: &str) -> (Instance, TestClient, i32) {
 
 /// A creative flat world with physics, a player at the spawn point and an animal east of them.
 async fn animal_and_player(animal: &str, extra: &str) -> (Instance, TestClient, i32) {
-    let config = world("creative", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = with_mobs(&world("creative", 0.5, None));
     let instance = start(&format!("{config}{extra}"), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command(&format!("summon {animal} 8.5 63 0.5"));

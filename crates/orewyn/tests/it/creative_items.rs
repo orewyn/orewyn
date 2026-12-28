@@ -19,11 +19,30 @@ async fn ann(instance: &Instance) -> Player {
     ann
 }
 
-#[tokio::test]
-async fn a_lock_and_a_loot_table_stay_on_an_item_over_a_restart() {
+/// Puts one `name` with `components` into Ann's hotbar, restarts the instance, and returns
+/// what Ann is then told of the item.
+async fn kept(name: &str, components: Vec<DataComponent>) -> String {
     let save = tempfile::tempdir().unwrap();
     let config = world("creative", 0.5, Some(&save.path().join("world")));
     let instance = start(&config, "stone").await;
+    ann(&instance)
+        .await
+        .client
+        .set_creative_stack(HOTBAR, item(name), 1, components)
+        .await
+        .unwrap();
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
+    instance.shutdown().await;
+    let instance = start(&config, "stone").await;
+    let ann = ann(&instance).await;
+    let (_, told) = ann.own.components.first().unwrap();
+    let told = told.clone();
+    instance.shutdown().await;
+    told
+}
+
+#[tokio::test]
+async fn a_lock_and_a_loot_table_stay_on_an_item_over_a_restart() {
     let text = |value: &str| Nbt::String(value.to_owned());
     let compound = |key, value| Nbt::Compound(NbtCompound::new().with(key, value));
     let components = vec![
@@ -34,22 +53,10 @@ async fn a_lock_and_a_loot_table_stay_on_an_item_over_a_restart() {
             value: compound("loot_table", text("minecraft:chests/simple_dungeon")),
         },
     ];
-    ann(&instance)
-        .await
-        .client
-        .set_creative_stack(HOTBAR, item("chest"), 1, components)
-        .await
-        .unwrap();
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-    instance.shutdown().await;
-
-    let instance = start(&config, "stone").await;
-    let ann = ann(&instance).await;
-    let (_, told) = ann.own.components.first().unwrap();
+    let told = kept("chest", components).await;
     for expected in ["Lock", "minecraft:stick", "ContainerLoot", "simple_dungeon"] {
         assert!(told.contains(expected), "{told}");
     }
-    instance.shutdown().await;
 }
 
 /// `levels` compounds inside one another.
@@ -121,9 +128,6 @@ async fn a_stack_with_too_much_data_to_keep_cannot_be_moved() {
 
 #[tokio::test]
 async fn a_value_that_a_client_cannot_read_is_not_kept() {
-    let save = tempfile::tempdir().unwrap();
-    let config = world("creative", 0.5, Some(&save.path().join("world")));
-    let instance = start(&config, "stone").await;
     let compound = |key: &str, value: &str| {
         Nbt::Compound(NbtCompound::new().with(key, Nbt::String(value.to_owned())))
     };
@@ -135,28 +139,13 @@ async fn a_value_that_a_client_cannot_read_is_not_kept() {
             value: compound("loot_table", "minecraft:chests/simple_dungeon"),
         },
     ];
-    ann(&instance)
-        .await
-        .client
-        .set_creative_stack(HOTBAR, item("chest"), 1, components)
-        .await
-        .unwrap();
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-    instance.shutdown().await;
-
-    let instance = start(&config, "stone").await;
-    let ann = ann(&instance).await;
-    let (_, told) = ann.own.components.first().unwrap();
+    let told = kept("chest", components).await;
     assert!(told.contains("ContainerLoot"), "{told}");
     assert!(!told.contains("Lock"), "{told}");
-    instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_text_that_a_client_cannot_decode_is_left_out_of_an_item() {
-    let save = tempfile::tempdir().unwrap();
-    let config = world("creative", 0.5, Some(&save.path().join("world")));
-    let instance = start(&config, "stone").await;
     let nonsense = Nbt::Compound(NbtCompound::new().with("nonsense", Nbt::Int(1)));
     let components = vec![
         DataComponent::CustomName {
@@ -166,19 +155,7 @@ async fn a_text_that_a_client_cannot_decode_is_left_out_of_an_item() {
             value: TextComponent::plain("Sword"),
         },
     ];
-    ann(&instance)
-        .await
-        .client
-        .set_creative_stack(HOTBAR, item("stick"), 1, components)
-        .await
-        .unwrap();
-    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
-    instance.shutdown().await;
-
-    let instance = start(&config, "stone").await;
-    let ann = ann(&instance).await;
-    let (_, told) = ann.own.components.first().unwrap();
+    let told = kept("stick", components).await;
     assert!(told.contains("Sword"), "{told}");
     assert!(!told.contains("nonsense"), "{told}");
-    instance.shutdown().await;
 }

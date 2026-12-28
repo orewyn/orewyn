@@ -4,26 +4,14 @@
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 
-use std::net::SocketAddr;
-
 use orewyn::model::{LoginDecision, LoginRequest};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
+use super::external::refused;
 use super::messages::{cluster_with, connection, profile};
 use super::play::join;
-use crate::common;
-use common::lists::{Lists, offline, run};
-use common::packages::package_of;
-use common::worlds::seen;
-
-/// The reason that the proxy gives a login that it refuses.
-async fn refused(proxy: SocketAddr, name: &str) -> String {
-    let mut client = TestClient::connect(proxy).await.unwrap();
-    match client.login(name, |_, _| {}).await.unwrap() {
-        LoginOutcome::Disconnected(reason) => reason.to_string(),
-        LoginOutcome::Finished(_) => panic!("{name} was let in"),
-    }
-}
+use crate::common::lists::{Lists, offline, run};
+use crate::common::packages::package_of;
+use crate::common::worlds::seen;
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_proxy_plugin_routes_and_checks_players_by_name() {

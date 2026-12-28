@@ -5,10 +5,11 @@
 
 use std::time::Duration;
 
+use super::made::run;
 use crate::common;
 
 use common::beds::spawned;
-use common::building::{HOTBAR, item, joined, place, providers, world};
+use common::building::{HOTBAR, item, joined, place, start_plugins, world};
 use common::inventory::Player;
 use common::plugins::{self, Dir};
 use common::worlds::{entity_kind, others_until, seen};
@@ -16,7 +17,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, EntityDataValue, InteractionHand,
 };
-use orewyn::tools::testclient::{Other, Seen, ShownEntity, TestClient};
+use orewyn::tools::testclient::{Other, ShownEntity, TestClient};
 
 /// The entity data index of the item in a frame, and of its turn.
 const FRAME_ITEM: u8 = 9;
@@ -24,24 +25,7 @@ const FRAME_TURN: u8 = 10;
 
 async fn start(dir: &Dir, config: &str) -> Instance {
     common::logs::capture();
-    let config = plugins::config(dir, config);
-    Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap()
-}
-
-/// Sends a command and reads the messages up to the one that starts with `last`.
-async fn run(client: &mut TestClient, command: &str, last: &str) -> Vec<String> {
-    client.command(command).await.unwrap();
-    let mut said = Vec::new();
-    while said.last().is_none_or(|m: &String| !m.starts_with(last)) {
-        match client.next_seen(Duration::from_secs(10)).await.unwrap() {
-            Some(Seen::Message(m)) => said.push(m),
-            Some(_) => {}
-            None => panic!("no `{last}`: {said:?} {:#?}", common::logs::lines()),
-        }
-    }
-    said
+    start_plugins(dir, config).await
 }
 
 async fn put(client: &mut TestClient, name: &str, at: [i32; 3], face: BlockFace, sequence: i32) {

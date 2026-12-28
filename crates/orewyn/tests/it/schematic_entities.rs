@@ -65,8 +65,10 @@ async fn build_scene(path: &Path) {
     instance.shutdown().await;
 }
 
-/// The schematic that the test plugin exports from the world at `path`.
+/// The schematic that the test plugin exports from the world at `path`, into the folder `out`
+/// that is removed again.
 async fn export(path: &Path, out: &str) -> Vec<u8> {
+    let _ = std::fs::remove_dir_all(out);
     let dir = plugins::package_of("orewyn_test_templates").settings(
         "test:templates",
         &format!("export-to = {out:?}, export-box = \"-2 63 1 2 64 3\""),
@@ -89,7 +91,19 @@ async fn export(path: &Path, out: &str) -> Vec<u8> {
     }
     drop(ann);
     instance.shutdown().await;
-    std::fs::read(file).unwrap()
+    let bytes = std::fs::read(file).unwrap();
+    std::fs::remove_dir_all(out).unwrap();
+    bytes
+}
+
+/// The test plugin that pastes the schematic `bytes` when a player says `paste`.
+fn paster(bytes: &[u8]) -> plugins::Dir {
+    let mut hex = String::new();
+    for byte in bytes {
+        write!(hex, "{byte:02x}").unwrap();
+    }
+    plugins::package_of("orewyn_test_templates")
+        .settings("test:templates", &format!("paste = \"{hex}\""))
 }
 
 #[tokio::test]
@@ -98,10 +112,7 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("world");
     build_scene(&source).await;
-    let out = "exports/test-schematic-entities";
-    let _ = std::fs::remove_dir_all(out);
-    let bytes = export(&source, out).await;
-    std::fs::remove_dir_all(out).unwrap();
+    let bytes = export(&source, "exports/test-schematic-entities").await;
 
     let schematic = Schematic::read(&bytes).unwrap();
     let mut ids: Vec<&str> = schematic.entities.iter().map(|e| e.id.as_str()).collect();
@@ -115,12 +126,7 @@ async fn an_exported_box_keeps_its_entities_and_a_plugin_places_them() {
         ]
     );
 
-    let mut hex = String::new();
-    for byte in &bytes {
-        write!(hex, "{byte:02x}").unwrap();
-    }
-    let dir = plugins::package_of("orewyn_test_templates")
-        .settings("test:templates", &format!("paste = \"{hex}\""));
+    let dir = paster(&bytes);
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
@@ -165,23 +171,14 @@ async fn a_plugin_removes_the_entities_that_it_placed_with_a_tag_and_no_others()
     let tmp = tempfile::tempdir().unwrap();
     let source = tmp.path().join("world");
     build_scene(&source).await;
-    let out = "exports/test-schematic-undo";
-    let _ = std::fs::remove_dir_all(out);
-    let bytes = export(&source, out).await;
-    std::fs::remove_dir_all(out).unwrap();
+    let bytes = export(&source, "exports/test-schematic-undo").await;
     let mut schematic = Schematic::read(&bytes).unwrap();
     // Carts and boats are kept apart from the mobs and from the placed entities.
     let cart = bare("minecraft:chest_minecart", [3.5, 0.0, 0.5]);
     let boat = bare("minecraft:oak_boat", [0.5, 0.0, 0.5]);
     schematic.entities.extend([cart, boat]);
-    let mut hex = String::new();
-    for byte in &schematic.write().unwrap() {
-        write!(hex, "{byte:02x}").unwrap();
-    }
-
     let saved = tmp.path().join("pasted");
-    let dir = plugins::package_of("orewyn_test_templates")
-        .settings("test:templates", &format!("paste = \"{hex}\""));
+    let dir = paster(&schematic.write().unwrap());
     let config = plugins::config(&dir, &world("creative", 0.5, Some(&saved)));
     let stone = providers("stone");
     let start = || Instance::start_full(&config, Vec::new(), None, &stone);

@@ -11,16 +11,13 @@ use orewyn::protocol::generated::types::{
 use orewyn::protocol::{Nbt, TextComponent};
 use orewyn::tools::testclient::{Other, TestClient};
 
-use crate::common::building::{HOTBAR, item, joined, start, world};
+use crate::common::building::{HOTBAR, item, joined, mob_world, start};
 use crate::common::worlds::entity_kind;
 use crate::dispensers::data::named_bella;
 use crate::saved_looks::described;
 
 async fn arena(mode: &str) -> (Instance, TestClient) {
-    let config = world(mode, 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = mob_world(mode);
     let instance = start(&config, "stone").await;
     instance.command("gamerule spawn_mobs false");
     let mut ann = joined(&instance, "Ann").await;

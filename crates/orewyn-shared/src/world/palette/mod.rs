@@ -13,7 +13,7 @@ use strategy::Config;
 pub use strategy::{PaletteKind, Strategy, ceil_log2};
 pub use wire::{WireView, direct_from_words, from_wire};
 
-use crate::world::bits::BitStorage;
+use crate::world::bits::{BitStorage, unpack};
 
 /// What a container holds now.
 ///
@@ -124,23 +124,26 @@ impl PalettedContainer {
         else {
             return;
         };
+        let mut entries = [0u32; 4096];
+        let len = self.len().min(entries.len());
+        let (entries, _) = entries.split_at_mut(len);
+        unpack(storage.bits(), storage.words(), entries);
+        // No branch for each entry: most containers are packed already, and all are read.
         let mut used = [false; 256];
-        let mut distinct = 0;
-        for slot in storage.values() {
-            if let Some(seen) = used.get_mut(slot as usize).filter(|seen| !**seen) {
+        for slot in &*entries {
+            if let Some(seen) = used.get_mut((*slot & 255) as usize) {
                 *seen = true;
-                distinct += 1;
             }
         }
-        if distinct == palette.len() {
+        if used.iter().take(palette.len()).all(|seen| *seen) {
             return;
         }
-        let value = |slot: u32| palette.get(slot as usize).copied().unwrap_or(0);
-        let mut values = storage.values().map(value);
-        let mut packed = Self::filled(self.strategy, values.next().unwrap_or(0));
-        for (i, v) in values.enumerate() {
-            packed.set(i + 1, v);
+        for entry in &mut *entries {
+            *entry = palette.get(*entry as usize).copied().unwrap_or(0);
         }
+        let first = entries.first().copied().unwrap_or(0);
+        let mut packed = Self::filled(self.strategy, first);
+        packed.set_all(entries);
         *self = packed;
     }
 

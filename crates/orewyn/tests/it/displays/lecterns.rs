@@ -3,10 +3,10 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
 
-use crate::common::building::{dig, item, joined, start, state_of, world};
+use super::books::setup;
+use crate::common::building::{dig, item, state_of};
 use crate::common::inventory::Player;
 use crate::statistics::Screen;
 
@@ -36,12 +36,6 @@ fn shows(ann: &Player, state: &str) -> bool {
 async fn press(ann: &mut Player, button: i32) {
     let window = ann.window();
     ann.client.click_button(window, button).await.unwrap();
-}
-
-async fn setup(storage: Option<&std::path::Path>) -> (Instance, Player) {
-    let instance = start(&world("survival", 0.5, storage), "stone").await;
-    let ann = Player::new(joined(&instance, "Ann").await);
-    (instance, ann)
 }
 
 #[tokio::test]

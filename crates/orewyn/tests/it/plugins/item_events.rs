@@ -15,11 +15,10 @@ use orewyn::tools::testclient::protocol::generated::types::{
 use crate::bows::shoot;
 use crate::common;
 use crate::enchanted_tools::{UNBREAKING, equip};
-use common::building::{dig, item, providers, state_of, world};
+use common::building::{dig, item, standing, start_plugins, state_of, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
-use common::worlds::join;
 
 /// The block beside the player, within its reach for items, and the floor under it.
 const BESIDE: [i32; 3] = [1, 63, 0];
@@ -28,15 +27,9 @@ const FLOOR: [i32; 3] = [2, 62, 0];
 /// Ann in a survival world, with only the plugin `id`.
 async fn ann_with(id: &str) -> (Instance, Player, plugins::Dir) {
     let dir = only(id);
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
-    let (mut client, _) = join(&instance, "Ann").await;
-    client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    let mut ann = Player::new(client);
-    ann.wait(300).await;
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let ann = standing(&instance, "Ann", 300).await;
     (instance, ann, dir)
 }
 

@@ -4,13 +4,11 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use orewyn::protocol::generated::types::EntityDataValue;
-use orewyn::storage::anvil::WorldFolder;
-use orewyn::storage::anvil::entity::{Entity, EntityChunk};
 use orewyn::tools::testclient::Other;
-use orewyn::wire::{Nbt, NbtCompound, NbtList};
+use orewyn::wire::{Nbt, NbtCompound};
 
 use crate::common::building::{joined, start};
-use crate::saved_entities::{comes_back, config, seen, version};
+use crate::saved_entities::{comes_back, config, create, doubles, seen, write};
 use crate::saved_looks::described;
 
 /// An entity without gravity, high enough to fall, and too far from the spawn for a
@@ -18,11 +16,10 @@ use crate::saved_looks::described;
 fn floating(id: &str, x: f64, z: f64) -> NbtCompound {
     // An item and an orb load only with a UUID.
     let uuid = vec![0x2195, 0, 0, id.len().try_into().unwrap()];
-    let pos = [x, 66.0, z].map(Nbt::Double).to_vec();
     NbtCompound::new()
         .with("id", Nbt::String(format!("minecraft:{id}")))
         .with("UUID", Nbt::IntArray(uuid))
-        .with("Pos", Nbt::List(NbtList::new(pos).unwrap()))
+        .with("Pos", doubles([x, 66.0, z]))
         .with("NoGravity", Nbt::Byte(1))
 }
 
@@ -31,10 +28,7 @@ async fn what_is_saved_without_gravity_keeps_its_height() {
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
     let config = config(&path);
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann).await;
-    instance.shutdown().await;
+    create(&config).await;
 
     let diamond = NbtCompound::new()
         .with("id", Nbt::String("minecraft:diamond".into()))
@@ -57,15 +51,7 @@ async fn what_is_saved_without_gravity_keeps_its_height() {
         floating("snowball", 14.5, 12.5),
     ];
     let count = entities.len() - 1;
-    let chunk = EntityChunk {
-        data_version: Some(version()),
-        entities: entities.iter().map(Entity::decode).collect(),
-        extra: NbtCompound::new(),
-    };
-    let folder = WorldFolder::new(&path);
-    let mut regions = folder.entities("minecraft:overworld", true).unwrap();
-    chunk.save(&mut regions, 0, 0, 0).unwrap();
-    drop(regions);
+    write(&path, &entities);
 
     // The second start reads what the first one saved.
     for _ in 0..2 {

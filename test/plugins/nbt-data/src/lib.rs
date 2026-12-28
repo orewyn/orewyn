@@ -12,13 +12,14 @@ use alloc::vec::Vec;
 use orewyn::cmd::Entity;
 use orewyn::nbt_data::{DataTarget, Tag};
 use orewyn::prelude::*;
+use orewyn::cmd::Later;
 use orewyn::{Answer, Ticket};
 
 #[orewyn::plugin]
 #[derive(Default)]
 struct Data {
     /// Who asked, and for which path.
-    asked: Vec<(Ticket, PlayerHandle, String)>,
+    asked: Vec<(Ticket, Later, String)>,
 }
 
 impl Data {
@@ -30,7 +31,7 @@ impl Data {
         path: &str,
     ) -> Result<(), Error> {
         let ticket = ctx.fetch_data(target, path)?;
-        self.asked.push((ticket, cmd.player()?, path.into()));
+        self.asked.push((ticket, cmd.later(ctx), path.into()));
         Ok(())
     }
 }
@@ -94,6 +95,13 @@ impl Data {
         self.get(ctx, cmd, DataTarget::Storage("test:box"), path)
     }
 
+    /// Waits and never finishes.
+    #[orewyn::command("nbt-forget")]
+    fn forget(&mut self, ctx: &mut Ctx, cmd: &Command) {
+        let _later = cmd.later(ctx);
+        cmd.reply(ctx, "forgotten");
+    }
+
     #[orewyn::command("nbt-box-merge <value:text>")]
     fn box_merge(&mut self, ctx: &mut Ctx, _cmd: &Command, value: &str) -> Result<(), Error> {
         ctx.merge_data(DataTarget::Storage("test:box"), "", value)
@@ -109,11 +117,13 @@ impl Data {
         let Some(at) = self.asked.iter().position(|(t, ..)| *t == reply.ticket) else {
             return Ok(());
         };
-        let (_, player, path) = self.asked.remove(at);
+        let (_, later, path) = self.asked.remove(at);
         let said = match &reply.result {
             Ok(found) => format!("{path}: {found:?}"),
             Err(why) => format!("{path}: {why}"),
         };
-        ctx.tell(player, &said)
+        later.reply(ctx, said);
+        later.done(ctx);
+        Ok(())
     }
 }

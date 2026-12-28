@@ -5,20 +5,14 @@
 
 use crate::common;
 
-use common::building::{item, joined, start, world};
+use super::place_and_open;
+use super::{FLOOR, PLACED, survivor};
+use common::building::{item, start, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, ContainerInput, PlayerActionKind,
 };
-
-const FLOOR: [i32; 3] = [2, 62, 0];
-const PLACED: [i32; 3] = [2, 63, 0];
-
-async fn survivor(instance: &Instance, name: &str) -> Player {
-    Player::new(joined(instance, name).await)
-}
 
 #[tokio::test]
 async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
@@ -30,9 +24,7 @@ async fn a_replaced_furnace_is_empty_and_a_held_stack_survives_a_stop() {
     instance.command("give Ann raw_iron 4");
     instance.command("give Ann coal");
     ann.wait(300).await;
-    ann.use_on(FLOOR).await;
-    ann.client.select_slot(8).await.unwrap();
-    ann.use_on(PLACED).await;
+    place_and_open(&mut ann).await;
     ann.click(ann.window(), 31, 0, ContainerInput::QuickMove)
         .await;
     ann.click(ann.window(), 32, 0, ContainerInput::QuickMove)

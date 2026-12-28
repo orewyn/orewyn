@@ -8,16 +8,27 @@ use orewyn::instance::{Instance, Service, WriteId, open_service_storage, restore
 use orewyn::net::link::{Role, certs};
 use orewyn::storage::backup;
 
+use super::modes::game_toml;
 use crate::common;
 
 const WAIT: Duration = Duration::from_secs(30);
 
 /// A CA in `dir`, with certificates for `service-1` and `game-1`.
 pub(crate) fn cluster(dir: &Path) {
+    certify(dir, &[("service-1", Role::Service), ("game-1", Role::Game)]);
+}
+
+/// A CA in `dir`, with a certificate for each of `instances`.
+pub(super) fn certify(dir: &Path, instances: &[(&str, Role)]) {
     certs::create_ca(dir).unwrap();
-    for (instance, role) in [("service-1", Role::Service), ("game-1", Role::Game)] {
+    for &(instance, role) in instances {
         certs::issue(dir, &instance.parse().unwrap(), role, 1).unwrap();
     }
+}
+
+/// The service instance of [`service_config`], started.
+pub(super) async fn service_at(dir: &Path, listen: &str) -> Service {
+    Service::start(&service_config(dir, listen)).await.unwrap()
 }
 
 pub(crate) fn service_config(dir: &Path, listen: &str) -> Config {
@@ -34,9 +45,7 @@ pub(crate) fn service_config(dir: &Path, listen: &str) -> Config {
 async fn a_game_instance_links_to_the_service_and_back_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let game = start_game(dir.path(), &address).await;
     let mut up = game.service_linked();
@@ -47,9 +56,7 @@ async fn a_game_instance_links_to_the_service_and_back_after_a_restart() {
     // The game goes on without it, and links again when it is back.
     service.shutdown().await;
     until(up.wait_for(|up| !*up)).await;
-    let service = Service::start(&service_config(dir.path(), &address))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), &address).await;
     until(up.wait_for(|up| *up)).await;
     until(service.linked().wait_for(|games| games == &["game-1"])).await;
     game.shutdown().await;
@@ -114,10 +121,8 @@ pub(crate) async fn start_game(dir: &Path, address: &str) -> Instance {
 /// A game instance called `name`, which links to the service at `address`.
 pub(super) async fn start_named(dir: &Path, name: &str, address: &str) -> Instance {
     common::start(&format!(
-        "mode = \"game\"\n[cluster]\nname = \"{name}\"\ncertificates = '{}'\n\
-         listen = \"127.0.0.1:0\"\noutbox = '{}'\n\
-         [cluster.service]\nservice-1 = \"{address}\"\n",
-        dir.display(),
+        "{}outbox = '{}'\n[cluster.service]\nservice-1 = \"{address}\"\n",
+        game_toml(dir, name),
         dir.join(format!("{name}.db")).display(),
     ))
     .await

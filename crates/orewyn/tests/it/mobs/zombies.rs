@@ -11,6 +11,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use common::building::{joined, start};
+use common::mobs::removed;
 
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -39,7 +40,7 @@ async fn zombie(instance: &Instance, ann: &mut TestClient, at: &str, data: &str)
     spawned(&seen, "zombie")[0]
 }
 
-async fn health_reaches(ann: &mut TestClient, health: f32) {
+pub(super) async fn health_reaches(ann: &mut TestClient, health: f32) {
     // A door alone takes 12 s of ticks to break, and ticks run late on a busy machine.
     let deadline = Instant::now() + Duration::from_secs(60);
     let mut seen = Vec::new();
@@ -163,12 +164,8 @@ async fn kill(instance: &Instance, ann: &mut TestClient, data: &str) -> (i32, Ve
         seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
     }
     // Its body goes a second later.
-    let gone = |s: &[Other]| {
-        s.iter()
-            .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
-    };
-    if !gone(&seen) {
-        seen.extend(next(ann, gone).await);
+    if !removed(&seen, id) {
+        seen.extend(next(ann, |s| removed(s, id)).await);
     }
     (id, seen)
 }

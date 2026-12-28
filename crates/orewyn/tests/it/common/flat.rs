@@ -52,6 +52,14 @@ pub async fn visit(storage: &str, path: &Path, flat: Arc<Flat>) -> [Option<u32>;
     seen
 }
 
+/// Starts an instance of `config` whose `test:flat` generator is [`flat`].
+pub async fn start(config: &Config) -> Instance {
+    let providers = WorldProviders::default().generator("test:flat", flat());
+    Instance::start_full(config, Vec::new(), None, &providers)
+        .await
+        .expect("instance starts")
+}
+
 pub struct Flat {
     pub bedrock: u32,
     pub stone: u32,
@@ -60,10 +68,7 @@ pub struct Flat {
 
 /// The block states of the vanilla report in `data/vanilla`.
 pub fn registry() -> BlockRegistry {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1/reports/blocks.json"
-    );
+    let path = super::vanilla::dir().join("reports/blocks.json");
     let text = std::fs::read_to_string(path).expect("run `cargo xtask extract-data`");
     BlockRegistry::from_report(&text).expect("the block report")
 }

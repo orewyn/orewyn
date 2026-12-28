@@ -9,10 +9,12 @@ use std::time::{Duration, SystemTime};
 use orewyn::instance::Instance;
 use orewyn::instance::protocol::{PlayerIdentity, ToGame, ToProxy, VERSION, decode, encode};
 use orewyn::model::{LoginDecision, Text};
-use orewyn::net::link::{Identity, InstanceName, Limits, Link, Role, Versions, certs, connect};
+use orewyn::net::link::{Identity, InstanceName, Limits, Link, Role, Versions, connect};
 use uuid::Uuid;
 
 use super::messages::{WAIT, connection, profile};
+use super::modes::game_toml;
+use super::service::certify;
 use crate::common;
 
 /// A proxy's end of a link, made by hand.
@@ -104,15 +106,9 @@ impl Liar {
 #[tokio::test(flavor = "multi_thread")]
 async fn a_replayed_expired_or_altered_identity_is_refused() {
     let dir = tempfile::tempdir().unwrap();
-    certs::create_ca(dir.path()).unwrap();
-    for (instance, role) in [("proxy-1", Role::Proxy), ("game-1", Role::Game)] {
-        certs::issue(dir.path(), &instance.parse().unwrap(), role, 1).unwrap();
-    }
-    let game = common::start(&format!(
-        "mode = \"game\"\n[cluster]\nname = \"game-1\"\ncertificates = '{}'\nlisten = \"127.0.0.1:0\"\n",
-        dir.path().display()
-    ))
-    .await;
+    let instances = [("proxy-1", Role::Proxy), ("game-1", Role::Game)];
+    certify(dir.path(), &instances);
+    let game = common::start(&game_toml(dir.path(), "game-1")).await;
     let mut proxy = Liar::new(dir.path(), &game).await;
 
     // A game instance that just started takes no token for a few seconds.

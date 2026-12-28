@@ -8,11 +8,10 @@ use crate::structure_blocks::{press, screen};
 
 use std::time::Duration;
 
-use common::building::{joined, place, providers, world};
+use common::building::{joined, place, start_plugins, world};
 use common::lists::Lists;
 use common::plugins::{self, Dir};
-use common::worlds::{TWO_WORLDS, entity_kind, join, seen};
-use orewyn::instance::Instance;
+use common::worlds::{TWO_WORLDS, entity_kind, join, messages_until, seen};
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetStructureBlock;
 use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 use orewyn::tools::testclient::{Other, Seen, TestClient};
@@ -21,26 +20,13 @@ fn package() -> Dir {
     plugins::package_of("orewyn_test_entities")
 }
 
-/// The messages up to and with `last`.
-async fn until(client: &mut TestClient, last: &str) -> Vec<String> {
-    let mut said = Vec::new();
-    while said.last().is_none_or(|m| m != last) {
-        match client.next_seen(Duration::from_secs(5)).await.unwrap() {
-            Some(Seen::Message(m)) => said.push(m),
-            Some(_) => {}
-            None => break,
-        }
-    }
-    said
-}
-
 #[tokio::test]
 async fn a_plugin_spawns_reads_marks_moves_and_removes_an_entity() {
     let instance = plugins::start(&package(), TWO_WORLDS).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (said, seen) = tokio::join!(
-        until(&mut ann, "read nothing None"),
+        messages_until(&mut ann, "read nothing None", Duration::from_secs(5)),
         watcher.others_for(Duration::from_secs(3))
     );
     for line in [
@@ -97,14 +83,12 @@ async fn a_plugin_finds_its_entity_with_its_data_after_a_restart() {
     let dir = tempfile::tempdir().unwrap();
     let extra = world("creative", 0.5, Some(&dir.path().join("world")));
     let plugins_dir = package();
-    let config = plugins::config(&plugins_dir, &extra);
-    let flat = providers("stone");
-    let start = || Instance::start_full(&config, Vec::new(), None, &flat);
+    let start = || start_plugins(&plugins_dir, &extra);
 
-    let instance = start().await.unwrap();
+    let instance = start().await;
     let mut ann = joined(&instance, "Ann").await;
     ann.command("stand keep").await.unwrap();
-    until(&mut ann, "kept").await;
+    messages_until(&mut ann, "kept", Duration::from_secs(5)).await;
     tokio::time::sleep(Duration::from_millis(300)).await;
     let before = kept(&mut ann).await;
     assert_eq!(
@@ -113,7 +97,7 @@ async fn a_plugin_finds_its_entity_with_its_data_after_a_restart() {
     );
     instance.shutdown().await;
 
-    let instance = start().await.unwrap();
+    let instance = start().await;
     let mut ann = joined(&instance, "Ann").await;
     assert_eq!(kept(&mut ann).await, before);
     instance.shutdown().await;
@@ -125,13 +109,10 @@ async fn a_structure_copies_an_entity_of_a_plugin_under_a_new_number() {
     let lists = Lists::new("structure-plugin-entity");
     let extra = lists.toml() + &world("creative", 0.5, Some(&dir.path().join("world")));
     let plugins_dir = package();
-    let config = plugins::config(&plugins_dir, &extra);
-    let flat = providers("stone");
-    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    let instance = instance.await.unwrap();
+    let instance = start_plugins(&plugins_dir, &extra).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.command("stand keep").await.unwrap();
-    until(&mut ann, "kept").await;
+    messages_until(&mut ann, "kept", Duration::from_secs(5)).await;
     place(&mut ann, "structure_block", [1, 62, 2], 1).await;
     seen(&mut ann, 600).await;
     let old: Vec<_> = ann.entities().map(|e| e.uuid).collect();
@@ -209,6 +190,6 @@ async fn a_plugin_that_a_trap_paused_keeps_its_entities_and_comes_back() {
     // The pause of 1 second is over, and the new copy answers.
     assert!(instance.kernel_stats().paused_plugins().is_empty());
     ann.command("stand keep").await.unwrap();
-    until(&mut ann, "kept").await;
+    messages_until(&mut ann, "kept", Duration::from_secs(5)).await;
     instance.shutdown().await;
 }

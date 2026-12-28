@@ -3,33 +3,25 @@
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 
-use orewyn::instance::Service;
 use orewyn::tools::testclient::TestClient;
 
 use super::failover::moved;
 use super::messages::{WAIT, start_game, start_game_on};
 use super::play::join;
-use super::players::{carries, certificates, proxy_of, served, service_linked};
-use super::service::service_config;
-use crate::common;
-use common::lists::{Lists, offline, run};
+use super::players::{carries, certificates, proxy_of, start_linked};
+use super::service::service_at;
+use crate::common::lists::{Lists, offline, run};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_stopping_instance_moves_its_players_with_their_data() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("drain-service");
     certificates(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let extra = offline(&ops, "");
-    let lines = served(dir.path(), "game-1", &address);
-    let first = start_game(dir.path(), "game-1", &extra, &lines, "").await;
-    service_linked(&first).await;
-    let lines = served(dir.path(), "game-2", &address);
-    let second = start_game(dir.path(), "game-2", &extra, &lines, "").await;
-    service_linked(&second).await;
+    let first = start_linked(dir.path(), "game-1", &extra, &address, "").await;
+    let second = start_linked(dir.path(), "game-2", &extra, &address, "").await;
     let proxy = proxy_of(dir.path(), &[("game-1", &first), ("game-2", &second)]).await;
 
     let mut ann = join(proxy.local_addr(), "Ann").await;

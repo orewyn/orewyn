@@ -6,8 +6,10 @@ use crate::common;
 
 use std::time::Duration;
 
-use crate::sounds::{heard, id as id_of, sound, varied};
-use common::building::{assert_blocks, dig, joined, place, start, state_of, world};
+use crate::sounds::{heard, sound, varied};
+use common::building::{
+    assert_blocks, dig, joined, place, registry_id, settles as becomes, start, state_of, world,
+};
 use common::movement::PATIENCE;
 use common::worlds::seen;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
@@ -35,19 +37,6 @@ async fn click(client: &mut TestClient, at: [i32; 3], sequence: i32) {
         .use_item_on(at, BlockFace::Up, sequence)
         .await
         .unwrap();
-}
-
-/// Waits until the client sees `want` at `at`, for at most five seconds.
-async fn becomes(client: &mut TestClient, at: [i32; 3], want: &str) {
-    let want = state_of(want);
-    let [x, y, z] = at;
-    for _ in 0..50 {
-        if client.block_at(x, y, z) == want {
-            break;
-        }
-        seen(client, 100).await;
-    }
-    assert_blocks(client, &[(at, want)]);
 }
 
 #[tokio::test]
@@ -137,7 +126,7 @@ async fn others_see_and_hear_a_piston_extend_and_retract() {
         let got = varied(got, 0.6, high);
         becomes(&mut bob, FRONT, front).await;
         becomes(&mut bob, BEYOND, beyond).await;
-        let block = id_of("minecraft:block", "sticky_piston");
+        let block = registry_id("block", "sticky_piston");
         let moved = Seen::BlockEvent((PISTON[0], PISTON[1], PISTON[2]), event, 5, block);
         assert!(got.contains(&moved), "{got:?}");
         assert!(
@@ -162,7 +151,7 @@ async fn item_at(
             match other {
                 Other::Spawned {
                     id, position, kind, ..
-                } if kind == id_of("minecraft:entity_type", "item") => {
+                } if kind == registry_id("entity_type", "item") => {
                     *known = Some((id, position.0));
                 }
                 Other::Moved { id, position, .. } if known.is_some_and(|k| k.0 == id) => {
@@ -216,7 +205,7 @@ async fn breaking_a_piston_head_in_creative_removes_the_base() {
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, FRONT, 1).await;
     becomes(&mut ann, PISTON, "air").await;
     becomes(&mut ann, FRONT, "air").await;
-    let dropped = id_of("minecraft:entity_type", "item");
+    let dropped = registry_id("entity_type", "item");
     let later = ann.others_for(Duration::from_millis(500)).await.unwrap();
     assert!(
         !later

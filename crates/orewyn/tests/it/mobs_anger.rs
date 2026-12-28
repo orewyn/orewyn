@@ -33,7 +33,10 @@ async fn pack(count: usize) -> (Instance, TestClient, Vec<i32>) {
 }
 
 /// Everything that a fight shows until `done` holds for it.
-async fn fight(client: &mut TestClient, done: impl Fn(&[Fought]) -> bool) -> Vec<Fought> {
+pub(crate) async fn fight(
+    client: &mut TestClient,
+    done: impl Fn(&[Fought]) -> bool,
+) -> Vec<Fought> {
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
     while !done(&seen) {

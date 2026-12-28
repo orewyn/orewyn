@@ -41,14 +41,13 @@ impl Lists {
 
     /// The config lines that point at the files.
     pub fn toml(&self) -> String {
-        let path = |f: &str| self.dir.join(f).display().to_string();
         format!(
             "ops-file = {:?}\nwhitelist-file = {:?}\n\
              banned-players-file = {:?}\nbanned-ips-file = {:?}\n",
-            path("ops.json"),
-            path("whitelist.json"),
-            path("banned-players.json"),
-            path("banned-ips.json"),
+            self.path("ops.json"),
+            self.path("whitelist.json"),
+            self.path("banned-players.json"),
+            self.path("banned-ips.json"),
         )
     }
 }

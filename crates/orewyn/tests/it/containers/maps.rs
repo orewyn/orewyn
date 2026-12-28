@@ -6,10 +6,7 @@ use std::path::Path;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
-use std::io::Write as _;
 
-use flate2::Compression;
-use flate2::write::GzEncoder;
 use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::read_gzip_nbt;
 use orewyn::tools::testclient::protocol::VarInt;
@@ -20,12 +17,24 @@ use orewyn::tools::testclient::{MapPicture, Seen, TestClient};
 
 use crate::common;
 
+use super::enchanting::write_gzip_nbt;
 use common::building::{item, joined, registry_id, start, world};
 use common::worlds::{entity_kind, join};
 
 /// The colours of the drawing that the tests give a map, as whoever draws would leave them.
 fn painting() -> Vec<u8> {
     (0..16_384_u32).map(|i| (i % 200) as u8 + 4).collect()
+}
+
+/// Writes the data of the map `id` of a save, and takes its ID.
+pub(crate) fn write_map(save: &Path, id: i32, data: NbtCompound) {
+    let last = NbtCompound::new().with("map", Nbt::Int(id));
+    for (name, data) in [(format!("{id}.dat"), data), ("last_id.dat".into(), last)] {
+        let root = NbtCompound::new().with("data", Nbt::Compound(data));
+        let path = save.join("data/minecraft/maps").join(name);
+        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+        write_gzip_nbt(&path, &root);
+    }
 }
 
 /// Writes `maps/<id>.dat` of a save as vanilla does.
@@ -40,17 +49,7 @@ fn saved_map(save: &Path, id: i32, colors: &[u8], banners: Vec<NbtCompound>) {
             "colors",
             Nbt::ByteArray(colors.iter().map(|c| c.cast_signed()).collect()),
         );
-    let last = NbtCompound::new().with("map", Nbt::Int(id));
-    for (name, data) in [(format!("{id}.dat"), data), ("last_id.dat".into(), last)] {
-        let root = NbtCompound::new().with("data", Nbt::Compound(data));
-        let mut raw = Vec::new();
-        root.encode_named("", &mut raw);
-        let path = save.join("data/minecraft/maps").join(name);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        let mut gz = GzEncoder::new(std::fs::File::create(path).unwrap(), Compression::default());
-        gz.write_all(&raw).unwrap();
-        gz.finish().unwrap();
-    }
+    write_map(save, id, data);
 }
 
 /// A creative client's filled map of the ID `id`.

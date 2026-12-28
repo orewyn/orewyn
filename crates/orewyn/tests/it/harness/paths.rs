@@ -2,20 +2,14 @@
 //! sees its own block writes, and is told `busy` when it asks for too much
 //! (`cargo xtask plugins` builds the plugins; `cargo xtask extract-data` makes the data).
 
-use std::path::PathBuf;
-
 use orewyn::tools::harness::prelude::*;
 
-fn package(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages")
-        .join(format!("orewyn_test_{name}.wasm"))
-}
+use super::common::package;
 
 fn scenario() -> Scenario {
     Scenario::new()
-        .plugin(package("flat"))
-        .plugin(package("paths"))
+        .plugin(package("orewyn_test_flat"))
+        .plugin(package("orewyn_test_paths"))
         .generator("test:flat")
         .player("alice")
 }

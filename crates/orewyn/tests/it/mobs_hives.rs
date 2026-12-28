@@ -13,6 +13,7 @@ use crate::common;
 use crate::enchanted_tools::{self, equip};
 use crate::mobs_hurt::{config, next, spawned};
 use common::building::{joined, start, state_of};
+use common::mobs::removed;
 
 /// The index of a bee's flags, and the flag of its nectar.
 const FLAGS: u8 = 18;
@@ -33,11 +34,6 @@ fn has_nectar(seen: &[Other], of: i32) -> bool {
         matches!(o, Other::Described { id, values }
             if *id == of && values.contains(&(FLAGS, flags.clone())))
     })
-}
-
-fn gone(seen: &[Other], of: i32) -> bool {
-    seen.iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&of)))
 }
 
 /// Waits for the block at `at` to be `wanted`; returns what was seen meanwhile.
@@ -70,7 +66,7 @@ async fn a_bee_gathers_nectar_at_a_flower_and_takes_it_into_a_hive() {
 
     let deadline = Instant::now() + Duration::from_secs(90);
     let mut seen = Vec::new();
-    while !gone(&seen, bee) {
+    while !removed(&seen, bee) {
         assert!(Instant::now() < deadline, "{seen:#?}");
         seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
     }

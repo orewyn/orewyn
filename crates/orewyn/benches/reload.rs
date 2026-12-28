@@ -18,14 +18,35 @@
 
 mod common;
 
-use common::{headless, ms, orewyn_plugin_manifest, step, temp, wasm};
+use common::{headless, joined, ms, orewyn_plugin_manifest, stage, step, temp, wasm};
 
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 use orewyn::kernel::replay::{ReloadFile, ReloadRecord};
-use orewyn::model::{ConnectionInfo, Input, PlayerProfile};
 use orewyn::plugin::host::Headless;
+
+/// Reloads `p.wasm` with `component` and times the tick that applies it against `plain`.
+fn reload_pause(h: &mut Headless, component: &str, manifest: &str, plain: Duration) -> String {
+    let record = ReloadRecord {
+        files: vec![ReloadFile {
+            name: "p.wasm".to_owned(),
+            bytes: Some(orewyn::plugin::wasm_with_manifests(
+                &wasm(component),
+                manifest,
+            )),
+        }],
+        config: None,
+    };
+    h.reload(&record).expect("the reload is built");
+    let paused = step(h);
+    format!(
+        "tick {:.2} ms, plain tick {:.2} ms, pause {:.2} ms",
+        ms(paused),
+        ms(plain),
+        ms(paused.saturating_sub(plain))
+    )
+}
 
 fn pause_by_state() {
     println!("reload pause against the size of the state:");
@@ -33,55 +54,18 @@ fn pause_by_state() {
         let dir = temp("state");
         let id = format!("test:bench/ballast-{bytes}");
         let manifest = orewyn_plugin_manifest(&id, "");
-        let (v1, v2) = (
-            wasm("orewyn_test_reload_counter_v1"),
-            wasm("orewyn_test_reload_counter_v2"),
-        );
-        std::fs::write(
-            dir.join("p.wasm"),
-            orewyn::plugin::wasm_with_manifests(&v1, &manifest),
-        )
-        .unwrap();
+        stage(&dir, "orewyn_test_reload_counter_v1", &manifest);
         let mut h = headless(&dir, Path::new(""), 1_000_000);
         let plain = (0..5).map(|_| step(&mut h)).min().unwrap();
-        let record = ReloadRecord {
-            files: vec![ReloadFile {
-                name: "p.wasm".to_owned(),
-                bytes: Some(orewyn::plugin::wasm_with_manifests(&v2, &manifest)),
-            }],
-            config: None,
-        };
-        h.reload(&record).expect("the reload is built");
-        let paused = step(&mut h);
-        println!(
-            "  {:>9} bytes of state: tick {:.2} ms, plain tick {:.2} ms, pause {:.2} ms",
-            bytes,
-            ms(paused),
-            ms(plain),
-            ms(paused.saturating_sub(plain))
-        );
+        let pause = reload_pause(&mut h, "orewyn_test_reload_counter_v2", &manifest, plain);
+        println!("  {bytes:>9} bytes of state: {pause}");
         let _ = std::fs::remove_dir_all(dir);
     }
 }
 
 fn join(h: &mut Headless, n: usize) {
     for i in 0..n {
-        let uuid = uuid::Uuid::from_u128(i as u128 + 1);
-        let _ = h.link.feed(Input::Joined {
-            profile: PlayerProfile {
-                uuid,
-                name: format!("p{i}"),
-            },
-            connection: ConnectionInfo {
-                protocol: 0,
-                host: "bench".to_owned(),
-                port: 0,
-                remote_ip: std::net::Ipv4Addr::LOCALHOST.into(),
-                client: orewyn::model::ClientInfo::default(),
-                operator: 0,
-            },
-            saved: None,
-        });
+        let _ = h.link.feed(joined(i as u128 + 1, format!("p{i}")));
     }
 }
 
@@ -99,35 +83,15 @@ fn pause_by_rows() {
              [queries.scored]\nread = [\"test:score\"]\nread-versions = {{ \"test:score\" = 2 }}\n",
             orewyn_plugin_manifest("test:scores", "")
         );
-        std::fs::write(
-            dir.join("p.wasm"),
-            orewyn::plugin::wasm_with_manifests(&wasm("orewyn_test_reload_components_v1"), &v1),
-        )
-        .unwrap();
+        stage(&dir, "orewyn_test_reload_components_v1", &v1);
         let mut h = headless(&dir, Path::new(""), 1_000_000);
         join(&mut h, rows);
         for _ in 0..4 {
             step(&mut h);
         }
         let plain = (0..3).map(|_| step(&mut h)).min().unwrap();
-        let record = ReloadRecord {
-            files: vec![ReloadFile {
-                name: "p.wasm".to_owned(),
-                bytes: Some(orewyn::plugin::wasm_with_manifests(
-                    &wasm("orewyn_test_reload_components_v2"),
-                    &v2,
-                )),
-            }],
-            config: None,
-        };
-        h.reload(&record).expect("the reload is built");
-        let paused = step(&mut h);
-        println!(
-            "  {rows:>6} rows: tick {:.2} ms, plain tick {:.2} ms, pause {:.2} ms",
-            ms(paused),
-            ms(plain),
-            ms(paused.saturating_sub(plain))
-        );
+        let pause = reload_pause(&mut h, "orewyn_test_reload_components_v2", &v2, plain);
+        println!("  {rows:>6} rows: {pause}");
         let _ = std::fs::remove_dir_all(dir);
     }
 }
@@ -167,11 +131,7 @@ fn periodic_save() {
         for every in [1_u64, 1_000_000] {
             let dir = temp("save");
             let m = orewyn_plugin_manifest(&format!("test:bench/ballast-{bytes}"), "");
-            std::fs::write(
-                dir.join("p.wasm"),
-                orewyn::plugin::wasm_with_manifests(&wasm("orewyn_test_reload_counter_v1"), &m),
-            )
-            .unwrap();
+            stage(&dir, "orewyn_test_reload_counter_v1", &m);
             let mut h = headless(&dir, Path::new(""), every);
             step(&mut h);
             let total: Duration = (0..10).map(|_| step(&mut h)).sum();

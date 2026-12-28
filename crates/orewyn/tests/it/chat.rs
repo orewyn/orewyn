@@ -7,12 +7,8 @@ use crate::common;
 use common::clients::only;
 use common::movement::PATIENCE;
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join, seen};
+use common::worlds::{TWO_WORLDS, join, message, seen};
 use orewyn::tools::testclient::{Seen, TestClient};
-
-fn said(line: &str) -> Seen {
-    Seen::Message(line.to_owned())
-}
 
 /// The messages that reach a client within a short time.
 async fn heard(client: &mut TestClient) -> Vec<Seen> {
@@ -25,7 +21,7 @@ async fn players_hear_each_other_and_text_is_never_markup() {
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     ann.say("hello <red> {name}").await.unwrap();
-    let line = said("<Ann> hello <red> {name}");
+    let line = message("<Ann> hello <red> {name}");
     assert_eq!(heard(&mut ann).await, std::slice::from_ref(&line));
     assert_eq!(heard(&mut bob).await, [line]);
     instance.shutdown().await;
@@ -59,7 +55,7 @@ async fn a_plugin_cancels_changes_and_formats_chat_and_picks_who_hears_it() {
     heard(&mut ann).await;
     ann.say("secret").await.unwrap();
     ann.say("shout hi").await.unwrap();
-    assert_eq!(heard(&mut ann).await, [said("[gold][Ann] HI")]);
+    assert_eq!(heard(&mut ann).await, [message("[gold][Ann] HI")]);
     assert_eq!(heard(&mut cat).await, []);
     instance.shutdown().await;
 }
@@ -74,8 +70,8 @@ async fn a_decision_on_the_format_or_message_alone_keeps_every_recipient() {
     heard(&mut ann).await;
     for (typed, line) in [("hi", "[gold][Ann] hi"), ("only psst", "<Ann> psst")] {
         ann.say(typed).await.unwrap();
-        assert_eq!(heard(&mut ann).await, [said(line)]);
-        assert_eq!(heard(&mut bob).await, [said(line)]);
+        assert_eq!(heard(&mut ann).await, [message(line)]);
+        assert_eq!(heard(&mut bob).await, [message(line)]);
     }
     instance.shutdown().await;
 
@@ -107,7 +103,7 @@ async fn a_player_who_floods_completions_is_disconnected() {
         ann.complete("/msg A").await.unwrap();
     }
     ann.say("typed").await.unwrap();
-    assert!(heard(&mut ann).await.contains(&said("<Ann> typed")));
+    assert!(heard(&mut ann).await.contains(&message("<Ann> typed")));
     for _ in 0..600 {
         // The instance may close the connection before the last request.
         let _ = ann.complete("/msg A").await;

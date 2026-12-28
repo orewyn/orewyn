@@ -8,7 +8,6 @@ use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::VarInt;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -19,7 +18,7 @@ use orewyn_shared::world::{
 };
 
 use crate::common;
-use common::building::{joined, state, world};
+use common::building::{joined, plain, state, with_mobs, world};
 use common::vanilla::biomes;
 
 use crate::mobs_hurt::spawned;
@@ -86,19 +85,10 @@ impl WorldGenerator for Land {
 
 /// An instance whose world of `ground` is all one biome, with vanilla's physics.
 async fn land(biome: &str, ground: &str, storage: Option<&Path>) -> Instance {
-    common::logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let worlds = world("creative", 0.5, storage)
         .replace("view-distance = 2", "view-distance = 4")
-        .replace("63.0", "-63.0")
-        .replace(
-            "generator",
-            "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-        );
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{worlds}"
-    );
-    let config = Config::from_toml(&text).expect("test config");
+        .replace("63.0", "-63.0");
+    let config = plain(&with_mobs(&worlds));
     let generator = Land {
         ground: state(ground).unwrap(),
         biome: biomes().id(&format!("minecraft:{biome}")).expect("a biome"),

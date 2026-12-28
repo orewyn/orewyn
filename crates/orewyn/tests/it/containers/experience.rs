@@ -4,15 +4,12 @@
 
 use crate::common;
 
+use super::place_and_open;
 use common::building::{joined, start, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
-
-/// The top of the floor block under the furnace.
-const FLOOR: [i32; 3] = [2, 62, 0];
-const PLACED: [i32; 3] = [2, 63, 0];
 
 /// Ann with a furnace in front of them that has cooked one scrap, and its open window.
 async fn smelted(instance: &Instance) -> (Player, i32) {
@@ -22,9 +19,7 @@ async fn smelted(instance: &Instance) -> (Player, i32) {
     instance.command("give Ann ancient_debris");
     instance.command("give Ann coal");
     ann.wait(300).await;
-    ann.use_on(FLOOR).await;
-    ann.client.select_slot(8).await.unwrap();
-    ann.use_on(PLACED).await;
+    place_and_open(&mut ann).await;
     let window = ann.window();
     ann.click(window, 31, 0, ContainerInput::QuickMove).await;
     ann.click(window, 32, 0, ContainerInput::QuickMove).await;

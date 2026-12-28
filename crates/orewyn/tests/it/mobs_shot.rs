@@ -9,6 +9,7 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::bows::shoot;
+use crate::common::mobs::removed;
 use crate::mobs_hurt::{config, next, ranch, spawned};
 
 /// Towards positive x and down at the body of the cow, three blocks away.
@@ -36,11 +37,6 @@ pub(crate) fn lane(instance: &Instance) {
     }
 }
 
-fn gone(seen: &[Other], cow: i32) -> bool {
-    seen.iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&cow)))
-}
-
 #[tokio::test]
 async fn arrows_kill_a_cow_which_drops_what_it_has() {
     let (instance, mut ann, cow) = range("bow").await;
@@ -60,7 +56,7 @@ async fn arrows_kill_a_cow_which_drops_what_it_has() {
     seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
-    assert!(gone(&seen, cow), "{seen:#?}");
+    assert!(removed(&seen, cow), "{seen:#?}");
     assert!(!spawned(&seen, "item").is_empty(), "{seen:#?}");
     assert!(!spawned(&seen, "experience_orb").is_empty(), "{seen:#?}");
     instance.shutdown().await;
@@ -98,7 +94,7 @@ async fn an_explosion_kills_a_cow_that_stands_by_it() {
     instance.command("setblock 3 63 3 redstone_block");
     ann.others_for(Duration::from_millis(3400)).await.unwrap();
     line_up(&instance);
-    let seen = next(&mut ann, |s| gone(s, cow)).await;
+    let seen = next(&mut ann, |s| removed(s, cow)).await;
     assert!(seen.contains(&Other::Damaged(cow)), "{seen:#?}");
     assert!(!spawned(&seen, "item").is_empty(), "{seen:#?}");
     // No player lit it, so there is no experience.

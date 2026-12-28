@@ -7,7 +7,8 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, start};
+use common::building::{joined, rejoined, start};
+use common::mobs::removed;
 
 use crate::mobs_hurt::{config, hunt, next, spawned};
 
@@ -54,12 +55,7 @@ async fn a_mob_with_no_ai_hangs_where_it_is_also_after_a_hit_and_a_restart() {
     assert!(!moved(&seen, cow), "{seen:#?}");
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    // What came with the join is gone, so she leaves and comes back to see the cow.
-    instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    let (instance, mut ann) = rejoined(&config).await;
     let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
@@ -78,8 +74,7 @@ async fn a_lit_creeper_with_no_ai_still_explodes() {
     ann.use_entity(creeper, InteractionHand::MainHand)
         .await
         .unwrap();
-    let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&creeper));
-    next(&mut ann, |s| s.iter().any(gone)).await;
+    next(&mut ann, |s| removed(s, creeper)).await;
     instance.shutdown().await;
 }
 

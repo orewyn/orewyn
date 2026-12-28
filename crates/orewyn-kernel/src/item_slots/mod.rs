@@ -1,5 +1,5 @@
 //! The slots that `/item` names, of one entity at a time (`host:inventory`,
-//! [ADR-0757](../../../../docs/adr/ADR-0757-plugins-reach-every-item-slot.md)): players, mobs,
+//! [ADR-0758](../../../../docs/adr/ADR-0758-plugins-reach-every-item-slot.md)): players, mobs,
 //! item entities, carts, boats, stands and frames. The slots are numbered as
 //! `orewyn_shared::world::item_slots` says.
 

@@ -4,27 +4,24 @@
 
 #![allow(clippy::unwrap_used, reason = "tests")]
 
-use std::fmt::Write as _;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
-use orewyn::config::Config;
-use orewyn::instance::{Instance, Proxy, Service, WorldProviders};
+use orewyn::instance::{Instance, Proxy};
 use orewyn::net::link::{InstanceName, Role, certs};
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{LoginOutcome, Seen, TestClient};
 
-use super::messages::{WAIT, start_proxy};
+use super::messages::{WAIT, proxy_before, start_game};
 use super::play::join;
-use super::service::{cluster, service_config};
-use crate::common;
-use common::lists::{Lists, may, offline, run};
-use common::worlds::seen;
+use super::players::served;
+use super::service::{cluster, service_at};
+use crate::common::lists::{Lists, may, offline, run};
+use crate::common::worlds::seen;
 
-/// Game instance `name`, linked to the service at `service`, with a proxy of
-/// its own, so that a test client chooses the instance by the proxy.
-async fn server(dir: &Path, n: u8, lists: &Lists, service: &str) -> (Instance, Proxy) {
+/// Issues the certificates of game and proxy instance `n`, and returns their names.
+pub(super) fn certified_pair(dir: &Path, n: u8) -> (String, String) {
     let (name, front) = (format!("game-{n}"), format!("proxy-{n}"));
     for (instance, role) in [(&name, Role::Game), (&front, Role::Proxy)] {
         // `cluster` has issued `game-1`.
@@ -33,31 +30,16 @@ async fn server(dir: &Path, n: u8, lists: &Lists, service: &str) -> (Instance, P
             certs::issue(dir, &instance, role, 1).unwrap();
         }
     }
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let (certificates, cache) = (dir.display(), common::user_cache());
-    let outbox = dir.join(format!("{name}.db"));
+    (name, front)
+}
+
+/// Game instance `name`, linked to the service at `service`, with a proxy of
+/// its own, so that a test client chooses the instance by the proxy.
+async fn server(dir: &Path, n: u8, lists: &Lists, service: &str) -> (Instance, Proxy) {
+    let (name, front) = certified_pair(dir, n);
     let extra = offline(lists, "");
-    let config = Config::from_toml(&format!(
-        "data-dir = {data:?}\nuser-cache-file = {cache:?}\n{extra}mode = \"game\"\n\
-         [cluster]\nname = \"{name}\"\ncertificates = '{certificates}'\n\
-         listen = \"127.0.0.1:0\"\noutbox = '{}'\n[cluster.service]\nservice-1 = \"{service}\"\n\
-         [worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
-         spawn = [0.5, 63.0, 0.5]\n",
-        outbox.display()
-    ))
-    .unwrap();
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    let game = Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
-        .unwrap();
-    let mut games = String::new();
-    writeln!(games, "{name} = \"{}\"", game.local_addr()).unwrap();
-    let proxy = start_proxy(dir, &front, &games, "").await;
-    let mut linked = proxy.linked();
-    tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == 1))
-        .await
-        .unwrap()
-        .unwrap();
+    let game = start_game(dir, &name, &extra, &served(dir, &name, service), "").await;
+    let proxy = proxy_before(dir, &front, &name, game.local_addr()).await;
     (game, proxy)
 }
 
@@ -98,9 +80,7 @@ async fn operator(client: &mut TestClient, wanted: bool) {
 async fn bans_and_operators_hold_on_every_instance() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     // Only the first instance has files from before: `Ann` is an operator and
     // `Mal` is banned.
@@ -144,9 +124,7 @@ async fn bans_and_operators_hold_on_every_instance() {
     service.shutdown().await;
     run(&mut ann, "ban Eve offline").await;
     run(&mut ann, "pardon Mal").await;
-    let service = Service::start(&service_config(dir.path(), &address))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), &address).await;
     login(there, "Eve", Some("offline")).await;
     login(there, "Mal", None).await;
 

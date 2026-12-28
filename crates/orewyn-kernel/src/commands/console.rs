@@ -18,7 +18,7 @@ const COMMAND: &str = "orewyn:player/command";
 const MAX_ANSWER: usize = 64 * 1024;
 
 /// One command that waits for what its plugin says.
-struct Waiting {
+pub(super) struct Waiting {
     console: u32,
     said: String,
     /// The RCON client; `None` for standard input.
@@ -32,7 +32,9 @@ struct Waiting {
     /// The plugin whose command it is, and the player who sent the line, if one did.
     owner: (Option<String>, Option<Uuid>),
     /// What the plugin said its result is.
-    result: Option<i32>,
+    pub(super) result: Option<i32>,
+    /// The tick until which the plugin keeps it open after its event.
+    pub(super) until: Option<u64>,
 }
 
 /// The plugin commands of the console and RCON that are under way.
@@ -43,7 +45,7 @@ pub(crate) struct Consoles {
     next: u32,
     /// The commands to raise in this tick, each with its name.
     raise: Vec<(String, ConsoleCommand)>,
-    waiting: Vec<Waiting>,
+    pub(super) waiting: Vec<Waiting>,
     /// Whether the line that just ran queued a command.
     queued: bool,
 }
@@ -51,11 +53,11 @@ pub(crate) struct Consoles {
 impl Waiting {
     /// Whether this is the command `console` and one of `plugin`, which alone adds to its
     /// answer, sets its result and runs lines as part of it.
-    fn is(&self, console: u32, plugin: &str) -> bool {
+    pub(super) fn is(&self, console: u32, plugin: &str) -> bool {
         self.console == console && self.owner.0.as_deref() == Some(plugin)
     }
 
-    fn say(&mut self, text: &str) {
+    pub(super) fn say(&mut self, text: &str) {
         if self.said.len() + text.len() < MAX_ANSWER {
             if !self.said.is_empty() {
                 self.said.push('\n');
@@ -77,6 +79,7 @@ impl Consoles {
             owner,
             done: false,
             result: None,
+            until: None,
             level: by.level,
         });
         self.next
@@ -93,20 +96,6 @@ impl Consoles {
     /// Whether the command `console` of `plugin` came over RCON.
     pub(super) fn rcon(&self, console: u32, plugin: &str) -> bool {
         self.waiting.iter().any(|w| w.is(console, plugin) && w.rcon)
-    }
-
-    /// Adds text that the command `console` of `plugin` said; the log has it already.
-    pub(super) fn add(&mut self, console: u32, plugin: &str, text: &str) {
-        if let Some(waiting) = self.waiting.iter_mut().find(|w| w.is(console, plugin)) {
-            waiting.say(text);
-        }
-    }
-
-    /// Keeps the result that `plugin` gives its command `console`.
-    pub(super) fn set_result(&mut self, console: u32, plugin: &str, value: i32) {
-        if let Some(waiting) = self.waiting.iter_mut().find(|w| w.is(console, plugin)) {
-            waiting.result = Some(value);
-        }
     }
 
     /// Ends the command `console`: what its plugin said and the result it gave.
@@ -227,14 +216,20 @@ impl State {
         }
     }
 
-    /// Answers RCON for every command whose event is over, after what the plugins said
-    /// in this tick has arrived.
+    /// Answers RCON for every command whose event is over and that no plugin keeps open,
+    /// after what the plugins said in this tick has arrived.
     pub(crate) fn finish_console_commands(&mut self) {
+        let tick = self.tick;
         let (done, waiting) = std::mem::take(&mut self.consoles.waiting)
             .into_iter()
-            .partition::<Vec<_>, _>(|w| w.done);
+            .partition::<Vec<_>, _>(|w| w.done && w.until.is_none_or(|until| until <= tick));
         self.consoles.waiting = waiting;
-        for command in done {
+        for mut command in done {
+            if command.until.is_some() {
+                let why = "The plugin of the command did not finish it in time";
+                tracing::info!(target: "orewyn::console", "{why}");
+                command.say(why);
+            }
             if let Some(reply) = command.reply {
                 // The client that asked may have gone.
                 let _ = reply.send(command.said);

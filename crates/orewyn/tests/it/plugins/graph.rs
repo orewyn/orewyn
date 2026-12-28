@@ -8,7 +8,8 @@ use std::time::Duration;
 
 use common::plugins::{self, manifest, pings, stage};
 use common::status::motd;
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use common::worlds::join;
+use orewyn::tools::testclient::TestClient;
 
 const PROFILES: &str = "[queries.players]\nread = [\"host:player/profile\"]\n";
 const LOG: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n";
@@ -25,15 +26,6 @@ async fn online(instance: &orewyn::instance::Instance) -> i64 {
     c.status().await.unwrap()["players"]["online"]
         .as_i64()
         .unwrap()
-}
-
-async fn join(instance: &orewyn::instance::Instance) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    let outcome = client.login("Ann", |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    client
 }
 
 fn shared_a() -> String {
@@ -69,7 +61,7 @@ async fn a_component_written_by_one_plugin_is_read_by_another() {
         ],
     )]);
     let instance = plugins::start(&dir, "").await;
-    let _player = join(&instance).await;
+    let _player = join(&instance, "Ann").await.0;
     for _ in 0..50 {
         if motd(&instance).await == "hi Ann" {
             instance.shutdown().await;

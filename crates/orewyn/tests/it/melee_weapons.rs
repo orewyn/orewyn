@@ -22,8 +22,8 @@ const WIND_BURST: i32 = 42;
 /// The first hotbar slot in the player's window.
 const HELD: i16 = 36;
 
-/// Tells the instance that the player is in the air at this height.
-async fn fly(client: &mut TestClient, y: f64) {
+/// A move that leaves the floor.
+pub(crate) async fn leave_floor(ann: &mut TestClient, y: f64) {
     let flags = MoveFlags {
         on_ground: false,
         horizontal_collision: false,
@@ -34,7 +34,12 @@ async fn fly(client: &mut TestClient, y: f64) {
         z: 0.5,
         flags,
     };
-    client.send_packet(&packet).await.unwrap();
+    ann.send_packet(&packet).await.unwrap();
+}
+
+/// Tells the instance that the player is in the air at this height.
+async fn fly(client: &mut TestClient, y: f64) {
+    leave_floor(client, y).await;
     client.fought_for(Duration::from_millis(100)).await.unwrap();
 }
 

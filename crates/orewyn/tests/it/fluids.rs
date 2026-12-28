@@ -8,19 +8,20 @@ use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
+use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
-use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::ticks::{SavedTick, TickPriority};
 use orewyn_shared::world::{BlockPos, Chunk, Status, StatusPlan};
 
-use crate::common::building::{HOTBAR, assert_blocks, item, joined, state, state_of, world};
+use crate::common::building::{HOTBAR, assert_blocks, item, joined, plain, state, state_of, world};
 use crate::common::clients::only;
 use crate::common::flat::Flat;
 use crate::common::logs;
+use crate::common::mobs::spawned;
 use crate::common::plugins;
-use crate::common::worlds::{entity_kind, seen};
+use crate::common::worlds::seen;
 
 /// The flat world with one block more, and its fluid tick waiting as in a saved chunk.
 struct With {
@@ -100,13 +101,7 @@ async fn becomes(client: &mut TestClient, at: Pos, want: Option<u32>) {
 
 #[tokio::test]
 async fn a_saved_fluid_tick_runs() {
-    logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
-        world("creative", 0.5, None)
-    );
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plain(&world("creative", 0.5, None));
     let water = with([0, 63, 3], "water", Some("minecraft:water"));
     let instance = start(&config, water).await;
     let mut ann = joined(&instance, "Ann").await;
@@ -148,13 +143,7 @@ async fn a_plugin_cancels_a_water_bucket_and_no_water_appears() {
 
 #[tokio::test]
 async fn a_player_lets_a_cod_out_of_a_bucket() {
-    logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
-        world("creative", 0.5, None)
-    );
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plain(&world("creative", 0.5, None));
     let ceiling = with([0, 66, 0], "stone", None);
     let instance = start(&config, ceiling).await;
     let mut ann = joined(&instance, "Ann").await;
@@ -166,24 +155,14 @@ async fn a_player_lets_a_cod_out_of_a_bucket() {
         .await
         .unwrap();
     let got = ann.others_for(Duration::from_millis(1_500)).await.unwrap();
-    let cod = entity_kind("cod");
-    let spawned = got
-        .iter()
-        .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == cod));
-    assert_eq!(spawned.count(), 1, "{got:?}");
+    assert_eq!(spawned(&got, "cod"), 1, "{got:?}");
     assert_blocks(&ann, &[([0, 65, 0], state("water"))]);
     instance.shutdown().await;
 }
 
 #[tokio::test]
 async fn a_water_bucket_pours_into_the_torch_that_its_ray_passes_over() {
-    logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}",
-        world("creative", 0.5, None)
-    );
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plain(&world("creative", 0.5, None));
     let instance = start(&config, with([3, 63, 0], "stone", None)).await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 2 63 0 torch");

@@ -21,8 +21,8 @@ use std::hint::black_box;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use arguments::{argument_calls, floor, joined};
-use common::{host, package_bytes, settings, temp, wasm};
+use arguments::{argument_calls, floor};
+use common::{host, joined, package_bytes, settings, stage, temp};
 use orewyn::kernel::{EntityId, PluginInstance, SharedHandles};
 use orewyn::model::WorldSet;
 use orewyn::plugin::contracts::generated::test_greeter_api::{self, GreeterApi};
@@ -90,14 +90,6 @@ fn start(dir: &std::path::Path, natives: Vec<Box<dyn NativePlugin>>) -> Host {
     )
 }
 
-fn stage(dir: &std::path::Path, component: &str, manifest: &str) {
-    std::fs::write(
-        dir.join("p.wasm"),
-        orewyn::plugin::wasm_with_manifests(&wasm(component), manifest),
-    )
-    .unwrap();
-}
-
 /// `answer-for(world)`, which the host checks against the worlds of the provider.
 fn world_call() {
     let dir = temp("world-call");
@@ -127,7 +119,7 @@ fn world_call() {
         black_box(api.answer_for(black_box(world)).expect("an answer"));
     });
     host_calls(api.as_ref(), world);
-    let _player = link.feed(joined());
+    let _player = link.feed(joined(1, "p".to_owned()));
     // The first player's handle follows the world's in a new table.
     let table = SharedHandles::new();
     let _ = table.ensure_world("bench:w");

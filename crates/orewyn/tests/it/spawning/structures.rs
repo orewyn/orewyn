@@ -14,7 +14,7 @@ use orewyn_shared::world::structures::{ChunkStructures, CodedPiece, SavedPiece, 
 use orewyn_shared::world::{Chunk, Status, StatusPlan};
 
 use crate::common;
-use common::building::{joined, plain, registry_id, world};
+use common::building::{joined, mob_world, plain, registry_id};
 use common::flat::{Flat, flat};
 
 /// The flat world, with one structure over every chunk around the player.
@@ -72,10 +72,7 @@ impl WorldGenerator for Built {
 /// The types of the mobs that appear in a flat world under `structure` at `time`, with its
 /// start in the chunk at x `start`.
 async fn spawned(structure: &'static str, start: i32, time: &str) -> Vec<i32> {
-    let text = world("creative", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let text = mob_world("creative");
     let built = Arc::new(Built {
         flat: flat(),
         id: structure,

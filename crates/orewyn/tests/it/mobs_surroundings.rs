@@ -10,7 +10,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{config, next, ranch, spawned};
-use common::building::{joined, registry_id, start};
+use common::building::{joined, registry_id, rejoined, start};
 use common::mobs::{byte, dropped};
 
 /// The shared flags of an entity, and the bit of the flames.
@@ -107,12 +107,7 @@ async fn a_cow_that_burned_shows_no_flames_after_a_restart() {
     instance.command("setblock 1 63 0 air");
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    // What came with the join is gone, so she leaves and comes back to see the cow.
-    instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    let (instance, mut ann) = rejoined(&config).await;
     let mut seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());

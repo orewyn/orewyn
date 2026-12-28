@@ -1,19 +1,17 @@
 //! A plugin's book and sign editor, against the test plugin `test:screens`.
 
-use std::path::PathBuf;
-
 use orewyn::tools::harness::prelude::*;
+
+use super::common::package;
 
 #[test]
 fn a_plugin_opens_a_book_and_reads_what_is_typed_on_a_sign_that_is_not_there() {
-    let package = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_screens.wasm");
     let command = |what: &str| Action::Command(format!("screens {what}"));
     let typed =
         |first: &str| Action::TypeSign([first, "§cred", "three", "four"].map(str::to_owned));
     Scenario::new()
         .arena()
-        .package_under_test(package)
+        .package_under_test(package("orewyn_test_screens"))
         .player("alice")
         .steps(18)
         .at(2, "alice", command("book"))

@@ -1,15 +1,12 @@
 //! Compares the entities of upgraded reference entity chunks with vanilla's upgrade of
 //! the same worlds (`cargo xtask reference-upgrades`). Without them it says so and
 //! passes.
-#![expect(
-    clippy::unwrap_used,
-    clippy::panic,
-    reason = "a test reports through panics"
-)]
+#![expect(clippy::unwrap_used, reason = "a test reports through panics")]
 
 use crate::storage::common::layout::upgrade_files;
 use crate::storage::common::recordings;
 use crate::storage::diff;
+use crate::storage::upgrade_reference::version_of;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -62,13 +59,6 @@ fn by_uuid(chunk: &NbtCompound) -> BTreeMap<String, Nbt> {
         .collect()
 }
 
-fn data_version(chunk: &NbtCompound) -> i32 {
-    match chunk.get("DataVersion") {
-        Some(Nbt::Int(v)) => *v,
-        other => panic!("no DataVersion: {other:?}"),
-    }
-}
-
 /// Compares one region file and returns how many entities vanilla wrote at the top
 /// level. Passengers are compared inside their vehicle.
 fn region(input: &Path, expected: &Path, out: &mut Vec<String>) -> usize {
@@ -81,8 +71,8 @@ fn region(input: &Path, expected: &Path, out: &mut Vec<String>) -> usize {
             out.push(format!("chunk {x},{z}: not in vanilla's upgrade"));
             continue;
         };
-        let from = data_version(&chunk);
-        let to = data_version(&want);
+        let from = version_of(&chunk);
+        let to = version_of(&want);
         // `--forceUpgrade` leaves a few entity chunks as they were: nothing to compare
         // with. The fixture's count is checked by the caller.
         if to == from && chunk == want {
@@ -91,7 +81,7 @@ fn region(input: &Path, expected: &Path, out: &mut Vec<String>) -> usize {
         VanillaUpgrade::new(to)
             .upgrade_nbt(UPGRADE_ENTITIES, from, &mut chunk)
             .unwrap();
-        assert_eq!(data_version(&chunk), to);
+        assert_eq!(version_of(&chunk), to);
         assert_eq!(chunk.get("Position"), want.get("Position"));
         let before = out.len();
         let mut ours = by_uuid(&chunk);

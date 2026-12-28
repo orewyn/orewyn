@@ -9,12 +9,11 @@ use std::time::{Duration, Instant};
 use orewyn::instance::{Instance, Proxy, Service};
 use orewyn::tools::testclient::{KeptAlive, TestClient};
 
-use super::messages::{WAIT, start_game, start_proxy};
+use super::messages::{WAIT, linked_games, proxy_before, start_proxy};
 use super::play::join;
-use super::players::{carries, certificates, served, service_linked};
-use super::service::service_config;
-use crate::common;
-use common::lists::{Lists, offline, run};
+use super::players::{carries, certificates, start_linked};
+use super::service::service_at;
+use crate::common::lists::{Lists, offline, run};
 
 /// Sooner than the 25 seconds after which the service takes over the keys of
 /// a lost instance, and the 40 that a join waits.
@@ -33,16 +32,10 @@ impl Cluster {
         let proxy = "proxy-2".parse().unwrap();
         orewyn::net::link::certs::issue(dir, &proxy, orewyn::net::link::Role::Proxy, 1).unwrap();
         let ops = Lists::new(name);
-        let service = Service::start(&service_config(dir, "127.0.0.1:0"))
-            .await
-            .unwrap();
+        let service = service_at(dir, "127.0.0.1:0").await;
         let address = service.local_addr().to_string();
         let extra = offline(&ops, "");
-        let game = async |name| {
-            let game = start_game(dir, name, &extra, &served(dir, name, &address), "").await;
-            service_linked(&game).await;
-            game
-        };
+        let game = async |name| start_linked(dir, name, &extra, &address, "").await;
         let games = [game("game-1").await, game("game-2").await];
         Self {
             service,
@@ -54,12 +47,7 @@ impl Cluster {
     /// A proxy called `name` that sends every player to `game`, 1 or 2.
     async fn proxy(&self, dir: &Path, name: &str, game: usize) -> Proxy {
         let address = self.games[game - 1].local_addr();
-        let games = format!("game-{game} = \"{address}\"\n");
-        let proxy = start_proxy(dir, name, &games, "").await;
-        let mut linked = proxy.linked();
-        let up = tokio::time::timeout(WAIT, linked.wait_for(|l| l.len() == 1)).await;
-        up.unwrap().unwrap();
-        proxy
+        proxy_before(dir, name, &format!("game-{game}"), address).await
     }
 
     async fn stop(self) {
@@ -123,9 +111,7 @@ async fn the_players_of_a_killed_proxy_reconnect_through_the_other_at_once() {
         .spawn(async move {
             let games = format!("game-2 = \"{address}\"\n");
             let proxy = start_proxy(&path, "proxy-1", &games, "").await;
-            let mut linked = proxy.linked();
-            let up = tokio::time::timeout(WAIT, linked.wait_for(|l| l.len() == 1)).await;
-            up.unwrap().unwrap();
+            linked_games(&proxy, 1).await;
             proxy
         })
         .await

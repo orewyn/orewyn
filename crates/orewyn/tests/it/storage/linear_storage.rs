@@ -1,6 +1,8 @@
 //! A world round-trips from Anvil through Linear and back without a changed block, entity or
 //! point of interest.
 
+use std::path::Path;
+
 use orewyn::model::world_storage::WorldStorage;
 use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::{
@@ -38,7 +40,8 @@ fn blocks(storage: &AnvilStorage) -> Vec<Option<Chunk>> {
     storage.load(WORLD, &at).unwrap()
 }
 
-fn write_sidecars(path: &str) {
+/// Writes an entity and a POI entry for each chunk of `at` into the world at `path`.
+pub(super) fn write_sidecars(path: &Path, at: &[(i32, i32)]) {
     let folder = WorldFolder::new(path);
     let id = DimensionType::OVERWORLD;
     let entity = NbtCompound::new().with("id", Nbt::String("minecraft:pig".into()));
@@ -53,7 +56,7 @@ fn write_sidecars(path: &str) {
     ];
     for (regions, key, value) in parts {
         let mut regions = regions.unwrap();
-        for (x, z) in CHUNKS {
+        for &(x, z) in at {
             let mut entry = NbtCompound::new()
                 .with("DataVersion", Nbt::Int(VERSION))
                 .with(key, value.clone());
@@ -80,7 +83,7 @@ fn a_world_round_trips_through_linear() {
         .map(|&(x, z)| stone_chunk(&codec(VERSION), x, z))
         .collect();
     source.save(WORLD, &chunks).unwrap();
-    write_sidecars(&first);
+    write_sidecars(Path::new(&first), &CHUNKS);
 
     let middle = open(LinearRegion::FORMAT, &linear);
     assert_eq!(convert(&source, &middle, WORLD, |_| {}).unwrap().written, 3);

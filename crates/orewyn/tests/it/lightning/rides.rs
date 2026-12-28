@@ -1,8 +1,6 @@
 //! A mob that lightning turns into another stays where it rides, and keeps its riders
 //! (issue #1189).
 
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::kernel::EntityOp;
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
@@ -12,10 +10,7 @@ use uuid::Uuid;
 
 use super::struck::{bolt, stage};
 use crate::common::building::{HOTBAR, item, joined, registry_id};
-
-async fn seen(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
-}
+use crate::common::worlds::others as seen;
 
 /// Summons a mob at the strike and returns how clients name it.
 async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str) -> (i32, Uuid) {

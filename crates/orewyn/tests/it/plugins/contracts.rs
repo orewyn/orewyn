@@ -8,7 +8,7 @@ use crate::common;
 use common::natives::NativeGreeter;
 use common::plugins::{self, Dir, manifest, stage};
 use common::status::wait_for;
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use common::worlds::join;
 
 const CONSUMER: &str = "[permissions]\nrequest = [\"host:log/write\", \"host:players/read\"]\n\
     [queries.players]\nread = [\"host:player/profile\"]\n\
@@ -27,22 +27,13 @@ fn provider() -> String {
         .to_owned()
 }
 
-async fn join(instance: &orewyn::instance::Instance) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    let outcome = client.login("Ann", |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    client
-}
-
 fn consumer_package() -> (&'static str, Vec<String>) {
     ("orewyn_test_greeter_consumer", vec![consumer(REQUIRES)])
 }
 
 /// The same assertions for either provider.
 async fn caller_gets_a_greeting(instance: &orewyn::instance::Instance, provider: &str) {
-    let _player = join(instance).await;
+    let _player = join(instance, "Ann").await.0;
     let line = wait_for(instance, provider).await;
     assert!(line.starts_with("hello, player "), "{line}");
 }
@@ -72,7 +63,7 @@ async fn an_optional_provider_that_is_off_gives_the_caller_an_error_value() {
     let (c, _) = consumer_package();
     let dir = stage(&[(c, &[consumer(OPTIONAL)])]);
     let instance = plugins::start(&dir, "").await;
-    let _player = join(&instance).await;
+    let _player = join(&instance, "Ann").await.0;
     wait_for(&instance, "fallback: no greeter").await;
     instance.shutdown().await;
 }
