@@ -5,8 +5,8 @@ use super::entry::builtins;
 use super::{
     backup, blocks, dialog, difficulty, effect, execute, fill, forceload, function, game_test,
     gamerule, info, items, lists, locate, message, moderation, operations, place, players,
-    pregenerate, profiler, recipes, sound, summon, switch, tag, talk, transfer, waypoint, weather,
-    world, worldborder,
+    pregenerate, profiler, recipes, sound, summon, tag, talk, transfer, waypoint, weather, world,
+    worldborder,
 };
 
 builtins! {
@@ -145,7 +145,7 @@ builtins! {
         "<hostname:word> <port:int(1..65535)>",
         "<hostname:word> <port:int(1..65535)> <targets:players>"
     ];
-    "instance" [] 2 switch::switch, "Moves players to another instance of the cluster", [
+    "instance" [] 2 transfer::switch, "Moves players to another instance of the cluster", [
         "<name:word>",
         "<name:word> <targets:players>"
     ];

@@ -89,31 +89,18 @@ fn refusal(core: &Core, work: &Work) -> Option<Text> {
 impl State {
     pub(crate) fn finish(&mut self, mut core: Core, work: &Work) {
         let Some(reply) = core.reply.take() else {
+            let dropped = work.resolution.cancelled || core.refused.is_some();
             match &core.body {
                 Body::Console(c) => self.console_done(c.console, work.resolution.cancelled),
                 Body::Client(e) if work.resolution.cancelled => self.cancel_action(e),
                 Body::Change(c) if work.resolution.cancelled => self.cancel_change(c),
-                Body::Damage(call) if work.resolution.cancelled || core.refused.is_some() => {
-                    self.drop_damage(call);
-                }
-                Body::MobDeath(call) if work.resolution.cancelled || core.refused.is_some() => {
-                    self.cancel_mob_death(call);
-                }
-                Body::Life(call) if work.resolution.cancelled || core.refused.is_some() => {
-                    self.cancel_life(call);
-                }
-                Body::Act(call) if work.resolution.cancelled || core.refused.is_some() => {
-                    self.cancel_act(call);
-                }
-                Body::Item(call) if work.resolution.cancelled || core.refused.is_some() => {
-                    self.cancel_item(call);
-                }
-                Body::Build(call) if work.resolution.cancelled || core.refused.is_some() => {
-                    self.cancel_build(call);
-                }
-                Body::EntityAct(call) if work.resolution.cancelled || core.refused.is_some() => {
-                    self.cancel_entity_act(call);
-                }
+                Body::Damage(call) if dropped => self.drop_damage(call),
+                Body::MobDeath(call) if dropped => self.cancel_mob_death(call),
+                Body::Life(call) if dropped => self.cancel_life(call),
+                Body::Act(call) if dropped => self.cancel_act(call),
+                Body::Item(call) if dropped => self.cancel_item(call),
+                Body::Build(call) if dropped => self.cancel_build(call),
+                Body::EntityAct(call) if dropped => self.cancel_entity_act(call),
                 Body::Client(e) if core.refused.is_none() => {
                     self.finish_chat(e, &work.resolution);
                 }

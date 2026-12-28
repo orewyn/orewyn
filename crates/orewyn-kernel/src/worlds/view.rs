@@ -13,7 +13,6 @@ use arc_swap::ArcSwapOption;
 use super::Worlds;
 use crate::kernel::store::ComponentView;
 
-mod frozen;
 mod memory;
 mod reading;
 pub use reading::Reading;
@@ -54,9 +53,7 @@ macro_rules! tables {
         pub(super) fn freeze(&self, number: u64) -> Worlds {
             Worlds {
                 $($table: self.$table.freeze(),)+
-                named: self.named.freeze(),
                 scoreboard: Arc::clone(&self.scoreboard),
-                targets: self.targets.freeze(),
                 handles: self.handles.clone(),
                 default: self.default.clone(),
                 limits: self.limits,
@@ -74,16 +71,12 @@ macro_rules! tables {
                 critical: Arc::clone(&self.critical),
                 number,
                 books: Books::default(),
-                flight: self.flight.freeze(),
             }
         }
 
         /// Whether no table changed since `view` was frozen.
         fn same(&self, view: &Self) -> bool {
-            $(self.$table.same(&view.$table) &&)+
-                self.named.same(&view.named)
-                    && self.targets.same(&view.targets)
-                    && self.flight.same(&view.flight)
+            $(self.$table.same(&view.$table))&&+
         }
     };
 }
@@ -118,7 +111,10 @@ impl Worlds {
         progressed,
         folder_files,
         instance,
-        dialogs
+        dialogs,
+        named,
+        targets,
+        flight
     );
 
     /// The number of this view; a later view has a higher one.

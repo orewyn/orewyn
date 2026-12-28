@@ -3,7 +3,7 @@
 
 mod select;
 
-use crate::model::command::ArgKind;
+use crate::model::command::{ArgKind, Invocation};
 use crate::model::selector::{self, Base};
 
 use super::Source;
@@ -79,6 +79,28 @@ impl State {
             found.retain(|id| self.player_mode(*id).is_some());
         }
         Ok(found)
+    }
+
+    /// The player that runs the command, if a player does.
+    pub(in crate::commands) fn player_executor(&self, by: &Source) -> Option<EntityId> {
+        by.executor.filter(|&e| self.uuid_of(e).is_some())
+    }
+
+    /// The players that `targets` names, or else the one that runs the command; the sender
+    /// is told when there is neither.
+    pub(in crate::commands) fn targets_or_self(
+        &mut self,
+        by: &Source,
+        i: &Invocation,
+    ) -> Vec<EntityId> {
+        if let Some(word) = i.args.get("targets") {
+            return self.targets(by, word);
+        }
+        let player = self.player_executor(by);
+        if player.is_none() {
+            self.reply(by, "A player is required to run this command here");
+        }
+        player.into_iter().collect()
     }
 
     /// [`Self::find`] for a command that needs at least one: the sender is told when there is

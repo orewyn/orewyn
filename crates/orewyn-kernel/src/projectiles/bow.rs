@@ -178,11 +178,8 @@ impl State {
                     item: item.clone().filter(|_| turn == 0.0),
                     tipped: ammo.tipped.clone(),
                     critical,
-                    stuck_for: 0,
-                    shakes: 0,
-                    spent: false,
-                    crossbow: false,
                     enchanted: enchanted.clone(),
+                    ..Arrow::default()
                 }),
                 potion: ammo.potion.clone(),
                 lift: 0.0,

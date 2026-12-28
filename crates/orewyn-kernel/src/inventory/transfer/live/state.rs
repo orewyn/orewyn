@@ -1,11 +1,8 @@
 //! What the instance asks of the items: waking them, using them on blocks and dispensing.
 
-use std::sync::Arc;
-
 use orewyn_shared::world::behaviour::{BlockView, Dispensed, Pos, Side};
 
 use super::super::{Store, craft, dispense};
-use super::Running;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
@@ -62,12 +59,7 @@ impl State {
 
     /// Does to the blocks what a dispenser would with `used`, where they take it.
     pub(crate) fn use_on_blocks(&mut self, world: &str, used: &Dispensed<'_>) {
-        let items = Arc::clone(&self.inventories.data);
-        let mut store = Running {
-            state: self,
-            world,
-            items,
-        };
+        let mut store = self.running(world);
         store.use_item(used);
     }
 
@@ -81,12 +73,7 @@ impl State {
             .collect();
         for (world, dispensing) in waiting {
             for pos in dispensing {
-                let items = Arc::clone(&self.inventories.data);
-                let mut store = Running {
-                    state: self,
-                    world: &world,
-                    items,
-                };
+                let mut store = self.running(&world);
                 dispense::dispense(&mut store, pos);
             }
         }
@@ -97,12 +84,7 @@ impl State {
             .map(|(name, _)| name.clone())
             .collect();
         for world in crafting {
-            let items = Arc::clone(&self.inventories.data);
-            craft::cool_down(&mut Running {
-                state: self,
-                world: &world,
-                items,
-            });
+            craft::cool_down(&mut self.running(&world));
         }
     }
 }

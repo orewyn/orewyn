@@ -34,8 +34,7 @@ impl State {
         let (Some(block), Some(info)) = (registry.block_name(state), registry.state(state)) else {
             return 0;
         };
-        let properties: Vec<(&str, &str)> =
-            info.properties.iter().map(|(k, v)| (&**k, &**v)).collect();
+        let properties: Vec<(&str, &str)> = info.pairs().collect();
         let Some(gives) = book.block_experience(block, &properties) else {
             return 0;
         };

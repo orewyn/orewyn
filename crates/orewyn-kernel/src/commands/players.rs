@@ -135,14 +135,7 @@ pub(super) fn gamemode(st: &mut State, by: &Source, i: &Invocation) {
     let Some(mode) = GameMode::parse(i.arg("mode")) else {
         return;
     };
-    let who = match i.args.get("targets") {
-        Some(word) => st.targets(by, word),
-        None => match by.executor.filter(|e| st.players.values().any(|p| p == e)) {
-            Some(p) => vec![p],
-            None => return st.reply(by, "A player is required to run this command here"),
-        },
-    };
-    for player in who {
+    for player in st.targets_or_self(by, i) {
         st.ask_game_mode(player, mode, ModeCause::Command);
         let name = st.player_name(player);
         st.success(by, &format!("Set {name}'s game mode to {}", mode.name()));
@@ -154,7 +147,7 @@ pub(super) fn gamemode(st: &mut State, by: &Source, i: &Invocation) {
 pub(super) fn spectate(st: &mut State, by: &Source, i: &Invocation) {
     let player = match i.args.get("player") {
         Some(word) => st.targets(by, word).first().copied(),
-        None => by.executor.filter(|e| st.players.values().any(|p| p == e)),
+        None => st.player_executor(by),
     };
     let Some(player) = player else {
         return st.reply(by, "Name the player");
@@ -168,12 +161,10 @@ pub(super) fn spectate(st: &mut State, by: &Source, i: &Invocation) {
         let Some(&found) = st.some_of(by, &ArgKind::Entity, word).first() else {
             return;
         };
-        let player = st.players.iter().find(|(_, e)| **e == found);
         let other = st.entities.all.get(&found).map(|e| e.uuid);
-        player.map(|(uuid, _)| *uuid).or(other)
+        st.uuid_of(found).or(other)
     };
-    let own = st.players.iter().find(|(_, e)| **e == player);
-    if target.is_some() && own.map(|(uuid, _)| *uuid) == target {
+    if target.is_some() && st.uuid_of(player) == target {
         return st.reply(by, "Cannot spectate yourself");
     }
     if st.game_mode(player) != GameMode::Spectator {

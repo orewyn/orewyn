@@ -33,8 +33,7 @@ impl State {
         let Some(at) = self.activity.positions.get(&player).map(Position::block) else {
             return false;
         };
-        let uuid = self.players.iter().find(|(_, e)| **e == player);
-        let Some(&uuid) = uuid.map(|(uuid, _)| uuid) else {
+        let Some(uuid) = self.uuid_of(player) else {
             return false;
         };
         let (mut rocket, mut metadata) = self.rocket_of(stack);

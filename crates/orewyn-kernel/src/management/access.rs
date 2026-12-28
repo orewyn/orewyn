@@ -1,7 +1,5 @@
 //! What a change of the access lists does to the players who are online.
 
-use std::net::IpAddr;
-
 use uuid::Uuid;
 
 use crate::kernel::store::EntityId;
@@ -20,18 +18,7 @@ impl State {
         }
         let players: Vec<(Uuid, EntityId)> = self.players.iter().map(|(id, p)| (*id, *p)).collect();
         for (uuid, player) in players {
-            let address: Option<IpAddr> = self.addresses.get(&player).copied();
-            let access = &self.commands.access;
-            let banned = access.banned(uuid, address);
-            let unlisted = access.unlisted(uuid);
-            let level = access.level(uuid);
-            if let Some(why) = banned {
-                self.disconnect(player, Message::key(why));
-            } else if unlisted {
-                self.disconnect(player, Message::key(NOT_WHITELISTED));
-            } else if self.level_of(player) != level {
-                self.set_level(player, level);
-            }
+            self.hold_to_lists(uuid, player, false);
         }
     }
 
@@ -39,15 +26,19 @@ impl State {
     /// the enforced whitelist may have come after the login check. An operator
     /// may still join past the whitelist.
     pub(crate) fn turn_away(&mut self, uuid: Uuid) {
-        let Some(player) = self.players.get(&uuid).copied() else {
-            return;
-        };
+        if let Some(player) = self.players.get(&uuid).copied() {
+            self.hold_to_lists(uuid, player, true);
+        }
+    }
+
+    /// Disconnects a player whom a list sends away, or gives it the level of the list.
+    fn hold_to_lists(&mut self, uuid: Uuid, player: EntityId, operators_stay: bool) {
         let address = self.addresses.get(&player).copied();
         let access = &self.commands.access;
         let level = access.level(uuid);
         if let Some(why) = access.banned(uuid, address) {
             self.disconnect(player, Message::key(why));
-        } else if access.unlisted(uuid) && level == 0 {
+        } else if access.unlisted(uuid) && !(operators_stay && level > 0) {
             self.disconnect(player, Message::key(NOT_WHITELISTED));
         } else if self.level_of(player) != level {
             self.set_level(player, level);

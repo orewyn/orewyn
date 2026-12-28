@@ -13,7 +13,6 @@ mod reel;
 mod targets;
 mod water;
 
-use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::ticks::TickRandom;
 use uuid::Uuid;
 
@@ -117,7 +116,7 @@ impl State {
         let (Some(world), Some(at), Some(owner)) = (
             self.members.get(&player).cloned(),
             self.activity.positions.get(&player).map(Position::block),
-            self.player_uuid(player),
+            self.uuid_of(player),
         ) else {
             return;
         };
@@ -177,11 +176,6 @@ impl State {
         bobbers.find(|b| b.entity == entity).map(|b| b.owner)
     }
 
-    pub(crate) fn player_uuid(&self, player: EntityId) -> Option<Uuid> {
-        let mut players = self.players.iter();
-        players.find(|&(_, &id)| id == player).map(|(&u, _)| u)
-    }
-
     /// Whether the player still holds the line: alive, near, and with a rod in a hand.
     fn holds_line(&mut self, player: EntityId, world: &str, hook: [f64; 3]) -> bool {
         let there = self.members.get(&player).is_some_and(|w| w == world);
@@ -221,9 +215,4 @@ impl State {
             self.projectiles.bobbers.insert(player, bobber);
         }
     }
-}
-
-/// The block that holds a position.
-fn block_of(position: [f64; 3]) -> Pos {
-    crate::kernel::drops::block_of(position)
 }

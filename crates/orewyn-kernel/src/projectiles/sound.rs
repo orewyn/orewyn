@@ -69,8 +69,7 @@ impl State {
         category: SoundCategory,
         range: f32,
     ) {
-        let uuid = self.players.iter().find(|(_, e)| **e == source);
-        let Some((&uuid, _)) = uuid else {
+        let Some(uuid) = self.uuid_of(source) else {
             return;
         };
         let at = self.activity.positions.get(&source).map(Position::block);
@@ -90,7 +89,7 @@ impl State {
     }
 
     /// The players of `world` within `range` of `at`, but not `except`.
-    fn players_near(
+    pub(super) fn players_near(
         &self,
         except: Option<EntityId>,
         world: &str,

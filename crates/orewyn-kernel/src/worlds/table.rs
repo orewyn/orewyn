@@ -36,6 +36,16 @@ impl<T> Table<T> {
         self.0.write().map(Writer).map_err(|_| PoisonError::new(()))
     }
 
+    /// Replaces the value; a poisoned lock keeps the old one.
+    pub(super) fn set(&self, value: T)
+    where
+        T: Clone,
+    {
+        if let Ok(mut held) = self.write() {
+            *held = value;
+        }
+    }
+
     /// The value as it stands, shared.
     pub(super) fn share(&self) -> Arc<T> {
         Arc::clone(&self.0.read().unwrap_or_else(PoisonError::into_inner))

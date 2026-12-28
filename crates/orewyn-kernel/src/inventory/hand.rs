@@ -13,6 +13,14 @@ use crate::kernel::item_events::DAMAGE;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
+/// The slot of what a hand holds, the main hand's being the hotbar slot `hotbar`.
+pub(super) fn hand_slot(hand: Hand, hotbar: u8) -> usize {
+    match hand {
+        Hand::Main => HOTBAR + usize::from(hotbar),
+        Hand::Off => OFF_HAND,
+    }
+}
+
 impl Inventory {
     /// The stack in a hotbar slot.
     pub(crate) fn hotbar(&self, hotbar: u8) -> Option<&ItemStack> {
@@ -61,29 +69,19 @@ impl Inventory {
 
     /// Takes one item from what a hand holds, and returns it.
     pub(crate) fn use_one_of(&mut self, hand: Hand, hotbar: u8) -> Option<ItemStack> {
-        let at = match hand {
-            Hand::Main => HOTBAR + usize::from(hotbar),
-            Hand::Off => OFF_HAND,
-        };
-        click::split(self.own.get_mut(at)?, 1)
+        self.take_one(hand_slot(hand, hotbar))
     }
 
     /// Puts `stack` into what a hand holds.
     pub(crate) fn set_held(&mut self, hand: Hand, hotbar: u8, stack: Option<ItemStack>) {
-        let at = match hand {
-            Hand::Main => HOTBAR + usize::from(hotbar),
-            Hand::Off => OFF_HAND,
-        };
-        if let Some(slot) = self.own.get_mut(at) {
+        if let Some(slot) = self.own.get_mut(hand_slot(hand, hotbar)) {
             *slot = stack;
         }
     }
 
     /// Takes one item from a hotbar slot.
     pub(crate) fn use_one(&mut self, hotbar: u8) {
-        if let Some(slot) = self.own.get_mut(HOTBAR + usize::from(hotbar)) {
-            let _ = click::split(slot, 1);
-        }
+        let _ = self.take_one(HOTBAR + usize::from(hotbar));
     }
 }
 
@@ -95,11 +93,7 @@ impl State {
 
     /// Costs the tool that a hand holds durability.
     pub(crate) fn wear_hand(&mut self, player: EntityId, hand: Hand, hotbar: u8, cost: u32) {
-        let at = match hand {
-            Hand::Main => HOTBAR + usize::from(hotbar),
-            Hand::Off => OFF_HAND,
-        };
-        self.wear_slot(player, at, cost);
+        self.wear_slot(player, hand_slot(hand, hotbar), cost);
     }
 
     /// Costs the tool in a slot durability, less what Unbreaking spares. A plugin that watches

@@ -12,6 +12,7 @@ use orewyn_shared::world::provider::{Found, Sought};
 
 use super::Source;
 use super::block_arg::full_id;
+use crate::kernel::drops::block_of;
 use crate::kernel::tick::State;
 
 mod poi;
@@ -119,12 +120,7 @@ impl State {
         .find(|(_, arg)| i.args.contains_key(*arg))
         .ok_or("Unknown search")?;
         let name = full_id(i.arg(arg));
-        let here = by.position;
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a cast of floats saturates"
-        )]
-        let from = here.map(|v| v.floor() as i32);
+        let from = block_of(by.position);
         let search = match what {
             What::Poi => self.poi_search(by, &name, from)?,
             What::Structure | What::Biome => self.generator_search(by, what, name.clone(), from)?,

@@ -1,13 +1,10 @@
 //! A plugin's move of a loose item into a container.
 
-use std::sync::Arc;
-
 use orewyn_shared::world::behaviour::{Pos, Side};
 use uuid::Uuid;
 
 use super::super::holder::Holder;
 use super::super::hopper::received;
-use super::Running;
 use crate::kernel::inventory::container::Kind;
 use crate::kernel::tick::State;
 
@@ -18,12 +15,7 @@ impl State {
         let Some((id, stack)) = self.loose_stack(world, uuid) else {
             return;
         };
-        let items = Arc::clone(&self.inventories.data);
-        let mut store = Running {
-            state: self,
-            world,
-            items,
-        };
+        let mut store = self.running(world);
         let Some(mut into) = Holder::at(&mut store, pos) else {
             return;
         };

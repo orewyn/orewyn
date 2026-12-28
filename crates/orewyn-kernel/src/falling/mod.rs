@@ -15,7 +15,6 @@ pub(crate) use tnt::FUSE;
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 use orewyn_shared::world::{Chunk, ChunkPos, SavedFall};
 use uuid::Uuid;
@@ -23,6 +22,7 @@ use uuid::Uuid;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::entities::Gravity;
 use crate::kernel::store::EntityId;
+use crate::kernel::vehicle::{block_of, chunk_at};
 
 /// One block in the air.
 #[derive(Debug)]
@@ -81,19 +81,6 @@ pub(crate) struct Struck {
     /// The damage type.
     pub kind: &'static str,
     pub damage: f32,
-}
-
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "a block coordinate; saturates"
-)]
-fn block_of([x, y, z]: [f64; 3]) -> Pos {
-    [x.floor() as i32, y.floor() as i32, z.floor() as i32]
-}
-
-fn chunk_at(position: [f64; 3]) -> ChunkPos {
-    let [x, _, z] = block_of(position);
-    ChunkPos::of_block(x, z)
 }
 
 impl Fallers {

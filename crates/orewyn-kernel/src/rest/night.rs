@@ -9,14 +9,13 @@ use crate::model::GameMode;
 use orewyn_contracts::Part;
 
 use super::Asleep;
+use super::bed::DARK;
 use crate::kernel::events::wire::WakeReason;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 /// Vanilla's ticks of a day.
 const DAY: u64 = 24_000;
-/// How dim the sky must be to stay in bed.
-const DARK: u8 = 4;
 
 impl State {
     pub(super) fn tick_sleep(&mut self) {
@@ -33,11 +32,8 @@ impl State {
         for player in asleep {
             // Against the last tick: healing in bed does not make up for a hit.
             let health = self.fighter(player).living.health;
-            let before = self.rest.asleep.get_mut(&player).map(|a| {
-                let before = a.health;
-                a.health = health;
-                before
-            });
+            let asleep = self.rest.asleep.get_mut(&player);
+            let before = asleep.map(|a| std::mem::replace(&mut a.health, health));
             if before.is_some_and(|b| health < b) {
                 self.get_up(player, WakeReason::Hurt);
             }

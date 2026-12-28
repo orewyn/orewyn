@@ -112,6 +112,16 @@ impl State {
         self.rest.asked.retain(|a| a.player != player);
     }
 
+    /// A respawn point at `pos` that faces as the player does, and is not forced.
+    fn point_here(&self, player: EntityId, dimension: &str, pos: Pos) -> RespawnPoint {
+        RespawnPoint {
+            dimension: dimension.to_owned(),
+            pos,
+            yaw: self.activity.positions.get(&player).map_or(0.0, |p| p.yaw),
+            forced: false,
+        }
+    }
+
     /// Tells a player a line that its client translates.
     fn tell_line(&mut self, player: EntityId, key: &str, args: &[u32], overlay: bool) {
         let message = Message {

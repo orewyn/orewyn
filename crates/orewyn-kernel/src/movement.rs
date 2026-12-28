@@ -7,7 +7,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use crate::model::{GameMode, Movement};
+use crate::model::{GameMode, Movement, Stance};
 use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::game_rules::{ELYTRA_MOVEMENT_CHECK, PLAYER_MOVEMENT_CHECK};
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
@@ -48,6 +48,15 @@ impl BlockReader for Loaded<'_> {
     }
 }
 
+/// The index in `HEIGHTS` of the pose of a player.
+fn pose(stance: Stance) -> usize {
+    if stance.gliding || stance.swimming {
+        2
+    } else {
+        usize::from(stance.sneaking)
+    }
+}
+
 impl State {
     /// How tall the player is in the pose that they are in.
     pub(crate) fn player_height(&self, player: EntityId) -> f64 {
@@ -56,12 +65,7 @@ impl State {
             .get(&player)
             .map(|b| b.stance)
             .unwrap_or_default();
-        let pose = if stance.gliding || stance.swimming {
-            2
-        } else {
-            usize::from(stance.sneaking)
-        };
-        HEIGHTS.get(pose).copied().unwrap_or(HEIGHTS[0])
+        HEIGHTS.get(pose(stance)).copied().unwrap_or(HEIGHTS[0])
     }
 
     /// The physics of the world that a player is in, if the world checks moves.
@@ -152,15 +156,10 @@ impl State {
             return Err("moved too far in one tick");
         }
         let blocks = self.loaded(player);
-        let pose = usize::from(if body.stance.gliding || body.stance.swimming {
-            2_u8
-        } else {
-            u8::from(body.stance.sneaking)
-        });
         // The pose that fits: a player under a low ceiling crouches or crawls.
         let height = HEIGHTS
             .into_iter()
-            .skip(pose)
+            .skip(pose(body.stance))
             .find(|h| physics.is_free(&blocks, Aabb::of_entity(from.block(), WIDTH, *h)))
             .unwrap_or(HEIGHTS[2]);
         let old = Aabb::of_entity(from.block(), WIDTH, height);

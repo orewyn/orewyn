@@ -80,17 +80,16 @@ impl WorldChunks {
         let Some(entry) = self.entries.get_mut(&at) else {
             return false;
         };
-        let Some(chunk) = entry.chunk.as_mut() else {
+        let Some(chunk) = entry.edit() else {
             return false;
         };
-        let claims = &mut Arc::make_mut(chunk).claims;
+        let claims = &mut chunk.claims;
         if taken == 0 {
             claims.remove(&BlockPos { x, y, z });
         } else {
             claims.insert(BlockPos { x, y, z }, taken);
         }
         entry.points.take();
-        self.touch(at);
         true
     }
 

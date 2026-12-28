@@ -12,8 +12,8 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
-/// How dim the sky must be for sleeping.
-const DARK: u8 = 4;
+/// How dim the sky must be to lie down and to stay in bed.
+pub(super) const DARK: u8 = 4;
 /// How high a sleeper lies above the floor of the bed's block.
 const LYING: f64 = 0.6875;
 /// A bed of straw keeps no respawn point and falls apart when its sleeper gets up.
@@ -88,14 +88,8 @@ impl State {
             return Ok(());
         }
         self.may_lie(player, world, head)?;
-        let yaw = self.activity.positions.get(&player).map_or(0.0, |p| p.yaw);
         if self.name_of_block(world, head) != Some(STRAW) {
-            let point = RespawnPoint {
-                dimension: world.to_owned(),
-                pos: head,
-                yaw,
-                forced: false,
-            };
+            let point = self.point_here(player, world, head);
             self.ask_respawn_point(player, point);
         }
         self.may_sleep(player, world, head)?;

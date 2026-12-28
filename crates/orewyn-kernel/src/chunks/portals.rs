@@ -4,6 +4,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::{ChunkPos, Dimension, HeightmapKind};
 
 use super::world::WorldChunks;
+use super::writes::square;
 use crate::kernel::portals::Links;
 
 /// The block of a lit portal.
@@ -48,9 +49,4 @@ impl WorldChunks {
         let column = usize::try_from((z & 15) * 16 + (x & 15)).ok()?;
         Some(chunk.dimension.min_y + i32::from(*map.get(column)?))
     }
-}
-
-fn square(center: ChunkPos, radius: i32) -> impl Iterator<Item = ChunkPos> {
-    let side = move |c: i32| c.saturating_sub(radius)..=c.saturating_add(radius);
-    side(center.z).flat_map(move |z| side(center.x).map(move |x| ChunkPos { x, z }))
 }

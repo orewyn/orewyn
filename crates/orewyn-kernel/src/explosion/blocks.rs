@@ -11,6 +11,7 @@ use crate::kernel::events::wire::BlockChange;
 use crate::kernel::minecart::rail;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 
 /// The fuse of TNT that an explosion lit: from an eighth to three eighths of the usual one.
 const SHORT_FUSE: (u16, i32) = (10, 20);
@@ -74,11 +75,7 @@ impl State {
         )]
         let cause = Cause::Explosion(blast.decay.then_some(blast.radius as u8));
         let watched = self.watched_changes().watches(cause);
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let from = blast.center.map(|v| v.floor() as i32);
+        let from = block_of(blast.center);
         let Some(chunks) = self.chunks.get_mut(world) else {
             return;
         };

@@ -1,8 +1,10 @@
 //! Status decisions of 0.0.2 as decision lists.
 
-use orewyn_kernel::TickInput;
 use orewyn_kernel::events::wire::{BatchDecisions, Body, Datum, Decision, Item, Op};
+use orewyn_kernel::{PluginSlot, TickInput, TickOutput};
 use orewyn_model::model::StatusDecision;
+
+use super::{manifest, plugin};
 
 /// The decisions that set the fields of `d`, for each status ping in the
 /// batches of this call: what a 0.0.2 plugin returned for a ping.
@@ -103,4 +105,24 @@ pub fn text(s: &str) -> Datum {
 /// Decisions of a ping handler, for every ping in the tick.
 pub fn on_ping(input: &TickInput, list: impl Fn() -> Vec<Decision>) -> Vec<BatchDecisions> {
     decide_event(input, "orewyn:status/ping", |_| list())
+}
+
+/// The output of a call that decides `decided` and does nothing else.
+pub fn decides(decided: Vec<BatchDecisions>) -> TickOutput {
+    TickOutput {
+        decided,
+        ..TickOutput::default()
+    }
+}
+
+/// A plugin that answers every ping with the decisions of `list`.
+pub fn pinger(
+    id: &str,
+    body: &str,
+    list: impl Fn() -> Vec<Decision> + Send + 'static,
+) -> PluginSlot {
+    plugin(manifest(id, body), move |input| {
+        Ok(decides(on_ping(input, &list)))
+    })
+    .0
 }

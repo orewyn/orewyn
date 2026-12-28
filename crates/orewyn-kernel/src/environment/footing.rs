@@ -7,6 +7,7 @@ use crate::kernel::blocks::write::Editor;
 use crate::kernel::combat::Enchant;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 use crate::model::EquipmentSlot;
 
 /// Vanilla's `soul_speed_blocks` tag.
@@ -22,7 +23,7 @@ impl State {
         let worn = self.enchantments_in(player, EquipmentSlot::Feet);
         let on_ground = self.body(player).on_ground;
         let soul = worn.iter().any(|on| on.kind == Enchant::SoulSpeed);
-        let below = block([p.x, p.y - 0.500_001, p.z]);
+        let below = block_of([p.x, p.y - 0.500_001, p.z]);
         let was = self.inventory(player).footing.soul;
         let stands = on_ground
             && self
@@ -39,7 +40,7 @@ impl State {
             self.inventory(player).footing.frozen_at = None;
             return;
         };
-        let at = block([p.x, p.y, p.z]);
+        let at = block_of([p.x, p.y, p.z]);
         if on_ground && self.inventory(player).footing.frozen_at != Some(at) {
             self.inventory(player).footing.frozen_at = Some(at);
             self.freeze_water(player, [p.x, p.y, p.z], radius);
@@ -65,7 +66,7 @@ impl State {
         };
         let changed = self.blocks.changed.entry(world.clone()).or_default();
         let mut editor = Editor::new(chunks, changed);
-        let [cx, cy, cz] = block([x, y - 1.0, z]);
+        let [cx, cy, cz] = block_of([x, y - 1.0, z]);
         #[expect(clippy::cast_possible_truncation, reason = "at most 16")]
         let reach = radius.ceil() as i32;
         for bx in cx - reach..=cx + reach {
@@ -87,13 +88,4 @@ impl State {
             }
         }
     }
-}
-
-/// The block that holds a point.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a block coordinate; saturates"
-)]
-fn block(at: [f64; 3]) -> Pos {
-    at.map(|v| v.floor() as i32)
 }

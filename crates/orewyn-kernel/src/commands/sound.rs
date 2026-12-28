@@ -6,7 +6,7 @@ use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
 use crate::model::{
-    NamedSound, PlayerCommand, SoundCategory, SoundFrom, hash_bytes, is_sound_name,
+    NamedSound, PlayerCommand, SoundCategory, SoundFrom, full_id, hash_bytes, is_sound_name,
 };
 
 /// How far a sound of volume 1 is heard, in blocks.
@@ -17,11 +17,7 @@ fn full_name(word: &str) -> Result<String, String> {
     if !is_sound_name(word) {
         return Err(format!("Invalid sound: {word}"));
     }
-    Ok(if word.contains(':') {
-        word.to_owned()
-    } else {
-        format!("minecraft:{word}")
-    })
+    Ok(full_id(word))
 }
 
 /// Where a listener at `feet` hears a sound from `at`, and how loud: one too far away is
@@ -38,20 +34,6 @@ fn heard(feet: [f64; 3], at: [f64; 3], volume: f32, least: f32) -> Option<([f64;
 }
 
 impl State {
-    /// The players that `playsound` names, or the one that runs it.
-    fn listeners(&mut self, by: &Source, i: &Invocation) -> Vec<EntityId> {
-        if let Some(word) = i.args.get("targets") {
-            return self.targets(by, word);
-        }
-        let player = by
-            .executor
-            .filter(|e| self.players.values().any(|p| p == e));
-        if player.is_none() {
-            self.reply(by, "A player is required to run this command here");
-        }
-        player.into_iter().collect()
-    }
-
     /// Plays `sound` at `at` to those of `who` who hear it; how many did.
     fn play_to(
         &mut self,
@@ -84,7 +66,7 @@ pub(super) fn playsound(st: &mut State, by: &Source, i: &Invocation) {
         Ok(name) => name,
         Err(why) => return st.reply(by, &why),
     };
-    let who = st.listeners(by, i);
+    let who = st.targets_or_self(by, i);
     if who.is_empty() {
         return;
     }

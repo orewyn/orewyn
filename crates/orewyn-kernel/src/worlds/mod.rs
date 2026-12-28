@@ -16,6 +16,8 @@
 use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
+use orewyn_contracts::contracts::Handle;
+
 pub use row::WorldRow;
 use table::Table;
 
@@ -34,7 +36,7 @@ struct Directory {
 /// The worlds, shared between the kernel thread and the plugin host. The kernel publishes a
 /// copy of it, a view, that plugins read while the kernel changes this one (`view`): each
 /// [`Table`] is frozen in a view, and each `Arc` is the same in all of them.
-#[derive(Debug)]
+#[derive(Debug, Default)]
 pub struct Worlds {
     handles: SharedHandles,
     default: String,
@@ -96,10 +98,10 @@ pub struct Worlds {
     senses: Arc<Mutex<sensors::SenseBooks>>,
     ears: Arc<Mutex<vibrations::EarBooks>>,
     /// What rays can hit.
-    targets: rays::Targets,
-    placed: published::Published<Seen>,
-    loose: published::Published<SeenItem>,
-    carts: published::Published<SeenCart>,
+    targets: published::Wanted<BTreeMap<String, Crowd>>,
+    placed: published::Wanted<published::Lists<Seen>>,
+    loose: published::Wanted<published::Lists<SeenItem>>,
+    carts: published::Wanted<published::Lists<SeenCart>>,
     /// What plugins run later.
     timers: Arc<Mutex<timers::TimerBooks>>,
     /// The chunks that plugins keep loaded.
@@ -130,6 +132,23 @@ pub(super) fn lock_err() -> String {
 }
 
 impl Worlds {
+    /// An empty directory.
+    #[must_use]
+    pub fn new(handles: SharedHandles, default: String, limits: WorldLimits) -> Self {
+        Self {
+            handles,
+            default,
+            limits,
+            ..Self::default()
+        }
+    }
+
+    /// The world ID of a world handle.
+    fn world_id(&self, world: Handle) -> Result<String, String> {
+        let id = self.handles.resolve_world(world);
+        id.ok_or_else(|| "not a live world handle".to_owned())
+    }
+
     /// The handle table.
     #[must_use]
     pub const fn handles(&self) -> &SharedHandles {
@@ -153,7 +172,6 @@ mod critical;
 mod dialogs;
 mod entities;
 mod http;
-mod new;
 mod npcs;
 mod old_chunks;
 mod op;

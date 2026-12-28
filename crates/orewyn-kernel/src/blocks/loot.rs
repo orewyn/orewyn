@@ -104,8 +104,7 @@ impl State {
         if block.ends_with("shulker_box") || block == "minecraft:decorated_pot" {
             return Vec::new();
         }
-        let properties: Vec<(&str, &str)> =
-            info.properties.iter().map(|(k, v)| (&**k, &**v)).collect();
+        let properties: Vec<(&str, &str)> = info.pairs().collect();
         let held = breaker
             .and_then(|p| self.inventories.players.get(&p))
             .and_then(|i| i.held())

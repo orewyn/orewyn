@@ -112,10 +112,7 @@ impl State {
 
     /// Tells the clients what the bobber hangs on.
     pub(super) fn show_hooked(&mut self, bobber: &Bobber, target: Option<EntityId>) {
-        let hooked = target.map(|t| {
-            self.player_uuid(t)
-                .map_or(Hooked::Object(t.0), Hooked::Player)
-        });
+        let hooked = target.map(|t| self.uuid_of(t).map_or(Hooked::Object(t.0), Hooked::Player));
         if let Some(e) = self.entities.all.get_mut(&bobber.entity) {
             e.describe(vec![(HOOKED, MetadataValue::Hooked(hooked))]);
         }

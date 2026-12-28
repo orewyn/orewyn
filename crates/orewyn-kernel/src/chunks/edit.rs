@@ -8,7 +8,7 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{BlockView, Pos, Traits};
 use orewyn_shared::world::game_rules::GameRules;
 use orewyn_shared::world::poi::poi_of_state;
-use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind, Status};
+use orewyn_shared::world::{BlockPos, Chunk, ChunkPos, HeightmapKind};
 
 use super::world::WorldChunks;
 
@@ -24,14 +24,7 @@ fn keeps_block_entity((old, new): (Option<&str>, Option<&str>)) -> bool {
 
 impl BlockView for WorldChunks {
     fn state(&self, [x, y, z]: Pos) -> Option<u32> {
-        let chunk = self
-            .entries
-            .get(&ChunkPos::of_block(x, z))?
-            .chunk
-            .as_ref()?;
-        (chunk.status == Status::Full)
-            .then(|| chunk.block(x, y, z))
-            .flatten()
+        self.full_entry(ChunkPos::of_block(x, z))?.block(x, y, z)
     }
 
     fn light(&self, [x, y, z]: Pos) -> Option<(u8, u8)> {
@@ -114,14 +107,10 @@ impl WorldChunks {
     pub(crate) fn dried(&self, state: u32) -> u32 {
         let dried = || {
             let registry = self.registry()?;
-            let properties = &registry.state(state)?.properties;
-            let properties: Vec<(&str, &str)> = properties
-                .iter()
-                .map(|(k, v)| {
-                    let k: &str = k;
-                    let dry = k == "waterlogged";
-                    (k, if dry { "false" } else { v })
-                })
+            let properties: Vec<(&str, &str)> = registry
+                .state(state)?
+                .pairs()
+                .map(|(k, v)| (k, if k == "waterlogged" { "false" } else { v }))
                 .collect();
             registry.state_id(registry.block_name(state)?, &properties)
         };

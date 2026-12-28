@@ -4,7 +4,7 @@ use crate::model::{Span, Text};
 use orewyn_contracts::FieldDef;
 
 use super::{Decided, Field, Record, describe};
-use crate::kernel::events::decision::{Entry, Outcome, Ranked};
+use crate::kernel::events::decision::{Entry, Ranked};
 use crate::kernel::events::merge::{
     SetOp, Step as Tf, VetoOp, pipeline, set_ops, veto as merge_veto,
 };
@@ -13,7 +13,8 @@ use crate::kernel::events::wire::{Datum, Op, Step};
 /// Most lines of the server list sample.
 const MAX_SAMPLE: usize = 24;
 
-fn rec(f: &FieldDef, r: &Ranked<impl Sized>, op: &Op) -> Record {
+/// The record of a ranked decision, which did `op`.
+pub(super) fn rec(f: &FieldDef, r: &Ranked<impl Sized>, op: &Op) -> Record {
     Record {
         origin: r.origin.clone(),
         field: f.name.clone(),
@@ -153,9 +154,3 @@ pub(super) fn pipeline_field(
         note: None,
     }
 }
-
-#[allow(
-    dead_code,
-    reason = "keeps the Outcome import used by the doc of this module"
-)]
-const _: Option<Outcome> = None;

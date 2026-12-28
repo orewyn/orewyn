@@ -40,6 +40,14 @@ pub(super) struct Entry {
 }
 
 impl Entry {
+    /// The chunk to write into: the write is noted, so that a save takes it.
+    pub fn edit(&mut self) -> Option<&mut Chunk> {
+        let chunk = self.chunk.as_mut()?;
+        self.version += 1;
+        self.written = true;
+        Some(Arc::make_mut(chunk))
+    }
+
     /// Whether a step can still bring the chunk closer to the status that is wanted.
     pub fn is_behind(&self) -> bool {
         !self.failed

@@ -8,6 +8,7 @@ use crate::kernel::blocks::toucher::Toucher;
 use crate::kernel::events::wire::PlayerAct;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 use orewyn_contracts::Part;
 
 pub(crate) const STEP: &str = "orewyn:player/step-on-block";
@@ -82,11 +83,7 @@ impl State {
             return;
         }
         // The block 0.2 below the feet.
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let pos = [at[0], at[1] - 0.2, at[2]].map(|v| v.floor() as i32);
+        let pos = block_of([at[0], at[1] - 0.2, at[2]]);
         if self.block_name_at(player, pos).as_deref() != Some(FARMLAND) {
             return;
         }

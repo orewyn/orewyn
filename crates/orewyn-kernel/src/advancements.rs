@@ -7,6 +7,7 @@ use uuid::Uuid;
 use crate::kernel::Shared;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 use crate::model::item::ItemStack;
 use crate::model::{BlockDeed, Deed, DeedBlock, DeedItem, Doer, PlayerAdvancements, Whereabouts};
 
@@ -63,14 +64,9 @@ impl State {
     /// Where `pos` of the player's world is.
     pub(crate) fn whereabouts(&self, player: EntityId, position: [f64; 3]) -> Option<Whereabouts> {
         let chunks = self.chunks.get(self.members.get(&player)?)?;
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a block coordinate; saturates"
-        )]
-        let block = position.map(|v| v.floor() as i32);
         Some(Whereabouts {
             position,
-            biome: chunks.biome(block),
+            biome: chunks.biome(block_of(position)),
             dimension: chunks.dimension_type().to_owned(),
         })
     }

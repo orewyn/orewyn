@@ -16,9 +16,7 @@ fn in_order(mut ops: Vec<((String, u64, u64), Op)>) -> Vec<(String, Op)> {
 impl Worlds {
     /// Gives the loot tables that `host:loot` answers with.
     pub fn set_loot_book(&self, book: Arc<dyn orewyn_shared::world::loot::LootBook>) {
-        if let Ok(mut loot) = self.loot.write() {
-            *loot = Some(book);
-        }
+        self.loot.set(Some(book));
     }
 
     /// The loot tables, when this instance has them.
@@ -29,9 +27,7 @@ impl Worlds {
 
     /// Gives the facts of blocks and items that `host:registry` answers with.
     pub fn set_facts(&self, facts: Arc<dyn orewyn_shared::world::facts::Facts>) {
-        if let Ok(mut held) = self.facts.write() {
-            *held = Some(facts);
-        }
+        self.facts.set(Some(facts));
     }
 
     /// The facts of blocks and items, when this instance has them.

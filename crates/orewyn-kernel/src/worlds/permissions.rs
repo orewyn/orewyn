@@ -9,9 +9,7 @@ use super::{Worlds, lock_err};
 impl Worlds {
     /// Publishes the level of each named permission.
     pub(crate) fn set_permissions(&self, levels: BTreeMap<String, u8>) {
-        if let Ok(mut p) = self.permissions.write() {
-            *p = levels;
-        }
+        self.permissions.set(levels);
     }
 
     /// Whether a player has a named permission: its operator level reaches

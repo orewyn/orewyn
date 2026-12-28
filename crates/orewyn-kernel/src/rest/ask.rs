@@ -151,18 +151,12 @@ impl State {
         world: &str,
         pos: Pos,
     ) -> Result<(), &'static str> {
-        let yaw = self.activity.positions.get(&player).map_or(0.0, |p| p.yaw);
         let anchor = self.name_of_block(world, pos) == Some("minecraft:respawn_anchor")
             && self.charges(world, pos) > 0;
         if !anchor && !self.is_bed(world, pos) {
             return Err("the block is gone");
         }
-        let point = RespawnPoint {
-            dimension: world.to_owned(),
-            pos,
-            yaw,
-            forced: false,
-        };
+        let point = self.point_here(player, world, pos);
         self.set_respawn_point(player, point);
         Ok(())
     }

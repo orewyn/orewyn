@@ -103,7 +103,7 @@ impl State {
         let Some(&rider) = self.entities.riding.riders(id).first() else {
             return;
         };
-        let Some(uuid) = self.player_uuid(rider) else {
+        let Some(uuid) = self.uuid_of(rider) else {
             return;
         };
         let wild = |e: &&mut Entity| e.tame.is_none() && !e.wounds.is_dying();
@@ -148,7 +148,7 @@ impl State {
         let Some(used) = self.used_on_mob(player, target, hand, queued) else {
             return false;
         };
-        let Some(uuid) = self.player_uuid(player) else {
+        let Some(uuid) = self.uuid_of(player) else {
             return false;
         };
         // A mount or a horse is ridden, not told to sit.

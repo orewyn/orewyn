@@ -83,18 +83,14 @@ impl Worlds {
         look: Look,
     ) -> Result<(), String> {
         let viewer = viewer.map(|v| self.player(v)).transpose()?;
-        let world = |w| {
-            let found = self.handles.resolve_world(w);
-            found.ok_or("not a live world handle")
-        };
         let subject = match what {
             Hide::Player(player) => HiddenSubject::Player(self.player(player)?),
             Hide::Npc(w, number) => HiddenSubject::Npc {
-                world: world(w)?,
+                world: self.world_id(w)?,
                 number,
             },
             Hide::Entity(w, number) => HiddenSubject::Entity {
-                world: world(w)?,
+                world: self.world_id(w)?,
                 number,
             },
         };

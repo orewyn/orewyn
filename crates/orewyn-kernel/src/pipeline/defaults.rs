@@ -17,16 +17,15 @@ fn of(core: &Core) -> Defaults {
     match &core.body {
         Body::Ping(r) => {
             let v = &r.defaults;
-            d.one.insert("motd".to_owned(), Datum::Text(v.motd.clone()));
-            d.one.insert(
-                "version-name".to_owned(),
-                Datum::Str(v.version_name.clone()),
-            );
-            d.one
-                .insert("protocol".to_owned(), Datum::Int(i64::from(v.protocol)));
-            d.one
-                .insert("online".to_owned(), Datum::Int(i64::from(v.online)));
-            d.one.insert("max".to_owned(), Datum::Int(i64::from(v.max)));
+            for (field, value) in [
+                ("motd", Datum::Text(v.motd.clone())),
+                ("version-name", Datum::Str(v.version_name.clone())),
+                ("protocol", Datum::Int(i64::from(v.protocol))),
+                ("online", Datum::Int(i64::from(v.online))),
+                ("max", Datum::Int(i64::from(v.max))),
+            ] {
+                d.one.insert(field.to_owned(), value);
+            }
             if let Some(png) = &v.favicon {
                 d.one
                     .insert("favicon".to_owned(), Datum::Bytes(png.clone()));

@@ -5,8 +5,9 @@ use std::sync::Arc;
 use orewyn_shared::world::behaviour::{BlockView as _, Pos};
 
 use super::super::launch::{RADIANS, unit};
-use super::{Bobber, between, block_of, water};
+use super::{Bobber, between, water};
 use crate::kernel::combat::{cos, sin};
+use crate::kernel::drops::block_of;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{MetadataValue, SoundCategory};

@@ -4,6 +4,7 @@ use orewyn_shared::world::ChunkPos;
 
 use super::entry::Entry;
 use super::world::WorldChunks;
+use super::writes::square;
 use crate::kernel::tick::pool::Pool;
 
 impl WorldChunks {
@@ -15,23 +16,15 @@ impl WorldChunks {
             return;
         }
         let due = self.tick + self.settings.unload_delay;
-        for at in chunks {
-            for dz in -1..=1 {
-                for dx in -1..=1 {
-                    let pos = ChunkPos {
-                        x: at.x.saturating_add(dx),
-                        z: at.z.saturating_add(dz),
-                    };
-                    self.entries.entry(pos).or_insert_with(|| {
-                        self.unloaded.push(pos);
-                        self.leaving.insert((due, pos));
-                        Entry {
-                            leaves_at: due,
-                            ..Entry::default()
-                        }
-                    });
+        for pos in chunks.iter().flat_map(|at| square(*at, 1)) {
+            self.entries.entry(pos).or_insert_with(|| {
+                self.unloaded.push(pos);
+                self.leaving.insert((due, pos));
+                Entry {
+                    leaves_at: due,
+                    ..Entry::default()
                 }
-            }
+            });
         }
         self.load(pool);
     }

@@ -8,21 +8,16 @@ use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::spawning::SpawnView;
 
 use super::Source;
+use crate::kernel::drops::block_of;
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
-use crate::model::{TestDefinition, TestInstance};
+use crate::model::{TestDefinition, TestInstance, full_id};
 
 /// How far `runclosest` and `resetclosest` look, in blocks.
 const NEAR: i32 = 15;
 /// How far `clearall` looks without a radius.
 const CLEAR_RADIUS: i32 = 250;
 const NOT_LOADED: &str = "That position is not loaded";
-
-fn block_of(at: [f64; 3]) -> Pos {
-    #[expect(clippy::cast_possible_truncation, reason = "a block of the world")]
-    let block = at.map(|v| v.floor() as i32);
-    block
-}
 
 /// The test of the block, if it has one with a structure.
 fn test_of(st: &mut State, data: &TestInstance, pos: Pos) -> Result<TestDefinition, String> {
@@ -41,11 +36,7 @@ fn test_of(st: &mut State, data: &TestInstance, pos: Pos) -> Result<TestDefiniti
 /// Sets a test instance block for `id` three blocks south of the sender, on the ground,
 /// and runs it.
 fn run(st: &mut State, by: &Source, id: &str) -> Result<String, String> {
-    let id = if id.contains(':') {
-        id.to_owned()
-    } else {
-        format!("minecraft:{id}")
-    };
+    let id = full_id(id);
     let test = st
         .test_definition(Some(&id))
         .ok_or_else(|| format!("Test {id} could not be found"))?;

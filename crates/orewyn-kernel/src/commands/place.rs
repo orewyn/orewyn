@@ -10,6 +10,7 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::Source;
 use super::block_arg::full_id;
+use crate::kernel::drops::block_of;
 use crate::kernel::structure_blocks::Stamp;
 use crate::kernel::tick::State;
 use crate::model::command::Invocation;
@@ -49,11 +50,7 @@ impl State {
         if let Some(text) = i.args.get("pos") {
             return self.block_pos(by, &by.world, text);
         }
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a cast of floats saturates"
-        )]
-        let pos = by.position.map(|v| v.floor() as i32);
+        let pos = block_of(by.position);
         let chunks = self.chunks.get(&by.world);
         chunks.and_then(|c| c.state(pos)).ok_or(UNLOADED)?;
         Ok(pos)

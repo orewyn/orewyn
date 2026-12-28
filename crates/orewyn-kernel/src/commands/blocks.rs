@@ -10,6 +10,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use super::Source;
 use super::block_arg;
 use crate::kernel::blocks::write::Editor;
+use crate::kernel::drops::block_of;
 use crate::kernel::tick::State;
 
 /// The modes of the commands.
@@ -119,14 +120,8 @@ impl Change {
 impl State {
     /// The block that a position argument names, in a loaded chunk of the sender's world.
     pub(super) fn block_pos(&self, by: &Source, world: &str, text: &str) -> Result<Pos, String> {
-        let [x, y, z] = self
-            .vec3(by, text, false)
-            .ok_or("Expected a block position")?;
-        #[allow(
-            clippy::cast_possible_truncation,
-            reason = "a cast of floats saturates"
-        )]
-        let pos = [x.floor() as i32, y.floor() as i32, z.floor() as i32];
+        let at = self.vec3(by, text, false);
+        let pos = block_of(at.ok_or("Expected a block position")?);
         let chunks = self
             .chunks
             .get(world)

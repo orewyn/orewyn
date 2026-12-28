@@ -9,8 +9,8 @@ use crate::model::item::{
 };
 use proptest::prelude::*;
 
-use super::super::{Board, Charting, Claimed, Drag, Grid, Make, Rule, Slot};
-use super::{Screen, mode, stack, targets};
+use super::super::{Charting, Grid, Make, Rule};
+use super::{Screen, clicks, stack};
 
 fn table() -> ItemTable {
     ItemTable::new([
@@ -24,16 +24,7 @@ fn table() -> ItemTable {
 /// A screen whose slot 6 is the output of `make`, over inputs from slot 0.
 fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
     let items = Box::leak(Box::new(table()));
-    let mut slots: Vec<Slot> = (0..10)
-        .map(|i| Slot {
-            stack: None,
-            rule: if i == 6 { Rule::Result } else { Rule::Any },
-        })
-        .collect();
-    for &(at, id, count) in contents {
-        slots[at].stack = stack(items, id, count);
-    }
-    let recipes: &'static Recipes = Box::leak(Box::new(Recipes {
+    let recipes = Box::leak(Box::new(Recipes {
         cutting: [Cut {
             input: BTreeSet::from([1]),
             result: stack(&table(), 2, 1).unwrap(),
@@ -41,37 +32,14 @@ fn station(make: Make, contents: &[(usize, i32, u8)]) -> Screen {
         .into(),
         ..Recipes::default()
     }));
-    Screen {
-        board: Board {
-            slots,
-            cursor: None,
-            hotbar: [7, 8, 9, 7, 8, 9, 7, 8, 9],
-            off_hand: 9,
-            anvil: None,
-            claimed: Claimed::default(),
-            trade: None,
-            grid: Some(Grid {
-                result: 6,
-                first: 0,
-                make,
-            }),
-            targets: &targets,
-            creative: false,
-            recipes,
-            items,
-            bundles: None,
-            maps: None,
-            unlocked: None,
-            charted: Vec::new(),
-            spill: Vec::new(),
-            thrown: Vec::new(),
-            made: None,
-            taken: None,
-            crafted: 0,
-            dragged: Vec::new(),
-        },
-        drag: Drag::default(),
-    }
+    let mut screen = Screen::with(items, recipes, contents, None);
+    screen.board.slots[6].rule = Rule::Result;
+    screen.board.grid = Some(Grid {
+        result: 6,
+        first: 0,
+        make,
+    });
+    screen
 }
 
 /// All items but what the output shows. Both stations make as many items as they take.
@@ -79,13 +47,6 @@ fn owned(screen: &Screen) -> u32 {
     let shown = screen.board.slots[6].stack.as_ref();
     let shown = shown.map_or(0, |s| u32::from(s.count));
     screen.total(1) + screen.total(2) - shown
-}
-
-fn clicks() -> impl Strategy<Value = Vec<(ClickMode, i16, i8)>> {
-    proptest::collection::vec(
-        (mode(), prop_oneof![-2..11i16, Just(-999i16)], -1..11i8),
-        0..80,
-    )
 }
 
 proptest! {

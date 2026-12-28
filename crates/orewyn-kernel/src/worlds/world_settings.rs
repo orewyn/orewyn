@@ -2,6 +2,8 @@
 //! rules, border and spawn point
 //! ([ADR-0367](../../../../docs/adr/ADR-0367-plugins-set-the-settings-of-a-world.md)).
 
+use std::collections::BTreeMap;
+
 use crate::kernel::ticking::TickChange;
 use crate::model::Difficulty;
 use crate::model::time::WorldTime;
@@ -10,6 +12,7 @@ use orewyn_shared::world::border::Border;
 use orewyn_shared::world::game_rules::{GameRule, GameRules, RuleValue};
 use orewyn_shared::world::weather::Weather;
 
+use super::table::Table;
 use super::{Op, Sender, Worlds, lock_err};
 
 /// What the kernel holds of one world, as of its last tick.
@@ -93,10 +96,7 @@ impl Worlds {
     ///
     /// The handle is not a world that is loaded or asked for.
     pub(crate) fn known_world(&self, world: Handle) -> Result<String, String> {
-        let id = self
-            .handles
-            .resolve_world(world)
-            .ok_or("not a live world handle")?;
+        let id = self.world_id(world)?;
         let known = self.row(&id).is_some()
             || self
                 .queue
@@ -163,13 +163,19 @@ impl Worlds {
     ///
     /// The handle is not a world that has run a tick.
     pub fn state_of(&self, world: Handle) -> Result<WorldState, String> {
-        let id = self
-            .handles
-            .resolve_world(world)
-            .ok_or("not a live world handle")?;
-        let all = self.states.read().map_err(|_| lock_err())?;
+        self.started(world, &self.states)
+    }
+
+    /// What `table` holds of the world of a handle, from its first tick on.
+    fn started<T: Clone>(
+        &self,
+        world: Handle,
+        table: &Table<BTreeMap<String, T>>,
+    ) -> Result<T, String> {
+        let id = self.world_id(world)?;
+        let all = table.read().map_err(|_| lock_err())?;
         all.get(&id)
-            .copied()
+            .cloned()
             .ok_or_else(|| format!("`{id}` has not started yet"))
     }
 
@@ -210,14 +216,7 @@ impl Worlds {
     ///
     /// The handle is not a world that has run a tick.
     pub fn clock_of(&self, world: Handle) -> Result<WorldClock, String> {
-        let id = self
-            .handles
-            .resolve_world(world)
-            .ok_or("not a live world handle")?;
-        let all = self.clocks.read().map_err(|_| lock_err())?;
-        all.get(&id)
-            .cloned()
-            .ok_or_else(|| format!("`{id}` has not started yet"))
+        self.started(world, &self.clocks)
     }
 
     /// Drops what was published about a world that unloaded.

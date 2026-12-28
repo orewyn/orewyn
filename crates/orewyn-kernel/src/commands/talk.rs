@@ -51,7 +51,7 @@ fn whisper_elsewhere(st: &mut State, by: &Source, from: &str, to: &str, message:
     if to.starts_with('@') || !here.is_ok_and(|found| found.is_empty()) {
         return false;
     }
-    let Some((&sender, _)) = st.players.iter().find(|(_, e)| **e == player) else {
+    let Some(sender) = st.uuid_of(player) else {
         return false;
     };
     let whisper = Whisper {

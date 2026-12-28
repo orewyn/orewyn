@@ -80,13 +80,8 @@ impl State {
             rocket: None,
             arrow: Some(Arrow {
                 item: thrown,
-                tipped: None,
-                critical: false,
-                stuck_for: 0,
-                shakes: 0,
-                spent: false,
-                crossbow: false,
                 enchanted,
+                ..Arrow::default()
             }),
             potion: None,
             lift: 0.0,

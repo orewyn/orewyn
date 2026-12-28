@@ -3,7 +3,6 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use orewyn_shared::world::behaviour::Effect;
 use orewyn_shared::world::physics::{Aabb, Physics};
 
 use super::Blast;
@@ -213,7 +212,7 @@ impl State {
             .chunks
             .get(world)
             .and_then(|c| c.providers.blocks.iter().find_map(|b| b.explosion_sounds()));
-        let Some(Effect::Sound(sound)) = sound.map(|[_, boom]| Effect::Sound(boom)) else {
+        let Some([_, sound]) = sound else {
             return;
         };
         for player in near {

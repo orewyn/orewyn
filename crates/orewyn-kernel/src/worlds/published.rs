@@ -56,7 +56,7 @@ pub struct SeenCart {
 /// A thing that stands somewhere and has a UUID.
 pub trait Spot: Clone + PartialEq {
     /// Where the views of this kind are kept.
-    fn published(worlds: &Worlds) -> &Published<Self>;
+    fn published(worlds: &Worlds) -> &Wanted<Lists<Self>>;
     /// Where it stands.
     fn position(&self) -> [f64; 3];
     /// The UUID, as a number.
@@ -66,7 +66,7 @@ pub trait Spot: Clone + PartialEq {
 macro_rules! spots {
     ($($kind:ident in $field:ident: $uuid:expr;)+) => {$(
         impl Spot for $kind {
-            fn published(worlds: &Worlds) -> &Published<Self> {
+            fn published(worlds: &Worlds) -> &Wanted<Lists<Self>> {
                 &worlds.$field
             }
             fn position(&self) -> [f64; 3] {
@@ -85,27 +85,29 @@ spots! {
     SeenCart in carts: |s| s.uuid.as_u128();
 }
 
-/// One kind of thing of each world.
-#[derive(Debug)]
-pub struct Published<T> {
+/// The things of one kind of each world.
+pub type Lists<T> = BTreeMap<String, Vec<T>>;
+
+/// What the kernel publishes once a plugin wants it.
+#[derive(Debug, Default)]
+pub struct Wanted<T> {
     wanted: AtomicBool,
-    of: Table<BTreeMap<String, Vec<T>>>,
+    pub(super) of: Table<T>,
 }
 
-impl<T> Default for Published<T> {
-    fn default() -> Self {
-        Self {
-            wanted: AtomicBool::new(false),
-            of: Table::default(),
-        }
+impl<T> Wanted<T> {
+    pub(super) fn want(&self) {
+        self.wanted.store(true, Ordering::Relaxed);
     }
-}
 
-impl<T: PartialEq> Published<T> {
+    pub(super) fn is_wanted(&self) -> bool {
+        self.wanted.load(Ordering::Relaxed)
+    }
+
     /// A copy for a view.
     pub(super) fn freeze(&self) -> Self {
         Self {
-            wanted: AtomicBool::new(self.wanted.load(Ordering::Relaxed)),
+            wanted: AtomicBool::new(self.is_wanted()),
             of: self.of.freeze(),
         }
     }
@@ -119,17 +121,16 @@ impl Worlds {
     /// Says that a plugin imports `read` of `host:entities/read`, so that the kernel publishes
     /// what it answers from now on.
     pub fn want(&self, read: &str) {
-        let wanted = match read {
-            "placed" => &self.placed.wanted,
-            "items" => &self.loose.wanted,
-            "carts" => &self.carts.wanted,
-            _ => return,
-        };
-        wanted.store(true, Ordering::Relaxed);
+        match read {
+            "placed" => self.placed.want(),
+            "items" => self.loose.want(),
+            "carts" => self.carts.want(),
+            _ => {}
+        }
     }
 
     pub(crate) fn wants<T: Spot>(&self) -> bool {
-        T::published(self).wanted.load(Ordering::Relaxed)
+        T::published(self).is_wanted()
     }
 
     /// Replaces what plugins read of one kind in every world.

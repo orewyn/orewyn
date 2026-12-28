@@ -5,7 +5,7 @@ use orewyn_shared::world::mobs::{MobProjectile, MobShot};
 use super::enchanted::{ON_FIRE, SHARED};
 use super::launch::{SCATTER, unit};
 use super::spawn::NewShot;
-use super::{Arrow, Enchanted, Thrown};
+use super::{Arrow, Thrown};
 use crate::kernel::entities::sizes::living_size;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::store::EntityId;
@@ -55,16 +55,7 @@ impl State {
         let velocity = way.map(|v| {
             (v / length + scatter * (unit(&mut random) - unit(&mut random))) * f64::from(shot.speed)
         });
-        let arrow = (kind == Thrown::Arrow).then(|| Arrow {
-            item: None,
-            tipped: None,
-            critical: false,
-            stuck_for: 0,
-            shakes: 0,
-            spent: false,
-            crossbow: false,
-            enchanted: Enchanted::default(),
-        });
+        let arrow = (kind == Thrown::Arrow).then(Arrow::default);
         let metadata = match kind {
             Thrown::SmallFireball => vec![(SHARED, MetadataValue::Byte(ON_FIRE))],
             _ => Vec::new(),

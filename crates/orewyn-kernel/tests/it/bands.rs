@@ -4,10 +4,10 @@
 
 use crate::common;
 
-use common::{manifest, on_ping, op, over, ping, plugin, set, start, start_full, text};
+use common::{op, over, ping, pinger, set, start, start_full, text};
 use orewyn_contracts::Band;
 use orewyn_kernel::events::wire::{Datum, Modifier, Op};
-use orewyn_kernel::{EventSettings, PluginSlot, TickOutput};
+use orewyn_kernel::{EventSettings, PluginSlot};
 use orewyn_model::model::{SampleEntry, WorldSet};
 
 const PING: &str = "[events.\"orewyn:status/ping\"]\n";
@@ -20,13 +20,7 @@ fn setter(
     value: &'static str,
 ) -> PluginSlot {
     let m = format!("band = \"{band}\"\n{PING}sets = [\"{field}\"]\n{extra}");
-    plugin(manifest(id, &m), move |input| {
-        Ok(TickOutput {
-            decided: on_ping(input, || vec![set(field, text(value))]),
-            ..TickOutput::default()
-        })
-    })
-    .0
+    pinger(id, &m, move || vec![set(field, text(value))])
 }
 
 fn lines(run: &common::Running, why: &str) -> usize {
@@ -64,32 +58,16 @@ async fn a_protection_value_beats_a_gameplay_value_until_the_config_moves_it() {
 
 #[tokio::test]
 async fn a_cosmetic_override_beats_an_admin_set() {
-    let admin = plugin(
-        manifest(
-            "t:admin",
-            &format!("band = \"admin\"\n{PING}sets = [\"max\"]\n"),
-        ),
-        |input| {
-            Ok(TickOutput {
-                decided: on_ping(input, || vec![set("max", Datum::Int(100))]),
-                ..TickOutput::default()
-            })
-        },
-    )
-    .0;
-    let cosmetic = plugin(
-        manifest(
-            "t:cosmetic",
-            &format!("band = \"cosmetic\"\n{PING}decide = {{ max = [\"override\"] }}\n"),
-        ),
-        |input| {
-            Ok(TickOutput {
-                decided: on_ping(input, || vec![over("max", Datum::Int(5))]),
-                ..TickOutput::default()
-            })
-        },
-    )
-    .0;
+    let admin = pinger(
+        "t:admin",
+        &format!("band = \"admin\"\n{PING}sets = [\"max\"]\n"),
+        || vec![set("max", Datum::Int(100))],
+    );
+    let cosmetic = pinger(
+        "t:cosmetic",
+        &format!("band = \"cosmetic\"\n{PING}decide = {{ max = [\"override\"] }}\n"),
+        || vec![over("max", Datum::Int(5))],
+    );
     let run = start(vec![admin, cosmetic], 3);
     assert_eq!(ping(&run.link).await.max, Some(5));
     run.kernel.shutdown();
@@ -97,13 +75,7 @@ async fn a_cosmetic_override_beats_an_admin_set() {
 
 fn modifier(id: &str, kind: &'static str, make: fn() -> Op) -> PluginSlot {
     let m = format!("{PING}decide = {{ max = [\"{kind}\"] }}\n");
-    plugin(manifest(id, &m), move |input| {
-        Ok(TickOutput {
-            decided: on_ping(input, || vec![op("max", make())]),
-            ..TickOutput::default()
-        })
-    })
-    .0
+    pinger(id, &m, move || vec![op("max", make())])
 }
 
 async fn max_with(extra: Vec<PluginSlot>) -> Option<u32> {
@@ -138,16 +110,11 @@ async fn two_overrides_of_one_value_agree() {
         ..EventSettings::default()
     };
     let one = |id: &str| {
-        plugin(
-            manifest(id, &format!("{PING}decide = {{ motd = [\"override\"] }}\n")),
-            |input| {
-                Ok(TickOutput {
-                    decided: on_ping(input, || vec![over("motd", text("same"))]),
-                    ..TickOutput::default()
-                })
-            },
+        pinger(
+            id,
+            &format!("{PING}decide = {{ motd = [\"override\"] }}\n"),
+            || vec![over("motd", text("same"))],
         )
-        .0
     };
     let run = start_full(
         vec![one("t:a"), one("t:b")],
@@ -175,39 +142,21 @@ async fn a_lower_band_remove_wins_over_an_add() {
         name: n.to_owned(),
         uuid: uuid::Uuid::nil(),
     };
-    let adder = plugin(
-        manifest(
-            "t:adder",
-            &format!("band = \"protection\"\n{PING}sets = [\"sample\"]\n"),
-        ),
-        move |input| {
-            Ok(TickOutput {
-                decided: on_ping(input, || {
-                    vec![
-                        op("sample", Op::Add(Datum::Entry(entry("Alice")))),
-                        op("sample", Op::Add(Datum::Entry(entry("Bob")))),
-                    ]
-                }),
-                ..TickOutput::default()
-            })
+    let adder = pinger(
+        "t:adder",
+        &format!("band = \"protection\"\n{PING}sets = [\"sample\"]\n"),
+        move || {
+            vec![
+                op("sample", Op::Add(Datum::Entry(entry("Alice")))),
+                op("sample", Op::Add(Datum::Entry(entry("Bob")))),
+            ]
         },
-    )
-    .0;
-    let remover = plugin(
-        manifest(
-            "t:remover",
-            &format!("band = \"cosmetic\"\n{PING}decide = {{ sample = [\"remove\"] }}\n"),
-        ),
-        move |input| {
-            Ok(TickOutput {
-                decided: on_ping(input, || {
-                    vec![op("sample", Op::Remove(Datum::Entry(entry("Bob"))))]
-                }),
-                ..TickOutput::default()
-            })
-        },
-    )
-    .0;
+    );
+    let remover = pinger(
+        "t:remover",
+        &format!("band = \"cosmetic\"\n{PING}decide = {{ sample = [\"remove\"] }}\n"),
+        move || vec![op("sample", Op::Remove(Datum::Entry(entry("Bob"))))],
+    );
     let run = start(vec![adder, remover], 3);
     let sample = ping(&run.link).await.sample.unwrap();
     assert_eq!(

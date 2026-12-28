@@ -142,14 +142,9 @@ impl State {
             };
             // Before the block is looked at: a plugin that is asked may change it.
             let recipe = self.cooking(&world, pos, &mut furnace);
-            let there = self.container_at(&world, pos).map(|c| c.0);
             // The block is gone or was replaced, or its chunk is gone: what was written
             // stays.
-            let written = self
-                .chunks
-                .get(&world)
-                .is_some_and(|c| c.block_entity(pos).is_some());
-            if !written || there != Some(Kind::Furnace(furnace.kind)) {
+            if !self.holds_entity(&world, pos, Kind::Furnace(furnace.kind)) {
                 continue;
             }
             let burned = furnace.times.lit > 0;

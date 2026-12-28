@@ -74,16 +74,14 @@ impl State {
 
     /// What happened in the worlds, each with its region.
     fn world_events(&mut self) -> Vec<New> {
-        let mut events = Vec::new();
-        for w in std::mem::take(&mut self.pending_events) {
-            events.push(New {
-                event: w.event.to_owned(),
-                world: w.world.clone(),
-                body: Body::World(w),
-                reply: None,
-            });
-        }
-        events
+        let pending = std::mem::take(&mut self.pending_events).into_iter();
+        let events = pending.map(|w| New {
+            event: w.event.to_owned(),
+            world: w.world.clone(),
+            body: Body::World(w),
+            reply: None,
+        });
+        events.collect()
     }
 
     /// Everything raised since the last tick, in raise order: what the last

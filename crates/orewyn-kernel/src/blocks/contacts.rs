@@ -19,6 +19,7 @@ use crate::kernel::entities::wounds::mob_size;
 use crate::kernel::minecart::{Cart, HEIGHT, WIDTH};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
+use crate::kernel::vehicle::block_of;
 use crate::model::GameMode;
 use crate::model::item::ItemData;
 use orewyn_contracts::BlockHook;
@@ -43,14 +44,6 @@ fn toucher([x, y, z]: [f64; 3], half: f64, height: f64, living: bool, on_ground:
     }
 }
 
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "a block coordinate; saturates"
-)]
-fn floor(v: f64) -> i32 {
-    v.floor() as i32
-}
-
 /// The box of a mob, or nothing for what is no mob and for a bat, which sets off no block.
 fn mob_toucher(e: &Entity) -> Option<Toucher> {
     let name = e.kind.info()?.name;
@@ -70,8 +63,8 @@ fn cart_toucher(cart: &Cart, items: Option<&ItemData>) -> Toucher {
 
 /// The blocks that a box reaches into.
 fn blocks(t: &Toucher) -> impl Iterator<Item = Pos> + use<> {
-    let [x0, y0, z0] = t.min.map(|v| floor(v + DEFLATE));
-    let [x1, y1, z1] = t.max.map(|v| floor(v - DEFLATE));
+    let [x0, y0, z0] = block_of(t.min.map(|v| v + DEFLATE));
+    let [x1, y1, z1] = block_of(t.max.map(|v| v - DEFLATE));
     (x0..=x1).flat_map(move |x| (y0..=y1).flat_map(move |y| (z0..=z1).map(move |z| [x, y, z])))
 }
 
@@ -164,12 +157,12 @@ impl State {
             all.entry(world)
                 .or_default()
                 .extend(chunks.carts.iter().filter_map(|(_, c)| {
-                    let [x, _, z] = c.position.map(floor);
+                    let [x, _, z] = block_of(c.position);
                     self.activity.is_active(world, x, z).then_some(())?;
                     Some((cart_toucher(c, Some(&self.inventories.data)), None))
                 }));
             let simulated = chunks.falls.iter().filter(|(_, f)| {
-                let [x, _, z] = f.position.map(floor);
+                let [x, _, z] = block_of(f.position);
                 self.activity.is_active(world, x, z)
             });
             all.entry(world)

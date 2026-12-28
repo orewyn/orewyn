@@ -8,9 +8,10 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::super::launch::{RADIANS, unit};
 use super::super::step::{Blocks, facing};
 use super::plugins::Pending;
-use super::{Bobber, Phase, block_of, water};
+use super::{Bobber, Phase, water};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::combat::{cos, sin};
+use crate::kernel::drops::block_of;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 

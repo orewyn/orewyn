@@ -29,6 +29,21 @@ impl Outbox {
         self.then.entry(client).or_default().push(what);
     }
 
+    /// Tells each viewer of `id` what `what` makes, if `id` is in `scene`.
+    pub(super) fn watched(
+        &mut self,
+        scene: &Scene,
+        tracker: &Tracker,
+        id: EntityId,
+        what: impl Fn() -> Tracked,
+    ) {
+        if scene.sources.contains_key(&id) {
+            for &client in tracker.watchers(id) {
+                self.then(client, what());
+            }
+        }
+    }
+
     pub(super) fn into_commands(mut self) -> BTreeMap<EntityId, Vec<Tracked>> {
         for (client, more) in self.then {
             self.first.entry(client).or_default().extend(more);

@@ -8,8 +8,11 @@ use std::sync::Arc;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicU32, Ordering};
 
-use common::{join, manifest, on_ping, over, ping, plugin, set, start, start_full, text, until};
-use orewyn_kernel::{EventSettings, PluginSlot, TickOutput};
+use common::{
+    decides, join, manifest, on_ping, over, ping, pinger, plugin, set, start, start_full, text,
+    until,
+};
+use orewyn_kernel::{EventSettings, PluginSlot};
 use orewyn_model::model::WorldSet;
 
 const PING: &str = "[events.\"orewyn:status/ping\"]\n";
@@ -26,10 +29,7 @@ async fn pings_of_one_tick_reach_a_plugin_in_one_call() {
                 c.fetch_add(1, Ordering::Relaxed);
                 i.fetch_add(u32::try_from(b.items.len()).unwrap(), Ordering::Relaxed);
             }
-            Ok(TickOutput {
-                decided: on_ping(input, || vec![set("motd", text("x"))]),
-                ..TickOutput::default()
-            })
+            Ok(decides(on_ping(input, || vec![set("motd", text("x"))])))
         },
     );
     let run = start(vec![slot], 3);
@@ -56,13 +56,7 @@ async fn futures_join(link: &orewyn_model::model::EdgeLink) -> usize {
 
 fn contender(id: &str, text_: &'static str) -> PluginSlot {
     let m = format!("{PING}decide = {{ motd = [\"override\"] }}\n");
-    plugin(manifest(id, &m), move |input| {
-        Ok(TickOutput {
-            decided: on_ping(input, || vec![over("motd", text(text_))]),
-            ..TickOutput::default()
-        })
-    })
-    .0
+    pinger(id, &m, move || vec![over("motd", text(text_))])
 }
 
 async fn outcome(order: [&'static str; 2]) -> (String, Vec<String>) {
@@ -114,10 +108,7 @@ async fn a_react_handler_sees_each_join_and_the_status_shows_the_count() {
         let mut n = j.lock().unwrap();
         *n += u32::try_from(input.react.len()).unwrap();
         let shown = format!("joins: {n}");
-        Ok(TickOutput {
-            decided: on_ping(input, || vec![set("motd", text(&shown))]),
-            ..TickOutput::default()
-        })
+        Ok(decides(on_ping(input, || vec![set("motd", text(&shown))])))
     });
     let run = start(vec![slot], 3);
     join(&run.link, "Alex");

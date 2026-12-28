@@ -39,6 +39,15 @@ struct Screen {
 impl Screen {
     fn new(contents: &[(usize, i32, u8)], cursor: Option<(i32, u8)>) -> Self {
         let items = Box::leak(Box::new(table()));
+        Self::with(items, Box::leak(Box::default()), contents, cursor)
+    }
+
+    fn with(
+        items: &'static ItemTable,
+        recipes: &'static Recipes,
+        contents: &[(usize, i32, u8)],
+        cursor: Option<(i32, u8)>,
+    ) -> Self {
         let mut slots: Vec<Slot> = (0..10)
             .map(|_| Slot {
                 stack: None,
@@ -48,7 +57,6 @@ impl Screen {
         for &(at, id, count) in contents {
             slots[at].stack = stack(items, id, count);
         }
-        let recipes: &'static Recipes = Box::leak(Box::default());
         Self {
             board: Board {
                 slots,
@@ -131,16 +139,18 @@ fn mode() -> impl Strategy<Value = ClickMode> {
     ]
 }
 
+fn clicks() -> impl Strategy<Value = Vec<(ClickMode, i16, i8)>> {
+    proptest::collection::vec(
+        (mode(), prop_oneof![-2..11i16, Just(-999i16)], -1..11i8),
+        0..80,
+    )
+}
+
 proptest! {
     /// Survival clicks, valid or not, never make and never lose an item, no stack goes over
     /// its limit, and an empty output, such as a locked slot of a plugin menu, stays empty.
     #[test]
-    fn clicks_never_make_or_lose_items(
-        clicks in proptest::collection::vec(
-            (mode(), prop_oneof![-2..11i16, Just(-999i16)], -1..11i8),
-            0..80,
-        ),
-    ) {
+    fn clicks_never_make_or_lose_items(clicks in clicks()) {
         let mut screen = Screen::new(&[(0, 1, 64), (1, 1, 7), (2, 2, 16), (8, 2, 3)], Some((1, 30)));
         screen.board.slots[3].rule = Rule::Output;
         screen.board.slots[4].rule = Rule::NoShulker;

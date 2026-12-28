@@ -19,9 +19,7 @@ pub struct DialogIds {
 impl Worlds {
     /// Gives the dialogs that `host:dialogs` shows by their ID.
     pub fn set_dialogs(&self, dialogs: DialogIds) {
-        if let Ok(mut held) = self.dialogs.write() {
-            *held = Some(dialogs);
-        }
+        self.dialogs.set(Some(dialogs));
     }
 
     /// The dialogs, when this instance has them.

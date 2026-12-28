@@ -59,16 +59,12 @@ impl State {
                 ..OnHit::default()
             };
             self.projectile_hit_then(target, &blow, on_hit);
-        }
-        if let Some(target) = target {
             // It burns, so it sets off a TNT cart.
             let harm = Harm {
                 ignites: true,
                 ..Harm::hit(DAMAGE, shot.owner)
             };
             self.harm_vehicle(&world, target, harm);
-        }
-        if let Some(target) = target {
             self.hit_crystal(&world, target, shot.owner);
         }
         if let Hit::Block(struck) = hit

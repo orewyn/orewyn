@@ -75,6 +75,13 @@ impl State {
         resolve(chunks.registry()?, |at| chunks.state(at), pos)
     }
 
+    /// Whether the block at `pos` is still of `kind` and has its block entity.
+    pub(super) fn holds_entity(&self, world: &str, pos: Pos, kind: Kind) -> bool {
+        let chunks = self.chunks.get(world);
+        chunks.is_some_and(|c| c.block_entity(pos).is_some())
+            && self.container_at(world, pos).map(|c| c.0) == Some(kind)
+    }
+
     /// What the block entity at `pos` holds; empty for a block that never held anything.
     pub(crate) fn read_container(&self, world: &str, pos: Pos) -> ContainerData {
         let data = &self.inventories.data;

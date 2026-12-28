@@ -24,14 +24,20 @@ pub(super) type Snapshot = BTreeMap<String, imbl::OrdMap<ChunkPos, Arc<Chunk>>>;
 impl Worlds {
     /// Sets the block states that plugins name their states by.
     pub fn set_block_registry(&self, registry: Arc<BlockRegistry>) {
-        if let Ok(mut r) = self.registry.write() {
-            *r = Some(registry);
-        }
+        self.registry.set(Some(registry));
     }
 
     /// The block states, when the instance has them.
     pub fn block_registry(&self) -> Option<Arc<BlockRegistry>> {
         (**self.registry.read().ok()?).clone()
+    }
+
+    /// The block states, or why there are none.
+    pub(super) fn registry_or_err(&self) -> Result<Arc<BlockRegistry>, String> {
+        let held = self.registry.read().map_err(|_| super::lock_err())?;
+        (**held)
+            .clone()
+            .ok_or_else(|| "this instance has no block registry".to_owned())
     }
 
     /// The ID of a state written `name[property=value,...]`.
@@ -40,11 +46,7 @@ impl Worlds {
     ///
     /// When there is no registry, or no such state.
     pub fn state_id(&self, text: &str) -> Result<u32, String> {
-        let r = self.registry.read().map_err(|_| super::lock_err())?;
-        let reg = r
-            .as_ref()
-            .as_ref()
-            .ok_or("this instance has no block registry")?;
+        let reg = self.registry_or_err()?;
         let (name, props) = match text.split_once('[') {
             Some((n, p)) => (n, p.strip_suffix(']').ok_or("a state ends with `]`")?),
             None => (text, ""),
@@ -64,11 +66,7 @@ impl Worlds {
     ///
     /// When there is no registry, or no such ID.
     pub fn state_name(&self, id: u32) -> Result<String, String> {
-        let r = self.registry.read().map_err(|_| super::lock_err())?;
-        let reg = r
-            .as_ref()
-            .as_ref()
-            .ok_or("this instance has no block registry")?;
+        let reg = self.registry_or_err()?;
         reg.state_string(id)
             .ok_or_else(|| format!("no block state {id}"))
     }

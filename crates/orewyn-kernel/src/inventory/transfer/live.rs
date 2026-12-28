@@ -33,6 +33,17 @@ struct Running<'a> {
     items: Arc<ItemData>,
 }
 
+impl State {
+    fn running<'a>(&'a mut self, world: &'a str) -> Running<'a> {
+        let items = Arc::clone(&self.inventories.data);
+        Running {
+            state: self,
+            world,
+            items,
+        }
+    }
+}
+
 impl Store for Running<'_> {
     fn chunks(&mut self) -> Option<&mut WorldChunks> {
         self.state.chunks.get_mut(self.world)

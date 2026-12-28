@@ -9,6 +9,7 @@ use orewyn_shared::world::behaviour::Pos;
 
 use super::tickets::Shape;
 use super::world::WorldChunks;
+use super::writes::square;
 use crate::model::tickets::{Ticket, TicketKind};
 
 /// The tickets of one world.
@@ -92,8 +93,8 @@ impl Kept {
     /// Adds to the chunks that run scheduled ticks, and to those that also get random ticks.
     pub(crate) fn ticking(&self, block: &mut BTreeSet<ChunkPos>, random: &mut BTreeSet<ChunkPos>) {
         for &(chunk, kind) in self.all.keys() {
-            block.extend(square(chunk, kind.block_radius()));
-            random.extend(square(chunk, kind.random_radius()));
+            block.extend(square(chunk, kind.block_radius().into()));
+            random.extend(square(chunk, kind.random_radius().into()));
         }
     }
 
@@ -101,11 +102,6 @@ impl Kept {
     pub(crate) fn is_empty(&self) -> bool {
         self.all.is_empty()
     }
-}
-
-fn square(center: ChunkPos, radius: u8) -> impl Iterator<Item = ChunkPos> {
-    let side = move |c: i32| c.saturating_sub(radius.into())..=c.saturating_add(radius.into());
-    side(center.z).flat_map(move |z| side(center.x).map(move |x| ChunkPos { x, z }))
 }
 
 impl WorldChunks {

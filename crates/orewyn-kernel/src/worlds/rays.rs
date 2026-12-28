@@ -4,14 +4,13 @@
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
 
 use orewyn_shared::world::db;
 use orewyn_shared::world::physics::Physics;
 use orewyn_shared::world::rays::{MAX_RAY_BLOCKS, MAX_RAY_FILTERS, MAX_RAYS, Ray, RayHit};
 
 use super::collide::Published;
-use super::table::{Table, Writer};
+use super::table::Writer;
 use super::{Worlds, lock_err};
 use crowd::share;
 pub(crate) use crowd::{Crowd, Target};
@@ -67,21 +66,14 @@ fn read(bytes: &[u8]) -> Result<Vec<Ray>, String> {
     Ok(rays)
 }
 
-/// What rays can hit, published by the kernel while a plugin may ask.
-#[derive(Debug, Default)]
-pub(super) struct Targets {
-    pub(super) wanted: AtomicBool,
-    pub(super) of: Table<BTreeMap<String, Crowd>>,
-}
-
 impl Worlds {
     /// Says that a plugin imports `trace`, so the kernel publishes the boxes from now on.
     pub fn want_targets(&self) {
-        self.targets.wanted.store(true, Ordering::Relaxed);
+        self.targets.want();
     }
 
     pub(crate) fn wants_targets(&self) -> bool {
-        self.targets.wanted.load(Ordering::Relaxed)
+        self.targets.is_wanted()
     }
 
     /// Changes the boxes of the worlds.

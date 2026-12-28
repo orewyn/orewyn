@@ -2,8 +2,9 @@
 
 use orewyn_contracts::{FieldDef, FieldType};
 
-use super::{Decided, Field, Record, describe};
-use crate::kernel::events::decision::{Entry, Outcome, Ranked};
+use super::lists::rec;
+use super::{Decided, Field};
+use crate::kernel::events::decision::{Entry, Outcome};
 use crate::kernel::events::merge::{Modifiers, ValueOp, to_f64, to_int, value as merge_value};
 use crate::kernel::events::wire::{Datum, Modifier, Op};
 
@@ -27,18 +28,6 @@ fn unop(o: &ValueOp<Datum>) -> Op {
         ValueOp::Add(x) => Op::Modify(Modifier::Plus(*x)),
         ValueOp::Mul(x) => Op::Modify(Modifier::Times(*x)),
         ValueOp::Clamp(a, b) => Op::Modify(Modifier::Clamp(*a, *b)),
-    }
-}
-
-/// The record of a ranked decision.
-pub(super) fn record(f: &FieldDef, r: &Ranked<ValueOp<Datum>>) -> Record {
-    let o = unop(&r.op);
-    Record {
-        origin: r.origin.clone(),
-        field: f.name.clone(),
-        kind: o.kind(),
-        value: describe(&o),
-        outcome: r.outcome.clone(),
     }
 }
 
@@ -91,7 +80,7 @@ pub(super) fn value(f: &FieldDef, live: &[(usize, &Decided)], default: Option<&D
         } else {
             result.into_iter().collect()
         },
-        ranked: r.ranked.iter().map(|x| record(f, x)).collect(),
+        ranked: r.ranked.iter().map(|x| rec(f, x, &unop(&x.op))).collect(),
         cancelled: false,
         note,
     }

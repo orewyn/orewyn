@@ -37,7 +37,7 @@ impl State {
         let enchantments = self.enchantments_in(attacker, EquipmentSlot::MainHand);
         let living = self.fighter(attacker).living.clone();
         let tick = self.tick;
-        let since = self.fighter(attacker).reset.map(|t| tick.saturating_sub(t));
+        let since = self.since_reset(attacker);
         let ticks = since.map_or(u32::MAX, |t| u32::try_from(t + EARLY).unwrap_or(u32::MAX));
         let state = AttackState {
             attacker: &living,

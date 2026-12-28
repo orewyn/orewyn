@@ -5,6 +5,8 @@ use std::collections::BTreeSet;
 
 use orewyn_shared::world::behaviour::Pos;
 
+use crate::kernel::vehicle::block_of;
+
 /// The points of a side of the cube whose outer shell the rays go through.
 const SIDE: u16 = 16;
 /// The length of one step of a ray, and what each step takes from its strength.
@@ -36,14 +38,6 @@ pub(crate) fn reach(radius: f32) -> f64 {
 
 fn unit(i: u16) -> f64 {
     f64::from(f32::from(i) / f32::from(SIDE - 1) * 2.0 - 1.0)
-}
-
-#[allow(
-    clippy::cast_possible_truncation,
-    reason = "a block coordinate; saturates"
-)]
-fn block_of(at: [f64; 3]) -> Pos {
-    at.map(|v| v.floor() as i32)
 }
 
 /// Every position that a ray of the explosion still has strength at, air included, each once.

@@ -30,6 +30,15 @@ impl Linear {
     fn at(self, level: u8) -> f32 {
         self.base + self.per_level * f32::from(level.saturating_sub(1))
     }
+
+    /// Zero for a value that the data leaves out.
+    fn or_zero(self, level: u8) -> f32 {
+        if self == Self::default() {
+            0.0
+        } else {
+            self.at(level)
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]
@@ -83,8 +92,8 @@ impl EnchantmentValues {
         let entry = self.entry(on.kind);
         let applies = !against.has(DamageTag::BypassesInvulnerability)
             && entry.only.is_none_or(|tag| against.has(tag));
-        if applies && entry.protection != Linear::default() {
-            entry.protection.at(on.level)
+        if applies {
+            entry.protection.or_zero(on.level)
         } else {
             0.0
         }
@@ -101,8 +110,8 @@ impl EnchantmentValues {
             _ => true,
         };
         let entry = self.entry(on.kind);
-        if qualifies && entry.damage != Linear::default() {
-            entry.damage.at(on.level)
+        if qualifies {
+            entry.damage.or_zero(on.level)
         } else {
             0.0
         }
@@ -111,34 +120,19 @@ impl EnchantmentValues {
     /// The knockback one enchantment adds.
     #[must_use]
     pub fn knockback(&self, on: Enchantment) -> f32 {
-        let value = self.entry(on.kind).knockback;
-        if value == Linear::default() {
-            0.0
-        } else {
-            value.at(on.level)
-        }
+        self.entry(on.kind).knockback.or_zero(on.level)
     }
 
     /// What one enchantment adds to the armour fraction of the target.
     #[must_use]
     pub fn armor_effectiveness(&self, on: Enchantment) -> f32 {
-        let value = self.entry(on.kind).armor_effectiveness;
-        if value == Linear::default() {
-            0.0
-        } else {
-            value.at(on.level)
-        }
+        self.entry(on.kind).armor_effectiveness.or_zero(on.level)
     }
 
     /// How long one enchantment sets the victim of a direct hit alight, in seconds.
     #[must_use]
     pub fn ignite_seconds(&self, on: Enchantment) -> f32 {
-        let value = self.entry(on.kind).ignite;
-        if value == Linear::default() {
-            0.0
-        } else {
-            value.at(on.level)
-        }
+        self.entry(on.kind).ignite.or_zero(on.level)
     }
 
     /// The chance that one worn enchantment hurts the attacker back, with the least and

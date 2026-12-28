@@ -58,9 +58,7 @@ pub fn check_template_path(path: &str) -> Result<(), String> {
 impl Worlds {
     /// Sets the templates and generators that temporary worlds can name.
     pub(crate) fn set_catalog(&self, catalog: Catalog) {
-        if let Ok(mut c) = self.catalog.write() {
-            *c = catalog;
-        }
+        self.catalog.set(catalog);
     }
 
     /// Asks for a temporary world. It starts at the end of the tick. With no `spawn` it has the

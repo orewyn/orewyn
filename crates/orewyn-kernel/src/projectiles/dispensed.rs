@@ -6,7 +6,7 @@ use orewyn_shared::world::ticks::TickRandom;
 use super::enchanted::{ON_FIRE, SHARED};
 use super::launch::{SCATTER, narrow, unit};
 use super::spawn::NewShot;
-use super::{Arrow, Enchanted, Thrown};
+use super::{Arrow, Thrown};
 use crate::kernel::EntityId;
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::tick::State;
@@ -197,13 +197,7 @@ impl State {
         let (made, _) = self.next_shot(SALT);
         let arrow = (kind == Thrown::Arrow).then(|| Arrow {
             item: Some(one),
-            tipped: None,
-            critical: false,
-            stuck_for: 0,
-            shakes: 0,
-            spent: false,
-            crossbow: false,
-            enchanted: Enchanted::default(),
+            ..Arrow::default()
         });
         let new = NewShot {
             kind,
