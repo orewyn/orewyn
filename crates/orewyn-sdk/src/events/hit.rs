@@ -32,7 +32,7 @@ pub struct TargetEntity {
     pub height: f64,
 }
 
-/// Who or what a player hits or uses.
+/// Who or what a player hits or uses, or who is on a claimed block.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HitTarget {
     /// A player.
@@ -91,7 +91,7 @@ pub(super) fn interact(player: PlayerHandle, seq: u64, used: pe::EntityUse) -> R
     })
 }
 
-pub(super) fn hit_target(target: pe::HitTarget) -> HitTarget {
+pub(crate) fn hit_target(target: pe::HitTarget) -> HitTarget {
     match target {
         pe::HitTarget::Player(p) => HitTarget::Player(PlayerHandle::from_wit(p)),
         pe::HitTarget::Entity(e) => HitTarget::Entity(TargetEntity {

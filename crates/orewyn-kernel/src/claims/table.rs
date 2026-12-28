@@ -11,6 +11,8 @@ use orewyn_contracts::{BlockHook, PluginId};
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::slot::PluginSlot;
 
+use super::steps::Step;
+
 /// The plugin that holds each hook of a state, as its number, or 0.
 type Owners = [u16; BlockHook::COUNT];
 
@@ -89,6 +91,7 @@ impl Claims {
             owner,
             active,
             starts: Vec::new(),
+            steps: Vec::new(),
         };
     }
 }
@@ -136,6 +139,13 @@ pub(crate) struct Start {
     pub(super) data: Option<u64>,
 }
 
+impl Claimed {
+    /// Whether a plugin claims a block of this world.
+    pub(super) fn any(&self) -> bool {
+        !self.owner.is_empty()
+    }
+}
+
 /// The claims of one world.
 #[derive(Debug, Default)]
 pub(crate) struct Claimed {
@@ -147,6 +157,8 @@ pub(crate) struct Claimed {
     pub(crate) active: Vec<bool>,
     /// What waits for the plugins, in the order it happened.
     pub(super) starts: Vec<Start>,
+    /// The players and mobs on claimed blocks that wait for the plugins, in that order.
+    pub(super) steps: Vec<Step>,
 }
 
 impl Claimed {

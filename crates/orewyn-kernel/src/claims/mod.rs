@@ -7,6 +7,7 @@ mod calls;
 mod level;
 mod run;
 mod station;
+mod steps;
 mod table;
 
 pub use calls::ClaimedBlocks;
@@ -14,4 +15,5 @@ pub use level::Level;
 pub use station::{
     Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
 };
+pub use steps::Footstep;
 pub(crate) use table::{Claimed, Claims};

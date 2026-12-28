@@ -2,6 +2,7 @@
 //! ([ADR-0590](../../../../docs/adr/ADR-0590-plugin-threads-come-before-held-acts.md),
 //! [ADR-0661](../../../../docs/adr/ADR-0661-a-call-to-a-plugin-is-a-message.md)).
 
+use crate::kernel::claims::Footstep;
 use crate::kernel::claims::{Answer as StationAnswer, Level, Question};
 use crate::kernel::plugin::{PluginFault, TickInput, TickOutput, TrapSignal};
 use crate::kernel::reload::{Code, Prepared};
@@ -101,6 +102,13 @@ pub enum Ask {
         /// Where the hook runs.
         starts: Vec<u64>,
     },
+    /// Players and mobs on claimed blocks.
+    Steps {
+        /// `step-on` or `fall-on`.
+        hook: BlockHook,
+        /// Who is on which block.
+        steps: Vec<Footstep>,
+    },
     /// A player uses a claimed block.
     Use {
         /// Where the block is.
@@ -179,7 +187,7 @@ impl PluginCall {
     pub(crate) fn in_step(&self) -> bool {
         match self {
             Self::Tick(input) => !input.decide.is_empty() || input.apply.is_some(),
-            Self::Claimed { ask, .. } => !matches!(ask, Ask::Hook { .. }),
+            Self::Claimed { ask, .. } => !matches!(ask, Ask::Hook { .. } | Ask::Steps { .. }),
             Self::NestedCommand(_)
             | Self::Types { .. }
             | Self::Spawns { .. }

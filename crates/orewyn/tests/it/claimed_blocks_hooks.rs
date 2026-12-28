@@ -8,6 +8,8 @@ use orewyn::tools::testclient::TestClient;
 use crate::common::building::{joined, passes, place, start_plugins, world};
 use crate::common::logs;
 use crate::common::plugins::{Dir, stage};
+use crate::common::worlds::seen;
+use crate::environment::teleported;
 
 /// Where the claimed block goes, and the blocks above and beside it.
 const AT: [i32; 3] = [2, 63, 3];
@@ -15,20 +17,36 @@ const ABOVE: [i32; 3] = [2, 64, 3];
 
 /// An instance in which `test:crops` claims `hooks` of `block`, with a client in it.
 async fn start(block: &str, hooks: &str) -> (Dir, Instance, TestClient) {
+    start_in("creative", block, hooks).await
+}
+
+/// [`start`] in the game mode `mode`.
+async fn start_in(mode: &str, block: &str, hooks: &str) -> (Dir, Instance, TestClient) {
     logs::capture();
     let manifest = format!(
         "id = \"test:crops\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\"]\n\
+         [permissions]\nrequest = [\"host:blocks/behaviour\", \"host:blocks/read\", \"host:log/write\", \"host:players/state\"]\n\
          [blocks]\n\"minecraft:{block}\" = [{hooks}]\n"
     );
     let dir = stage(&[("orewyn_test_crops", &[manifest])]);
     let extra = format!(
         "{}[tick]\nrandom-tick-speed = 4096\n",
-        world("creative", 0.5, None)
+        world(mode, 0.5, None)
     );
     let instance = start_plugins(&dir, &extra).await;
     let client = joined(&instance, "Ann").await;
     (dir, instance, client)
+}
+
+/// Waits for a log line that holds `text`, while the client keeps reading.
+async fn logged(client: &mut TestClient, text: &str) {
+    for _ in 0..300 {
+        if logs::has_line(&[text]) {
+            return;
+        }
+        seen(client, 100).await;
+    }
+    panic!("no `{text}` in {:#?}", logs::lines());
 }
 
 fn set(instance: &Instance, [x, y, z]: [i32; 3], block: &str) {
@@ -96,6 +114,42 @@ async fn a_use_of_a_claimed_block_raises_a_block_event_in_the_same_tick() {
     place(&mut ann, "honeycomb", AT, 1).await;
     passes(&mut ann, ABOVE, "coal_block").await;
     place(&mut ann, "stick", AT, 2).await;
+    passes(&mut ann, AT, "air").await;
+    instance.shutdown().await;
+}
+
+/// Drops Ann from `height` onto the block under `[0.5, 64, 0.5]`.
+async fn drop_ann(instance: &Instance, ann: &mut TestClient, height: f64) {
+    teleported(instance, ann, height).await;
+    ann.move_in_air(0.5, height - 1.0, 0.5).await.unwrap();
+    ann.move_to(0.5, 64.0, 0.5).await.unwrap();
+}
+
+#[tokio::test]
+async fn a_claimed_block_feels_a_player_step_and_fall_on_it() {
+    const UNDER: [i32; 3] = [0, 63, 0];
+    let (_dir, instance, mut ann) =
+        start_in("survival", "sponge", "\"step-on\", \"fall-on\"").await;
+    teleported(&instance, &mut ann, 68.0).await;
+    set(&instance, UNDER, "sponge");
+    passes(&mut ann, UNDER, "sponge").await;
+    drop_ann(&instance, &mut ann, 68.0).await;
+    logged(&mut ann, "crops felt Ann fall 4").await;
+    logged(&mut ann, "crops felt a step of Ann").await;
+    drop_ann(&instance, &mut ann, 72.0).await;
+    passes(&mut ann, UNDER, "air").await;
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_claimed_block_feels_a_mob_step_and_fall_on_it() {
+    let (_dir, instance, mut ann) = start("sponge", "\"step-on\", \"fall-on\"").await;
+    set(&instance, AT, "sponge");
+    passes(&mut ann, AT, "sponge").await;
+    instance.command("summon pig 2.5 68 3.5");
+    logged(&mut ann, "crops felt pig fall 4").await;
+    logged(&mut ann, "crops felt a step of pig").await;
+    instance.command("summon pig 2.5 72 3.5");
     passes(&mut ann, AT, "air").await;
     instance.shutdown().await;
 }

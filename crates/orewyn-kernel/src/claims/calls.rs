@@ -1,6 +1,7 @@
 //! What a plugin that claims blocks is called for.
 
 use super::{Answer, Level, Question};
+use crate::kernel::claims::Footstep;
 use crate::kernel::plugin::PluginFault;
 use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
@@ -19,6 +20,19 @@ pub trait ClaimedBlocks {
         hook: BlockHook,
         seed: u64,
         starts: &[u64],
+    ) -> Result<(), PluginFault>;
+
+    /// Calls `step-ons` or `fall-ons` with those on the claimed blocks of one world.
+    ///
+    /// # Errors
+    ///
+    /// A trap, the plugin's error, or no behaviour.
+    fn block_steps(
+        &mut self,
+        level: &mut Option<Box<Level>>,
+        hook: BlockHook,
+        seed: u64,
+        steps: &[Footstep],
     ) -> Result<(), PluginFault>;
 
     /// A player right-clicks a claimed block; whether the plugin took the use.

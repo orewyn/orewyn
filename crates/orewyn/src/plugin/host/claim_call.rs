@@ -3,11 +3,12 @@
 
 use wasmtime::component::{ComponentNamedList, Lift, Lower};
 
-use crate::kernel::{Level, PluginFault};
+use crate::kernel::{Footstep, Level, PluginFault};
 
 use crate::plugin::BlockHook;
 use crate::plugin::contracts::{ContractError, Handle};
 use crate::plugin::host::cell::Cell;
+use crate::plugin::host::convert::client::footstep::WitStep;
 use crate::plugin::host::copy::Copy;
 use crate::plugin::host::deadline::arm;
 use crate::plugin::host::host_level::WitWorld;
@@ -27,6 +28,8 @@ pub(crate) const STATION_VERSION: &str = "0.1.0";
 const BEHAVIOURS: (&str, &str) = (BEHAVIOUR, BEHAVIOUR_VERSION);
 
 type Batch<'a> = (WitWorld, u64, &'a [u64]);
+type Steps<'a> = (WitWorld, u64, &'a [WitStep]);
+
 type Done = (Result<(), String>,);
 type Use<'a> = (WitWorld, u64, u64, WitWorld, u8, bool, &'a str);
 type Taken = (Result<bool, String>,);
@@ -103,6 +106,22 @@ impl Cell {
     ) -> Result<(), PluginFault> {
         self.claim_call(|copy| {
             let params = |world| -> Batch<'_> { (world, seed, starts) };
+            copy.with_level::<_, Done>(level, BEHAVIOURS, hook.export(), params)
+                .map(|(r,)| r)
+        })
+    }
+
+    /// Calls `step-ons` or `fall-ons`.
+    pub(crate) fn block_steps(
+        &mut self,
+        level: &mut Option<Box<Level>>,
+        hook: BlockHook,
+        seed: u64,
+        steps: &[Footstep],
+    ) -> Result<(), PluginFault> {
+        let steps: Vec<WitStep> = steps.iter().map(WitStep::from).collect();
+        self.claim_call(|copy| {
+            let params = |world| -> Steps<'_> { (world, seed, &steps) };
             copy.with_level::<_, Done>(level, BEHAVIOURS, hook.export(), params)
                 .map(|(r,)| r)
         })

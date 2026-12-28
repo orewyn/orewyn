@@ -85,6 +85,9 @@ fn claimed(
         Ask::Hook { hook, starts } => plugin
             .block_hook(level, hook, seed, &starts)
             .map(|()| Done::Hook),
+        Ask::Steps { hook, steps } => plugin
+            .block_steps(level, hook, seed, &steps)
+            .map(|()| Done::Hook),
         Ask::Use {
             at,
             player,

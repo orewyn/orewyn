@@ -72,12 +72,41 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `use` | `#[orewyn::use_block]`, returns `true` to take the use | `used: BlockUse, item: &str` |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
+| `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
+| `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
 
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks).
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
 Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
+
+## Steps and falls
+
+A claimed block hears of the players and mobs on it ([ADR-0779](../../adr/ADR-0779-plugin-blocks-feel-steps-and-falls.md)). `who` is an `orewyn::events::HitTarget`: a player, or an entity with its type, UUID and size. A spectator is not heard of.
+
+- `stepped_on` comes in each tick that one is on the block, also while it stands still. `sneaking` is true for a player who sneaks.
+- `fallen_on` comes once when one lands, with `fallen` the blocks that it fell. A jump is a fall of about 1.25 blocks. A player who may fly, and a fall that ends in water, raise none.
+- Only the block under the middle of the feet hears of it.
+
+The instance does nothing to the block by itself. This breaks it under a long fall:
+
+```rust,ignore
+use orewyn::blocks::Level;
+use orewyn::events::HitTarget;
+use orewyn::prelude::*;
+
+#[orewyn::handlers(id = "acme:eggs")]
+impl Eggs {
+    #[orewyn::fallen_on]
+    fn crush(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, who: &HitTarget, fallen: f64) {
+        let zombie = matches!(who, HitTarget::Entity(mob) if mob.kind == "zombie");
+        if !zombie && fallen > 1.0 && level.destroy(at).is_err() {
+            ctx.warn("the egg did not break");
+        }
+    }
+}
+```
 
 ## Station blocks
 

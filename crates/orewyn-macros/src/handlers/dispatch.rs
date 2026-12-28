@@ -40,15 +40,21 @@ fn reaction_event(ty: &Type) -> Type {
     ty.clone()
 }
 
-/// The bodies of the three trait impls: handlers, station handlers and state hooks.
-pub(super) fn impls(
-    marked: &[Marked],
-    commands: &[CommandMethod],
-) -> (TokenStream, TokenStream, TokenStream) {
+/// The methods of the trait impls that a handlers block gets.
+#[derive(Default)]
+pub(super) struct Traits {
+    pub(super) handlers: Out,
+    pub(super) blocks: Out,
+    pub(super) stations: Out,
+    pub(super) state: Out,
+}
+
+/// The bodies of the trait impls.
+pub(super) fn impls(marked: &[Marked], commands: &[CommandMethod]) -> Traits {
     let mut decide = Vec::new();
     let mut react = Vec::new();
     let (mut world, mut interact) = (Vec::new(), Vec::new());
-    let (mut handlers, mut stations, mut state) = (Vec::new(), Vec::new(), Vec::new());
+    let mut traits = Traits::default();
     for m in marked {
         let name = &m.name;
         let label = name.to_string();
@@ -95,7 +101,7 @@ pub(super) fn impls(
                     return Some(d.into_list());
                 }
             }),
-            Role::Plain(p) => plain(p, name, &mut handlers, &mut stations, &mut state),
+            Role::Plain(p) => plain(p, name, &mut traits),
         }
     }
     if !commands.is_empty() {
@@ -104,7 +110,7 @@ pub(super) fn impls(
     }
     decide.extend(interact);
     if !decide.is_empty() {
-        handlers.push(quote! {
+        traits.handlers.push(quote! {
             fn decide(&mut self, ctx: &mut ::orewyn::Ctx, event: &::orewyn::events::Raised) -> ::core::option::Option<::orewyn::__private::Vec<::orewyn::events::Decision>> {
                 #(#decide)*
                 None
@@ -112,40 +118,44 @@ pub(super) fn impls(
         });
     }
     if !react.is_empty() {
-        handlers.push(quote! {
+        traits.handlers.push(quote! {
             fn react(&mut self, ctx: &mut ::orewyn::Ctx, reaction: &::orewyn::events::RawReaction) { #(#react)* }
         });
     }
     if !world.is_empty() {
-        handlers.push(quote! {
+        traits.handlers.push(quote! {
             fn world_event(&mut self, ctx: &mut ::orewyn::Ctx, event: &::orewyn::events::WorldEvent) { #(#world)* }
         });
     }
-    (
-        quote!(#(#handlers)*),
-        quote!(#(#stations)*),
-        quote!(#(#state)*),
-    )
+    traits
 }
 
-type Out = Vec<TokenStream>;
+pub(super) type Out = Vec<TokenStream>;
 
 /// The methods that forward one to one.
-fn plain(role: &str, name: &syn::Ident, handlers: &mut Out, stations: &mut Out, state: &mut Out) {
+fn plain(role: &str, name: &syn::Ident, traits: &mut Traits) {
+    let Traits {
+        handlers,
+        blocks,
+        stations,
+        state,
+    } = traits;
     let label = name.to_string();
     let res = quote!(::core::result::Result);
     let bytes = quote!(::orewyn::__private::Vec<u8>);
     match role {
         "tick" => handlers.push(quote! { const TICKS: bool = true; fn tick(&mut self, ctx: &mut ::orewyn::Ctx) { let out = self.#name(ctx); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "random_tick" => handlers.push(quote! { fn random_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "scheduled_tick" => handlers.push(quote! { fn scheduled_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "neighbour_changed" => handlers.push(quote! { fn neighbour_changed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "shape_changed" => handlers.push(quote! { fn shape_changed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "entity_inside" => handlers.push(quote! { fn entity_inside(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "placed" => handlers.push(quote! { fn placed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, old: ::orewyn::blocks::BlockState) { let out = self.#name(ctx, level, at, old); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "removed" => handlers.push(quote! { fn removed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, old: ::orewyn::blocks::BlockState) { let out = self.#name(ctx, level, at, old); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "block_event" => handlers.push(quote! { fn block_event(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, id: u8, param: u8) { let out = self.#name(ctx, level, at, id, param); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
-        "use_block" => handlers.push(quote! { fn use_block(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> bool { self.#name(ctx, level, at, used, item) } }),
+        "random_tick" => blocks.push(quote! { fn random_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "scheduled_tick" => blocks.push(quote! { fn scheduled_tick(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "neighbour_changed" => blocks.push(quote! { fn neighbour_changed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "shape_changed" => blocks.push(quote! { fn shape_changed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "entity_inside" => blocks.push(quote! { fn entity_inside(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos) { let out = self.#name(ctx, level, at); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "stepped_on" => blocks.push(quote! { fn stepped_on(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, who: &::orewyn::events::HitTarget, sneaking: bool) { let out = self.#name(ctx, level, at, who, sneaking); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "fallen_on" => blocks.push(quote! { fn fallen_on(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, who: &::orewyn::events::HitTarget, fallen: f64) { let out = self.#name(ctx, level, at, who, fallen); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "placed" => blocks.push(quote! { fn placed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, old: ::orewyn::blocks::BlockState) { let out = self.#name(ctx, level, at, old); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "removed" => blocks.push(quote! { fn removed(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, old: ::orewyn::blocks::BlockState) { let out = self.#name(ctx, level, at, old); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "block_event" => blocks.push(quote! { fn block_event(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, id: u8, param: u8) { let out = self.#name(ctx, level, at, id, param); ::orewyn::__private::Outcome::report(out, ctx, #label); } }),
+        "use_block" => blocks.push(quote! { fn use_block(&mut self, ctx: &mut ::orewyn::Ctx, level: &mut ::orewyn::blocks::Level<'_>, at: ::orewyn::BlockPos, used: ::orewyn::blocks::BlockUse, item: &str) -> bool { self.#name(ctx, level, at, used, item) } }),
         "smelt" | "brew" | "enchant_offers" | "smith" | "forge" | "grind" | "weave" | "chart" | "beacon"
         | "conduit" => {
             stations.push(station(role, name));

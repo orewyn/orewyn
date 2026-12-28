@@ -13,7 +13,7 @@ mod command;
 mod dispatch;
 mod stations;
 mod suggests;
-use dispatch::{Role, impls};
+use dispatch::{Role, Traits, impls};
 
 const PLAIN: [&str; 25] = [
     "tick",
@@ -44,12 +44,14 @@ const PLAIN: [&str; 25] = [
 ];
 
 /// The plain methods that are hooks of the `block-plugin` world.
-const BLOCKS: [&str; 19] = [
+const BLOCKS: [&str; 21] = [
     "random_tick",
     "scheduled_tick",
     "neighbour_changed",
     "shape_changed",
     "entity_inside",
+    "stepped_on",
+    "fallen_on",
     "placed",
     "removed",
     "block_event",
@@ -108,7 +110,12 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
     } else {
         commands
     };
-    let (handlers, stations, state) = impls(&marked, &commands);
+    let Traits {
+        handlers,
+        blocks,
+        stations,
+        state,
+    } = impls(&marked, &commands);
     // Without the stateful world these methods are never called.
     let needs_hooks = marked
         .iter()
@@ -126,9 +133,10 @@ pub fn expand(args: TokenStream, item: TokenStream) -> Result<TokenStream> {
         #(#lines)*
         #imp
 
-        impl ::orewyn::plugin::Handlers for #self_ty { #handlers }
-        impl ::orewyn::plugin::StationHandlers for #self_ty { #stations }
-        impl ::orewyn::hooks::StateHooks for #self_ty { #state }
+        impl ::orewyn::plugin::Handlers for #self_ty { #(#handlers)* }
+        impl ::orewyn::plugin::BlockHandlers for #self_ty { #(#blocks)* }
+        impl ::orewyn::plugin::StationHandlers for #self_ty { #(#stations)* }
+        impl ::orewyn::hooks::StateHooks for #self_ty { #(#state)* }
     })
 }
 

@@ -178,6 +178,16 @@ impl crate::kernel::ClaimedBlocks for WasmPlugin {
         self.locked()?.block_hook(level, hook, seed, starts)
     }
 
+    fn block_steps(
+        &mut self,
+        level: &mut Option<Box<crate::kernel::Level>>,
+        hook: crate::plugin::BlockHook,
+        seed: u64,
+        steps: &[crate::kernel::Footstep],
+    ) -> Result<(), PluginFault> {
+        self.locked()?.block_steps(level, hook, seed, steps)
+    }
+
     fn block_use(
         &mut self,
         level: &mut Option<Box<crate::kernel::Level>>,
