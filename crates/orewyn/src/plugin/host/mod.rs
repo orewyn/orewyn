@@ -57,6 +57,7 @@ mod host_loot;
 mod host_maps;
 mod host_menus;
 mod host_nbt;
+mod host_nearest;
 mod host_npcs;
 mod host_old_chunks;
 mod host_packs;

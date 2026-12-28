@@ -72,6 +72,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::heard]` | with what the listeners heard | `heard: &[Heard]` |
 /// | `#[orewyn::point_claimed]` | with the answer of a claim of a point of interest | `reply: &Answer<bool>` |
 /// | `#[orewyn::points_found]` | with the points of interest | `reply: &Answer<Vec<BlockPos>>` |
+/// | `#[orewyn::located_nearest]` | when a search for the nearest biome or point ended | `reply: &Answer<Option<Nearest>>` |
 /// | `#[orewyn::data_read]` | with the data that the plugin asked for | `reply: &Answer<Vec<Tag>>` |
 /// | `#[orewyn::item_slots_read]` | with the item slots that the plugin asked for | `reply: &Answer<ItemSlots>` |
 /// | `#[orewyn::fetched]` | when the chunks of a fetch can be read | `reply: &Answer<Vec<bool>>` |

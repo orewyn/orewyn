@@ -160,6 +160,8 @@ pub const DATABASE_SENDER: &str = "host:database";
 
 /// The sender of the message that carries the answer of a structure search.
 pub const STRUCTURES_SENDER: &str = "host:structures";
+/// The sender of the answers of `locate-biome` and `locate-point` of `host:blocks`.
+pub const NEAREST_SENDER: &str = "host:blocks/located";
 /// The sender of the answers of `host:paths`.
 pub const PATHS_SENDER: &str = "host:paths";
 /// The sender of the answers of `host:sensors`.
@@ -195,7 +197,7 @@ pub const HTTP_PERMISSION: &str = "host:http/serve";
 
 pub use worlds::Reading;
 pub use worlds::Seen;
-pub use worlds::{Job, Scene, Searchable};
+pub use worlds::{Job, PointSearch, Scene, Searchable};
 
 pub use blocks::causes::Deed;
 pub use chunks::{

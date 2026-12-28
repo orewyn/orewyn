@@ -49,6 +49,7 @@ mod fetch;
 pub mod level;
 #[cfg(orewyn_blocks)]
 mod moving;
+mod nearest;
 #[cfg(orewyn_worlds)]
 mod station;
 #[cfg(orewyn_blocks)]
@@ -63,6 +64,8 @@ pub(crate) use fetch::{POINTS, SENDER, points, reply};
 pub use level::Level;
 #[cfg(orewyn_blocks)]
 pub use moving::{Moving, Side};
+pub use nearest::Nearest;
+pub(crate) use nearest::{NEAREST, nearest};
 #[cfg(orewyn_worlds)]
 pub use station::{
     Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted,

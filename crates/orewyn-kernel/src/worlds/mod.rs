@@ -188,7 +188,7 @@ pub(crate) mod vibrations;
 mod view;
 pub use copies::{Catalog, check_template_path};
 pub use dialogs::DialogIds;
-pub use op::{FakeChange, FakeRequest, Fetch, FindPoints, Op, PointHold, PointsOp};
+pub use op::*;
 pub use published::{Seen, SeenCart, SeenItem, Spot};
 pub(crate) use rays::{Crowd, Target};
 pub use saved::{NewWorld, SavedOp};

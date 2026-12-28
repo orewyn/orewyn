@@ -6,7 +6,7 @@ use crate::model::{GameMode, Text, item::InventoryOp, item::SlotWrite};
 mod fakes;
 mod fetch;
 pub use fakes::{FakeChange, FakeRequest};
-pub use fetch::{Fetch, FindPoints, PointHold, PointsOp};
+pub use fetch::{Fetch, FindPoints, NearestPoint, PointHold, PointSearch, PointsOp};
 /// A change that a plugin asked for, applied after the plugin calls of a tick, in order.
 #[derive(Debug)]
 pub enum Op {

@@ -8,7 +8,9 @@ use orewyn_shared::world::poi::poi_types;
 use orewyn_shared::world::{Chunk, ChunkPos};
 
 use super::share::Limit;
-use super::{Fetch, FindPoints, Op, PointsOp, Sender, Worlds, lock_err};
+use super::{
+    Fetch, FindPoints, Job, NearestPoint, Op, PointSearch, PointsOp, Sender, Worlds, lock_err,
+};
 
 /// The most chunks that one plugin fetches in one tick.
 const MAX_FETCH: usize = 64;
@@ -96,6 +98,37 @@ impl Worlds {
             ticket,
         };
         Self::push_locked(&mut q, by, Op::Points(PointsOp::Find(search)));
+        Ok(ticket)
+    }
+
+    /// Asks for the point of interest of `kind` nearest to `center`, and returns the number of
+    /// the request. At the end of the tick `then` gets the search, which reads the stored
+    /// chunks and so runs beside the tick.
+    ///
+    /// # Errors
+    ///
+    /// A handle that is no world, a kind that is no point of interest, or more searches open
+    /// than [`Job::Search`] allows.
+    pub fn locate_point(
+        &self,
+        by: &Sender<'_>,
+        world: Handle,
+        center: [i32; 3],
+        kind: &str,
+        then: impl FnOnce(u64, PointSearch) + Send + 'static,
+    ) -> Result<u64, String> {
+        let world = self.known(world)?;
+        let wanted = poi_types(kind).ok_or_else(|| format!("no point of interest `{kind}`"))?;
+        let ticket = self.open_job(by, Job::Search)?;
+        let search = NearestPoint {
+            world,
+            center,
+            wanted,
+            ticket,
+            then: Box::new(then),
+        };
+        let mut q = self.queue.lock().map_err(|_| lock_err())?;
+        Self::push_locked(&mut q, by, Op::Points(PointsOp::Nearest(search)));
         Ok(ticket)
     }
 

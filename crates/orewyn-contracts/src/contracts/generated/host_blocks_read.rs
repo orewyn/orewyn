@@ -37,6 +37,8 @@ pub const INFO: ContractInfo = ContractInfo {
         "block-entities",
         "fetch",
         "find-points",
+        "locate-biome",
+        "locate-point",
     ],
 };
 
@@ -141,6 +143,32 @@ pub trait BlocksRead: Send + Sync {
         radius: u32,
         kind: String,
     ) -> Result<u64, ContractError>;
+    /// `locate-biome`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn locate_biome(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        biome: String,
+    ) -> Result<u64, ContractError>;
+    /// `locate-point`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn locate_point(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        kind: String,
+    ) -> Result<u64, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -239,6 +267,32 @@ impl BlocksRead for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.find_points(target, x, y, z, radius, kind)
+    }
+    fn locate_biome(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        biome: String,
+    ) -> Result<u64, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.locate_biome(target, x, y, z, biome)
+    }
+    fn locate_point(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        kind: String,
+    ) -> Result<u64, ContractError> {
+        if !self.handles.is_valid(target) {
+            return Err(ContractError::InvalidHandle(target));
+        }
+        self.inner.locate_point(target, x, y, z, kind)
     }
 }
 
@@ -353,6 +407,26 @@ impl DynContract for Adapter {
                     .find_points(target, x, y, z, radius, kind)
                     .map(Value::from)
             }
+            "locate-biome" => {
+                let mut a = Args::new("locate-biome", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                let biome = a.string()?;
+                a.done()?;
+                self.0.locate_biome(target, x, y, z, biome).map(Value::from)
+            }
+            "locate-point" => {
+                let mut a = Args::new("locate-point", args);
+                let target = a.handle()?;
+                let x = a.s32()?;
+                let y = a.s32()?;
+                let z = a.s32()?;
+                let kind = a.string()?;
+                a.done()?;
+                self.0.locate_point(target, x, y, z, kind).map(Value::from)
+            }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
     }
@@ -461,6 +535,44 @@ impl BlocksRead for Proxy {
                 Value::from(y),
                 Value::from(z),
                 Value::from(radius),
+                Value::from(kind),
+            ],
+        )?)
+    }
+    fn locate_biome(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        biome: String,
+    ) -> Result<u64, ContractError> {
+        from_value(self.0.call(
+            "locate-biome",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
+                Value::from(biome),
+            ],
+        )?)
+    }
+    fn locate_point(
+        &self,
+        target: Handle,
+        x: i32,
+        y: i32,
+        z: i32,
+        kind: String,
+    ) -> Result<u64, ContractError> {
+        from_value(self.0.call(
+            "locate-point",
+            vec![
+                Value::from(target),
+                Value::from(x),
+                Value::from(y),
+                Value::from(z),
                 Value::from(kind),
             ],
         )?)

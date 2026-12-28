@@ -28,6 +28,8 @@ Version 0.2.0; implemented by the host.
 - `block-entities(target: Handle, columns: Vec<u8>) -> Vec<u8>`
 - `fetch(target: Handle, columns: Vec<u8>) -> u64`
 - `find-points(target: Handle, x: i32, y: i32, z: i32, radius: u32, kind: String) -> u64`
+- `locate-biome(target: Handle, x: i32, y: i32, z: i32, biome: String) -> u64`
+- `locate-point(target: Handle, x: i32, y: i32, z: i32, kind: String) -> u64`
 
 ## `host:blocks/write`
 
