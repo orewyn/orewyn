@@ -13,7 +13,7 @@ use crate::kernel::events::ingest;
 use crate::kernel::events::resolve::Decided;
 use crate::kernel::events::state::Core;
 use crate::kernel::events::wire::{Batch, Item};
-use crate::kernel::plugin::{Command, PluginFault, TickOutput};
+use crate::kernel::plugin::{Command, TickOutput};
 use crate::kernel::tick::State;
 use crate::model::item::ItemData;
 
@@ -79,7 +79,7 @@ impl State {
                 items: plan.seen.clone(),
             };
             match result {
-                Err(PluginFault::Trap(_) | PluginFault::Failed(_)) => {
+                Err(_) => {
                     out.faults.push(fault(FaultKind::TimedOut));
                 }
                 Ok(o) => {

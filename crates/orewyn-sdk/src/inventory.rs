@@ -34,6 +34,20 @@ pub struct Container {
     pub slots: Vec<(u8, Item)>,
 }
 
+impl Container {
+    /// Reads the answer of the host: the number of slots, then the slots that hold something.
+    #[cfg(orewyn_worlds)]
+    pub(crate) fn unpack(bytes: &[u8]) -> Result<Self, crate::error::Error> {
+        let (&size, items) = bytes
+            .split_first()
+            .ok_or_else(|| crate::error::Error::new("the instance sent no container"))?;
+        Ok(Self {
+            size,
+            slots: crate::items::unpack(items)?,
+        })
+    }
+}
+
 /// Items packed one after another, as the host takes a list of them.
 #[cfg(orewyn_worlds)]
 pub(crate) fn packed_from(items: &[Item]) -> Result<Vec<u8>, crate::error::Error> {
@@ -58,7 +72,7 @@ mod calls {
         /// # Errors
         ///
         /// When the handle is stale.
-        pub fn inventory(&mut self, player: PlayerHandle) -> Result<Vec<(u8, Item)>, Error> {
+        pub fn inventory(&self, player: PlayerHandle) -> Result<Vec<(u8, Item)>, Error> {
             unpack(&read::player(player.to_wit())?)
         }
 
@@ -67,7 +81,7 @@ mod calls {
         /// # Errors
         ///
         /// When the handle is stale.
-        pub fn held_slot(&mut self, player: PlayerHandle) -> Result<u8, Error> {
+        pub fn held_slot(&self, player: PlayerHandle) -> Result<u8, Error> {
             Ok(read::selected(player.to_wit())?)
         }
 
@@ -76,15 +90,9 @@ mod calls {
         /// # Errors
         ///
         /// When the chunk is not loaded or the block holds no items.
-        pub fn container(&mut self, world: WorldHandle, at: BlockPos) -> Result<Container, Error> {
+        pub fn container(&self, world: WorldHandle, at: BlockPos) -> Result<Container, Error> {
             let bytes = read::container(world.to_wit(), at.x, at.y, at.z)?;
-            let (&size, items) = bytes
-                .split_first()
-                .ok_or_else(|| Error::new("the instance sent no container"))?;
-            Ok(Container {
-                size,
-                slots: unpack(items)?,
-            })
+            Container::unpack(&bytes)
         }
 
         /// Puts an item in a slot of a player, or empties it with `None`.

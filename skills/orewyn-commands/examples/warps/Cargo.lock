@@ -2016,6 +2016,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-codegen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "serde",
+ "serde_json",
+ "toml",
+]
+
+[[package]]
 name = "orewyn-config"
 version = "0.0.1"
 dependencies = [
@@ -2034,8 +2044,10 @@ dependencies = [
 name = "orewyn-contracts"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
  "orewyn-model",
  "orewyn-shared",
+ "orewyn-witgen",
  "semver",
  "serde",
  "serde_json",
@@ -2129,7 +2141,9 @@ dependencies = [
 name = "orewyn-model"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
  "imbl",
+ "orewyn-codegen",
  "orewyn-shared",
  "orewyn-telemetry",
  "png",
@@ -2190,6 +2204,8 @@ dependencies = [
 name = "orewyn-protocol"
 version = "0.0.1"
 dependencies = [
+ "anyhow",
+ "orewyn-codegen",
  "orewyn-model",
  "serde_json",
  "thiserror",
@@ -2285,6 +2301,16 @@ dependencies = [
  "thiserror",
  "tokio",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-witgen"
+version = "0.0.1"
+dependencies = [
+ "anyhow",
+ "wit-bindgen-core",
+ "wit-bindgen-rust",
+ "wit-parser",
 ]
 
 [[package]]

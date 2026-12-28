@@ -1,5 +1,6 @@
 //! A forced panic writes a crash report with no secret and no player address.
 
+use crate::common::clock::count_ticks;
 use std::net::SocketAddr;
 use std::path::Path;
 use std::time::Duration;
@@ -152,6 +153,7 @@ async fn a_panic_writes_a_redacted_report_with_the_replay() {
     crashes.install();
     let instance = Instance::start_with(&config, vec![Box::new(Bomb)])
         .await
+        .inspect(count_ticks)
         .unwrap();
     crashes.watch(&instance);
 

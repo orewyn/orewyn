@@ -1,6 +1,7 @@
 //! The game rules that turn off a kind of damage, hide debug information and let ender
 //! pearls outlive their thrower, as a client sees them.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
@@ -70,7 +71,7 @@ async fn reduced_debug_info_is_told_when_it_changes() {
     let mut ann = joined(&instance, "Ann").await;
     for (value, event) in [(true, 22), (false, 23)] {
         instance.command(&format!("gamerule reduced_debug_info {value}"));
-        let got = ann.others_for(Duration::from_millis(500)).await.unwrap();
+        let got = ann.others_in(Duration::from_millis(500)).await.unwrap();
         let told = got
             .iter()
             .any(|o| matches!(o, Other::Signalled(_, e) if *e == event));
@@ -89,13 +90,13 @@ async fn pearl_goes_with_its_thrower(vanishes: bool) -> bool {
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(2.0, 63.0, 0.5).await.unwrap();
     instance.command("give Ann ender_pearl");
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(600)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     let look = (180.0, -85.0);
     ann.use_item(InteractionHand::MainHand, look, 1)
         .await
         .unwrap();
-    let got = bob.others_for(Duration::from_millis(300)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(300)).await.unwrap();
     let pearl = got
         .iter()
         .find_map(|o| match o {
@@ -104,7 +105,7 @@ async fn pearl_goes_with_its_thrower(vanishes: bool) -> bool {
         })
         .unwrap_or_else(|| panic!("no pearl: {got:?}"));
     instance.command("effect give Ann instant_damage 1 10");
-    let got = bob.others_for(Duration::from_millis(500)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(500)).await.unwrap();
     instance.shutdown().await;
     got.iter()
         .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&pearl)))

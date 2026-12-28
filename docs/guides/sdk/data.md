@@ -77,6 +77,7 @@ With the permission `host:registry/read` (a `world-plugin` or `stateful-world-pl
 | `ctx.item_properties(name)` | `max_stack`, `max_damage` (durability, 0 for none), `food` (`nutrition`, `saturation`, `always_eat`) |
 | `ctx.block_tag(tag)`, `ctx.item_tag(tag)` | the members of a tag such as `logs` or `beds` |
 | `ctx.block_tagged(block, tag)`, `ctx.item_tagged(item, tag)` | whether one is in it |
+| `ctx.registry_tag(registry, tag)`, `ctx.registry_tagged(registry, member, tag)` | the same for a `TagRegistry`: `Block`, `Item`, `Fluid`, `Biome`, `Enchantment` or `EntityType`, such as the biome tag `is_forest` or the enchantment tag `exclusive_set/damage`. Tags hold what the world's data packs add |
 | `ctx.correct_tool(item, state)` | whether mining with it drops the block (`""` is an empty hand) |
 | `ctx.with_property(state, "facing", "north")` | the changed state, or an error when the block has no such property or value |
 | `ctx.biome_id(name)`, `ctx.biome_name(biome)` | the biome of a name such as `plains`, and the name of a biome that `ctx.biomes` answered ([ADR-0591](../../adr/ADR-0591-plugins-read-biomes-by-name.md)) |
@@ -120,7 +121,7 @@ A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-p
 
 The context is that of `ctx.roll_loot_with`. A condition on a block reads it around `context.at`, if its chunk is loaded. Neither call changes the world.
 
-A dialog of a pack is sent with each dialog of a pack that it names in it. So dialogs that lead back to each other are refused, and so is a tag that a pack adds. A file is at most 256 KiB and holds at most 32 dialogs, 4 deep. The server checks only that it has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
+Dialogs of packs may lead back to each other, such as a menu and a submenu with a "Back" button. The entries of a `dialog_list` are sent with the list, and it may name a tag, also one that a pack adds. A `show_dialog` of a button or a text asks the instance for the next dialog ([ADR-0819](../../adr/ADR-0819-dialogs-of-packs-lead-back-by-a-click.md)). A list that holds itself is refused. One call reads at most 32 dialogs and 1 MiB of files; a file is at most 256 KiB and lists nest 4 deep. The server checks only that a file has a `type` and a `title`: a file that the client cannot read disconnects the player. No button answers the plugin.
 
 To run a function or a function tag, run the command with a tag, such as `ctx.run_command(&source, "function acme:start {n: 1}", tag)`. `#[orewyn::command_ran]` gets what it returns ([running a command](events.md#commands)).
 
@@ -273,6 +274,29 @@ fn found(ctx: &mut Ctx, reply: &Answer<Vec<PathAnswer>>) {
 # let _ = (chase, found);
 ```
 
+## Run game tests
+
+A plugin runs the game tests of data packs, as `/test` does (permission `host:tests/run`). A test runs at a test instance block, at a position that the plugin chooses. `ctx.run_test(world, at, "acme:doors", tag)` places the block and the structure and runs it. `ctx.rerun_test` runs the block that is there, with its settings. `reset_test` places the structure anew, `clear_test` takes block and structure away, and `stop_tests` stops the tests of every world. One test runs at a time, so a run stops the one before it. The changes are made at the end of the tick, at most 64 for each plugin ([ADR-0822](../../adr/ADR-0822-plugins-run-the-tests-of-data-packs.md)).
+
+With a `tag` other than 0, the result arrives in a later tick at `#[orewyn::test_ended]`: passed, failed with vanilla's words, stopped, or not run with the reason.
+
+```rust
+use orewyn::game_tests::{Ended, Outcome};
+use orewyn::prelude::*;
+
+fn start(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.run_test(world, [0, 64, 0], "acme:doors", 1)
+}
+
+fn ended(ctx: &mut Ctx, ended: &Ended) {
+    match &ended.outcome {
+        Outcome::Passed => ctx.info(format!("{} passed", ended.test)),
+        Outcome::Failed(why) | Outcome::NotRun(why) => ctx.warn(why.as_str()),
+        Outcome::Stopped => ctx.info("stopped"),
+    }
+}
+```
+
 ## Find structures
 
 `ctx.locate_structure(world, structure, position, radius)` is what `/locate structure` does (permission `host:structures/read`). The search runs beside the tick, so the call returns a ticket and the answer arrives later at `#[orewyn::located]`. The radius counts placement cells, at most 100; a plugin has at most 4 searches open. It reads no chunk and loads none. The world's generator must have structures, such as `fallow:world-gen` ([ADR-0200](../../adr/ADR-0200-structure-searches-run-beside-the-tick.md)).
@@ -289,6 +313,32 @@ fn found(ctx: &mut Ctx, answer: &Answer<Option<BlockPos>>) {
     match &answer.result {
         Ok(Some(BlockPos { x, z, .. })) => ctx.info(format!("nearest at {x} {z}")),
         Ok(None) => ctx.info("none within the radius"),
+        Err(why) => ctx.warn(why.message()),
+    }
+}
+```
+
+## Find biomes and points of interest
+
+`ctx.locate_biome(world, biome, position)` is what `/locate biome` does, and `ctx.locate_point(world, kind, position)` is what `/locate poi` does (permission `host:blocks/read`). Each takes an ID or a tag with `#`. Each returns a ticket, and the answer arrives later at `#[orewyn::located_nearest]` with the ID and the position. The two count towards the 4 open searches of a plugin, with `locate_structure` ([ADR-0814](../../adr/ADR-0814-plugins-find-biomes-and-points-of-interest.md)).
+
+- A biome search asks the world's generator. It reads no chunk, so the world needs a generator that can be searched.
+- A point search looks at most 256 blocks away, in loaded and stored chunks. The type of a bell is `minecraft:meeting`. `ctx.find_points` gives every point of at most 128 blocks.
+
+```rust
+use orewyn::blocks::Nearest;
+use orewyn::prelude::*;
+
+fn search(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ctx.locate_biome(world, "#minecraft:is_forest", [0, 64, 0])?;
+    ctx.locate_point(world, "minecraft:meeting", [0, 64, 0])?;
+    Ok(())
+}
+
+fn found(ctx: &mut Ctx, answer: &Answer<Option<Nearest>>) {
+    match &answer.result {
+        Ok(Some(Nearest { id, at })) => ctx.info(format!("{id} at {} {} {}", at.x, at.y, at.z)),
+        Ok(None) => ctx.info("none in reach"),
         Err(why) => ctx.warn(why.message()),
     }
 }
@@ -437,6 +487,25 @@ for info in ctx.instance_teams()? {
 A member is a player's name or the UUID of an entity, and is in one team. `@a[team=red]` finds the members, `team=!red` the others and `team=` those in no team. Players see the prefix, suffix and colour on names, the name tag and collision rules, and the sidebar of their team's colour. Without friendly fire, members cannot hurt each other: a blow does nothing and arrows fly past. Effects of splash potions still reach them, as in vanilla. `send_team_message` tells the members who are online on this instance, and needs `host:players/state` and `host:display/write` too.
 
 `ctx.team` shows one player a team of its own. For that player, it takes the place of the instance's team for the names that it lists. The instance holds at most 256 teams and 65536 members. It saves them with the scoreboard, in the same file and in vanilla's form, so the teams of a vanilla world are there at the start. Set a team again at each start as you like: that keeps its members.
+
+## Locator waypoints
+
+A plugin lists the waypoints of the locator bar and changes how a player's waypoint is drawn. To read needs `host:players/state`, to change needs `host:players/change`.
+
+```rust
+use orewyn::prelude::*;
+
+fn paint(ctx: &mut Ctx) -> Result<(), Error> {
+    for (player, waypoint) in ctx.waypoints()? {
+        ctx.set_waypoint(player, Some(0xff_5555), &waypoint.style)?;
+    }
+    Ok(())
+}
+```
+
+- A player is the only thing with a waypoint. `ctx.waypoints()` gives those on the bar, of every world. `ctx.waypoint(player)` gives one player's, also when `transmits` is false: the player crouches, or wears a head or a carved pumpkin.
+- `ctx.set_waypoint(player, color, style)` replaces both. `color` is `0xRRGGBB`, or `None` for the colour that the client picks. `style` is a key in the client's waypoint style assets, such as `minecraft:default` or `bowtie`, of at most 256 bytes.
+- The change is shown from the next tick and is kept with the player's data, as `/waypoint modify` keeps it. A read in the same call still gives the old waypoint.
 
 ## Serve HTTP
 
@@ -802,12 +871,11 @@ An entity goes when you remove it, when its world unloads and when the plugin is
 
 ## Placed entities
 
-A map is built with armour stands, item frames and paintings that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, `worn(StandSlot::Head)` of a stand and `framed()` of a frame.
+A map is built with armour stands, item frames and paintings that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, `worn(EquipmentSlot::Head)` of a stand and `framed()` of a frame.
 
 Change them by UUID (permission `host:entities/write`). Each change applies at the end of the tick and does nothing when the entity is gone:
 
 ```rust
-use orewyn::entities::StandSlot;
 use orewyn::prelude::*;
 
 fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
@@ -815,7 +883,7 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
         match found.kind.as_str() {
             "armor_stand" => {
                 ctx.turn_stand(world, found.uuid, [45.0, 0.0])?;
-                let worn = [(StandSlot::Head, Some(Item::new("golden_helmet")))];
+                let worn = [(EquipmentSlot::Head, Some(Item::new("golden_helmet")))];
                 ctx.dress_stand(world, found.uuid, &worn)?;
             }
             "item_frame" => ctx.set_frame(world, found.uuid, Some(&Item::new("diamond")), 0)?,
@@ -853,6 +921,15 @@ fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 `spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
 
+`summon(world, "zombie", position, yaw, data)` summons a mob as `/summon` does. `data` is its NBT, an `orewyn::nbt_data::Compound` of at most 64 KiB as network NBT, or `None`. Build it yourself or read it from SNBT with `ctx.parse_snbt`. The mob has what `/summon` gives it: its name, looks, gear, `Age`, and the owner or love of an animal. The rest of the NBT is kept and saved with it. The mob is not your plugin's, so it has no number and does not despawn. `kind` must be a type that lives. The call counts with the 256 changes above.
+
+```rust
+use orewyn::nbt_data::{Compound, Tag};
+
+let data = Compound::from([("CustomName".into(), Tag::String("Guard".into()))]);
+ctx.summon(world, "zombie", [0.5, 64.0, 0.5], 90.0, Some(&data))?;
+```
+
 ## Loose items and minecarts
 
 `ctx.loose_items(world, center, radius)` and `ctx.minecarts(world, center, radius)` (permission `host:entities/read`) list those near a point, nearest first, as the last tick left them. The first read after the plugin loads is empty until the next tick.
@@ -872,6 +949,35 @@ fn collect(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 ```
 
 `move_item_into` moves what fits into the container and leaves the rest, in one step. `take_item(world, &loose, count)` removes items and does not say how many were still there, so do not give a player something for them. `push_cart` sets the velocity of the cart, which goes on along its rail.
+
+## Mobs near a point
+
+`ctx.mobs_near(world, center, radius)` (permission `host:entities/read`) lists the living mobs within `radius` blocks of a point, nearest first, as the last tick left them. It does not matter who spawned them: the instance, `/summon` or any plugin. Players, armour stands and dying mobs are left out, and it reaches loaded chunks only. Each has its `uuid`, `kind` and `position`. The first read after the plugin loads is empty until the next tick.
+
+Which mobs count is your rule. A plugin that runs beds keeps a player awake while a monster is within 8 blocks of the bed across and 5 up or down:
+
+```rust
+use orewyn::prelude::*;
+
+fn lie_down(ctx: &mut Ctx, world: WorldHandle, player: PlayerHandle, bed: BlockPos) -> Result<bool, Error> {
+    let [x, y, z] = [bed.x, bed.y, bed.z].map(f64::from);
+    let monsters = ["creeper", "skeleton", "spider", "zombie"];
+    let unsafe_here = ctx
+        .mobs_near(world, [x + 0.5, y, z + 0.5], 13.0)?
+        .iter()
+        .any(|mob| {
+            let at = mob.position;
+            monsters.contains(&mob.kind.as_str())
+                && (at.x - x - 0.5).abs() <= 8.0
+                && (at.y - y).abs() <= 5.0
+                && (at.z - z - 0.5).abs() <= 8.0
+        });
+    if !unsafe_here {
+        ctx.sleep(player, bed)?;
+    }
+    Ok(!unsafe_here)
+}
+```
 
 ## Beehives
 
@@ -917,6 +1023,7 @@ fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 
 - A change applies after this tick's calls, in the order asked, and before a read asked after it. One that cannot apply is logged and dropped.
 - An entity's `id`, `UUID` and `Passengers` do not change. A mob that nothing hurt shows a `Health` only in a world with native mobs.
+- Players who see an entity see a change of its looks, name and flags at once. A value that you take away shows as the default of the entity's type, for example a slime of the smallest size without `Size`.
 - A player's changes are also written to the player file. Keys that orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 
@@ -1008,16 +1115,44 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
-| `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
+| `attribute_any`, `attribute_modifiers_any` | [Reads](#read-an-attribute) a base value and the modifiers that plugins added. |
+| `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
+| `eye_height_any` | How high its eyes are above its feet. [Eyes](#eyes) has the rules. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
+| `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
-Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)).
+Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)), but a cart or a boat can be the vehicle of `mount_any`.
+
+### Eyes
+
+`eye_height_any` gives how high the eyes of a player or an entity are above its feet. Add it to the position to aim at the eyes, as vanilla's `eyes` anchor does. You can call it in decide, and it answers what the last tick left ([ADR-0813](../../adr/ADR-0813-plugins-read-eye-heights.md)):
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
+    let up = ctx.eye_height_any(target.uuid.parse()?)?.unwrap_or(0.0);
+    let Vec3 { x, y, z } = target.position;
+    Ok(Vec3 { x, y: y + f64::from(up), z })
+}
+```
+
+| Who | Eye height |
+|---|---|
+| A standing player | 1.62 |
+| A sneaking player who does not fly | 1.27 |
+| A swimming or gliding player | 0.4 |
+| A sleeping player | 0.2 |
+| A mob | That of its type and size, such as 1.3 for a cow |
+
+The answer is `None` when nobody has the UUID, for a placed entity that no tick runs, such as an item frame, and for a type whose size the instance does not list, such as a painting. A baby is half its grown size.
 
 ### Riders
 
-`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)):
+`mount_any` seats the first UUID on the second. Each can be a player or an entity ([ADR-0768](../../adr/ADR-0768-plugins-mount-and-dismount-entities.md)). The second can also be a minecart or a boat ([ADR-0818](../../adr/ADR-0818-plugins-seat-riders-on-boats-and-minecarts.md)), by the `uuid` of [`placed_entities`](#placed-entities) as 32 hex digits:
 
 ```rust
 use orewyn::cmd::Entity;
@@ -1031,8 +1166,51 @@ fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
 - A vehicle takes any number of riders. A rider that already rides something gets off it first.
 - Nothing happens when the two are in different worlds, when the vehicle is the rider or rides it, or when one of them is dead or a spectator.
 - A rider stays until `dismount_any`, until it or its vehicle leaves the world, or until a player sneaks.
-- An entity on an entity is saved with it. A rider on a player, and a player on an entity, are not saved.
+- An entity on an entity is saved with it. A rider on a player, a cart or a boat, and a player on an entity, are not saved.
+- A player on a boat steers it. Nobody steers a minecart, and a rider does not change how it rolls.
 - A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
+
+`ctx.riding_any(uuid)` takes a `Uuid` and reads a player or an entity as the last tick left it. It gives a `Seating` with the `world`, the `vehicle` and the `riders` in seat order, or `None` when nobody has the UUID ([ADR-2524](../../adr/ADR-2524-plugins-read-who-rides-what.md)). Use it to answer before you mount, because `mount_any` answers nothing:
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+/// Whether `vehicle` rides `rider`, at any depth.
+fn loops(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<bool, Error> {
+    let rider = rider.uuid.parse()?;
+    let mut under = Some(vehicle.uuid.parse()?);
+    while let Some(uuid) = under {
+        if uuid == rider {
+            return Ok(true);
+        }
+        under = ctx.riding_any(uuid)?.and_then(|seating| seating.vehicle);
+    }
+    Ok(false)
+}
+```
+
+The vehicle of a rider in a boat is the boat's UUID. `riding_any` of that UUID gives `None`.
+
+### Read an attribute
+
+`attribute_any` gives the base value of an attribute, and `attribute_modifiers_any` the modifiers that plugins added. Both answer as the last tick left the player or mob, so a value that you set shows from the next tick, and so does a mob that just appeared.
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn healthiest(ctx: &mut Ctx, targets: &[Entity]) -> Result<f64, Error> {
+    let mut most: f64 = 0.0;
+    for target in targets {
+        most = most.max(ctx.attribute_any(target.uuid.parse()?, "max_health")?);
+    }
+    Ok(most)
+}
+```
+
+The base of a mob is what a plugin set, or else what the mob has of its own, such as the `max_health` of its type, or else the default of the attribute. The instance does not know the `movement_speed` of a mob whose provider gave it none, or the `max_health` of a mob whose type has none, so that call is an error until a plugin sets one. A UUID that no player or mob has is an error too.
+
 
 ## Player NPCs
 
@@ -1062,8 +1240,8 @@ use orewyn::prelude::*;
 /// A guard: armed, with no name tag, in the skin of whoever looks, waving at one player.
 fn guard(ctx: &mut Ctx, world: WorldHandle, viewer: PlayerHandle) -> Result<(), Error> {
     let worn = [
-        (NpcSlot::MainHand, Item::new("iron_sword")),
-        (NpcSlot::Head, Item::new("iron_helmet")),
+        (EquipmentSlot::MainHand, Item::new("iron_sword")),
+        (EquipmentSlot::Head, Item::new("iron_helmet")),
     ];
     ctx.equip_npc(world, 1, &worn)?;
     ctx.show_npc_name(world, 1, false)?;
@@ -1106,12 +1284,14 @@ fn village(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 | `variant` | cat, wolf, cow, pig, chicken, frog, zombie nautilus, axolotl, fox, llama, mooshroom, parrot, rabbit, salmon |
 | `color`, `sheared` | sheep; `color` also shulker and horse, `sheared` also bogged |
 | `markings` | horse |
-| `tamed`, `sitting`, `collar_color`, `sleeping` | wolf, cat and parrot (`tamed`, `sitting`), nautilus and zombie nautilus (`tamed`), wolf and cat (`collar_color`), fox (`sitting`, `sleeping`) |
+| `tamed`, `sitting`, `collar_color`, `sleeping` | wolf, cat and parrot (`tamed`, `sitting`), nautilus and zombie nautilus (`tamed`), wolf and cat (`collar_color`), fox (`sitting`, `sleeping`), panda (`sitting`) |
+| `crouching`, `interested`, `pouncing`, `faceplanted` | fox |
 | `profession`, `villager_type`, `level` | villager and zombie villager |
 | `size` | slime, magma cube, sulfur cube, phantom |
 | `charged`, `pumpkin` | creeper, snow golem |
 | `standing` | polar bear |
 | `resting` | bat |
+| `eating`, `rolling`, `sneezing`, `on_back` | panda |
 | `small`, `arms`, `no_base_plate` | armor stand |
 | `block`, `display` | falling block; display, interaction and item entities |
 

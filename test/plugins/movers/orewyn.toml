@@ -1,0 +1,20 @@
+# The test plugin of claimed block entities: it moves items as a hopper does and crafts as a
+# crafter does.
+[[plugin]]
+id = "test:movers"
+version = "0.0.1"
+roles = ["game"]
+
+[plugin.permissions]
+request = [
+    "host:blocks/behaviour",
+    "host:blocks/read",
+    "host:inventory/read",
+    "host:inventory/write",
+    "host:recipes/read",
+    "host:log/write",
+]
+
+[plugin.blocks]
+"minecraft:hopper" = ["block-entity-tick"]
+"minecraft:crafter" = ["block-entity-tick"]

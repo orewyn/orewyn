@@ -6,7 +6,7 @@ use super::{Sender, Worlds, lock_err};
 /// A kind of work that answers in a later tick.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Job {
-    /// A structure search of `host:structures`.
+    /// A search of `host:structures`, or for the nearest biome or point of `host:blocks`.
     Search,
     /// A picture of `host:images`.
     Render,
@@ -34,7 +34,7 @@ impl Job {
 
     const fn name(self) -> &'static str {
         match self {
-            Self::Search => "structure searches",
+            Self::Search => "searches",
             Self::Render => "renders",
             Self::Profile => "profile lookups",
             Self::Compute => "jobs",

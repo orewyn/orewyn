@@ -11,7 +11,7 @@ Public API:
 
 - [`model`](src/model/README.md): the neutral types that the edge and the kernel share.
 - [`wire`](src/wire/README.md): the binary primitives and NBT.
-- `version`: the game and protocol version, written by `cargo xtask codegen`.
+- `version`: the game and protocol version, written by the build from `schema/java/version.toml`.
 - `extraction`: which extraction wrote the vanilla data. It hashes the sources of the extractor in `orewyn`.
 - `secret` and `toml_error`: text that `Debug` never shows, and how a broken TOML file is told.
 

@@ -6,7 +6,7 @@ use crate::kernel::events::chain::Applied;
 use crate::kernel::events::resolve::Resolution;
 use crate::kernel::events::state::Core;
 use crate::kernel::events::wire::{ApplyRequest, Body, Datum};
-use crate::kernel::plugin::{Command, PluginFault};
+use crate::kernel::plugin::Command;
 use crate::kernel::plugin_progress::DONE;
 use crate::kernel::slot::port::PluginCall;
 use crate::kernel::tick::State;
@@ -94,9 +94,7 @@ impl State {
             fields: res.fields.clone(),
         };
         match self.call_with(i, PluginCall::Tick, |input| input.apply = Some(request)) {
-            Err(PluginFault::Trap(why) | PluginFault::Failed(why)) => {
-                Applied::Refused(format!("the apply hook of {definer} failed: {why}"))
-            }
+            Err(e) => Applied::Refused(format!("the apply hook of {definer} failed: {e}")),
             Ok(out) => {
                 if let Some(check) = out.verdict.as_ref().and_then(|v| v.failed_check.clone()) {
                     for c in &out.commands {

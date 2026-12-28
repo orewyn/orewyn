@@ -60,7 +60,7 @@ impl State {
                 if let Some(m) = manifests.get(slot.id()) {
                     slot.manifest = m.clone();
                 }
-                slot.state.reset();
+                slot.seat.state().reset();
                 slot.pause.forgive();
                 slot.set_paused(false);
                 slot.traps = 0;

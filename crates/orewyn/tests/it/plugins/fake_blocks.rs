@@ -2,6 +2,8 @@
 //! players do not (ADR-0365).
 
 use crate::common;
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 
 use std::time::Duration;
 
@@ -27,6 +29,7 @@ async fn start(dir: &plugins::Dir) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 
@@ -95,7 +98,7 @@ async fn a_fake_block_shows_to_one_player_until_it_is_cleared() {
             .collect()
     };
     let second = Duration::from_secs(1);
-    let (got, other) = tokio::join!(ann.others_for(second), bob.others_for(second));
+    let (got, other) = tokio::join!(ann.others_in(second), bob.others_in(second));
     assert_eq!(cracks(got.unwrap()), [(true, WALL[0], 5)]);
     assert_eq!(cracks(other.unwrap()), []);
 

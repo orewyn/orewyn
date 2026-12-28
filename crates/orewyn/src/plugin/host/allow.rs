@@ -85,11 +85,18 @@ fn level(
             host_api::LEVEL
         ));
     }
-    let needs = "host:blocks/behaviour";
-    if manifest.permissions.request.contains(needs) {
-        return Ok(());
+    // The containers are items too, which their own permissions cover.
+    let of_items = [
+        ("container", "host:inventory/read"),
+        ("set-container", "host:inventory/write"),
+    ];
+    let items = of_items.iter().filter(|p| functions.contains(&p.0));
+    for needs in std::iter::once("host:blocks/behaviour").chain(items.map(|p| p.1)) {
+        if !manifest.permissions.request.contains(needs) {
+            return Err(format!(
+                "it imports `{import}` but the manifest does not ask for the permission `{needs}`"
+            ));
+        }
     }
-    Err(format!(
-        "it imports `{import}` but the manifest does not ask for the permission `{needs}`"
-    ))
+    Ok(())
 }

@@ -1,6 +1,7 @@
 //! The vanilla settings of what ticks, what is shown and what is saved
 //! (`config/play.rs`), as a client of the game sees them.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -37,7 +38,7 @@ async fn the_clients_hear_of_the_difficulty_and_the_simulation_distance() {
     let mut management = connect(addr).await;
     let (mut ann, _) = joined(&instance, "Ann").await;
     set(&mut management, "difficulty", json!("hard")).await;
-    let told = ann.fought_for(Duration::from_secs(1)).await.unwrap();
+    let told = ann.fought_in(Duration::from_secs(1)).await.unwrap();
     assert!(
         told.contains(&Fought::Difficulty(Difficulty::Hard)),
         "{told:?}"

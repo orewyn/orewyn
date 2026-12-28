@@ -241,8 +241,3 @@ pub(crate) fn registries(
     let blocks = Arc::new(blocks);
     Ok((blocks, biome_registry(sync)))
 }
-
-/// The path report that `cargo xtask extract-data` writes, for `host:paths`.
-pub(crate) fn path_report(data_dir: &Path) -> std::path::PathBuf {
-    data_dir.join(VERSION_NAME).join("reports/path.json")
-}

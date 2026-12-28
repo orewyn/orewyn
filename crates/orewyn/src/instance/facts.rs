@@ -1,10 +1,14 @@
 //! The facts of blocks, items and biomes that `host:registry` answers with, from `data/vanilla`
-//! ([ADR-0371](../../../docs/adr/ADR-0371-plugins-read-block-and-item-facts.md)).
+//! ([ADR-0371](../../../docs/adr/ADR-0371-plugins-read-block-and-item-facts.md)), and the tags of
+//! the registries it answers about
+//! ([ADR-2601](../../../docs/adr/ADR-2601-plugins-read-more-merged-tags.md)).
 
 mod components;
+mod registries;
 #[cfg(test)]
 mod tests;
 
+use std::collections::{BTreeMap, BTreeSet};
 use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
@@ -13,6 +17,7 @@ use orewyn_datapack::Content;
 use orewyn_shared::world::BiomeRegistry;
 use orewyn_shared::world::facts::Facts;
 
+use crate::instance::facts::registries::{TAGGED, entries, tags_of};
 use crate::instance::world_providers::biome_registry;
 use crate::model::RegistrySync;
 use crate::model::item::{ItemData, ItemKind};
@@ -34,6 +39,7 @@ pub(crate) fn facts(
         items: Arc::clone(items),
         content: Arc::clone(content),
         biomes: biome_registry(registries),
+        entries: entries(registries),
         read: OnceLock::new(),
     })
 }
@@ -44,6 +50,7 @@ struct VanillaFacts {
     items: Arc<ItemData>,
     content: Arc<Content>,
     biomes: BiomeRegistry,
+    entries: BTreeMap<&'static str, BTreeSet<String>>,
     read: OnceLock<Result<Read, String>>,
 }
 
@@ -58,8 +65,8 @@ impl std::fmt::Debug for VanillaFacts {
 /// What the reports and tags say.
 struct Read {
     blocks: Data,
-    block_tags: Tags,
-    item_tags: Tags,
+    /// By the folder of the tags.
+    tags: BTreeMap<&'static str, Tags>,
 }
 
 impl VanillaFacts {
@@ -68,8 +75,10 @@ impl VanillaFacts {
             let tags = &self.content.tags;
             Ok(Read {
                 blocks: Data::load(&self.dir, tags).map_err(|e| e.to_string())?,
-                block_tags: Tags::of(tags, "block"),
-                item_tags: Tags::of(tags, "item"),
+                tags: TAGGED
+                    .iter()
+                    .map(|&(_, folder)| (folder, Tags::of(tags, folder)))
+                    .collect(),
             })
         });
         read.as_ref().map_err(Clone::clone)
@@ -94,22 +103,6 @@ impl VanillaFacts {
         let kind = self.items.table.get(name);
         kind.map(AsRef::as_ref)
             .ok_or_else(|| format!("no item `{name}`"))
-    }
-
-    /// The tags of a registry, if it has the tag.
-    fn tags(&self, registry: &str, tag: &str) -> Result<&Tags, String> {
-        let read = self.read()?;
-        let tags = match registry {
-            "block" => &read.block_tags,
-            "item" => &read.item_tags,
-            other => return Err(format!("no tags of `{other}`: ask for `block` or `item`")),
-        };
-        let short = tag.strip_prefix("minecraft:").unwrap_or(tag);
-        if tags.all().any(|(name, _)| name == short) {
-            Ok(tags)
-        } else {
-            Err(format!("no {registry} tag `{tag}`"))
-        }
     }
 }
 
@@ -170,19 +163,21 @@ impl Facts for VanillaFacts {
     }
 
     fn tag(&self, registry: &str, tag: &str) -> Result<String, String> {
-        Ok(self.tags(registry, tag)?.members(tag).join("\n"))
+        Ok(tags_of(&self.read()?.tags, registry, tag)?
+            .1
+            .members(tag)
+            .join("\n"))
     }
 
     fn tagged(&self, registry: &str, tag: &str, member: &str) -> Result<bool, String> {
-        let tags = self.tags(registry, tag)?;
+        let (folder, tags) = tags_of(&self.read()?.tags, registry, tag)?;
         let name = member.split_once('[').map_or(member, |m| m.0);
         let name = namespaced(name);
-        if registry == "item" {
-            self.item_kind(&name)?;
-        } else if self.read()?.blocks.states.default_state(&name).is_none() {
-            return Err(format!("no block `{name}`"));
+        if self.entries.get(folder).is_some_and(|e| e.contains(&name)) {
+            Ok(tags.contains(tag, &name))
+        } else {
+            Err(format!("no {registry} `{name}`"))
         }
-        Ok(tags.contains(tag, &name))
     }
 
     fn correct_tool(&self, item: &str, state: u32) -> Result<bool, String> {

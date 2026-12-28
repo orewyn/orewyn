@@ -20,7 +20,7 @@ impl ItemPredicate {
     /// # Errors
     ///
     /// The instance has no such item, or the permission is missing.
-    pub fn matches(&self, _ctx: &mut Ctx, item: &Item) -> Result<bool, Error> {
+    pub fn matches(&self, _ctx: &Ctx, item: &Item) -> Result<bool, Error> {
         let mut bytes = Vec::new();
         pack(&mut bytes, 0, Some(item))?;
         Ok(read::item_matches(&self.0, &bytes)?)
@@ -34,7 +34,7 @@ impl Ctx {
     /// # Errors
     ///
     /// No such item, tag or component, the text does not read, or the permission is missing.
-    pub fn parse_item_predicate(&mut self, text: &str) -> Result<ItemPredicate, Error> {
+    pub fn parse_item_predicate(&self, text: &str) -> Result<ItemPredicate, Error> {
         read::item_matches(text, &[])?;
         Ok(ItemPredicate(text.into()))
     }

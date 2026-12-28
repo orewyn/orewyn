@@ -25,8 +25,14 @@ async fn run(ann: &mut Player, line: &str) -> Vec<String> {
 
 #[tokio::test]
 async fn a_plugin_reads_components_items_predicates_and_particles() {
+    // An operator is not kicked for spam: the spam count decays in real time, and these
+    // commands come faster than that.
+    let lists = Lists::new("values-read");
+    let id = offline_uuid("Ann");
+    let ops = format!(r#"[{{"uuid":"{id}","name":"Ann","level":2}}]"#);
+    lists.write("ops.json", &ops);
     let dir = plugins::package_of("orewyn_test_command_values");
-    let instance = plugins::start(&dir, "").await;
+    let instance = plugins::start(&dir, &lists.toml()).await;
     let (client, _) = join(&instance, "Ann").await;
     let mut ann = Player::new(client);
     ann.wait(300).await;

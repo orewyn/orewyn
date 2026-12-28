@@ -1,7 +1,7 @@
 //! An item predicate as vanilla's commands write it, such as `#planks`,
 //! `diamond_sword[damage=3]` or `*[enchantments~[{levels:{min:3}}]]`. It reads the item's
 //! effective components: the defaults of the item with the changes of the stack
-//! ([ADR-0799](../../../../../docs/adr/ADR-0799-the-instance-reads-and-matches-items.md)).
+//! ([ADR-1783](../../../../../docs/adr/ADR-1783-the-instance-reads-and-matches-items.md)).
 
 mod collection;
 mod parse;

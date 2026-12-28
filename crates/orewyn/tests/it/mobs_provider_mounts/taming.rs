@@ -2,6 +2,7 @@
 //! finds it its own again after a restart, sees and rides each at its own speed, and breeds a
 //! foal with values from both parents.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -128,7 +129,7 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     // A wild one takes no saddle.
     hold(&mut ann, "saddle").await;
     click(&mut ann, donkey).await;
-    let got = ann.others_for(Duration::from_millis(500)).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(500)).await.unwrap();
     assert!(
         !got.iter().any(|o| matches!(o, Other::Equipped { .. })),
         "{got:?}"
@@ -160,7 +161,7 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     // Only the owner of a tamed animal is told how it died.
     instance.command("setblock 5 63 5 lava");
     instance.command("tp @e[type=donkey] 5.5 63 5.5");
-    let told = ann.fought_for(Duration::from_secs(8)).await.unwrap();
+    let told = ann.fought_in(Duration::from_secs(8)).await.unwrap();
     assert!(
         told.iter()
             .any(|f| matches!(f, Fought::Translated(m) if m.starts_with("death.attack."))),

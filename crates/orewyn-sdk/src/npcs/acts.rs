@@ -1,24 +1,8 @@
 //! What an NPC holds, shows and does besides standing there.
 
-/// A place where an NPC holds or wears an item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum NpcSlot {
-    /// The hand it holds things in.
-    MainHand,
-    /// The other hand.
-    OffHand,
-    /// Boots.
-    Feet,
-    /// Leggings.
-    Legs,
-    /// A chestplate or an elytra.
-    Chest,
-    /// A helmet or any block or item worn on the head.
-    Head,
-}
-
 /// What an NPC does once.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum NpcAnimation {
     /// Swings its main arm.
     Swing,
@@ -30,12 +14,12 @@ pub enum NpcAnimation {
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use super::{NpcAnimation, NpcSlot};
+    use super::NpcAnimation;
     use crate::Rotation;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
-    use crate::items::{Item, packed};
+    use crate::items::{EquipmentSlot, Item, packed};
     use crate::world::host::npcs::write;
 
     impl Ctx {
@@ -47,8 +31,8 @@ mod calls {
         ///
         /// fn arm(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
         ///     let worn = [
-        ///         (NpcSlot::MainHand, Item::new("iron_sword")),
-        ///         (NpcSlot::Head, Item::new("iron_helmet")),
+        ///         (EquipmentSlot::MainHand, Item::new("iron_sword")),
+        ///         (EquipmentSlot::Head, Item::new("iron_helmet")),
         ///     ];
         ///     ctx.equip_npc(world, 1, &worn)
         /// }
@@ -62,7 +46,7 @@ mod calls {
             &mut self,
             world: WorldHandle,
             number: u32,
-            items: &[(NpcSlot, Item)],
+            items: &[(EquipmentSlot, Item)],
         ) -> Result<(), Error> {
             let slots = items.iter().map(|(slot, item)| (*slot as u8, Some(item)));
             Ok(write::equip(world.to_wit(), number, &packed(slots)?)?)

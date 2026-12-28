@@ -220,6 +220,7 @@ impl State {
 
     /// Finds the entities where they are now and tells the blocks that they are in.
     pub(crate) fn tick_contacts(&mut self) {
+        self.find_steps();
         self.find_touching();
         for (world, chunks) in &mut self.chunks {
             if !chunks.live.touching.is_empty() {

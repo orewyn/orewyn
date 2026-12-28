@@ -1,5 +1,6 @@
 //! Setup of the tests that break and place blocks: a flat world and a creative hotbar.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
@@ -28,7 +29,7 @@ pub fn plain(extra: &str) -> Config {
     let text = format!(
         "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{extra}"
     );
-    Config::from_toml(&text).expect("test config")
+    super::clock::fast(Config::from_toml(&text).expect("test config"))
 }
 
 /// The ID of an item in the registry of the data generator.
@@ -81,6 +82,7 @@ pub async fn start(extra: &str, ground: &str) -> Instance {
     let config = plain(extra);
     Instance::start_full(&config, Vec::new(), None, &providers(ground))
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

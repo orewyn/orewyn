@@ -125,7 +125,7 @@ impl Ctx {
     /// # Errors
     ///
     /// The text does not read, or a permission is missing.
-    pub fn parse_particle(&mut self, text: &str) -> Result<Particle, Error> {
+    pub fn parse_particle(&self, text: &str) -> Result<Particle, Error> {
         let (name, options) = bracketed(text, '{', '}').ok_or_else(|| bad(text))?;
         let name: String = name.strip_prefix("minecraft:").unwrap_or(name).into();
         let c = match options {
@@ -139,7 +139,7 @@ impl Ctx {
         Ok(Particle::with(name, data))
     }
 
-    fn options(&mut self, name: &str, c: &Compound) -> Option<Data> {
+    fn options(&self, name: &str, c: &Compound) -> Option<Data> {
         let number = |key| c.get(key).and_then(float);
         let rgb = |key| color(c.get(key));
         Some(match name {
@@ -189,7 +189,7 @@ impl Ctx {
     }
 
     /// `"stick"` or `{id:"stick",count:2,components:{...}}`, of an item that exists.
-    fn particle_item(&mut self, value: &Tag) -> Option<Item> {
+    fn particle_item(&self, value: &Tag) -> Option<Item> {
         let (name, count, components) = match value {
             Tag::String(name) => (name, 1, None),
             Tag::Compound(c) => {
@@ -218,7 +218,7 @@ impl Ctx {
     }
 
     /// The state ID of `"stone"` or `{Name:"oak_stairs",Properties:{facing:"east"}}`.
-    fn particle_block(&mut self, value: &Tag) -> Option<u32> {
+    fn particle_block(&self, value: &Tag) -> Option<u32> {
         let name = match value {
             Tag::String(name) => name.clone(),
             Tag::Compound(c) => {

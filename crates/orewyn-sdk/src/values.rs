@@ -33,7 +33,7 @@ impl Ctx {
     /// # Errors
     ///
     /// The text is no SNBT value or over 32 KiB, or the permission is missing.
-    pub fn parse_snbt(&mut self, snbt: &str) -> Result<Tag, Error> {
+    pub fn parse_snbt(&self, snbt: &str) -> Result<Tag, Error> {
         let bytes = crate::world::host::registry::read::snbt(snbt)?;
         binary::read(&bytes)
             .ok()
@@ -48,7 +48,7 @@ impl Ctx {
     /// # Errors
     ///
     /// The text is no component that can be read, or the permission is missing.
-    pub fn parse_text(&mut self, component: &str) -> Result<Text, Error> {
+    pub fn parse_text(&self, component: &str) -> Result<Text, Error> {
         text::read(&self.parse_snbt(component)?)
     }
 }

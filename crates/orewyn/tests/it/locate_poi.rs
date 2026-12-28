@@ -2,14 +2,13 @@
 //! (milestone 0.2.4). `cargo xtask locate-record` records vanilla's answers.
 
 use std::path::Path;
-use std::time::Duration;
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::TestClient;
 use serde_json::Value;
 
 use crate::common::building::{joined, start, world};
-use crate::common::lists::{Lists, run};
+use crate::common::lists::{Lists, answer, run};
 use crate::common::worlds::{message, seen};
 
 fn read(file: &str) -> Value {
@@ -39,18 +38,6 @@ async fn build(instance: &Instance, ann: &mut TestClient, cases: &Value) {
         instance.command(&format!("setblock {} {state} strict", at(block)));
     }
     seen(ann, 2000).await;
-}
-
-/// The answer to a `locate`, which comes when the search is done.
-async fn answer(ann: &mut TestClient, line: &str) -> String {
-    ann.command(line).await.unwrap();
-    loop {
-        match ann.next_seen(Duration::from_secs(20)).await.unwrap() {
-            Some(Seen::Message(said)) => return said,
-            Some(_) => {}
-            None => panic!("no answer to {line}"),
-        }
-    }
 }
 
 /// `said` as a player receives it: the position is green, and a click on it suggests the

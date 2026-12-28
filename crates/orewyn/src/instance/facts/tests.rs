@@ -133,6 +133,21 @@ fn tags_tools_and_property_changes() {
     assert!(facts.tag("block", "no_such_tag").is_err());
     assert!(facts.tag("biome", "logs").is_err());
     assert!(facts.tagged("item", "beds", "no_such_item").is_err());
+    for (registry, tag, member) in [
+        ("fluid", "water", "water"),
+        ("biome", "is_forest", "minecraft:forest"),
+        ("enchantment", "exclusive_set/damage", "sharpness"),
+        ("entity_type", "skeletons", "stray"),
+    ] {
+        assert_eq!(
+            facts.tagged(registry, tag, member),
+            Ok(true),
+            "{registry} {tag}"
+        );
+        assert!(facts.tagged(registry, tag, "no_such_entry").is_err());
+    }
+    let banned = facts.tag("sound_event", "logs").unwrap_err();
+    assert!(banned.contains("`entity_type`"), "{banned}");
 
     let stone = state("minecraft:stone", &[]);
     assert_eq!(facts.correct_tool("", stone), Ok(false));

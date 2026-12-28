@@ -14,7 +14,7 @@ impl Ctx {
     /// # Errors
     ///
     /// No such item or component, the text does not read, or the permission is missing.
-    pub fn parse_item(&mut self, text: &str) -> Result<Item, Error> {
+    pub fn parse_item(&self, text: &str) -> Result<Item, Error> {
         let bytes = read::written_item(text)?;
         let item = entries(&bytes)?.into_iter().find_map(|(_, item)| item);
         item.ok_or_else(|| Error::new("the instance sent no item"))

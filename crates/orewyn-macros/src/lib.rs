@@ -56,6 +56,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::tick]` | every tick | none |
 /// | `#[orewyn::timer]` | when a timer is due | `name: &str` |
 /// | `#[orewyn::command_ran]` | when a line that the plugin ran has a result | `ran: &Ran` |
+/// | `#[orewyn::test_ended]` | when a game test that the plugin ran ended | `ended: &Ended` |
 /// | `#[orewyn::resolved]` | with the values that `Ctx::resolve` asked for | `resolved: &Resolved` |
 /// | `#[orewyn::database]` | with the answer of the database | `reply: &Answer<Vec<db::Output>>` |
 /// | `#[orewyn::http]` | when an HTTP request for the plugin arrives | `request: &Incoming` |
@@ -72,6 +73,7 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::heard]` | with what the listeners heard | `heard: &[Heard]` |
 /// | `#[orewyn::point_claimed]` | with the answer of a claim of a point of interest | `reply: &Answer<bool>` |
 /// | `#[orewyn::points_found]` | with the points of interest | `reply: &Answer<Vec<BlockPos>>` |
+/// | `#[orewyn::located_nearest]` | when a search for the nearest biome or point ended | `reply: &Answer<Option<Nearest>>` |
 /// | `#[orewyn::data_read]` | with the data that the plugin asked for | `reply: &Answer<Vec<Tag>>` |
 /// | `#[orewyn::item_slots_read]` | with the item slots that the plugin asked for | `reply: &Answer<ItemSlots>` |
 /// | `#[orewyn::fetched]` | when the chunks of a fetch can be read | `reply: &Answer<Vec<bool>>` |
@@ -89,10 +91,14 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::scheduled_tick]` | when a scheduled tick is due | none |
 /// | `#[orewyn::neighbour_changed]` | when a neighbour changed | none |
 /// | `#[orewyn::shape_changed]` | when the block takes its shape from a neighbour | none |
+/// | `#[orewyn::block_entity_tick]` | in every game tick, for each claimed block entity near a player | none |
 /// | `#[orewyn::entity_inside]` | when an entity is in the block | none |
+/// | `#[orewyn::stepped_on]` | in each tick that a player or a mob is on the block | `who: &HitTarget, sneaking: bool` |
+/// | `#[orewyn::fallen_on]` | when a player or a mob lands on the block | `who: &HitTarget, fallen: f64` |
 /// | `#[orewyn::placed]` | when the block was set | `old: BlockState` |
 /// | `#[orewyn::removed]` | when the block is gone | `old: BlockState` |
 /// | `#[orewyn::block_event]` | when a block event is due | `id: u8, param: u8` |
+/// | `#[orewyn::moving_tick]` | in each tick of a moving block | none |
 /// | `#[orewyn::use_block]` | when a player right-clicks the block | `used: BlockUse, item: &str` `-> bool` |
 /// | `#[orewyn::smelt]` | to ask what one input becomes | `input: &Item` `-> Option<Smelted>` |
 /// | `#[orewyn::brew]` | to ask what the bottles become | `ingredient: &Item, bottles: &[Option<Item>; 3]` `-> Option<Brewed>` |

@@ -16,6 +16,7 @@
 //! ```
 
 mod data;
+mod equipment;
 mod text_tag;
 #[cfg_attr(
     not(orewyn_worlds),
@@ -31,6 +32,7 @@ use orewyn_shared::world::tag::{Compound, Tag};
 use crate::npcs::Skin;
 use crate::text::Text;
 
+pub use equipment::EquipmentSlot;
 pub(crate) use wire::{entries, pack};
 #[cfg(orewyn_worlds)]
 pub(crate) use wire::{packed, unpack};

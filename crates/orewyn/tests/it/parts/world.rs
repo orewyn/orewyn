@@ -1,5 +1,6 @@
 //! What the world no longer does by itself: the day, mobs, fishing and commands.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -60,12 +61,12 @@ async fn without_mobs_the_night_brings_none() {
     instance.command("gamerule advance_time false");
     instance.command("time set midnight");
     let mut ann = joined(&instance, "Ann").await;
-    let got = ann.others_for(Duration::from_secs(5)).await.unwrap();
+    let got = ann.others_in(Duration::from_secs(5)).await.unwrap();
     let spawned = |o: &Other| matches!(o, Other::Spawned { .. });
     assert!(!got.iter().any(spawned), "{got:?}");
     // One that a command adds still comes.
     instance.command("summon cow 2 63 2");
-    let got = ann.others_for(Duration::from_secs(1)).await.unwrap();
+    let got = ann.others_in(Duration::from_secs(1)).await.unwrap();
     assert!(got.iter().any(spawned), "{got:?}");
     instance.shutdown().await;
 }
@@ -76,7 +77,7 @@ async fn without_fishing_no_fish_bites() {
     let (instance, mut ann, _bob) = pool_on(instance).await;
     use_rod(&mut ann, (-90.0, 20.0), 1).await;
     // With Lure III a bite comes within 20 seconds.
-    let got = ann.client.seen_for(Duration::from_secs(22)).await.unwrap();
+    let got = ann.client.seen_in(Duration::from_secs(22)).await.unwrap();
     let splash = "minecraft:entity.fishing_bobber.splash";
     let bit = got
         .iter()

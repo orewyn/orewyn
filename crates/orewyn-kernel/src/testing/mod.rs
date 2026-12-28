@@ -18,10 +18,12 @@ mod buttons;
 mod environment;
 mod find;
 mod place;
+mod plugins;
 mod run;
 mod save;
 mod start;
 
+pub use plugins::TestAsk;
 pub(crate) use run::{TestRun, translated};
 
 const ALWAYS_PASS: &str = "minecraft:always_pass";
@@ -138,6 +140,48 @@ impl State {
         let mut test = self.test_definition(data.test.as_deref())?;
         test.rotation = test.rotation.then(data.rotation);
         Some(test)
+    }
+
+    /// Sets a test instance block for `id` at `pos` and runs it.
+    ///
+    /// # Errors
+    ///
+    /// What to tell who asked: no such test or structure, or the world cannot hold it.
+    pub(crate) fn new_test(
+        &mut self,
+        world: &str,
+        pos: Pos,
+        id: &str,
+        asker: Option<plugins::Asker>,
+    ) -> Result<(), String> {
+        let test = self
+            .test_definition(Some(id))
+            .ok_or_else(|| format!("Test {id} could not be found"))?;
+        let size =
+            test.structure.as_ref().map(|s| s.size).ok_or_else(|| {
+                format!("Test structure {} could not be found", test.structure_id)
+            })?;
+        let state = self
+            .chunks
+            .get(world)
+            .and_then(|c| c.registry())
+            .and_then(|r| r.state_id_or_default("minecraft:test_instance_block", &[]))
+            .ok_or("This world has no test instance block")?;
+        if !self.test_fits(world, pos, test.rotation.size(size)) {
+            return Err("That position is not loaded".to_owned());
+        }
+        let format = self
+            .container_format(world)
+            .ok_or("This world keeps no block entities")?;
+        let data = TestInstance {
+            test: Some(id.to_owned()),
+            size,
+            ..TestInstance::default()
+        };
+        self.write_blocks(world, &[(pos, state)], true);
+        self.write_block_entities(world, vec![(pos, format.test_instance(&data))]);
+        self.start_run(world, pos, &data, test, asker);
+        Ok(())
     }
 
     fn describe_test(test: &TestDefinition) -> TestDescription {

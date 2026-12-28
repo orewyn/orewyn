@@ -19,16 +19,16 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 
 | Command | Call | Missing |
 |---|---|---|
-| `advancement` | `ctx.grant_advancement`, `revoke_advancement`, `grant_criterion`, `revoke_criterion` | `everything`, `from`, `until`, `through`: [#1747](https://github.com/orewyn/orewyn/issues/1747) |
-| `attribute` | `ctx.attribute`, `set_attribute`, `reset_attribute`, `attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier`; other entities `set_attribute_any`, `add_attribute_modifier_any` | Reading an attribute of another entity: [#2492](https://github.com/orewyn/orewyn/issues/2492) |
+| `advancement` | `ctx.grant_advancement`, `revoke_advancement`, `grant_criterion`, `revoke_criterion`; `everything`, `from`, `until` and `through` over `ctx.advancements`, which gives each one with its parent ([listing](events.md#list-the-advancements)) | |
+| `attribute` | `ctx.attribute`, `set_attribute`, `reset_attribute`, `attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier`; other entities `attribute_any`, `set_attribute_any`, `attribute_modifiers_any`, `add_attribute_modifier_any` | |
 | `bossbar` | the plugin keeps its bars and shows them with `ctx.boss_bar`, `remove_boss_bar`; a name given as a component with `ctx.parse_text` | |
 | `clear` | `ctx.inventory`, `take_items`, `clear_inventory`, `set_slot`; a predicate with `ctx.parse_item_predicate` | |
-| `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; biomes with `ctx.biomes` and `set_biomes` | |
+| `clone` | `ctx.blocks`, `block_entities`, `set_blocks`, `set_block_entities`, `fetch_chunks`; scheduled ticks with `ctx.scheduled_ticks` and `schedule_ticks`; biomes with `ctx.biomes` and `set_biomes` | |
 | `damage` | `ctx.damage_player`; other entities `damage_any`; `at` `damage_any_at`; `by` and `from` `damage_any_by` | |
 | `data` | `ctx.block_entities`, `set_block_entities` for block entities, with [paths on the NBT](data.md#paths-on-a-value-that-you-hold); `fetch_data`, `merge_data`, `set_data`, `remove_data` for [entities, players and storage](data.md#nbt-of-entities-players-and-storage) | |
 | `datapack`, `reload` | `data_packs` lists and reads the files | Switching and reloading packs: [#2267](https://github.com/orewyn/orewyn/issues/2267) |
 | `defaultgamemode` | `ctx.set_default_game_mode` | The save of the default world [keeps it over a restart](../configure.md#game-mode-spawn-and-flight), as with the built-in command. |
-| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla; `close_dialog` for the first kind | Dialogs of packs that lead back to each other: [data packs](data.md#data-packs) |
+| `dialog` | `ctx.show_dialog` for dialogs that the plugin builds, `show_named_dialog` for those of data packs and of vanilla; `close_dialog` for the first kind | The dialog list of the pause screen and the quick actions hold no dialogs of packs: [data packs](data.md#data-packs) |
 | `difficulty` | `ctx.difficulty`, `set_difficulty`, `local_difficulty` | |
 | `effect` | `ctx.add_effect`, `remove_effect`, `clear_effects`; other entities `add_effect_any` and its like | |
 | `enchant` | `ctx.held_slot`, `inventory`, `set_slot` with the `minecraft:enchantments` component | Reading what another entity holds: `fetch_data` |
@@ -36,37 +36,37 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `experience`, `xp` | `ctx.vitals`, `add_experience`, `set_level`, `set_progress` | |
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
 | `fillbiome` | `ctx.biome_id`, `set_biomes` with each block of the box; `replace` with `ctx.biomes` | |
-| `forceload` | `ctx.keep_chunk`, `release_chunk` | Saved, listed, past 256: [#1745](https://github.com/orewyn/orewyn/issues/1745) |
+| `forceload` | `ctx.add_forced_chunk`, `remove_forced_chunk`, `forced_chunks` | |
 | `function`, `return`, `schedule` | `ctx.run_command("function …")` and `ctx.after` while the built-in `function` is there | The files and what a function returns: `data_packs` and `#[orewyn::command_ran]` ([data packs](data.md#data-packs)) |
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |
 | `give` | `ctx.give_items`; components typed as text with `ctx.parse_item` | |
 | `item` | entities: `ctx.fetch_item_slots`, `set_item_slot` ([every item slot](data.md#every-item-slot)); blocks: `set_container`, `container` | `item modify` with `ctx.modify_item` |
 | `kill` | `ctx.kill_any` | |
-| `locate` | `ctx.locate_structure` | Biomes and points of interest: [#1742](https://github.com/orewyn/orewyn/issues/1742) |
+| `locate` | `ctx.locate_structure`, `ctx.locate_biome`, `ctx.locate_point` | |
 | `loot` | `ctx.roll_loot_with`, `roll_fishing`, `give_items`, `set_slot`, `spawn_item` | |
 | `me`, `msg`, `say` | `ctx.tell_styled` to each player of `ctx.online_players` | |
 | `particle` | `ctx.particle_burst` (spread, speed, count, force), `particle`, `show`; options typed as text with `ctx.parse_particle` | |
 | `place` | `ctx.place` for a structure file. Vanilla's features, jigsaws, structures and templates are [fallow's](https://github.com/orewyn/fallow/tree/main/plugins/fallow-commands): its `/place` places them with `ctx.block`, `ctx.build` and `ctx.restore_entities`. `structures::saved` reads what a structure block saved | |
 | `playsound`, `stopsound` | `ctx.play_sound`, `play_sound_from`, `stop_sound` | |
 | `random` | the plugin's own random numbers, `ctx.random` | |
-| `recipe` | none; `ctx.add_recipe` changes the recipes, not a player's book | [#1736](https://github.com/orewyn/orewyn/issues/1736) |
-| `ride` | `ctx.mount_any`, `dismount_any` ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | Minecarts and boats as the vehicle |
+| `recipe` | `ctx.give_recipe`, `take_recipe`, with `*` for every recipe ([progress](events.md#a-players-progress-and-toasts)); `ctx.add_recipe` changes the instance's recipes | |
+| `ride` | `ctx.mount_any`, `dismount_any`, and `riding_any` for its messages ([any entity](data.md#any-entity)); refuse what vanilla refuses, such as a player as the vehicle | |
 | `rotate` | `ctx.teleport` for players, `turn_any` for any entity | |
 | `scoreboard`, `trigger` | `ctx.set_objective`, `set_score`, `add_score`, `set_trigger`, `set_score_display` ([scoreboard](data.md#the-scoreboard)) | |
 | `seed` | `ctx.seed` | |
 | `setworldspawn` | `ctx.set_world_spawn` | |
 | `spawnpoint` | `ctx.set_respawn_point` | |
-| `spectate` | none | [#1734](https://github.com/orewyn/orewyn/issues/1734) |
+| `spectate` | `ctx.spectate`, `stop_spectating` ([camera](events.md#camera)); refuse a player who is no spectator, as vanilla does | |
 | `spreadplayers` | `ctx.height`, `teleport`, `teleport_any`; to keep teams together, `ctx.team_of` | |
-| `summon` | `ctx.strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | [#1726](https://github.com/orewyn/orewyn/issues/1726) |
+| `summon` | `ctx.summon` for a mob with its NBT, `strike_lightning`; `ctx.spawn_entity` makes an entity of the plugin | |
 | `tag` | `ctx.add_tag_any`, `remove_tag_any`, `tags_any`, for players and other entities alike | |
 | `team`, `teammsg` | `ctx.set_instance_team`, `add_team_member`, `remove_team_member`, `remove_instance_team`, `send_team_message` ([teams](data.md#teams)); `deathMessageVisibility` has no setting | |
 | `teleport`, `tp` | `ctx.teleport`, `move_player_to`; other entities `teleport_any` | |
 | `tellraw`, `title` | `ctx.tell_styled`, `title`, `action_bar`, `clear_title`; a component typed as text with `ctx.parse_text` | |
-| `test` | none | [#1750](https://github.com/orewyn/orewyn/issues/1750) |
+| `test` | `ctx.run_test`, `rerun_test`, `reset_test`, `clear_test`, `stop_tests` ([game tests](data.md#run-game-tests)); the block for `run` and the closest block with `ctx.height` and `ctx.block_entities` | |
 | `tick` | `ctx.set_tick_rate`, `set_frozen`, `step_ticks`, `sprint_ticks`; `ctx.ticking` and `tick_time` for `query` | |
 | `time` | `ctx.world_time`, `game_time`, `world_clock`, `set_world_time`, `set_world_clock_rate`, `set_world_clock_paused` | |
-| `waypoint` | none | [#1737](https://github.com/orewyn/orewyn/issues/1737) |
+| `waypoint` | `ctx.waypoints`, `waypoint`, `set_waypoint` ([locator waypoints](data.md#locator-waypoints)) | Only players have a waypoint |
 | `weather` | `ctx.weather`, `weather_timers`, `set_world_weather`, `set_world_weather_timers` | |
 | `worldborder` | `ctx.world_border`, `set_border_center`, `set_border_size`, `set_border_harm` | |

@@ -39,3 +39,13 @@ pub(crate) struct Changed {
     /// The minecarts that fire broke, by number.
     pub wrecked: Vec<u64>,
 }
+
+impl Changed {
+    /// Clients must see what came before a block event before they play it.
+    pub(crate) fn before_event(&mut self) {
+        if self.events.is_empty() {
+            let before = std::mem::take(&mut self.blocks);
+            self.before_events.extend(before);
+        }
+    }
+}

@@ -8,4 +8,5 @@ mod combat_data;
 mod common;
 mod path_vanilla;
 mod rays_vanilla;
+mod real_clock;
 mod replay_full_queue;

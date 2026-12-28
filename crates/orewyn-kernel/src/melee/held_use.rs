@@ -144,13 +144,24 @@ impl State {
             } else if self.tick >= used.until {
                 self.release_held_use(player);
             } else {
-                self.deed(player, || {
-                    Deed::UsingItem(DeedItem {
-                        name: used.item.to_owned(),
-                        count: 1,
-                    })
-                });
+                self.using_deed(player, used.item);
             }
         }
+    }
+
+    /// Tells the player's advancements of one more tick of the use of `item`.
+    fn using_deed(&mut self, player: EntityId, item: &str) {
+        // The ray is cast only for who has advancements to earn with it.
+        if !self.advancements.contains_key(&player) {
+            return;
+        }
+        let looking_at = (item == SPYGLASS)
+            .then(|| self.seen_through(player))
+            .flatten();
+        let item = DeedItem {
+            name: item.to_owned(),
+            count: 1,
+        };
+        self.deed(player, || Deed::UsingItem { item, looking_at });
     }
 }

@@ -137,7 +137,7 @@ impl State {
                     let id = new.id();
                     if let Some(i) = self.slot_of(id) {
                         let from = self.version_of(i);
-                        match self.slots.get_mut(i).map(PluginSlot::save_state) {
+                        match self.slots.get(i).map(PluginSlot::save_state) {
                             Some(Ok(Some(state))) => parked.push((id.clone(), from, state)),
                             Some(Err(e)) => return Err(format!("{id}: the save hook failed: {e}")),
                             _ => {}
@@ -164,7 +164,7 @@ impl State {
         let id = manifest.id.to_string();
         let from = self.version_of(i);
         let saved = clock.step(format!("{id}: save"), || {
-            self.slots.get_mut(i).map(PluginSlot::save_state)
+            self.slots.get(i).map(PluginSlot::save_state)
         });
         let state = match saved {
             Some(Ok(s)) => s,

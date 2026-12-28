@@ -62,7 +62,8 @@ Use these terms in all documents and APIs. Do not use "server" as a term: write 
 | Status effect | A timed effect on a living entity, such as poison or resistance, with a level (amplifier plus one) and a duration in ticks. |
 | Active section | A section in the footprint of a player or a chunk ticket, or of a circuit that reaches into one. |
 | Footprint | The sections that a player keeps active around its position. |
-| Pool | The work-stealing threads that run the lanes of a phase. |
+| Pool | The work-stealing threads that share the work of a tick. |
+| Lane | The plugins that can reach each other through contracts. It has one inbox, and its calls run one at a time on the plugin threads. |
 | Shard | The part of a world that one game instance owns. |
 | Advancement | A goal in a tree, completed when its requirements are met; also how recipes are unlocked. |
 | Criterion | One named condition of an advancement, completed by one trigger. |
@@ -102,7 +103,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Neutral type | A type that does not depend on one variant, such as a player profile. |
 | Protocol version | The number a Java client sends in the handshake. Java 26.4.1 uses 779. |
 | Schema | The TOML files in `schema/java/` that describe every packet. |
-| Codegen | `cargo xtask codegen`, which turns the schema into Rust code. |
+| Codegen | The build step that turns the schema into Rust code (`orewyn-codegen`). |
 | VarInt, VarLong | Variable-length integers, 7 bits per byte, low bits first. |
 | Network NBT | NBT whose root tag has no name. |
 | Known packs | Data packs that both sides already have. Registry entries from a known pack are sent without data. |

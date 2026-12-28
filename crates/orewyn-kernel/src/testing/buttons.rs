@@ -78,6 +78,6 @@ impl State {
         };
         let key = "test_instance_block.starting";
         self.send_command(player, translated(key, vec![test.id.clone()]));
-        self.start_run(world, pos, data, test);
+        self.start_run(world, pos, data, test, None);
     }
 }

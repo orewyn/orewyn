@@ -1,5 +1,6 @@
 //! A dispenser with a tool beside a mob, and two players who watch.
 
+use crate::common::clock::InGame;
 use std::collections::BTreeMap;
 use std::time::Duration;
 
@@ -70,7 +71,7 @@ impl Farm {
         // Away from the drops, which a player near them would pick up.
         for (client, name) in [(&mut self.ann, "Ann"), (&mut self.bob, "Bob")] {
             self.instance.command(&format!("tp {name} 0.5 63 8.5"));
-            client.others_for(Duration::from_millis(300)).await.unwrap();
+            client.others_in(Duration::from_millis(300)).await.unwrap();
         }
         self.instance.command("setblock 4 63 0 redstone_block");
         let mut heard = until(
@@ -81,7 +82,7 @@ impl Farm {
         .await;
         assert!(fired(&heard), "{heard:?}");
         heard.extend(seen(&mut self.ann, 500).await);
-        let got = self.bob.others_for(Duration::from_secs(1)).await.unwrap();
+        let got = self.bob.others_in(Duration::from_secs(1)).await.unwrap();
         self.follow(&got);
         // The next pulse needs the power to be seen gone first.
         self.instance.command("setblock 4 63 0 air");

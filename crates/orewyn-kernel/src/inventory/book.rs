@@ -151,6 +151,20 @@ impl State {
         gone
     }
 
+    /// Unlocks or locks what a plugin names, as `recipe give` and `recipe take` do.
+    pub(crate) fn change_recipes(&mut self, player: EntityId, wanted: &str, give: bool) {
+        let data = Arc::clone(&self.inventories.data);
+        // The host refused an unknown name; an edit of this tick may have removed it since.
+        let Some(names) = data.recipes.book.named(wanted) else {
+            return;
+        };
+        if give {
+            self.award_recipes(player, names);
+        } else {
+            self.revoke_recipes(player, names);
+        }
+    }
+
     /// Unlocks the recipe that made `result` of the items of a crafting grid.
     pub(super) fn award_crafted(&mut self, player: EntityId, result: i32, grid: &[i32]) {
         let data = Arc::clone(&self.inventories.data);

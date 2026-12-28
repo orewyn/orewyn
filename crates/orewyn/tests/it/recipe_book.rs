@@ -2,6 +2,7 @@
 //! (milestone 0.5.1).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::building::{item, joined, providers, start, world};
 use common::clients::only;
@@ -230,6 +231,7 @@ async fn a_plugin_that_cancels_clicks_in_a_container_stops_the_book_too() {
     let config = plugins::config(&dir, &world("survival", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let iron = unlock(&instance, &mut ann, "iron_ingot_from_smelting_raw_iron").await;

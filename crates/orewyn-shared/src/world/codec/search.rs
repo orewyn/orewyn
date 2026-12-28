@@ -45,6 +45,26 @@ pub fn decode_found(bytes: &[u8]) -> Result<Option<Found>, WorldError> {
     Ok(Some(Found { id, at }))
 }
 
+/// The answer of a search for the nearest biome or point of interest, from the host to a
+/// plugin. It is the byte 0 and [`encode_found`], or the byte 1 and why the search failed.
+#[must_use]
+pub fn encode_nearest(answer: &Result<Option<Found>, String>) -> Vec<u8> {
+    match answer {
+        Ok(found) => [&[0][..], &encode_found(found.as_ref())].concat(),
+        Err(why) => [&[1][..], why.as_bytes()].concat(),
+    }
+}
+
+/// Reads [`encode_nearest`] bytes. `None` is when they are not such bytes.
+#[must_use]
+pub fn decode_nearest(bytes: &[u8]) -> Option<Result<Option<Found>, String>> {
+    match bytes.split_first()? {
+        (0, found) => decode_found(found).ok().map(Ok),
+        (1, why) => core::str::from_utf8(why).ok().map(|why| Err(why.into())),
+        _ => None,
+    }
+}
+
 fn put_compounds(out: &mut Vec<u8>, list: &[([i32; 3], Compound)]) {
     put_count(out, list.len());
     for (at, data) in list {
