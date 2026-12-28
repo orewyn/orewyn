@@ -16,7 +16,6 @@ package host:blocks@0.2.0;
 interface level {
   use host:types/handles@0.2.0.{world-handle};
 
-  /// A copy of a section: its version and its blocks.
   /// Why a block changes, which names the `orewyn:block/*` event that the change raises.
   enum cause {
     grow,
@@ -28,6 +27,7 @@ interface level {
     decay,
   }
 
+  /// A copy of a section: its version and its blocks.
   record section-data {
     version: u64,
     states: list<u64>,

@@ -16,6 +16,19 @@ pub(crate) struct HeldBack {
     pub(crate) changes: Vec<BlockChange>,
 }
 
+impl BlockChange {
+    /// What plugins decide on for `change`, whose first block is `was`.
+    pub(super) fn of(change: Change, was: u32) -> Self {
+        Self {
+            from: change.from,
+            blocks: change.blocks,
+            was,
+            cause: change.cause,
+            owner: None,
+        }
+    }
+}
+
 impl Editor<'_> {
     /// Whether turning the block at `pos` into `next` waits for the plugins: it is a block
     /// that forms, and a plugin watches that.
@@ -68,7 +81,10 @@ impl Editor<'_> {
         }
         // Each update of a neighbour asks again, and the last one is what counts.
         let held = &mut self.chunks.live.held.changes;
-        held.retain(|c| c.cause != Cause::Form || c.from != pos);
+        held.retain(|c| {
+            let first = c.blocks.first().map(|b| b.0);
+            c.cause != Cause::Form || c.from != pos || first != Some(pos)
+        });
         held.push(BlockChange {
             from: pos,
             blocks: vec![(pos, next)],

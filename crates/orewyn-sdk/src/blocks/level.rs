@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::packed;
 
-use super::BlockState;
+use super::{BlockState, Cause};
 use crate::BlockPos;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -39,39 +39,6 @@ impl Sections {
         if self.held.len() > KEPT {
             let last = self.call - 1;
             self.held.retain(|_, s| s.checked == last);
-        }
-    }
-}
-
-/// Why a block changes: the `orewyn:block/*` event that [`Level::change`] raises.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Cause {
-    /// `orewyn:block/grow`.
-    Grow,
-    /// `orewyn:block/spread`.
-    Spread,
-    /// `orewyn:block/burn`: TNT that burns is primed.
-    Burn,
-    /// `orewyn:block/ignite`.
-    Ignite,
-    /// `orewyn:block/fade`.
-    Fade,
-    /// `orewyn:block/form`.
-    Form,
-    /// `orewyn:block/decay`: the blocks go with their drops, whatever state is given.
-    Decay,
-}
-
-impl Cause {
-    const fn to_wit(self) -> host::Cause {
-        match self {
-            Self::Grow => host::Cause::Grow,
-            Self::Spread => host::Cause::Spread,
-            Self::Burn => host::Cause::Burn,
-            Self::Ignite => host::Cause::Ignite,
-            Self::Fade => host::Cause::Fade,
-            Self::Form => host::Cause::Form,
-            Self::Decay => host::Cause::Decay,
         }
     }
 }
@@ -175,10 +142,12 @@ impl<'a> Level<'a> {
         Ok(())
     }
 
-    /// Changes blocks for a cause, as the core's own rules do: it raises the cause's
-    /// `orewyn:block/*` event, which names the block at `from` and the first of `blocks`, and
-    /// which a plugin can cancel. True if the blocks are set now; false while a plugin watches
-    /// the event, and then they are set in the next tick unless it cancels them.
+    /// Changes blocks for a cause, as the core's own rules do. It raises the
+    /// `orewyn:block/*` event of the cause, which a plugin can cancel. The event names the
+    /// block at `from` and the first of `blocks`.
+    ///
+    /// True if the blocks are set now. False while a plugin watches the event. Then they are
+    /// set in the next tick, unless that plugin cancels them.
     ///
     /// ```ignore
     /// #[orewyn::random_tick]

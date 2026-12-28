@@ -102,7 +102,6 @@ pub mod host {
 
             use super::super::super::_rt;
             pub type WorldHandle = super::super::super::host::types::handles::WorldHandle;
-            /// A copy of a section: its version and its blocks.
             /// Why a block changes, which names the `orewyn:block/*` event that the change raises.
             #[repr(u8)]
             #[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
@@ -150,6 +149,7 @@ pub mod host {
                 }
             }
 
+            /// A copy of a section: its version and its blocks.
             #[derive(Clone)]
             pub struct SectionData {
                 pub version: u64,

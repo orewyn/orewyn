@@ -132,19 +132,6 @@ impl Reactor<'_> {
     }
 }
 
-impl BlockChange {
-    /// What plugins decide on for `change`, whose first block is `was`.
-    pub(super) fn of(change: Change, was: u32) -> Self {
-        Self {
-            from: change.from,
-            blocks: change.blocks,
-            was,
-            cause: change.cause,
-            owner: None,
-        }
-    }
-}
-
 impl Editor<'_> {
     /// Sets each block of a change that nothing holds back.
     pub(super) fn apply_all(&mut self, change: Change) {
