@@ -2,7 +2,7 @@
 
 use uuid::Uuid;
 
-use super::{Profile, SessionError, SessionService, body, failed, unavailable};
+use super::{Profile, SessionError, SessionService, failed, unavailable};
 
 const BY_ID: &str = "/discovery/session/endpoints/getProfileById/uri";
 
@@ -23,17 +23,8 @@ impl SessionService {
             .send()
             .await
             .map_err(failed)?;
-        match response.status().as_u16() {
-            200 => Profile::named_from_json(&body::text(response).await?)
-                .map(Some)
-                .map_err(unavailable),
-            204 | 404 => Ok(None),
-            status => {
-                if status >= 500 {
-                    self.forget_endpoints().await;
-                }
-                Err(unavailable(format!("status {status}")))
-            }
-        }
+        let body = self.found(response).await?;
+        body.map(|body| Profile::named_from_json(&body).map_err(unavailable))
+            .transpose()
     }
 }

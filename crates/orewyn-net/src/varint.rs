@@ -3,16 +3,8 @@
 
 /// Writes `value` as a VarInt.
 pub fn write(out: &mut Vec<u8>, value: u32) {
-    let mut v = value;
-    loop {
-        let byte = u8::try_from(v & 0x7f).unwrap_or(0);
-        v >>= 7;
-        if v == 0 {
-            out.push(byte);
-            return;
-        }
-        out.push(byte | 0x80);
-    }
+    let (bytes, used) = encode(value);
+    out.extend_from_slice(bytes.get(..used).unwrap_or_default());
 }
 
 /// `value` as a VarInt: its bytes and how many of them count.

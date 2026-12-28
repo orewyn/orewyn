@@ -2,6 +2,8 @@
 
 use orewyn_config::{Compression, Config, ConfigFile, KEYS, Mode, default_file_text};
 
+use crate::error_of;
+
 #[test]
 fn defaults_are_valid_and_vanilla_like() {
     let c = Config::default();
@@ -153,21 +155,12 @@ fn worlds_come_in_id_order_with_a_default() {
     assert_eq!(c.worlds.worlds[1].spawn, (1.0, 70.0, 2.0));
 }
 
-fn worlds_error(body: &str) -> String {
-    Config::from_toml(body)
-        .err()
-        .map(|e| e.to_string())
-        .unwrap_or_default()
-}
-
 #[test]
 fn bad_worlds_are_refused_with_a_reason() {
-    assert!(worlds_error("[worlds.\"minecraft:the_end\"]\n").contains("reserved"));
-    assert!(worlds_error("[worlds.\"nope\"]\n").contains("not a world ID"));
-    assert!(worlds_error("[worlds]\ndefault = \"a:b\"\n[worlds.\"a:c\"]\n").contains("default"));
-    assert!(
-        worlds_error("[worlds]\nmax = 1\n[worlds.\"a:b\"]\n[worlds.\"a:c\"]\n").contains("max")
-    );
+    assert!(error_of("[worlds.\"minecraft:the_end\"]\n").contains("reserved"));
+    assert!(error_of("[worlds.\"nope\"]\n").contains("not a world ID"));
+    assert!(error_of("[worlds]\ndefault = \"a:b\"\n[worlds.\"a:c\"]\n").contains("default"));
+    assert!(error_of("[worlds]\nmax = 1\n[worlds.\"a:b\"]\n[worlds.\"a:c\"]\n").contains("max"));
 }
 
 #[test]

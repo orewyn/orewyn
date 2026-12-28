@@ -9,8 +9,7 @@ use std::time::Duration;
 use serde::{Deserialize, Serialize};
 
 use crate::config::Key;
-use crate::config::plugins::bad;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 /// The `[metrics]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -40,9 +39,9 @@ const MIN_TICK_TIME_MS: u64 = 1000;
 /// `max-tick-time-ms`: `None` for 0.
 pub(crate) fn max_tick_time(ms: u64) -> Result<Option<Duration>, ConfigError> {
     if ms > 0 && ms < MIN_TICK_TIME_MS {
-        return Err(bad(
+        return Err(value(
             "max-tick-time-ms",
-            &format!("must be at least {MIN_TICK_TIME_MS}, or 0 for no limit"),
+            format!("must be at least {MIN_TICK_TIME_MS}, or 0 for no limit"),
         ));
     }
     Ok((ms > 0).then(|| Duration::from_millis(ms)))
@@ -108,7 +107,7 @@ impl fmt::Debug for RconSettings {
 pub(crate) fn address(key: &'static str, ip: &str, port: u16) -> Result<SocketAddr, ConfigError> {
     let ip: IpAddr = ip
         .parse()
-        .map_err(|_| bad(key, &format!("{ip:?} is not an IP address")))?;
+        .map_err(|_| value(key, format!("{ip:?} is not an IP address")))?;
     Ok(SocketAddr::new(ip, port))
 }
 
@@ -124,7 +123,7 @@ pub(crate) fn rcon(f: RconFile) -> Result<Option<RconSettings>, ConfigError> {
     }
     if f.password.chars().count() < MIN_PASSWORD {
         let why = format!("RCON needs a password of at least {MIN_PASSWORD} characters");
-        return Err(bad("rcon.password", &why));
+        return Err(value("rcon.password", why));
     }
     Ok(Some(RconSettings {
         bind,
