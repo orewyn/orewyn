@@ -1,0 +1,21 @@
+package host:types@0.2.0;
+
+interface attributes {
+  /// How a modifier changes the value of an attribute, in this order of the three.
+  enum modifier-operation {
+    /// Adds the amount to the base value.
+    add-value,
+    /// Adds the amount times the base value with all `add-value` amounts.
+    add-multiplied-base,
+    /// Multiplies everything before it by 1 plus the amount.
+    add-multiplied-total,
+  }
+
+  /// A modifier of an attribute. Its `id` is `namespace:path`; one without a namespace
+  /// is in `minecraft`.
+  record attribute-modifier {
+    id: string,
+    amount: f64,
+    operation: modifier-operation,
+  }
+}

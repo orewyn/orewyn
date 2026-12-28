@@ -86,6 +86,7 @@ impl State {
             let of_type = mobs?.health(name, e.tame.is_some())?;
             Cube::of(e).map_or(of_type, Cube::health)
         };
+        let max = e.modified("max_health", max);
         let monster = mobs.and_then(|m| m.monster(name));
         let traits = Traits {
             inverted_heal_and_harm: undead(name),

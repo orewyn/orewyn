@@ -106,6 +106,8 @@ async fn a_plugin_sets_health_food_and_experience() {
         "`attack_damage` is no attribute to set",
         "`gravity` is from -1 to 1",
         "`0 4 0` is not `x y z`",
+        "a modifier ID is `namespace:path`",
+        "an amount is finite",
     ] {
         assert!(refused.contains(reason), "{reason}: {refused}");
     }
@@ -155,6 +157,32 @@ async fn a_plugin_gives_effects_and_changes_attributes_that_outlast_a_death() {
     let report = ask(&mut ann, "report").await;
     assert!(
         report.contains("health 30/30 ") && report.contains("effects [] speed 0.25"),
+        "{report}"
+    );
+}
+
+#[tokio::test]
+async fn a_plugin_adds_reads_and_removes_attribute_modifiers() {
+    let (_instance, _dir, mut ann) = start().await;
+
+    let got = body(&mut ann, "modify").await;
+    // The client is told the amounts: 0.1 added and 1 of the total.
+    let told = got.iter().any(|e| {
+        matches!(e, Effected::Attribute { amounts, .. }
+            if amounts.len() == 2 && (amounts[0] - 0.1).abs() < 1e-6)
+    });
+    assert!(told, "{got:?}");
+    let report = ask(&mut ann, "modifiers").await;
+    assert!(
+        report.starts_with("max 30 speed 0.1")
+            && report.ends_with("[test:more 0.1 AddValue, test:twice 1 AddMultipliedTotal]"),
+        "{report}"
+    );
+
+    body(&mut ann, "unmodify").await;
+    let report = ask(&mut ann, "modifiers").await;
+    assert!(
+        report.starts_with("max 20 speed 0.1") && report.ends_with("[]"),
         "{report}"
     );
 }
