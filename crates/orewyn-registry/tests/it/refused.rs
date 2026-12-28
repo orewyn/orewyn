@@ -5,7 +5,7 @@ use orewyn_registry::{Added, Candidate, Known, REGISTRIES, load};
 use serde_json::{Value, json};
 
 /// A registry data that has the entry `minecraft:real` and the tag `minecraft:real` only.
-struct OneEach;
+pub(crate) struct OneEach;
 
 impl Known for OneEach {
     fn entry(&self, _: &str, id: &str) -> bool {
@@ -21,7 +21,7 @@ impl Known for OneEach {
     }
 }
 
-fn candidate(registry: &str, id: &str, json: Value) -> Candidate {
+pub(crate) fn candidate(registry: &str, id: &str, json: Value) -> Candidate {
     Candidate {
         registry: registry.to_owned(),
         id: id.to_owned(),
@@ -31,7 +31,7 @@ fn candidate(registry: &str, id: &str, json: Value) -> Candidate {
 
 /// A good entry of each registry, and a change that the client cannot read or that names what
 /// is not there.
-fn entries() -> Vec<(&'static str, Value, &'static str, Value)> {
+pub(crate) fn entries() -> Vec<(&'static str, Value, &'static str, Value)> {
     let text = json!({"translate": "a.b"});
     vec![
         (
@@ -96,7 +96,7 @@ fn entries() -> Vec<(&'static str, Value, &'static str, Value)> {
     ]
 }
 
-fn whys(added: &Added) -> Vec<(&str, &str)> {
+pub(crate) fn whys(added: &Added) -> Vec<(&str, &str)> {
     let refused = added.refused.iter();
     refused.map(|r| (r.id.as_str(), r.why.as_str())).collect()
 }
@@ -128,7 +128,7 @@ fn a_bad_entry_of_each_registry_is_left_out() {
 }
 
 /// An enchantment with the effects `effects`, or that shuts out `exclusive`.
-fn enchantment(key: &str, value: Value) -> Value {
+pub(crate) fn enchantment(key: &str, value: Value) -> Value {
     let mut entry = entries().remove(2).1;
     entry[key] = value;
     entry

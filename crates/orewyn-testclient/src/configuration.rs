@@ -10,13 +10,13 @@ use crate::protocol::generated::types::{
     ChatVisibility, ClientOptions, HumanoidArm, KnownPack, ParticleStatus, ResourcePackAction,
     ServerLink,
 };
-use crate::protocol::{BoundedString, Identifier, Nbt, PrefixedVec, RestBytes, write_str};
+use crate::protocol::{BoundedString, Identifier, PrefixedVec, RestBytes, write_str};
 use uuid::Uuid;
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::{ClientError, unexpected};
 
-pub use tags::TagsOfRegistry;
+pub use tags::{Entries, TagsOfRegistry};
 
 mod tags;
 
@@ -29,8 +29,8 @@ pub struct Configured {
     pub offered_packs: Vec<KnownPack>,
     /// Each registry sent, with its entry count.
     pub registries: Vec<(String, usize)>,
-    /// Each registry sent, with its entries in order and the data of those that have some.
-    pub entries: Vec<(String, Vec<(String, Option<Nbt>)>)>,
+    /// Each registry sent, with its entries.
+    pub entries: Vec<(String, Entries)>,
     /// Each registry with tags, with the entry IDs of each of its tags.
     pub tags: Vec<(String, TagsOfRegistry)>,
     /// The disconnect reason, if the server ended the connection.

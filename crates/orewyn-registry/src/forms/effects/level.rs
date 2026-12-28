@@ -2,7 +2,7 @@
 
 use serde_json::Value;
 
-use crate::form::{Check, Field, Form, Variant, req};
+use crate::form::{Check, Field, Form, Variant, req, single};
 use crate::forms::shared::NUMBER;
 
 static BASE: [Field; 1] = [req("added", &NUMBER)];
@@ -10,29 +10,28 @@ static LINEAR: [Field; 2] = [req("base", &NUMBER), req("per_level_above_first", 
 static FRACTION: [Field; 2] = [req("numerator", &LEVEL), req("denominator", &LEVEL)];
 static LOOKUP: [Field; 2] = [req("values", &Form::List(&NUMBER)), req("fallback", &LEVEL)];
 static EXPONENT: [Field; 2] = [req("base", &LEVEL), req("power", &LEVEL)];
-static CONSTANT: [Field; 1] = [req("value", &NUMBER)];
 static CLAMPED: [Field; 3] = [
     req("value", &LEVEL),
     req("min", &NUMBER),
     req("max", &NUMBER),
 ];
-static VARIANTS: [Variant; 7] = [
+static VARIANTS: [Variant; 6] = [
     ("linear", &LINEAR),
     ("levels_squared", &BASE),
     ("clamped", &CLAMPED),
     ("fraction", &FRACTION),
     ("lookup", &LOOKUP),
     ("exponent", &EXPONENT),
-    ("constant", &CONSTANT),
 ];
 
 fn level(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     if value.is_number() {
-        return Ok(());
+        return check.value(&NUMBER, value);
     }
     check.value(&Form::Dispatch("type", &VARIANTS), value)?;
     let (min, max) = (value.get("min"), value.get("max"));
-    match (min.and_then(Value::as_f64), max.and_then(Value::as_f64)) {
+    let float = |v: Option<&Value>| v.and_then(Value::as_f64).map(single);
+    match (float(min), float(max)) {
         (Some(min), Some(max)) if max <= min => Err("`max` must be larger than `min`".into()),
         _ => Ok(()),
     }

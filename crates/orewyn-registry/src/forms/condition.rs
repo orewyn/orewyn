@@ -33,7 +33,7 @@ static CHANCES: [Variant; 3] = [
 
 fn chance(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     if value.is_number() {
-        return Ok(());
+        return check.value(&NUMBER, value);
     }
     check.value(&Form::Dispatch("type", &CHANCES), value)
 }

@@ -3,9 +3,9 @@
 use serde_json::Value;
 
 use super::level::LEVEL;
-use crate::form::{Check, Field, Form, Variant, opt, req};
+use crate::form::{Check, Field, Form, Variant, opt, req, single};
 use crate::forms::predicate::{BLOCK_PREDICATE, BLOCK_STATE};
-use crate::forms::shared::{ANY_INT, BOOL, IDENTIFIER, NUMBER, PARTICLE, SOUND};
+use crate::forms::shared::{ANY_INT, BOOL, IDENTIFIER, NUMBER, PARTICLE, POSITIVE, SOUND};
 
 const VECTOR: Form = Form::Custom(vector);
 const OFFSET: Form = Form::Custom(offset);
@@ -37,8 +37,14 @@ fn provider(value: &Value, check: &mut Check<'_>, min: f64, max: f64) -> Result<
     let low = value.get("min_inclusive").or_else(|| value.get("value"));
     let high = value.get("max_exclusive").or_else(|| value.get("value"));
     let (low, high) = (low.and_then(Value::as_f64), high.and_then(Value::as_f64));
-    match (low, high) {
-        (Some(low), Some(high)) if low >= min && high <= max && low <= high => Ok(()),
+    // A range must be wider than nothing, as the client's `float` sees it.
+    let ranged = value.get("value").is_none();
+    match (low.map(single), high.map(single)) {
+        (Some(low), Some(high))
+            if low >= single(min) && high <= single(max) && (!ranged || low < high) =>
+        {
+            Ok(())
+        }
         _ => Err(format!("expected a range within {min} to {max}")),
     }
 }
@@ -56,7 +62,20 @@ fn speed(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
 }
 
 const SPEED: Form = Form::Custom(speed);
-const SOUNDS: Form = Form::Either(&[&SOUND, &Form::List(&SOUND)]);
+/// The most sounds of one list.
+const MAX_SOUNDS: usize = 255;
+
+fn sounds(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
+    let Some(list) = value.as_array() else {
+        return check.value(&SOUND, value);
+    };
+    if list.len() > MAX_SOUNDS {
+        return Err(format!("more than {MAX_SOUNDS} sounds"));
+    }
+    list.iter().try_for_each(|sound| check.value(&SOUND, sound))
+}
+
+const SOUNDS: Form = Form::Custom(sounds);
 
 static MOB_EFFECT: [Field; 5] = [
     req("to_apply", &Form::Entries("mob_effect")),
@@ -71,10 +90,12 @@ static DAMAGE: [Field; 3] = [
     req("max_damage", &LEVEL),
     req("damage_type", &Form::Entry("damage_type")),
 ];
-static BLOCK_PARTICLE: [Field; 2] = [req("data", &PARTICLE), req("scaling", &NUMBER)];
-static WEIGHTED: [Field; 2] = [
-    req("data", &Form::Object(&BLOCK_PARTICLE)),
-    req("weight", &ANY_INT),
+// The weight is bounded, so that those of a list cannot add up to more than an `int`.
+static BLOCK_PARTICLE: [Field; 4] = [
+    req("particle", &PARTICLE),
+    opt("scaling", &NUMBER),
+    opt("speed", &NUMBER),
+    req("weight", &Form::Int(0, 65_535)),
 ];
 static EXPLODE: [Field; 12] = [
     opt("attribute_to_user", &BOOL),
@@ -90,7 +111,10 @@ static EXPLODE: [Field; 12] = [
     ),
     opt("small_particle", &PARTICLE),
     opt("large_particle", &PARTICLE),
-    opt("block_particles", &Form::List(&Form::Object(&WEIGHTED))),
+    opt(
+        "block_particles",
+        &Form::List(&Form::Object(&BLOCK_PARTICLE)),
+    ),
     opt("sound", &SOUND),
 ];
 static IGNITE: [Field; 1] = [req("duration", &LEVEL)];
@@ -127,7 +151,7 @@ static PROPERTIES: [Field; 3] = [
 static POSITION: [Field; 3] = [
     req("type", &Form::Word(&["entity_position", "in_bounding_box"])),
     opt("offset", &NUMBER),
-    opt("scale", &Form::Num(f64::MIN_POSITIVE, f64::MAX)),
+    opt("scale", &POSITIVE),
 ];
 static VELOCITY: [Field; 2] = [opt("movement_scale", &NUMBER), opt("base", &SPEED)];
 
@@ -137,7 +161,7 @@ fn position(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     let scaled = value
         .get("scale")
         .and_then(Value::as_f64)
-        .is_some_and(|s| (s - 1.0).abs() > f64::EPSILON);
+        .is_some_and(|s| (single(s) - 1.0).abs() > 0.0);
     (!(entity && scaled))
         .then_some(())
         .ok_or_else(|| "an entity position cannot be scaled".into())

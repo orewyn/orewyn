@@ -8,10 +8,9 @@ use common::building::{start, world};
 use common::folders::pack_meta;
 use common::inventory::{Player, some};
 use common::logs;
-use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Configured, TestClient};
+use orewyn::tools::testclient::Configured;
 
-use crate::pack_content::{put, tag};
+use crate::pack_content::{join, put, tag};
 
 const BIOME: &str = r##"{"has_precipitation": true, "temperature": 0.5, "downfall": 0.5,
     "effects": {"water_color": "#3f76e4"}, "attributes": {"minecraft:visual/sky_color": "#102030"}}"##;
@@ -96,16 +95,6 @@ fn pack(folder: &Path) {
         "minecraft/tags/enchantment/in_enchanting_table.json",
         zap,
     );
-}
-
-async fn join(instance: &Instance) -> (Player, Configured) {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    client.login("Ann", |_, _| {}).await.unwrap();
-    let configured = client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    let mut player = Player::new(client);
-    player.wait(1_500).await;
-    (player, configured)
 }
 
 fn ids<'a>(seen: &'a Configured, registry: &str) -> Vec<&'a str> {
@@ -210,7 +199,11 @@ async fn an_added_enchantment_and_biome_are_saved_by_name() {
     let (ann, _) = join(&instance).await;
     let without = held(&ann);
     assert!(!without.contains("Enchantments"), "{without}");
-    assert!(logs::has_line(&["unknown biome t:zz"]), "{:#?}", logs::lines());
+    assert!(
+        logs::has_line(&["unknown biome t:zz"]),
+        "{:#?}",
+        logs::lines()
+    );
     drop(ann);
     instance.shutdown().await;
 

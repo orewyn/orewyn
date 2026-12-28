@@ -1954,6 +1954,7 @@ dependencies = [
  "orewyn-net",
  "orewyn-polar",
  "orewyn-protocol",
+ "orewyn-registry",
  "orewyn-schematic",
  "orewyn-shared",
  "orewyn-slime",
@@ -2111,6 +2112,7 @@ dependencies = [
  "bytes",
  "libfuzzer-sys",
  "orewyn",
+ "orewyn-registry",
  "orewyn-shared",
  "serde_json",
  "uuid",
@@ -2232,6 +2234,15 @@ name = "orewyn-random"
 version = "0.0.1"
 dependencies = [
  "md-5",
+]
+
+[[package]]
+name = "orewyn-registry"
+version = "0.0.1"
+dependencies = [
+ "orewyn-model",
+ "orewyn-storage",
+ "serde_json",
 ]
 
 [[package]]

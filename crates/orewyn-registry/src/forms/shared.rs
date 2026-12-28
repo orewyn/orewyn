@@ -6,6 +6,8 @@ use crate::form::{Check, Field, Form, id, opt, req};
 
 pub(super) const ANY_INT: Form = Form::Int(i32::MIN as i64, i32::MAX as i64);
 pub(super) const NUMBER: Form = Form::Num(f64::MIN, f64::MAX);
+/// Above zero as a `float`.
+pub(super) const POSITIVE: Form = Form::Num(f32::MIN_POSITIVE as f64, f64::MAX);
 pub(super) const IDENTIFIER: Form = Form::Id;
 pub(super) const BOOL: Form = Form::Bool;
 pub(super) const UNIT: Form = Form::Num(0.0, 1.0);
@@ -77,6 +79,14 @@ fn text(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
         Value::Array(_) => extra(value, check),
         _ => {
             check.object(&TEXT_FIELDS, value, None)?;
+            // A `type` says which key the client reads.
+            let typed = match value.get("type").and_then(Value::as_str) {
+                Some("translatable") => Some("translate"),
+                other => other,
+            };
+            if typed.is_some_and(|key| value.get(key).is_none()) {
+                return Err("a text does not have what its `type` says".into());
+            }
             let content = ["text", "translate", "keybind"];
             let has = content.iter().any(|k| value.get(k).is_some());
             has.then_some(())
@@ -115,8 +125,17 @@ const WITH_OPTIONS: [&str; 24] = [
     "bubble_column_up",
 ];
 
+/// The colour of a particle, which is a number or three parts and never text.
+fn dust_colour(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
+    match value.as_array() {
+        Some(parts) if parts.len() == 3 => parts.iter().try_for_each(|p| check.value(&UNIT, p)),
+        Some(_) => Err("expected three numbers".into()),
+        None => check.value(&ANY_INT, value),
+    }
+}
+
 static DUST: [Field; 2] = [
-    req("color", &Form::Custom(rgb)),
+    req("color", &Form::Custom(dust_colour)),
     req("scale", &Form::Num(0.01, 4.0)),
 ];
 

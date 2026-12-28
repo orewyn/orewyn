@@ -4,7 +4,7 @@ use serde_json::Value;
 
 use super::predicate::{LOCATION, RANGE_FORM, WHOLE_RANGE};
 use super::shared::BOOL;
-use crate::form::{Check, Field, Form, opt};
+use crate::form::{Check, Field, Form, once, opt};
 use crate::full;
 
 static FLAGS: [Field; 9] = [
@@ -61,6 +61,7 @@ fn location(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
 
 fn entity(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     let map = value.as_object().ok_or("expected an object")?;
+    once(map)?;
     for (key, value) in map {
         let name = full(key);
         let short = name.strip_prefix("minecraft:").unwrap_or(&name);

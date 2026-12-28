@@ -3,7 +3,7 @@
 use serde_json::Value;
 
 use super::entity::ENTITY;
-use super::shared::{ANY_INT, BOOL, IDENTIFIER, NUMBER};
+use super::shared::{BOOL, IDENTIFIER, NUMBER};
 use crate::form::{Check, Field, Form, Variant, id, opt, req};
 
 static RANGE: [Field; 2] = [opt("min", &NUMBER), opt("max", &NUMBER)];
@@ -22,7 +22,8 @@ fn range(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
 }
 
 fn whole_range(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
-    let whole = |v: Option<&Value>| v.is_none_or(Value::is_i64);
+    let int = |v: &Value| v.as_i64().is_some_and(|n| i32::try_from(n).is_ok());
+    let whole = |v: Option<&Value>| v.is_none_or(int);
     let fits = whole(Some(value).filter(|v| v.is_number()))
         && whole(value.get("min"))
         && whole(value.get("max"));
@@ -77,10 +78,13 @@ static SOURCE: [Field; 4] = [
 ];
 pub(super) static DAMAGE_SOURCE: Form = Form::Object(&SOURCE);
 
+/// How far a predicate may look, in each direction.
+const NEAR: Form = Form::Int(-16, 16);
+
 fn vec3(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     let parts = value.as_array().filter(|p| p.len() == 3);
     let parts = parts.ok_or("expected three numbers")?;
-    parts.iter().try_for_each(|v| check.value(&ANY_INT, v))
+    parts.iter().try_for_each(|v| check.value(&NEAR, v))
 }
 const OFFSET: Form = Form::Custom(vec3);
 

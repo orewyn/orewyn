@@ -2,6 +2,8 @@
 //! client's codec of the same entry reads. An object with a key that its form does not name
 //! is refused.
 
+use std::collections::BTreeSet;
+
 use serde_json::{Map, Value};
 
 use crate::{Known, full, valid_id};
@@ -201,11 +203,30 @@ fn int(value: &Value, min: i64, max: i64) -> Result<(), String> {
         .ok_or_else(|| wrong(&format!("a whole number from {min} to {max}"), value))
 }
 
+/// The number as a `float` of the client, which is what most codecs read.
+#[expect(
+    clippy::cast_possible_truncation,
+    reason = "the client narrows the number the same way"
+)]
+pub(crate) fn single(number: f64) -> f32 {
+    number as f32
+}
+
 fn num(value: &Value, min: f64, max: f64) -> Result<(), String> {
-    let number = value.as_f64().filter(|n| (min..=max).contains(n));
+    let number = value.as_f64().map(single).filter(|n| n.is_finite());
+    let number = number.filter(|n| (single(min)..=single(max)).contains(n));
     number
         .map(drop)
         .ok_or_else(|| wrong(&format!("a number from {min} to {max}"), value))
+}
+
+/// Refuses two keys of an object that name the same thing, as `flags` and `minecraft:flags` do.
+pub(crate) fn once(map: &Map<String, Value>) -> Result<(), String> {
+    let mut seen = BTreeSet::new();
+    match map.keys().find(|key| !seen.insert(full(key))) {
+        Some(key) => Err(format!("`{}` is given twice", full(key))),
+        None => Ok(()),
+    }
 }
 
 /// The full ID that `value` is.

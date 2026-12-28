@@ -15,7 +15,7 @@ pub(crate) use biome::sent as sent_biome;
 
 use shared::{IDENTIFIER, NUMBER, SOUND, TEXT};
 
-const POSITIVE: Form = Form::Num(f64::MIN_POSITIVE, f64::MAX);
+const POSITIVE: Form = shared::POSITIVE;
 const SIZE: Form = Form::Int(1, 16);
 const NOT_NEGATIVE: Form = Form::Int(0, i32::MAX as i64);
 

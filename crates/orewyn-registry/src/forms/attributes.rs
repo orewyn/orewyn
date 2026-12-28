@@ -4,7 +4,7 @@
 use serde_json::Value;
 
 use super::shared::{BOOL, NUMBER, PARTICLE, RGB, SOUND, UNIT, argb};
-use crate::form::{Check, Field, Form, opt, req};
+use crate::form::{Check, Field, Form, once, opt, req};
 use crate::full;
 
 /// What the value of an attribute is, which also says what may change it.
@@ -185,6 +185,7 @@ fn entry(kind: Kind, value: &Value, check: &mut Check<'_>) -> Result<(), String>
 
 fn attributes(value: &Value, check: &mut Check<'_>) -> Result<(), String> {
     let map = value.as_object().ok_or("expected an object")?;
+    once(map)?;
     for (name, value) in map {
         if let Some(kind) = kind(name) {
             entry(kind, value, check).map_err(|e| format!("{name}: {e}"))?;
