@@ -168,8 +168,13 @@ impl State {
         };
         let like = picked.into_iter().find(|e| e.kind == kind);
         let mut metadata = like.map(inherited).unwrap_or_default();
-        // As in vanilla, the owner is that of the parent that starts it.
-        let tame = first.tame.or(second.tame);
+        // As in vanilla, the owner is that of the parent that starts it, but the rules of the
+        // baby's type can have it born wild.
+        let wild = kind
+            .info()
+            .is_some_and(|k| self.mob_rules(first.world(), k.name).wild_young);
+        let tame = first.tame.or(second.tame).filter(|_| !wild);
+        let parents = first.attributes.zip(second.attributes).map(<[_; 2]>::from);
         let (world, position) = (first.world().clone(), first.position);
         // One rabbit in 20 has the coat of the place, not of a parent.
         // So does one that takes after neither parent.
@@ -193,6 +198,7 @@ impl State {
         );
         baby.metadata = metadata;
         baby.born_tamed(tame);
+        baby.parents = parents;
         baby.new_kid(&mut random);
         baby.grown_to(Life::born(rules.growth));
         self.entities.add(id, baby);

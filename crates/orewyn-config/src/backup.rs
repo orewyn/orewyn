@@ -43,11 +43,15 @@ pub struct BackupSettings {
 
 impl Default for BackupSettings {
     fn default() -> Self {
-        Self {
-            folder: PathBuf::from("backups"),
-            interval: 0,
-            keep: 10,
-        }
+        unchecked(&BackupFile::default())
+    }
+}
+
+fn unchecked(f: &BackupFile) -> BackupSettings {
+    BackupSettings {
+        folder: PathBuf::from(&f.folder),
+        interval: f.interval,
+        keep: f.keep as usize,
     }
 }
 
@@ -69,8 +73,7 @@ pub(crate) fn settings(
     if f.keep == 0 {
         return Err(value("backup.keep", "keep at least 1".to_owned()));
     }
-    let folder = PathBuf::from(&f.folder);
-    let inner = parts(&folder);
+    let inner = parts(Path::new(&f.folder));
     if inner.is_empty() {
         return Err(value(
             "backup.folder",
@@ -89,11 +92,7 @@ pub(crate) fn settings(
             ));
         }
     }
-    Ok(BackupSettings {
-        folder,
-        interval: f.interval,
-        keep: f.keep as usize,
-    })
+    Ok(unchecked(f))
 }
 
 #[cfg(test)]

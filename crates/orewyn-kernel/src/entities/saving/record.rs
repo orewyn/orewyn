@@ -103,6 +103,7 @@ impl State {
                 body: e.body.as_deref().cloned(),
             }),
             values: e.values.clone(),
+            attributes: e.attributes,
         }
     }
 

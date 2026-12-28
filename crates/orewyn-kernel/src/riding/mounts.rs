@@ -8,6 +8,7 @@ use orewyn_shared::world::physics::{Aabb, Physics};
 use super::reins::Reins;
 use crate::kernel::boat::drive::{TOO_FAST, WRONG, squared};
 use crate::kernel::boat::float::Sea;
+use crate::kernel::entities::{Entity, worn_slot};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::{AttributeState, DismountReason, PlayerCommand, Steering};
@@ -22,14 +23,18 @@ impl State {
         self.mount_of_grown(mob).filter(|_| !baby)
     }
 
-    /// How players ride a mob of the type of `mob` once it is grown.
-    fn mount_of_grown(&self, mob: EntityId) -> Option<Mount> {
+    /// How players ride `mob` once it is grown, at its own speed and jump.
+    pub(crate) fn mount_of_grown(&self, mob: EntityId) -> Option<Mount> {
         let e = self.entities.all.get(&mob)?;
         if e.owner.is_some() || e.steered {
             return None;
         }
         let providers = &self.chunks.get(e.world())?.providers;
-        providers.mobs.as_ref()?.mount(e.kind.info()?.name)
+        let mut mount = providers.mobs.as_ref()?.mount(e.kind.info()?.name)?;
+        if let Some(own) = e.attributes {
+            (mount.speed, mount.jump) = (own.speed, own.jump);
+        }
+        Some(mount)
     }
 
     /// What the client of a rider must know to move the mount `mob`.
@@ -39,12 +44,15 @@ impl State {
             return Vec::new();
         };
         let flight = mount.flight.map(|f| ("flying_speed", f));
+        let own = self.entities.all.get(&mob).and_then(|e| e.attributes);
+        let health = own.map(|a| ("max_health", f64::from(a.health)));
         [
             ("movement_speed", mount.speed),
             ("jump_strength", mount.jump),
         ]
         .into_iter()
         .chain(flight)
+        .chain(health)
         .map(|(attribute, base)| AttributeState {
             attribute: attribute.to_owned(),
             base,
@@ -67,12 +75,33 @@ impl State {
             .any(|held| held.kind.name == item)
     }
 
+    /// Whether `mob` is tamed by riding and not yet, so that it takes no saddle.
+    pub(crate) fn breaks_in_wild(&self, mob: EntityId) -> bool {
+        let wild = |e: &Entity| e.tame.is_none();
+        self.entities.all.get(&mob).is_some_and(wild)
+            && self.mount_of_grown(mob).is_some_and(|m| m.breaks_in)
+    }
+
+    /// Whether `mob` wears what saddles it, if it needs anything.
+    pub(crate) fn is_saddled(&self, mob: EntityId, mount: &Mount) -> bool {
+        let Some(saddle) = mount.saddle.as_deref() else {
+            return true;
+        };
+        let worn = self
+            .entities
+            .all
+            .get(&mob)
+            .and_then(|e| e.gear.as_deref()?.get(worn_slot(saddle)));
+        worn.is_some_and(|s| s.kind.name == saddle)
+    }
+
     /// The mount that `player` steers, and what it is.
     fn reins_of(&self, player: EntityId) -> Option<(EntityId, Mount)> {
         let vehicle = self.entities.riding.vehicle_of(player)?;
         let first = self.entities.riding.riders(vehicle).first() == Some(&player);
         let mount = self.mount_of(vehicle)?;
-        (first && self.has_steering_item(player, vehicle)).then_some((vehicle, mount))
+        let may = first && self.is_saddled(vehicle, &mount);
+        (may && self.has_steering_item(player, vehicle)).then_some((vehicle, mount))
     }
 
     /// Whether the client of a rider moves `mob`, so that the kernel does not.

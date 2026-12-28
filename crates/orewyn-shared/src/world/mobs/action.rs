@@ -2,11 +2,17 @@
 
 use alloc::string::String;
 
-use super::{ClickAnswer, Curl, DoorStrike, Fuse, Graze, Jet, MobAttack, MobLooks, MobTarget};
+use super::{
+    ClickAnswer, Curl, DoorStrike, Fuse, Graze, Jet, MobAttack, MobAttributes, MobLooks, MobTarget,
+};
 use crate::world::physics::Drive;
 
 /// How a mob moves and looks until its next tick.
 #[derive(Debug, Clone, PartialEq)]
+#[allow(
+    clippy::struct_excessive_bools,
+    reason = "independent facts, not a state"
+)]
 pub struct MobAction {
     /// Where the body faces, in degrees.
     pub yaw: f32,
@@ -50,6 +56,11 @@ pub struct MobAction {
     pub looks: MobLooks,
     /// It throws off the players who ride it. Only a plugin's mind sets it.
     pub throws: bool,
+    /// The rider who steers has tamed it: it belongs to them from now on. Nothing for a mob
+    /// without a rider or with an owner. Only a plugin's mind sets it, as the one below.
+    pub tames: bool,
+    /// The values that it has of its own from now on, which are saved with it.
+    pub attributes: Option<MobAttributes>,
     /// The loose item that it takes into its empty main hand, by the ID of a [`MobItem`].
     /// Only a plugin's mind sets it, as the two below.
     pub take: Option<u128>,
@@ -86,6 +97,8 @@ impl MobAction {
             throw_item: None,
             answer: None,
             throws: false,
+            tames: false,
+            attributes: None,
         }
     }
 }

@@ -6,8 +6,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::plugins::bad;
-use crate::config::settings::{Config, ConfigError, Mode};
+use crate::config::settings::{Config, ConfigError, Mode, value};
 
 /// The values of `forwarding.mode`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
@@ -55,7 +54,7 @@ pub(crate) fn settings(f: ForwardingFile) -> Result<Forwarding, ConfigError> {
     Ok(match f.mode {
         ForwardingMode::None => Forwarding::None,
         ForwardingMode::Velocity if f.secret_file.is_empty() => {
-            return Err(bad("forwarding.secret-file", "must name a file"));
+            return Err(value("forwarding.secret-file", "must name a file"));
         }
         ForwardingMode::Velocity => Forwarding::Velocity {
             secret_file: PathBuf::from(f.secret_file),

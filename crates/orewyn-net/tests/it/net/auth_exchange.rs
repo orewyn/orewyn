@@ -26,6 +26,14 @@ const SERVER_PUB: &str =
 const CLIENT_PUB: &str =
     "302a300506032b656e0321007d9c24316539825c1896e57f28197746793ce60cbee3ad47da9d07b85fa55e2a";
 
+/// The client as the server sees it.
+fn client_info() -> PeerInfo {
+    PeerInfo {
+        name: "Steve".into(),
+        key: hex(CLIENT_PUB),
+    }
+}
+
 #[test]
 fn public_keys_match_java() {
     assert_eq!(KeyPair::from_secret(fill(1)).public_spki(), hex(SERVER_PUB));
@@ -37,10 +45,7 @@ fn public_keys_match_java() {
 
 #[test]
 fn both_sides_derive_vanillas_keys_and_digests() {
-    let client_info = PeerInfo {
-        name: "Steve".into(),
-        key: hex(CLIENT_PUB),
-    };
+    let client_info = client_info();
     let server_info = PeerInfo {
         name: SERVER_NAME.into(),
         key: hex(SERVER_PUB),
@@ -74,10 +79,7 @@ fn both_sides_derive_vanillas_keys_and_digests() {
 
 #[test]
 fn a_wrong_digest_is_refused() {
-    let client_info = PeerInfo {
-        name: "Steve".into(),
-        key: hex(CLIENT_PUB),
-    };
+    let client_info = client_info();
     let server = KeyPair::from_secret(fill(1))
         .agree(Side::Server, SERVER_NAME, &client_info, COMMON)
         .unwrap();
@@ -89,10 +91,7 @@ fn a_wrong_digest_is_refused() {
 
 #[test]
 fn bad_and_weak_keys_are_refused() {
-    let mut short = PeerInfo {
-        name: "Steve".into(),
-        key: hex(CLIENT_PUB),
-    };
+    let mut short = client_info();
     short.key.pop();
     assert!(matches!(
         KeyPair::from_secret(fill(1)).agree(Side::Server, SERVER_NAME, &short, COMMON),

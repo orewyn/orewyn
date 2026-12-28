@@ -1,6 +1,6 @@
 //! A config key that names a plugin.
 
-use crate::config::settings::ConfigError;
+use crate::config::settings::{self, ConfigError};
 use crate::config::worlds::valid_world_id;
 
 pub(crate) fn plugin_id(
@@ -15,11 +15,9 @@ pub(crate) fn plugin_id(
     if valid_world_id(value) {
         Ok(Some(value.to_owned()))
     } else {
-        Err(ConfigError::Value {
-            key: table,
-            reason: format!(
-                "`{id}` has `{key} = \"{value}\"`, which is not a plugin ID (`vendor:name`)"
-            ),
-        })
+        Err(settings::value(
+            table,
+            format!("`{id}` has `{key} = \"{value}\"`, which is not a plugin ID (`vendor:name`)"),
+        ))
     }
 }

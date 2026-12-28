@@ -2,13 +2,13 @@
 //! default and bound to localhost
 //! ([ADR-0232](../../../docs/adr/ADR-0232-plugins-serve-http-through-the-instance.md)).
 
-use std::net::{IpAddr, SocketAddr};
+use std::net::SocketAddr;
 
 use serde::{Deserialize, Serialize};
 
 use crate::config::Key;
+use crate::config::admin::address;
 use crate::config::network::positive;
-use crate::config::plugins::bad;
 use crate::config::settings::ConfigError;
 
 /// The `[http]` table as written.
@@ -46,16 +46,13 @@ impl Default for HttpFile {
 }
 
 pub(crate) fn settings(f: &HttpFile) -> Result<Option<HttpSettings>, ConfigError> {
-    let ip: IpAddr = f
-        .bind
-        .parse()
-        .map_err(|_| bad("http.bind", &format!("{:?} is not an IP address", f.bind)))?;
+    let bind = address("http.bind", &f.bind, f.port)?;
     let max_connections_per_address = positive(
         "http.max-connections-per-address",
         f.max_connections_per_address,
     )?;
     Ok(f.enabled.then_some(HttpSettings {
-        bind: SocketAddr::new(ip, f.port),
+        bind,
         max_connections_per_address,
     }))
 }

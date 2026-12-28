@@ -45,24 +45,11 @@ async fn plain_frames_round_trip() {
 #[tokio::test]
 async fn compressed_and_encrypted_frames_round_trip() {
     let (mut a, mut b) = pair().await;
-    let one = StreamKey {
-        key: [7; 16],
-        iv: [1; 16],
-    };
-    let two = StreamKey {
-        key: [9; 16],
-        iv: [2; 16],
-    };
+    let (ka, kb) = keys();
     a.enable_compression(64);
     b.enable_compression(64);
-    a.enable_encryption(&StreamKeys {
-        outbound: one.clone(),
-        inbound: two.clone(),
-    });
-    b.enable_encryption(&StreamKeys {
-        outbound: two,
-        inbound: one,
-    });
+    a.enable_encryption(&ka);
+    b.enable_encryption(&kb);
     exchange(&mut a, &mut b).await;
 }
 

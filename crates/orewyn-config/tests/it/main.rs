@@ -12,3 +12,11 @@ mod parse_errors;
 mod removed_keys;
 mod templates;
 mod world_keys;
+
+/// Why the config text `body` is refused; empty when it is not.
+pub(crate) fn error_of(body: &str) -> String {
+    orewyn_config::Config::from_toml(body)
+        .err()
+        .map(|e| e.to_string())
+        .unwrap_or_default()
+}

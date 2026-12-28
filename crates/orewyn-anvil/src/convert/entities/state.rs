@@ -1,6 +1,7 @@
 //! The `orewyn` compound of an entity: what vanilla has no field for.
 
 use crate::wire::{Nbt, NbtCompound, NbtList};
+use orewyn_shared::world::mobs::MobAttributes;
 use orewyn_shared::world::spawning::Category;
 use orewyn_shared::world::{MAX_BODY_HEALTH, MobBody, SavedNatural, SavedOwner, SavedState};
 
@@ -59,7 +60,23 @@ pub(super) fn read(c: &NbtCompound) -> SavedState {
         owner: owner.and_then(read_owner),
         // Those of an entity of a plugin are with its owner.
         values: bytes(owner.unwrap_or(c), "values"),
+        attributes: c
+            .get("attributes")
+            .and_then(Nbt::as_compound)
+            .and_then(read_attributes),
     }
+}
+
+fn read_attributes(c: &NbtCompound) -> Option<MobAttributes> {
+    let Some(&Nbt::Float(health)) = c.get("health") else {
+        return None;
+    };
+    let attributes = MobAttributes {
+        speed: double(c, "speed"),
+        jump: double(c, "jump"),
+        health,
+    };
+    attributes.is_valid().then_some(attributes)
 }
 
 /// A plugin number uses all 32 bits, so it is stored as the same bits.
@@ -119,6 +136,13 @@ pub(super) fn write(state: &SavedState, what: &str) -> Result<NbtCompound, Anvil
             n.insert("category", Nbt::String(category.name().to_owned()));
         }
         out.insert("natural", Nbt::Compound(n));
+    }
+    if let Some(a) = state.attributes {
+        let attributes = NbtCompound::new()
+            .with("speed", Nbt::Double(a.speed))
+            .with("jump", Nbt::Double(a.jump))
+            .with("health", Nbt::Float(a.health));
+        out.insert("attributes", Nbt::Compound(attributes));
     }
     if let Some(owner) = &state.owner {
         let components = owner.components.iter().map(|(name, version, row)| {

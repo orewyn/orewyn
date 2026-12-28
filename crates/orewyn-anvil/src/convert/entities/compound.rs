@@ -139,7 +139,7 @@ pub(crate) fn write(saved: &SavedEntity, what: &str) -> Result<NbtCompound, Anvi
         }
     }
     if let Some(tame) = saved.tame {
-        tame::write(&mut out, tame);
+        tame::write(&mut out, &saved.kind, tame);
     }
     if let Some(health) = saved.health {
         out.insert(HURT, Nbt::Float(health));

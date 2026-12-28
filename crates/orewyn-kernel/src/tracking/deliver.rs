@@ -73,6 +73,16 @@ impl State {
                 out.first(client).push(Tracked::Status { id: id.0, event });
             }
         }
+        for (world, id) in std::mem::take(&mut self.tracking.builds) {
+            let states = self.mount_states(id);
+            let watchers = trackers
+                .get(&world)
+                .into_iter()
+                .flat_map(|t| t.watchers(id));
+            for &client in watchers.filter(|_| !states.is_empty()) {
+                out.then(client, Tracked::Attributes(id.0, states.clone()));
+            }
+        }
         for (world, scene) in scenes {
             let tracker = trackers.entry(world.clone()).or_default();
             let report = self.run_tracker(&world, tracker, &scene);

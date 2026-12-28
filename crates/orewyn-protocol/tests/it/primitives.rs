@@ -3,19 +3,12 @@
 
 use orewyn_protocol::arbitrary as arb;
 use orewyn_protocol::{
-    BitSet, BoundedString, Decode, DecodeErrorKind, Encode, Nbt, TextComponent, VarInt, VarLong,
-    decode_exact, encode_to_vec,
+    BitSet, BoundedString, DecodeErrorKind, Nbt, TextComponent, VarInt, VarLong, decode_exact,
+    encode_to_vec,
 };
 use proptest::prelude::*;
 
-fn round_trip<T: Encode + Decode + PartialEq + std::fmt::Debug>(
-    value: &T,
-) -> Result<(), TestCaseError> {
-    let bytes = encode_to_vec(value);
-    let back: T = decode_exact(&bytes).map_err(|e| TestCaseError::fail(e.to_string()))?;
-    prop_assert_eq!(&back, value);
-    Ok(())
-}
+use crate::round_trip;
 
 proptest! {
     #[test]

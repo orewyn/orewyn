@@ -3,7 +3,7 @@
 use orewyn_shared::world::Preset;
 use serde::{Deserialize, Serialize};
 
-mod difficulty;
+mod choice;
 mod plugin_id;
 
 pub(crate) use plugin_id::plugin_id;
@@ -192,17 +192,9 @@ pub(crate) fn check(id: String, t: WorldTable) -> Result<WorldDef, ConfigError> 
             DIMENSION_TYPES.join(", ")
         )));
     }
-    let game_mode = match t.game_mode.as_str() {
-        "" => None,
-        name if GAME_MODES.contains(&name) => Some(name.to_owned()),
-        name => {
-            return Err(bad(format!(
-                "`{id}` has `game-mode = \"{name}\"`; the modes are {}",
-                GAME_MODES.join(", ")
-            )));
-        }
-    };
-    let difficulty = difficulty::check(&id, &t.difficulty)?;
+    let game_mode = choice::check(&id, ("game-mode", "modes", &GAME_MODES[..]), &t.game_mode)?;
+    let key = ("difficulty", "difficulties", &DIFFICULTIES[..]);
+    let difficulty = choice::check(&id, key, &t.difficulty)?;
     let storage = plugin_id("worlds", &id, "storage", &t.storage)?;
     if storage.is_some() && t.path.is_empty() {
         return Err(bad(format!("`{id}` has a `storage` but no `path` to open")));

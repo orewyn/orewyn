@@ -164,6 +164,21 @@ impl SessionService {
             .map_err(unavailable)
     }
 
+    /// The answer to a question about one player: `None` when nobody has
+    /// what was asked for.
+    async fn found(&self, response: reqwest::Response) -> Result<Option<String>, SessionError> {
+        match response.status().as_u16() {
+            200 => body::text(response).await.map(Some),
+            204 | 404 => Ok(None),
+            status => {
+                if status >= 500 {
+                    self.forget_endpoints().await;
+                }
+                Err(unavailable(format!("status {status}")))
+            }
+        }
+    }
+
     /// The endpoint may have moved: the discovery document is read again
     /// next time.
     async fn forget_endpoints(&self) {
