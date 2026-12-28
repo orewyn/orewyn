@@ -14,6 +14,16 @@ pub(super) fn tags(
         .collect()
 }
 
+/// The members of each tag of a registry in the order of the files.
+pub(super) fn ordered_tags(
+    all: &orewyn_datapack::Tags,
+    registry: &str,
+) -> BTreeMap<String, Vec<String>> {
+    all.of(registry)
+        .map(|(tag, members)| (tag.to_owned(), members.to_vec()))
+        .collect()
+}
+
 /// The block entity type of each block that has one, empty without the vanilla data.
 pub(super) fn block_entities(config: &Config) -> BTreeMap<String, String> {
     let dir = config.data_dir.join(crate::version::VERSION_NAME);

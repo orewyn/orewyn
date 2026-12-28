@@ -55,6 +55,8 @@ pub struct CommandEnv {
     pub components: Option<Arc<dyn crate::model::item::ComponentRules>>,
     /// The names of the dialog registry in the order the client numbers them.
     pub dialogs: Arc<[String]>,
+    /// The dialogs of each dialog tag, of vanilla and of the data packs.
+    pub dialog_tags: Arc<BTreeMap<String, Vec<String>>>,
     /// The entity types of each entity type tag (`minecraft:raiders`), for `type=#`.
     pub entity_tags: Arc<BTreeMap<String, BTreeSet<String>>>,
     /// The names of the biome registry in the order of their IDs, for `execute if biome`.
