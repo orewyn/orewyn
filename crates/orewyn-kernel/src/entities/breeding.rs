@@ -88,16 +88,16 @@ impl State {
             return false;
         };
         let mode = self.mode_of(player);
-        let love = self
-            .mob_rules(&used.world, used.kind)
-            .breeding
-            .map(|b| b.love);
+        let rules = self.mob_rules(&used.world, used.kind);
+        let love = rules.breeding.map(|b| b.love);
+        // What tames a wild one is not food to it yet.
+        let tames = rules.taming.is_some_and(|t| t.items.contains(&item));
         let Some(e) = self.entities.all.get_mut(&target) else {
             return false;
         };
         let mut life = e.life;
         // A rolled up armadillo eats nothing.
-        if e.is_curled() || !life.feed(love) {
+        if e.is_curled() || (tames && e.tame.is_none()) || !life.feed(love) {
             return false;
         }
         e.life = life;
@@ -168,8 +168,13 @@ impl State {
         };
         let like = picked.into_iter().find(|e| e.kind == kind);
         let mut metadata = like.map(inherited).unwrap_or_default();
-        // As in vanilla, the owner is that of the parent that starts it.
-        let tame = first.tame.or(second.tame);
+        // As in vanilla, the owner is that of the parent that starts it, but the rules of the
+        // baby's type can have it born wild.
+        let wild = kind
+            .info()
+            .is_some_and(|k| self.mob_rules(first.world(), k.name).wild_young);
+        let tame = first.tame.or(second.tame).filter(|_| !wild);
+        let parents = first.attributes.zip(second.attributes).map(<[_; 2]>::from);
         let (world, position) = (first.world().clone(), first.position);
         // One rabbit in 20 has the coat of the place, not of a parent.
         // So does one that takes after neither parent.
@@ -193,6 +198,7 @@ impl State {
         );
         baby.metadata = metadata;
         baby.born_tamed(tame);
+        baby.parents = parents;
         baby.new_kid(&mut random);
         baby.grown_to(Life::born(rules.growth));
         self.entities.add(id, baby);

@@ -29,12 +29,7 @@ pub fn run(args: &[String]) -> Result<()> {
     vanilla::accept_eula(args, "vanilla server")?;
     let root = workspace_root();
     let version = target_version(&root)?;
-    let jar = root.join(".cache").join(format!("server-{version}.jar"));
-    ensure!(
-        jar.exists(),
-        "{} not found: run `cargo xtask extract-data` first",
-        jar.display()
-    );
+    let jar = vanilla::server_jar(&root, &version)?;
     let vanilla = root.join("data/vanilla").join(&version);
     let template = root.join(".cache").join(format!("compare-{version}"));
     vanilla::remove(&template)?;

@@ -124,11 +124,16 @@ fn other(name: &str) -> Option<Shape> {
     })
 }
 
-fn int_bounds(nbt: &Nbt, regs: &Registries) -> bool {
+fn int_bounds(nbt: &Nbt, _: &Registries) -> bool {
+    bounds(nbt, whole)
+}
+
+/// A value that `read` takes, or `{min, max}` of such values with the bounds in order.
+fn bounds<T: PartialOrd>(nbt: &Nbt, read: fn(&Nbt) -> Option<T>) -> bool {
     let Some(range) = nbt.as_compound() else {
-        return whole(nbt, regs).is_some();
+        return read(nbt).is_some();
     };
-    let end = |key| range.get(key).map(|end| whole(end, regs));
+    let end = |key| range.get(key).map(read);
     match (end("min"), end("max")) {
         (Some(None), _) | (_, Some(None)) => false,
         (Some(min), Some(max)) => min <= max,

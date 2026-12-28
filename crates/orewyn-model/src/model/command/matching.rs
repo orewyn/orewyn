@@ -187,8 +187,23 @@ mod tests {
     }
 
     #[test]
+    fn words_and_choices_with_capitals_match_as_written() {
+        let s = spec(&["friendlyFire <value:never|hideForOwnTeam>"]);
+        let value = matches(&s, "friendlyFire hideForOwnTeam").map(|m| m.arg("value").to_owned());
+        assert_eq!(value, Ok("hideForOwnTeam".to_owned()));
+        assert!(matches(&s, "friendlyfire never").is_err());
+        assert!(matches(&s, "friendlyFire hideforownteam").is_err());
+    }
+
+    #[test]
     fn a_syntax_that_is_wrong_is_refused() {
-        for bad in ["<a>", "<a:thing>", "Upper", "<a:text> b", "<a:int(2..1)>"] {
+        for bad in [
+            "<a>",
+            "<a:thing>",
+            "<A:word>",
+            "<a:text> b",
+            "<a:int(2..1)>",
+        ] {
             assert!(parse_syntax(bad).is_err(), "{bad}");
         }
     }

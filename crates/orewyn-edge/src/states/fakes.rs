@@ -4,9 +4,10 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use crate::edge::states::position::position;
 use crate::model::{ChunkChange, Fake, FakeSign, SignSide};
 use crate::protocol::generated::play::clientbound::{BlockDestruction, BlockEntityData};
-use crate::protocol::{Nbt, NbtCompound, NbtList, Position, VarInt, marker};
+use crate::protocol::{Nbt, NbtCompound, NbtList, VarInt, marker};
 use orewyn_shared::world::{BlockRegistry, ChunkPos};
 
 use crate::edge::error::EdgeError;
@@ -44,7 +45,7 @@ fn side(side: &SignSide) -> Result<Nbt, EdgeError> {
 }
 
 fn sign_packet(
-    [x, y, z]: Pos,
+    at: Pos,
     sign: &FakeSign,
     reg: &BlockRegistry,
 ) -> Result<Option<BlockEntityData>, EdgeError> {
@@ -58,7 +59,7 @@ fn sign_packet(
     };
     let [front, back] = &sign.sides;
     Ok(Some(BlockEntityData {
-        pos: Position::new(x, y, z).map_err(|e| setup(&e))?,
+        pos: position(at)?,
         block_entity_type: VarInt(kind),
         data: NbtCompound::default()
             .with("front_text", side(front)?)
@@ -185,10 +186,10 @@ pub(crate) async fn show(
 pub(crate) async fn crack(
     io: &mut Io<marker::Play>,
     id: i32,
-    [x, y, z]: Pos,
+    at: Pos,
     stage: u8,
 ) -> Result<(), EdgeError> {
-    let pos = Position::new(x, y, z).map_err(|e| setup(&e))?;
+    let pos = position(at)?;
     let progress = stage;
     let id = VarInt(id);
     io.send(&BlockDestruction { id, pos, progress }).await

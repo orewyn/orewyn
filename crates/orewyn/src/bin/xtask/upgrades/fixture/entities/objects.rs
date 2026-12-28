@@ -44,27 +44,15 @@ fn hanging(era: Era) -> Vec<Summon> {
         );
         out.push(Summon::still(id, &extra).with_block("stone", -1));
     }
-    let mut chain = Item::new(
-        if era.since(1, 21, 9) {
-            "iron_chain"
-        } else {
-            "chain"
-        },
-        5,
-    );
+    let mut chain = Item::new(super::super::blocks::chain(era), 5);
     chain.name = Some("Links");
-    let scute = if era.components() {
-        "turtle_scute"
-    } else {
-        "scute"
-    };
     let grass = Item::new(super::super::blocks::grass(era), 2);
     for item in [
         gear::sword(),
         gear::shulker(),
         gear::potion("lingering_potion"),
         chain,
-        Item::new(scute, 2),
+        Item::new(super::super::blocks::scute(era), 2),
         grass,
     ] {
         out.push(item_entity(&item, era));

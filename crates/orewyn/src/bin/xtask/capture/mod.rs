@@ -7,7 +7,7 @@
 use std::fs;
 use std::process::Command;
 
-use anyhow::{Context, Result, bail, ensure};
+use anyhow::{Context, Result, ensure};
 
 use crate::reference::server::Server;
 use crate::{flag_value, vanilla, workspace_root};
@@ -27,13 +27,7 @@ pub fn run(args: &[String]) -> Result<()> {
     let version = vanilla::version(args, &root)?;
     let seconds = flag_value(args, "--seconds").unwrap_or("10");
     let java = vanilla::java(args);
-    let jar = root.join(".cache").join(format!("server-{version}.jar"));
-    if !jar.exists() {
-        bail!(
-            "{} not found: run `cargo xtask extract-data` first",
-            jar.display()
-        );
-    }
+    let jar = vanilla::server_jar(&root, &version)?;
     let out_dir = root.join("data/vanilla").join(&version).join("captures");
     fs::create_dir_all(&out_dir)?;
     let out = out_dir.join("vanilla-server.bin");

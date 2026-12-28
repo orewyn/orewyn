@@ -9,7 +9,7 @@ use serde_json::json;
 use super::fixture::{self, Era};
 use super::session::{self, RADIUS};
 use super::{Release, blend, upgrade, world};
-use crate::files::copy_dir;
+use crate::files::{self, copy_dir};
 use crate::reference::server::Server;
 
 /// The fixed seed of every upgrade reference.
@@ -25,9 +25,7 @@ pub fn one(
     pack: &blend::Pack,
 ) -> Result<()> {
     for dir in [scratch, out] {
-        if dir.exists() {
-            fs::remove_dir_all(dir)?;
-        }
+        files::remove_dir(dir)?;
     }
     let run = scratch.join("old");
     eprintln!("{}: generating with {}", old.version, old.java);

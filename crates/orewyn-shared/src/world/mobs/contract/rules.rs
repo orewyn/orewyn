@@ -30,14 +30,16 @@ impl Wire for Breeding {
 
 impl Wire for Taming {
     fn put(&self, out: &mut Vec<u8>) {
-        self.item.put(out);
+        self.items.put(out);
         self.one_in.put(out);
+        u8::from(self.trusts).put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
         Some(Self {
-            item: Wire::take(input)?,
+            items: Wire::take(input)?,
             one_in: Wire::take(input)?,
+            trusts: u8::take(input)? != 0,
         })
     }
 }
@@ -93,6 +95,7 @@ impl Wire for MobRules {
     fn put(&self, out: &mut Vec<u8>) {
         self.breeding.put(out);
         self.taming.put(out);
+        u8::from(self.wild_young).put(out);
         self.shearing.put(out);
         self.grazing.put(out);
         self.laying.put(out);
@@ -103,6 +106,7 @@ impl Wire for MobRules {
         Some(Self {
             breeding: Wire::take(input)?,
             taming: Wire::take(input)?,
+            wild_young: u8::take(input)? != 0,
             shearing: Wire::take(input)?,
             grazing: Wire::take(input)?,
             laying: Wire::take(input)?,

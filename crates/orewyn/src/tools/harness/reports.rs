@@ -29,18 +29,11 @@ pub(crate) fn read_blocks(
         .map_err(|e| e.to_string())
 }
 
-/// The item names, to name what a menu shows.
-pub(crate) fn read_items(data_dir: &std::path::Path) -> Result<ItemNames, String> {
-    read_registry(data_dir, "minecraft:item")
-}
-
-/// The entity type names, to name what a watching player sees.
-pub(crate) fn read_entity_kinds(data_dir: &std::path::Path) -> Result<ItemNames, String> {
-    read_registry(data_dir, "minecraft:entity_type")
-}
-
 /// The names of the entries of one registry by their ID, without `minecraft:`.
-fn read_registry(data_dir: &std::path::Path, registry: &str) -> Result<ItemNames, String> {
+pub(crate) fn read_registry(
+    data_dir: &std::path::Path,
+    registry: &str,
+) -> Result<ItemNames, String> {
     let doc: serde_json::Value =
         serde_json::from_str(&report(data_dir, "registries.json")?).map_err(|e| e.to_string())?;
     let entries = doc[registry]["entries"]

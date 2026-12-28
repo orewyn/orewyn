@@ -6,8 +6,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use anyhow::{Context, Result, bail};
-use serde_json::Value;
+use anyhow::{Context, Result};
+
+use crate::project;
 
 /// The skill for work on orewyn itself; plugin authors do not get it.
 const MAINTAIN: &str = "orewyn-skills-maintain";
@@ -86,18 +87,7 @@ fn link(dir: &Path, name: &str) -> Result<()> {
 
 /// The checkout of orewyn that the crate's `orewyn-sdk` comes from, and its revision.
 pub fn sdk(dir: &Path) -> Result<(PathBuf, String)> {
-    let out = Command::new(std::env::var("CARGO").unwrap_or_else(|_| "cargo".into()))
-        .current_dir(dir)
-        .args(["metadata", "--format-version", "1"])
-        .output()
-        .context("running cargo metadata")?;
-    if !out.status.success() {
-        bail!(
-            "cargo metadata failed: {}",
-            String::from_utf8_lossy(&out.stderr)
-        );
-    }
-    let meta: Value = serde_json::from_slice(&out.stdout)?;
+    let meta = project::metadata(dir)?;
     let sdk = meta["packages"]
         .as_array()
         .into_iter()
@@ -114,11 +104,12 @@ pub fn sdk(dir: &Path) -> Result<(PathBuf, String)> {
     let rev = sdk["source"]
         .as_str()
         .and_then(|s| s.split('#').nth(1))
-        .map_or_else(|| head(&checkout), str::to_owned);
+        .map_or_else(|| rev_of(&checkout), str::to_owned);
     Ok((checkout, rev))
 }
 
-fn head(checkout: &Path) -> String {
+/// The revision of a checkout, or `main` when git cannot tell.
+pub fn rev_of(checkout: &Path) -> String {
     Command::new("git")
         .current_dir(checkout)
         .args(["rev-parse", "HEAD"])
@@ -129,11 +120,6 @@ fn head(checkout: &Path) -> String {
             || "main".to_owned(),
             |o| String::from_utf8_lossy(&o.stdout).trim().to_owned(),
         )
-}
-
-/// The revision of a checkout, for `cargo orewyn new`.
-pub fn rev_of(checkout: &Path) -> String {
-    head(checkout)
 }
 
 /// `cargo orewyn skills`: updates the installed skills to the SDK's revision.

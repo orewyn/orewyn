@@ -5,13 +5,14 @@
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
-//! [`Porter`].
+//! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is. A donkey is tamed by riding and has values of its own: see [`Bronco`].
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+mod bronco;
 mod cross;
 mod dresser;
 mod hunter;
@@ -31,6 +32,7 @@ use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
+use bronco::Bronco;
 use cross::{Mare, eats};
 use dresser::Dresser;
 use hunter::Hunter;
@@ -72,14 +74,25 @@ impl MobMind for Walker {
     }
 }
 
+/// What always tames a wolf and a cat, and always wins the trust of an ocelot.
+fn taming(kind: &str) -> Option<Taming> {
+    let items: &[&str] = match kind {
+        "wolf" => &["minecraft:bone"],
+        "cat" | "ocelot" => &["minecraft:cod", "minecraft:salmon"],
+        _ => return None,
+    };
+    Some(Taming {
+        items: items.iter().map(|item| (*item).to_string()).collect(),
+        one_in: 1,
+        trusts: kind == "ocelot",
+    })
+}
+
 /// A wolf that one bone always tames, a sheep that gives a pumpkin to shears, and a goat
 /// that every time spawns with a helmet.
 fn rules(kind: &str) -> MobRules {
     MobRules {
-        taming: (kind == "wolf").then(|| Taming {
-            item: "minecraft:bone".to_string(),
-            one_in: 1,
-        }),
+        taming: taming(kind),
         breeding: (!eats(kind).is_empty()).then_some(Breeding {
             love: 600,
             rest: 6_000,
@@ -98,6 +111,7 @@ fn rules(kind: &str) -> MobRules {
             })
             .into_iter()
             .collect(),
+        wild_young: matches!(kind, "horse" | "donkey" | "mule"),
         ..MobRules::default()
     }
 }
@@ -121,6 +135,10 @@ fn mount(kind: &str) -> Option<Mount> {
     };
     match kind {
         "horse" => Some(ridden(2, "minecraft:saddle")),
+        "donkey" => Some(Mount {
+            breaks_in: true,
+            ..ridden(1, "minecraft:saddle")
+        }),
         "strider" => Some(Mount {
             steer: Some("minecraft:warped_fungus_on_a_stick".to_string()),
             ..ridden(1, "minecraft:saddle")
@@ -182,6 +200,7 @@ impl Herd {
             "creeper",
             "fox",
             "cat",
+            "ocelot",
             "pig",
             "goat",
             "horse",
@@ -218,9 +237,10 @@ impl Herd {
                 })),
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
                 "goat" => Box::new(Porter::default()),
+                "donkey" => Box::new(Bronco),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
-                    still: mount(kind).is_some(),
+                    still: mount(kind).is_some() || kind == "ocelot",
                 }),
             })
         })

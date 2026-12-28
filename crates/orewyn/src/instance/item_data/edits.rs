@@ -26,7 +26,7 @@ const MAX_JSON: usize = 16 * 1024;
 /// The most edits that one plugin keeps.
 const MAX_EDITS: usize = 1024;
 
-/// What the edits of every plugin come to.
+/// The edits of one plugin, or what the edits of every plugin come to.
 #[derive(Debug, Default)]
 pub(super) struct Changes {
     /// The kinds of vanilla recipes that a plugin turned on.
@@ -37,18 +37,10 @@ pub(super) struct Changes {
     pub(super) added: BTreeMap<String, Value>,
 }
 
-/// The edits of one plugin.
-#[derive(Debug, Default)]
-struct Own {
-    kinds: BTreeSet<Kind>,
-    removed: BTreeSet<String>,
-    added: BTreeMap<String, Value>,
-}
-
 #[derive(Debug, Default)]
 struct State {
     /// By plugin ID: of two that add one recipe, the one that sorts last wins.
-    plugins: BTreeMap<String, Own>,
+    plugins: BTreeMap<String, Changes>,
     changed: bool,
 }
 
@@ -94,7 +86,7 @@ impl Editor {
         &self,
         plugin: &str,
         id: &str,
-        change: impl FnOnce(&mut Own) -> bool,
+        change: impl FnOnce(&mut Changes) -> bool,
     ) -> Result<(), String> {
         let mut state = self.state();
         let own = state.plugins.entry(plugin.to_owned()).or_default();

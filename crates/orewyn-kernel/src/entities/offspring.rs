@@ -5,11 +5,12 @@
 //! coat, and a fox's kit does not trust the player. Upgrade path: with breeding of
 //! villagers, coats of breeding and the trust of foxes.
 
-use orewyn_shared::world::mobs::Life;
+use orewyn_shared::world::mobs::{Life, is_horse_kin};
 use orewyn_shared::world::ticks::TickRandom;
 
 use super::breeding::{BABY, OWN};
 use super::shearing::SHORN;
+use super::taming::{FLAGS, HORSE_TAMED};
 use super::zombies::FOR_GOOD;
 use super::{Entity, living_size};
 use crate::kernel::entity_tracking::EntityKind;
@@ -64,12 +65,20 @@ pub(super) fn baby_kind(
 
 /// What a baby takes from the parent that it is like.
 pub(super) fn inherited(like: &Entity) -> Vec<Metadata> {
-    let sheep = like.kind.info().is_some_and(|k| k.name == "sheep");
+    let kind = like.kind.info().map_or("", |k| k.name);
+    let (sheep, horse) = (kind == "sheep", is_horse_kin(kind));
     let mut metadata = like.metadata.clone();
     metadata.retain(|(index, _)| *index >= OWN && *index != BABY);
     for (index, value) in &mut metadata {
-        if let (true, MetadataValue::Byte(bits)) = (sheep && *index == SHORN.0, value) {
+        let MetadataValue::Byte(bits) = value else {
+            continue;
+        };
+        if sheep && *index == SHORN.0 {
             *bits &= !SHORN.1;
+        }
+        // Only an owner shows a baby tamed, and `born_tamed` gives it that.
+        if horse && *index == FLAGS {
+            *bits &= !HORSE_TAMED;
         }
     }
     metadata
@@ -78,9 +87,9 @@ pub(super) fn inherited(like: &Entity) -> Vec<Metadata> {
 /// What a baby takes from the looks of the parent: not what the parent is doing.
 fn looks_of(parent: &Entity, kind: &str) -> Vec<Metadata> {
     let mut looks = inherited(parent);
-    // Whether it is rolled up, sits or carries nectar, and the size of a grown cube.
+    // Whether it is rolled up, sits, trusts or carries nectar, and the size of a grown cube.
     let doing = match kind {
-        "armadillo" | "bee" | "sulfur_cube" => Some(18),
+        "armadillo" | "bee" | "ocelot" | "sulfur_cube" => Some(18),
         "fox" => Some(19),
         _ => None,
     };
@@ -125,7 +134,8 @@ impl State {
         if !grows && !STAYS.contains(&used.kind) {
             return false;
         }
-        let (position, tame) = (parent.position, parent.tame);
+        let wild = self.mob_rules(&used.world, used.kind).wild_young;
+        let (position, tame) = (parent.position, parent.tame.filter(|_| !wild));
         // A villager's baby has no profession, and monsters take nothing over.
         let looks = (grows && used.kind != "villager").then(|| looks_of(parent, used.kind));
         let Some(id) = self.egg_mob(&used.world, used.kind, position, 0.0) else {

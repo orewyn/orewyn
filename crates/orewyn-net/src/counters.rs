@@ -40,28 +40,25 @@ thread_local! {
     };
 }
 
+/// Adds to one counter of this thread.
+fn add(counter: fn(&Local) -> &AtomicU64, by: u64) {
+    let _ = LOCAL.try_with(|l| counter(l).fetch_add(by, Relaxed));
+}
+
 pub(crate) fn read(bytes: usize) {
-    let _ = LOCAL.try_with(|l| {
-        l.bytes_in.fetch_add(bytes as u64, Relaxed);
-    });
+    add(|l| &l.bytes_in, bytes as u64);
 }
 
 pub(crate) fn frame_in() {
-    let _ = LOCAL.try_with(|l| {
-        l.packets_in.fetch_add(1, Relaxed);
-    });
+    add(|l| &l.packets_in, 1);
 }
 
 pub(crate) fn frame_out() {
-    let _ = LOCAL.try_with(|l| {
-        l.packets_out.fetch_add(1, Relaxed);
-    });
+    add(|l| &l.packets_out, 1);
 }
 
 pub(crate) fn written(bytes: usize) {
-    let _ = LOCAL.try_with(|l| {
-        l.bytes_out.fetch_add(bytes as u64, Relaxed);
-    });
+    add(|l| &l.bytes_out, bytes as u64);
 }
 
 /// The counters, summed over all threads.

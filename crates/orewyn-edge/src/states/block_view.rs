@@ -3,11 +3,12 @@
 
 use std::collections::BTreeMap;
 
+use crate::edge::states::position::position;
 use crate::model::ChunkChange;
 use crate::protocol::generated::play::clientbound::{
     BlockChangedAck, BlockUpdate, LightUpdate, SectionBlocksUpdate,
 };
-use crate::protocol::{Position, PrefixedVec, VarInt, VarLong, marker};
+use crate::protocol::{PrefixedVec, VarInt, VarLong, marker};
 use orewyn_shared::world::{BlockRegistry, ChunkLight, SectionLight};
 
 use crate::edge::chunk_wire::{block_entity_update as update, chunk_biomes, light_data};
@@ -25,8 +26,8 @@ pub(crate) async fn ack(io: &mut Io<marker::Play>, sequence: i32) -> Result<(), 
     .await
 }
 
-async fn block(io: &mut Io<marker::Play>, ([x, y, z], state): Block) -> Result<(), EdgeError> {
-    let pos = Position::new(x, y, z).map_err(|e| EdgeError::Setup(e.to_string()))?;
+async fn block(io: &mut Io<marker::Play>, (at, state): Block) -> Result<(), EdgeError> {
+    let pos = position(at)?;
     let block_state = VarInt(i32::try_from(state).unwrap_or(0));
     io.send(&BlockUpdate { pos, block_state }).await
 }

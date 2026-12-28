@@ -4,8 +4,7 @@ use std::path::PathBuf;
 
 use super::{Cluster, ClusterFile, ExternalFile, Member};
 use crate::config::forwarding::ForwardingMode;
-use crate::config::plugins::bad;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 pub(super) fn proxy(
     table: &ClusterFile,
@@ -13,18 +12,24 @@ pub(super) fn proxy(
     secret_file: &str,
 ) -> Result<Cluster, ConfigError> {
     if table.games.is_empty() {
-        return Err(bad("cluster.games", "a proxy needs a game instance"));
+        return Err(value("cluster.games", "a proxy needs a game instance"));
     }
     if table.external.keys().any(|n| table.games.contains_key(n)) {
-        return Err(bad("cluster.external", "a name is in `cluster.games` too"));
+        return Err(value(
+            "cluster.external",
+            "a name is in `cluster.games` too",
+        ));
     }
     let known = |n: &String| table.games.contains_key(n) || table.external.contains_key(n);
     if !table.fallback.iter().all(known) {
-        return Err(bad("cluster.fallback", "names no instance of the cluster"));
+        return Err(value(
+            "cluster.fallback",
+            "names no instance of the cluster",
+        ));
     }
     let forwards = |e: &ExternalFile| e.forwarding == ForwardingMode::Velocity;
     if secret_file.is_empty() && table.external.values().any(forwards) {
-        return Err(bad("forwarding.secret-file", "must name a file"));
+        return Err(value("forwarding.secret-file", "must name a file"));
     }
     Ok(Cluster::Proxy {
         member,
@@ -42,7 +47,7 @@ fn address(written: &str) -> Result<Option<(String, u16)>, ConfigError> {
     if written.is_empty() {
         return Ok(None);
     }
-    let refused = || bad("cluster.transfer-to", "must be a host and a port");
+    let refused = || value("cluster.transfer-to", "must be a host and a port");
     let (host, port) = written.rsplit_once(':').ok_or_else(refused)?;
     let host = match host.strip_prefix('[').and_then(|h| h.strip_suffix(']')) {
         Some(inner) => inner,

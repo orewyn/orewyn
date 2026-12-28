@@ -2,12 +2,7 @@
 
 use orewyn_config::{Config, TemplateDef};
 
-fn error(body: &str) -> String {
-    Config::from_toml(body)
-        .err()
-        .map(|e| e.to_string())
-        .unwrap_or_default()
-}
+use crate::error_of;
 
 #[test]
 fn templates_are_read_with_their_keys_and_the_default_limit() {
@@ -34,13 +29,14 @@ fn templates_are_read_with_their_keys_and_the_default_limit() {
 
 #[test]
 fn bad_templates_are_refused_with_a_reason() {
-    let t = |keys: &str| error(&format!("[templates.\"a:b\"]\n{keys}"));
+    let t = |keys: &str| error_of(&format!("[templates.\"a:b\"]\n{keys}"));
     assert!(t("path = \"p\"\n").contains("storage"));
     assert!(t("storage = \"vanilla:anvil\"\n").contains("path"));
     assert!(t("storage = \"Not An Id\"\npath = \"p\"\n").contains("templates"));
     assert!(t("storage = \"a:s\"\npath = \"p\"\nseed = \"1\"\n").contains("seed"));
-    assert!(error("[templates]\nmax-chunks = 0\n").contains("max-chunks"));
+    assert!(error_of("[templates]\nmax-chunks = 0\n").contains("max-chunks"));
     assert!(
-        error("[templates.\"Arena\"]\nstorage = \"a:s\"\npath = \"p\"\n").contains("template ID")
+        error_of("[templates.\"Arena\"]\nstorage = \"a:s\"\npath = \"p\"\n")
+            .contains("template ID")
     );
 }

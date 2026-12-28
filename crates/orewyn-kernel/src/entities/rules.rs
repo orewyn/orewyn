@@ -33,9 +33,11 @@ fn vanilla(kind: &str, tamed_by: Option<&str>) -> MobRules {
             experience: [1, 7],
         }),
         taming: tamed_by.map(|item| Taming {
-            item: item.to_owned(),
+            items: vec![item.to_owned()],
             one_in: 3,
+            trusts: false,
         }),
+        wild_young: false,
         shearing: sheared.then(|| Shearing {
             table: format!("minecraft:shearing/{kind}"),
             becomes: (kind == "mooshroom").then(|| "cow".to_owned()),

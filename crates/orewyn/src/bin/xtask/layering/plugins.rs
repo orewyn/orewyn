@@ -9,6 +9,8 @@ use std::path::Path;
 
 use anyhow::Result;
 
+use crate::files;
+
 /// The orewyn crates that a test plugin may use.
 const PLUGIN_CRATES: [&str; 2] = ["orewyn-sdk", "orewyn-shared"];
 
@@ -59,35 +61,18 @@ pub fn errors(root: &Path) -> Result<Vec<String>> {
     Ok(errors)
 }
 
-/// The orewyn crates that a template may use.
-const SDK_CRATES: [&str; 1] = ["orewyn-sdk"];
-
-/// Every `Cargo.toml` below `templates/`, however deep.
-fn manifests(dir: &Path, out: &mut Vec<std::path::PathBuf>) -> Result<()> {
-    if !dir.exists() {
-        return Ok(());
-    }
-    for entry in fs::read_dir(dir)? {
-        let path = entry?.path();
-        if path.is_dir() {
-            if path.file_name().is_some_and(|n| n != "target") {
-                manifests(&path, out)?;
-            }
-        } else if path.file_name().is_some_and(|n| n == "Cargo.toml") {
-            out.push(path);
-        }
-    }
-    Ok(())
-}
-
-/// The folders whose crates are built on the SDK alone.
-const SDK_DIRS: [&str; 1] = ["templates"];
+/// The one orewyn crate that a template may use.
+const SDK_CRATE: &str = "orewyn-sdk";
 
 fn templates(root: &Path) -> Result<Vec<String>> {
-    let mut found = Vec::new();
-    for dir in SDK_DIRS {
-        manifests(&root.join(dir), &mut found)?;
-    }
+    // Every `Cargo.toml` below `templates/`, however deep.
+    let dir = root.join("templates");
+    let mut found = if dir.exists() {
+        files::walk(&dir, &["target"])?
+    } else {
+        Vec::new()
+    };
+    found.retain(|path| path.file_name().is_some_and(|n| n == "Cargo.toml"));
     let mut errors = Vec::new();
     for manifest in found {
         let doc: toml::Table = toml::from_str(&fs::read_to_string(&manifest)?)?;
@@ -125,7 +110,7 @@ fn dependency_error(table: &str, key: &str, dep: &toml::Value) -> Option<String>
         .get("package")
         .and_then(toml::Value::as_str)
         .unwrap_or(key);
-    let internal = name.starts_with("orewyn") && !SDK_CRATES.contains(&name);
+    let internal = name.starts_with("orewyn") && name != SDK_CRATE;
     (internal || name == "wasmtime" || outside_tests).then(|| {
         format!("depends on {name}; a template or SDK plugin may depend on the SDK crates only")
     })

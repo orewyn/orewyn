@@ -5,7 +5,7 @@
 
 use crate::model::{Acted, ClientAction, MENU_TEXT, Menu, MenuClick, MenuId, MenuScreen, MenuText};
 use crate::protocol::generated::play::clientbound::{
-    ContainerClose, ContainerSetContent, ContainerSetData, OpenScreen,
+    ContainerClose, ContainerSetContent, OpenScreen,
 };
 use crate::protocol::generated::play::serverbound::ContainerClick;
 use crate::protocol::generated::types::{ContainerInput, ItemStack};
@@ -15,8 +15,9 @@ use crate::edge::components::ComponentCodec;
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::chat::illegal_char;
 use crate::edge::states::items::wire;
-use crate::edge::states::window::{PLAYER_SLOTS, menu_id};
+use crate::edge::states::window::{PLAYER_SLOTS, menu_id, properties};
 use crate::edge::states::world::component;
 
 /// Container IDs that vanilla uses for chest screens.
@@ -165,12 +166,7 @@ impl MenuView {
         .await?;
         // The client works out a level cost of its own as the player types; a menu has none.
         if menu_is_anvil {
-            io.send(&ContainerSetData {
-                container_id: VarInt(self.container),
-                id: 0,
-                value: 0,
-            })
-            .await?;
+            properties::send(io, self.container, [0]).await?;
         }
         Ok(())
     }
@@ -198,10 +194,7 @@ impl MenuView {
 
 /// The typed text as vanilla's anvil filters it; `None` where it refuses it.
 pub(super) fn anvil_name(text: &str) -> Option<String> {
-    let text: String = text
-        .chars()
-        .filter(|c| *c >= ' ' && *c != '\u{a7}' && *c != '\u{7f}')
-        .collect();
+    let text: String = text.chars().filter(|c| !illegal_char(*c)).collect();
     (text.chars().count() <= MENU_TEXT).then_some(text)
 }
 

@@ -4,7 +4,7 @@ use std::path::PathBuf;
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 /// The `[events]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -68,34 +68,26 @@ pub struct EventSettings {
 impl Default for EventSettings {
     fn default() -> Self {
         // The defaults of the file are valid; a test checks it.
-        settings(EventsFile::default()).unwrap_or_else(|_| Self {
-            max_child_depth: 16,
-            rank: Vec::new(),
-            inspector_enabled: false,
-            inspector_path: PathBuf::from("logs/events.jsonl"),
-            inspector_max_mib: 64,
-        })
+        unchecked(EventsFile::default())
     }
 }
 
 pub(crate) fn settings(f: EventsFile) -> Result<EventSettings, ConfigError> {
     if f.max_child_depth == 0 || f.max_child_depth > 1024 {
-        return Err(ConfigError::Value {
-            key: "events.max-child-depth",
-            reason: "must be 1 to 1024".to_owned(),
-        });
+        return Err(value("events.max-child-depth", "must be 1 to 1024"));
     }
     if f.inspector.max_mib == 0 {
-        return Err(ConfigError::Value {
-            key: "events.inspector.max-mib",
-            reason: "must be at least 1".to_owned(),
-        });
+        return Err(value("events.inspector.max-mib", "must be at least 1"));
     }
-    Ok(EventSettings {
+    Ok(unchecked(f))
+}
+
+fn unchecked(f: EventsFile) -> EventSettings {
+    EventSettings {
         max_child_depth: f.max_child_depth,
         rank: f.rank,
         inspector_enabled: f.inspector.enabled,
         inspector_path: PathBuf::from(f.inspector.path),
         inspector_max_mib: f.inspector.max_mib,
-    })
+    }
 }

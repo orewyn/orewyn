@@ -2,26 +2,9 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::path::Path;
-
 use super::*;
-use crate::instance::item_data::{VERSION_NAME, json, load_vanilla};
-
-fn items() -> Arc<crate::model::item::ItemData> {
-    let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
-    let report = data.join(VERSION_NAME).join("reports/registries.json");
-    let registries = json(&report).unwrap();
-    let ids: BTreeMap<String, i32> = registries["minecraft:item"]["entries"]
-        .as_object()
-        .unwrap()
-        .iter()
-        .map(|(name, e)| {
-            let id = e["protocol_id"].as_i64().unwrap();
-            (name.clone(), i32::try_from(id).unwrap())
-        })
-        .collect();
-    load_vanilla(data, &ids).unwrap()
-}
+use crate::instance::item_data::VERSION_NAME;
+use crate::instance::item_data::tests::{data, vanilla};
 
 /// A shapeless recipe of one dirt whose result has these fields.
 fn of_dirt(result: &str) -> String {
@@ -33,7 +16,7 @@ fn of_dirt(result: &str) -> String {
 
 #[test]
 fn a_bad_recipe_is_refused_and_changes_nothing() {
-    let data = items();
+    let data = vanilla();
     let edits = data.edits.as_ref().unwrap();
     let diamond = r#"{"id":"minecraft:diamond"}"#;
     for id in ["no_space", "a:../b", "A:b", "a:", "a:b//c"] {
@@ -61,7 +44,7 @@ fn a_bad_recipe_is_refused_and_changes_nothing() {
 
 #[test]
 fn edits_apply_once_and_leave_with_their_plugin() {
-    let data = items();
+    let data = vanilla();
     let edits = data.edits.as_ref().unwrap();
     let dirt = data.table.get("minecraft:dirt").unwrap().id;
     let gives = |recipes: &Recipes| {
@@ -99,13 +82,12 @@ fn edits_apply_once_and_leave_with_their_plugin() {
 
 #[test]
 fn a_plugins_edit_wins_over_a_pack() {
-    let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
-    let version = data.join(VERSION_NAME);
+    let version = data().join(VERSION_NAME);
     let mut content = Content::vanilla(&version).unwrap();
     let json = serde_json::from_str(&of_dirt(r#"{"id":"minecraft:diamond"}"#)).unwrap();
     let packed = orewyn_datapack::Document { json, pack: true };
     content.recipes.insert("acme:gem".to_owned(), packed);
-    let base = items();
+    let base = vanilla();
     let editor = Editor::new(true, version, base.table.clone(), Arc::new(content));
     let gems = |recipes: &Recipes, item: &str| {
         let shapeless = recipes.shapeless.iter().chain(&recipes.added.shapeless);
@@ -135,7 +117,7 @@ fn a_plugins_edit_wins_over_a_pack() {
 
 #[test]
 fn turning_on_a_kind_reads_nothing_again_with_vanillas_recipes_on() {
-    let data = items();
+    let data = vanilla();
     let edits = data.edits.as_ref().unwrap();
     assert!(edits.turn_on_vanilla("p", "crafting").is_ok());
     assert!(edits.turn_on_vanilla("p", "stonecutting").is_ok());

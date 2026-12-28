@@ -27,20 +27,17 @@ pub fn run(args: &[String]) -> Result<()> {
     ensure!(!to.exists(), "{} already exists", to.display());
     let krate = name.replace('_', "-");
     let id = format!("acme:{krate}");
-    let checkout = root
-        .parent()
-        .map_or_else(String::new, |p| p.display().to_string());
+    let checkout = root.parent().map(Path::to_path_buf).unwrap_or_default();
     copy(
         &from,
         to,
         &[
             ("template-name", &krate),
             ("acme:template", &id),
-            ("../../crates/", &format!("{checkout}/crates/")),
+            ("../../crates/", &format!("{}/crates/", checkout.display())),
         ],
     )?;
     if !args.iter().any(|a| a == "--no-skills") {
-        let checkout = root.parent().map(Path::to_path_buf).unwrap_or_default();
         let rev = crate::skills::rev_of(&checkout);
         crate::skills::install(&checkout, to, &rev)?;
     }

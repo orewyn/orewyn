@@ -66,40 +66,29 @@ impl Attribute {
     }
 }
 
-const fn text(name: &'static str, about: &'static str) -> Attribute {
+const fn attribute(name: &'static str, kind: Kind, about: &'static str) -> Attribute {
     Attribute {
         name,
-        kind: Kind::Text,
+        kind,
         about,
         few_values: false,
     }
+}
+
+const fn text(name: &'static str, about: &'static str) -> Attribute {
+    attribute(name, Kind::Text, about)
 }
 
 const fn int(name: &'static str, about: &'static str) -> Attribute {
-    Attribute {
-        name,
-        kind: Kind::Int,
-        about,
-        few_values: false,
-    }
+    attribute(name, Kind::Int, about)
 }
 
 const fn double(name: &'static str, about: &'static str) -> Attribute {
-    Attribute {
-        name,
-        kind: Kind::Double,
-        about,
-        few_values: false,
-    }
+    attribute(name, Kind::Double, about)
 }
 
 const fn boolean(name: &'static str, about: &'static str) -> Attribute {
-    Attribute {
-        name,
-        kind: Kind::Bool,
-        about,
-        few_values: false,
-    }
+    attribute(name, Kind::Bool, about)
 }
 
 /// The attribute with this name.

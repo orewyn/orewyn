@@ -37,12 +37,20 @@ pub(crate) fn version(args: &[String], root: &Path) -> Result<String> {
     )
 }
 
+/// The downloaded server of `version`; fails when `extract-data` has not fetched it.
+pub(crate) fn server_jar(root: &Path, version: &str) -> Result<PathBuf> {
+    let jar = root.join(".cache").join(format!("server-{version}.jar"));
+    ensure!(
+        jar.exists(),
+        "{} not found: run `cargo xtask extract-data` first",
+        jar.display()
+    );
+    Ok(jar)
+}
+
 /// Removes `dir`, so that nothing of an earlier run is left in it.
 pub(crate) fn remove(dir: &Path) -> Result<()> {
-    if dir.exists() {
-        fs::remove_dir_all(dir).with_context(|| format!("removing {}", dir.display()))?;
-    }
-    Ok(())
+    crate::files::remove_dir(dir).with_context(|| format!("removing {}", dir.display()))
 }
 
 /// A vanilla server on a fresh world that answers the `cases.json` of a test folder.

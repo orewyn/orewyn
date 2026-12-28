@@ -4,7 +4,7 @@
 //! placed entities have their own lists.
 
 use super::SavedEffect;
-use crate::world::mobs::{Life, Tame};
+use crate::world::mobs::{Life, MobAttributes, Tame};
 use crate::world::prelude::{Box, String, Vec};
 use crate::world::spawning::Category;
 
@@ -167,6 +167,8 @@ pub struct SavedState {
     pub owner: Option<super::SavedOwner>,
     /// What plugins store on it, as `host:data` answers it.
     pub values: Vec<u8>,
+    /// What a mob has of its own, as its provider gave it.
+    pub attributes: Option<MobAttributes>,
 }
 
 /// What the spawn cycle keeps of a mob.
@@ -222,10 +224,15 @@ impl PartialEq for SavedState {
         (self.data, self.steered, &self.synced, &self.values)
             == (other.data, other.steered, &other.synced, &other.values)
             && (&self.natural, &self.owner) == (&other.natural, &other.owner)
+            && self.attributes.map(bits) == other.attributes.map(bits)
     }
 }
 
 impl Eq for SavedState {}
+
+fn bits(a: MobAttributes) -> (u64, u64, u32) {
+    (a.speed.to_bits(), a.jump.to_bits(), a.health.to_bits())
+}
 
 impl PartialEq for SavedNatural {
     fn eq(&self, other: &Self) -> bool {

@@ -1,9 +1,9 @@
 //! The client side of a menu: what it shows, and clicking and closing it.
 
+use crate::protocol::BoundedString;
 use crate::protocol::generated::play::Clientbound;
-use crate::protocol::generated::play::serverbound::{ContainerClick, ContainerClose, RenameItem};
+use crate::protocol::generated::play::serverbound::RenameItem;
 use crate::protocol::generated::types::{ContainerInput, DataComponent, ItemStack};
-use crate::protocol::{BoundedString, PrefixedVec, VarInt};
 
 use crate::tools::testclient::client::TestClient;
 use crate::tools::testclient::error::ClientError;
@@ -90,17 +90,8 @@ impl TestClient {
     ///
     /// Fails on a closed connection.
     pub async fn click_menu(&mut self, slot: i16, button: i8) -> Result<(), ClientError> {
-        self.send_packet(&ContainerClick {
-            container: VarInt(self.menu),
-            state_id: VarInt(0),
-            slot,
-            button,
-            input: ContainerInput::Pickup,
-            changed_slots: PrefixedVec::new(Vec::new())
-                .map_err(|_| ClientError::Unexpected("changed slots".into()))?,
-            carried: None,
-        })
-        .await
+        self.click(self.menu, slot, button, ContainerInput::Pickup)
+            .await
     }
 
     /// Types a text in the text field of the open anvil screen.
@@ -120,9 +111,6 @@ impl TestClient {
     ///
     /// Fails on a closed connection.
     pub async fn close_menu(&mut self) -> Result<(), ClientError> {
-        self.send_packet(&ContainerClose {
-            container: VarInt(self.menu),
-        })
-        .await
+        self.close_window(self.menu).await
     }
 }

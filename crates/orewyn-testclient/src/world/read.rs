@@ -1,8 +1,7 @@
 //! Reading what the instance shows.
 
 use super::{
-    AcceptTeleportation, ClientError, Clientbound, Duration, KeepAlive, NetError, Pending,
-    PlayerLoaded, Seen, TestClient, markup, simple,
+    ClientError, Clientbound, Duration, NetError, Pending, Seen, TestClient, markup, simple,
 };
 use crate::tools::testclient::protocol::generated::play::clientbound::UpdateAdvancements;
 
@@ -18,11 +17,10 @@ impl TestClient {
         let mut pending: Option<Pending> = None;
         let (mut subtitle, mut times) = (String::new(), (10, 70, 20));
         loop {
-            let Some(packet) = self.recv_play_by(deadline).await? else {
+            let Some(packet) = self.next_play_by(deadline).await? else {
                 return Ok(None);
             };
             match packet {
-                Clientbound::KeepAlive(k) => self.send_packet(&KeepAlive { id: k.id }).await?,
                 Clientbound::StartConfiguration(_) => return Ok(Some(Seen::Reconfigure)),
                 Clientbound::AwardStats(a) => {
                     let stats = a.stats.iter();
@@ -47,17 +45,8 @@ impl TestClient {
                     pending = Some((r.spawn.dimension.to_string(), None, false));
                 }
                 Clientbound::PlayerPosition(p) if pending.is_some() => {
+                    self.accept_position(&p).await?;
                     let pos = &p.change.position;
-                    self.send_packet(&AcceptTeleportation {
-                        id: p.id,
-                        x: pos.x,
-                        y: pos.y,
-                        z: pos.z,
-                        y_rot: p.change.y_rot,
-                        x_rot: p.change.x_rot,
-                    })
-                    .await?;
-                    self.send_packet(&PlayerLoaded).await?;
                     if let Some(w) = pending.as_mut() {
                         w.1 = Some((pos.x, pos.y, pos.z));
                     }
@@ -72,6 +61,10 @@ impl TestClient {
                     }
                 }
                 other => {
+                    // A container or trade screen is clicked and closed like a plugin's menu.
+                    if let Clientbound::OpenScreen(s) = &other {
+                        self.menu = s.container_id.0;
+                    }
                     crate::tools::testclient::message_click::keep(&mut self.message_click, &other);
                     crate::tools::testclient::merchant::keep(&mut self.merchant, &other);
                     let screen = crate::tools::testclient::inventory::seen(&other).or_else(|| {

@@ -17,8 +17,12 @@ const MOST_EXPERIENCE: u32 = 1_000;
 pub struct MobRules {
     /// A grown one that eats its food falls in love, and two in love can have a baby.
     pub breeding: Option<Breeding>,
-    /// An item tames it.
+    /// An item tames it, or wins its trust. A wild one takes such an item as a try to tame
+    /// it, not as food to breed by.
     pub taming: Option<Taming>,
+    /// The babies of its tamed ones are born without an owner. A type without it gives them
+    /// the owner of a parent.
+    pub wild_young: bool,
     /// Shears take something from it.
     pub shearing: Option<Shearing>,
     /// What a bite of grass does.
@@ -46,10 +50,13 @@ pub struct Breeding {
 /// How a player tames a mob of a type.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Taming {
-    /// The item, as `namespace:name`.
-    pub item: String,
+    /// The items, each as `namespace:name`. Any of them does.
+    pub items: Vec<String>,
     /// One use in this many tames. 1 always does.
     pub one_in: u32,
+    /// The mob only comes to trust players, as an ocelot: it gets no owner and takes no
+    /// order to sit. Its mind is told that it is tamed.
+    pub trusts: bool,
 }
 
 /// What shears take from a grown mob of a type. A sheep, a snow golem and a bogged show that
@@ -84,7 +91,7 @@ pub struct Grazing {
 pub struct Laying {
     /// The loot table that is rolled for the mob.
     pub table: String,
-    /// The sound that it makes, as `entity.chicken.egg`.
+    /// The sound that it makes, as `entity.chicken.egg`. Empty for none.
     pub sound: String,
 }
 
@@ -97,18 +104,18 @@ impl MobRules {
         self.breeding.is_none_or(|b| {
             let [least, most] = b.experience;
             ticks(b.rest) && ticks(b.growth) && least <= most && most <= MOST_EXPERIENCE
+        }) && self.taming.as_ref().is_none_or(|t| {
+            (1..=MAX_TYPE_ITEMS).contains(&t.items.len())
+                && t.items.iter().all(|i| fits(i))
+                && t.one_in > 0
         }) && self
-            .taming
+            .shearing
             .as_ref()
-            .is_none_or(|t| fits(&t.item) && t.one_in > 0)
-            && self
-                .shearing
-                .as_ref()
-                .is_none_or(|s| fits(&s.table) && s.becomes.as_deref().is_none_or(fits))
+            .is_none_or(|s| fits(&s.table) && s.becomes.as_deref().is_none_or(fits))
             && self
                 .laying
                 .as_ref()
-                .is_none_or(|l| fits(&l.table) && fits(&l.sound))
+                .is_none_or(|l| fits(&l.table) && l.sound.len() <= LONGEST)
             && self.gear.len() <= MAX_TYPE_ITEMS
             && self.gear.iter().all(|g| fits(&g.item) && g.one_in > 0)
     }

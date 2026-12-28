@@ -135,30 +135,19 @@ impl Player {
     /// each index), `blocks` further from the start than the step before.
     async fn fly(&mut self, blocks: u32, spread: u32) {
         self.flown += 1;
-        let lane =
-            f64::from(spread) * f64::from(u32::try_from(self.plan.index).unwrap_or(u32::MAX));
+        let lane = f64::from(spread) * self.index();
         let x = f64::from(blocks) * f64::from(self.flown);
-        let Some(c) = self.client.as_mut() else {
-            return;
-        };
-        if let Err(e) = c.move_to(x, 64.0, lane).await {
-            self.fail(&e);
-        }
+        self.move_to(x, 64.0, lane).await;
     }
 
     /// A step of the walk around the home of this player: `spread` blocks
     /// along x for each index.
     async fn walk_home(&mut self, seed: u64, spread: u32) {
-        let home =
-            f64::from(spread) * f64::from(u32::try_from(self.plan.index).unwrap_or(u32::MAX));
+        let home = f64::from(spread) * self.index();
         let near =
             |shift: u32| f64::from(u32::try_from((seed >> shift) & 0xffff).unwrap_or(0)) / 64.0;
-        let Some(c) = self.client.as_mut() else {
-            return;
-        };
-        if let Err(e) = c.move_to(home + near(0), 64.0 + near(16), near(32)).await {
-            self.fail(&e);
-        }
+        self.move_to(home + near(0), 64.0 + near(16), near(32))
+            .await;
     }
 
     async fn send(&mut self, name: &str, seed: u64) {
@@ -191,23 +180,22 @@ impl Player {
         self.floor = Instant::now();
     }
 
-    fn refuse(&mut self, e: &ClientError) {
+    fn note_codec(&mut self, e: &ClientError) {
         if let ClientError::Codec(what) = e {
             self.report.codec.push(CodecFailure {
                 player: self.plan.name(0),
                 what: what.clone(),
             });
         }
+    }
+
+    fn refuse(&mut self, e: &ClientError) {
+        self.note_codec(e);
         self.report.refused.push(e.to_string());
     }
 
     fn fail(&mut self, e: &ClientError) {
-        if let ClientError::Codec(what) = e {
-            self.report.codec.push(CodecFailure {
-                player: self.plan.name(0),
-                what: what.clone(),
-            });
-        }
+        self.note_codec(e);
         self.report.failed = true;
         self.report.disconnected.push(e.to_string());
         self.client = None;

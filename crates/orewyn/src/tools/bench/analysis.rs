@@ -56,19 +56,11 @@ pub struct Curve {
 }
 
 impl Curve {
-    /// How many repeats classed this curve above `expected`.
-    #[must_use]
-    pub fn votes_above(&self, expected: Class) -> usize {
-        self.repeat_classes
-            .iter()
-            .filter(|c| **c > expected)
-            .count()
-    }
-
     /// Whether most repeats class the curve above `expected` ("two of three").
     #[must_use]
     pub fn above(&self, expected: Class) -> bool {
-        self.votes_above(expected) * 2 > self.repeat_classes.len()
+        let votes = self.repeat_classes.iter().filter(|c| **c > expected);
+        votes.count() * 2 > self.repeat_classes.len()
     }
 }
 
@@ -91,7 +83,7 @@ pub struct Analysis {
     pub queue_full_at: Option<u64>,
 }
 
-fn median(mut v: Vec<f64>) -> f64 {
+pub(crate) fn median(mut v: Vec<f64>) -> f64 {
     v.sort_by(f64::total_cmp);
     v.get(v.len() / 2).copied().unwrap_or(0.0)
 }

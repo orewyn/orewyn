@@ -1,5 +1,6 @@
 //! The providers that the server links in.
 
+use crate::instance::vanilla::{extracted, json};
 use crate::model::world_storage::WorldStorage;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -47,9 +48,7 @@ pub(crate) fn add(
             .data_dir
             .join(crate::version::VERSION_NAME)
             .join("reports/light.json");
-        let text = std::fs::read_to_string(&path).with_context(|| {
-            format!("reading {}: run `cargo xtask extract-data`", path.display())
-        })?;
+        let text = extracted(&path)?;
         let props = crate::vanilla::light::LightProps::from_report(&text)
             .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
         p.lightings.insert(
@@ -108,14 +107,7 @@ pub(crate) fn storage(
     );
     let version = data_version(data_dir)?;
     let upgrader = Arc::new(crate::storage::upgrade::VanillaUpgrade::new(version));
-    let codec = || crate::storage::anvil::ChunkCodec {
-        registries: crate::storage::anvil::Registries {
-            blocks: blocks.clone(),
-            biomes: biomes.clone(),
-        },
-        dimension: Dimension::OVERWORLD,
-        data_version: version,
-    };
+    let codec = || chunk_codec(blocks, biomes, version);
     Ok(match id {
         SLIME => {
             let slime = crate::storage::Slime::new(codec(), upgrader);
@@ -158,21 +150,31 @@ pub(crate) fn anvil_storage(
     allowed_links: &[PathBuf],
 ) -> anyhow::Result<crate::storage::anvil::AnvilStorage> {
     let version = data_version(data_dir)?;
-    let codec = crate::storage::anvil::ChunkCodec {
+    let upgrade = crate::storage::anvil::Upgrade::new(
+        Arc::new(crate::storage::upgrade::VanillaUpgrade::new(version)),
+        keep_upgrade_backup,
+    );
+    Ok(
+        crate::storage::anvil::AnvilStorage::new(chunk_codec(blocks, biomes, version))
+            .with_upgrade(upgrade)
+            .with_allowed_links(allowed_links.to_vec()),
+    )
+}
+
+/// The chunk codec of the built-in storages, for one extracted version.
+fn chunk_codec(
+    blocks: &BlockRegistry,
+    biomes: &BiomeRegistry,
+    data_version: i32,
+) -> crate::storage::anvil::ChunkCodec {
+    crate::storage::anvil::ChunkCodec {
         registries: crate::storage::anvil::Registries {
             blocks: blocks.clone(),
             biomes: biomes.clone(),
         },
         dimension: Dimension::OVERWORLD,
-        data_version: version,
-    };
-    let upgrade = crate::storage::anvil::Upgrade::new(
-        Arc::new(crate::storage::upgrade::VanillaUpgrade::new(version)),
-        keep_upgrade_backup,
-    );
-    Ok(crate::storage::anvil::AnvilStorage::new(codec)
-        .with_upgrade(upgrade)
-        .with_allowed_links(allowed_links.to_vec()))
+        data_version,
+    }
 }
 
 /// `vanilla:physics`: what worlds name in `physics`, and what stops falling blocks.
@@ -184,8 +186,7 @@ fn physics(p: &mut WorldProviders, config: &Config, blocks: &BlockRegistry) -> a
         .data_dir
         .join(crate::version::VERSION_NAME)
         .join("reports/collision.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
+    let text = extracted(&path)?;
     let physics = crate::vanilla::physics::VanillaPhysics::from_report(&text, blocks)
         .map_err(|e| anyhow::anyhow!("{}: {e}", path.display()))?;
     p.physics.insert(PHYSICS.to_owned(), Arc::new(physics));
@@ -197,10 +198,7 @@ pub(crate) fn data_version(data_dir: &Path) -> anyhow::Result<i32> {
     let path = data_dir
         .join(crate::version::VERSION_NAME)
         .join("version.json");
-    let text = std::fs::read_to_string(&path)
-        .with_context(|| format!("reading {}: run `cargo xtask extract-data`", path.display()))?;
-    let info: serde_json::Value =
-        serde_json::from_str(&text).with_context(|| path.display().to_string())?;
+    let info = json(&path)?;
     info["world_version"]
         .as_i64()
         .and_then(|v| i32::try_from(v).ok())

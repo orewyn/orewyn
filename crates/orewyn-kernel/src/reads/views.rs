@@ -57,6 +57,9 @@ impl State {
         if let Some(body) = &e.body {
             return Some(body.health);
         }
+        if let Some(attributes) = e.attributes {
+            return Some(attributes.health);
+        }
         let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref()?;
         let of_type = mobs.health(e.kind.info()?.name, e.tame.is_some())?;
         Some(Cube::of(e).map_or(of_type, Cube::health))

@@ -4,21 +4,16 @@ use serde_json::Value;
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
+use crate::edge::states::window::template;
+use crate::edge::states::world::{identifier as id, setup};
 use crate::model::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
 };
 use crate::protocol::generated::play::clientbound::{SystemChat, UpdateAdvancements};
 use crate::protocol::generated::types::{
-    self as wire, AdvancementProgress, AdvancementType, ComponentPatch, CriterionProgress,
-    ItemStackTemplate, PositionedAdvancement,
+    self as wire, AdvancementProgress, AdvancementType, CriterionProgress, PositionedAdvancement,
 };
-use crate::protocol::{
-    Identifier, Nbt, NbtCompound, NbtList, Patch, PrefixedVec, TextComponent, VarInt, marker,
-};
-
-fn setup(e: &impl ToString) -> EdgeError {
-    EdgeError::Setup(e.to_string())
-}
+use crate::protocol::{Nbt, NbtCompound, NbtList, PrefixedVec, TextComponent, marker};
 
 fn nbt(value: &Value) -> Result<Nbt, EdgeError> {
     Ok(match value {
@@ -53,10 +48,6 @@ fn text(value: &Value) -> Result<TextComponent, EdgeError> {
     TextComponent::from_nbt(nbt(value)?).map_err(|e| setup(&e))
 }
 
-fn id(text: &str) -> Result<Identifier, EdgeError> {
-    Identifier::new(text).map_err(|e| setup(&e))
-}
-
 fn list<T, const N: usize>(items: Vec<T>) -> Result<PrefixedVec<T, N>, EdgeError> {
     PrefixedVec::new(items).map_err(|e| setup(&e))
 }
@@ -67,16 +58,7 @@ fn display(d: &AdvancementDisplay) -> Result<wire::AdvancementDisplay, EdgeError
         description: text(&d.description)?,
         // ponytail: an icon goes without its components, so an ominous banner looks plain.
         // Upgrade path: encode the components of the template with `edge::components`.
-        icon: ItemStackTemplate {
-            item: VarInt(d.icon.0),
-            count: VarInt(d.icon.1.into()),
-            components: ComponentPatch {
-                changes: Patch {
-                    added: Vec::new(),
-                    removed: Vec::new(),
-                },
-            },
-        },
+        icon: template(d.icon.0, d.icon.1),
         frame: match d.frame {
             AdvancementFrame::Task => AdvancementType::Task,
             AdvancementFrame::Challenge => AdvancementType::Challenge,

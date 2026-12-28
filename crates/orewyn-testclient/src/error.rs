@@ -26,3 +26,8 @@ pub enum ClientError {
     #[error("unexpected: {0}")]
     Unexpected(String),
 }
+
+/// [`ClientError::Unexpected`] with the text of `e`.
+pub(crate) fn unexpected(e: impl std::fmt::Display) -> ClientError {
+    ClientError::Unexpected(e.to_string())
+}

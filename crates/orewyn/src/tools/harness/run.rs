@@ -13,7 +13,7 @@ use crate::tools::harness::data;
 use crate::tools::harness::join;
 use crate::tools::harness::observe::ObservationLog;
 use crate::tools::harness::package::Staged;
-use crate::tools::harness::reports::{read_blocks, read_entity_kinds, read_items};
+use crate::tools::harness::reports::{read_blocks, read_registry};
 use crate::tools::harness::scenario::{Persona, Plan};
 use crate::tools::harness::steps::Steps;
 use crate::tools::harness::wait;
@@ -76,8 +76,8 @@ pub async fn run(plan: &Plan, staged: &Staged) -> Result<RunResult, String> {
         logged_in: Arc::default(),
         joined: Arc::default(),
         blocks: Arc::new(read_blocks(&config.data_dir)?),
-        items: Arc::new(read_items(&config.data_dir)?),
-        kinds: Arc::new(read_entity_kinds(&config.data_dir)?),
+        items: Arc::new(read_registry(&config.data_dir, "minecraft:item")?),
+        kinds: Arc::new(read_registry(&config.data_dir, "minecraft:entity_type")?),
         persona: Persona::default(),
     };
     if let Some(step) = plan.reload_at {

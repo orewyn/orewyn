@@ -70,6 +70,8 @@ pub(crate) struct Tracking {
     waypoints: waypoints::Waypoints,
     /// The entity events since the last pass.
     pub(super) statuses: Vec<(String, EntityId, i8)>,
+    /// The mounts whose values changed, with their worlds.
+    pub(super) builds: Vec<(String, EntityId)>,
 }
 
 impl Tracking {
@@ -177,6 +179,11 @@ impl Tracking {
     /// even if the entity goes in the same tick.
     pub(crate) fn status(&mut self, world: String, id: EntityId, event: i8) {
         self.statuses.push((world, id, event));
+    }
+
+    /// Tells those who see the mount `id` of `world`, at the next pass, how fast it is now.
+    pub(crate) fn attributes(&mut self, world: String, id: EntityId) {
+        self.builds.push((world, id));
     }
 
     /// Shows the others, at the next pass, that an entity was hurt.

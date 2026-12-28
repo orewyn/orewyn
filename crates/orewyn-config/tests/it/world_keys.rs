@@ -2,12 +2,7 @@
 
 use orewyn_config::Config;
 
-fn worlds_error(body: &str) -> String {
-    Config::from_toml(body)
-        .err()
-        .map(|e| e.to_string())
-        .unwrap_or_default()
-}
+use crate::error_of;
 
 #[test]
 fn a_world_names_its_generator_storage_lighting_seed_and_path() {
@@ -48,13 +43,12 @@ fn old_configs_keep_their_void_worlds_and_the_new_defaults_apply() {
 #[test]
 fn bad_world_keys_are_refused_with_a_reason() {
     assert!(
-        worlds_error("[worlds.\"a:b\"]\ntype = \"minecraft:the_moon\"\n")
-            .contains("minecraft:the_end")
+        error_of("[worlds.\"a:b\"]\ntype = \"minecraft:the_moon\"\n").contains("minecraft:the_end")
     );
-    assert!(worlds_error("[worlds.\"a:b\"]\ngenerator = \"Not An Id\"\n").contains("generator"));
-    assert!(worlds_error("[worlds.\"a:b\"]\nstorage = \"vanilla:anvil\"\n").contains("path"));
-    assert!(worlds_error("[worlds]\nview-distance = 1\n").contains("view-distance"));
-    assert!(worlds_error("[worlds]\nview-distance = 33\n").contains("view-distance"));
+    assert!(error_of("[worlds.\"a:b\"]\ngenerator = \"Not An Id\"\n").contains("generator"));
+    assert!(error_of("[worlds.\"a:b\"]\nstorage = \"vanilla:anvil\"\n").contains("path"));
+    assert!(error_of("[worlds]\nview-distance = 1\n").contains("view-distance"));
+    assert!(error_of("[worlds]\nview-distance = 33\n").contains("view-distance"));
 }
 
 #[test]
@@ -86,7 +80,7 @@ fn worlds_share_a_save_folder_only_when_their_dimension_types_differ() {
         )
     };
     assert!(Config::from_toml(&two("minecraft:the_nether")).is_ok());
-    let error = worlds_error(&two("minecraft:overworld"));
+    let error = error_of(&two("minecraft:overworld"));
     assert!(
         error.contains("a:one") && error.contains("a:two"),
         "{error}"
@@ -103,7 +97,7 @@ fn a_world_is_writable_unless_it_says_read_only() {
 
 #[test]
 fn worlds_that_share_a_save_agree_on_read_only() {
-    let why = worlds_error(
+    let why = error_of(
         "[worlds]\ndefault = \"a:over\"\n\
          [worlds.\"a:over\"]\nstorage = \"vanilla:anvil\"\npath = \"w\"\n\
          [worlds.\"a:nether\"]\ntype = \"minecraft:the_nether\"\n\
@@ -138,7 +132,7 @@ fn portal_links_stand_on_an_overworld_and_name_one_world_each() {
             "only an overworld",
         ),
     ] {
-        let error = worlds_error(&config(body));
+        let error = error_of(&config(body));
         assert!(error.contains(reason), "{error}");
     }
 }

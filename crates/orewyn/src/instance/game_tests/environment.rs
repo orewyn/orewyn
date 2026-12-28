@@ -60,16 +60,6 @@ fn timelines(value: &Value) -> Option<Vec<TestCondition>> {
     Some(out)
 }
 
-fn difficulty(name: &str) -> Option<Difficulty> {
-    match name {
-        "peaceful" => Some(Difficulty::Peaceful),
-        "easy" => Some(Difficulty::Easy),
-        "normal" => Some(Difficulty::Normal),
-        "hard" => Some(Difficulty::Hard),
-        _ => None,
-    }
-}
-
 impl Folder {
     /// What `environment`, an ID or written out, sets. `None` if it is missing or wrong.
     pub(super) fn conditions(&self, environment: &Value) -> Option<Vec<TestCondition>> {
@@ -121,7 +111,7 @@ impl Folder {
             "weather" => vec![TestCondition::Weather(weather(
                 environment["weather"].as_str()?,
             )?)],
-            "difficulty" => vec![TestCondition::Difficulty(difficulty(
+            "difficulty" => vec![TestCondition::Difficulty(Difficulty::parse(
                 environment["difficulty"].as_str()?,
             )?)],
             "function" => vec![functions(environment)?],

@@ -2,9 +2,10 @@
 
 use std::fs;
 use std::path::Path;
-use std::process::Command;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::Result;
+
+use super::sources;
 
 /// This check, which has to spell what is refused.
 const EXEMPT: [&str; 1] = ["crates/orewyn/src/bin/xtask/standards/naming.rs"];
@@ -12,13 +13,7 @@ const EXEMPT: [&str; 1] = ["crates/orewyn/src/bin/xtask/standards/naming.rs"];
 /// Reports each tracked file or path that holds the old name, or "orewyn"
 /// with a capital outside an identifier.
 pub fn check(root: &Path, problems: &mut Vec<String>) -> Result<()> {
-    let out = Command::new("git")
-        .args(["ls-files", "-z"])
-        .current_dir(root)
-        .output()
-        .context("git ls-files")?;
-    ensure!(out.status.success(), "git ls-files failed");
-    for path in String::from_utf8(out.stdout)?.split('\0') {
+    for path in sources::tracked(root)?.split('\0') {
         if path.is_empty() || EXEMPT.contains(&path) {
             continue;
         }
