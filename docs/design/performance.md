@@ -192,9 +192,38 @@ What the 9.6 µs of the network threads are, and what is not there:
 - One `read` for each packet and no call that finds nothing: 23,807 `recvfrom` for 24,000 packets in 3 s, with 487 `epoll_wait` and 699 `futex`. A cold read of 30 bytes from one of 400 sockets costs 1.7 µs here on its own; the rest of the system time is the kernel's work for the wake-up and the acknowledgement on loopback.
 - The play loop runs about 5,000 instructions for each packet (callgrind): 1,070 in the read with its timer, 850 in the `select!` itself, 250 for the keep-alive interval, 200 to tell the kernel, 160 to decode. That is about 1 µs of work in 4.6 µs of user time, so the time is cache misses on the state of each connection, touched once every 50 ms beside a swarm on the same cores, and not the amount of code.
 - The play state no longer makes a timer for each read: the config requires `keep-alive-timeout-ms` above `keep-alive-interval-ms`, so the keep-alive tick restarted that timer before it could fire. The tick now checks the silence itself. One wake-up also handles every packet that has arrived, up to 32. Back to back this took the network threads from 9.85 µs to 9.55 µs, which is within a few percent and is all that trimming the loop can give.
-- The floor of this design is one wake-up and one `read` for each packet. Going under it means reading without a system call for each packet (io_uring with multishot receive, which needs a crate with `unsafe` or another runtime) or one sweep over all sockets for each tick in place of a task wake-up for each packet. Both change the edge's design and are not decided.
+- The floor of this design is one wake-up and one `read` for each packet, and it stays: [other ways to read](#other-ways-to-read) cost less for each packet, but not enough of what a player costs.
 
 For scale: 400 walking players cost 4 ms of CPU for each tick, 8 % of one core. In a world, making and compressing chunk packets costs far more ([above](#framing-compression-and-encryption)).
+
+These numbers are from before players saw each other. In `core:walkers` they now do, and each gets about 20 packets a tick, so the scenario no longer shows the inbound cost alone. The next section measures that with players 1,000 blocks apart.
+
+#### Other ways to read
+
+The question was whether to read all clients in one sweep for each tick, or with io_uring. Three measurements on the same kind of machine (4-core Xeon at 2.3 GHz, 400 players, the clients beside the server), CPU of the network threads:
+
+The read paths alone, in a test program with 4 threads: each frames and decodes a 27-byte position packet and hands it on, and does nothing else. The clients are spread over the tick. The range is two runs.
+
+| For each packet | 400 clients | 1,000 clients |
+|---|---|---|
+| A Tokio task for each connection, as now | 8.8 to 9.1 µs | 6.9 to 7.2 µs |
+| One sweep each tick over the sockets that `epoll` names | 4.2 to 4.6 µs | 4.0 to 4.4 µs |
+| One sweep each tick over all sockets | 4.1 to 4.4 µs | 3.8 µs |
+| io_uring, multishot receive, taken once each tick | 1.5 to 1.7 µs | 0.8 to 0.9 µs |
+
+The instance, with a prototype in which each connection's task waits for one signal every 50 ms and then reads what has arrived. The first row is two runs, the others one run each. Players who are apart are still sent 4 packets a tick, so their rows are not the inbound cost alone:
+
+| For each player and tick | Network threads, now | Network threads, prototype | Tick thread, now |
+|---|---|---|---|
+| Players apart, clients spread over the tick | 13.8 and 15.1 µs | 11.6 and 11.7 µs | 18 to 19 µs |
+| Players apart, all clients in step | 9.1 µs | not measured | 16 µs |
+| Players who see each other, spread over the tick | 47.6 µs | 42.1 µs | 38 µs |
+| Players who see each other, in step | 41.1 µs | 43.6 µs | 36 µs |
+
+- A sweep still makes one `read` for each client and tick, so it saves only the wake-up: 4.5 µs for each packet at best. That is at most 1.5x on the network threads of players who are apart, and 5 % of the 86 µs that a player costs where players see each other. The prototype, which keeps the tasks, gets 1.2x.
+- io_uring saves about 7 µs, 8 % of the same 86 µs. Tokio uses it for files only, and only with an unstable flag, so it needs `unsafe` code or a second runtime, and the Tokio path beside it for other platforms.
+- What a player is sent costs about 33 µs of the 47.6 µs, so that is where the network threads can get cheaper.
+- The swarm sends the packets of all its players at the same moment, which real clients do not. One wake-up of a thread then finds many sockets ready, and the inbound cost looks a third lower than it is.
 
 The registry and tag packets of the configuration state are the same bytes for every player. They were encoded and compressed again at each login, about 5.4 million instructions in the same profile. They are now framed once when the instance starts and sent in one write (`Io::send_framed` on `Connection::queue_encoded`, [ADR-0115](../adr/ADR-0115-libdeflate-and-batched-writes.md)). `core:login-churn`, three repeats, before and after:
 

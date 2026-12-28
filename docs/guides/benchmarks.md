@@ -108,7 +108,7 @@ The behaviours `spread-walker` and `drifter` use `spread` in the `move` step: th
 
 | Scenario | Stressor |
 |---|---|
-| `core:walkers` | Players who walk, one position packet each tick and no plugin: the cost of a wake-up and a read for each packet. |
+| `core:walkers` | Players who walk, one position packet each tick and no plugin: the cost of a wake-up and a read for each packet, and of the moves that players in view of each other are sent. |
 | `core:active-sections-clustered`, `-spread` | The cost of finding the active sections as players grow. |
 
 ## World scenarios
