@@ -755,12 +755,15 @@ Version 0.5.0; implemented by the host.
 - `move-player-to(player: Handle, target: Handle, x: f64, y: f64, z: f64) -> ()`
 - `keep-chunk(target: Handle, x: i32, z: i32) -> ()`
 - `release-chunk(target: Handle, x: i32, z: i32) -> ()`
+- `add-forced-chunk(target: Handle, x: i32, z: i32) -> ()`
+- `remove-forced-chunk(target: Handle, x: i32, z: i32) -> ()`
 
 ## `host:worlds/read`
 
 Version 0.5.0; implemented by the host.
 
 - `all() -> String`
+- `forced-chunks(target: Handle) -> String`
 - `default-world() -> String`
 - `lookup(world_name: String) -> Handle`
 - `id(target: Handle) -> String`

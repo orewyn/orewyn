@@ -88,6 +88,7 @@ impl Worlds {
         loose,
         carts,
         dir,
+        forced,
         chunks,
         inhabited,
         versions,
