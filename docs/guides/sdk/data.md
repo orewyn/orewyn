@@ -717,9 +717,13 @@ fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     ctx.spawn_projectile(world, [0.5, 66.0, 0.5], [1.0, 0.1, 0.0], &snowball, None)?;
     // An emerald that players can pick up after half a second.
     let emerald = Item::new("emerald");
-    ctx.spawn_item(world, [0.5, 65.0, 0.5], [0.0, 0.2, 0.0], &emerald, 10)
+    ctx.spawn_item(world, [0.5, 65.0, 0.5], [0.0, 0.2, 0.0], &emerald, 10)?;
+    // 12 points of experience as orbs.
+    ctx.spawn_experience(world, [0.5, 65.0, 0.5], 12)
 }
 ```
+
+`spawn_experience(world, position, points)` drops the orbs that vanilla splits the points into, at most 32767 points a call. They scatter and go to the players near them, who raise `orewyn:player/experience` when they take them. `give_experience` gives points to one player without orbs.
 
 `spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
 
