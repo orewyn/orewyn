@@ -24,7 +24,7 @@ pub use placement::large_feature_random;
 pub use pool::{Element, ElementKind};
 
 /// Reads `text` as a template pool and as a template of a data pack.
-#[cfg(any(test, feature = "bench"))]
+#[cfg(any(test, feature = "fuzz"))]
 pub fn read_text(text: &str) {
     if let Ok(json) = serde_json::from_str(text) {
         let _ = pool::parse_pool(&json, "a");

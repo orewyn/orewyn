@@ -1,5 +1,5 @@
 //! What a change can break, for `cargo xtask check --changed`: the crates to
-//! lint, the tests of the changed files and the slow steps to run. The rules
+//! lint, the tests to run and the slow steps. The rules
 //! only look at paths and file text, so
 //! the same change always gives the same selection. A path no rule knows
 //! lints every crate.
@@ -9,13 +9,13 @@ use std::path::Path;
 
 use anyhow::Result;
 
-use super::graph::{self, Graph, INPUT_DIRS};
+use super::graph::{self, Graph, INPUT_DIRS, PLUGINS};
 use super::narrow::{self, Checkout, Files, Tests, is_markdown};
 use crate::workspace::git;
 
 /// Folders whose files are compiled into the crates that read them, so the
 /// dependents of those crates change too.
-const COMPILED: [&str; 3] = ["bench", "schema", "wit"];
+const COMPILED: [&str; 2] = ["schema", "wit"];
 
 /// What every plugin builds against, the skill examples too.
 const SDK: [&str; 4] = [
@@ -34,7 +34,7 @@ const TEMPLATES: [&str; 4] = [
 ];
 
 /// Paths that only the static checks read.
-const STATIC_ONLY: [&str; 8] = [
+pub(super) const STATIC_ONLY: [&str; 9] = [
     ".claude/",
     ".githooks/",
     "docs/",
@@ -42,6 +42,7 @@ const STATIC_ONLY: [&str; 8] = [
     "tools/test-guard-plugin/",
     ".gitignore",
     ".copier-answers.yml",
+    ".config/test-times.toml",
     "LICENSE",
 ];
 
@@ -117,9 +118,12 @@ fn report(files: usize, selection: &Selection) {
         .crates
         .as_ref()
         .map_or_else(|| "all".to_owned(), |c| format!("{c:?}"));
-    let tests = selection.tests.as_ref().map_or(0, |t| t.filters.len());
+    let tests = selection.tests.as_ref().map_or_else(
+        || "every test".to_owned(),
+        |tests| format!("{} test filters", tests.filters.len()),
+    );
     eprintln!(
-        "check: {files} changed files; lint {crates}; {tests} test filters; steps {:?}",
+        "check: {files} changed files; lint {crates}; {tests}; steps {:?}",
         selection.steps
     );
 }
@@ -162,7 +166,7 @@ fn classify(path: &str, graph: &Graph, hit: &mut Hit) {
 
 /// `seeds` and every crate that depends on one of them, then the crates whose
 /// tests use one of those.
-fn dependents(seeds: BTreeSet<String>, graph: &Graph) -> BTreeSet<String> {
+pub(super) fn dependents(seeds: BTreeSet<String>, graph: &Graph) -> BTreeSet<String> {
     let mut all = seeds;
     loop {
         let more: Vec<String> = graph
@@ -197,12 +201,13 @@ fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Selection {
     let tests = narrow::select(changed, graph, files);
     let touched = |prefixes: &[&str]| changed.iter().any(|p| starts_with_any(p, prefixes));
     // A selected test can load a test plugin, which must be built first.
-    let loads_plugins = tests.targets.iter().any(|t| t.starts_with("--test"))
-        && tests.packages.iter().any(|c| {
-            graph
-                .get(c)
-                .is_some_and(|m| m.reads.contains("test/plugins"))
-        });
+    let loads_plugins = tests.as_ref().is_none_or(|tests| {
+        tests.targets.iter().any(|t| t.starts_with("--test"))
+            && tests
+                .packages
+                .iter()
+                .any(|c| graph.get(c).is_some_and(|m| m.reads.contains(PLUGINS)))
+    });
     let steps = [
         (Step::Plugins, loads_plugins || touched(&["test/plugins/"])),
         (Step::Templates, touched(&SDK) || touched(&TEMPLATES)),
@@ -216,7 +221,7 @@ fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Selection {
     Selection {
         steps: steps.into_iter().filter(|s| s.1).map(|s| s.0).collect(),
         changed: Some(changed.iter().map(|&p| p.to_owned()).collect()),
-        tests: Some(tests),
+        tests,
         crates: Some(crates),
     }
 }
@@ -226,7 +231,7 @@ fn is_skill_example(path: &str) -> bool {
     path.starts_with("skills/") && path.contains("/examples/")
 }
 
-fn starts_with_any(path: &str, prefixes: &[&str]) -> bool {
+pub(super) fn starts_with_any(path: &str, prefixes: &[&str]) -> bool {
     prefixes.iter().any(|prefix| path.starts_with(prefix))
 }
 

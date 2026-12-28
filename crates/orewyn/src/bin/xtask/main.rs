@@ -3,13 +3,11 @@
 #![deny(missing_docs)]
 #![allow(clippy::print_stderr, reason = "a command line tool talks to its user")]
 
-mod bench;
 mod capture;
 mod cargo_orewyn;
 mod check;
 mod codegen;
 mod commit_msg;
-mod compare;
 mod docs;
 mod engine_plugins;
 mod events;
@@ -47,9 +45,10 @@ tasks:
   check [--changed] [--fast | --tests]
                           every check (--changed: only what differs from origin/main, as the git hooks do;
                           --fast: no tests; --tests: only the tests); installs the git hooks
+  shards [--changed] --out <folder>
+                          build the tests (--changed: those that a change can break) and split them over runners, for GitHub Actions
+  test-times <run id>     write .config/test-times.toml, which balances the shards, from a run of every test
   merge <number>          merge a pull request through the merge queue, once its checks pass
-  bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
-  bench --gate            the bench gate: growth curves and codecs, on a lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)
   fuzz [--seconds N] [targets...]
                           run each target of test/fuzz/fuzz_targets/ (default: all, 60 s each; needs nightly and cargo-fuzz)
@@ -66,7 +65,6 @@ tasks:
   extract-data [options]  download the vanilla server and extract data into data/vanilla/
       --version <id>      the release to extract (default: the latest release)
       --java <path>       the java binary to run the data generator (default: $JAVA or java)
-  compare --accept-eula [options]  orewyn against the vanilla server: start, join, chunks, ticks, CPU, memory
   reference-chunks [options] record reference chunks from the vanilla server into data/vanilla/<version>/reference/
       --accept-eula       accept the Minecraft EULA (required)
       --dimension <name>  overworld (default) or nether
@@ -99,6 +97,8 @@ fn main() -> Result<()> {
         .map_or(("", &[][..]), |(t, r)| (t.as_str(), r));
     match task {
         "check" => check::run(rest),
+        "shards" => check::shards::run(rest),
+        "test-times" => check::shards::times::record(rest),
         "merge" => merge::run(rest),
         "commit-msg" => commit_msg::run(rest),
         "install-hooks" => hooks::install(),
@@ -113,8 +113,6 @@ fn main() -> Result<()> {
         "capture" => capture::run(rest),
         "reference-chunks" => reference::run(rest),
         "reference-upgrades" => upgrades::run(rest),
-        "bench" => bench::run(rest),
-        "compare" => compare::run(rest),
         "replay" => replay::run(rest),
         "templates" => templates::run(),
         "skills" => skills::run(rest),
