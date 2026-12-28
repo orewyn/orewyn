@@ -9,6 +9,7 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::{Other, TestClient};
 
+use super::at;
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use common::building::{inventory, item, state};
@@ -56,14 +57,6 @@ async fn water_left(client: &mut TestClient, mob: i32) {
         assert!(Instant::now() < deadline, "{mob} left no water: {seen:#?}");
         seen.extend(client.seen_for(Duration::from_millis(100)).await.unwrap());
     }
-}
-
-/// Where the mob was last told to be.
-fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
-    seen.iter().rev().find_map(|o| match o {
-        Other::Moved { id, position, .. } if *id == mob => Some(*position),
-        _ => None,
-    })
 }
 
 /// The variant and whether it plays dead, as the client was last told.

@@ -10,7 +10,7 @@
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
-//! breeds on buckets of tropical fish: see [`Axolotl`].
+//! breeds on buckets of tropical fish: see [`Axolotl`]. A parrot flies: see [`Parrot`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -23,6 +23,7 @@ mod cross;
 mod dresser;
 mod hunter;
 mod pack;
+mod parrot;
 mod porter;
 
 use alloc::boxed::Box;
@@ -45,6 +46,7 @@ use cross::{Mare, eats};
 use dresser::Dresser;
 use hunter::Hunter;
 use pack::Pack;
+use parrot::Parrot;
 use porter::Porter;
 
 #[derive(Debug)]
@@ -221,6 +223,7 @@ impl Herd {
             "fox",
             "cat",
             "ocelot",
+            "parrot",
             "pig",
             "goat",
             "horse",
@@ -269,6 +272,7 @@ impl Herd {
                 "goat" => Box::new(Porter::default()),
                 "donkey" => Box::new(Bronco),
                 "llama" => Box::new(Pack),
+                "parrot" => Box::new(Parrot::default()),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",
