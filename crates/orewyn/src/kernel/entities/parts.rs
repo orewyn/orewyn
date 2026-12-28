@@ -3,6 +3,9 @@
 use orewyn_shared::world::SavedEntity;
 use orewyn_shared::world::spawning::Category;
 
+use super::Entity;
+use crate::model::stored_flag;
+
 /// The part of a loaded entity that the kernel only keeps.
 #[derive(Debug, Clone, Default)]
 pub(crate) struct Kept {
@@ -10,6 +13,17 @@ pub(crate) struct Kept {
     pub nbt: Vec<u8>,
     /// The riders that the kernel does not run.
     pub passengers: Vec<SavedEntity>,
+}
+
+impl Entity {
+    /// Keeps `nbt`, what storage, a command or an item says of it, and runs its `NoAI`.
+    pub(super) fn keep(&mut self, nbt: Vec<u8>) {
+        self.no_ai = stored_flag(&nbt, "NoAI");
+        self.kept = Some(Box::new(Kept {
+            nbt,
+            passengers: Vec::new(),
+        }));
+    }
 }
 
 /// A mob that the spawn cycle spawned: it counts towards the caps and may despawn. Those

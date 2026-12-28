@@ -61,6 +61,8 @@ pub(crate) struct Entity {
     pub kept: Option<Box<Kept>>,
     /// The outside spawned or steers it, so it has no mind of its own.
     pub steered: bool,
+    /// Vanilla's `NoAI`: it neither thinks nor moves by itself.
+    pub no_ai: bool,
     /// The head yaw in degrees of a mob that turns its head apart from its body.
     pub head: Option<f32>,
     /// The age and love of an animal.
@@ -138,6 +140,7 @@ impl Entity {
             kept: None,
             head: None,
             steered: false,
+            no_ai: false,
             life: Life::default(),
             tame: None,
             wounds: wounds::Wounds::default(),

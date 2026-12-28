@@ -9,6 +9,7 @@ mod cubes;
 mod curl;
 mod fly;
 mod gear;
+mod no_ai;
 mod trading;
 mod zombies;
 
