@@ -30,6 +30,20 @@ fn a_pull_request_runs_its_tests_and_the_merge_queue_every_test() {
     }
 }
 
+/// A stacked pull request goes to another branch. Each job that asks what changed
+/// compares with that branch, or it would judge the pull requests below too.
+#[test]
+fn a_stacked_pull_request_is_checked_for_its_own_change() {
+    let workflow = check_workflow();
+    assert!(!workflow.contains("  pull_request:\n    branches:"));
+    let base = "run: git update-ref refs/remotes/origin/main HEAD^1\n";
+    for job in ["\n  lint:\n", "\n  build:\n"] {
+        let (_, job) = workflow.split_once(job).unwrap();
+        let (before, _) = job.split_once("--changed").unwrap();
+        assert!(before.contains(base));
+    }
+}
+
 /// A replaced group's run holds runners until something cancels it. The runs
 /// are listed before the branches, so a group that starts in between is kept.
 #[test]

@@ -20,8 +20,8 @@ instance = [
     "dep:tokio-util",
     "orewyn-telemetry/propagation",
 ]
-# Session answers from raw bytes, for benchmarks and fuzz targets.
-bench = []
+# Session answers from raw bytes, for the fuzz targets.
+fuzz = []
 
 [dependencies]
 orewyn-model = { path = "../orewyn-model" }
