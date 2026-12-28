@@ -1,5 +1,8 @@
 //! Gives each message of a tick to the handler of its sender.
 
+/// The sender of the answer of a reload of the data packs.
+const PACKS_SENDER: &str = "host:data-packs/manage";
+
 use super::Instance;
 use crate::ctx::Ctx;
 use crate::world::orewyn::plugin::types as t;
@@ -22,6 +25,9 @@ pub(super) fn route(inst: &mut dyn Instance, ctx: &mut Ctx, m: &t::Message) {
         inst.profiled(ctx, &crate::profiles::reply(m.seq, &m.payload));
     } else if m.sender == crate::jobs::SENDER {
         inst.job_done(ctx, &crate::jobs::done(m.seq, &m.payload));
+    } else if m.sender == PACKS_SENDER {
+        #[cfg(orewyn_worlds)]
+        inst.data_packs_reloaded(ctx, &crate::data_packs::reply(m.seq, &m.payload));
     } else if m.sender == crate::cluster::SENDER {
         inst.cluster_done(ctx, &crate::cluster::answer(m.seq, &m.payload));
     } else if m.sender == crate::images::SENDER {

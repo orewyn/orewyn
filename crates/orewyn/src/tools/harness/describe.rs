@@ -227,6 +227,7 @@ pub(crate) fn describe(seen: Seen, items: &ItemNames) -> (&'static str, String) 
         // A plugin's ping; the client loop takes the harness's tick marks.
         Seen::Suggestions(_, _, words) => ("suggestions", words.join(",")),
         Seen::Ping(n) => ("ping", n.to_string()),
+        Seen::Tags(names) => ("tags", names.join(",")),
         Seen::TestStatus(status, _) => ("test-status", status),
         s @ (Seen::Payload(..) | Seen::Cookie(..) | Seen::Transfer(..) | Seen::Book(_)) => sent(s),
         Seen::BlockAck(n) => ("block-ack", n.to_string()),

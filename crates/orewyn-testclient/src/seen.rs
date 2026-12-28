@@ -221,6 +221,9 @@ pub enum Seen {
     HeldSlot(i32),
     /// An item on the ground, or a pickup.
     Dropped(crate::tools::testclient::inventory::Dropped),
+    /// The tags that a reload sends in play: `registry/tag` of each tag that is not
+    /// vanilla's.
+    Tags(Vec<String>),
     /// A change of the recipe book.
     Book(crate::tools::testclient::book::BookSeen),
     /// Attributes of the player itself: each registry ID and the amounts that modify it.
