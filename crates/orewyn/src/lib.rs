@@ -10,8 +10,6 @@
 pub(crate) mod flat;
 #[cfg(feature = "instance")]
 pub mod instance;
-#[cfg(feature = "instance")]
-pub mod kernel;
 pub mod plugin;
 pub mod storage;
 pub mod tools;
@@ -20,6 +18,8 @@ pub mod vanilla;
 pub use orewyn_config as config;
 #[cfg(all(feature = "instance", feature = "java"))]
 pub use orewyn_edge as edge;
+#[cfg(feature = "instance")]
+pub use orewyn_kernel as kernel;
 pub use orewyn_model::{extraction, model, secret, version, wire};
 #[cfg(feature = "net")]
 pub use orewyn_net as net;

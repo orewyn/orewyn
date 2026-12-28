@@ -38,8 +38,8 @@ pub struct TestClient {
     pub(crate) view: crate::tools::testclient::chunks::View,
     /// Where each entity that the client shows is, for its relative moves.
     pub(crate) placed: crate::tools::testclient::placed::Placed,
-    /// The entities that the client shows.
-    pub(crate) entities: crate::tools::testclient::entities::Entities,
+    /// The entities that the client shows. Boxed, so that the future of a test stays small.
+    pub(crate) entities: Box<crate::tools::testclient::entities::Entities>,
     /// The container ID of the last menu opened.
     pub(crate) menu: i32,
     /// The inline dialog last shown.
@@ -114,7 +114,7 @@ impl TestClient {
             hello: crate::tools::testclient::configuration::Hello::default(),
             view: crate::tools::testclient::chunks::View::default(),
             placed: crate::tools::testclient::placed::Placed::default(),
-            entities: crate::tools::testclient::entities::Entities::default(),
+            entities: Box::default(),
             menu: 0,
             dialog: None,
             message_click: None,

@@ -1,0 +1,142 @@
+//! The commands that a sender may run: the built-in ones and those of plugins.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, OnceLock};
+
+use super::{CONSOLE_LEVEL, builtin};
+use crate::kernel::tick::State;
+use crate::model::command::CommandSpec;
+use orewyn_contracts::Manifest;
+
+/// The command table of each level, built when first asked for. Building it parses
+/// every syntax, and a client asks for it with every packet that completes a line.
+#[derive(Debug, Default)]
+pub(crate) struct SpecTables([OnceLock<Arc<[CommandSpec]>>; CONSOLE_LEVEL as usize + 1]);
+
+impl SpecTables {
+    /// The table of a level; a level over the console's is the console's.
+    fn get(&self, level: u8, build: impl FnOnce(u8) -> Vec<CommandSpec>) -> Arc<[CommandSpec]> {
+        let level = level.min(CONSOLE_LEVEL);
+        let table = &self.0[usize::from(level)];
+        Arc::clone(table.get_or_init(|| build(level).into()))
+    }
+}
+
+impl State {
+    pub(super) fn manifests(&self) -> impl Iterator<Item = &Manifest> {
+        self.slots.iter().map(|s| &s.manifest)
+    }
+
+    /// The level that each named permission needs: what the config says, or
+    /// else the plugin's own default.
+    pub(crate) fn permission_levels(&self) -> BTreeMap<String, u8> {
+        let mut out: BTreeMap<String, u8> = self
+            .manifests()
+            .flat_map(|m| m.named_permissions.clone())
+            .collect();
+        for (name, level) in &self.commands.permissions {
+            if let Some(l) = out.get_mut(name) {
+                *l = *level;
+            }
+        }
+        out
+    }
+
+    /// Whether a plugin takes the name of a command.
+    fn takes_name(&self, name: &str) -> bool {
+        self.manifests().any(|m| m.commands.contains_key(name))
+    }
+
+    /// The other names of the built-in command that a plugin's `name` replaces, but those
+    /// that a plugin takes.
+    fn aliases_of(&self, name: &str) -> Vec<String> {
+        let replaced = builtin::ALL.iter().find(|b| b.name == name);
+        let aliases = replaced.map_or_else(Vec::new, |b| b.spec().aliases);
+        aliases
+            .into_iter()
+            .filter(|a| !self.takes_name(a))
+            .collect()
+    }
+
+    /// The built-in command of a name, unless a plugin takes its place.
+    pub(super) fn builtin(&self, name: &str) -> Option<&'static builtin::Builtin> {
+        let found = builtin::ALL.iter().find(|b| b.name == name);
+        found.filter(|_| !self.plugin_commands.iter().any(|c| c.name == name))
+    }
+
+    /// The commands that plugins add: one spec for each syntax, with the
+    /// level that its sender needs now.
+    pub(super) fn plugin_specs(&self) -> Vec<CommandSpec> {
+        let levels = self.permission_levels();
+        let mut out = Vec::new();
+        for m in self.manifests() {
+            for (name, c) in &m.commands {
+                for s in &c.syntaxes {
+                    let needed = s
+                        .permission
+                        .as_ref()
+                        .map_or(0, |p| levels.get(p).copied().unwrap_or(CONSOLE_LEVEL));
+                    out.push(CommandSpec {
+                        name: name.clone(),
+                        aliases: self.aliases_of(name),
+                        level: needed,
+                        description: c.description.clone(),
+                        syntaxes: vec![s.syntax.clone()],
+                    });
+                }
+            }
+        }
+        out
+    }
+
+    /// The commands that a sender of a level may run, by name, each with the
+    /// syntaxes that the level allows.
+    pub(crate) fn specs(&self, level: u8) -> Arc<[CommandSpec]> {
+        self.spec_tables.get(level, |level| self.build_specs(level))
+    }
+
+    fn build_specs(&self, level: u8) -> Vec<CommandSpec> {
+        let builtins = builtin::ALL
+            .iter()
+            .filter(|b| !self.commands.disabled.contains(b.name))
+            .filter(|b| !self.plugin_commands.iter().any(|c| c.name == b.name))
+            .map(|b| {
+                let mut spec = b.spec();
+                spec.aliases
+                    .retain(|a| !self.plugin_commands.iter().any(|c| c.name == *a));
+                spec
+            });
+        let mut out: Vec<CommandSpec> = builtins
+            .chain(self.plugin_commands.iter().cloned())
+            .filter(|s| s.level <= level)
+            .collect();
+        // Stable, so the syntaxes of a command keep their order.
+        out.sort_by(|a, b| a.name.cmp(&b.name));
+        out.dedup_by(|next, first| {
+            let same = next.name == first.name;
+            if same {
+                first.syntaxes.append(&mut next.syntaxes);
+            }
+            same
+        });
+        out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn the_table_of_a_level_is_built_once() {
+        let tables = SpecTables::default();
+        let mut built = Vec::new();
+        for level in [0, 0, 2, 0, 2, CONSOLE_LEVEL, u8::MAX] {
+            tables.get(level, |level| {
+                built.push(level);
+                Vec::new()
+            });
+        }
+        assert_eq!(built, [0, 2, CONSOLE_LEVEL]);
+    }
+}
