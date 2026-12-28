@@ -7,7 +7,7 @@ use alloc::vec::Vec;
 
 use orewyn::cmd::Entity as Seated;
 use orewyn::entities::Placed;
-use orewyn::entities::{Placed, StandSlot};
+use orewyn::items::EquipmentSlot;
 use orewyn::prelude::*;
 use orewyn::schematic::Entity;
 

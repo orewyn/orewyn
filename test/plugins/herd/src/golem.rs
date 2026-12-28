@@ -6,7 +6,7 @@ use alloc::format;
 
 use orewyn::chunks::db::decode;
 use orewyn::chunks::mobs::{MobAction, MobBatch, MobLooks, MobMind, MobSenses, MobWorld};
-use orewyn::entities::StandSlot;
+use orewyn::items::EquipmentSlot;
 use orewyn::items::Item;
 use orewyn::prelude::Ctx;
 
@@ -44,7 +44,7 @@ pub fn hands(ctx: &mut Ctx, mobs: &[u8]) -> Result<(), orewyn::prelude::Error> {
         let uuid = format!("{:032x}", golem.id);
         if golem.held.is_none() && shows("minecraft:diamond") {
             let stack = Item::new("diamond").count(3);
-            ctx.equip_any(&uuid, &[(StandSlot::MainHand, Some(stack))])?;
+            ctx.equip_any(&uuid, &[(EquipmentSlot::MainHand, Some(stack))])?;
         } else if golem.held.is_some() && shows("minecraft:stick") {
             ctx.kill_any(&uuid)?;
         }
