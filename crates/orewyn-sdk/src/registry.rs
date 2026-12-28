@@ -43,6 +43,12 @@ pub struct BlockProperties {
     pub light_emission: u8,
     /// The light it takes away, 0 to 15.
     pub light_opacity: u8,
+    /// The base colour that a map shows it in, 0 for none. A map colour byte is this times 4
+    /// plus a shade.
+    pub map_color: u8,
+    /// The base colour of a column of water or lava that this state tops. It is that of the
+    /// fluid, unless the state has a sturdy top.
+    pub fluid_map_color: u8,
 }
 
 /// What an item gives when eaten.

@@ -1,6 +1,6 @@
 //! Mobs of a plugin that fight (`test:herd`): a client sees a skeleton go for whom the plugin
 //! chose and leave them, hit with the plugin's damage and effect, hit a cow, hit back, and
-//! shoot an arrow whose kill is its own. A sitting pet that is hurt stands up.
+//! shoot an arrow whose kill is its own, and spit at them as a llama does. A sitting pet that is hurt stands up.
 
 use std::time::{Duration, Instant};
 
@@ -110,6 +110,19 @@ async fn its_arrows_kill_and_the_death_names_it() {
     let seen = fight(&mut ann, |s| s.iter().any(|f| matches!(f, Fought::Died(_)))).await;
     let died = Fought::Died("death.attack.arrow(Ann,Skeleton)".to_owned());
     assert!(seen.contains(&died), "{seen:#?}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn its_llama_spit_hurts_and_is_its_own() {
+    let (instance, mut ann, skeleton) = hunted().await;
+    instance.command("tp Ann 6.5 63 0.5");
+    instance.command("give Ann feather");
+
+    let seen = next(&mut ann, |s| !spawned(s, "llama_spit").is_empty()).await;
+    assert!(!spawned(&seen, "llama_spit").is_empty());
+    let seen = fight(&mut ann, |s| s.contains(&Fought::Health(19.0))).await;
+    assert!(hurt_by(&seen, skeleton).is_some(), "{seen:#?}");
     instance.shutdown().await;
 }
 

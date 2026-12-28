@@ -1,6 +1,7 @@
 //! The flight of a projectile in one tick. A thrown thing moves as in vanilla: gravity, then drag,
 //! then the way there, which ends at the first block or entity on it. An arrow moves the way first,
-//! then drag and gravity, and it stays in the block that it hits. The recordings in
+//! then drag and gravity, and it stays in the block that it hits. The spit of a llama moves
+//! as an arrow does and stays nowhere. The recordings in
 //! `tests/vanilla/projectiles` hold both to vanilla, tick for tick.
 
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
@@ -73,7 +74,8 @@ impl Flight {
         } = self.numbers;
         let arrow = self.is_arrow();
         let drag = f64::from(if self.wet { water } else { air });
-        if !arrow {
+        let goes_first = arrow || matches!(self.numbers.motion, Motion::Spit);
+        if !goes_first {
             self.velocity[1] -= gravity;
             self.thrust(thrust);
             self.velocity = self.velocity.map(|v| v * drag);
@@ -97,6 +99,9 @@ impl Flight {
         self.position = to;
         if arrow {
             self.after_move(hit);
+        } else if goes_first {
+            self.velocity = self.velocity.map(|v| v * drag);
+            self.velocity[1] -= gravity;
         }
         self.wet = physics.wet(blocks, self.body());
         hit
