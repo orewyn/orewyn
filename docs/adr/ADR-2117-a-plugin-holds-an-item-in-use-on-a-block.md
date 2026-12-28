@@ -6,7 +6,7 @@ A plugin heard only the start of a use, so it could not run brushing, which goes
 
 ## Decision
 
-A block claim `held-use` of `orewyn:block/behaviour`. `hold-use` is asked for a click before `use-block` and answers the ticks to hold, `held-steps` runs in each tick with the block and side that the player looks at and answers the wear of the item, and `held-ends` closes it. orewyn keeps the hold, shows the use animation to others, casts the look and applies the wear.
+A block claim `held-use` of `orewyn:block/behaviour`. `hold-use` is asked for a click before `use-block` and answers the ticks to hold, `held-steps` runs in each tick with the block and side that the player looks at and answers the wear of the item, and `held-ends` closes it. Orewyn keeps the hold, shows the use animation to others, casts the look and applies the wear.
 
 ## Consequences
 
