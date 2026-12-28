@@ -1,6 +1,8 @@
 //! `host:players` waypoints: a plugin lists what is on the locator bar and changes how a
 //! player's waypoint is drawn (issue 1737).
 
+use std::time::Duration;
+
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
@@ -8,9 +10,9 @@ use common::movement::PATIENCE;
 use common::plugins;
 use common::worlds::{join, seen};
 
+// No world is named, so the tests' void is the default world.
 const WORLD: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 4000\n\
-    [worlds]\ndefault = \"orewyn:world\"\nview-distance = 2\n\
-    [worlds.\"orewyn:world\"]\nspawn = [0.5, 64.0, 0.5]\n";
+    [worlds]\nview-distance = 2\n";
 
 /// The colour and style of each waypoint that the client was told of.
 fn icons(seen: &[Seen]) -> Vec<(Option<[u8; 3]>, String)> {
@@ -21,6 +23,12 @@ fn icons(seen: &[Seen]) -> Vec<(Option<[u8; 3]>, String)> {
     waypoints
         .map(|icon| (icon.color, icon.style.to_string()))
         .collect()
+}
+
+/// What the client is told of waypoints for a while; `seen` leaves them out.
+async fn painted_for(client: &mut TestClient) -> Vec<(Option<[u8; 3]>, String)> {
+    let seen = client.seen_for(Duration::from_millis(700)).await;
+    icons(&seen.unwrap())
 }
 
 /// The reply to `/body what`.
@@ -47,7 +55,7 @@ async fn a_client_sees_the_waypoint_that_a_plugin_changed() {
 
     ann.command("body paint").await.unwrap();
     let painted = (Some([0x12, 0x34, 0x56]), "minecraft:bowtie".to_owned());
-    let got = icons(&seen(&mut bob, 700).await);
+    let got = painted_for(&mut bob).await;
     assert!(got.contains(&painted), "{got:?}");
 
     let listed = ask(&mut ann, "waypoints").await;
@@ -57,7 +65,7 @@ async fn a_client_sees_the_waypoint_that_a_plugin_changed() {
     );
 
     ann.command("body unpaint").await.unwrap();
-    let got = icons(&seen(&mut bob, 700).await);
+    let got = painted_for(&mut bob).await;
     assert!(
         got.contains(&(None, "minecraft:default".to_owned())),
         "{got:?}"
