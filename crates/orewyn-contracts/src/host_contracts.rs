@@ -135,7 +135,7 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         return function == "slot-items";
     }
     if contract == "host:entities/any" {
-        return function == "tags";
+        return matches!(function, "tags" | "eye-height");
     }
     if contract == "host:loot/tables" {
         return matches!(

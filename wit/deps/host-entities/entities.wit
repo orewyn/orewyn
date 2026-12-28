@@ -338,4 +338,11 @@ interface any {
   /// The tags of a player or an entity, sorted, as the last tick left them: for
   /// each a little-endian `u32` length and UTF-8. Empty when nobody has the UUID.
   tags: func(uuid: string) -> result<list<u8>, string>;
+
+  /// How high above its feet the eyes of a player or an entity are, as the last
+  /// tick left them. A player's follow their pose, and a mob's its size. None
+  /// when nobody has the UUID, for an entity that a chunk holds and no tick
+  /// runs, such as a placed item frame, and for one whose size the instance does
+  /// not know, such as a painting.
+  eye-height: func(uuid: string) -> result<option<f32>, string>;
 }

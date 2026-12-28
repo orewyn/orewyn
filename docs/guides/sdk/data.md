@@ -1037,9 +1037,35 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
+| `eye_height_any` | How high its eyes are above its feet. [Eyes](#eyes) has the rules. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
 
 Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)).
+
+### Eyes
+
+`eye_height_any` gives how high the eyes of a player or an entity are above its feet. Add it to the position to aim at the eyes, as vanilla's `eyes` anchor does. You can call it in decide, and it answers what the last tick left ([ADR-0813](../../adr/ADR-0813-plugins-read-eye-heights.md)):
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn eyes_of(ctx: &Ctx, target: &Entity) -> Result<Vec3, Error> {
+    let up = ctx.eye_height_any(target.uuid.parse()?)?.unwrap_or(0.0);
+    let Vec3 { x, y, z } = target.position;
+    Ok(Vec3 { x, y: y + f64::from(up), z })
+}
+```
+
+| Who | Eye height |
+|---|---|
+| A standing player | 1.62 |
+| A sneaking player who does not fly | 1.27 |
+| A swimming or gliding player | 0.4 |
+| A sleeping player | 0.2 |
+| A mob | That of its type and size, such as 1.3 for a cow |
+
+The answer is `None` when nobody has the UUID, for a placed entity that no tick runs, such as an item frame, and for a type whose size the instance does not list, such as a painting. A baby is half its grown size.
 
 ### Riders
 

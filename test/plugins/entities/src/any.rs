@@ -40,9 +40,17 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "untag" => ctx.remove_tag_any(uuid, "marked"),
         "tags" => {
             let line = format!("{} [{}]", who.kind, ctx.tags_any(uuid)?.join(","));
-            let players = ctx.online_players()?;
-            players.into_iter().try_for_each(|p| ctx.tell(p, &line))
+            tell_all(ctx, &line)
+        }
+        "eyes" => {
+            let height = ctx.eye_height_any(uuid.parse()?)?;
+            tell_all(ctx, &format!("{} eyes {height:?}", who.kind))
         }
         _ => Ok(()),
     }
+}
+
+fn tell_all(ctx: &mut Ctx, line: &str) -> Result<(), Error> {
+    let players = ctx.online_players()?;
+    players.into_iter().try_for_each(|p| ctx.tell(p, line))
 }
