@@ -19,6 +19,18 @@ Go was not selected:
 
 Risk: the Bedrock ecosystem in Go (gophertunnel, Dragonfly) is more mature than in Rust. The team must write more of the Bedrock layer.
 
+## Platforms
+
+A release has binaries for two platforms and one container image for both. Their target triples are the names of the binaries.
+
+| Platform | Target | Level |
+|---|---|---|
+| Linux on x86-64 | `x86_64-unknown-linux-gnu` | Supported: a binary and an image, and the tests pass before each merge and each release |
+| Linux on ARM64 | `aarch64-unknown-linux-gnu` | Supported: a binary and an image, and the tests pass before each release |
+| macOS and Windows | none | Builds from source for development, without a binary, a test run or a promise |
+
+A bug that only macOS or Windows has does not block a release. A fix for one is welcome.
+
 ## Licence
 
 The core, the SDKs and the contracts use the MIT licence.
