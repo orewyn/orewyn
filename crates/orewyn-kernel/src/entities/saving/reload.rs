@@ -30,13 +30,15 @@ impl State {
         let loose = loose.or_else(|| entity.loose.take());
         entity.position = new.position;
         restore(&mut entity, new, loose);
-        for shown in before.iter().filter(|b| !after.contains(b)) {
-            entity.metadata.retain(|(index, _)| *index != shown.0);
+        // A value that is gone goes back to its default, which players must be told.
+        let gone = before.iter().filter(|b| !after.iter().any(|a| a.0 == b.0));
+        for (index, value) in gone {
+            match value.unset() {
+                Some(unset) => entity.describe(vec![(*index, unset)]),
+                None => entity.metadata.retain(|(i, _)| i != index),
+            }
         }
-        for shown in after.into_iter().filter(|a| !before.contains(a)) {
-            entity.metadata.retain(|(index, _)| *index != shown.0);
-            entity.metadata.push(shown);
-        }
+        entity.describe(after.into_iter().filter(|a| !before.contains(a)).collect());
         if new.life != old.life {
             entity.grown_to(new.life);
         }

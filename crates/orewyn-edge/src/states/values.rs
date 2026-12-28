@@ -108,6 +108,7 @@ pub(super) fn value(
         MetadataValue::OptionalText(ref text) => EntityDataValue::OptionalComponent {
             value: Some(component(text)?),
         },
+        MetadataValue::NoText => EntityDataValue::OptionalComponent { value: None },
         MetadataValue::Variant(registry, ref name) => variant(ctx, registry, name),
         MetadataValue::Villager {
             kind,
