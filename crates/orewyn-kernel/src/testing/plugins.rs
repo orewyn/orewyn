@@ -104,7 +104,8 @@ impl State {
             TestAsk::Reset { world, at } => {
                 if let Some(data) = self.test_block_data(&world, at)
                     && let Some(test) = self.turned_test(&data)
-                    && test.structure.is_some()
+                    && let Some(structure) = &test.structure
+                    && self.test_fits(&world, at, test.rotation.size(structure.size))
                 {
                     self.reload_test(&world, at, &data, &test);
                 }
@@ -169,8 +170,8 @@ impl State {
             seq: u64::from(asker.tag),
             payload,
         };
-        let waiting = self.asked.waiting.entry(asker.plugin.clone());
-        waiting.or_default().push_back(message);
+        let inbox = self.inboxes.entry(asker.plugin.clone());
+        inbox.or_default().push(message);
     }
 
     /// Answers the plugin that waits for `run`, which is over.

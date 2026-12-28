@@ -35,11 +35,11 @@ async fn a_plugin_runs_the_tests_of_data_packs_and_reads_their_results() {
         assert!(heard.contains(&message(told)), "{line}: {heard:?}");
     }
     // The structure is a step up and south of its test instance block.
-    assert_eq!(ann.block_at(0, 64, 4), state_of("test_block[mode=start]"));
+    assert_eq!(ann.block_at(0, 65, 4), state_of("test_block[mode=start]"));
 
     ann.command("pack-game clear").await.unwrap();
     seen(&mut ann, 600).await;
-    assert_eq!(ann.block_at(0, 64, 4), state("air"));
+    assert_eq!(ann.block_at(0, 65, 4), state("air"));
     assert_eq!(ann.block_at(0, 63, 3), state("air"));
 
     ann.command("pack-game run acme:slow").await.unwrap();

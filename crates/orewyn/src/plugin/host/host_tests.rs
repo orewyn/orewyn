@@ -9,14 +9,24 @@ use crate::plugin::host::host_worlds::done;
 /// The longest ID of a test.
 const MAX_ID: usize = 1024;
 
-/// Three little-endian `s32`.
+/// The farthest block of the world border.
+const MAX_ACROSS: u32 = 30_000_000;
+/// The farthest y that a world can have.
+const MAX_HEIGHT: u32 = 2048;
+
+/// Three little-endian `s32`, near enough that the box of a structure there has positions.
 fn position(bytes: &[u8]) -> Result<[i32; 3], ContractError> {
     let (all, []) = bytes.as_chunks::<4>() else {
         return Err(failed("a position is 12 bytes"));
     };
-    <[[u8; 4]; 3]>::try_from(all)
-        .map(|p| p.map(i32::from_le_bytes))
-        .map_err(|_| failed("a position is 12 bytes"))
+    let [x, y, z] = <[[u8; 4]; 3]>::try_from(all)
+        .map_err(|_| failed("a position is 12 bytes"))?
+        .map(i32::from_le_bytes);
+    let across = x.unsigned_abs().max(z.unsigned_abs());
+    if across > MAX_ACROSS || y.unsigned_abs() > MAX_HEIGHT {
+        return Err(failed("the position is outside the world"));
+    }
+    Ok([x, y, z])
 }
 
 /// Answers one call.

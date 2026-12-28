@@ -29158,7 +29158,8 @@ pub mod host {
     pub mod tests {
         /// Runs the game tests of data packs, as `/test` does. Needs the permission `host:tests/run`.
         ///
-        /// A position is that of a test instance block: three little-endian `s32` (x, y, z), 12 bytes.
+        /// A position is that of a test instance block: three little-endian `s32` (x, y, z), 12 bytes,
+        /// with x and z at most 30 000 000 and y at most 2048 either way.
         /// Each change is made at the end of the tick. One test runs at a time, so a run stops the
         /// one before it. A plugin makes at most 64 changes in one tick.
         ///

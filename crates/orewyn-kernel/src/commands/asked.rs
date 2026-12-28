@@ -74,7 +74,7 @@ pub(crate) struct Runs {
     pub(super) answered: BTreeMap<String, u32>,
     /// The answers of each plugin over that, in the order of their lines. No line of a
     /// plugin runs while [`MAX_RUNS`] of its answers wait.
-    pub(crate) waiting: BTreeMap<String, VecDeque<HostMessage>>,
+    pub(super) waiting: BTreeMap<String, VecDeque<HostMessage>>,
     grants: Vec<Grant>,
     /// The plugin whose op or command line runs now, empty for the instance. Log lines
     /// that repeat its strings are cut and limited as its own.
