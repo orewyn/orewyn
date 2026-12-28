@@ -1,5 +1,6 @@
 //! A water bucket takes a fish, an axolotl or a tadpole up, and lets the same one out again.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -29,7 +30,7 @@ async fn others<T>(client: &mut TestClient, done: impl Fn(&[Other]) -> Option<T>
             return found;
         }
         assert!(Instant::now() < deadline, "{all:#?}");
-        all.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
+        all.extend(client.others_in(Duration::from_millis(100)).await.unwrap());
     }
 }
 
@@ -51,7 +52,7 @@ async fn scoop(client: &mut TestClient, entity: i32) -> Vec<Seen> {
         .use_entity(entity, InteractionHand::MainHand)
         .await
         .unwrap();
-    let got = client.seen_for(Duration::from_millis(1_000)).await.unwrap();
+    let got = client.seen_in(Duration::from_millis(1_000)).await.unwrap();
     assert!(inventory(&got).is_some(), "{got:#?}");
     got
 }
@@ -87,7 +88,7 @@ async fn a_water_bucket_takes_each_of_them_up() {
         .await
         .unwrap();
     instance.command("give Ann stone");
-    let got = ann.seen_for(Duration::from_millis(1_000)).await.unwrap();
+    let got = ann.seen_in(Duration::from_millis(1_000)).await.unwrap();
     let screen = inventory(&got).unwrap();
     assert_eq!(screen.total(item("water_bucket")), 1, "{screen:?}");
     for kind in kinds {
@@ -143,7 +144,7 @@ async fn round_trip(bucket: &str, kind: &str, looks: Vec<DataComponent>) -> (Str
     ann.set_creative_slot(HOTBAR, item("water_bucket"))
         .await
         .unwrap();
-    ann.seen_for(Duration::from_millis(500)).await.unwrap();
+    ann.seen_in(Duration::from_millis(500)).await.unwrap();
     let got = scoop(&mut ann, id).await;
     let screen = inventory(&got).unwrap();
     let new = screen.total(item(bucket));

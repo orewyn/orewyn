@@ -2,6 +2,7 @@
 //! (milestone 0.2.3): a test provider answers for a sponge that "flows" and for buckets.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
 
@@ -114,6 +115,7 @@ async fn start(config: &Config) -> Instance {
     let providers = providers("stone").block_behaviour(Arc::new(fluids));
     Instance::start_full(config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

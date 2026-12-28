@@ -1,6 +1,7 @@
 //! Bees and their hives: a bee gathers nectar and goes in, comes out later and leaves honey,
 //! waits out the night, is saved inside, and flies out of a broken hive.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -42,7 +43,7 @@ async fn at_block(client: &mut TestClient, at: [i32; 3], wanted: &str) -> Vec<Ot
     let mut seen = Vec::new();
     while client.block_at(x, y, z) != wanted {
         assert!(Instant::now() < deadline, "no {wanted:?} at {at:?}");
-        seen.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(client.others_in(Duration::from_millis(100)).await.unwrap());
     }
     seen
 }
@@ -66,7 +67,7 @@ async fn a_bee_gathers_nectar_at_a_flower_and_takes_it_into_a_hive() {
     let mut seen = Vec::new();
     while !removed(&seen, bee) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
     }
     assert!(has_nectar(&seen, bee), "{seen:#?}");
     instance.shutdown().await;
@@ -93,7 +94,7 @@ async fn a_bee_stays_in_at_night_and_is_still_there_after_a_restart() {
     let (instance, mut ann) = meadow(&saved).await;
     instance.command("time set midnight");
     instance.command(&format!("setblock 4 63 0 {}", hive(0, 600, 600)));
-    let seen = ann.others_for(Duration::from_secs(3)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
     assert!(spawned(&seen, "bee").is_empty(), "{seen:#?}");
     instance.shutdown().await;
 
@@ -108,7 +109,7 @@ async fn a_broken_hive_lets_its_bees_out() {
     let (instance, mut ann) = meadow(&config(None)).await;
     instance.command("time set midnight");
     instance.command(&format!("setblock 2 63 0 {}", hive(0, 0, 600)));
-    ann.others_for(Duration::from_secs(1)).await.unwrap();
+    ann.others_in(Duration::from_secs(1)).await.unwrap();
 
     instance.command("setblock 2 63 0 air destroy");
 
@@ -131,13 +132,13 @@ async fn a_hive_mined_with_silk_touch_keeps_its_bees() {
     ann.client.dig(started, at, BlockFace::Up, 1).await.unwrap();
     let mut seen = ann
         .client
-        .others_for(Duration::from_millis(1_500))
+        .others_in(Duration::from_millis(1_500))
         .await
         .unwrap();
     let stopped = PlayerActionKind::StopDestroyBlock;
     ann.client.dig(stopped, at, BlockFace::Up, 2).await.unwrap();
     seen.extend(at_block(&mut ann.client, at, "air").await);
-    seen.extend(ann.client.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.client.others_in(Duration::from_secs(2)).await.unwrap());
 
     assert!(spawned(&seen, "bee").is_empty(), "{seen:#?}");
     instance.shutdown().await;

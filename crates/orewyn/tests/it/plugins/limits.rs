@@ -2,6 +2,7 @@
 //! crashes costs a status answer, never a connected player.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::time::{Duration, Instant};
 
@@ -104,7 +105,10 @@ async fn a_plugin_over_the_soft_deadline_but_under_the_hard_one_still_answers() 
     // Longer than a config file allows: the hard deadline is wall-clock time, and no load on
     // the test machine may turn this slow answer into a trap.
     config.plugin_limits.hard_deadline = Duration::from_secs(10);
-    let instance = orewyn::instance::Instance::start(&config).await.unwrap();
+    let instance = orewyn::instance::Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .unwrap();
     let s = status(&instance).await;
     assert_eq!(
         s["description"]["text"], "slow but done",

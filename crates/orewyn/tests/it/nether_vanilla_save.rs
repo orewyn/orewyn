@@ -4,6 +4,7 @@
 //! without them the test says so and passes.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 use crate::recordings;
 
 use std::fmt::Write as _;
@@ -137,6 +138,7 @@ async fn the_overworld_and_the_nether_of_a_vanilla_save_open_from_one_path() {
         let want = d.chunk(save.path(), cx, cz);
         let instance = Instance::start(&d.config(save.path()))
             .await
+            .inspect(count_ticks)
             .expect("instance starts");
         // A name of its own for each instance: a saved player returns to the world it left.
         let name = if d.folder.contains("nether") {

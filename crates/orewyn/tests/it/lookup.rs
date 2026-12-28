@@ -1,5 +1,6 @@
 //! `op`, `ban` and `whitelist add` with a player who is away, in online mode.
 
+use crate::common::clock::count_ticks;
 use orewyn::config::Config;
 use orewyn::instance::Instance;
 use orewyn::instance::replay::run as replay;
@@ -147,6 +148,7 @@ async fn a_lookup_replays_without_the_service() {
     };
     let instance = Instance::start_recorded(&config, Vec::new(), Some(recording))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
     assert!(admin.login("eight888").await.unwrap());

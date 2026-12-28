@@ -1,5 +1,6 @@
 //! Which deaths count as a player's, for the drops that only those give (issue #2123).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -42,7 +43,7 @@ async fn a_mob_that_no_player_hurt_drops_nothing_meant_for_a_player() {
         spawned(s, "rabbit").len() == RABBITS && gone(s) >= RABBITS
     })
     .await;
-    seen.extend(ann.others_for(Duration::from_millis(500)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_millis(500)).await.unwrap());
     assert!(dropped(&seen, "rabbit_hide") > 0, "{seen:?}");
     assert_eq!(dropped(&seen, "rabbit_foot"), 0, "{seen:?}");
     instance.shutdown().await;
@@ -60,7 +61,7 @@ async fn a_mob_that_falls_soon_after_a_players_hit_drops_what_a_players_kill_giv
         next(&mut ann, |s| s.contains(&Other::Damaged(rabbit))).await;
         instance.command("tp @e[type=rabbit,limit=1] 1.5 80 0.5");
         let mut seen = next(&mut ann, |s| removed(s, rabbit)).await;
-        seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
         if dropped(&seen, "rabbit_foot") > 0 {
             instance.shutdown().await;
             return;
@@ -91,7 +92,7 @@ async fn an_arrow_cooks_no_meat_for_the_enchantment_of_the_hand_that_shot_it() {
             .await
             .unwrap();
         ann.client
-            .seen_for(Duration::from_millis(1200))
+            .seen_in(Duration::from_millis(1200))
             .await
             .unwrap();
         // Summoned at the end of the draw, so that it has no time to walk off.
@@ -108,7 +109,7 @@ async fn an_arrow_cooks_no_meat_for_the_enchantment_of_the_hand_that_shot_it() {
             .unwrap();
         let seen = ann
             .client
-            .others_for(Duration::from_millis(1500))
+            .others_in(Duration::from_millis(1500))
             .await
             .unwrap();
         assert_eq!(dropped(&seen, "cooked_chicken"), 0, "{seen:?}");

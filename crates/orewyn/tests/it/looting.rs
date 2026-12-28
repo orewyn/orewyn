@@ -1,5 +1,6 @@
 //! Looting on the weapon of the player who kills a mob (issue #669).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Other;
@@ -45,7 +46,7 @@ async fn looting_adds_to_what_a_mob_that_a_player_kills_drops() {
     let mut seen = hunt("zombie", &instance, &mut ann.client, zombie).await;
     seen.extend(
         ann.client
-            .others_for(Duration::from_millis(500))
+            .others_in(Duration::from_millis(500))
             .await
             .unwrap(),
     );

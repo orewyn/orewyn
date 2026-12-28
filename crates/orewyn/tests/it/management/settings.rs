@@ -1,6 +1,8 @@
 //! Game rules and settings that change over the management protocol while the
 //! instance runs, as a client of the game sees them.
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::net::SocketAddr;
 use std::time::Duration;
 
@@ -136,6 +138,7 @@ async fn flat_world() -> (Instance, SocketAddr) {
     let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let addr = instance.management_addr().unwrap();
     (instance, addr)
@@ -159,7 +162,7 @@ async fn a_player_gets_the_new_view_distance() {
             while player.view_radius() != Some(distance)
                 || player.chunk_positions().len() != side * side
             {
-                player.seen_for(Duration::from_millis(100)).await.unwrap();
+                player.seen_in(Duration::from_millis(100)).await.unwrap();
             }
         };
         let got = tokio::time::timeout(wait, there).await;

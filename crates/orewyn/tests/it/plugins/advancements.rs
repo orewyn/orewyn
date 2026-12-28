@@ -2,6 +2,7 @@
 //! and gets its rewards.
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use common::plugins;
 use common::reload;
@@ -52,7 +53,7 @@ impl Told {
 
 /// Not `worlds::seen`, which leaves out what this test is about.
 pub(super) async fn heard(client: &mut TestClient, ms: u64) -> Told {
-    let got = client.seen_for(Duration::from_millis(ms)).await;
+    let got = client.seen_in(Duration::from_millis(ms)).await;
     Told::of(got.unwrap())
 }
 

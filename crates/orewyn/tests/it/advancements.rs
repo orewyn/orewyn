@@ -5,6 +5,7 @@ mod creatures;
 mod deeds;
 mod falls;
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -80,7 +81,7 @@ impl Told {
                 "no {id} {criterion}: {:?}",
                 self.obtained
             );
-            let got = client.seen_for(Duration::from_millis(100)).await;
+            let got = client.seen_in(Duration::from_millis(100)).await;
             let got = got.unwrap_or_else(|e| panic!("{e}: {:#?}", crate::common::logs::lines()));
             self.take(got);
         }

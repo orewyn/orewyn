@@ -3,6 +3,7 @@
 
 mod summoned;
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -92,9 +93,9 @@ pub(crate) async fn tame(instance: &Instance, ann: &mut TestClient, data: &str) 
         }
         // It may have strolled off.
         instance.command("tp Ann @e[type=wolf,limit=1]");
-        seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
         click(ann, wolf).await;
-        seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
     }
     until(ann, &mut seen, |s| {
         s.contains(&hearts) && flags(s, wolf) == Some(TAMED | SITS)
@@ -107,15 +108,15 @@ pub(crate) async fn tame(instance: &Instance, ann: &mut TestClient, data: &str) 
 async fn a_tamed_wolf_sits_until_told_and_then_follows_its_owner() {
     let (instance, mut ann, wolf) = tamed(&config(None)).await;
     instance.command("tp Ann 0.5 63 0.5");
-    ann.others_for(Duration::from_secs(1)).await.unwrap();
+    ann.others_in(Duration::from_secs(1)).await.unwrap();
 
     // It sits, so it stays where it is when she walks off.
     instance.command("tp Ann 30.5 63 0.5");
-    let seen = ann.others_for(Duration::from_secs(3)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(3)).await.unwrap();
     assert!(x_of(&seen, wolf).is_none_or(|x| x < 10.0), "{seen:#?}");
 
     instance.command("tp Ann @e[type=wolf,limit=1]");
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     order(&mut ann, wolf, false).await;
     // Far from her, it jumps to a place near her.
     instance.command("tp Ann 40.5 63 0.5");
@@ -138,10 +139,10 @@ async fn a_wolf_takes_orders_from_its_owner_only() {
     let (instance, mut ann, wolf) = tamed(&config(None)).await;
     let mut bob = joined(&instance, "Bob").await;
     instance.command("tp Bob @e[type=wolf,limit=1]");
-    let mut seen = bob.others_for(Duration::from_secs(1)).await.unwrap();
+    let mut seen = bob.others_in(Duration::from_secs(1)).await.unwrap();
     let wolf_for_bob = wolf_in(&seen).unwrap_or(wolf);
     click(&mut bob, wolf_for_bob).await;
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     assert!(
         flags(&seen, wolf).is_none_or(|f| f & SITS != 0),
         "{seen:#?}"
@@ -164,7 +165,7 @@ async fn a_tamed_wolf_is_still_its_owners_and_sits_after_a_restart() {
     .await;
     let wolf = wolf_in(&seen).unwrap();
     instance.command("tp Ann @e[type=wolf,limit=1]");
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     order(&mut ann, wolf, false).await;
     order(&mut ann, wolf, true).await;
     instance.shutdown().await;
@@ -172,7 +173,7 @@ async fn a_tamed_wolf_is_still_its_owners_and_sits_after_a_restart() {
 
 /// The system messages that the client is told in the next two seconds.
 async fn told(client: &mut TestClient) -> Vec<String> {
-    let got = client.fought_for(Duration::from_secs(2)).await.unwrap();
+    let got = client.fought_in(Duration::from_secs(2)).await.unwrap();
     let message = |f| match f {
         Fought::Translated(message) => Some(message),
         _ => None,

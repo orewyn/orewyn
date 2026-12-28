@@ -1,6 +1,7 @@
 //! A player builds a circuit and a client sees it work, with `vanilla:redstone` on and off.
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -145,7 +146,7 @@ async fn item_at(
 ) -> f64 {
     let deadline = tokio::time::Instant::now() + PATIENCE;
     loop {
-        for other in client.others_for(Duration::from_secs(2)).await.unwrap() {
+        for other in client.others_in(Duration::from_secs(2)).await.unwrap() {
             match other {
                 Other::Spawned {
                     id, position, kind, ..
@@ -198,13 +199,13 @@ async fn breaking_a_piston_head_in_creative_removes_the_base() {
     instance.command("setblock 3 63 2 piston[facing=east]");
     instance.command("setblock 2 63 2 redstone_block");
     becomes(&mut ann, FRONT, "piston_head[facing=east]").await;
-    ann.others_for(Duration::from_millis(200)).await.unwrap();
+    ann.others_in(Duration::from_millis(200)).await.unwrap();
 
     dig(&mut ann, PlayerActionKind::StartDestroyBlock, FRONT, 1).await;
     becomes(&mut ann, PISTON, "air").await;
     becomes(&mut ann, FRONT, "air").await;
     let dropped = registry_id("entity_type", "item");
-    let later = ann.others_for(Duration::from_millis(500)).await.unwrap();
+    let later = ann.others_in(Duration::from_millis(500)).await.unwrap();
     assert!(
         !later
             .iter()

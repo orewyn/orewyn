@@ -1,6 +1,7 @@
 //! Books by hand: a book and quill is written and signed, the written book opens when it is
 //! used, is copied on the crafting grid and survives a restart.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -47,7 +48,7 @@ async fn edit(player: &mut Player, pages: &[&str], title: Option<&str>) {
 /// Uses the item in `hand` in the air, and returns the pages of each book that opens.
 async fn read(player: &mut Player, hand: InteractionHand) -> Vec<Vec<String>> {
     player.client.use_item(hand, (0.0, 0.0), 99).await.unwrap();
-    let seen = player.client.seen_for(Duration::from_millis(1000)).await;
+    let seen = player.client.seen_in(Duration::from_millis(1000)).await;
     let books = seen.unwrap().into_iter().filter_map(|s| match s {
         Seen::WrittenBook(pages) => Some(pages),
         _ => None,
@@ -157,14 +158,7 @@ async fn a_book_over_the_limits_is_refused() {
     packet.extend([b'x'; 33]);
     ann.client.send_raw(&packet).await.unwrap();
     // Vanilla drops the connection of a client that sends it.
-    let left = async {
-        while ann
-            .client
-            .seen_for(Duration::from_millis(100))
-            .await
-            .is_ok()
-        {}
-    };
+    let left = async { while ann.client.seen_in(Duration::from_millis(100)).await.is_ok() {} };
     tokio::time::timeout(Duration::from_secs(10), left)
         .await
         .unwrap();

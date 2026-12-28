@@ -3,6 +3,7 @@
 
 use super::advancements::{Told, WORLD, heard};
 use crate::common;
+use crate::common::clock::InGame;
 
 use common::plugins;
 use common::reload;
@@ -22,7 +23,7 @@ async fn a_plugin_changes_advancements_and_statistics_and_shows_toasts() {
     let extra = format!("keep-alive-interval-ms = 100\n{}{WORLD}", reload::FAST);
     let running = reload::start_on(dir, &extra, "stone").await;
     let (mut ann, _) = join(&running.instance, "Ann").await;
-    ann.seen_for(Duration::from_millis(1000)).await.unwrap();
+    ann.seen_in(Duration::from_millis(1000)).await.unwrap();
 
     let told = pick(&mut ann, 1).await;
     let heard = "minecraft:story/mine_stone";

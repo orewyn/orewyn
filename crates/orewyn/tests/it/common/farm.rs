@@ -1,5 +1,6 @@
 //! A mob beside a player who holds a tool, and what a use of it shows.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -91,7 +92,7 @@ pub async fn farm_on(instance: Instance, kind: &str, data: &str, tool: &str) -> 
         mob,
     };
     // What the setup showed is not what a use does.
-    farm.ann.seen_for(Duration::from_millis(500)).await.unwrap();
+    farm.ann.seen_in(Duration::from_millis(500)).await.unwrap();
     seen(&mut farm.cal, 100).await;
     farm
 }
@@ -102,8 +103,8 @@ impl Farm {
             .use_entity(self.mob, InteractionHand::MainHand)
             .await
             .unwrap();
-        let got = self.bob.others_for(Duration::from_secs(1)).await.unwrap();
-        let own = self.ann.seen_for(Duration::from_millis(500)).await.unwrap();
+        let got = self.bob.others_in(Duration::from_secs(1)).await.unwrap();
+        let own = self.ann.seen_in(Duration::from_millis(500)).await.unwrap();
         let screen = own.iter().rev().find_map(|s| match s {
             Seen::Screen(s) if s.window == 0 => Some(s.clone()),
             _ => None,
@@ -146,7 +147,7 @@ pub async fn led(kind: &str, tool: &str) -> Farm {
     others_until(&mut farm.bob, |got| got.iter().any(linked)).await;
     // The lead is used up, so the tool takes its slot.
     farm.instance.command(&format!("give Ann {tool}"));
-    farm.ann.seen_for(Duration::from_millis(500)).await.unwrap();
+    farm.ann.seen_in(Duration::from_millis(500)).await.unwrap();
     farm
 }
 

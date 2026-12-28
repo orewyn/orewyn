@@ -1,6 +1,8 @@
 //! TNT and explosions as a client sees them (issue #202): what lights TNT, what it takes,
 //! whom it hurts, and a plugin that protects blocks from it.
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::time::Duration;
 
 use crate::common;
@@ -15,7 +17,7 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 /// What the client is told in the time that a fuse burns and a little more.
 async fn blast(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_secs(8)).await.unwrap()
+    client.others_in(Duration::from_secs(8)).await.unwrap()
 }
 
 /// Where each explosion was, how strong and how many positions it took.
@@ -54,7 +56,7 @@ async fn flint_and_steel_lights_tnt_that_takes_the_ground() {
     ann.set_creative_slot(HOTBAR, item("flint_and_steel"))
         .await
         .unwrap();
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     ann.use_item_on([0, 63, 4], BlockFace::Up, 1).await.unwrap();
     let got = blast(&mut ann).await;
     let [(center, radius, blocks)] = exploded(&got)[..] else {
@@ -73,11 +75,11 @@ async fn redstone_primes_tnt_which_hurts_pushes_and_primes_more() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 0 63 5 tnt");
     instance.command("setblock 0 63 7 tnt");
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     instance.command("setblock 1 63 5 redstone_block");
     // One stream for the damage and both explosions: the first TNT's, and the shorter
     // fuse of the one it primes.
-    let got = ann.fought_for(Duration::from_secs(8)).await.unwrap();
+    let got = ann.fought_in(Duration::from_secs(8)).await.unwrap();
     let hurt = got
         .iter()
         .any(|f| matches!(f, Fought::Health(h) if *h < 20.0));
@@ -109,6 +111,7 @@ async fn a_plugin_keeps_blocks_from_an_explosion() {
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("dirt"))
         .await
+        .inspect(count_ticks)
         .unwrap();
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 0 63 5 tnt");
@@ -127,7 +130,7 @@ async fn primed_tnt_is_saved_and_explodes_after_a_restart() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("setblock 0 63 5 tnt");
     instance.command("setblock 1 63 5 redstone_block");
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     drop(ann);
     instance.shutdown().await;
 

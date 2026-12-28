@@ -9,7 +9,7 @@ use anyhow::Context as _;
 
 use crate::config::Config;
 use crate::instance::metrics::Metrics;
-use crate::instance::running::{TICK, log_disabled};
+use crate::instance::running::log_disabled;
 use crate::instance::{settings, vanilla};
 use crate::kernel::{CommandEnv, PlayerSettings};
 use crate::model::access::Access;
@@ -32,7 +32,7 @@ fn commands() -> CommandEnv {
 /// loop. The link raises their events. It blocks: it reads and compiles files.
 pub(super) fn start(config: &Config, metrics: &Metrics) -> anyhow::Result<(Host, EdgeLink)> {
     // A login waits for one tick and the longest call of a plugin.
-    let wait = TICK + crate::instance::running::longest_call(config);
+    let wait = config.tick_length + crate::instance::running::longest_call(config);
     let (link, events) = edge_channel(4096, 256, wait);
     let link = link.measured(metrics.instruments());
     let calls = super::calls::refused(&link, "only game instances call cluster contracts");
@@ -43,7 +43,7 @@ pub(super) fn start(config: &Config, metrics: &Metrics) -> anyhow::Result<(Host,
         &settings::world_set(config),
         Vec::new(),
         events,
-        TICK,
+        config.tick_length,
         PipelineSettings {
             events: &config.events,
             regions: config.regions,

@@ -1,6 +1,7 @@
 //! Eyeblossoms open at night and close by day, in the ground and in a flower pot.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::time::{Duration, Instant};
 
@@ -47,6 +48,7 @@ async fn eyeblossoms_follow_the_time_of_day() {
     let config = plain(&format!("{worlds}[tick]\nrandom-tick-speed = 4096\n"));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let mut ann = joined(&instance, "Ann").await;
 
