@@ -28,7 +28,8 @@ impl MobLooks {
         self
     }
 
-    /// Sets a key that takes a number: the `level` of a villager.
+    /// Sets a key that takes a number: the `level` of a villager or the `puff_state` of a
+    /// pufferfish.
     #[must_use]
     pub fn number(mut self, key: &str, value: i32) -> Self {
         self.0.insert(key.into(), Tag::Int(value));
