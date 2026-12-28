@@ -92,10 +92,13 @@ hooks! {
     Beacon = "beacon" => "beacon",
     /// An active conduit needs to know what it gives to whom.
     Conduit = "conduit" => "conduit",
+    /// A container that has a loot table is about to be filled. A claim may name a cart or a
+    /// chest boat too, such as `minecraft:chest_minecart`.
+    Loot = "loot" => "fill-loot",
 }
 
 impl BlockHook {
-    /// Whether the hook is a question of a station, answered by `orewyn:block/station`.
+    /// Whether the hook is a question, answered by `orewyn:block/station`.
     #[cfg(feature = "instance")]
     #[must_use]
     pub const fn station(self) -> bool {
@@ -111,6 +114,7 @@ impl BlockHook {
                 | Self::Chart
                 | Self::Beacon
                 | Self::Conduit
+                | Self::Loot
         )
     }
 }
@@ -160,7 +164,7 @@ mod tests {
     #[test]
     fn the_tables_have_room_for_the_last_hook() {
         use super::BlockHook;
-        assert!((BlockHook::Conduit as usize) < BlockHook::COUNT);
+        assert!((BlockHook::Loot as usize) < BlockHook::COUNT);
     }
 
     #[test]

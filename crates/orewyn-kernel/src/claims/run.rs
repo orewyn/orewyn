@@ -5,8 +5,8 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use orewyn_contracts::logs::{self, Quote};
-use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::{ChunkPos, packed};
 
 use super::level::{Level, Stock};
 use super::steps::Step;
@@ -69,6 +69,10 @@ impl State {
         let Some(&Start { owner, hook, .. }) = starts.first() else {
             return;
         };
+        if hook == BlockHook::Loot {
+            self.fill_waiting(world, starts);
+            return;
+        }
         let words: Vec<u64> = starts
             .iter()
             .flat_map(|s| [Some(s.at), s.data])
@@ -79,6 +83,16 @@ impl State {
             starts: words,
         };
         self.lend(world, owner, ask);
+    }
+
+    /// Fills the containers that a plugin's call met while they had still their loot table.
+    fn fill_waiting(&mut self, world: &str, starts: &[Start]) {
+        for start in starts {
+            let pos = packed::block_at(start.at);
+            if let Some((kind, _)) = self.container_at(world, pos) {
+                self.unpack_loot(world, pos, kind, None);
+            }
+        }
     }
 
     fn call_steps(&mut self, world: &str, steps: &[Step]) {
@@ -198,7 +212,7 @@ impl State {
         let Some((world, owner)) = found else {
             return false;
         };
-        let at = orewyn_shared::world::packed::block(used.block);
+        let at = packed::block(used.block);
         let hand = (side(used.face) as u8, used.hand == Hand::Off);
         let item = held.map_or("", |h| h.kind.name.as_str());
         let player = self.handles.ensure(player);

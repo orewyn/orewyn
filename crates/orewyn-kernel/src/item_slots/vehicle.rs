@@ -39,7 +39,7 @@ impl State {
     /// The slots of a cart or a boat, with its loot in them, as when a player opens it.
     pub(super) fn cargo_slots(&mut self, world: &str, held: Holding) -> Option<Vec<SlotStack>> {
         let size = self.vehicle_kind(world, held)?.entity()?.1;
-        self.unpack_vehicle_loot(world, held);
+        self.unpack_vehicle_loot(world, held, None);
         let slots = self.held_slots(world, held, usize::from(size));
         Some((number::CONTAINER_0..).zip(slots).collect())
     }

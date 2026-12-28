@@ -68,6 +68,7 @@ impl State {
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
                 }
+                Op::FillLoot(fill) => self.fill_asked(*fill),
                 Op::Wake(plugin) => self.wake(plugin),
                 Op::Ticks(change) => self.change_ticks(change),
                 Op::Scoreboard(change) => self.change_scoreboard(*change, &mut scores),

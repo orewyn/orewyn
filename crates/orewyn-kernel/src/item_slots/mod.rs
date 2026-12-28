@@ -45,7 +45,7 @@ impl SlotsCall {
 }
 
 /// What has the slots of an entity.
-enum Owner {
+pub(crate) enum Owner {
     Player(EntityId),
     Mob(EntityId),
     Loose(EntityId),
@@ -149,7 +149,7 @@ impl State {
         }
     }
 
-    fn slot_owner(&self, uuid: Uuid) -> Option<Owner> {
+    pub(crate) fn slot_owner(&self, uuid: Uuid) -> Option<Owner> {
         if let Some(&player) = self.players.get(&uuid) {
             return self
                 .clients

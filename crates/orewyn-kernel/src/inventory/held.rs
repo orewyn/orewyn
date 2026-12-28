@@ -25,7 +25,7 @@ impl State {
             self.empty_pot(world, pos, creative);
         } else if kind.entity().is_some() {
             // A chest that nobody opened still has only the name of its loot table.
-            self.unpack_loot(world, pos, kind);
+            self.unpack_loot(world, pos, kind, None);
             let data = self.read_container(world, pos);
             for (_, stack) in data.items {
                 self.drop_from_block(world, pos, stack);

@@ -87,6 +87,26 @@ pub enum Question {
         /// The players near it.
         players: Vec<Nearby>,
     },
+    /// What a container with a loot table is filled with.
+    FillLoot {
+        /// The type of the cart or boat; `None` for a block.
+        vehicle: Option<String>,
+        /// Who opened it.
+        opener: Option<Handle>,
+        /// Its own table and seed, with the opener's luck.
+        asked: ContainerChoice,
+    },
+}
+
+/// The table, seed and luck that a container is filled with.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContainerChoice {
+    /// The loot table.
+    pub table: String,
+    /// The loot seed.
+    pub seed: i64,
+    /// The looter's luck.
+    pub luck: f32,
 }
 
 /// A player near a beacon or conduit.
@@ -134,6 +154,8 @@ pub enum Answer {
     Charted(Option<Charted>),
     /// To [`Question::Beacon`] and [`Question::Conduit`].
     Given(Vec<Gift>),
+    /// To [`Question::FillLoot`]: what to fill with; `None` leaves the container.
+    Loot(Option<ContainerChoice>),
 }
 
 /// What a cartography table does with its map.

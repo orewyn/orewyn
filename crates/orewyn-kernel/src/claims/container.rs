@@ -8,9 +8,11 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use orewyn_shared::world::packed;
 
 use super::level::Level;
+use super::table::Start;
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::inventory::{Active, Kind, Stand, change_slots, resolve, unpack_loot};
 use crate::model::item::{ContainerData, ItemData, ItemStack, SlotStacks};
+use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
 
 /// The slot of the input of a furnace, and of the ingredient of a brewing stand.
@@ -53,9 +55,20 @@ impl Level {
             .format
             .as_ref()
             .ok_or("this instance keeps no block entities")?;
+        // The plugin that claims the loot of this container cannot be called while another
+        // call runs, so it is asked right after it.
+        let claimed = self.loot_claim(pos);
         let stock = &mut self.stock;
         // Rolling loot writes the container.
-        if stock.writes
+        if let Some(owner) = claimed {
+            let has_loot = self
+                .chunks
+                .block_entity(pos)
+                .and_then(|n| format.take_loot(n));
+            if stock.writes && has_loot.is_some() {
+                self.wait_for_loot(owner, pos);
+            }
+        } else if stock.writes
             && let Some(book) = &stock.loot
             && let Some(unpacked) = unpack_loot(
                 &mut self.chunks,
@@ -63,6 +76,7 @@ impl Level {
                 &**book,
                 &items.table,
                 (&stock.world, pos, size),
+                (None, None),
             )
         {
             self.store(pos, kind, &unpacked.1)?;
@@ -79,6 +93,20 @@ impl Level {
             let nbt = self.chunks.block_entity(pos);
             nbt.map_or_else(ContainerData::default, |n| format.read(&items.table, n))
         }))
+    }
+
+    fn loot_claim(&self, pos: Pos) -> Option<u16> {
+        let state = BlockView::state(&self.chunks, pos)?;
+        self.chunks.ticks.claimed.owner(state, BlockHook::Loot)
+    }
+
+    fn wait_for_loot(&mut self, owner: u16, pos: Pos) {
+        self.chunks.ticks.claimed.starts.push(Start {
+            owner,
+            hook: BlockHook::Loot,
+            at: packed::block(pos),
+            data: None,
+        });
     }
 
     fn store(&mut self, pos: Pos, kind: Kind, data: &ContainerData) -> Result<(), String> {

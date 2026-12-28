@@ -5,7 +5,7 @@
 
 mod ears;
 mod emit;
-mod line;
+pub(crate) mod line;
 mod near;
 mod stride;
 

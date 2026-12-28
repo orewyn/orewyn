@@ -205,8 +205,8 @@ pub use chunks::{
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,
 };
 pub use claims::{
-    Answer, Brewed, Charted, ClaimedBlocks, Footstep, Gift, Lent, Level, Nearby, Offered, Question,
-    Reforged, Reground, Smelted, Travelling, side_of,
+    Answer, Brewed, Charted, ClaimedBlocks, ContainerChoice, Footstep, Gift, Lent, Level, Nearby,
+    Offered, Question, Reforged, Reground, Smelted, Travelling, side_of,
 };
 pub use commands::{Asked, CommandEnv, Success, game_commands};
 pub use config::KernelConfig;
@@ -215,6 +215,7 @@ pub use entities::tags::{LONGEST as LONGEST_TAG, is_word as is_tag_word};
 pub use entities::{Act, EntityOp, Origin, walker};
 pub use event_settings::EventSettings;
 pub use handles::{SharedHandles, Target};
+pub use inventory::FillTarget;
 pub use inventory::craft_grid;
 pub use lifecycle::{ENTERED, LEFT};
 pub use liveness::{Life, Liveness};

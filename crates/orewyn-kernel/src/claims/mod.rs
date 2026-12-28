@@ -20,7 +20,8 @@ pub use lent::Lent;
 pub use level::Level;
 pub use moves::Travelling;
 pub use station::{
-    Answer, Brewed, Charted, Gift, Nearby, Offered, Question, Reforged, Reground, Smelted,
+    Answer, Brewed, Charted, ContainerChoice, Gift, Nearby, Offered, Question, Reforged, Reground,
+    Smelted,
 };
 pub use steps::Footstep;
 pub(crate) use table::{Claimed, Claims};

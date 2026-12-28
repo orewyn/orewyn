@@ -102,6 +102,8 @@ pub enum Op {
         /// The slots to set; `None` empties every slot.
         slots: Option<Vec<SlotWrite>>,
     },
+    /// A fill of a container with loot, from `host:loot/tables`.
+    FillLoot(Box<crate::kernel::inventory::Fill>),
     /// A copy to wake in the next tick: the plugin of the copy.
     Wake(String),
     /// Chunks to bring to the reads, from `host:blocks/read.fetch`.

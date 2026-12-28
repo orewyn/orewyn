@@ -1,5 +1,5 @@
 //! What a plugin answers for the station blocks that it claims with the hooks `smelt`,
-//! `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit`. The instance keeps the screen,
+//! `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon`, `conduit` and `loot`. The instance keeps the screen,
 //! the slots, the hoppers, the fuel, the progress, the pyramid and the frame. The plugin says
 //! what is made, how long it takes, what it costs, and what a beacon or conduit gives to whom.
 
@@ -8,6 +8,30 @@ use alloc::string::String;
 use crate::Vec3;
 use crate::handles::PlayerHandle;
 use crate::items::Item;
+use crate::loot::ContainerLoot;
+
+/// What a claimed container with a loot table is asked about (`#[orewyn::fill_loot]`): it is
+/// about to be filled, as a player opens it, a hopper or dropper uses it, it breaks or a
+/// plugin writes to it. Return what to fill it with, or `None` to leave it unfilled. Return
+/// [`asked`](Self::asked) to fill it as it is. A claim names the container block, such as
+/// `minecraft:chest`, and a cart or chest boat by its type, such as
+/// `minecraft:chest_minecart`.
+///
+/// ```ignore
+/// #[orewyn::fill_loot]
+/// fn fill_loot(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, fill: &ContainerFill) -> Option<ContainerLoot> {
+///     Some(ContainerLoot { luck: fill.asked.luck + 1.0, ..fill.asked.clone() })
+/// }
+/// ```
+#[derive(Debug, Clone, PartialEq)]
+pub struct ContainerFill {
+    /// The type of the cart or boat; `None` for a block.
+    pub vehicle: Option<String>,
+    /// The player who opened it, if one did.
+    pub opener: Option<PlayerHandle>,
+    /// The table and seed of the container, with the luck of the opener.
+    pub asked: ContainerLoot,
+}
 
 /// What a claimed furnace, blast furnace, smoker or campfire makes (`#[orewyn::smelt]`). A
 /// campfire gives no experience.
