@@ -10,11 +10,12 @@ The `sqlx` drivers for MySQL, MariaDB and PostgreSQL reserve memory for a whole 
 - The drivers connect to a Unix socket of the host. A relay behind it connects to the server and passes the bytes on, within a limit. Over the limit it closes the connection.
 - PostgreSQL: the relay reads the length in front of each message and refuses one over 5 MiB before the driver sees the length. It does the TLS with the server itself, with the TLS code of the driver and the modes and certificates of the URL.
 - MySQL and MariaDB: the server may send 6 MiB before the driver sends again. TLS stays between the driver and the server, because the login differs without it, so the relay counts bytes and reads none.
+- The admin chooses the database server, and it is trusted not to attack the host. The limit is for SQL of a plugin that asks a normal server for too much.
 - The socket is in a directory that only the user of the instance may enter.
 
 ## Consequences
 
-- MySQL and MariaDB: the driver reserves up to 16 MiB, the longest packet of the protocol, for a message that is then refused. All rows of one statement or migration count together. A server that is hostile, not only asked for too much, can make a TLS client send, which starts the count again; the driver itself stops at 1 GiB.
+- MySQL and MariaDB: the driver reserves up to 16 MiB, the longest packet of the protocol, for a message that is then refused. All rows of one statement or migration count together. A hostile server can make a TLS client send, which starts the count again, so the driver itself stops at 1 GiB. This is accepted, as the server is trusted.
 - Between the driver and the relay, PostgreSQL data is not encrypted. It stays in the host.
 - Each request passes two more sockets.
 - The temporary directory must be writable.

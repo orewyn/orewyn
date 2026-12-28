@@ -31,7 +31,7 @@ Each row says what the model requires and what checks it. A check named `x.rs` w
 | A reader of a shared crash report | Nothing; reads the report and its replay | Secrets and player addresses | `crash.rs` |
 | The supply chain | A crate, a toolchain, a downloaded jar | A dependency with a known advisory, an unknown registry or a wrong checksum | [Dependencies](#dependencies): `cargo deny` |
 
-Trusted: the admin, the config file, the operating system user of the instance, and a native plugin that the admin compiled in ([operations](operations.md#security)). A certificate of the cluster is trusted until it expires: there is no allow list and no revocation ([clusters](../guides/clusters.md)).
+Trusted: the admin, the config file, the database server not to attack the host ([ADR-2701](../adr/ADR-2701-a-relay-bounds-what-a-database-server-sends.md)), the operating system user of the instance, and a native plugin that the admin compiled in ([operations](operations.md#security)). A certificate of the cluster is trusted until it expires: there is no allow list and no revocation ([clusters](../guides/clusters.md)).
 
 ### Known gaps
 
