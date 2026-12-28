@@ -357,6 +357,8 @@ interface events {
     profile(command-profile),
     /// An optional argument that was left out.
     absent,
+    /// The names under which the scoreboard keeps the holders meant, at least one.
+    holders(list<string>),
   }
 
   /// An entity that a command names, as it was when the command ran.
