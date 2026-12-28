@@ -33,7 +33,7 @@ impl Built {
 
 /// Reads the recipes of the data and the packs with the `changes` of plugins. Without
 /// `vanilla` there are no recipes of vanilla but those of the kinds that plugins turned on, a
-/// grindstone that makes nothing and no loom.
+/// grindstone that makes nothing.
 pub(super) fn recipes(
     vanilla: bool,
     version: &Path,
@@ -90,9 +90,8 @@ pub(super) fn recipes(
             .with_context(|| id.clone())?;
     }
     built.recipes.format = Some(Arc::clone(format));
-    if vanilla {
-        super::stations::load(version, items, &content.tags, &mut built.recipes)?;
-    } else {
+    super::stations::load(version, items, &content.tags, &mut built.recipes)?;
+    if !vanilla {
         built.recipes.grinding = Some(Arc::new(BareGrind));
     }
     Ok(built.finish())

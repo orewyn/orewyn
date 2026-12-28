@@ -73,7 +73,7 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
 
-The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `beacon` and `conduit` are the [station blocks](#station-blocks).
+The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks).
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
@@ -81,7 +81,7 @@ Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level
 
 ## Station blocks
 
-A plugin can run the work of a furnace, a brewing stand, an enchanting table, a smithing table, an anvil or a grindstone ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md), [ADR-0675](../../adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md), [ADR-0717](../../adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md)), and the effects of a beacon or a conduit ([ADR-0669](../../adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
+A plugin can run the work of a furnace, a brewing stand, an enchanting table, a smithing table, an anvil, a grindstone, a loom or a cartography table ([ADR-0563](../../adr/ADR-0563-plugins-run-station-blocks.md), [ADR-0675](../../adr/ADR-0675-plugins-run-smithing-tables-and-anvils.md), [ADR-0717](../../adr/ADR-0717-plugins-run-grindstones-and-the-core-runs-looms.md), [ADR-0746](../../adr/ADR-0746-hooks-for-looms-and-cartography-tables.md)), and the effects of a beacon or a conduit ([ADR-0669](../../adr/ADR-0669-plugins-give-the-effects-of-beacons-and-conduits.md)). The instance keeps the screen, the slots, the hoppers, the fuel and the saved progress. The plugin says what is made, how long it takes and what it costs.
 
 | Claim in `[plugin.blocks]` | Block | Attribute | The plugin returns |
 |---|---|---|---|
@@ -91,6 +91,8 @@ A plugin can run the work of a furnace, a brewing stand, an enchanting table, a 
 | `smith` | smithing table | `#[orewyn::smith]` | `Option<Item>`: the result |
 | `forge` | anvil, chipped anvil, damaged anvil (claim each) | `#[orewyn::forge]` | `Option<Forged>`: the result, the levels and how many of the addition are used up |
 | `grind` | grindstone | `#[orewyn::grind]` | `Option<Ground>`: the result and the experience |
+| `weave` | loom | `#[orewyn::weave]` | `Option<Item>`: the banner |
+| `chart` | cartography table | `#[orewyn::chart]` | `Option<Charted>`: copy, scale or lock |
 | `beacon` | beacon | `#[orewyn::beacon]` | `Vec<Gift>`: the effects and who gets them |
 | `conduit` | conduit | `#[orewyn::conduit]` | `Vec<Gift>`: the same |
 
@@ -162,6 +164,20 @@ fn grind(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, items: &[Option
 }
 ```
 
+The `weave` handler has `items: &[Option<Item>; 3]` (the banner, the dye and the pattern item, one of each) and `pattern: &str`, the ID of the chosen pattern, after `at`. The `chart` handler has `items: &[Option<Item>; 2]`: the map and what is beside it.
+
+```rust,ignore
+#[orewyn::chart]
+fn chart(&mut self, _: &mut Ctx, _: &mut Level<'_>, _: BlockPos, items: &[Option<Item>; 2]) -> Option<Charted> {
+    match items[1].as_ref()?.id() {
+        "minecraft:paper" => Some(Charted::Scale),
+        "minecraft:map" => Some(Charted::Copy),
+        "minecraft:glass_pane" => Some(Charted::Lock),
+        _ => None,
+    }
+}
+```
+
 A claimed block has no vanilla recipes or offers: what the plugin does not make, the station does not make. Fuel is still what the game says, and `vanilla:crafting` does not have to be on.
 
 To claim a campfire, claim `"minecraft:campfire"` or `"minecraft:soul_campfire"` with `smelt`.
@@ -180,7 +196,10 @@ For the recipes of the instance, those of other plugins included, request `host:
 - The grindstone asks at each click and each change of its screen. Give the same result for the same stacks. The experience can differ each time, for example from a random draw: a take drops the experience of the answer for that click.
 - A grindstone takes only items that wear or have an enchantment. A take uses up both slots whole and drops the experience as orbs at the block, at most 1000 points. A shift click takes the result once.
 - A grindstone that no plugin claims makes nothing while `vanilla:crafting` is off.
-- A smithing table or anvil that a plugin opens with no block keeps the rules of the instance.
+- A loom takes banners, dyes and pattern items, and offers the patterns that the client shows. It offers none for a banner with six layers. The plugin is asked about the chosen pattern only. A take uses up one banner and one dye.
+- A cartography table takes a saved map, and paper, an empty map or a glass pane. The instance keeps the maps: it shows no result for a map that the save does not hold, or that cannot be scaled or locked. A take uses up one of each.
+- The loom and the cartography table ask at each click and each change of their screen. Give the same answer for the same arguments.
+- A smithing table or anvil that a plugin opens with no block keeps the rules of the instance. A cartography table with no block makes nothing.
 - The client lets a player press button 1, 2 or 3 only with that many lapis lazuli and the level `needs`, even if the press takes less. The button names the first enchantment of the result.
 
 ### Beacons and conduits

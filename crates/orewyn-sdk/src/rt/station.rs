@@ -6,7 +6,7 @@ use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
 use super::blocks::{pos, with_level};
-pub use work::{forge, grind, smith};
+pub use work::{chart, forge, grind, smith, weave};
 
 use crate::blocks::{Beacon, Gift, Nearby};
 use crate::handles::PlayerHandle;

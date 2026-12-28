@@ -1,24 +1,21 @@
-//! The loom by hand: a banner gets the chosen pattern in the colour of the dye.
+//! A claimed loom: the client chooses a pattern, and `test:stations` says what is woven.
 
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use super::{ann_with, place_and_open};
-use crate::common::building::{joined, start, world};
-use crate::common::inventory::some;
+use super::{open, start_with, stations};
+use crate::common::building::{joined, world};
+use crate::common::inventory::{Player, some};
 use crate::common::worlds::seen;
 
 #[tokio::test]
-async fn a_loom_weaves_the_chosen_pattern_and_that_of_a_pattern_item() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
-    let items = [
-        "loom",
-        "white_banner 2",
-        "red_dye 2",
-        "creeper_banner_pattern",
-    ];
-    let mut ann = ann_with(&instance, &items).await;
-    place_and_open(&mut ann).await;
+async fn a_claimed_loom_weaves_the_chosen_pattern_and_that_of_a_pattern_item() {
+    let dir = stations();
+    let instance = start_with(&dir, &world("survival", 0.5, None)).await;
+    let items = ["white_banner 2", "red_dye 2", "creeper_banner_pattern"];
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    open(&instance, &mut ann, "loom", &items).await;
+    ann.wait(300).await;
     let window = ann.window();
     // Banner, dye, pattern item, result and 27 main slots are before the hotbar.
     for from in [32, 33] {
@@ -35,10 +32,10 @@ async fn a_loom_weaves_the_chosen_pattern_and_that_of_a_pattern_item() {
     ann.wait(400).await;
     assert_eq!(ann.data.get(&0), Some(&0));
     assert_eq!(ann.screen().at(3), some("white_banner", 1));
-    let woven = |ann: &crate::common::inventory::Player, pattern: &str| {
+    // The plugin names the banner after the pattern that it was asked about.
+    let woven = |ann: &Player, pattern: &str| {
         let result = ann.screen().components.iter().find(|c| c.0 == 3);
-        result.is_some_and(|c| c.1.contains("BannerPatterns")) && ann.screen().at(3).is_some()
-            || panic!("no {pattern}: {:?}", ann.screen())
+        result.is_some_and(|c| c.1.contains(pattern)) || panic!("no {pattern}: {:?}", ann.screen())
     };
     assert!(woven(&ann, "square_bottom_left"));
 

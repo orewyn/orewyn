@@ -1,12 +1,12 @@
-//! The cartography table: which maps it takes, and what it makes of them.
+//! A claimed cartography table: which maps it takes, and what becomes of them.
 
 use std::io::Write as _;
 use std::path::Path;
 
 use crate::common;
 
-use common::building::{item, start, world};
-use common::inventory::some;
+use common::building::{item, joined, world};
+use common::inventory::{Player, some};
 use flate2::Compression;
 use flate2::write::GzEncoder;
 use orewyn::protocol::{Nbt, NbtCompound};
@@ -17,7 +17,7 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 
-use super::{ann_with, place_and_open};
+use super::{BLOCK, place, start_with, stations};
 
 /// Writes the map `id` of a save, as vanilla does, and takes its ID.
 fn saved_map(save: &Path, id: i32) {
@@ -63,18 +63,26 @@ fn map_in_hotbar(slot: i16, id: i32) -> SetCreativeModeSlot {
     }
 }
 
+/// Opens the placed table with the empty hand.
+async fn use_it(ann: &mut Player) {
+    ann.client.select_slot(8).await.unwrap();
+    ann.use_on(BLOCK).await;
+}
+
 #[tokio::test]
 async fn a_cartography_table_copies_a_saved_map() {
     let dir = tempfile::tempdir().unwrap();
     saved_map(dir.path(), 0);
+    let plugins = stations();
     let config = world("creative", 0.5, Some(dir.path()));
-    let instance = start(&config, "stone").await;
-    let mut ann = ann_with(&instance, &["cartography_table"]).await;
+    let instance = start_with(&plugins, &config).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    place(&instance, &mut ann, "cartography_table", &[]).await;
     ann.client.send_packet(&map_in_hotbar(37, 0)).await.unwrap();
     ann.wait(300).await;
     instance.command("give Ann map");
     ann.wait(300).await;
-    place_and_open(&mut ann).await;
+    use_it(&mut ann).await;
     let window = ann.window();
     ann.click(window, 31, 0, ContainerInput::QuickMove).await;
     ann.click(window, 32, 0, ContainerInput::QuickMove).await;
@@ -86,14 +94,16 @@ async fn a_cartography_table_copies_a_saved_map() {
 #[tokio::test]
 async fn a_map_without_saved_data_is_not_copied() {
     let dir = tempfile::tempdir().unwrap();
+    let plugins = stations();
     let config = world("creative", 0.5, Some(dir.path()));
-    let instance = start(&config, "stone").await;
+    let instance = start_with(&plugins, &config).await;
     // A filled map without `map_id`, an empty map, and a `map_id` of no saved map.
-    let items = ["cartography_table", "filled_map", "map"];
-    let mut ann = ann_with(&instance, &items).await;
+    let items = ["filled_map", "map"];
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    place(&instance, &mut ann, "cartography_table", &items).await;
     ann.client.send_packet(&map_in_hotbar(39, 7)).await.unwrap();
     ann.wait(300).await;
-    place_and_open(&mut ann).await;
+    use_it(&mut ann).await;
     let window = ann.window();
     // Without a `map_id` it is not a map to the table, so the first slot stays free.
     ann.click(window, 31, 0, ContainerInput::QuickMove).await;
@@ -112,9 +122,11 @@ async fn a_map_without_saved_data_is_not_copied() {
 async fn a_cartography_table_scales_and_locks_a_saved_map() {
     let dir = tempfile::tempdir().unwrap();
     saved_map(dir.path(), 0);
+    let plugins = stations();
     let config = world("creative", 0.5, Some(dir.path()));
-    let instance = start(&config, "stone").await;
-    let mut ann = ann_with(&instance, &["cartography_table"]).await;
+    let instance = start_with(&plugins, &config).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    place(&instance, &mut ann, "cartography_table", &[]).await;
     // `give` takes no components, so a creative slot brings the map of the save.
     ann.client.send_packet(&map_in_hotbar(37, 0)).await.unwrap();
     ann.wait(300).await;
@@ -122,7 +134,7 @@ async fn a_cartography_table_scales_and_locks_a_saved_map() {
         instance.command(&format!("give Ann {item}"));
         ann.wait(300).await;
     }
-    place_and_open(&mut ann).await;
+    use_it(&mut ann).await;
     let window = ann.window();
     // Two inputs, the result and 27 main slots are before the hotbar. The map and the paper.
     ann.click(window, 31, 0, ContainerInput::QuickMove).await;
