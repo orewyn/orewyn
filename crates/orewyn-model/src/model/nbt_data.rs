@@ -3,7 +3,8 @@
 
 use std::collections::BTreeMap;
 
-pub use crate::wire::nbt::path::NbtPath;
+use super::text::pretty;
+pub use crate::wire::nbt::path::{NbtPath, PathError};
 use crate::wire::{Decode, Nbt, NbtCompound, encode_to_vec};
 
 /// The most bytes that one target may hold after a change.
@@ -20,6 +21,29 @@ pub enum DataAction {
     Set(Box<Nbt>),
     /// Takes away what the path selects.
     Remove,
+    /// Inserts a value into every list that the path selects, at an index.
+    Insert(i32, Box<Nbt>),
+}
+
+/// The network NBT of the text component that vanilla shows for the value `v` of the
+/// network NBT of `{v: value}`: its SNBT, coloured.
+///
+/// # Errors
+///
+/// The bytes hold no value, or one that nests too deeply to be shown.
+pub fn shown(bytes: &[u8]) -> Result<Vec<u8>, String> {
+    Ok(encode_to_vec(&pretty(&value(bytes)?, true)?))
+}
+
+/// Why an action cannot run.
+#[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
+pub enum Refusal {
+    /// The path does not fit the data.
+    #[error(transparent)]
+    Path(#[from] PathError),
+    /// Anything else, such as data that is too large.
+    #[error("{0}")]
+    Other(String),
 }
 
 /// What a call did.
@@ -28,8 +52,8 @@ pub enum Applied {
     /// The answer of a read: a `0`, the number of matches and each as a little-endian
     /// `u32` length and the network NBT of `{v: match}`.
     Answer(Vec<u8>),
-    /// The data as it is now.
-    Changed(Vec<u8>),
+    /// The data as it is now, and how many tags changed.
+    Changed(Vec<u8>, usize),
     /// A change that changed nothing.
     Unchanged,
 }
@@ -45,6 +69,15 @@ impl DataAction {
             Nbt::Compound(c) => Ok(Self::Merge(c)),
             _ => Err("`merge` takes a compound".to_owned()),
         }
+    }
+
+    /// [`DataAction::Insert`] of the value `v` of the network NBT of `{v: value}`.
+    ///
+    /// # Errors
+    ///
+    /// The bytes hold no value.
+    pub fn insert(index: i32, bytes: &[u8]) -> Result<Self, String> {
+        Ok(Self::Insert(index, Box::new(value(bytes)?)))
     }
 
     /// [`DataAction::Set`] of the value `v` of the network NBT of `{v: value}`.
@@ -64,8 +97,8 @@ impl DataAction {
     ///
     /// The bytes are no compound, the path does not fit the data, or a change leaves more
     /// than [`MAX_DATA_BYTES`].
-    pub fn apply(&self, path: &NbtPath, data: &[u8], fixed: &[&str]) -> Result<Applied, String> {
-        let data = compound(data)?;
+    pub fn apply(&self, path: &NbtPath, data: &[u8], fixed: &[&str]) -> Result<Applied, Refusal> {
+        let data = compound(data).map_err(Refusal::Other)?;
         let mut seen = data.clone();
         for key in data.iter().map(|(k, _)| k).filter(|k| is_own(k)) {
             seen.remove(key);
@@ -73,21 +106,23 @@ impl DataAction {
         // A value goes into every match: refuse before that many copies are made.
         let value = match self {
             Self::Merge(value) => encode_to_vec(value).len(),
-            Self::Set(value) => {
+            Self::Set(value) | Self::Insert(_, value) => {
                 encode_to_vec(&NbtCompound::new().with("v", (**value).clone())).len()
             }
             Self::Get | Self::Remove => 0,
         };
         if value > 0 && path.get(&seen).len().saturating_mul(value) > MAX_DATA_BYTES {
-            return Err(format!("data holds at most {MAX_DATA_BYTES} bytes"));
+            return Err(too_large());
         }
         let changed = match self {
             Self::Get => return Ok(Applied::Answer(answer(&path.get(&seen)))),
             Self::Merge(value) => path.merge(&mut seen, value),
             Self::Set(value) => path.set(&mut seen, value),
             Self::Remove => Ok(path.remove(&mut seen)),
+            Self::Insert(index, value) => path.insert(&mut seen, *index, value),
         };
-        if changed.map_err(|e| e.to_string())? == 0 {
+        let changed = changed?;
+        if changed == 0 {
             return Ok(Applied::Unchanged);
         }
         for key in data.iter().map(|(k, _)| k).chain(fixed.iter().copied()) {
@@ -100,10 +135,14 @@ impl DataAction {
         }
         let new = encode_to_vec(&seen);
         if new.len() > MAX_DATA_BYTES {
-            return Err(format!("data holds at most {MAX_DATA_BYTES} bytes"));
+            return Err(too_large());
         }
-        Ok(Applied::Changed(new))
+        Ok(Applied::Changed(new, changed))
     }
+}
+
+fn too_large() -> Refusal {
+    Refusal::Other(format!("data holds at most {MAX_DATA_BYTES} bytes"))
 }
 
 /// Whether a key at the root is orewyn's own: what plugins stored, and what only orewyn keeps.
