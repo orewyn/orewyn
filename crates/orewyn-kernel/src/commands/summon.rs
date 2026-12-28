@@ -1,7 +1,7 @@
 //! `summon`: puts a mob or a lightning bolt into the sender's world.
 //!
 //! `ponytail:` only mobs and lightning. Of the data of a mob, its looks, name and gear run,
-//! the `Age` of a baby animal, and `IsBaby` and `CanBreakDoors` of a zombie; the rest is kept and saved with it, as a
+//! the `Age` of a baby animal, the `Owner`, `Sitting`, `Trusting` and `InLove` of an animal, and `IsBaby` and `CanBreakDoors` of a zombie; the rest is kept and saved with it, as a
 //! spawn egg's. Upgrade path: the other entity types and what the kernel runs of saved mobs.
 
 use orewyn_shared::world::spawning::Looks;
@@ -67,6 +67,8 @@ fn apply(st: &mut State, id: EntityId, kind: &str, data: SummonData) {
         st.set_young(id, age);
     }
     st.wear(id, kind, data.nbt);
+    // After its looks, which the flags of a tamed one add to.
+    st.set_bond(id, data.tame, data.love);
 }
 
 /// Whether vanilla lets an entity be summoned at `at`.
