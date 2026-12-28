@@ -160,11 +160,16 @@ async fn a_wild_donkey_throws_its_rider_until_tamed_and_stays_theirs_after_a_res
     let got = others_until(&mut ann, back).await;
     assert!(back(&got), "{got:?}");
     // Only the owner of a tamed animal is told how it died.
+    crate::common::logs::capture();
+    instance.command("data get entity @e[type=donkey,limit=1]");
     instance.command("kill @e[type=donkey]");
     let told = ann.fought_for(Duration::from_secs(2)).await.unwrap();
+    instance.command("tp @e[type=donkey] 5.0 63 0.5");
+    let after = ann.others_for(Duration::from_secs(1)).await.unwrap();
     assert!(
         told.iter().any(|f| matches!(f, Fought::Translated(_))),
-        "{told:?}"
+        "{told:?}\n{after:?}\n{:#?}",
+        crate::common::logs::lines()
     );
     instance.shutdown().await;
 }
