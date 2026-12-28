@@ -8,6 +8,7 @@ mod any;
 mod displays;
 mod made;
 mod placed;
+mod riding;
 
 use orewyn::entities::EntityData;
 use orewyn::prelude::*;
@@ -180,6 +181,16 @@ impl Stand {
     fn cart(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
         let world = ctx.world("orewyn:world")?;
         ctx.spawn_minecart(world, "minecart", [2.5, 63.0, 0.5])
+    }
+
+    #[orewyn::command("riding <who:entities>")]
+    fn riding(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        riding::tell(ctx, who)
     }
 
     #[orewyn::command("board <who:entities> <kind:string>")]

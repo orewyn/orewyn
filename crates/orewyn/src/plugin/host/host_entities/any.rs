@@ -1,5 +1,5 @@
 //! `host:entities/any`: acts on a player or an entity that a plugin names by UUID, seats it, and
-//! reads its tags and attributes.
+//! reads its tags, attributes and seating.
 
 use std::sync::Arc;
 
@@ -33,6 +33,10 @@ pub(crate) fn call(
     };
     let act = match (function, rest) {
         ("tags", []) => return tags(worlds, uuid),
+        ("riding", []) => {
+            let text = worlds.seating_text(self::uuid(uuid)?).map_err(failed)?;
+            return Ok(Value::Str(text));
+        }
         ("add-tag", [Value::Str(name)]) => tag(name, true)?,
         ("remove-tag", [Value::Str(name)]) => tag(name, false)?,
         ("mount", [Value::Str(vehicle)]) => Act::Mount(self::uuid(vehicle)?),

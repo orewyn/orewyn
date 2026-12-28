@@ -352,6 +352,13 @@ interface any {
   /// nothing.
   dismount: func(uuid: string) -> result<_, string>;
 
+  /// Where a player or an entity is, what it rides and who rides it, as the last tick
+  /// left them: the line `world=` with the ID of its world, then `vehicle=` with the
+  /// UUID of what it rides, then `riders=` with the UUIDs of its riders in seat order,
+  /// split by `,`. The last two are there only when it rides or carries something.
+  /// Empty when nobody has the UUID. A plugin that imports it gets it from the next tick.
+  riding: func(uuid: string) -> result<string, string>;
+
   /// Gives a player or an entity a tag, which the `tag=` selector reads. A tag is
   /// one word of letters, digits, `_`, `-`, `.` and `+`, at most 1024 bytes; an
   /// entity keeps 1024 tags at most.

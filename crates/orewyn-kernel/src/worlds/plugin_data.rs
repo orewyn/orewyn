@@ -12,11 +12,13 @@ use uuid::Uuid;
 mod entities;
 mod named;
 mod players;
+mod rides;
 pub use entities::{EntityTarget, EntityWrite};
 pub(super) use named::NamedEntities;
 pub(crate) use named::{NamedAttributes, NamedValues};
 pub use players::PlayerWrite;
 pub(super) use players::Players;
+pub(crate) use rides::Seating;
 
 use super::flight::Owner;
 use super::share::{Limit, Share};

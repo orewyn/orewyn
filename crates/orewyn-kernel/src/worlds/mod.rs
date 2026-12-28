@@ -215,6 +215,7 @@ mod published;
 mod world_data;
 pub use plugin_data::{DataOwner, DataWrite, EntityTarget, EntityWrite, PlayerWrite};
 pub(crate) use plugin_data::{NamedAttributes, NamedValues};
+pub(crate) use plugin_data::{NamedValues, Seating};
 pub(crate) use plugin_entities::EntityViews;
 pub use plugin_entities::{EntityChange, EntityKey, EntityView};
 pub use world_data::WorldWrite;

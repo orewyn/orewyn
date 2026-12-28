@@ -30,6 +30,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "equip",
         "mount",
         "dismount",
+        "riding",
         "add-tag",
         "remove-tag",
         "tags",

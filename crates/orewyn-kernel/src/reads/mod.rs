@@ -10,6 +10,7 @@
 mod attributes;
 mod eyes;
 mod named;
+mod rides;
 mod tags;
 mod targets;
 mod views;
@@ -28,6 +29,7 @@ pub(crate) struct Reads {
     tags: tags::Tagged,
     eyes: eyes::Eyes,
     attributes: attributes::Published,
+    rides: rides::Rides,
 }
 
 impl State {
@@ -44,6 +46,7 @@ impl State {
         self.publish_tags();
         self.publish_eyes(&changed);
         self.publish_attributes(&changed);
+        self.publish_seatings(&changed);
     }
 
     /// The entities that changed since the last tick, each once. Some may be gone, and some

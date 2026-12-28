@@ -52,6 +52,9 @@ pub(super) fn link_host(
     if contract == "host:entities/any" && matches!(function, "attribute" | "attribute-modifiers") {
         worlds.want_named_attributes();
     }
+    if (contract, function) == ("host:entities/any", "riding") {
+        worlds.want_seatings();
+    }
     if contract == "host:progress/read" {
         worlds.want_progress();
     }

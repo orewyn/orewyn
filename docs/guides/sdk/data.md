@@ -1120,6 +1120,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
 | `eye_height_any` | How high its eyes are above its feet. [Eyes](#eyes) has the rules. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
+| `riding_any` | The world, the vehicle and the riders of a player or an entity, from the last tick. |
 
 Each change applies at the end of the tick and does nothing when no entity has the UUID, and the list of such a UUID is empty. NPCs, placed entities, carts, boats and falling blocks are not reached this way ([ADR-0642](../../adr/ADR-0642-plugins-act-on-any-entity.md)), but a cart or a boat can be the vehicle of `mount_any`.
 
@@ -1167,6 +1168,28 @@ fn carry(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<(), Error> {
 - An entity on an entity is saved with it. A rider on a player, a cart or a boat, and a player on an entity, are not saved.
 - A player on a boat steers it. Nobody steers a minecart, and a rider does not change how it rolls.
 - A player raises `orewyn:player/mount` and `orewyn:player/dismount`, and `ctx.riding` names what it sits on. A dismount that a plugin asks for has the reason `Thrown`.
+
+`ctx.riding_any(uuid)` takes a `Uuid` and reads a player or an entity as the last tick left it. It gives a `Seating` with the `world`, the `vehicle` and the `riders` in seat order, or `None` when nobody has the UUID ([ADR-0798](../../adr/ADR-0798-plugins-read-who-rides-what.md)). Use it to answer before you mount, because `mount_any` answers nothing:
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+/// Whether `vehicle` rides `rider`, at any depth.
+fn loops(ctx: &mut Ctx, rider: &Entity, vehicle: &Entity) -> Result<bool, Error> {
+    let rider = rider.uuid.parse()?;
+    let mut under = Some(vehicle.uuid.parse()?);
+    while let Some(uuid) = under {
+        if uuid == rider {
+            return Ok(true);
+        }
+        under = ctx.riding_any(uuid)?.and_then(|seating| seating.vehicle);
+    }
+    Ok(false)
+}
+```
+
+The vehicle of a rider in a boat is the boat's UUID. `riding_any` of that UUID gives `None`.
 
 ### Read an attribute
 
