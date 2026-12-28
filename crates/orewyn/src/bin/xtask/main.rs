@@ -13,6 +13,7 @@ mod compare;
 mod docs;
 mod engine_plugins;
 mod events;
+mod examples;
 mod extract_data;
 mod files;
 mod fuzz;
@@ -31,7 +32,6 @@ mod replay;
 mod selector;
 mod skills;
 mod standards;
-mod templates;
 mod upgrades;
 mod vanilla;
 mod workspace;
@@ -121,7 +121,7 @@ fn main() -> Result<()> {
         "bench" => bench::run(rest),
         "compare" => compare::run(rest),
         "replay" => replay::run(rest),
-        "templates" => templates::run(),
+        "examples" => examples::run(),
         "skills" => skills::run(rest),
         "skill-eval" => skills::eval::run(rest),
         "skills-examples" => skills::examples::run(),

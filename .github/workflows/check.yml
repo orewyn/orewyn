@@ -500,8 +500,8 @@ jobs:
             command: cargo test --locked --all-features --doc --workspace
           - name: Compile errors of the SDK
             command: cargo test --locked --workspace --all-features --test compile_fail
-          - name: Templates
-            command: cargo xtask templates
+          - name: Examples
+            command: cargo xtask examples
           - name: Skill examples
             command: cargo xtask skills-examples
     steps:

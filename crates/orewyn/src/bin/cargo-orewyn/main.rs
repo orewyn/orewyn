@@ -1,6 +1,6 @@
 //! Preview: this API can still change.
 //!
-//! `cargo orewyn new | build | test`: the cargo subcommand for orewyn plugins.
+//! `cargo orewyn build | test`: the cargo subcommand for orewyn plugins.
 //! It adds nothing that cargo does not do, and prints each cargo command
 //! that it runs ([ADR-0070](../../../docs/adr/ADR-0070-cargo-orewyn-and-its-three-commands.md)).
 #![forbid(unsafe_code)]
@@ -10,7 +10,6 @@
 mod bindings;
 mod data;
 mod imports;
-mod new;
 mod package;
 mod project;
 mod run;
@@ -22,7 +21,6 @@ use anyhow::{Result, bail};
 const USAGE: &str = "usage: cargo orewyn <command>
 
 commands:
-  new <name> [--template plugin|contract|provider|mob] [--no-skills]   copy a template into ./<name> and install the agent skills
   build [--release]                                    build the package into target/orewyn/
   test [<name> | --replay <file>]                      build, then run the plugin's own tests, or those matching <name>
   skills                                               update the installed agent skills to the rev of the SDK";
@@ -44,7 +42,6 @@ fn dispatch(args: &[String]) -> Result<()> {
         bail!("{USAGE}");
     };
     match command.as_str() {
-        "new" => new::run(rest),
         "build" => package::run(rest).map(|_| ()),
         "test" => test::run(rest),
         "skills" => skills::run(rest),

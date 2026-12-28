@@ -11,12 +11,11 @@ use anyhow::{Context, Result};
 use crate::{files, workspace};
 
 /// The folders that tests or builds of a crate can read.
-pub(super) const INPUT_DIRS: [&str; 7] = [
+pub(super) const INPUT_DIRS: [&str; 6] = [
     "bench",
     "docs",
     "schema",
     "skills",
-    "templates",
     PLUGINS,
     "wit",
 ];
@@ -179,7 +178,6 @@ mod tests {
             ("orewyn", "test/plugins"),
             ("orewyn", "bench"),
             ("orewyn", "wit"),
-            ("orewyn", "templates"),
             ("orewyn-sdk", "docs"),
         ] {
             let found = graph.get(name).is_some_and(|m| m.reads.contains(dir));

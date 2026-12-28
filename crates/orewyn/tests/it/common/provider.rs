@@ -1,4 +1,4 @@
-//! The code of `templates/provider`, built by `cargo xtask plugins`, with manifests that
+//! The code of `test/plugins/engines`, built by `cargo xtask plugins`, with manifests that
 //! a test can change.
 
 use std::path::{Path, PathBuf};
@@ -14,22 +14,22 @@ pub const ENGINE: &str = "acme:ff";
 /// The ID of the plugin that calls both engine contracts.
 pub const CALLER: &str = "acme:ff-caller";
 
-/// The manifest of the template's crate, with the plugin ID of the test.
+/// The manifest of the example's crate, with the plugin ID of the test.
 fn manifest(crate_dir: &str, id: &str) -> String {
     let path = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../templates/provider")
+        .join("../../test/plugins/engines")
         .join(crate_dir)
         .join("orewyn.toml");
     let text = std::fs::read_to_string(path).unwrap();
     orewyn::plugin::documents_from_orewyn_toml(
         &text
-            .replace("acme:template-caller", id)
-            .replace("acme:template", id),
+            .replace("example:engines-caller", id)
+            .replace("example:engines", id),
     )
     .unwrap()
 }
 
-/// The manifest of the engine as the template has it.
+/// The manifest of the engine as the example has it.
 pub fn engine_manifest() -> String {
     manifest("engine", ENGINE)
 }

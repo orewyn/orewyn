@@ -25,12 +25,15 @@ const SDK: [&str; 4] = [
     "wit/",
 ];
 
-/// The changed paths that the templates step covers.
-const TEMPLATES: [&str; 4] = [
-    "templates/",
+/// The changed paths that the examples step covers.
+const EXAMPLES: [&str; 7] = [
+    "test/plugins/motd/",
+    "test/plugins/greeting/",
+    "test/plugins/engines/",
+    "test/plugins/worm/",
     "crates/orewyn-witgen/",
     "crates/orewyn/src/bin/cargo-orewyn/",
-    "crates/orewyn/src/bin/xtask/templates.rs",
+    "crates/orewyn/src/bin/xtask/examples.rs",
 ];
 
 /// Paths that only the static checks read.
@@ -51,7 +54,7 @@ pub(super) const STATIC_ONLY: [&str; 9] = [
 pub(super) enum Step {
     /// Build the test and first-party plugins, which tests load.
     Plugins,
-    Templates,
+    Examples,
     SkillExamples,
 }
 
@@ -73,7 +76,7 @@ impl Selection {
             crates: None,
             changed: None,
             tests: None,
-            steps: BTreeSet::from([Step::Plugins, Step::Templates, Step::SkillExamples]),
+            steps: BTreeSet::from([Step::Plugins, Step::Examples, Step::SkillExamples]),
         }
     }
 
@@ -210,7 +213,7 @@ fn select(changed: &[&str], graph: &Graph, files: &dyn Files) -> Selection {
     });
     let steps = [
         (Step::Plugins, loads_plugins || touched(&["test/plugins/"])),
-        (Step::Templates, touched(&SDK) || touched(&TEMPLATES)),
+        (Step::Examples, touched(&SDK) || touched(&EXAMPLES)),
         (
             Step::SkillExamples,
             touched(&SDK)

@@ -11,7 +11,7 @@ sets = ["motd"]
 ```
 
 ```rust,ignore
-// templates/plugin/src/lib.rs
+// test/plugins/motd/src/lib.rs
 #[orewyn::on("orewyn:status/ping")]
 fn ping(&mut self, ctx: &mut Ctx, _ev: &StatusPing) -> Decisions<StatusPing> {
 ```

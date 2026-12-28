@@ -1,4 +1,4 @@
-//! Builds `templates/provider` into two components for the integration tests of
+//! Builds `test/plugins/engines` into two components for the integration tests of
 //! `orewyn`: `provider_engine.wasm` (contracts and game
 //! logic in one plugin) and `provider_caller.wasm` (a plugin that calls its contracts).
 
@@ -8,14 +8,15 @@ use std::thread;
 
 use anyhow::{Context, Result, anyhow, ensure};
 
-use crate::cargo_orewyn::{deny_warnings, lock_like_workspace, nested, target_dir};
+use crate::cargo_orewyn::{copy_crate, deny_warnings, nested, target_dir};
 
-/// Copies the template with `cargo orewyn new`, builds it, and writes both packages to `out`.
+/// Copies the example, builds it, and writes both packages to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
-    eprintln!("plugin: provider template (engine and caller)");
+    eprintln!("plugin: engines example (engine and caller)");
     let work = root.join("target/provider-fixture");
     let _ = std::fs::remove_dir_all(&work);
-    std::fs::create_dir_all(&work)?;
+    let copy = work.join("engines");
+    copy_crate(&root.join("test/plugins/engines"), &copy)?;
     let orewyn = |dir: &Path, target: &Path, args: &[&str]| -> Result<()> {
         let mut command = Command::new(crate::cargo_orewyn::path(root));
         let status = deny_warnings(nested(root, &mut command))
@@ -29,13 +30,11 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
         Ok(())
     };
     let shared = target_dir(root);
-    orewyn(&work, &shared, &["new", "ff", "--template", "provider"])?;
-    lock_like_workspace(root, &work.join("ff"))?;
     // Each has other bindings, an input of the SDK. In one target folder cargo would
     // compile the SDK for both again on every run.
     let one = |crate_dir: &str, name: &str, to: &str| -> Result<()> {
         let target = shared.join("with-wit").join(crate_dir);
-        orewyn(&work.join("ff").join(crate_dir), &target, &["build"])?;
+        orewyn(&copy.join(crate_dir), &target, &["build"])?;
         // The code only: the tests embed the manifests themselves, so they can change them.
         // `cargo orewyn` compiles a plugin with bindings of its own in this folder.
         let built = target
@@ -48,8 +47,8 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
         Ok(())
     };
     thread::scope(|scope| {
-        let engine = scope.spawn(|| one("engine", "ff", "provider_engine.wasm"));
-        one("caller", "ff-caller", "provider_caller.wasm")?;
+        let engine = scope.spawn(|| one("engine", "example-engines", "provider_engine.wasm"));
+        one("caller", "example-engines-caller", "provider_caller.wasm")?;
         engine
             .join()
             .map_err(|_| anyhow!("the build of the provider panicked"))?
