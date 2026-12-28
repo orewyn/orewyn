@@ -3,7 +3,7 @@
 //! husks spawn by themselves, at night in the plains; in a desert, an empty type takes their
 //! place in all but one draw in ten million. A horse, a strider and a happy ghast stay where they are and can be ridden; a horse or
 //! another mount throws off a rider who holds a stick. A skeleton does what the item in the
-//! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
+//! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes, pigs and pufferfish change their looks:
 //! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
 //! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
@@ -238,6 +238,7 @@ impl Herd {
             "donkey",
             "mule",
             "llama",
+            "pufferfish",
         ];
         Ok(types(&kinds.map(kind)))
     }

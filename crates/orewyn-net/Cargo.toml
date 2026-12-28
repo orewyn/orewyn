@@ -25,6 +25,7 @@ bench = []
 
 [dependencies]
 orewyn-model = { path = "../orewyn-model" }
+orewyn-random = { path = "../orewyn-random" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
 aes = { workspace = true }
 bytes = { workspace = true }

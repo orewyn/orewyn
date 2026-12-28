@@ -1,5 +1,5 @@
 //! The note blocks and jukeboxes that the mobs of a plugin hear
-//! ([ADR-0798](../../../../../docs/adr/ADR-0798-the-mind-of-a-mob-runs-allays.md)).
+//! ([ADR-2518](../../../../../docs/adr/ADR-2518-the-mind-of-a-mob-runs-allays.md)).
 
 use orewyn_shared::world::behaviour::{Effect, Pos};
 use orewyn_shared::world::mobs::{JUKEBOX_RANGE, NOTE_RANGE};

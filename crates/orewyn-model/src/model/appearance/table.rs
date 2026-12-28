@@ -150,6 +150,7 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         ("blaze", "charged") | ("bat", "resting") => byte(16, Form::Flag(0x01)),
         (_, "baby") if AGEABLE.contains(&kind) => boolean(16),
         ("armadillo", "state") => shell(18),
+        ("pufferfish", "puff_state") => int(17, Form::Int(0, 2)),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("polar_bear", "standing") => boolean(18),
         ("bogged", "sheared") | ("ghast", "charged") | ("allay", "dancing") => boolean(16),

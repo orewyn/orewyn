@@ -1,4 +1,4 @@
-# ADR-0798. The mind of a mob fetches, hears, dances and duplicates
+# ADR-2518. The mind of a mob fetches, hears, dances and duplicates
 
 ## Context
 

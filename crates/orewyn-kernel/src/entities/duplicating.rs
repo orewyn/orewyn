@@ -1,5 +1,5 @@
 //! A mob that makes another of its type without a second parent, as its mind chose
-//! ([ADR-0798](../../../../docs/adr/ADR-0798-the-mind-of-a-mob-runs-allays.md)).
+//! ([ADR-2518](../../../../docs/adr/ADR-2518-the-mind-of-a-mob-runs-allays.md)).
 
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
