@@ -37,7 +37,7 @@ const TAMED_SITS: i8 = 0x05;
 /// The dye number of blue.
 const BLUE: i32 = 11;
 
-async fn started(world: &Path) -> (Instance, TestClient) {
+pub(crate) async fn started(world: &Path) -> (Instance, TestClient) {
     let dir = plugins::packages_of(&["orewyn_test_flat", "orewyn_test_herd"]);
     let config = format!("{WORLD}path = {:?}\n", world.display());
     let instance = plugins::start(&dir, &config).await;
