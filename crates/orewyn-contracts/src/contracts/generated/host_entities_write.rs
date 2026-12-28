@@ -22,6 +22,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "spawn-projectile",
         "spawn-minecart",
         "spawn-experience",
+        "summon",
         "take-item",
         "move-item-into",
         "push-cart",

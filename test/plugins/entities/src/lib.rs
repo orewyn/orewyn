@@ -256,6 +256,11 @@ impl Stand {
         made::spawn(ctx, cmd.player()?)
     }
 
+    #[orewyn::command("made guard")]
+    fn guard(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        made::guard(ctx, cmd.player()?)
+    }
+
     #[orewyn::command("made orbs")]
     fn orbs(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         made::orbs(ctx, cmd.player()?, cmd.position())

@@ -155,6 +155,12 @@ interface write {
   /// nothing.
   spawn-experience: func(target: world-handle, points: u32, x: f64, y: f64, z: f64) -> result<_, string>;
 
+  /// Summons a mob as `/summon` does. `kind` is a vanilla type that lives. It stands at
+  /// `x`, `y`, `z` and looks to `yaw`. `data` is its NBT as a network NBT compound of at
+  /// most 64 KiB, or empty for none: with data it gets none of the random looks of a new
+  /// mob. It does not despawn and is not this plugin's.
+  summon: func(target: world-handle, kind: string, x: f64, y: f64, z: f64, yaw: f32, data: list<u8>) -> result<_, string>;
+
   /// Takes up to `count` items from the loose item with `uuid`, which `read.items` answered.
   /// What a player or a hopper took first is not reported: to put them somewhere, use
   /// `move-item-into`.

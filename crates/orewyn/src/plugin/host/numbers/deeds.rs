@@ -8,9 +8,11 @@ use crate::kernel::EntityId;
 use crate::kernel::is_projectile;
 use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, SeenMob, Spot, Worlds};
 use crate::model::item::ItemStack;
+use crate::kernel::{Deed, EntityDeed, SeenCart, SeenItem, Spot, Worlds};
+use crate::model::item::{ItemStack, SummonData};
 use crate::plugin::contracts::ContractError;
 use crate::plugin::host::host_api::failed;
-use crate::plugin::host::host_entities::{any, placed};
+use crate::plugin::host::host_entities::{any, living_kind, placed};
 use crate::plugin::host::host_items;
 use crate::plugin::host::host_npcs::pose;
 use crate::plugin::host::host_players::velocity;
@@ -35,6 +37,22 @@ fn stack(worlds: &Worlds, item: &[u8]) -> Result<Box<ItemStack>, ContractError> 
     stack
         .map(Box::new)
         .ok_or_else(|| failed("one item is needed"))
+}
+
+/// The most bytes of NBT that one `summon` takes.
+const MOST_DATA: usize = 64 * 1024;
+
+/// What the network NBT of a plugin says of a mob; `None` for no bytes.
+fn summon_data(bytes: &[u8]) -> Result<Option<Box<SummonData>>, ContractError> {
+    if bytes.is_empty() {
+        return Ok(None);
+    }
+    if bytes.len() > MOST_DATA {
+        return Err(failed(format!("the data is over {MOST_DATA} bytes")));
+    }
+    let data = SummonData::decode(bytes);
+    let data = data.ok_or_else(|| failed("the data is no network NBT compound"))?;
+    Ok(Some(Box::new(data)))
 }
 
 /// The entity of the player who is to blame.
@@ -174,6 +192,19 @@ pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                     .ok_or_else(|| failed(format!("`{name}` is not a minecart")))?;
                 let at = point([x, y, z])?;
                 ask(call, w, EntityDeed::Cart { at, kind })
+            })
+        }
+        "summon" => {
+            type Summon = (Id, String, f64, f64, f64, f32, Vec<u8>);
+            import.answer(|call, (w, kind, x, y, z, yaw, data): Summon| {
+                let (at, [yaw, _]) = pose([x, y, z], [yaw, 0.0])?;
+                let deed = EntityDeed::Summon {
+                    at,
+                    yaw,
+                    kind: living_kind(&kind)?,
+                    data: summon_data(&data)?,
+                };
+                ask(call, w, deed)
             })
         }
         _ => return None,

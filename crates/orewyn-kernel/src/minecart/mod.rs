@@ -8,6 +8,7 @@
 //! Plugins only list carts (`host:entities/read.placed`).
 
 mod damage;
+mod deeds;
 mod dispenser;
 mod held;
 mod kind;
