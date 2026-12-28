@@ -45,6 +45,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | `crates/orewyn/src/bin/cargo-orewyn` | `cargo orewyn new`, `build`, `test` |
 | `templates` | Plugin templates for `cargo orewyn new` |
 | `crates/orewyn-witgen` | The contract generator (WIT to contract code, and the bindings of a plugin with its own WIT); `orewyn::tools::witgen` |
+| `crates/orewyn-codegen` | The packet codec generator (`schema/java/` to Rust), run by the build |
 | `wit` | Contract sources (WIT), the source of truth for contracts |
 | `bench` | Scenarios, behaviours, instance configs, expected curves |
 | `test/plugins` | Test plugins, outside the workspace |
@@ -67,7 +68,7 @@ Run `/ponytail ultra` and `/caveman ultra`. Both are set to ultra by default in 
 | Build | `cargo build --workspace` |
 | Run a test you wrote | `cargo nextest run -p orewyn --all-features --test it <new test>` (`--lib` for a unit test). Name the target, so that cargo builds no other test binary, and the crate of the code (`-p orewyn-telemetry`) when the test lives there ([ADR-0602](docs/adr/ADR-0602-threads-run-only-the-tests-they-wrote.md); [nextest](https://nexte.st) once: `cargo install cargo-nextest --locked`) |
 | Lint | `cargo fmt --all --check` and `cargo clippy --workspace --all-targets --all-features -- -D warnings` |
-| Codegen | `cargo xtask codegen` (`--check` to verify) |
+| Check the packet schema | `cargo xtask codegen` (the build generates the codecs, [ADR-2643](docs/adr/ADR-2643-generated-packet-codecs-are-built.md)) |
 | Docs reference | `cargo xtask docs` (`--check` to verify) |
 | Record reference chunks | `cargo xtask reference-chunks --accept-eula`, for each `--dimension`, and once with `--entities` (after `extract-data`; the full `cargo xtask check` fails without them and without the reference upgrades, and takes `--quick` for every set; [guide](docs/guides/reference-chunks.md#what-the-full-check-needs)) |
 | Lock files outside the workspace | `cargo xtask sync-locks` (after a change to `Cargo.lock`; `cargo xtask check` says when) |
@@ -101,9 +102,9 @@ Most rules are enforced by `cargo xtask check` and the git hooks ([ADR-0013](doc
 - Security standards, with the threat model and the check behind each rule: [docs/design/security.md](docs/design/security.md). A change that adds a packet handler, a host import, a file reader, a listener, a queue or a config key answers its six questions, and a default that weakens security needs an ADR.
 - An ADR on main is immutable: never edit, rename or delete one, write a new ADR that links it ([rules](docs/adr/README.md), [ADR-0605](docs/adr/ADR-0605-adrs-are-immutable.md)). `cargo xtask check` refuses it.
 - An `#[allow]` needs `reason = "..."`. A new lint goes into `[workspace.lints]` of the root `Cargo.toml` and into the coding standards in the same commit; a crate never states its own lint table ([ADR-0097](docs/adr/ADR-0097-coding-standards-and-their-guardrails.md)).
-- Never write a packet codec by hand. Change `schema/java/`, then run `cargo xtask codegen`.
-- Never commit anything generated from `wit/`: the build does it ([ADR-2599](docs/adr/ADR-2599-generated-contract-code-is-built.md)).
-- Never edit `crates/orewyn-protocol/src/generated/`, `crates/orewyn-model/src/version.rs` or `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
+- Never write a packet codec by hand. Change `schema/java/`; the build generates the codecs.
+- Never commit anything generated from `wit/` or `schema/java/`: the build does it ([ADR-2599](docs/adr/ADR-2599-generated-contract-code-is-built.md), [ADR-2643](docs/adr/ADR-2643-generated-packet-codecs-are-built.md)).
+- Never edit `docs/reference/` by hand. Never commit Mojang data ([ADR-0011](docs/adr/ADR-0011-vanilla-data-not-committed.md)).
 - Only `orewyn::protocol` and `orewyn::edge` know Java packet types ([ADR-0005](docs/adr/ADR-0005-one-protocol-variant-behind-the-edge.md)).
 - A dependency is stated in `[workspace.dependencies]`; a crate takes it with `workspace = true`.
 - A flaky test is a bug: fix it. Never skip, ignore or weaken a test to make a check pass.
