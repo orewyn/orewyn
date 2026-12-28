@@ -12,8 +12,21 @@ impl State {
     pub(super) fn become_kind(&mut self, id: EntityId, asked: &str) {
         let kind = asked.strip_prefix("minecraft:").unwrap_or(asked);
         let own = self.entities.all.get(&id).and_then(|e| e.kind.info());
-        if is_mob(kind) && own.is_some_and(|own| is_mob(own.name) && own.name != kind) {
-            self.turn_into(id, kind);
+        let turns = is_mob(kind) && own.is_some_and(|own| is_mob(own.name) && own.name != kind);
+        // What the mind chose before may have killed it in this tick.
+        let Some(e) = self.entities.all.get(&id).filter(|e| !e.wounds.is_dying()) else {
+            return;
+        };
+        if !turns {
+            return;
+        }
+        let (world, at) = (e.world().clone(), e.position);
+        // The new mob has no chest, so its items fall out as when the mob dies.
+        let chest = self.chest_spoils(id);
+        if self.turn_into(id, kind).is_some() {
+            for stack in chest {
+                self.drop_from_entity(&world, at, stack);
+            }
         }
     }
 

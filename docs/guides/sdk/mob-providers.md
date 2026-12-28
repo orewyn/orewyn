@@ -118,6 +118,7 @@ let action = MobAction {
 ```
 
 - The new mob keeps the name, gear, age, vehicle, riders, lead, tags and plugin values of the old one. It has the health and looks of a new mob.
+- A chest on a mount falls off with what it holds. Tameness and other stored data do not carry over.
 - A mob that does not despawn still does not. One that can despawn still can.
 - The new mob has a new ID, so it gets a new mind. Give its type in `types`, or it stands still.
 - A baby that turns into a type with no babies is grown.

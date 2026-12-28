@@ -155,7 +155,9 @@ impl State {
     /// Turns a struck mob into one of `kind`, which stays for good.
     fn turned_for_good(&mut self, id: EntityId, kind: &str) -> Option<EntityId> {
         let new = self.turn_into(id, kind)?;
-        self.entities.all.get_mut(&new)?.natural = None;
+        let turned = self.entities.all.get_mut(&new)?;
+        // Vanilla's bolt leaves the gear behind.
+        (turned.natural, turned.gear) = (None, None);
         Some(new)
     }
 
