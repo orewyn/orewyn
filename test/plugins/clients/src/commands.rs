@@ -49,6 +49,12 @@ impl Commands {
         format!("show {name}")
     }
 
+    /// A word that is `*`, as vanilla's `random reset *` has.
+    #[orewyn::command("kit reset *")]
+    fn reset_all(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> &'static str {
+        "reset all kits"
+    }
+
     #[orewyn::command("kit list")]
     fn list(&mut self, _ctx: &mut Ctx, _cmd: &Command) -> &'static str {
         "list of kits"

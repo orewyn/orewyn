@@ -4,12 +4,12 @@
 sources = ["docs/guides/sdk/events.md", "crates/orewyn-sdk/src/cmd.rs", "crates/orewyn-macros/src/handlers/command.rs", "skills/orewyn-commands/examples/**", "crates/orewyn-sdk/src/events/command.rs", "crates/orewyn-contracts/src/manifest/commands.rs", "crates/orewyn-model/src/model/command/parse.rs"]
 
 [fingerprint]
-"crates/orewyn-contracts/src/manifest/commands.rs" = "ed2969d2db665769"
+"crates/orewyn-contracts/src/manifest/commands.rs" = "a84a512c2fbce5d5"
 "crates/orewyn-macros/src/handlers/command.rs" = "fb65771a72aa37ad"
-"crates/orewyn-model/src/model/command/parse.rs" = "27e9d6cdb4e1fcdc"
-"crates/orewyn-sdk/src/cmd.rs" = "4e8a91273caaaf05"
+"crates/orewyn-model/src/model/command/parse.rs" = "ec977cc5feb51ed3"
+"crates/orewyn-sdk/src/cmd.rs" = "177de6be2aeb25a0"
 "crates/orewyn-sdk/src/events/command.rs" = "9302972de1db6b64"
-"docs/guides/sdk/events.md" = "e56a1ef410648eee"
+"docs/guides/sdk/events.md" = "b04390004abe5b85"
 "skills/orewyn-commands/examples/warps/Cargo.toml" = "c78205452318e1ec"
 "skills/orewyn-commands/examples/warps/README.md" = "09e305d33777cb47"
 "skills/orewyn-commands/examples/warps/clippy.toml" = "ed22a16db49a56e0"

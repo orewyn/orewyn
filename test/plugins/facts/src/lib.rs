@@ -14,13 +14,32 @@ impl Facts {
         if event.kind != WorldEventKind::PlayerEntered {
             return;
         }
-        for line in lines(ctx).unwrap_or_else(|e| vec![e.to_string()]) {
+        for line in lines(ctx, event.player).unwrap_or_else(|e| vec![e.to_string()]) {
             let _ = ctx.tell(event.player, &line);
         }
     }
 }
 
-fn lines(ctx: &mut Ctx) -> Result<Vec<String>, Error> {
+/// What the host says a map shows of a state.
+fn mapped(ctx: &mut Ctx, state: &str) -> Result<String, Error> {
+    let state = ctx.block_state(state)?;
+    let facts = ctx.block_properties(state)?;
+    Ok(format!("{}/{}", facts.map_color, facts.fluid_map_color))
+}
+
+/// Whether the heights of two columns are those of each alone.
+fn heights(ctx: &mut Ctx, player: PlayerHandle) -> Result<bool, Error> {
+    let world = ctx.world_of(player)?;
+    let columns = [BlockPos::new(0, 0, 0), BlockPos::new(1, 0, 0)];
+    let together = ctx.heights(world, HeightKind::WorldSurface, &columns)?;
+    let mut alone = Vec::new();
+    for column in columns {
+        alone.push(ctx.height(world, HeightKind::WorldSurface, column)?);
+    }
+    Ok(together == alone)
+}
+
+fn lines(ctx: &mut Ctx, player: PlayerHandle) -> Result<Vec<String>, Error> {
     let stairs = ctx.block_state("minecraft:oak_stairs")?;
     let south = ctx.with_property(stairs, "facing", "south")?;
     let stone = ctx.block_state("minecraft:stone")?;
@@ -65,5 +84,13 @@ fn lines(ctx: &mut Ctx) -> Result<Vec<String>, Error> {
             dry.increased_fire_burnout
         ),
         format!("{} {}", cold.temperature, cold.frozen),
+        format!(
+            "map {} {} {} {}",
+            mapped(ctx, "minecraft:stone")?,
+            mapped(ctx, "minecraft:water")?,
+            mapped(ctx, "minecraft:oak_slab[type=bottom,waterlogged=true]")?,
+            mapped(ctx, "minecraft:air")?
+        ),
+        format!("heights {}", heights(ctx, player)?),
     ])
 }
