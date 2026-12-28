@@ -28,6 +28,8 @@ pub(super) enum Motion {
     Thrown,
     /// Goes, then slows and falls, and sticks in blocks.
     Arrow,
+    /// Goes, then slows and falls, and ends where it hits.
+    Spit,
     /// Climbs and collides, as a firework rocket does; one shot at an angle flies straight.
     Rocket { angled: bool },
 }
@@ -85,6 +87,12 @@ const FIREBALL: Numbers = Numbers {
     air: 0.95,
     ..THROWN
 };
+/// The spit of a llama moves as an arrow does, but sticks nowhere and water ends it.
+const SPIT: Numbers = Numbers {
+    gravity: 0.06,
+    motion: Motion::Spit,
+    ..THROWN
+};
 pub(super) const AIR: f32 = 0.99;
 impl Flight {
     /// A thing that was just thrown.
@@ -127,6 +135,12 @@ impl Flight {
     #[must_use]
     pub const fn fireball(position: [f64; 3], velocity: [f64; 3]) -> Self {
         Self::of(position, velocity, FIREBALL)
+    }
+
+    /// The spit that a llama just spat.
+    #[must_use]
+    pub const fn spit(position: [f64; 3], velocity: [f64; 3]) -> Self {
+        Self::of(position, velocity, SPIT)
     }
 
     /// A firework rocket that was just lit; `angled` for one out of a crossbow.
