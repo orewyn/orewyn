@@ -4,7 +4,6 @@
 mod frames;
 mod markers;
 mod marks;
-mod new;
 mod shelf;
 
 use std::collections::{BTreeMap, BTreeSet};
