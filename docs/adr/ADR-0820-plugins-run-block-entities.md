@@ -1,4 +1,4 @@
-# ADR-0781. Plugins run block entities: a tick, the containers of a hook and a crafting query
+# ADR-0820. Plugins run block entities: a tick, the containers of a hook and a crafting query
 
 ## Context
 

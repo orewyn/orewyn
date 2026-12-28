@@ -1,7 +1,7 @@
 //! Block entities that a plugin claims: `test:movers` moves and crafts items from a hopper and
 //! a crafter that the world had before the plugin started, between containers of the core, and
 //! a comparator reads what it wrote
-//! ([ADR-0780](../../../../../docs/adr/ADR-0781-plugins-run-block-entities.md)).
+//! ([ADR-0820](../../../../../docs/adr/ADR-0820-plugins-run-block-entities.md)).
 
 use std::sync::Arc;
 

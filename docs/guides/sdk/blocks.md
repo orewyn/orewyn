@@ -241,7 +241,7 @@ impl Beacons {
 
 ## Block entities
 
-The hook `block-entity-tick` calls you in every game tick for each claimed block that has a block entity, such as a hopper or a crafter, while a player keeps it active. A block that was there before your plugin started ticks too. The hook replaces the core's own tick of a hopper, a spawner and a daylight detector ([ADR-0781](../../adr/ADR-0781-plugins-run-block-entities.md)).
+The hook `block-entity-tick` calls you in every game tick for each claimed block that has a block entity, such as a hopper or a crafter, while a player keeps it active. A block that was there before your plugin started ticks too. The hook replaces the core's own tick of a hopper, a spawner and a daylight detector ([ADR-0820](../../adr/ADR-0820-plugins-run-block-entities.md)).
 
 In a hook, `level.container` reads a container block and `level.set_container` writes it. Both apply at once, in the order of your other writes, and comparators react. They need `host:inventory/read` and `host:inventory/write`. Use them in a hook in place of `ctx.container`, which answers as of the start of the tick.
 
