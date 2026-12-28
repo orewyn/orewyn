@@ -1,0 +1,108 @@
+//! A plugin seats players and entities on each other through `host:entities/any`, and clients
+//! see the riders (ADR-0768).
+
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Other, TestClient};
+use tokio::time::Instant;
+
+use crate::common::building::start_plugins;
+use crate::common::plugins;
+use crate::common::worlds::join;
+use crate::mobs_hurt::{config, next, spawned};
+
+/// Reads until `who` hears that `vehicle` carries exactly `riders`. A failure names `step`
+/// and every rider list that was heard instead.
+async fn hears(who: &mut TestClient, step: &str, vehicle: i32, riders: &[i32]) {
+    let expected = Other::Passengers {
+        vehicle,
+        riders: riders.to_vec(),
+    };
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut heard = Vec::new();
+    while !heard.contains(&expected) {
+        assert!(
+            Instant::now() < deadline,
+            "{step}: wanted {expected:?}, heard {heard:?}"
+        );
+        let seen = who.others_for(Duration::from_millis(100)).await.unwrap();
+        heard.extend(
+            seen.into_iter()
+                .filter(|o| matches!(o, Other::Passengers { .. })),
+        );
+    }
+}
+
+/// Runs `line` and reads until `who` hears that `vehicle` carries exactly `riders`.
+async fn carries(
+    instance: &Instance,
+    who: &mut TestClient,
+    line: &str,
+    vehicle: i32,
+    riders: &[i32],
+) {
+    instance.command(line);
+    hears(who, line, vehicle, riders).await;
+}
+
+/// A joined client and its own entity ID.
+async fn enter(instance: &Instance, name: &str) -> (TestClient, i32) {
+    let (mut client, info) = join(instance, name).await;
+    let wait = Duration::from_secs(30);
+    assert!(client.wait_for_chunks(25, wait).await.unwrap());
+    (client, info.entity_id)
+}
+
+async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, x: f64) -> i32 {
+    instance.command(&format!("summon {kind} {x} 63 0.5"));
+    let seen = next(ann, |s| !spawned(s, kind).is_empty()).await;
+    spawned(&seen, kind)[0]
+}
+
+#[tokio::test]
+async fn clients_see_what_a_plugin_seats_on_a_mob_and_on_a_player() {
+    let dir = plugins::package_of("orewyn_test_entities");
+    let instance = start_plugins(&dir, &config(None)).await;
+    let (mut ann, ann_own) = enter(&instance, "Ann").await;
+    let cow = summon(&instance, &mut ann, "cow", 3.5).await;
+    let pig = summon(&instance, &mut ann, "pig", 2.5).await;
+    let stand = summon(&instance, &mut ann, "armor_stand", -2.5).await;
+    // Bob is not made to wait for chunks, which would drop the spawns that the test reads.
+    let (mut bob, joined) = join(&instance, "Bob").await;
+    let own = joined.entity_id;
+    let bob_at_ann = next(&mut ann, |s| !spawned(s, "player").is_empty()).await;
+    let bob_id = spawned(&bob_at_ann, "player")[0];
+    let at_bob = next(&mut bob, |s| {
+        !spawned(s, "pig").is_empty() && !spawned(s, "player").is_empty()
+    })
+    .await;
+    let (pig_at_bob, ann_at_bob) = (spawned(&at_bob, "pig")[0], spawned(&at_bob, "player")[0]);
+
+    // A mob on a mob, then a player on a mob without a body of its own.
+    let on_cow = "seat @e[type=pig] @e[type=cow]";
+    carries(&instance, &mut ann, on_cow, cow, &[pig]).await;
+    carries(&instance, &mut ann, "any dismount @e[type=pig]", cow, &[]).await;
+    let on_stand = "seat Bob @e[type=armor_stand]";
+    carries(&instance, &mut ann, on_stand, stand, &[bob_id]).await;
+    carries(&instance, &mut ann, "any dismount Bob", stand, &[]).await;
+
+    // A mob on a player: the player's own client hears it too.
+    carries(&instance, &mut ann, "seat @e[type=pig] Bob", bob_id, &[pig]).await;
+    hears(&mut bob, "Bob hears of the pig", own, &[pig_at_bob]).await;
+
+    // A player on that player, beside the mob. Bob can not then ride what rides Bob.
+    instance.command("seat Ann Bob");
+    let both = [pig_at_bob, ann_at_bob];
+    hears(&mut bob, "Bob hears of Ann", own, &both).await;
+    instance.command("seat Bob Ann");
+    carries(
+        &instance,
+        &mut ann,
+        "any dismount @e[type=pig]",
+        bob_id,
+        &[ann_own],
+    )
+    .await;
+    instance.shutdown().await;
+}

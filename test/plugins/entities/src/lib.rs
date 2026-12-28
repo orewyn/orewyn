@@ -161,6 +161,21 @@ impl Stand {
         who.iter().try_for_each(|one| any::act(ctx, what, one))
     }
 
+    #[orewyn::command("seat <who:entities> <on:entities>")]
+    fn seat(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+        on: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        let Some(vehicle) = on.first() else {
+            return Ok(());
+        };
+        who.iter()
+            .try_for_each(|one| ctx.mount_any(one.uuid, vehicle.uuid))
+    }
+
     #[orewyn::command("hit-at <who:entities> <amount:decimal> <x:decimal>")]
     fn hit_at(
         &mut self,
