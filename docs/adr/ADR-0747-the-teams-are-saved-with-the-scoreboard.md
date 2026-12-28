@@ -1,4 +1,4 @@
-# ADR-0746. The teams are saved with the scoreboard, in vanilla's `scoreboard.dat`
+# ADR-0747. The teams are saved with the scoreboard, in vanilla's `scoreboard.dat`
 
 ## Context
 

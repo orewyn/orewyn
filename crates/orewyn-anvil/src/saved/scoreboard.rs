@@ -1,7 +1,7 @@
 //! `scoreboard.dat`: the objectives, scores, display slots and teams. What orewyn does not
 //! use of an objective, a score or a team stays as it is
 //! ([ADR-0740](../../../../docs/adr/ADR-0740-the-scoreboard-is-saved-in-vanilla-s-file.md),
-//! [ADR-0746](../../../../docs/adr/ADR-0746-the-teams-are-saved-with-the-scoreboard.md)).
+//! [ADR-0747](../../../../docs/adr/ADR-0747-the-teams-are-saved-with-the-scoreboard.md)).
 
 mod teams;
 
