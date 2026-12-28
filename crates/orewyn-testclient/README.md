@@ -1,11 +1,11 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn-testclient
 
-Purpose: a Java Edition client on the generated codecs, in the client direction. Integration tests use it, and the benchmark tool builds on it.
+Purpose: a Java Edition client on the generated codecs, in the client direction. Integration tests use it, and the swarm of the tests builds on it.
 
 `orewyn` re-exports the crate as `orewyn::tools::testclient`, behind its `testclient` feature.
 
@@ -18,7 +18,7 @@ Must not depend on: `orewyn`, or any crate of the workspace but `orewyn-net`, `o
 
 `TestClient::next_seen` and `seen_for` read world changes and system messages after the join. The `dump_capture` example of `orewyn` prints the packets of a capture.
 
-Neutral methods for scripted behaviours, so `orewyn-bench` never names a packet: `join_offline`, `pump_play` (reads play packets, answers keep-alives and chunk batches), `send_named` (`SEND_NAMES`), `status_and_ping`, and the codec check (`verify_codecs`, `check_frame`): every received frame decodes and encodes again to the same bytes.
+Neutral methods for scripted behaviours, so `orewyn::tools::swarm` never names a packet: `join_offline`, `pump_play` (reads play packets, answers keep-alives and chunk batches), `send_named` (`SEND_NAMES`), `status_and_ping`, and the codec check (`verify_codecs`, `check_frame`): every received frame decodes and encodes again to the same bytes.
 
 A wait with a time limit (`next_seen`, `others_for`, `wait_for_chunks` and the like) puts only the read under the limit. The answers that the client writes on its own always go out whole, so a test can send again after a wait that ran out. Do not put a timeout of your own around a call that writes: a write that is dropped ends the connection.
 

@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Not started. Written before the milestones under 
 
 ---
 
-You are a senior Rust engineer. You build the redstone test suite milestone of orewyn, on top of the pistons and minecarts milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the redstone test suite milestone of Orewyn, on top of the pistons and minecarts milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: technical players' contraptions work: a published suite of technical behaviours passes in full.
 
@@ -32,7 +32,7 @@ Out of scope:
 
 ## Design and rules
 
-- Tests are orewyn's own builds. Do not copy worlds or schematics that others made without a licence that allows it.
+- Tests are Orewyn's own builds. Do not copy worlds or schematics that others made without a licence that allows it.
 - The vanilla server stays optional for running the suite ([parity](../design/parity.md)).
 
 ## Shared and reused code
@@ -81,5 +81,5 @@ Push each step to `main` as conventional commits; each commit passes `cargo xtas
 
 The planner made these choices on 2026-12-21; each stands unless the owner changes it.
 
-1. The suite is orewyn's own catalogue, not one third-party test world, because of licences. Name a world you want to run and it can be added as a local, uncommitted check.
-2. Recorded expected states are committed as orewyn's test data. The owner approved this on 2026-12-21 ([ADR-0104](../adr/ADR-0104-recorded-vanilla-results-as-test-data.md)).
+1. The suite is Orewyn's own catalogue, not one third-party test world, because of licences. Name a world you want to run and it can be added as a local, uncommitted check.
+2. Recorded expected states are committed as Orewyn's test data. The owner approved this on 2026-12-21 ([ADR-0104](../adr/ADR-0104-recorded-vanilla-results-as-test-data.md)).

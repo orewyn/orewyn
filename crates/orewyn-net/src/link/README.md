@@ -1,6 +1,6 @@
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="../../../../docs/brand/orewyn-wordmark-on-dark.svg">
-  <img alt="orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
+  <img alt="Orewyn" src="../../../../docs/brand/orewyn-wordmark-on-light.svg" width="160">
 </picture>
 
 # orewyn::net::link
@@ -44,4 +44,4 @@ Behaviour that a user must know:
 - Dropping every `LinkSender` writes the queue out and closes that direction; `recv` on the other side then returns `None`. Dropping the `LinkReceiver` stops reading.
 - Both ends should use the same `idle_timeout`.
 
-Depends on no other orewyn crate, and on no module of `orewyn` but `net`; `cargo xtask check` enforces it.
+Depends on no other Orewyn crate, and on no module of `orewyn` but `net`; `cargo xtask check` enforces it.

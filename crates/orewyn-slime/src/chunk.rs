@@ -205,7 +205,7 @@ fn read_parts(input: &mut Cursor<'_>, flags: u8, nbt: &mut NbtCompound) -> Resul
     Ok(())
 }
 
-/// Splits the custom compound of a file into the chunk NBT that orewyn put there and the rest.
+/// Splits the custom compound of a file into the chunk NBT that Orewyn put there and the rest.
 fn read_custom(mut custom: NbtCompound, nbt: &mut NbtCompound) {
     if let Some(Nbt::Compound(extra)) = custom.remove(CHUNK_EXTRA) {
         // A file must not replace what its own parts said; the status has no part.

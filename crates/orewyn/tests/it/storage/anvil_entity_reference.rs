@@ -1,7 +1,7 @@
 //! Reads the entity and POI files that the vanilla server wrote
 //! (`cargo xtask reference-chunks --accept-eula --entities`). Without a
 //! recording the test says so and passes: recording needs Java 25. That command
-//! also reopens the files orewyn rewrote in the vanilla server.
+//! also reopens the files Orewyn rewrote in the vanilla server.
 #![allow(missing_docs, reason = "a test file")]
 
 use crate::storage::common::recordings;

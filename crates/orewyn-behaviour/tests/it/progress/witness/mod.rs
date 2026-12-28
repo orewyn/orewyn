@@ -43,7 +43,7 @@ fn refute(pred: &Pred) -> Fact {
     }
 }
 
-/// Facts for which `pred` is true; `None` when it has a part orewyn cannot check.
+/// Facts for which `pred` is true; `None` when it has a part Orewyn cannot check.
 pub fn satisfy(pred: &Pred) -> Option<Fact> {
     Some(match pred {
         Pred::All(parts) => parts
