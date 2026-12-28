@@ -62,7 +62,7 @@ pub struct BlockEntity {
 }
 
 #[cfg(orewyn_worlds)]
-mod calls {
+pub(super) mod calls {
     use alloc::vec::Vec;
 
     use super::{BlockEntity, Light};
@@ -74,7 +74,7 @@ mod calls {
     use crate::world::host::blocks::read;
     use crate::{BlockPos, ChunkPos};
 
-    fn columns(at: &[impl Into<ChunkPos> + Copy]) -> Vec<u8> {
+    pub(crate) fn columns(at: &[impl Into<ChunkPos> + Copy]) -> Vec<u8> {
         at.iter()
             .flat_map(|&p| <[i32; 2]>::from(p.into()).map(i32::to_le_bytes))
             .flatten()

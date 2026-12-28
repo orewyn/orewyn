@@ -1,6 +1,7 @@
 //! Scheduled ticks and random ticks of blocks, in the chunks within the simulation distance
 //! ([ADR-0188](../../../../docs/adr/ADR-0188-scheduled-and-random-ticks.md)).
 
+mod publish;
 mod queue;
 mod random;
 mod reach;

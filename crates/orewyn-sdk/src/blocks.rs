@@ -45,6 +45,8 @@
 //! ```
 
 mod fetch;
+mod ticks;
+pub use ticks::ScheduledTick;
 #[cfg(orewyn_blocks)]
 pub mod level;
 #[cfg(orewyn_worlds)]

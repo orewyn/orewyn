@@ -75,6 +75,13 @@ interface read {
   /// position keys. A chunk that cannot be read adds none. At most 4 MiB a call.
   block-entities: func(target: world-handle, columns: list<u8>) -> result<list<u8>, string>;
 
+  /// The scheduled ticks of blocks and fluids that wait in chunks, as `block-entities` takes
+  /// them. Each tick of the answer is 24 bytes, little-endian: x, y, z as `s32`, the ticks
+  /// until it is due as `u32`, its priority from -3 to 3 as `s32`, then a `u32` that is 1 for
+  /// a tick of the fluid. Ticks of blocks come first, each kind in the order that it runs. A
+  /// chunk that cannot be read adds none. At most 4 MiB a call.
+  ticks: func(target: world-handle, columns: list<u8>) -> result<list<u8>, string>;
+
   /// Brings chunks that need not be loaded, by chunk position, as `block-entities`
   /// takes them. The loaded chunk is taken where there is one, else the stored one
   /// (of the template, in a copy). Nothing is generated, loaded into the world or
@@ -130,6 +137,17 @@ interface write {
   /// earlier calls, so set a block before its entity. An entity where no block is (the chunk
   /// is not loaded, or the block is air) is left out. At most 4 MiB for each plugin and tick.
   set-block-entities: func(target: world-handle, entities: list<u8>) -> result<_, string>;
+
+  /// Schedules ticks, in the form and order that `read.ticks` answers them, at the end of the
+  /// tick, after the writes of earlier calls. A tick is for the block, or the fluid, that is
+  /// then at the position, so set a block before its tick. A tick that already waits for it
+  /// stays. Where no chunk is loaded or there is no fluid, nothing happens. Each tick counts
+  /// towards the limit of blocks and biomes.
+  ///
+  /// A delay counts from the tick that the reads of this call answer for, not from the end of
+  /// this one. So a tick that is read and scheduled elsewhere in one call is due together
+  /// with the one that it is a copy of.
+  schedule-ticks: func(target: world-handle, ticks: list<u8>) -> result<_, string>;
 
   /// Asks for one empty message from `host:blocks/write` in the next tick, so that a plugin
   /// with more blocks to write than one tick takes can go on.

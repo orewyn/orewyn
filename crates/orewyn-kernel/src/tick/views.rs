@@ -18,6 +18,7 @@ impl State {
             self.tell_views(moved);
         }
         self.publish_components();
+        self.publish_ticks();
         let applied = self.worlds.publish_applied();
         self.tell_views(applied);
     }

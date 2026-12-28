@@ -33,9 +33,8 @@ struct Directory {
     player_client: imbl::OrdMap<EntityId, ClientRow>,
 }
 
-/// The worlds, shared between the kernel thread and the plugin host. The kernel publishes a
-/// copy of it, a view, that plugins read while the kernel changes this one (`view`): each
-/// [`Table`] is frozen in a view, and each `Arc` is the same in all of them.
+/// The worlds, shared by the kernel thread and the plugin host. The kernel publishes a copy, a
+/// view, that plugins read while it changes this one (`view`): a view freezes each [`Table`].
 #[derive(Debug, Default)]
 pub struct Worlds {
     handles: SharedHandles,
@@ -123,6 +122,7 @@ pub struct Worlds {
     progressed: Table<imbl::OrdMap<EntityId, advancements::Progressed>>,
     /// The stored values that are taken and that the tables do not show yet.
     flight: flight::Layer,
+    ticks: published::Wanted<BTreeMap<String, blocks::Waiting>>,
     /// The number of this view; 0 for the worlds that the kernel changes.
     number: u64,
     /// The newest view, the views that plugins keep and who waits for one.
@@ -165,7 +165,7 @@ impl Worlds {
 }
 
 mod advancements;
-mod blocks;
+pub(crate) mod blocks;
 mod chunk_tickets;
 mod clients;
 mod collide;

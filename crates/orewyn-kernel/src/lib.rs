@@ -197,7 +197,7 @@ pub use worlds::Reading;
 pub use worlds::Seen;
 pub use worlds::{Job, Scene, Searchable};
 
-pub use blocks::causes::Deed;
+pub use blocks::causes::{AskedTick, Deed};
 pub use chunks::{
     ChunkWorld, CopyRequest, ExportFormat, ExportJob, Exporter, Providers, Record, Region, Report,
     SavedWorlds, Settings, Template, TemplateWorlds, WorldChunks, storage_key, valid_saved_id,

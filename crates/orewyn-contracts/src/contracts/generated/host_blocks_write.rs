@@ -13,6 +13,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "set",
         "set-biomes",
         "set-block-entities",
+        "schedule-ticks",
         "wake",
         "explode",
         "claim-point",
