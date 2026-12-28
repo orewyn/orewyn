@@ -37,6 +37,7 @@ pub mod item_slots;
 pub mod item_stacks;
 mod light;
 pub mod loot;
+pub mod maps;
 mod minecart;
 pub mod mobs;
 mod owner;

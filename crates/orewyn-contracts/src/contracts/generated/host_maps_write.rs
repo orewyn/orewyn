@@ -22,7 +22,15 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.1.0",
     exclusive: true,
     engine: false,
-    functions: &["create"],
+    functions: &[
+        "create",
+        "draw",
+        "draw-for",
+        "cursors",
+        "cursors-for",
+        "set-tracking",
+        "info",
+    ],
 };
 
 /// The contract `host:maps/write`.
@@ -33,6 +41,51 @@ pub trait MapsWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn create(&self, target: Handle, x: i32, z: i32, scale: u8) -> Result<i32, ContractError>;
+    /// `draw`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn draw(&self, map: i32, x: u8, y: u8, width: u8, colors: Vec<u8>)
+    -> Result<(), ContractError>;
+    /// `draw-for`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn draw_for(
+        &self,
+        viewer: Handle,
+        map: i32,
+        x: u8,
+        y: u8,
+        width: u8,
+        colors: Vec<u8>,
+    ) -> Result<(), ContractError>;
+    /// `cursors`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn cursors(&self, map: i32, cursors: Vec<u8>) -> Result<(), ContractError>;
+    /// `cursors-for`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn cursors_for(&self, viewer: Handle, map: i32, cursors: Vec<u8>) -> Result<(), ContractError>;
+    /// `set-tracking`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn set_tracking(&self, map: i32, tracking: bool) -> Result<(), ContractError>;
+    /// `info`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn info(&self, map: i32) -> Result<Vec<u8>, ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -47,6 +100,45 @@ impl MapsWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.create(target, x, z, scale)
+    }
+    fn draw(
+        &self,
+        map: i32,
+        x: u8,
+        y: u8,
+        width: u8,
+        colors: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        self.inner.draw(map, x, y, width, colors)
+    }
+    fn draw_for(
+        &self,
+        viewer: Handle,
+        map: i32,
+        x: u8,
+        y: u8,
+        width: u8,
+        colors: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        self.inner.draw_for(viewer, map, x, y, width, colors)
+    }
+    fn cursors(&self, map: i32, cursors: Vec<u8>) -> Result<(), ContractError> {
+        self.inner.cursors(map, cursors)
+    }
+    fn cursors_for(&self, viewer: Handle, map: i32, cursors: Vec<u8>) -> Result<(), ContractError> {
+        if !self.handles.is_valid(viewer) {
+            return Err(ContractError::InvalidHandle(viewer));
+        }
+        self.inner.cursors_for(viewer, map, cursors)
+    }
+    fn set_tracking(&self, map: i32, tracking: bool) -> Result<(), ContractError> {
+        self.inner.set_tracking(map, tracking)
+    }
+    fn info(&self, map: i32) -> Result<Vec<u8>, ContractError> {
+        self.inner.info(map)
     }
 }
 
@@ -64,6 +156,57 @@ impl DynContract for Adapter {
                 let scale = a.u8()?;
                 a.done()?;
                 self.0.create(target, x, z, scale).map(Value::from)
+            }
+            "draw" => {
+                let mut a = Args::new("draw", args);
+                let map = a.s32()?;
+                let x = a.u8()?;
+                let y = a.u8()?;
+                let width = a.u8()?;
+                let colors = a.bytes()?;
+                a.done()?;
+                self.0.draw(map, x, y, width, colors).map(Value::from)
+            }
+            "draw-for" => {
+                let mut a = Args::new("draw-for", args);
+                let viewer = a.handle()?;
+                let map = a.s32()?;
+                let x = a.u8()?;
+                let y = a.u8()?;
+                let width = a.u8()?;
+                let colors = a.bytes()?;
+                a.done()?;
+                self.0
+                    .draw_for(viewer, map, x, y, width, colors)
+                    .map(Value::from)
+            }
+            "cursors" => {
+                let mut a = Args::new("cursors", args);
+                let map = a.s32()?;
+                let cursors = a.bytes()?;
+                a.done()?;
+                self.0.cursors(map, cursors).map(Value::from)
+            }
+            "cursors-for" => {
+                let mut a = Args::new("cursors-for", args);
+                let viewer = a.handle()?;
+                let map = a.s32()?;
+                let cursors = a.bytes()?;
+                a.done()?;
+                self.0.cursors_for(viewer, map, cursors).map(Value::from)
+            }
+            "set-tracking" => {
+                let mut a = Args::new("set-tracking", args);
+                let map = a.s32()?;
+                let tracking = a.boolean()?;
+                a.done()?;
+                self.0.set_tracking(map, tracking).map(Value::from)
+            }
+            "info" => {
+                let mut a = Args::new("info", args);
+                let map = a.s32()?;
+                a.done()?;
+                self.0.info(map).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -84,6 +227,67 @@ impl MapsWrite for Proxy {
                 Value::from(scale),
             ],
         )?)
+    }
+    fn draw(
+        &self,
+        map: i32,
+        x: u8,
+        y: u8,
+        width: u8,
+        colors: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "draw",
+            vec![
+                Value::from(map),
+                Value::from(x),
+                Value::from(y),
+                Value::from(width),
+                Value::from(colors),
+            ],
+        )?)
+    }
+    fn draw_for(
+        &self,
+        viewer: Handle,
+        map: i32,
+        x: u8,
+        y: u8,
+        width: u8,
+        colors: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "draw-for",
+            vec![
+                Value::from(viewer),
+                Value::from(map),
+                Value::from(x),
+                Value::from(y),
+                Value::from(width),
+                Value::from(colors),
+            ],
+        )?)
+    }
+    fn cursors(&self, map: i32, cursors: Vec<u8>) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("cursors", vec![Value::from(map), Value::from(cursors)])?,
+        )
+    }
+    fn cursors_for(&self, viewer: Handle, map: i32, cursors: Vec<u8>) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "cursors-for",
+            vec![Value::from(viewer), Value::from(map), Value::from(cursors)],
+        )?)
+    }
+    fn set_tracking(&self, map: i32, tracking: bool) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "set-tracking",
+            vec![Value::from(map), Value::from(tracking)],
+        )?)
+    }
+    fn info(&self, map: i32) -> Result<Vec<u8>, ContractError> {
+        from_value(self.0.call("info", vec![Value::from(map)])?)
     }
 }
 

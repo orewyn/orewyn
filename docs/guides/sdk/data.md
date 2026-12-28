@@ -627,7 +627,44 @@ With `host:maps/write`, `ctx.create_map(world, x, z, scale)` makes a blank map a
 
 The instance does nothing when a player uses an empty map. A plugin reacts to `orewyn:player/use-item`, makes the map, takes the empty map with `ctx.take_items` or `ctx.set_slot` and gives the filled one. `orewyn::maps` shows the item.
 
-A new map is blank. No plugin can draw on it yet ([orewyn#533](https://github.com/orewyn/orewyn/issues/533)).
+A new map is blank.
+
+## Draw on maps
+
+The same permission draws on a map and puts cursors on it. Holders are sent only the pixels that change.
+
+| Call | What it does |
+|---|---|
+| `ctx.set_map_pixels_for_all(map, x, y, width, colors)` | Draws rows of `width` pixels into the drawing, which is saved and everyone sees. A locked map refuses it |
+| `ctx.set_map_pixels(player, ..)` | Draws over the drawing for one player. Nothing of it is saved, and colour 0 takes the pixel away |
+| `ctx.set_map_cursors_for_all(map, cursors)` | Puts your cursors on the map, in place of those you put before |
+| `ctx.set_map_cursors(player, ..)` | The same for one player |
+| `ctx.set_map_tracking(map, false)` | Stops the map marking players and frames, which a picture wants |
+| `ctx.map_info(map)` | The world, middle, scale, lock and tracking of a map |
+
+A plugin changes maps at most 512 times in one tick. A player has drawings of their own on at most 64 maps. Cursors and drawings for one player end when the player leaves or the plugin is removed, so put them again. A plugin keeps cursor lists for at most 1024 pairs of a map and a viewer, and a drawing that a player would get on a 65th map is dropped.
+
+A colour is a vanilla map colour: a base colour times 4 plus a shade, and 0 is clear. `orewyn::maps::MapCanvas` finds it for you. A canvas is a picture of one map or of up to 16 by 16 maps, with rectangles, text and RGBA images. `ctx.set_map_canvas_for_all(&maps, &canvas)` draws it into one map each, row by row from the top left.
+
+```rust
+use orewyn::maps::MapCanvas;
+use orewyn::prelude::*;
+
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
+fn sign(ctx: &mut Ctx, world: WorldHandle) -> Result<[i32; 2], Error> {
+    let maps = [ctx.create_map(world, 0, 0, 0)?, ctx.create_map(world, 0, 0, 0)?];
+    let mut canvas = MapCanvas::new(2, 1)?;
+    canvas.fill(0, 0, 256, 128, 34);
+    canvas.text(8, 8, "Welcome", 119);
+    for map in maps {
+        ctx.set_map_tracking(map, false)?;
+    }
+    ctx.set_map_canvas_for_all(&maps, &canvas)?;
+    Ok(maps)
+}
+```
+
+To show it on a wall, hang item frames in two columns and put a `filled_map` of each number in them, in the same order. `ctx.set_frame` puts an item into a frame.
 
 ## Values on items, worlds, chunks, blocks, players and entities
 
