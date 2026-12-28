@@ -43,6 +43,10 @@ impl State {
 
     /// Starts or stops the song of the jukebox at `pos`, whose disc was just written.
     pub(crate) fn play_disc(&mut self, world: &str, pos: Pos) {
+        // What wrote the disc may have broken or replaced the jukebox since.
+        if !matches!(self.container_at(world, pos), Some((Kind::Jukebox, _))) {
+            return;
+        }
         let data = self.read_container(world, pos);
         jukebox::written(&mut self.running(world), pos, &data);
     }

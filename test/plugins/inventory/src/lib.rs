@@ -93,6 +93,17 @@ fn cram(ctx: &mut Ctx) -> Result<Option<String>, Error> {
     Ok(Some(told.join("; ")))
 }
 
+/// Where `rush` places its campfire.
+const RUSH: BlockPos = BlockPos { x: 2, y: 63, z: -3 };
+
+/// Places a campfire and writes a stack into it in the same tick, before it can be read.
+fn rush(ctx: &mut Ctx) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    let fire = ctx.block_state("minecraft:campfire")?;
+    ctx.set_blocks(world, &[([RUSH.x, RUSH.y, RUSH.z], fire)], false)?;
+    ctx.set_container(world, RUSH, &[(0, Some(Item::new("beef").count(5)))])
+}
+
 fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>, Error> {
     let world = ctx.world("orewyn:world")?;
     match word {
@@ -116,6 +127,11 @@ fn run(ctx: &mut Ctx, player: PlayerHandle, word: &str) -> Result<Option<String>
         "empty" => ctx.clear_container(world, CHEST)?,
         "stock" | "unstock" | "peek" => return holders(ctx, word),
         "cram" => return cram(ctx),
+        "rush" => rush(ctx)?,
+        "rushed" => {
+            let held = ctx.container(ctx.world("orewyn:world")?, RUSH)?;
+            return Ok(Some(listed(&held.slots)));
+        }
         "wrong" => {
             let bread = Item::new("bread").count(65);
             let too_many = ctx.set_slot(player, slot::hotbar(0), Some(&bread));

@@ -172,6 +172,7 @@ async fn a_claimed_hopper_feeds_blocks_without_a_screen() {
         (-2, "composter", "pumpkin_pie"),
         (-4, "jukebox", "music_disc_cat"),
         (-6, "campfire", "beef"),
+        (-8, "jukebox", "music_disc_13"),
     ];
     for (x, holder, item) in columns {
         instance.command(&format!("setblock {x} 63 0 {holder}"));
@@ -183,9 +184,14 @@ async fn a_claimed_hopper_feeds_blocks_without_a_screen() {
     let composted = state_of("composter[level=1]");
     let playing = state_of("jukebox[has_record=true]");
     ann.until(|ann| {
-        ann.client.block_at(-2, 63, 0) == composted && ann.client.block_at(-4, 63, 0) == playing
+        ann.client.block_at(-2, 63, 0) == composted
+            && ann.client.block_at(-4, 63, 0) == playing
+            && ann.client.block_at(-8, 63, 0) == state("air")
     })
     .await;
+    // The disc of a jukebox that the call broke brings no jukebox back.
+    seen(&mut ann.client, 500).await;
+    assert_eq!(ann.client.block_at(-8, 63, 0), state("air"));
     // The beef cooks and pops off the fire, to where Ann stands.
     instance.command("tp Ann -5.5 63.5 0.5");
     ann.until(|ann| {

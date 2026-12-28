@@ -113,7 +113,7 @@ impl State {
                 .blocks
                 .entry((world.to_owned(), block))
                 .or_insert_with(|| self.container_slots(world, block, size));
-            let changes: Vec<(usize, Option<ItemStack>)> = match writes {
+            let mut changes: Vec<(usize, Option<ItemStack>)> = match writes {
                 None => (0..old.len()).map(|i| (i, None)).collect(),
                 Some(writes) => writes
                     .iter()
@@ -126,6 +126,9 @@ impl State {
             if changes.is_empty() {
                 continue;
             }
+            if kind.holds_one() {
+                self.keep_one(world, block, &mut changes);
+            }
             self.block_flow(world, block, None, Cause::Plugin);
             let data = self.read_container(world, block);
             let disc = data.items.first().map(|s| s.1.clone());
@@ -135,6 +138,20 @@ impl State {
                 self.play_disc(world, block);
             }
             self.show_viewers(world, block, None);
+        }
+    }
+
+    /// Cuts each stack to the one item that a place holds, and drops the rest there. The
+    /// write of a block placed in the same tick could not be refused when it was asked.
+    fn keep_one(&mut self, world: &str, pos: Pos, changes: &mut [(usize, Option<ItemStack>)]) {
+        for (_, stack) in changes {
+            let Some(many) = stack.as_ref().filter(|s| s.count > 1) else {
+                continue;
+            };
+            if let Some(rest) = many.with_count(many.count - 1) {
+                self.drop_from_block(world, pos, rest);
+            }
+            *stack = many.with_count(1);
         }
     }
 

@@ -109,9 +109,14 @@ impl Kind {
         self.entity().filter(|e| e.1 > 0)
     }
 
+    /// Whether each place of the block holds one item.
+    pub(crate) const fn holds_one(self) -> bool {
+        matches!(self, Self::Campfire | Self::Bookshelf | Self::Jukebox)
+    }
+
     /// Refuses writes that would put a stack into a place that holds one item.
     pub(crate) fn check_counts(self, writes: &[(u8, Option<ItemStack>)]) -> Result<(), String> {
-        let one = matches!(self, Self::Campfire | Self::Bookshelf | Self::Jukebox);
+        let one = self.holds_one();
         let many = writes
             .iter()
             .any(|w| w.1.as_ref().is_some_and(|s| s.count > 1));

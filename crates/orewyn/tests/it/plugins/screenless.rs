@@ -77,6 +77,10 @@ async fn a_plugin_moves_items_into_blocks_without_a_screen() {
         "1:  | 4:  | 1:  | 1:  | 6:  | 3: "
     );
 
+    // A campfire that was not there to refuse a stack keeps one item of it.
+    assert_eq!(say(&mut ann, "rush").await, "");
+    assert_eq!(say(&mut ann, "rushed").await, "0 minecraft:beef 1 ");
+
     // The bone meal of a ready composter comes out.
     instance.command("setblock 2 63 -2 composter[level=8]");
     ann.wait(300).await;
