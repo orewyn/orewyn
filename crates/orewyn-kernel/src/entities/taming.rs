@@ -85,6 +85,18 @@ impl Entity {
 }
 
 impl State {
+    /// Gives a summoned mob the owner and the love that its data names.
+    pub(crate) fn set_bond(&mut self, id: EntityId, tame: Option<([u8; 16], bool)>, love: u16) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        e.life.love = love;
+        if let Some((owner, sitting)) = tame {
+            e.tamed(Tame { owner, sitting });
+            e.natural = None;
+        }
+    }
+
     /// The mind of `id` says that the rider who steers it has tamed it. One without a rider
     /// or with an owner stays as it is.
     pub(super) fn break_in(&mut self, id: EntityId) {

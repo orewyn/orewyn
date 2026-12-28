@@ -51,7 +51,7 @@ It lasts, because it is written to the ops file. As an operator you also have th
 | `waypoint list`, `waypoint modify <player> color …`, `waypoint modify <player> style …` | 2 | The [locator bar](#locator-bar) |
 | `forceload add <x> <z> [<x> <z>]`, `forceload remove <x> <z> [<x> <z>]`, `forceload remove all`, `forceload query [<x> <z>]` | 2 | [Force loaded chunks](#force-loading) of your world |
 | `weather clear|rain|thunder [<time>]` | 2 | The [weather](#weather) of your world |
-| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse`, a negative `{Age:-24000}` on an animal that grows up (a baby), `{IsBaby:1b}` and `{CanBreakDoors:1b}` on a `zombie` and `{powered:1b}` on a `creeper` |
+| `summon <entity> [<x y z> [<data>]]` | 2 | Puts a mob or a `lightning_bolt` into your world. Other entity types are refused, and the only data taken is `{SkeletonTrap:1b}` on a `skeleton_horse`, a negative `{Age:-24000}` on an animal that grows up (a baby), `Owner` with `Sitting`, `{Trusting:1b}` and `{InLove:600}` on an animal, `{IsBaby:1b}` and `{CanBreakDoors:1b}` on a `zombie` and `{powered:1b}` on a `creeper` |
 | `worldborder get`, `worldborder set <width> [<time>]`, `worldborder add <width> [<time>]`, `worldborder center <x> <z>` | 2 | The [world border](#world-border) of your world |
 | `worldborder damage amount|buffer <number>`, `worldborder warning distance <blocks>`, `worldborder warning time <time>` | 2 | Its other settings |
 | `test run <test>`, `test runclosest`, `test resetclosest`, `test stop`, `test clearall [<radius>]` | 2 | The [game tests](#game-tests) of data packs |

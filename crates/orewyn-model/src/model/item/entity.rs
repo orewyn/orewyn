@@ -28,6 +28,11 @@ pub struct SummonData {
     pub baby: bool,
     /// It is a zombie that breaks doors, as `CanBreakDoors`.
     pub breaks_doors: bool,
+    /// The ticks for which it is in love, as `InLove`.
+    pub love: u16,
+    /// Who tamed it and whether it sits, as `Owner` and `Sitting`. An ocelot that trusts, as
+    /// `Trusting`, has the nil UUID and does not sit.
+    pub tame: Option<([u8; 16], bool)>,
 }
 
 impl SummonData {
@@ -43,9 +48,31 @@ impl SummonData {
             },
             baby: data.get("IsBaby") == Some(&Nbt::Byte(1)),
             breaks_doors: data.get("CanBreakDoors") == Some(&Nbt::Byte(1)),
+            love: match data.get("InLove") {
+                Some(&Nbt::Int(love)) => u16::try_from(love).unwrap_or_default(),
+                _ => 0,
+            },
+            tame: tame_of(&data),
             nbt: encode_to_vec(&data),
         })
     }
+}
+
+fn tame_of(data: &NbtCompound) -> Option<([u8; 16], bool)> {
+    if data.get("Trusting") == Some(&Nbt::Byte(1)) {
+        return Some(([0; 16], false));
+    }
+    let Some(Nbt::IntArray(parts)) = data.get("Owner") else {
+        return None;
+    };
+    let mut owner = [0; 16];
+    if parts.len() != 4 {
+        return None;
+    }
+    for (out, part) in owner.as_chunks_mut::<4>().0.iter_mut().zip(parts) {
+        *out = part.to_be_bytes();
+    }
+    Some((owner, data.get("Sitting") == Some(&Nbt::Byte(1))))
 }
 
 impl ItemStack {
