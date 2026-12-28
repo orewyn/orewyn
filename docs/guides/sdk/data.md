@@ -396,7 +396,7 @@ ctx.send_team_message("red", "red only")
 
 A member is a player's name or the UUID of an entity, and is in one team. `@a[team=red]` finds the members, `team=!red` the others and `team=` those in no team. Players see the prefix, suffix and colour on names, the name tag and collision rules, and the sidebar of their team's colour. Without friendly fire, members cannot hurt each other: a blow does nothing and arrows fly past. Effects of splash potions still reach them, as in vanilla. `send_team_message` tells the members who are online on this instance, and needs `host:players/state` and `host:display/write` too.
 
-`ctx.team` shows one player a team of its own. For that player, it takes the place of the instance's team for the names that it lists. The instance holds at most 256 teams and 65536 members, and it does not save them.
+`ctx.team` shows one player a team of its own. For that player, it takes the place of the instance's team for the names that it lists. The instance holds at most 256 teams and 65536 members. It saves them with the scoreboard, in the same file and in vanilla's form, so the teams of a vanilla world are there at the start. Set a team again at each start as you like: that keeps its members.
 
 ## Serve HTTP
 
@@ -717,9 +717,13 @@ fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
     ctx.spawn_projectile(world, [0.5, 66.0, 0.5], [1.0, 0.1, 0.0], &snowball, None)?;
     // An emerald that players can pick up after half a second.
     let emerald = Item::new("emerald");
-    ctx.spawn_item(world, [0.5, 65.0, 0.5], [0.0, 0.2, 0.0], &emerald, 10)
+    ctx.spawn_item(world, [0.5, 65.0, 0.5], [0.0, 0.2, 0.0], &emerald, 10)?;
+    // 12 points of experience as orbs.
+    ctx.spawn_experience(world, [0.5, 65.0, 0.5], 12)
 }
 ```
+
+`spawn_experience(world, position, points)` drops the orbs that vanilla splits the points into, at most 32767 points a call. They scatter and go to the players near them, who raise `orewyn:player/experience` when they take them. `give_experience` gives points to one player without orbs.
 
 `spawn_falling_block(world, block, state)` lets a block state fall, and `spawn_minecart(world, "hopper_minecart", position)` puts a minecart at rest. Velocities are in blocks per tick, each from -3.9 to 3.9. All apply at the end of the tick, where a chunk is loaded, and with the other things that your plugin causes they are at most 256 a tick.
 

@@ -6,11 +6,11 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Arc;
 
-use orewyn::kernel::replay::Stepper;
-use orewyn::kernel::{ChunkWorld, EventSettings, PortalLinks, Providers, Settings};
-use orewyn::model::{Acted, ClientAction, Fed, Input, Movement, PlayerProfile, WorldSet};
 use orewyn::vanilla::blocks::VanillaBlocks;
 use orewyn::vanilla::redstone::{RedstoneLive, Shape};
+use orewyn_kernel::replay::Stepper;
+use orewyn_kernel::{ChunkWorld, EventSettings, PortalLinks, Providers, Settings};
+use orewyn_model::model::{Acted, ClientAction, Fed, Input, Movement, PlayerProfile, WorldSet};
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{Chunk, Dimension, Formats, Status, StatusPlan, Strategy};
 use uuid::Uuid;

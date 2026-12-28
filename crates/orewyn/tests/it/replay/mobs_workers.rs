@@ -13,7 +13,7 @@ use common::worlds::join;
 use orewyn::config::Config;
 use orewyn::instance::replay::{request, run};
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::kernel::replay::{ReplayFile, read};
+use orewyn::kernel::replay::{ReplayError, ReplayFile, read};
 use scene::{Viewer, idle, play, set_the_scene};
 
 /// The fewest ticks of a recording.
@@ -42,6 +42,16 @@ fn config(dir: &Dir, workers: usize, recording: &str) -> Config {
     let mut config = plugins::config(dir, &extra);
     config.regions.share_small_phases = true;
     config
+}
+
+/// The ticks that the file of a running recording holds so far.
+fn recorded(recording: &str) -> usize {
+    match read(&std::fs::read(recording).unwrap_or_default()) {
+        Ok(file) => file.ticks.len(),
+        // The last record is still being written.
+        Err(ReplayError::Truncated { ticks }) => ticks,
+        Err(_) => 0,
+    }
 }
 
 /// Records the scene on `workers` workers.
@@ -83,6 +93,11 @@ async fn record(dir: &Dir, workers: usize, recording: &str) -> ReplayFile {
             .max(Duration::from_secs(5)),
     )
     .await;
+    // An instance on a loaded machine ticks slower than 20 times a second.
+    let patience = Instant::now() + Duration::from_mins(3);
+    while recorded(recording) < TICKS && Instant::now() < patience {
+        idle(&mut viewers, Duration::from_secs(1)).await;
+    }
     drop(viewers);
     instance.shutdown().await;
     let file = read(&std::fs::read(recording).unwrap()).unwrap();

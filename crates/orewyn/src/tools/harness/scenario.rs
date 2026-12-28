@@ -42,6 +42,11 @@ pub enum Action {
     FinishDig(i32, i32, i32),
     /// The player uses its hand on a face of a block: a right click.
     Use(i32, i32, i32, Face),
+    /// The player uses its main hand on the nearest entity of this type that it sees: a right
+    /// click. The type is named without `minecraft:`, such as `villager`. The run fails when the
+    /// player sees none, so leave steps for the entity to appear. The instance ignores a use
+    /// that is out of reach.
+    UseEntity(String),
     /// The player runs a command, typed without its `/`.
     Command(String),
 }

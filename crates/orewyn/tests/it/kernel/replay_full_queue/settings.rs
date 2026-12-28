@@ -1,8 +1,8 @@
 //! A changed setting that a client holds is sent again until its queue takes it.
 
-use orewyn::kernel::EventSettings;
-use orewyn::kernel::replay::Stepper;
-use orewyn::model::{ManagementCall, PlayerCommand, Setting, WorldSet};
+use orewyn_kernel::EventSettings;
+use orewyn_kernel::replay::Stepper;
+use orewyn_model::model::{ManagementCall, PlayerCommand, Setting, WorldSet};
 
 use super::{assert_replays, change_until_told, kernel, sends_the_origin, sent_again};
 use crate::kernel::common::{join_rx, parts_full};

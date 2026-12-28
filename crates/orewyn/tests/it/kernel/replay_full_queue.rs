@@ -5,9 +5,9 @@
 use std::collections::BTreeMap;
 use std::time::{Duration, Instant};
 
-use orewyn::kernel::replay::{Stepper, TickRecord};
-use orewyn::kernel::{EventSettings, PlayerSettings};
-use orewyn::model::{EdgeLink, Fed, PlayerCommand, WorldSet};
+use orewyn_kernel::replay::{Stepper, TickRecord};
+use orewyn_kernel::{EventSettings, PlayerSettings};
+use orewyn_model::model::{EdgeLink, Fed, PlayerCommand, WorldSet};
 use orewyn_shared::world::ChunkPos;
 
 use tokio::sync::mpsc::Receiver;

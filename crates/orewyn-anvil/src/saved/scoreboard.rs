@@ -1,6 +1,9 @@
-//! `scoreboard.dat`: the objectives, scores and display slots. The teams, and what
-//! orewyn does not use of an objective or a score, stay as they are
-//! ([ADR-0740](../../../../docs/adr/ADR-0740-the-scoreboard-is-saved-in-vanilla-s-file.md)).
+//! `scoreboard.dat`: the objectives, scores, display slots and teams. What orewyn does not
+//! use of an objective, a score or a team stays as it is
+//! ([ADR-0740](../../../../docs/adr/ADR-0740-the-scoreboard-is-saved-in-vanilla-s-file.md),
+//! [ADR-0748](../../../../docs/adr/ADR-0748-the-teams-are-saved-with-the-scoreboard.md)).
+
+mod teams;
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -36,12 +39,24 @@ fn text<'a>(c: &'a NbtCompound, key: &str) -> Option<&'a str> {
     c.get(key).and_then(Nbt::as_str)
 }
 
-/// The title of a saved objective; its name where orewyn cannot read the component.
-fn title(saved: &NbtCompound, name: &str) -> Text {
+/// The saved component under `key`, or `None` where orewyn cannot read one.
+fn component(saved: &NbtCompound, key: &str) -> Option<Text> {
     let read = saved
-        .get("DisplayName")
-        .and_then(|nbt| Text::from_component(nbt, &|_| true).ok());
-    read.unwrap_or_else(|| Text::plain(name))
+        .get(key)
+        .map(|nbt| Text::from_component(nbt, &|_| true));
+    read.and_then(Result::ok)
+}
+
+/// A text as the file holds it. A click that tells a plugin is left out.
+fn to_nbt(text: &Text) -> Nbt {
+    let plugin = |_: &_| None;
+    let component = text.to_component(&plugin);
+    component.unwrap_or_else(|_| Nbt::String(text.to_plain()))
+}
+
+/// The title of a saved objective or team; its name where the file has none to read.
+fn title(saved: &NbtCompound, name: &str) -> Text {
+    component(saved, "DisplayName").unwrap_or_else(|| Text::plain(name))
 }
 
 /// The changes that build the scoreboard of `data`.
@@ -103,10 +118,7 @@ fn objective(name: &str, now: &Objective, mut saved: NbtCompound) -> NbtCompound
     saved.insert("Name", Nbt::String(name.to_owned()));
     // The component of the file may say more than a title holds.
     if saved.get("DisplayName").is_none() || title(&saved, name) != now.title {
-        let plugin = |_: &_| None;
-        let component = now.title.to_component(&plugin);
-        let component = component.unwrap_or_else(|_| Nbt::String(now.title.to_plain()));
-        saved.insert("DisplayName", component);
+        saved.insert("DisplayName", to_nbt(&now.title));
     }
     if now.trigger {
         saved.insert("CriteriaName", Nbt::String(TRIGGER.to_owned()));
@@ -144,7 +156,8 @@ impl ScoreboardStore for AnvilScoreboard {
             return Ok(None);
         };
         let mut board = Scoreboard::default();
-        for change in changes(&data) {
+        let teams = teams::changes(&data).map_err(|why| invalid(&self.path(), &why).to_string())?;
+        for change in changes(&data).into_iter().chain(teams) {
             // What is left out would be gone at the next save, so nothing is.
             board
                 .apply(change)
@@ -190,6 +203,7 @@ impl ScoreboardStore for AnvilScoreboard {
             ("Objectives", list(objectives)?),
             ("PlayerScores", list(scores)?),
             ("DisplaySlots", Nbt::Compound(slots)),
+            ("Teams", list(teams::saved(board.teams(), &data))?),
         ];
         write_data(&self.path(), crate::version::DATA_VERSION, values).map_err(|e| e.to_string())
     }

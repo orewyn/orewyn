@@ -2192,8 +2192,6 @@ dependencies = [
  "http-body-util",
  "hyper",
  "hyper-util",
- "imbl",
- "libm",
  "md-5",
  "opentelemetry",
  "opentelemetry-http",
@@ -2208,6 +2206,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-edge",
+ "orewyn-kernel",
  "orewyn-linear",
  "orewyn-model",
  "orewyn-net",
@@ -2225,7 +2224,6 @@ dependencies = [
  "proptest",
  "prost",
  "quote",
- "rayon",
  "rcgen",
  "reqwest",
  "rlimit",
@@ -2372,6 +2370,33 @@ dependencies = [
  "tokio-util",
  "toml",
  "tracing",
+ "uuid",
+]
+
+[[package]]
+name = "orewyn-kernel"
+version = "0.0.1"
+dependencies = [
+ "arc-swap",
+ "getrandom 0.4.4",
+ "imbl",
+ "libm",
+ "orewyn-contracts",
+ "orewyn-datapack",
+ "orewyn-model",
+ "orewyn-shared",
+ "orewyn-telemetry",
+ "proptest",
+ "rayon",
+ "rustix",
+ "serde",
+ "serde_json",
+ "thiserror",
+ "time",
+ "tokio",
+ "toml",
+ "tracing",
+ "tracing-subscriber",
  "uuid",
 ]
 

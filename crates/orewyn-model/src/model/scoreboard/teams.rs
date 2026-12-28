@@ -89,6 +89,12 @@ impl Teams {
         found.map(|(holder, _)| holder)
     }
 
+    /// Each holder that is in a team, sorted, with its team.
+    pub fn memberships(&self) -> impl Iterator<Item = (&str, &str)> {
+        let all = self.members.iter();
+        all.map(|(holder, team)| (holder.as_str(), team.as_str()))
+    }
+
     /// Whether both are in one team that has no friendly fire.
     #[must_use]
     pub fn spares(&self, attacker: &str, target: &str) -> bool {

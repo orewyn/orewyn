@@ -1,0 +1,37 @@
+[package]
+name = "orewyn-kernel"
+description = "The kernel: the store, the tick loop, the queries and the plugin scheduler."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+orewyn-contracts = { path = "../orewyn-contracts", features = ["instance"] }
+orewyn-datapack = { path = "../orewyn-datapack" }
+orewyn-model = { path = "../orewyn-model", features = ["instance"] }
+orewyn-shared = { path = "../orewyn-shared" }
+orewyn-telemetry = { path = "../orewyn-telemetry" }
+arc-swap = { workspace = true }
+getrandom = { workspace = true }
+imbl = { workspace = true }
+libm = { workspace = true }
+rayon = { workspace = true }
+rustix = { workspace = true, features = ["process"] }
+serde = { workspace = true, features = ["derive", "rc", "std"] }
+serde_json = { workspace = true, features = ["preserve_order", "std"] }
+thiserror = { workspace = true, features = ["default"] }
+time = { workspace = true, features = ["std"] }
+tokio = { workspace = true, features = ["io-util", "macros", "net", "process", "rt-multi-thread", "signal", "sync", "time"] }
+toml = { workspace = true }
+tracing = { workspace = true }
+uuid = { workspace = true, features = ["serde"] }
+
+[dev-dependencies]
+proptest = { workspace = true }
+tracing-subscriber = { workspace = true }
+
+[lints]
+workspace = true

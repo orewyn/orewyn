@@ -1,13 +1,13 @@
-//! The paths of `orewyn::kernel::path` against those that the mobs of a vanilla
+//! The paths of `orewyn_kernel::path` against those that the mobs of a vanilla
 //! server found for the cases of `tests/path`.
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use orewyn::kernel::path::{
+use orewyn::vanilla::physics::VanillaPhysics;
+use orewyn_kernel::path::{
     Mode, Mover, Path, PathBlock, PathRequest, PathStates, PathType, PathWorld, Scratch, find_path,
 };
-use orewyn::vanilla::physics::VanillaPhysics;
 use orewyn_shared::world::physics::{Aabb, BlockReader, Physics};
 use orewyn_shared::world::{BlockPos, BlockRegistry};
 use serde_json::Value;
@@ -208,7 +208,7 @@ fn paths_equal_vanillas() {
             ground: ground.map(|n| data.state(&format!("minecraft:{n}"))),
         };
         let request = PathRequest {
-            entity: orewyn::kernel::EntityId(1),
+            entity: orewyn_kernel::EntityId(1),
             mover: mover(&case["mover"]),
             targets: case["targets"]
                 .as_array()
