@@ -5,22 +5,21 @@ use orewyn::tools::testclient::{Other, TestClient};
 use super::building::{item, state};
 use super::mobs::dropped_stacks;
 
-/// Whether the loot of the floor of `ground` that an explosion around `x z` took decayed
-/// as `decay` says: without decay every block leaves its `loot`, with it most leave none.
-pub fn assert_loot(
-    client: &TestClient,
-    got: &[Other],
-    [x, z]: [i32; 2],
-    (ground, loot): (&str, &str),
-    decay: bool,
-) {
-    assert_ne!(state(ground), state("air"));
-    let taken = (x - 7..=x + 7)
+/// How many blocks of `ground` the client sees around `x z`, those above the floor too.
+pub fn ground_around(client: &TestClient, [x, z]: [i32; 2], ground: &str) -> i32 {
+    let ground = state(ground);
+    assert_ne!(ground, None);
+    let count = (x - 7..=x + 7)
         .flat_map(|x| (z - 7..=z + 7).map(move |z| (x, z)))
-        .flat_map(|(x, z)| (55..63).map(move |y| client.block_at(x, y, z)))
-        .filter(|&s| s == state("air"))
+        .flat_map(|(x, z)| (55..72).map(move |y| client.block_at(x, y, z)))
+        .filter(|&s| s == ground)
         .count();
-    let taken = i32::try_from(taken).unwrap();
+    i32::try_from(count).unwrap()
+}
+
+/// Whether the `loot` of the blocks that an explosion took decayed as `decay` says:
+/// without decay every block leaves it, with it most leave none.
+pub fn assert_loot(got: &[Other], taken: i32, loot: &str, decay: bool) {
     let loot = item(loot);
     let left: i32 = dropped_stacks(got)
         .into_iter()

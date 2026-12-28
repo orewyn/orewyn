@@ -146,10 +146,12 @@ async fn the_tnt_decay_rule_decides_whether_loot_is_lost() {
         let instance = start(&world("creative", 0.5, None), "dirt").await;
         instance.command(&format!("gamerule tnt_explosion_drop_decay {decay}"));
         let mut ann = joined(&instance, "Ann").await;
+        let before = craters::ground_around(&ann, [0, 8], "dirt");
         instance.command("setblock 0 63 8 tnt");
         instance.command("setblock 1 63 8 redstone_block");
         let got = blast(&mut ann).await;
-        craters::assert_loot(&ann, &got, [0, 8], ("dirt", "dirt"), decay);
+        let taken = before - craters::ground_around(&ann, [0, 8], "dirt");
+        craters::assert_loot(&got, taken, "dirt", decay);
         instance.shutdown().await;
     }
 }

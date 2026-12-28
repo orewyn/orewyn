@@ -161,15 +161,21 @@ pub(crate) fn earned(saved: &serde_json::Value, advancement: &str, criterion: &s
 async fn an_advancement_is_announced_only_while_the_rule_holds() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
-    for (shown, advancement, criterion) in [
-        (false, "story/mine_stone", "get_stone"),
-        (true, "story/smelt_iron", "iron"),
+    let mut told = Told::default();
+    // The table opens the tab, so that the client is shown what follows.
+    instance.command("give Ann crafting_table");
+    told.hear(&mut ann, "story/root", "crafting_table").await;
+    for (shown, item, advancement, criterion) in [
+        (false, "cobblestone", "story/mine_stone", "get_stone"),
+        (
+            true,
+            "stone_pickaxe",
+            "story/upgrade_tools",
+            "stone_pickaxe",
+        ),
     ] {
         instance.command(&format!("gamerule show_advancement_messages {shown}"));
-        instance.command(&format!(
-            "advancement grant Ann only minecraft:{advancement}"
-        ));
-        let mut told = Told::default();
+        instance.command(&format!("give Ann {item}"));
         told.hear(&mut ann, advancement, criterion).await;
         told.take(ann.seen_for(Duration::from_millis(500)).await.unwrap());
         let announced = told

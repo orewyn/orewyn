@@ -91,9 +91,11 @@ async fn the_block_decay_rule_decides_whether_a_beds_blast_loses_loot() {
         instance.command("fill -3 63 -5 7 64 5 air");
         bed(&instance, "red_bed");
         seen(&mut bob, 300).await;
+        let before = craters::ground_around(&bob, [2, 0], "stone");
         bob.use_item_on(HEAD, BlockFace::Up, 1).await.unwrap();
         let got = bob.others_for(Duration::from_secs(2)).await.unwrap();
-        craters::assert_loot(&bob, &got, [2, 0], ("stone", "cobblestone"), decay);
+        let taken = before - craters::ground_around(&bob, [2, 0], "stone");
+        craters::assert_loot(&got, taken, "cobblestone", decay);
         instance.shutdown().await;
     }
 }
