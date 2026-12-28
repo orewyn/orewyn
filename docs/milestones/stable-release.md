@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Not started. Written before the milestones under 
 
 ---
 
-You are a senior Rust engineer. You build the stable release milestone of orewyn, on top of the Linear milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the stable release milestone of orewyn, on top of the Linear milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: orewyn has its stable release, and the author's survival server runs on it.
 
@@ -61,7 +61,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `CHANGELOG.md`, `docs/design/parity.md`, `docs/design/performance.md`, a guide for the version update.
-- Skills: reviewed against the released version.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -74,7 +73,7 @@ Integration tests assert what a client observes.
 - [ ] A hot reload on the author's server misses no tick. The first-plugin time of the API freeze milestone (under one hour) still holds. Outside contributors and plugins are counted, with no target.
 - [ ] Plugins built with the first release candidate load.
 - [ ] Curves and tiers are published.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

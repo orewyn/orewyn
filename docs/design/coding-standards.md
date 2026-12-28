@@ -31,9 +31,9 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | No cooper | `cargo xtask check`, step "coding standards" | No `Cargo.toml` or `Cargo.lock` names cooper and no Rust file uses its paths ([ADR-0386](../adr/ADR-0386-the-sdk-stands-without-cooper.md)) |
 | Standalone | `cargo xtask check`, step "coding standards" | No tracked file or path names a product built on orewyn ([principles](principles.md#standalone)) |
 | Lint inheritance | `cargo xtask check`, step "coding standards" | Every workspace member has `[lints] workspace = true`; `orewyn_shared::guest` and `orewyn-sdk` repeat the table apart from `unsafe_code`; a crate's own `clippy.toml` repeats the root file |
-| Plugin builds | `cargo xtask plugins`, `examples`, `skills-examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR-0162](../adr/ADR-0162-plugin-builds-deny-warnings.md)) |
+| Plugin builds | `cargo xtask plugins`, `examples`, and the `cargo-orewyn` test `own_wit_warnings` | A plugin builds for `wasm32-wasip2` with every warning denied, generated bindings included ([ADR-0162](../adr/ADR-0162-plugin-builds-deny-warnings.md)) |
 | Dependencies | `cargo xtask check`, step "coding standards" | An external dependency is stated once, in `[workspace.dependencies]`, and every workspace crate takes it with `workspace = true`; path dependencies between members may be written directly |
-| Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` and `skills/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR-0207](../adr/ADR-0207-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
+| Lock files | `cargo xtask check`, step "coding standards" | Each plugin workspace under `test/plugins/` has a committed lock file with the versions of the root `Cargo.lock` ([ADR-0207](../adr/ADR-0207-every-plugin-lock-file-is-committed.md)); `cargo xtask sync-locks` writes them |
 | Test layout | `cargo xtask check`, step "coding standards" | A crate's integration tests are one binary, `tests/it/`, and every file in it is compiled ([ADR-0189](../adr/ADR-0189-the-check-runs-its-tests-with-nextest.md)) |
 | ADR numbers | `cargo xtask check`, step "coding standards" | A record is `ADR-0671-title.md` and no two share a number ([ADR-0347](../adr/ADR-0347-adrs-are-numbered-in-each-repository.md)). On a pull request, the number of a new one is that of an issue it closes or its own ([ADR-2564](../adr/ADR-2564-an-adr-takes-the-number-of-its-issue.md)). A record on main is never edited, renamed or deleted ([ADR-0605](../adr/ADR-0605-adrs-are-immutable.md)) |
 | Link versions | `cargo xtask check`, step "coding standards" | `OLDEST`, the oldest link version that the build speaks, is at most the `VERSION` of the last release tag that is not a pre-release. A clone that lacks the tags of `origin` fails; when `origin` cannot be reached, the full check fails and any other warns ([ADR-0498](../adr/ADR-0498-the-link-speaks-back-to-the-last-release.md)) |
@@ -48,18 +48,16 @@ The project is **orewyn**, written in lower case everywhere: in prose, at the st
 | Unreached files | `cargo xtask check`, step "coding standards" | Every Rust file is the root of a crate or named by a `mod`, a `#[path]` or an `include_str!` ([Simplicity](#simplicity), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
 | Long forms | `cargo xtask check`, step "coding standards" | `is_empty()` and `len()`, never `.iter().next().is_none()`, `.iter().next().is_some()` or `.iter().count()` ([Simplicity](#simplicity), [ADR-0759](../adr/ADR-0759-refuse-twin-functions-repeated-allows-and-unreached-files.md)) |
 | Generated code and docs | `cargo xtask codegen`, `docs --check` | Generated files match their source |
-| Skills | `cargo xtask skills` | Skills match the SDK |
 | Security | lints, `crates/orewyn/tests/it/config/secure_defaults.rs`, `crates/orewyn/tests/it/hostile.rs` | The rules of [security.md](security.md): no panicking index in the crates that read outside bytes, no unbounded queue, pinned secure defaults, what a hostile client observes |
 | Recordings | `cargo xtask check`, step "coding standards" | A test that skips for a missing vanilla recording calls `recordings::skip`, which fails the full check ([ADR-0198](../adr/ADR-0198-the-full-check-requires-every-recording.md)) |
 | Telemetry names | `cargo xtask check`, step "coding standards" | Every field of a `tracing` macro is in the attribute registry `orewyn::telemetry` ([telemetry.md](telemetry.md)) |
 | Rustdoc of the SDK | `cargo xtask check`, steps "coding standards" and "rustdoc of the SDK" | The language rules of [Rustdoc of the SDK](#rustdoc-of-the-sdk), and no broken link ([ADR-0670](../adr/ADR-0670-the-rustdoc-of-the-sdk-is-simplified-technical-english.md)) |
 | API of the SDK | `cargo xtask check`, step "coding standards" | The names, types and parameters of [API of the SDK](#api-of-the-sdk) ([ADR-0671](../adr/ADR-0671-the-api-of-the-sdk-has-one-form-for-each-idea.md)) |
 | Conflict markers | `cargo xtask check`, step "coding standards" | No tracked file holds a line that starts or ends a merge conflict, or starts its base ([ADR-0706](../adr/ADR-0706-no-merge-with-conflict-markers.md)) |
-| Commit messages | the `commit-msg` hook | Conventional commits; a `fix:` changes a test |
-| Hooks | `.githooks/`, installed by any `cargo xtask check` and at the start of an agent session | The fast checks of what changed before each commit, and no tests ([ADR-0114](../adr/ADR-0114-hooks-install-themselves.md), [ADR-0227](../adr/ADR-0227-no-tests-before-a-push.md)) |
+| Commit messages | `cargo xtask commit-msg`, on the title of a pull request in [GitHub Actions](../guides/github-actions.md) | Conventional commits; a `fix:` changes a test |
 | Workflows | `gh actions-lock --verify`, `zizmor` and `actionlint`, in the job `Lint` of [GitHub Actions](../guides/github-actions.md) | Locked actions, read-only tokens, no untrusted text in a script |
-| Test scope | `cargo xtask check`, and a `PreToolUse` hook for agent sessions ([plugin](../../tools/test-guard-plugin/README.md) for project threads) | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)) |
-| Merges | The ruleset of main, `cargo xtask merge`, and a `PreToolUse` hook for agent sessions | A squash merge through the merge queue, after `Result` passed on the pull request and again on top of main and those ahead of it ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)) |
+| Test scope | `cargo xtask check` | A change runs only the tests it wrote; the full check runs only with `OREWYN_FULL_CHECK` ([ADR-0602](../adr/ADR-0602-threads-run-only-the-tests-they-wrote.md)) |
+| Merges | The ruleset of main, `cargo xtask merge` | A squash merge through the merge queue, after `Result` passed on the pull request and again on top of main and those ahead of it ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)) |
 
 ## Lint exceptions
 
@@ -85,7 +83,7 @@ To move a module of `orewyn` into a crate:
 2. In a large crate, keep the old paths inside it: `use crate as kernel;` in `lib.rs` makes `crate::kernel::tick` valid, and `use orewyn_model as model;` does it for a crate below.
 3. Re-export it in `crates/orewyn/src/lib.rs`: `pub use orewyn_kernel as kernel;`.
 4. Make `pub` only what the compiler asks for, and document it.
-5. Add the row in `CRATES`, a `README.md`, and the row in the project map of `AGENTS.md`. Search `.github`, `docs`, `skills` and `xtask` for the old path.
+5. Add the row in `CRATES`, a `README.md`, and the row in the project map of `AGENTS.md`. Search `.github`, `docs` and `xtask` for the old path.
 6. Move the integration tests that need only this crate and those below it to its `tests/it/`.
 7. Run `cargo xtask sync-locks` and `cargo xtask check --changed --fast`, and merge at once, so that few branches meet the move.
 
@@ -192,7 +190,7 @@ Which signal to use, names, levels, cost and privacy are in [telemetry.md](telem
 ## Tests
 
 - **check** (`fuzz targets`): every target of `test/fuzz` builds. They are outside the workspace, so clippy does not see a signature that no longer matches ([ADR-0647](../adr/ADR-0647-the-check-builds-every-fuzz-target.md)).
-- A behaviour change has an integration test that asserts what a client observes. A `fix:` commit changes a test (the `commit-msg` hook).
+- A behaviour change has an integration test that asserts what a client observes. A `fix:` commit changes a test (`cargo xtask commit-msg`).
 - **review**: a test waits for what must happen, never for a fixed time (`next_seen` and `others_until` in `tests/it/common`): a busy machine answers later than any window. A plugin test instance gives each call 250 ms (`plugins::HARD_DEADLINE`), so that load does not turn a long call into a trap.
 - **review**: a test checks behaviour, not a constant or a copy of the implementation.
 - **review**: never skip, ignore or weaken a test to make a check pass. `#[ignore]` is for measurements and carries its reason.
@@ -206,7 +204,7 @@ These rules are measured and wanted, but turning them on today would touch too m
 | Rule | Lint | Hits | Way in |
 |---|---|---|---|
 | No indexing that can panic | `clippy::indexing_slicing` | 692 | Crate by crate. Done: `orewyn::protocol`, `orewyn::net`, `orewyn::edge`, `orewyn::net::auth`, `orewyn::config`, `orewyn::plugin::host`. Next: `orewyn::storage::anvil` and `orewyn_shared::world`, which read files |
-| No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` and `crates/orewyn/src/bin/xtask/skills` with `split_at_checked` and `strip_prefix` |
+| No slicing of a string at a byte offset | `clippy::string_slice` | 18 | Rewrite the text parsers of `orewyn-sdk` with `split_at_checked` and `strip_prefix` |
 | Public types implement `Debug` | `missing_debug_implementations` | 143 | Derive it per crate |
 | No error dropped in `map_err(\|_\| ...)` | `clippy::map_err_ignore` | 82 | Keep the source in the error type |
 | No arithmetic that can overflow on network values | `clippy::arithmetic_side_effects` | 1316 | Only for `orewyn::protocol`, `orewyn::net` and `orewyn::edge`, through a crate-level attribute |

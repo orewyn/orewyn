@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Runs beside the worlds milestones. Built in three
 
 ---
 
-You are a senior Rust engineer. You build the client events milestone of orewyn, on top of the plugin display milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the player control and plugin display milestone prompts first. The rules, checks and principles of earlier milestones still apply.
+You are a senior Rust engineer. You build the client events milestone of orewyn, on top of the plugin display milestone. Read `AGENTS.md`, `docs/design/` and the player control and plugin display milestone prompts first. The rules, checks and principles of earlier milestones still apply.
 
 ## Tracks
 
@@ -32,10 +32,10 @@ Integration tests assert what a test client observes, at instance, world and reg
 
 ## Docs and decisions
 
-`docs/design/plugins.md`, `docs/design/events.md`, `docs/guides/plugins.md`, `docs/reference/`, the skills (`orewyn-game-logic`, `orewyn-testing`), one ADR per contract.
+`docs/design/plugins.md`, `docs/design/events.md`, `docs/guides/plugins.md`, `docs/reference/`, one ADR per contract.
 
 ## Acceptance criteria
 
 - [ ] `cargo xtask check` passes.
 - [ ] Each event and call works at instance, world and region scope.
-- [ ] Docs, skills and ADRs are updated as listed.
+- [ ] Docs and ADRs are updated as listed.

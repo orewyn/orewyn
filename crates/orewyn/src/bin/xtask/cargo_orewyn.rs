@@ -1,4 +1,4 @@
-//! Running the checkout's own `cargo orewyn`, for the example, skill and evaluation tasks.
+//! Running the checkout's own `cargo orewyn`, for the example tasks.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -34,7 +34,7 @@ pub fn deny_warnings(command: &mut Command) -> &mut Command {
 }
 
 /// The one target folder of every plugin crate that the check builds outside the
-/// workspace: example plugins, first-party plugins, examples of plugins and of skills.
+/// workspace: example plugins and first-party plugins.
 pub fn target_dir(root: &Path) -> PathBuf {
     root.join("target/nested")
 }
@@ -53,27 +53,16 @@ pub fn nested<'a>(root: &Path, command: &'a mut Command) -> &'a mut Command {
         .env("CARGO_INCREMENTAL", incremental)
 }
 
-/// Gives the crate in `dir` the versions of the workspace's lock file. Cargo
-/// drops what the crate does not use and adds what only it uses. Without it a
-/// new copy resolves to whatever was released last, and compiles all of it.
-pub fn lock_like_workspace(root: &Path, dir: &Path) -> Result<()> {
-    fs::copy(root.join("Cargo.lock"), dir.join("Cargo.lock"))
-        .with_context(|| format!("copying Cargo.lock to {}", dir.display()))?;
-    Ok(())
-}
-
 /// Copies the crate in `from` to `to`, without what a build left there.
 pub fn copy_crate(from: &Path, to: &Path) -> Result<()> {
     fs::create_dir_all(to).with_context(|| format!("creating {}", to.display()))?;
     for entry in fs::read_dir(from).with_context(|| format!("reading {}", from.display()))? {
         let entry = entry?;
         let (path, target) = (entry.path(), to.join(entry.file_name()));
-        if path.is_dir() {
-            if entry.file_name() != "target" {
-                copy_crate(&path, &target)?;
-            }
-        } else {
+        if !path.is_dir() {
             fs::copy(&path, &target).with_context(|| format!("copying {}", path.display()))?;
+        } else if entry.file_name() != "target" {
+            copy_crate(&path, &target)?;
         }
     }
     Ok(())

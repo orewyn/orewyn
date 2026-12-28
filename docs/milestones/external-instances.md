@@ -6,7 +6,7 @@ Status: in progress. Built: external instances in the proxy config, the client s
 
 ---
 
-You are a senior Rust engineer. You build the external instances milestone of orewyn, on top of the proxy milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the external instances milestone of orewyn, on top of the proxy milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: an orewyn proxy routes players to Paper or vanilla instances. Paper gets their real identity; vanilla cannot.
 
@@ -66,7 +66,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - The cluster guide, `docs/design/operations.md`.
-- Skills: none.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -74,7 +73,7 @@ Integration tests assert what a client observes.
 
 - [ ] `cargo xtask check` passes.
 - [ ] Paper (with the real UUID and skin) and vanilla (with an offline identity) work behind orewyn, and orewyn works behind Velocity.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

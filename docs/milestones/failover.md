@@ -6,7 +6,7 @@ Status: in progress. Built: one login state for two or more proxies ([ADR-0302](
 
 ---
 
-You are a senior Rust engineer. You build the failover milestone of orewyn, on top of the cluster services milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the failover milestone of orewyn, on top of the cluster services milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: when a game instance or a proxy dies, players are moved or can reconnect at once, and no saved data is damaged.
 
@@ -66,7 +66,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/operations.md`, the cluster guide (deployment).
-- Skills: none.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -74,7 +73,7 @@ Integration tests assert what a client observes.
 
 - [ ] `cargo xtask check` passes.
 - [ ] Each row of the failure table has a test.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

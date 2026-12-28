@@ -57,7 +57,7 @@ unsafe_code = "forbid"
 
 [[plugin]]
 # The plugin ID: `vendor:name`, lowercase.
-id = "acme:my-plugin"
+id = "example:motd"
 version = "0.1.0"
 
 # What the plugin asks the admin to approve.
@@ -70,20 +70,20 @@ sets = ["motd"]
 
 # A component type that this plugin defines. Its name starts with the plugin's
 # namespace; `size` is the bytes of one row.
-[plugin.components."acme:my-plugin/seen"]
+[plugin.components."example:motd/seen"]
 size = 4
 
 # A query: the rows of entities that have all the `read` components.
 # `fresh` finds players that have not been seen and gives them the component.
 [plugin.queries.fresh]
 read = ["host:player/profile"]
-without = ["acme:my-plugin/seen"]
-write = ["acme:my-plugin/seen"]
+without = ["example:motd/seen"]
+write = ["example:motd/seen"]
 
 # `players` reads the component of the players that have it.
 [plugin.queries.players]
-read = ["host:player/profile", "acme:my-plugin/seen"]
-write = ["acme:my-plugin/seen"]
+read = ["host:player/profile", "example:motd/seen"]
+write = ["example:motd/seen"]
 ```
 
 `src/lib.rs`, the code:
@@ -191,7 +191,7 @@ disallowed-methods = [
 disallowed-macros = []
 ```
 
-Then build and test it:
+Change the ID `example:motd`, and the component name in the manifest and the code, to your own. Then build and test it:
 
 ```sh
 cargo orewyn build                    # target/orewyn/my-plugin.wasm
@@ -218,4 +218,3 @@ Copy `target/orewyn/my-plugin.wasm` into the `plugins/` folder of an instance. T
 - [Events](events.md), [contracts](contracts.md), [data](data.md): the three ways a plugin talks to the server.
 - [Worlds](scopes.md) and [reload](reload.md): state for each world, and keeping state.
 - [Testing](testing.md) and [limits](limits.md).
-- [Skills](skills.md): how an agent learns to build plugins.

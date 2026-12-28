@@ -13,7 +13,6 @@ mod imports;
 mod package;
 mod project;
 mod run;
-mod skills;
 mod test;
 
 use anyhow::{Result, bail};
@@ -22,8 +21,7 @@ const USAGE: &str = "usage: cargo orewyn <command>
 
 commands:
   build [--release]                                    build the package into target/orewyn/
-  test [<name> | --replay <file>]                      build, then run the plugin's own tests, or those matching <name>
-  skills                                               update the installed agent skills to the rev of the SDK";
+  test [<name> | --replay <file>]                      build, then run the plugin's own tests, or those matching <name>";
 
 fn main() {
     let mut args: Vec<String> = std::env::args().skip(1).collect();
@@ -44,7 +42,6 @@ fn dispatch(args: &[String]) -> Result<()> {
     match command.as_str() {
         "build" => package::run(rest).map(|_| ()),
         "test" => test::run(rest),
-        "skills" => skills::run(rest),
         _ => bail!("unknown command {command:?}\n\n{USAGE}"),
     }
 }

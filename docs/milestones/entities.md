@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Built so far: tracking and the spatial grid ([ADR
 
 ---
 
-You are a senior Rust engineer. You build the entities milestone of orewyn, on top of the chat and commands milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the entities milestone of orewyn, on top of the chat and commands milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: the world holds entities that players see move: dropped items, experience orbs, display entities and simple hanging entities, saved as vanilla saves them.
 
@@ -81,7 +81,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/data-model.md` (entities, tracking), `docs/design/worlds.md` (entity files), `docs/design/cooper.md` in orewyn/cooper (holograms built), `docs/guides/plugins.md`, `docs/glossary.md` (tracking, display entity).
-- Skills: `orewyn-game-logic`, `orewyn-cooper`, `orewyn-scopes`.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -91,7 +90,7 @@ Integration tests assert what a client observes.
 - [ ] Items, orbs and displays behave as vanilla.
 - [ ] Tracking is near linear on the spread benchmark.
 - [ ] Vanilla entity data round-trips, and 1.18 entity data upgrades.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

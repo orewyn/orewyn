@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. End crystals are built (#1279, [design](../design
 
 ---
 
-You are a senior Rust engineer. You build the End mobs milestone of orewyn, on top of the Nether mobs milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the End mobs milestone of orewyn, on top of the Nether mobs milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: a player can finish the game: go to the End, kill the dragon, open the gateways and return.
 
@@ -63,7 +63,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/scopes.md` (the region of the fight), the coverage table.
-- Skills: none.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -71,7 +70,7 @@ Integration tests assert what a client observes.
 
 - [ ] `cargo xtask check` passes.
 - [ ] The full fight and respawn work and save as vanilla does.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

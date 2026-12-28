@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. In progress: the console, RCON, the metrics endpo
 
 ---
 
-You are a senior Rust engineer. You build the operations milestone of orewyn, on top of the failover milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the operations milestone of orewyn, on top of the failover milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: an admin runs, watches, backs up and diagnoses a cluster without reading code.
 
@@ -69,7 +69,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - An operations guide, `docs/design/operations.md`, `docs/reference/`.
-- Skills: `orewyn-testing` (the profiler).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -77,7 +76,7 @@ Integration tests assert what a client observes.
 
 - [ ] `cargo xtask check` passes.
 - [ ] All six tools work and are documented.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 
