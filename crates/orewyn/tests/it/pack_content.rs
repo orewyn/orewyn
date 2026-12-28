@@ -1,5 +1,7 @@
 //! The tags and recipes of a data pack, as a client meets them.
 
+mod advancements;
+
 use std::path::Path;
 
 use crate::common;
