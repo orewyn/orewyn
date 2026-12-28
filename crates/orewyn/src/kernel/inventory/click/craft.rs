@@ -55,7 +55,14 @@ impl Board<'_> {
                 Some(ground) => ground.made(&inputs),
                 None => self.recipes.grinding.as_ref()?.craft(&inputs, 2),
             },
-            Make::Weave => self.claimed.woven.as_ref()?.made(&inputs),
+            // The pattern item stays.
+            Make::Weave => {
+                let woven = self.claimed.woven.as_ref()?.made(&inputs)?;
+                Some(Made {
+                    keep: vec![2],
+                    ..woven
+                })
+            }
             Make::Anvil | Make::Trade => None,
             Make::Chart => self.claimed.charting.as_ref()?.made(&inputs, self.maps?),
         }
