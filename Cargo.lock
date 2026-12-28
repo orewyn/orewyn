@@ -2293,6 +2293,7 @@ dependencies = [
  "md-5",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "proptest",
  "serde",
@@ -2384,6 +2385,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "orewyn-telemetry",
  "proptest",
@@ -2460,6 +2462,7 @@ dependencies = [
  "md-5",
  "orewyn-model",
  "orewyn-net",
+ "orewyn-random",
  "orewyn-telemetry",
  "proptest",
  "rcgen",
@@ -2501,6 +2504,13 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-random"
+version = "0.0.1"
+dependencies = [
+ "md-5",
 ]
 
 [[package]]

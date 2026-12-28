@@ -22,7 +22,7 @@ pub(crate) mod end;
 pub mod features;
 pub mod math;
 pub(crate) mod noise;
-pub mod random;
+pub use orewyn_random as random;
 mod shared;
 pub(crate) mod state;
 pub mod structure;
