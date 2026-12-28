@@ -1,6 +1,22 @@
 # GitHub Actions
 
-Pull requests and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`benchmark.yml`](../../.github/workflows/benchmark.yml) runs a benchmark that you pick ([guide](benchmarks.md#run-a-benchmark-on-github)). Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
+Pull requests, the merge queue and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`benchmark.yml`](../../.github/workflows/benchmark.yml) runs a benchmark that you pick ([guide](benchmarks.md#run-a-benchmark-on-github)). Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
+
+## The merge queue
+
+The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0771-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. To queue it before that, turn on auto-merge on the pull request, and GitHub adds it once the checks pass.
+
+The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs again on that commit, for the event `merge_group`. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
+
+The settings of the queue are in the ruleset:
+
+| Setting | Value | Why |
+|---|---|---|
+| Merge method | Squash | One commit for each pull request |
+| Build concurrency | 5 | Runners are shared with the pull requests |
+| Only merge non-failing pull requests | On | Each commit on main passed |
+| Minimum group size | 1 | Nothing waits for company |
+| Status check timeout | 180 minutes | Tests of the change alone may take 100, after it waits for a runner |
 
 ## The jobs
 
@@ -21,7 +37,7 @@ Every test runs once a night on main, and when someone starts the workflow by ha
 
 [`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 
-A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs. `Result` runs in pull requests only.
+A new push to a pull request ends its older run, and so does its merge. On main a job waits only for the same job of an earlier commit, and of those that wait only the latest runs. `Result` runs in pull requests and in the merge queue, not after a merge.
 
 Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state that nothing reads: of the build before the last, and of crates whose dependencies have changed since. Tests of the change builds the test plugins without link-time optimisation, so that they compile again in seconds. Main starts from nothing when its build has grown past 16 GB. It keeps a build only from a job that passed. Lint builds without the compiler's incremental state, so that both builds fit in the cache. The nightly run restores no build.
 
@@ -34,13 +50,13 @@ These settings are what keeps others from starting a run. A pull request can cha
 1. **Settings, Actions, General, Approval for running fork pull request workflows from contributors**: *Require approval for all external contributors*. GitHub's default asks only for a person's first contribution.
 2. **Settings, Actions, General, Actions permissions**: allow the actions of the owner and of GitHub, and `Swatinem/rust-cache@*`. Turn on *Require actions to be pinned to a full-length commit SHA*: the lockfile meets it.
 3. **Settings, Actions, General, Workflow permissions**: read only. Turn off *Allow GitHub Actions to create and approve pull requests*.
-4. **Settings, Actions, Policies**: add an active policy whose actors are the role Write and above and `dependabot[bot]`, and whose events are `pull_request`, `push`, `schedule` and `workflow_dispatch`.
+4. **Settings, Actions, Policies**: add an active policy whose actors are the role Write and above and `dependabot[bot]`, and whose events are `pull_request`, `merge_group`, `push`, `schedule` and `workflow_dispatch`. The policy must also let the merge queue start runs.
 5. **Settings, Advanced Security**: turn on private vulnerability reporting ([SECURITY.md](../../SECURITY.md) sends people there), secret scanning with push protection, and Dependabot alerts. Turn off the default setup of CodeQL: it scans every pull request, and GitHub refuses the findings of `codeql.yml` while it is on.
 
 GitHub offers some of these only once the repository is public. Set the rest first, and those straight after.
 
 6. Start *Recordings* and *Check* on main once (**Actions**, the workflow, **Run workflow**). They fill the caches that every pull request reads. The recordings take two hours or more, and nothing waits for them.
-7. **Settings, Rules, Rulesets**: for `main`, block deletions and force pushes and require a pull request. Require the status check `Result` from the source GitHub Actions, so that a merge waits for the checks. Do not require the branch to be up to date.
+7. **Settings, Rules, Rulesets**: for `main`, block deletions and force pushes and require a pull request. Require the status check `Result` from the source GitHub Actions, so that a merge waits for the checks. Require the [merge queue](#the-merge-queue). Do not require the branch to be up to date. Under **Settings, General**, allow auto-merge.
 
 ## A merge that GitHub refuses
 
