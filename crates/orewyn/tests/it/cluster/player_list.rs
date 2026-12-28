@@ -1,6 +1,7 @@
 //! A proxy shows the players of all its game instances in one player list
 //! ([ADR-0470](../../../../docs/adr/ADR-0470-one-player-list-for-a-proxy.md)).
 
+use crate::common::clock::InGame;
 use std::collections::BTreeSet;
 use std::fmt::Write as _;
 use std::time::Duration;
@@ -32,7 +33,7 @@ impl List {
 
     /// Reads what the client is told for a while.
     async fn watch(&mut self, client: &mut TestClient) -> &BTreeSet<String> {
-        let all = client.others_for(Duration::from_secs(3)).await.unwrap();
+        let all = client.others_in(Duration::from_secs(3)).await.unwrap();
         for seen in all {
             match seen {
                 Other::Listed { uuid, name, .. } => {

@@ -1,5 +1,6 @@
 //! Books, lecterns and enchanting tables.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -28,7 +29,7 @@ async fn write(ann: &mut Player, title: Option<&str>) -> (Vec<String>, bool) {
         title: title.map(|t| t.to_owned().try_into().unwrap()),
     };
     ann.client.send_packet(&edit).await.unwrap();
-    let arrived = ann.client.seen_for(Duration::from_millis(1200)).await;
+    let arrived = ann.client.seen_in(Duration::from_millis(1200)).await;
     let (mut messages, mut resent) = (Vec::new(), false);
     for event in arrived.unwrap() {
         match event {

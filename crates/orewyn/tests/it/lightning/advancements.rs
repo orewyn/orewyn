@@ -1,5 +1,6 @@
 //! The advancements that a strike earns (issue #926).
 
+use crate::common::clock::InGame;
 use orewyn::instance::Instance;
 
 use crate::advancements::Told;
@@ -39,7 +40,7 @@ async fn a_bolt_that_lights_a_fire_earns_no_surge_protector() {
     instance.command("summon lightning_bolt 0.5 63 0.5");
     let mut told = Told::default();
     let got = ann
-        .seen_for(std::time::Duration::from_secs(4))
+        .seen_in(std::time::Duration::from_secs(4))
         .await
         .unwrap();
     told.take(got);

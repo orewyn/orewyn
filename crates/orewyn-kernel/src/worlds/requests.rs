@@ -5,6 +5,8 @@ use orewyn_contracts::contracts::Handle;
 
 use super::{Op, Queue, Sender, Worlds, lock_err};
 
+mod test_asks;
+
 impl Worlds {
     pub(crate) fn push(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;

@@ -8,6 +8,7 @@ use crate::{ChunkPos, Vec3};
 
 /// Which world event.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum WorldEventKind {
     /// `orewyn:world/player-entered`.
     PlayerEntered,
@@ -56,6 +57,7 @@ impl WorldEventKind {
 
 /// What of a world was set.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum WorldSetting {
     /// The time of day, or how its clock runs.
     Time,

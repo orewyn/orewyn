@@ -3,7 +3,6 @@
 use orewyn_shared::world::physics::Aabb;
 
 use super::{Boats, HEIGHT, WIDTH};
-use crate::kernel::events::wire::Change;
 use crate::kernel::inventory::Holding;
 use crate::kernel::riding::Hull;
 use crate::kernel::store::EntityId;
@@ -51,32 +50,19 @@ impl State {
         let (kind, position, under) = (boat.kind, boat.position, boat.is_under_water());
         let sneaking = self.body(player).stance.sneaking;
         let vehicle = EntityId(target);
-        if !sneaking && !under && self.entities.riding.mount(player, vehicle, kind.seats()) {
-            // As vanilla, a player steers ahead of a mob that was there first.
-            if self
-                .entities
-                .riding
-                .riders(vehicle)
-                .first()
-                .is_some_and(|r| !self.members.contains_key(r))
-            {
-                self.entities.riding.lead(player);
-            }
-            self.entities.riding.moored(
-                vehicle,
-                Hull {
-                    position,
-                    width: WIDTH,
-                    height: HEIGHT,
-                },
-            );
-            self.forget_fall(player);
-            self.entities
-                .riding
-                .named(vehicle, kind.id(), Boats::uuid(&world, number));
-            if let Some(ride) = self.ride_of(player) {
-                self.report(player, Change::Mount(ride));
-            }
+        let hull = Hull {
+            position,
+            width: WIDTH,
+            height: HEIGHT,
+        };
+        let riding = &self.entities.riding;
+        let free =
+            riding.vehicle_of(player).is_none() && riding.riders(vehicle).len() < kind.seats();
+        if !sneaking && !under && free {
+            // Named first, for the report of the mount.
+            let uuid = Boats::uuid(&world, number);
+            self.entities.riding.named(vehicle, kind.id(), uuid);
+            self.sit_on(player, vehicle, hull, kind.seats());
         } else if kind.has_chest() {
             self.open_vehicle(player, Holding::Boat(number));
         }

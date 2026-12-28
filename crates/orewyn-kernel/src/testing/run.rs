@@ -7,6 +7,7 @@ use orewyn_shared::world::behaviour::{BlockView, Pos};
 use super::environment::Undo;
 use super::mode_of;
 use super::place::around;
+use super::plugins::{Asker, Outcome};
 use crate::kernel::blocks::write::Editor;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -23,6 +24,8 @@ pub(crate) struct TestRun {
     pub(super) test: Arc<TestDefinition>,
     /// What ends its environment.
     pub(super) restore: Vec<Undo>,
+    /// The plugin that waits for the result.
+    pub(super) asker: Option<Asker>,
 }
 
 /// How a test ended.
@@ -90,7 +93,7 @@ impl State {
                 self.watch_test(&world, &run)
             };
             if let Some(end) = end {
-                self.stop_test(&world, None);
+                self.take_test(&world, None);
                 self.end_test(&world, &run, end);
             }
         }
@@ -204,6 +207,10 @@ impl State {
 
     /// Marks the block's test as done and tells every player of the server, as vanilla does.
     fn end_test(&mut self, world: &str, run: &TestRun, end: End) {
+        match &end {
+            End::Passed => self.answer_ended(run, Outcome::Passed, ""),
+            End::Failed(why) => self.answer_ended(run, Outcome::Failed, why),
+        }
         let found = self.chunks.get(world).and_then(|c| c.block_entity(run.at));
         let (Some(format), Some(nbt)) = (self.container_format(world), found.map(<[u8]>::to_vec))
         else {

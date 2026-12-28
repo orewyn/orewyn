@@ -1,6 +1,7 @@
 //! A player dies and respawns: what it drops and keeps, what everyone is told, and where it
 //! comes back (issue #200).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -36,7 +37,7 @@ async fn fight_in(config: &str, rules: &[&str]) -> Fight {
     bob.move_to(2.0, 63.0, 0.5).await.unwrap();
     instance.command("give Ann netherite_sword");
     instance.command("give Bob diamond 5");
-    let got = ann.others_for(Duration::from_millis(1_000)).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(1_000)).await.unwrap();
     let bob_seen = spawned(&got).unwrap_or_else(|| panic!("Ann does not see Bob: {got:?}"));
     seen(&mut bob, 100).await;
     Fight {
@@ -90,7 +91,7 @@ async fn a_slain_player_drops_its_things_and_respawns_at_the_spawn_point() {
     assert!(got.contains(&Fought::ImmediateRespawn(false)), "{got:?}");
 
     // The others are told, see it fall, and then see the body no more.
-    let shown = f.ann.fought_for(Duration::from_millis(100)).await.unwrap();
+    let shown = f.ann.fought_in(Duration::from_millis(100)).await.unwrap();
     assert!(
         shown.contains(&Fought::Translated(SLAIN.to_owned())),
         "{shown:?}"
@@ -118,12 +119,12 @@ async fn a_slain_player_drops_its_things_and_respawns_at_the_spawn_point() {
     assert_eq!(carried(&got), Some(0), "{got:?}");
 
     // Ann sees Bob again, and Bob can be hurt again from full health.
-    let back = f.ann.others_for(Duration::from_millis(500)).await.unwrap();
+    let back = f.ann.others_in(Duration::from_millis(500)).await.unwrap();
     let bob_seen = spawned(&back).unwrap_or_else(|| panic!("Bob did not come back: {back:?}"));
     f.bob.move_to(2.0, 63.0, 0.5).await.unwrap();
-    f.ann.others_for(Duration::from_millis(700)).await.unwrap();
+    f.ann.others_in(Duration::from_millis(700)).await.unwrap();
     f.ann.attack(bob_seen).await.unwrap();
-    let got = f.bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let got = f.bob.fought_in(Duration::from_millis(600)).await.unwrap();
     assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
 
     // Read last: asking takes what else has arrived. The death screen asks for none.
@@ -173,11 +174,11 @@ async fn a_player_who_leaves_while_dead_comes_back_at_the_spawn_point() {
     let got = f.kill().await;
     assert!(got.contains(&Fought::Died(SLAIN.to_owned())), "{got:?}");
     drop(f.bob);
-    f.ann.others_for(Duration::from_millis(500)).await.unwrap();
+    f.ann.others_in(Duration::from_millis(500)).await.unwrap();
 
     let mut bob = joined(&f.instance, "Bob").await;
     // Where Bob now is, and that it is alive, show in a blow that lands.
-    let got = f.ann.others_for(Duration::from_millis(700)).await.unwrap();
+    let got = f.ann.others_in(Duration::from_millis(700)).await.unwrap();
     let at = got.iter().find_map(|o| match o {
         Other::Spawned { id, position, .. } => Some((*id, *position)),
         _ => None,
@@ -185,7 +186,7 @@ async fn a_player_who_leaves_while_dead_comes_back_at_the_spawn_point() {
     let (bob_seen, position) = at.unwrap_or_else(|| panic!("Bob did not come back: {got:?}"));
     assert_eq!(position, (0.5, 63.0, 0.5));
     f.ann.attack(bob_seen).await.unwrap();
-    let got = bob.fought_for(Duration::from_millis(600)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(600)).await.unwrap();
     assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
     f.instance.shutdown().await;
 }

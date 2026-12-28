@@ -8,6 +8,7 @@ mod any;
 mod displays;
 mod made;
 mod placed;
+mod riding;
 
 use orewyn::entities::EntityData;
 use orewyn::prelude::*;
@@ -176,6 +177,33 @@ impl Stand {
             .try_for_each(|one| ctx.mount_any(one.uuid, vehicle.uuid))
     }
 
+    #[orewyn::command("cart")]
+    fn cart(&mut self, ctx: &mut Ctx, _cmd: &Command) -> Result<(), Error> {
+        let world = ctx.world("orewyn:world")?;
+        ctx.spawn_minecart(world, "minecart", [2.5, 63.0, 0.5])
+    }
+
+    #[orewyn::command("riding <who:entities>")]
+    fn riding(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        riding::tell(ctx, who)
+    }
+
+    #[orewyn::command("board <who:entities> <kind:string>")]
+    fn board(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+        kind: &str,
+    ) -> Result<(), Error> {
+        placed::board(ctx, who, kind)
+    }
+
     #[orewyn::command("hit-at <who:entities> <amount:decimal> <x:decimal>")]
     fn hit_at(
         &mut self,
@@ -237,6 +265,11 @@ impl Stand {
     #[orewyn::command("made spawn")]
     fn make(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
         made::spawn(ctx, cmd.player()?)
+    }
+
+    #[orewyn::command("made guard")]
+    fn guard(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        made::guard(ctx, cmd.player()?)
     }
 
     #[orewyn::command("made orbs")]

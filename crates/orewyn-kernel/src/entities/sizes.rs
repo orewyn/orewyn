@@ -66,7 +66,7 @@ const LIVING: &[(&str, f32, f32, f32)] = &[
     ("piglin_brute", 0.6, 1.95, 1.79),
     ("pillager", 0.6, 1.95, 1.657_5),
     ("polar_bear", 1.4, 1.4, 1.19),
-    ("pufferfish", 0.7, 0.7, 0.455),
+    ("pufferfish", 0.35, 0.35, 0.227_5),
     ("rabbit", 0.49, 0.6, 0.59),
     ("ravager", 1.95, 2.2, 1.87),
     ("salmon", 0.7, 0.4, 0.26),
@@ -112,6 +112,26 @@ pub fn living_size(name: &str) -> Option<(f32, f32, f32)> {
     LIVING
         .get(at)
         .map(|&(_, width, height, eyes)| (width, height, eyes))
+}
+
+/// How high above its feet the eyes of an entity that is no player are, as the `eyeHeight` of
+/// version 26.4.1: its own for a few types, else 0.85 of its height. `None` for one whose size
+/// is not listed.
+pub(crate) fn eye_height(entity: &Entity) -> Option<f32> {
+    let kind = entity.kind.info()?.name;
+    if let Some((.., eyes)) = living_size(kind) {
+        return Some(eyes * entity.scale());
+    }
+    Some(match kind {
+        "arrow" | "spectral_arrow" | "trident" => 0.13,
+        "tnt" => 0.15,
+        "item" => 0.2125,
+        "item_frame" | "glow_item_frame" | "wind_charge" | "breeze_wind_charge" => 0.0,
+        "leash_knot" => 0.0625,
+        k if k.ends_with("_boat") || k.ends_with("_raft") => 0.5625,
+        #[expect(clippy::cast_possible_truncation, reason = "the size of an entity")]
+        _ => target_size(kind, entity)?.1 as f32 * 0.85,
+    })
 }
 
 /// The width and height that a ray hits of an entity that is no player; `None` for one that

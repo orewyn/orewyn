@@ -10,7 +10,7 @@ The [event pipeline milestone](../milestones/event-pipeline.md) built the pipeli
 - A plugin that subscribes gets all pings of the tick in one call and returns one decision for each. A decision sets some of: `motd`, `version-name`, `protocol`, `online`, `max`, `sample`, `favicon`.
 - The manifest declares the fields and kinds of decision the plugin returns. Two plugins in one band that use one kind on one field stop the load unless `events.rank` orders them. A decision that the plugin did not declare is dropped.
 - The favicon must be a 64 x 64 PNG of at most 12 KiB. The MOTD, the version text and the sample have length limits.
-- The edge waits one tick plus the hard deadline plus 30 ms. After that it answers with the defaults, so a hanging plugin costs one answer and never a joined player.
+- The edge waits one tick plus the hard deadline plus 30 ms. After that it answers with the defaults, so a hanging plugin costs one answer and never a joined player. A tick waits for a decision at most the hard deadline ([plugins](plugins.md#plugin-time-limits)).
 
 ## Interaction and payload events
 

@@ -1,9 +1,10 @@
 //! A player as the locator bar sees it, and how much a client is told about it: vanilla's
 //! `WaypointTransmitter`.
 
-use crate::model::{GameMode, WaypointOp, WaypointTarget};
+use crate::model::{GameMode, Stance, WaypointOp, WaypointTarget};
 use orewyn_shared::world::ChunkPos;
 
+use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::kernel::tracking::scene::Player;
 
@@ -45,19 +46,23 @@ impl State {
             reason = "a block coordinate; saturates"
         )]
         let block = position.map(|v| v.floor() as i32);
-        let stance = p.body.stance;
-        // Only a body that crouches hides: not one that flies, swims or glides.
-        let crouches =
-            stance.sneaking && !stance.swimming && !stance.gliding && !self.worlds.flies(p.entity);
-        let head = self.tracking.bodies.head(p.entity);
-        let covered = head.is_some_and(|s| HIDING_HEADS.contains(&s.kind.name.as_str()));
         Beacon {
             position,
             block,
             chunk: ChunkPos::of_block(block[0], block[2]),
             spectates: p.mode == GameMode::Spectator,
-            transmits: !crouches && !covered,
+            transmits: self.transmits(p.entity, p.body.stance),
         }
+    }
+
+    /// Whether others may see a player on the bar.
+    pub(super) fn transmits(&self, player: EntityId, stance: Stance) -> bool {
+        // Only a body that crouches hides: not one that flies, swims or glides.
+        let crouches =
+            stance.sneaking && !stance.swimming && !stance.gliding && !self.worlds.flies(player);
+        let head = self.tracking.bodies.head(player);
+        let covered = head.is_some_and(|s| HIDING_HEADS.contains(&s.kind.name.as_str()));
+        !crouches && !covered
     }
 }
 

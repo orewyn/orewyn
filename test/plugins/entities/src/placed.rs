@@ -5,8 +5,10 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn::entities::{Placed, StandSlot};
 use orewyn::Uuid;
+use orewyn::cmd::Entity as Seated;
+use orewyn::entities::Placed;
+use orewyn::items::EquipmentSlot;
 use orewyn::prelude::*;
 use orewyn::schematic::Entity;
 
@@ -17,6 +19,17 @@ fn near(ctx: &mut Ctx) -> Result<(WorldHandle, Vec<Placed>), Error> {
     Ok((world, ctx.placed_entities(world, AT, 32.0)?))
 }
 
+/// Seats each of `who` on the first cart or boat of `kind`.
+pub(crate) fn board(ctx: &mut Ctx, who: &[Seated], kind: &str) -> Result<(), Error> {
+    let (_, all) = near(ctx)?;
+    let Some(vehicle) = all.iter().find(|p| p.kind == kind) else {
+        return Ok(());
+    };
+    let vehicle = vehicle.uuid;
+    who.iter()
+        .try_for_each(|one| ctx.mount_any(one.uuid, vehicle))
+}
+
 fn line(p: &Placed) -> String {
     let id = |item: Option<&Item>| item.map_or("-", Item::id).replace("minecraft:", "");
     format!(
@@ -24,8 +37,8 @@ fn line(p: &Placed) -> String {
         p.kind,
         p.rotation.yaw,
         p.turn,
-        id(p.worn(StandSlot::Head)),
-        id(p.worn(StandSlot::MainHand)),
+        id(p.worn(EquipmentSlot::Head)),
+        id(p.worn(EquipmentSlot::MainHand)),
         id(p.framed()),
     )
 }
@@ -47,8 +60,8 @@ pub(crate) fn decorate(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error>
             "armor_stand" => {
                 ctx.turn_stand(world, p.uuid, [45.0, 0.0])?;
                 let worn = [
-                    (StandSlot::Head, Some(Item::new("golden_helmet"))),
-                    (StandSlot::MainHand, Some(Item::new("stick"))),
+                    (EquipmentSlot::Head, Some(Item::new("golden_helmet"))),
+                    (EquipmentSlot::MainHand, Some(Item::new("stick"))),
                 ];
                 ctx.dress_stand(world, p.uuid, &worn)?;
             }
@@ -58,7 +71,12 @@ pub(crate) fn decorate(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error>
         }
     }
     let turn = ctx.set_frame(world, Uuid::default(), None, 8);
-    let stack = ctx.set_frame(world, Uuid::default(), Some(&Item::new("diamond").count(2)), 0);
+    let stack = ctx.set_frame(
+        world,
+        Uuid::default(),
+        Some(&Item::new("diamond").count(2)),
+        0,
+    );
     let refused = [turn.is_err(), stack.is_err()];
     ctx.tell(player, &format!("decorated, refused {refused:?}"))
 }
@@ -84,7 +102,7 @@ pub(crate) fn strip(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     let (world, all) = near(ctx)?;
     for p in &all {
         match p.kind.as_str() {
-            "armor_stand" => ctx.dress_stand(world, p.uuid, &[(StandSlot::Head, None)])?,
+            "armor_stand" => ctx.dress_stand(world, p.uuid, &[(EquipmentSlot::Head, None)])?,
             "item_frame" => ctx.set_frame(world, p.uuid, None, 0)?,
             _ => {}
         }

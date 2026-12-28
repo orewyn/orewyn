@@ -1,6 +1,7 @@
 //! Players place armour stands, item frames, glow item frames and paintings from items: they are
 //! shown, survive a restart in Anvil entity files, and are in the copies of a template.
 
+use crate::common::clock::count_ticks;
 use std::time::{Duration, Instant};
 
 use crate::common;
@@ -154,6 +155,7 @@ async fn copies_hold_the_entities(format: Format) {
     let providers = WorldProviders::default();
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     for name in ["Ann", "Bob"] {
         let (mut client, _) = join(&instance, name).await;

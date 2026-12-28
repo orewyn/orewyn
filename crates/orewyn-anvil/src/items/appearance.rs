@@ -1,9 +1,9 @@
 //! How a mob that a vanilla world holds looks and what it is called, under the keys that
 //! vanilla 26.4.1 saves them.
 //!
-//! `ponytail:` what a mob wears or holds, its sound variant, who owns it and the weather
-//! of a copper golem are not shown, and a changed size does not change its box. Upgrade
-//! path: the equipment packet, and metadata values for the references and states.
+//! `ponytail:` what a mob wears or holds, its sound variant and who owns it are not shown,
+//! and a changed size does not change its box. Upgrade path: the equipment packet, and
+//! metadata values for the references.
 
 use orewyn_shared::world::SavedPlaced;
 use orewyn_shared::world::tag::{Compound, Tag};
@@ -78,6 +78,9 @@ fn looks(kind: &str, c: &NbtCompound, out: &mut Packed) {
     if let Some(name) = numbered.and_then(|n| name_of(kind, "variant", n)) {
         key("variant", string(name));
     }
+    if let Some(stage) = c.get("weather_state").and_then(Nbt::as_str) {
+        key("weather_state", string(stage));
+    }
     for (stored, look) in [("Color", "color"), ("CollarColor", "collar_color")] {
         let dye = number(c, stored).and_then(|n| DYES.get(usize::try_from(n).ok()?));
         if let Some(dye) = dye {
@@ -106,6 +109,9 @@ fn looks(kind: &str, c: &NbtCompound, out: &mut Packed) {
     }
     if let Some(size) = number(c, "size") {
         key("size", Tag::Int(size));
+    }
+    if let Some(state) = number(c, "PuffState") {
+        key("puff_state", Tag::Int(state));
     }
     of_a_villager(kind, c, out);
 }

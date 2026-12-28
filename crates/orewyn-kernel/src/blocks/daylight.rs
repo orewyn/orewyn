@@ -40,7 +40,10 @@ impl State {
                 }
                 let changed = self.blocks.changed.entry(world.clone()).or_default();
                 let mut editor = Editor::new(chunks, changed);
-                if let Some(state) = editor.chunks.state(pos) {
+                if let Some(state) = editor.chunks.state(pos).filter(|&s| {
+                    let hook = orewyn_contracts::BlockHook::BlockEntityTick;
+                    editor.chunks.ticks.claimed.owner(s, hook).is_none()
+                }) {
                     editor.live(state, |live, level| live.tick(level, pos));
                 }
             }

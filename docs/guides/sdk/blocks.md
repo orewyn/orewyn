@@ -72,12 +72,78 @@ A call that runs past its deadline traps as any call does, and what it set stays
 | `use` | `#[orewyn::use_block]`, returns `true` to take the use | `used: BlockUse, item: &str` |
 | `block-event` | `#[orewyn::block_event]` | `id: u8, param: u8` |
 | `entity-contact` | `#[orewyn::entity_inside]` | |
+| `moving-tick` | `#[orewyn::moving_tick]` | |
+| `step-on` | `#[orewyn::stepped_on]` | `who: &HitTarget, sneaking: bool` |
+| `fall-on` | `#[orewyn::fallen_on]` | `who: &HitTarget, fallen: f64` |
+| `block-entity-tick` | `#[orewyn::block_entity_tick]` ([block entities](#block-entities)) | |
 
 The hooks `smelt`, `brew`, `enchant`, `smith`, `forge`, `grind`, `weave`, `chart`, `beacon` and `conduit` are the [station blocks](#station-blocks).
 
 `used` is an `orewyn::blocks::BlockUse`: `player`, `face` and `hand` (`Hand::Main` or `Hand::Off` of `orewyn::events`). `item` is what that hand holds. A use with the off hand reaches claimed blocks only, and only with an item in that hand: a client sends it after any main-hand use that it expects to do nothing.
 
 Beside `get` and `set`, a hook has `level.schedule(at, delay, priority)`, `level.event(at, id, param)` for a block event, `level.effect(at, event, data)` for a vanilla level event such as the particles of bone meal, and `level.destroy(at)`, which breaks a block and drops its loot. Outside a block hook, `ctx.play_level_event(world, at, event, data)` plays a level event ([what a plugin causes](data.md#causing-what-vanilla-causes)).
+
+## Move blocks over ticks
+
+A plugin can move blocks over several ticks, as a piston does ([ADR-0785](../../adr/ADR-0785-plugins-move-blocks-over-ticks.md)). Claim the block that starts the move, and `minecraft:moving_piston`, which holds each block on its way:
+
+```toml
+[plugin.blocks]
+"minecraft:piston" = ["neighbour-change", "block-event"]
+"minecraft:moving_piston" = ["moving-tick"]
+```
+
+A move has these steps.
+
+1. Call `level.event(at, id, param)`. `#[orewyn::block_event]` runs with the other block events of the tick.
+2. In the block event, call `level.show_event(at, state, id, param)` before you change blocks. Clients then animate the arm of the piston.
+3. Set each destination to `minecraft:moving_piston` with `level.set_flagged`, then `level.set_moving(at, &moving)`. Clients draw the block of `moving.state` as it slides.
+4. In `#[orewyn::moving_tick]`, read `level.moving(at)`, add to `progress` and write it back. `level.push_entities(at, &moving, progress)` pushes what is in the way.
+5. When the block arrives, call `level.remove_moving(at)` and set the block.
+
+The plugin decides what moves, how fast, and what happens on arrival. orewyn keeps the moving blocks, saves them with the world, sends them to clients and pushes entities.
+
+A block entity travels with its block. Read it with `level.block_entity(from)` before the block leaves, put it in `moving.block_entity`, and write it back with `level.set_block_entity(at, nbt)` after you set the block.
+
+```rust,ignore
+let carried = level.block_entity(from)?;
+level.set_flagged(to, holder, 324)?;
+let mut moving = Moving::new(state, Side::East, true);
+moving.block_entity = carried;
+level.set_moving(to, &moving)?;
+level.set_flagged(from, air, 82)?;
+```
+
+A hook also has `level.update_neighbours`, `level.notify`, `level.shape_update`, `level.shaped` and `level.drop_resources`, for the updates that a move sends itself.
+
+Loose items and experience orbs are pushed by orewyn, and clients move their own players. Other entities stay where they are. No `orewyn:block/piston` event fires for a claimed piston.
+
+## Steps and falls
+
+A claimed block hears of the players and mobs on it ([ADR-0811](../../adr/ADR-0811-plugin-blocks-feel-steps-and-falls.md)). `who` is an `orewyn::events::HitTarget`: a player, or an entity with its type, UUID and size. A spectator is not heard of.
+
+- `stepped_on` comes in each tick that one is on the block, also while it stands still. `sneaking` is true for a player who sneaks.
+- `fallen_on` comes once when one lands, with `fallen` the blocks that it fell. A jump is a fall of about 1.25 blocks. A player who may fly, and a fall that ends in water, raise none.
+- Only the block under the middle of the feet hears of it.
+
+The instance does nothing to the block by itself. This breaks it under a long fall:
+
+```rust,ignore
+use orewyn::blocks::Level;
+use orewyn::events::HitTarget;
+use orewyn::prelude::*;
+
+#[orewyn::handlers(id = "acme:eggs")]
+impl Eggs {
+    #[orewyn::fallen_on]
+    fn crush(&mut self, ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, who: &HitTarget, fallen: f64) {
+        let zombie = matches!(who, HitTarget::Entity(mob) if mob.kind == "zombie");
+        if !zombie && fallen > 1.0 && level.destroy(at).is_err() {
+            ctx.warn("the egg did not break");
+        }
+    }
+}
+```
 
 ## Station blocks
 
@@ -237,6 +303,68 @@ impl Beacons {
 - A beacon asks every 80 ticks while its beam reaches the sky and it has a layer, also before a player paid. A conduit asks every 40 ticks while 16 or more frame blocks surround it in water.
 - `near` holds the living players who are not spectators within 128 blocks in x and z, at any height. A gift for another player is dropped, as is one with an unknown effect or a duration outside 1 to 12,000 ticks. An instant effect acts once.
 - A claimed beacon works with `vanilla:crafting` off. A failed call gives nothing until the next look.
+
+## Scheduled ticks
+
+A repeater on its way, sand about to fall and water about to flow each wait for a scheduled tick. A plugin that copies or moves blocks reads those ticks and schedules them at the new place, as vanilla's `/clone` does ([ADR-0823](../../adr/ADR-0823-plugins-read-and-schedule-ticks.md)):
+
+```rust,ignore
+let mut ticks = ctx.scheduled_ticks(world, &[[0, 0]])?; // chunk positions
+ticks.retain(|t| in_the_box(t.at));
+for tick in &mut ticks {
+    tick.at = moved(tick.at);
+}
+ctx.build(to, blocks, block_entities, true)?; // the blocks first
+ctx.schedule_ticks(to, ticks)?;
+```
+
+- `ctx.scheduled_ticks` needs `host:blocks/read`, and `ctx.schedule_ticks` needs `host:blocks/write`. No claim is needed.
+- A `ScheduledTick` has the position, the `delay` in ticks, vanilla's `priority` from -3 to 3 and `fluid`, which says whether it is the fluid's tick or the block's.
+- A delay counts from the tick that the handler reads, so a copy made in one handler acts in the same tick as its source.
+- A tick is for the block or fluid that is at the position when it is scheduled. One that already waits there stays. Where no chunk is loaded nothing happens.
+- `ctx.schedule_ticks` waits for the builds before it. Their delays then count from the tick that writes them, so the copy of a large build acts that much later than its source. Each tick counts towards the 32,768 blocks of a tick.
+
+## Block entities
+
+The hook `block-entity-tick` calls you in every game tick for each claimed block that has a block entity, such as a hopper or a crafter, while a player keeps it active. A block that was there before your plugin started ticks too. The hook replaces the core's own tick of a hopper, a spawner and a daylight detector ([ADR-0820](../../adr/ADR-0820-plugins-run-block-entities.md)).
+
+In a hook, `level.container` reads a container block and `level.set_container` writes it. Both apply at once, in the order of your other writes, and comparators react. They need `host:inventory/read` and `host:inventory/write`. Use them in a hook in place of `ctx.container`, which answers as of the start of the tick.
+
+`ctx.crafting_recipe` says what a grid of 4 or 9 cells crafts and what stays in it. It needs `host:recipes/read`. Vanilla's recipes are there only while `vanilla:crafting` is on or a plugin turned them on.
+
+```toml
+[plugin.permissions]
+request = ["host:blocks/behaviour", "host:inventory/read", "host:inventory/write", "host:recipes/read", "host:log/write"]
+
+[plugin.blocks]
+"minecraft:crafter" = ["block-entity-tick"]
+```
+
+```rust
+use orewyn::blocks::Level;
+use orewyn::prelude::*;
+
+/// Moves one item of the first slot from the container above into an empty container below.
+fn pull(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
+    let above = BlockPos::new(at.x, at.y + 1, at.z);
+    let below = BlockPos::new(at.x, at.y - 1, at.z);
+    let from = level.container(above)?;
+    let Some((slot, item)) = from.slots.first() else {
+        return Ok(());
+    };
+    if !level.container(below)?.slots.is_empty() {
+        return Ok(());
+    }
+    let left = (item.amount() > 1).then(|| item.clone().count(item.amount() - 1));
+    // The destination first: where that write fails, the item stays.
+    level.set_container(below, &[(0, Some(&item.clone().count(1)))])?;
+    level.set_container(above, &[(*slot, left.as_ref())])
+}
+```
+
+All the ticks of one world come in one call, with one deadline and one limit of 32,768 writes. Keep the work of each block small. A trap keeps the writes that were made before it, and a paused plugin leaves its blocks still.
+
+Your plugin decides the rules of each side of a container, such as which slot of a furnace takes fuel. Keep your own cooldowns. A minecart or boat with a chest is no block: reach its slots with `ctx.fetch_item_slots` and `ctx.set_item_slot`.
 
 ## Beds, job blocks and bells
 

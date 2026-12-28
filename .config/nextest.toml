@@ -5,10 +5,11 @@
 # A hung test fails after ten minutes instead of holding the push.
 slow-timeout = { period = "60s", terminate-after = 10 }
 
-# The gate tests run a whole benchmark gate and judge what they measure, and a
+# The gate tests run a whole benchmark gate and judge what they measure, the real
+# clock test judges the ticks of a second, and a
 # plugin call has a deadline in wall-clock time, so each gets the whole machine:
 # other tests beside it make a plugin trap and the measurement invalid.
 [[profile.default.overrides]]
-filter = "package(orewyn) & test(/^gate::/)"
+filter = "package(orewyn) & (test(/^gate::/) | test(/^kernel::real_clock::/))"
 threads-required = "num-test-threads"
 priority = 100

@@ -1,24 +1,40 @@
-//! A dialog of the packs, ready to be shown on its own. A client knows only the dialogs
-//! of the registry, so each dialog of a pack that another names is put in its place.
+//! A dialog of the packs, ready to be shown with those that it leads to. A client knows
+//! only the dialogs of the registry, so an entry of a list is put in its place, and a
+//! dialog that a button or a text shows becomes a click that asks for it.
 
-use serde_json::Value;
+use serde_json::{Value, json};
 
 use crate::Packs;
 
 /// The longest file of one dialog.
 const MAX_FILE: u64 = 256 << 10;
-/// The most dialogs that one dialog holds with itself.
+/// The most bytes of the files that are read for one showing.
+const MAX_BYTES: usize = 1 << 20;
+/// The most dialogs that are read for one showing.
 const MAX_DIALOGS: usize = 32;
-/// The deepest that dialogs nest.
+/// The deepest that lists nest.
 const MAX_DEPTH: usize = 4;
 
-struct Inline<'a> {
+/// What the reader of a dialog knows beside the packs.
+pub struct Showing<'a> {
+    /// The ID of the `custom` click that asks for a dialog; its payload is the ID of that
+    /// dialog.
+    pub link: &'a str,
+    /// Whether the client knows a dialog by this ID.
+    pub known: &'a dyn Fn(&str) -> bool,
+    /// The members of a tag of dialogs, named without `#`.
+    pub tag: &'a dyn Fn(&str) -> Option<Vec<String>>,
+}
+
+struct Reader<'a> {
     packs: &'a Packs,
-    /// Whether the client knows a dialog or a tag of dialogs by this ID.
-    known: &'a dyn Fn(&str) -> bool,
+    showing: &'a Showing<'a>,
     /// The dialogs that are open around the one that is read.
     open: Vec<String>,
+    /// The dialogs that are shown: the one asked for, then those that clicks ask for.
+    set: Vec<String>,
     held: usize,
+    bytes: usize,
 }
 
 /// `name` with its namespace.
@@ -30,35 +46,52 @@ fn full(name: &str) -> String {
     }
 }
 
+fn file(name: &str) -> Option<String> {
+    let (space, path) = name.split_once(':')?;
+    Some(format!("data/{space}/dialog/{path}.json"))
+}
+
 impl Packs {
-    /// The dialog `name` of the packs, with every dialog of the packs that it leads to in
-    /// it; `None` if no pack gives it. `known` says whether the client knows a name.
+    /// Whether a pack gives the dialog `name`.
+    #[must_use]
+    pub fn has_dialog(&self, name: &str) -> bool {
+        file(&full(name)).is_some_and(|f| self.copies(&f) > 0)
+    }
+
+    /// The dialog `name` of the packs and, after it, every dialog of the packs that a
+    /// click in one of them shows, each with its ID; `None` if no pack gives `name`.
     #[must_use]
     pub fn dialog(
         &self,
         name: &str,
-        known: &dyn Fn(&str) -> bool,
-    ) -> Option<Result<Value, String>> {
-        let mut inline = Inline {
-            packs: self,
-            known,
-            open: Vec::new(),
-            held: 0,
-        };
-        inline.read(&full(name))
+        showing: &Showing<'_>,
+    ) -> Option<Result<Vec<(String, Value)>, String>> {
+        let name = full(name);
+        self.has_dialog(&name).then(|| {
+            let mut reader = Reader {
+                packs: self,
+                showing,
+                open: Vec::new(),
+                set: vec![name],
+                held: 0,
+                bytes: 0,
+            };
+            reader.all()
+        })
     }
 }
 
-impl Inline<'_> {
-    fn read(&mut self, name: &str) -> Option<Result<Value, String>> {
-        let (space, path) = name.split_once(':')?;
-        let file = format!("data/{space}/dialog/{path}.json");
-        let top = self.packs.copies(&file).checked_sub(1)?;
-        let bytes = self.packs.read_copy(&file, top, MAX_FILE)?;
-        Some(self.parsed(name, bytes))
+impl Reader<'_> {
+    fn all(&mut self) -> Result<Vec<(String, Value)>, String> {
+        let mut out = Vec::new();
+        while let Some(name) = self.set.get(out.len()).cloned() {
+            let dialog = self.read(&name)?;
+            out.push((name, dialog));
+        }
+        Ok(out)
     }
 
-    fn parsed(&mut self, name: &str, bytes: std::io::Result<Vec<u8>>) -> Result<Value, String> {
+    fn read(&mut self, name: &str) -> Result<Value, String> {
         let why = |e: &dyn std::fmt::Display| format!("the dialog `{name}`: {e}");
         if self.open.iter().any(|o| o == name) {
             return Err(why(&"it leads back to itself"));
@@ -67,7 +100,16 @@ impl Inline<'_> {
         if self.open.len() >= MAX_DEPTH || self.held > MAX_DIALOGS {
             return Err(why(&"it holds too many dialogs"));
         }
-        let bytes = bytes.map_err(|e| why(&e))?;
+        let file = file(name).ok_or_else(|| why(&"its name is no ID"))?;
+        let top = self.packs.copies(&file).checked_sub(1);
+        let bytes = top.and_then(|top| self.packs.read_copy(&file, top, MAX_FILE));
+        let bytes = bytes
+            .ok_or_else(|| why(&"it is not there"))?
+            .map_err(|e| why(&e))?;
+        self.bytes = self.bytes.saturating_add(bytes.len());
+        if self.bytes > MAX_BYTES {
+            return Err(why(&"its dialogs are too large"));
+        }
         let mut dialog: Value = serde_json::from_slice(&bytes).map_err(|e| why(&e))?;
         // `ponytail:` the client checks the rest, as it does for a dialog in a sign.
         // Upgrade path: parse the whole form of vanilla's codec here.
@@ -81,7 +123,7 @@ impl Inline<'_> {
         walked.map(|()| dialog)
     }
 
-    /// Puts the dialogs in that `value` names.
+    /// Looks for the dialogs that `value` names.
     fn walk(&mut self, value: &mut Value) -> Result<(), String> {
         match value {
             Value::Array(items) => items.iter_mut().try_for_each(|v| self.walk(v)),
@@ -90,18 +132,25 @@ impl Inline<'_> {
                     let found = map.get(key).and_then(Value::as_str);
                     found.is_some_and(|f| full(f) == full(what))
                 };
-                // A button's action, a click on a text, and the list of dialogs.
-                let named = if is("type", "show_dialog") || is("action", "show_dialog") {
-                    Some("dialog")
-                } else if is("type", "dialog_list") {
-                    Some("dialogs")
-                } else {
-                    None
-                };
+                // A button's action, or a click on a text.
+                let shows = ["type", "action"]
+                    .into_iter()
+                    .find(|k| is(k, "show_dialog"));
+                let list = is("type", "dialog_list");
+                if let Some(kind) = shows
+                    && let Some(name) = map.get("dialog").and_then(Value::as_str)
+                    && let Some(name) = self.linked(name)?
+                {
+                    map.remove("dialog");
+                    map.insert(kind.to_owned(), json!("minecraft:custom"));
+                    map.insert("id".to_owned(), json!(self.showing.link));
+                    map.insert("payload".to_owned(), json!(name));
+                    return map.values_mut().try_for_each(|v| self.walk(v));
+                }
                 for (key, child) in map.iter_mut() {
-                    if Some(key.as_str()) == named {
-                        self.reference(child)?;
-                    } else {
+                    if list && key == "dialogs" {
+                        self.entries(child)?;
+                    } else if !(shows.is_some() && key == "dialog" && child.is_string()) {
                         self.walk(child)?;
                     }
                 }
@@ -111,22 +160,41 @@ impl Inline<'_> {
         }
     }
 
-    /// A value that names a dialog: an ID, a tag, a dialog, or a list of them.
-    fn reference(&mut self, value: &mut Value) -> Result<(), String> {
+    /// The ID of the dialog of the packs that a click shows; `None` for one that the
+    /// client has.
+    fn linked(&mut self, name: &str) -> Result<Option<String>, String> {
+        let id = full(name);
+        if !name.starts_with('#') && self.packs.has_dialog(&id) {
+            if !self.set.contains(&id) {
+                self.set.push(id.clone());
+            }
+            return Ok(Some(id));
+        }
+        if (self.showing.known)(&id) {
+            return Ok(None);
+        }
+        Err(format!("there is no dialog `{name}`"))
+    }
+
+    /// The entries of a list: an ID, a tag, a dialog, or a list of IDs and dialogs.
+    fn entries(&mut self, value: &mut Value) -> Result<(), String> {
         match value {
             Value::String(name) => {
-                let (tag, id) = name
-                    .strip_prefix('#')
-                    .map_or((false, name.as_str()), |id| (true, id));
-                let id = full(id);
-                if !tag && let Some(found) = self.read(&id) {
-                    *value = found?;
-                } else if !(self.known)(&if tag { format!("#{id}") } else { id }) {
+                if let Some(tag) = name.strip_prefix('#') {
+                    let members = (self.showing.tag)(&full(tag));
+                    let members = members.ok_or_else(|| format!("there is no dialog `{name}`"))?;
+                    *value = members.into_iter().map(Value::String).collect();
+                    return self.entries(value);
+                }
+                let id = full(name);
+                if self.packs.has_dialog(&id) {
+                    *value = self.read(&id)?;
+                } else if !(self.showing.known)(&id) {
                     return Err(format!("there is no dialog `{name}`"));
                 }
                 Ok(())
             }
-            Value::Array(items) => items.iter_mut().try_for_each(|v| self.reference(v)),
+            Value::Array(items) => items.iter_mut().try_for_each(|v| self.entries(v)),
             other => self.walk(other),
         }
     }

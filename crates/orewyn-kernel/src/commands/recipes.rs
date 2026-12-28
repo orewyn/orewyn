@@ -3,7 +3,6 @@
 use std::sync::Arc;
 
 use crate::model::command::Invocation;
-use crate::model::full_id;
 
 use super::Source;
 use crate::kernel::tick::State;
@@ -14,14 +13,8 @@ pub(super) fn recipe(st: &mut State, by: &Source, i: &Invocation) {
     let data = Arc::clone(&st.inventories.data);
     let book = &data.recipes.book;
     let wanted = i.arg("recipe");
-    let names: Vec<&str> = if wanted == "*" {
-        book.recipes().iter().map(|r| &*r.name).collect()
-    } else {
-        let found = book.id(&full_id(wanted)).and_then(|id| book.get(id));
-        let Some(found) = found else {
-            return st.reply(by, &format!("Unknown recipe '{wanted}'"));
-        };
-        vec![&*found.name]
+    let Some(names) = book.named(wanted) else {
+        return st.reply(by, &format!("Unknown recipe '{wanted}'"));
     };
     for player in st.targets(by, i.arg("targets")) {
         let count = if give {

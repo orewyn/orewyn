@@ -6,11 +6,10 @@ use orewyn_shared::world::ticks::TickPriority;
 
 use super::level::Level;
 use crate::kernel::blocks::effects::Cue;
-use orewyn_contracts::BlockHook;
 use orewyn_contracts::contracts::Handle;
 
 impl Level {
-    fn state_at(&self, at: u64) -> Result<u32, String> {
+    pub(super) fn state_at(&self, at: u64) -> Result<u32, String> {
         let state = self.chunks.state(packed::block_at(at));
         state.ok_or_else(|| "the block is not loaded".to_owned())
     }
@@ -37,7 +36,7 @@ impl Level {
         Ok(())
     }
 
-    /// Raises a block event of the block at `at`. A claimed one runs in this tick.
+    /// Raises a block event of the block at `at`, which runs with the other block events.
     ///
     /// # Errors
     ///
@@ -45,13 +44,9 @@ impl Level {
     pub fn event(&mut self, world: Handle, at: u64, id: u8, param: u8) -> Result<(), String> {
         self.check(world)?;
         let state = self.state_at(at)?;
+        let block = self.chunks.block_of(state);
         let pos = packed::block_at(at);
-        let data = u64::from(id) | u64::from(param) << 8;
-        let claimed = &mut self.chunks.ticks.claimed;
-        if !claimed.note(state, BlockHook::BlockEvent, pos, Some(data)) {
-            let block = self.chunks.block_of(state);
-            self.chunks.live.pistons.queue((pos, block, id, param));
-        }
+        self.chunks.live.pistons.queue((pos, block, id, param));
         Ok(())
     }
 

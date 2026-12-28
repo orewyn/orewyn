@@ -1,6 +1,7 @@
 //! The display and interaction entities that another program wrote are shown with their
 //! saved looks, and an interaction keeps who clicked it.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -141,7 +142,7 @@ async fn a_client_sees_the_displays_of_a_vanilla_world_and_clicks_its_interactio
         }
         // Beyond the range of the client, within what the server allows.
         instance.command("tp Ann 6 63 3.5");
-        ann.others_for(Duration::from_secs(1)).await.unwrap();
+        ann.others_in(Duration::from_secs(1)).await.unwrap();
         if round == 0 {
             ann.use_entity(hit, InteractionHand::MainHand)
                 .await
@@ -149,7 +150,7 @@ async fn a_client_sees_the_displays_of_a_vanilla_world_and_clicks_its_interactio
         } else {
             ann.attack(hit).await.unwrap();
         }
-        ann.others_for(Duration::from_secs(1)).await.unwrap();
+        ann.others_in(Duration::from_secs(1)).await.unwrap();
         instance.shutdown().await;
         let saved = stored(&path, BOX);
         let key = if round == 0 { "interaction" } else { "attack" };

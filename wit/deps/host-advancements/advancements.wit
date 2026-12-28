@@ -13,3 +13,21 @@ interface tree {
   /// form of vanilla's data.
   add: func(name: string, json: string) -> result<_, string>;
 }
+
+/// The advancements that the instance awards: vanilla's and those that plugins added. Needs the permission `host:advancements/read`. May be called in decide.
+///
+/// orewyn:contract host
+interface read {
+  /// One advancement of the tree.
+  record node {
+    /// Its ID, such as `minecraft:story/root`.
+    id: string,
+    /// The advancement above it, or `none` for the top of a tree.
+    parent: option<string>,
+    /// The names of its criteria.
+    criteria: list<string>,
+  }
+
+  /// Every advancement, in the order of their IDs.
+  all: func() -> result<list<node>, string>;
+}

@@ -14,6 +14,8 @@ use super::share::Limit;
 use super::{Op, Sender, Worlds};
 
 mod causes;
+mod ticks;
+pub(crate) use ticks::{PublishedTick, Waiting};
 pub(super) mod sections;
 
 /// The most blocks and biomes that one plugin writes in one tick.
@@ -228,7 +230,7 @@ impl Worlds {
     }
 
     /// Queues a write of `count` blocks or biomes, within the plugin's share of the tick.
-    fn push_write(&self, by: &Sender<'_>, count: usize, op: Op) -> Result<(), String> {
+    pub(super) fn push_write(&self, by: &Sender<'_>, count: usize, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| super::lock_err())?;
         let (written, _) = q.share.used(by.plugin, Limit::Blocks);
         if written + count > MAX_WRITE {

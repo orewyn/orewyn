@@ -10,6 +10,7 @@ use crate::world::orewyn::player::events as pe;
 
 /// Why a sleeper gets up.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum WakeReason {
     /// The player asked to. Only this can be cancelled.
     Asked,

@@ -12,6 +12,7 @@ use crate::{Rotation, Vec3};
 
 /// Why a player got off.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum DismountReason {
     /// The player sneaked.
     Sneak,

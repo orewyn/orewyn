@@ -1,6 +1,7 @@
 //! Tipped and spectral arrows give their effects, out of a dispenser, a bow and a crossbow
 //! (issue #1158).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -41,9 +42,9 @@ async fn dispensed_at_bob(stack: &str) -> Vec<Effected> {
     instance.command(&format!(
         "setblock 1 63 0 dispenser[facing=east]{{Items:[{{Slot:0b,count:1,{stack}}}]}}"
     ));
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     instance.command("setblock 0 63 0 redstone_block");
-    let got = bob.effected_for(Duration::from_millis(1000)).await.unwrap();
+    let got = bob.effected_in(Duration::from_millis(1000)).await.unwrap();
     instance.shutdown().await;
     got
 }
@@ -77,7 +78,7 @@ async fn pair(
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     bob.move_to(6.5, 63.0, 0.5).await.unwrap();
     instance.command("gamemode creative Ann");
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     let contents = potion.map(|potion| DataComponent::PotionContents {
         value: PotionContents {
             potion: Some(VarInt(registry_id("potion", potion))),
@@ -92,10 +93,10 @@ async fn pair(
     ann.set_creative_stack(HOTBAR + 1, item(arrow), 1, contents.into_iter().collect())
         .await
         .unwrap();
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     instance.command("gamemode survival Ann");
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
-    bob.others_for(Duration::from_millis(100)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
+    bob.others_in(Duration::from_millis(100)).await.unwrap();
     (instance, ann, bob)
 }
 
@@ -103,7 +104,7 @@ async fn pair(
 async fn a_bow_shoots_a_tipped_arrow_with_its_effect() {
     let (instance, mut ann, mut bob) = pair("bow", "tipped_arrow", Some("swiftness")).await;
     shoot(&mut ann, (EAST, -2.0), 1300).await;
-    let got = bob.effected_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.effected_in(Duration::from_millis(800)).await.unwrap();
     assert_eq!(started(&got, "speed"), Some(TIPPED_SWIFTNESS), "{got:?}");
     instance.shutdown().await;
 }
@@ -114,7 +115,7 @@ async fn a_crossbow_loads_and_shoots_a_spectral_arrow() {
     ann.use_item(InteractionHand::MainHand, (EAST, 0.0), 1)
         .await
         .unwrap();
-    ann.seen_for(Duration::from_millis(1600)).await.unwrap();
+    ann.seen_in(Duration::from_millis(1600)).await.unwrap();
     ann.dig(
         PlayerActionKind::ReleaseUseItem,
         [0, 0, 0],
@@ -123,11 +124,11 @@ async fn a_crossbow_loads_and_shoots_a_spectral_arrow() {
     )
     .await
     .unwrap();
-    ann.seen_for(Duration::from_millis(600)).await.unwrap();
+    ann.seen_in(Duration::from_millis(600)).await.unwrap();
     ann.use_item(InteractionHand::MainHand, (EAST, 0.0), 2)
         .await
         .unwrap();
-    let got = bob.effected_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.effected_in(Duration::from_millis(800)).await.unwrap();
     assert_eq!(started(&got, "glowing"), Some(GLOW), "{got:?}");
     instance.shutdown().await;
 }
@@ -138,18 +139,18 @@ async fn a_tipped_arrow_that_stuck_for_long_is_a_plain_one() {
     // Behind Ann, so that the arrow sticks where nobody picks it up.
     shoot(&mut ann, (90.0, 10.0), 1300).await;
     // Vanilla takes the effects after 30 seconds in a block.
-    ann.seen_for(Duration::from_secs(33)).await.unwrap();
+    ann.seen_in(Duration::from_secs(33)).await.unwrap();
     let mut x = 0.5;
     while x > -40.0 {
         x -= 0.8;
         ann.move_to(x, 63.0, 0.5).await.unwrap();
-        ann.seen_for(Duration::from_millis(60)).await.unwrap();
+        ann.seen_in(Duration::from_millis(60)).await.unwrap();
     }
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
-    bob.fought_for(Duration::from_millis(100)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
+    bob.fought_in(Duration::from_millis(100)).await.unwrap();
     shoot(&mut ann, (EAST, -2.0), 1300).await;
-    let got = bob.effected_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.effected_in(Duration::from_millis(800)).await.unwrap();
     assert_eq!(started(&got, "speed"), None, "{got:?}");
     assert!(
         got.iter().any(|e| matches!(e, Effected::Health(_))),
@@ -189,7 +190,7 @@ async fn shot_by_dispenser(instance: &Instance, bob: &mut TestClient) -> Vec<Eff
          id:\"minecraft:tipped_arrow\",\
          components:{\"minecraft:potion_contents\":{potion:\"minecraft:swiftness\"}}}]}",
     );
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     instance.command("setblock 0 63 0 redstone_block");
-    bob.effected_for(Duration::from_millis(1000)).await.unwrap()
+    bob.effected_in(Duration::from_millis(1000)).await.unwrap()
 }

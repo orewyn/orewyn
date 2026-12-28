@@ -49,6 +49,12 @@ interface read {
   /// imports it gets them from the next tick.
   placed: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
 
+  /// The living mobs of the loaded chunks of a world within `radius` blocks of `x y z`,
+  /// whoever spawned them, nearest first, as the last tick left them. Players, armour stands
+  /// and dying mobs are left out. The bytes are the SDK's list of `NearMob`. A plugin that
+  /// imports it gets them from the next tick.
+  mobs: func(target: world-handle, x: f64, y: f64, z: f64, radius: f64) -> result<list<u8>, string>;
+
   /// The loose items of the loaded chunks of a world within `radius` blocks of `x y z`,
   /// whoever dropped them, nearest first, as the last tick left them. The bytes are the SDK's
   /// list of `LooseItem`. A plugin that imports it gets them from the next tick.
@@ -148,6 +154,12 @@ interface write {
   /// into, which scatter and go to the players near them. At most 32767 in one call; 0 drops
   /// nothing.
   spawn-experience: func(target: world-handle, points: u32, x: f64, y: f64, z: f64) -> result<_, string>;
+
+  /// Summons a mob as `/summon` does. `kind` is a vanilla type that lives. It stands at
+  /// `x`, `y`, `z` and looks to `yaw`. `data` is its NBT as a network NBT compound of at
+  /// most 64 KiB, or empty for none: with data it gets none of the random looks of a new
+  /// mob. It does not despawn and is not this plugin's.
+  summon: func(target: world-handle, kind: string, x: f64, y: f64, z: f64, yaw: f32, data: list<u8>) -> result<_, string>;
 
   /// Takes up to `count` items from the loose item with `uuid`, which `read.items` answered.
   /// What a player or a hopper took first is not reported: to put them somewhere, use
@@ -294,6 +306,18 @@ interface any {
   /// Takes every status effect away from a player or a mob.
   clear-effects: func(uuid: string) -> result<_, string>;
 
+  /// The base value of an attribute of a player or a mob, without what modifiers, effects
+  /// and items add, as the last tick left it. `name` is one that `set-attribute` accepts.
+  /// The base of a mob is what a plugin set, else what the mob has of its own, else the
+  /// default of the attribute. The `movement_speed` of a mob that the provider of its mobs
+  /// gave none and no plugin set is an error, as are the `max_health` of a mob whose type has
+  /// none and a UUID that no player or mob has.
+  attribute: func(uuid: string, name: string) -> result<f64, string>;
+
+  /// The modifiers that plugins added to an attribute of a player or a mob, as
+  /// `host:players/state.attribute-modifiers`.
+  attribute-modifiers: func(uuid: string, name: string) -> result<list<attribute-modifier>, string>;
+
   /// Sets the base value of an attribute, with the names and ranges of
   /// `host:players/change.set-attribute`, until it is reset or the entity
   /// unloads. A mob heeds `max_health`, `jump_strength` and `step_height`.
@@ -316,9 +340,10 @@ interface any {
   /// entry keep what they have.
   equip: func(uuid: string, items: list<u8>) -> result<_, string>;
 
-  /// Puts the player or entity on the player or entity `vehicle`, whose riders
-  /// clients then draw on it. What rides something else gets off that first.
-  /// Nothing happens when nobody has one of the UUIDs, when the two are in
+  /// Puts the player or entity on the player, entity, minecart or boat
+  /// `vehicle`, whose riders clients then draw on it. What rides something else
+  /// gets off that first.
+  /// Nothing happens when nothing has one of the UUIDs, when the two are in
   /// different worlds, when `vehicle` is the rider or rides it, or when one of
   /// them is dead or a spectator.
   mount: func(uuid: string, vehicle: string) -> result<_, string>;
@@ -326,6 +351,13 @@ interface any {
   /// Takes the player or entity off what it rides. Nothing happens when it rides
   /// nothing.
   dismount: func(uuid: string) -> result<_, string>;
+
+  /// Where a player or an entity is, what it rides and who rides it, as the last tick
+  /// left them: the line `world=` with the ID of its world, then `vehicle=` with the
+  /// UUID of what it rides, then `riders=` with the UUIDs of its riders in seat order,
+  /// split by `,`. The last two are there only when it rides or carries something.
+  /// Empty when nobody has the UUID. A plugin that imports it gets it from the next tick.
+  riding: func(uuid: string) -> result<string, string>;
 
   /// Gives a player or an entity a tag, which the `tag=` selector reads. A tag is
   /// one word of letters, digits, `_`, `-`, `.` and `+`, at most 1024 bytes; an
@@ -338,4 +370,11 @@ interface any {
   /// The tags of a player or an entity, sorted, as the last tick left them: for
   /// each a little-endian `u32` length and UTF-8. Empty when nobody has the UUID.
   tags: func(uuid: string) -> result<list<u8>, string>;
+
+  /// How high above its feet the eyes of a player or an entity are, as the last
+  /// tick left them. A player's follow their pose, and a mob's its size. None
+  /// when nobody has the UUID, for an entity that a chunk holds and no tick
+  /// runs, such as a placed item frame, and for one whose size the instance does
+  /// not know, such as a painting.
+  eye-height: func(uuid: string) -> result<option<f32>, string>;
 }

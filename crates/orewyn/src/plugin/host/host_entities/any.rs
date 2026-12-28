@@ -1,10 +1,12 @@
 //! `host:entities/any`: acts on a player or an entity that a plugin names by UUID, seats it, and
-//! reads its tags.
+//! reads its tags, attributes and seating.
+
+use std::sync::Arc;
 
 use uuid::Uuid;
 
 use crate::kernel::{Act, LONGEST_TAG, Sender, Worlds, is_tag_word};
-use crate::model::{BodyChange, EquipmentSlot};
+use crate::model::{AttributesRead, BodyChange, EquipmentSlot};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_players;
@@ -31,6 +33,10 @@ pub(crate) fn call(
     };
     let act = match (function, rest) {
         ("tags", []) => return tags(worlds, uuid),
+        ("riding", []) => {
+            let text = worlds.seating_text(self::uuid(uuid)?).map_err(failed)?;
+            return Ok(Value::Str(text));
+        }
         ("add-tag", [Value::Str(name)]) => tag(name, true)?,
         ("remove-tag", [Value::Str(name)]) => tag(name, false)?,
         ("mount", [Value::Str(vehicle)]) => Act::Mount(self::uuid(vehicle)?),
@@ -75,6 +81,14 @@ pub(crate) fn ask(
 ) -> Result<(), ContractError> {
     let uuid = self::uuid(uuid)?;
     worlds.act_on(by, uuid, to, act).map_err(failed)
+}
+
+/// The attributes of who has `uuid`, as the last tick left them.
+pub(crate) fn attributes(
+    worlds: &Worlds,
+    uuid: &str,
+) -> Result<Arc<AttributesRead>, ContractError> {
+    worlds.named_attributes(self::uuid(uuid)?).map_err(failed)
 }
 
 pub(crate) fn uuid(text: &str) -> Result<Uuid, ContractError> {

@@ -18,7 +18,7 @@ impl Ctx {
     ///
     /// When the world handle is stale or the permission is missing.
     pub fn height(
-        &mut self,
+        &self,
         world: WorldHandle,
         kind: HeightKind,
         at: impl Into<BlockPos>,

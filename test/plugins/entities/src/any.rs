@@ -1,7 +1,6 @@
 //! `any <what> <who>`: each call of `host:entities/any` on what the selector names.
 
 use orewyn::cmd::Entity;
-use orewyn::entities::StandSlot;
 use orewyn::players::{AttributeModifier, ModifierOperation};
 use orewyn::prelude::*;
 
@@ -25,13 +24,22 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
                 operation: ModifierOperation::AddValue,
             },
         ),
-        "unwither" => {
-            ctx.remove_attribute_modifier_any(uuid, "max_health", "test:wither")
+        "unwither" => ctx.remove_attribute_modifier_any(uuid, "max_health", "test:wither"),
+        "read" => {
+            let base = ctx.attribute_any(uuid, "max_health")?;
+            let modifiers = ctx.attribute_modifiers_any(uuid, "max_health")?;
+            let modifiers: Vec<_> = modifiers
+                .iter()
+                .map(|m| format!("{} {}", m.id, m.amount))
+                .collect();
+            let line = format!("{} {base} [{}]", who.kind, modifiers.join(","));
+            let players = ctx.online_players()?;
+            players.into_iter().try_for_each(|p| ctx.tell(p, &line))
         }
         "damage" => ctx.damage_any(uuid, "magic", 2.0),
         "equip" => ctx.equip_any(
             uuid,
-            &[(StandSlot::Head, Some(Item::new("diamond_helmet")))],
+            &[(EquipmentSlot::Head, Some(Item::new("diamond_helmet")))],
         ),
         "push" => ctx.push_any(uuid, [0.0, 1.0, 0.0]),
         "kill" => ctx.kill_any(uuid),
@@ -41,9 +49,17 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "untag" => ctx.remove_tag_any(uuid, "marked"),
         "tags" => {
             let line = format!("{} [{}]", who.kind, ctx.tags_any(uuid)?.join(","));
-            let players = ctx.online_players()?;
-            players.into_iter().try_for_each(|p| ctx.tell(p, &line))
+            tell_all(ctx, &line)
+        }
+        "eyes" => {
+            let height = ctx.eye_height_any(uuid)?;
+            tell_all(ctx, &format!("{} eyes {height:?}", who.kind))
         }
         _ => Ok(()),
     }
+}
+
+fn tell_all(ctx: &mut Ctx, line: &str) -> Result<(), Error> {
+    let players = ctx.online_players()?;
+    players.into_iter().try_for_each(|p| ctx.tell(p, line))
 }

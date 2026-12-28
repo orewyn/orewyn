@@ -4,10 +4,9 @@
 use super::placed::pack_slots;
 use crate::Uuid;
 use crate::ctx::Ctx;
-use crate::entities::StandSlot;
 use crate::error::Error;
 use crate::handles::WorldHandle;
-use crate::items::Item;
+use crate::items::{EquipmentSlot, Item};
 use crate::world::host::entities::any;
 use crate::{Rotation, Vec3};
 use alloc::string::ToString;
@@ -216,7 +215,7 @@ impl Ctx {
     pub fn equip_any(
         &mut self,
         uuid: Uuid,
-        slots: &[(StandSlot, Option<Item>)],
+        slots: &[(EquipmentSlot, Option<Item>)],
     ) -> Result<(), Error> {
         Ok(any::equip(&uuid.to_string(), &pack_slots(slots)?)?)
     }

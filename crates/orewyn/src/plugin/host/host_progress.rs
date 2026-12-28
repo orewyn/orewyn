@@ -1,5 +1,7 @@
-//! The host contracts `host:progress`: statistics, advancements and toasts
-//! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md)).
+//! The host contracts `host:progress`: statistics, advancements, toasts and the
+//! recipes of the recipe book
+//! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md),
+//! [ADR-0821](../../../docs/adr/ADR-0821-plugins-give-and-take-recipes.md)).
 
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
@@ -8,13 +10,17 @@ use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::statistics::StatType;
 use crate::model::{
     AdvancementCommand, AdvancementCriteria, AdvancementDisplay, AdvancementFrame, AdvancementNode,
-    AdvancementScreen, AdvancementState, PlayerCommand,
+    AdvancementScreen, AdvancementState, DeedItem, PlayerCommand,
 };
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_entities::any::uuid;
+use crate::plugin::host::host_items;
 
 /// The advancement that a toast is shown as, and taken away again.
 const TOAST: &str = "orewyn:toast";
+/// The largest stack of an item.
+const MAX_COUNT: u8 = 99;
 /// The longest title of a toast, in bytes.
 const MAX_TITLE: usize = 256;
 
@@ -76,8 +82,21 @@ pub(crate) fn call(
                 add: function == "add-statistic",
             })
         }
+        ("host:progress/write", "give-recipe" | "take-recipe", [Value::Str(name)]) => {
+            let items = worlds.item_data().map_err(failed)?;
+            if items.recipes.book.named(name).is_none() {
+                return Err(failed(format!("the recipe book has no `{name}`")));
+            }
+            send(ClientOp::Recipe {
+                name: name.clone(),
+                give: function == "give-recipe",
+            })
+        }
         ("host:progress/write", "used-ender-eye", [Value::S32(x), Value::S32(z)]) => {
             send(ClientOp::EnderEye([*x, *z]))
+        }
+        ("host:progress/write", "villager-trade", [Value::Str(villager), Value::Bytes(item)]) => {
+            send(trade(worlds, villager, item)?)
         }
         (
             "host:progress/write",
@@ -90,6 +109,22 @@ pub(crate) fn call(
         }
         _ => Err(bad(function)),
     }
+}
+
+/// The change that `villager-trade` asks for: `item` is the one stack that was traded.
+fn trade(worlds: &Worlds, villager: &str, item: &[u8]) -> Result<ClientOp, ContractError> {
+    let data = worlds.item_data().map_err(failed)?;
+    let mut stacks = host_items::read(&data, item, Some(MAX_COUNT))?.into_iter();
+    let (Some((_, Some(stack))), None) = (stacks.next(), stacks.next()) else {
+        return Err(failed("a trade gives one stack"));
+    };
+    Ok(ClientOp::VillagerTrade {
+        villager: uuid(villager)?,
+        item: DeedItem {
+            name: stack.kind.name.clone(),
+            count: stack.count,
+        },
+    })
 }
 
 fn lines(state: &AdvancementState) -> String {
@@ -137,7 +172,7 @@ fn toast(
         return Err(failed(format!("a title is at most {MAX_TITLE} bytes")));
     }
     let items = worlds.item_data().map_err(failed)?;
-    let item = crate::plugin::host::host_items::kind(&items, icon)?;
+    let item = host_items::kind(&items, icon)?;
     let text = |t: &str| serde_json::json!({ "text": t });
     let node = AdvancementNode {
         id: TOAST.to_owned(),

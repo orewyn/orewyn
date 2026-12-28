@@ -12,9 +12,9 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn::cmd::Entity;
+use orewyn::cmd::Later;
 use orewyn::nbt_data::{Compound, DataTarget, Edited, Tag, TagEdit};
 use orewyn::prelude::*;
-use orewyn::cmd::Later;
 use orewyn::{Answer, Ticket, Uuid};
 
 #[orewyn::plugin]

@@ -45,10 +45,17 @@
 //! ```
 
 mod fetch;
+mod ticks;
+pub use ticks::ScheduledTick;
 #[cfg(orewyn_blocks)]
 pub mod level;
+#[cfg(orewyn_blocks)]
+mod moving;
+mod nearest;
 #[cfg(orewyn_worlds)]
 mod station;
+#[cfg(orewyn_blocks)]
+mod updates;
 use crate::Vec3;
 #[cfg(orewyn_worlds)]
 pub use causes::Explosion;
@@ -57,6 +64,10 @@ pub use fetch::{BlockEntity, Light};
 pub(crate) use fetch::{POINTS, SENDER, points, reply};
 #[cfg(orewyn_blocks)]
 pub use level::Level;
+#[cfg(orewyn_blocks)]
+pub use moving::{Moving, Side};
+pub use nearest::Nearest;
+pub(crate) use nearest::{NEAREST, nearest};
 #[cfg(orewyn_worlds)]
 pub use station::{
     Beacon, Brewed, Charted, EnchantOffer, Forged, Forging, Gift, Ground, Nearby, Smelted,
@@ -87,6 +98,7 @@ pub struct BiomeId(pub u32);
 
 /// Which heightmap to read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HeightKind {
     /// The highest block that is not air.
     WorldSurface = 1,

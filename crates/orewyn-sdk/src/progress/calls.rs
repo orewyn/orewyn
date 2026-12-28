@@ -1,10 +1,16 @@
 //! The methods of `Ctx` for a player's progress.
 
+use alloc::string::ToString;
+use alloc::vec::Vec;
+
 use super::{Advancement, Frame, StatKind, advancement_of};
 use crate::BlockPos;
+use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
+use crate::items::Item;
+use crate::items::pack;
 use crate::world::host::progress::{read, write};
 
 impl Ctx {
@@ -13,7 +19,7 @@ impl Ctx {
     /// # Errors
     ///
     /// A stale handle, no such advancement, or the permission is missing.
-    pub fn advancement(&mut self, player: PlayerHandle, id: &str) -> Result<Advancement, Error> {
+    pub fn advancement(&self, player: PlayerHandle, id: &str) -> Result<Advancement, Error> {
         Ok(advancement_of(&read::advancement(player.to_wit(), id)?))
     }
 
@@ -64,6 +70,25 @@ impl Ctx {
         Ok(write::revoke(player.to_wit(), id, criterion)?)
     }
 
+    /// Unlocks the recipe `id` in the player's recipe book, or every one for `*`. The
+    /// client shows it with a toast, as vanilla's `recipe give` does.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, a recipe that the book does not show, or the permission is missing.
+    pub fn give_recipe(&mut self, player: PlayerHandle, id: &str) -> Result<(), Error> {
+        Ok(write::give_recipe(player.to_wit(), id)?)
+    }
+
+    /// Locks the recipe `id` again, or every one for `*`, as vanilla's `recipe take` does.
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::give_recipe`].
+    pub fn take_recipe(&mut self, player: PlayerHandle, id: &str) -> Result<(), Error> {
+        Ok(write::take_recipe(player.to_wit(), id)?)
+    }
+
     /// Raises the `minecraft:used_ender_eye` trigger for a player whose eye of ender flies
     /// towards `target`, such as the stronghold that [`Ctx::locate_structure`] found. A
     /// criterion measures its `distance` on the ground from the player to `target`. The
@@ -80,17 +105,33 @@ impl Ctx {
         Ok(write::used_ender_eye(player.to_wit(), target.x, target.z)?)
     }
 
+    /// Raises the `minecraft:villager_trade` trigger for a player who got `item` in a trade
+    /// that your plugin ran, such as after
+    /// [`PlayerMenuTrade`](crate::events::PlayerMenuTrade). `villager` is the UUID of the
+    /// entity in the player's world, whose type a criterion sees. Nothing happens when
+    /// there is no such entity.
+    ///
+    /// # Errors
+    ///
+    /// A stale handle, no such item, or the permission is missing.
+    pub fn raise_villager_trade(
+        &mut self,
+        player: PlayerHandle,
+        villager: Uuid,
+        item: &Item,
+    ) -> Result<(), Error> {
+        let mut stack = Vec::new();
+        pack(&mut stack, 0, Some(item))?;
+        let villager = villager.to_string();
+        Ok(write::villager_trade(player.to_wit(), &villager, &stack)?)
+    }
+
     /// The value of a statistic.
     ///
     /// # Errors
     ///
     /// A stale handle, no such statistic, or the permission is missing.
-    pub fn statistic(
-        &mut self,
-        player: PlayerHandle,
-        kind: StatKind,
-        key: &str,
-    ) -> Result<i32, Error> {
+    pub fn statistic(&self, player: PlayerHandle, kind: StatKind, key: &str) -> Result<i32, Error> {
         Ok(read::statistic(player.to_wit(), kind.name(), key)?)
     }
 

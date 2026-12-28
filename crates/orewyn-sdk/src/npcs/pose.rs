@@ -2,6 +2,7 @@
 
 /// A pose that an NPC keeps. Not every kind shows every pose.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum NpcPose {
     /// Upright.
     Standing,

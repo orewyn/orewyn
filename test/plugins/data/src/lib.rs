@@ -10,10 +10,10 @@ use alloc::string::String;
 use alloc::vec;
 use alloc::vec::Vec;
 
+use orewyn::Uuid;
 use orewyn::chunks::BlockPos;
 use orewyn::data::EntityName;
 use orewyn::events::{HitTarget, PlayerChat, PlayerInteractEntity, Reaction, WorldEvent};
-use orewyn::Uuid;
 use orewyn::prelude::*;
 
 const BLOCK: [i32; 3] = [0, 62, 0];

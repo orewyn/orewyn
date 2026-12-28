@@ -11,7 +11,7 @@ There is no target scale. The goal is to know how cost grows with each stressor 
 | Pathfinding | Linear in requests; each request grows with its search area | Native service, path cache, limit for each tick |
 | Redstone | Linear in active components | Parity mode: vanilla order. Performance mode: signal graph. |
 | Events | Linear in events × subscribed handlers | Subscription filters in the host. Batches. |
-| Plugins | Linear | Batched calls. Time budget for each plugin. |
+| Plugins | Linear | Batched calls. Time budget for each plugin. Lanes run beside the tick on threads of their own, and waking one costs a tick some microseconds for each lane with a call. |
 | World generation | Linear in new chunks | Fixed share of each tick. Pre-generation. |
 | CPU cores | Near-linear speedup while regions do not interact | Regions. Tick phases. |
 

@@ -34,6 +34,9 @@ pub const DIALOG_NODES: usize = 32;
 pub const DIALOG_DEPTH: usize = 4;
 /// The most bytes of a dialog as a plugin sends it.
 pub const DIALOG_BYTES: usize = 256 * 1024;
+/// The ID of the click that shows another dialog of the data packs; its payload is the
+/// ID of that dialog.
+pub const DIALOG_LINK: &str = "orewyn:pack-dialog";
 
 /// A dialog as one player sees it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]

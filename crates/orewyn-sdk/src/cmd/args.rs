@@ -10,6 +10,7 @@ use crate::handles::PlayerHandle;
 
 /// The value of one argument, as the instance sent it.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum Arg {
     /// A word, a choice or the rest of the line.
     Text(String),

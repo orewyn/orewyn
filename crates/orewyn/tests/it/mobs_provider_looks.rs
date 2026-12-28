@@ -3,6 +3,10 @@
 //! after a restart, and what a type does not have is refused.
 
 mod axolotl;
+mod fox;
+mod panda;
+mod parrot;
+mod sniffer;
 
 use std::path::Path;
 
@@ -20,10 +24,12 @@ const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
     mobs = \"test:herd\"\nspawn = [0.5, 63.0, 0.5]\nstorage = \"vanilla:anvil\"\n";
 
 /// The indices of the pose of every entity, the flags of a tamable one, its collar and its
-/// variant, whether a creeper is charged, and the flags of a bat.
+/// variant, whether a creeper is charged, how puffed
+/// up a pufferfish is, and the flags of a bat.
 const POSE: u8 = 6;
 const CHARGED: u8 = 17;
 const BAT_FLAGS: u8 = 16;
+const PUFF: u8 = 17;
 const FLAGS: u8 = 18;
 const COLLAR: u8 = 23;
 const VARIANT: u8 = 20;
@@ -41,6 +47,14 @@ async fn started(world: &Path) -> (Instance, TestClient) {
     (instance, ann)
 }
 
+/// Where the mob was last told to be.
+fn at(seen: &[Other], mob: i32) -> Option<(f64, f64, f64)> {
+    seen.iter().rev().find_map(|o| match o {
+        Other::Moved { id, position, .. } if *id == mob => Some(*position),
+        _ => None,
+    })
+}
+
 /// The last value that the client was told of at an index of a mob.
 fn value(seen: &[Other], mob: i32, index: u8) -> Option<&EntityDataValue> {
     seen.iter().rev().find_map(|o| match o {
@@ -51,12 +65,16 @@ fn value(seen: &[Other], mob: i32, index: u8) -> Option<&EntityDataValue> {
     })
 }
 
-/// Whether the bat, the cat, the creeper and the fox of `seen` show what the plugin dresses them in.
+/// Whether the bat, the cat, the creeper, the fox and the pufferfish of `seen` show what the plugin dresses them in.
 fn dressed(seen: &[Other]) -> bool {
     let one = |kind| spawned(seen, kind).first().copied();
-    let (Some(bat), Some(cat), Some(creeper), Some(fox)) =
-        (one("bat"), one("cat"), one("creeper"), one("fox"))
-    else {
+    let (Some(bat), Some(cat), Some(creeper), Some(fox), Some(puffer)) = (
+        one("bat"),
+        one("cat"),
+        one("creeper"),
+        one("fox"),
+        one("pufferfish"),
+    ) else {
         return false;
     };
     matches!(
@@ -79,6 +97,9 @@ fn dressed(seen: &[Other]) -> bool {
         Some(EntityDataValue::Pose {
             value: Pose::Sleeping
         })
+    ) && matches!(
+        value(seen, puffer, PUFF),
+        Some(EntityDataValue::Int { value }) if value.0 == 2
     )
 }
 
@@ -92,6 +113,7 @@ async fn every_client_sees_the_looks_that_the_plugin_set_also_after_a_restart() 
         ("cat", -2.5, 63),
         ("creeper", 1.5, 63),
         ("fox", 3.5, 63),
+        ("pufferfish", 7.5, 63),
         ("pig", 5.5, 63),
     ] {
         instance.command(&format!("summon {kind} {x} {y} 2.5"));

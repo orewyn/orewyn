@@ -10,7 +10,6 @@ use orewyn_shared::world::ticks::TickRandom;
 
 use super::queue::{Due, MAX_PER_TICK};
 use crate::kernel::blocks::react::Reactor;
-use crate::kernel::blocks::write::Editor;
 use crate::kernel::tick::State;
 use orewyn_contracts::BlockHook;
 
@@ -57,10 +56,11 @@ impl State {
         let distance = i32::try_from(self.cfg.simulation_distance).unwrap_or(i32::MAX);
         let mut viewers = self.viewer_chunks();
         let watched = self.watched_changes();
-        let mut stormy = Vec::new();
         let claimants = self.routes.claimants().iter();
         self.claims
             .update(&claimants.filter_map(|&i| self.slots.get(i)));
+        let mut ticking = Vec::new();
+        let mut stormy: Vec<(String, BTreeSet<ChunkPos>)> = Vec::new();
         for (world, chunks) in &mut self.chunks {
             chunks.live.items = Some(std::sync::Arc::clone(&self.inventories.data));
             chunks.set_day_time(self.worlds.day_time(world));
@@ -86,25 +86,25 @@ impl State {
             if active.is_empty() {
                 continue;
             }
-            let changed = self.blocks.changed.entry(world.clone()).or_default();
-            let mut reactor = Reactor {
-                editor: Editor::new(chunks, changed),
-                world,
-                actor: None,
-                watched,
-                deferred: &mut self.blocks.deferred,
-            };
-            reactor.step(
-                &active,
-                random.as_ref().unwrap_or(&active),
-                speed.unsigned_abs(),
-            );
-            if reactor.editor.chunks.thunders() {
-                stormy.push((world.clone(), random.unwrap_or(active)));
-            }
+            ticking.push((world.clone(), active, random, speed.unsigned_abs()));
         }
-        // ponytail: after the block events of the tick, not before; a claimed set that
-        // queues a native one runs in the next tick.
+        for (world, active, random, speed) in &ticking {
+            self.in_world(world, &watched, |reactor| {
+                reactor.ticks(active, random.as_ref().unwrap_or(active), *speed);
+                if reactor.editor.chunks.thunders() {
+                    stormy.push((
+                        world.clone(),
+                        random.clone().unwrap_or_else(|| active.clone()),
+                    ));
+                }
+            });
+        }
+        // What the plugins answer to the ticks runs before the block events.
+        self.run_claimed();
+        self.run_block_phase(&ticking, &watched);
+        for (world, active, ..) in &ticking {
+            self.in_world(world, &watched, |reactor| reactor.moves(active));
+        }
         self.run_claimed();
         for (world, ticking) in stormy {
             self.strike_lightning(&world, &ticking);
@@ -123,9 +123,9 @@ impl State {
 }
 
 impl Reactor<'_> {
-    /// One tick of the blocks of the `active` chunks, in vanilla's order; random ticks only
-    /// in the `random` ones.
-    pub(crate) fn step(
+    /// The scheduled and random ticks of the `active` chunks, random ticks only in the
+    /// `random` ones.
+    fn ticks(
         &mut self,
         active: &BTreeSet<ChunkPos>,
         random: &BTreeSet<ChunkPos>,
@@ -136,11 +136,26 @@ impl Reactor<'_> {
         self.scheduled(Queue::Fluids, active);
         self.random(random, random_tick_speed);
         self.weather(random, random_tick_speed);
-        self.editor.run_block_events(active);
+    }
+
+    /// What follows the block events: falling blocks, minecarts and moving blocks.
+    fn moves(&mut self, active: &BTreeSet<ChunkPos>) {
         self.editor.step_falls(active);
         self.editor.step_carts(active);
         self.editor.tick_moving(active);
         self.editor.chunks.live.pistons.in_tick = false;
+    }
+
+    /// One tick of the blocks of the `active` chunks, in vanilla's order.
+    pub(crate) fn step(
+        &mut self,
+        active: &BTreeSet<ChunkPos>,
+        random: &BTreeSet<ChunkPos>,
+        random_tick_speed: u32,
+    ) {
+        self.ticks(active, random, random_tick_speed);
+        self.editor.run_block_events(active);
+        self.moves(active);
     }
 
     fn scheduled(&mut self, queue: Queue, active: &BTreeSet<ChunkPos>) {

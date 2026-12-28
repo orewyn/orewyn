@@ -1,5 +1,6 @@
 //! Mobs and players push each other apart, and too many in one block are hurt.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::Other;
@@ -32,7 +33,7 @@ async fn llamas_after(commands: &[&str]) -> f64 {
     instance.command("summon llama 4.55 63 4.5");
     let mut seen = next(&mut ann, |s| spawned(s, "llama").len() == 2).await;
     let llamas = spawned(&seen, "llama");
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     instance.shutdown().await;
     x_of(&seen, llamas[1]).unwrap_or(4.55) - x_of(&seen, llamas[0]).unwrap_or(4.45)
 }
@@ -61,7 +62,7 @@ async fn a_player_pushes_the_animal_beside_it_away() {
     instance.command("summon llama 0.8 63 0.5");
     let mut seen = next(&mut ann, |s| !spawned(s, "llama").is_empty()).await;
     let llama = spawned(&seen, "llama")[0];
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     assert!(x_of(&seen, llama).unwrap() > 1.0, "{seen:#?}");
     instance.shutdown().await;
 }
@@ -79,7 +80,7 @@ async fn cows_in_a_hole(count: usize, commands: &[&str]) -> (Vec<i32>, Vec<Other
         instance.command("summon cow 4.5 63 4.5");
     }
     let mut seen = next(&mut ann, |s| spawned(s, "cow").len() == count).await;
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     instance.shutdown().await;
     (spawned(&seen, "cow"), seen)
 }

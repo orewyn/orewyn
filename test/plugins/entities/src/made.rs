@@ -3,6 +3,7 @@
 use alloc::format;
 
 use orewyn::chunks::BlockPos;
+use orewyn::nbt_data::{Compound, Tag};
 use orewyn::prelude::*;
 
 /// Where the loose diamonds lie, and the chest that they are moved into.
@@ -10,6 +11,8 @@ const ITEMS: [f64; 3] = [3.5, 63.0, 3.5];
 const CHEST: [i32; 3] = [5, 63, 3];
 /// Where the minecart starts, on a rail that runs south.
 const CART: [f64; 3] = [-2.5, 63.0, 0.5];
+/// Where the summoned zombie stands.
+const GUARD: [f64; 3] = [2.5, 63.0, 0.5];
 
 /// Drops experience at the feet of the player, after a call that the host refuses.
 pub(crate) fn orbs(ctx: &mut Ctx, player: PlayerHandle, at: Vec3) -> Result<(), Error> {
@@ -94,4 +97,30 @@ pub(crate) fn act(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
         ctx.push_cart(world, &cart, [0.0, 0.0, 0.4])?;
     }
     ctx.tell(player, "acted")
+}
+
+/// A zombie with a name and gear, as `/summon` would make it, and the calls that the host
+/// refuses.
+pub(crate) fn guard(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let world = ctx.world("orewyn:world")?;
+    let worn = |item: &str| {
+        let id = Tag::String(item.into());
+        Tag::Compound(Compound::from([("id".into(), id)]))
+    };
+    let equipment = Compound::from([
+        ("head".into(), worn("minecraft:iron_helmet")),
+        ("mainhand".into(), worn("minecraft:iron_sword")),
+    ]);
+    let data = Compound::from([
+        ("CustomName".into(), Tag::String("Guard".into())),
+        ("equipment".into(), Tag::Compound(equipment)),
+    ]);
+    let huge = Compound::from([("a".into(), Tag::ByteArray(alloc::vec![0; 70_000]))]);
+    let refused = [
+        ctx.summon(world, "item", GUARD, 0.0, None).is_err(),
+        ctx.summon(world, "zombie", GUARD, 0.0, Some(&huge))
+            .is_err(),
+    ];
+    ctx.summon(world, "zombie", GUARD, 90.0, Some(&data))?;
+    ctx.tell(player, &format!("summoned, refused {refused:?}"))
 }

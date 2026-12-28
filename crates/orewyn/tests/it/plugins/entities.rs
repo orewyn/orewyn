@@ -2,6 +2,7 @@
 //! removes it and hears of it (ADR-0265).
 
 use crate::common;
+use crate::common::clock::InGame;
 use crate::structure_blocks::{press, screen};
 
 use std::time::Duration;
@@ -25,7 +26,7 @@ async fn a_plugin_spawns_reads_marks_moves_and_removes_an_entity() {
     let (mut ann, _) = join(&instance, "Ann").await;
     let (said, seen) = tokio::join!(
         messages_until(&mut ann, "read nothing None", Duration::from_secs(5)),
-        watcher.others_for(Duration::from_secs(3))
+        watcher.others_in(Duration::from_secs(3))
     );
     for line in [
         "spawn ok",
@@ -147,10 +148,7 @@ async fn a_removed_plugin_takes_its_entities_along() {
     let instance = plugins::start(&dir, TWO_WORLDS).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (_ann, _) = join(&instance, "Ann").await;
-    let seen = watcher
-        .others_for(Duration::from_millis(300))
-        .await
-        .unwrap();
+    let seen = watcher.others_in(Duration::from_millis(300)).await.unwrap();
     let id = seen
         .iter()
         .find_map(|o| match o {
@@ -160,7 +158,7 @@ async fn a_removed_plugin_takes_its_entities_along() {
         .unwrap();
     // Without its package, the next reload removes the plugin.
     std::fs::remove_dir_all(&dir.path).unwrap();
-    let seen = watcher.others_for(Duration::from_secs(4)).await.unwrap();
+    let seen = watcher.others_in(Duration::from_secs(4)).await.unwrap();
     assert!(seen.contains(&Other::Removed(vec![id])), "{seen:?}");
     instance.shutdown().await;
 }
@@ -171,13 +169,10 @@ async fn a_plugin_that_a_trap_paused_keeps_its_entities_and_comes_back() {
     let instance = plugins::start(&package(), &limit).await;
     let (mut watcher, _) = join(&instance, "Bob").await;
     let (mut ann, _) = join(&instance, "Ann").await;
-    watcher
-        .others_for(Duration::from_millis(300))
-        .await
-        .unwrap();
+    watcher.others_in(Duration::from_millis(300)).await.unwrap();
     ann.command("stand boom").await.unwrap();
     let seen = watcher
-        .others_for(Duration::from_millis(1500))
+        .others_in(Duration::from_millis(1500))
         .await
         .unwrap();
     assert!(

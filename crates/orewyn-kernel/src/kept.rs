@@ -3,13 +3,15 @@
 //! ([ADR-0321](../../../docs/adr/ADR-0321-chunk-tickets.md)).
 
 use std::collections::BTreeSet;
+use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
 
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
-use crate::kernel::worlds::Op;
+use crate::kernel::worlds::ChunkAsk;
 use crate::model::Section;
-use crate::model::tickets::{Ticket, TicketKind};
+use crate::model::tickets::{SavedTickets, Ticket, TicketKind};
 
 /// How often tickets that count down are saved, vanilla's autosave interval.
 const SAVE_EVERY: u64 = 6000;
@@ -19,22 +21,7 @@ impl State {
     pub(crate) fn tick_tickets(&mut self) {
         let mut save = self.tick.is_multiple_of(SAVE_EVERY);
         for (world, chunks) in &mut self.chunks {
-            if !chunks.kept.read {
-                chunks.kept.read = true;
-                let saved = self.commands.tickets.get(world);
-                let tickets = saved.map(|s| s.read()).transpose().unwrap_or_else(|e| {
-                    tracing::warn!(
-                        minecraft.world.id = %world,
-                        exception.message = %e,
-                        "the chunk tickets were not read"
-                    );
-                    None
-                });
-                for ticket in tickets.unwrap_or_default() {
-                    chunks.keep(ticket);
-                }
-                (chunks.kept.unsaved, chunks.kept.fresh) = (false, false);
-            }
+            read_saved(world, chunks, self.commands.tickets.get(world));
             if !self.ticking.stands() {
                 chunks.expire_tickets();
             }
@@ -43,6 +30,7 @@ impl State {
                 let (mut block, mut random) = (BTreeSet::new(), BTreeSet::new());
                 chunks.kept.ticking(&mut block, &mut random);
                 self.activity.keep(world, block.into_iter().map(section));
+                self.worlds.publish_forced(world, chunks.kept.forced());
             }
         }
         self.activity.retain_kept(|w| self.chunks.contains_key(w));
@@ -93,6 +81,27 @@ impl State {
     }
 }
 
+/// Takes the tickets that the save holds, once. A change that came first stays unsaved.
+fn read_saved(world: &str, chunks: &mut WorldChunks, saved: Option<&Arc<dyn SavedTickets>>) {
+    if chunks.kept.read {
+        return;
+    }
+    chunks.kept.read = true;
+    let changed = (chunks.kept.unsaved, chunks.kept.fresh);
+    let tickets = saved.map(|s| s.read()).transpose().unwrap_or_else(|e| {
+        tracing::warn!(
+            minecraft.world.id = %world,
+            exception.message = %e,
+            "the chunk tickets were not read"
+        );
+        None
+    });
+    for ticket in tickets.unwrap_or_default() {
+        chunks.keep(ticket);
+    }
+    (chunks.kept.unsaved, chunks.kept.fresh) = changed;
+}
+
 fn section(chunk: ChunkPos) -> Section {
     let block = |c: i32| f64::from(c) * 16.0;
     Section::of_block(block(chunk.x), block(chunk.z))
@@ -100,37 +109,39 @@ fn section(chunk: ChunkPos) -> Section {
 
 impl State {
     /// Applies what a plugin asked about one chunk.
-    pub(crate) fn apply_chunk_ticket(&mut self, op: Op) {
-        let Op::ChunkTicket {
+    pub(crate) fn apply_chunk_ticket(&mut self, ask: ChunkAsk) {
+        let ChunkAsk {
             plugin,
             world,
             chunk,
+            kind,
             keep,
-        } = op
-        else {
-            return;
-        };
-        if keep && !(self.plugin_runs(&plugin) && self.chunks.contains_key(&world)) {
-            return;
-        }
-        if !self
-            .worlds
-            .book_chunk_ticket(plugin, world.clone(), chunk, keep)
-        {
-            return;
+        } = ask;
+        // A force loaded chunk is the world's: no book says who asked for it.
+        if kind == TicketKind::Plugin {
+            if keep && !(self.plugin_runs(&plugin) && self.chunks.contains_key(&world)) {
+                return;
+            }
+            if !self
+                .worlds
+                .book_chunk_ticket(plugin, world.clone(), chunk, keep)
+            {
+                return;
+            }
         }
         let Some(chunks) = self.chunks.get_mut(&world) else {
             return;
         };
-        let kind = TicketKind::Plugin;
-        if keep {
+        // The save speaks first, so a chunk that it forces can be let go at once.
+        read_saved(&world, chunks, self.commands.tickets.get(&world));
+        if !keep {
+            chunks.release(chunk, kind);
+        } else if kind != TicketKind::Forced || !chunks.kept.is_forced(chunk) {
             chunks.keep(Ticket {
                 kind,
                 chunk,
                 ticks_left: 0,
             });
-        } else {
-            chunks.release(chunk, kind);
         }
     }
 

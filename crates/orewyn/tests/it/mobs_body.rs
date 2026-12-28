@@ -2,6 +2,7 @@
 //! and drops, a lead holds it, a player rides it, the plugin hears and changes each, and it
 //! is the same after its chunk unloads and after a restart.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -42,7 +43,7 @@ async fn herd(instance: &Instance, ann: &mut TestClient, which: &str) -> i32 {
 }
 
 async fn wait(ann: &mut TestClient, ms: u64) -> Vec<Other> {
-    ann.others_for(Duration::from_millis(ms)).await.unwrap()
+    ann.others_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 fn health(seen: &[Other], of: i32) -> Option<f32> {

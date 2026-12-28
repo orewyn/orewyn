@@ -7,6 +7,7 @@ use alloc::string::ToString;
 
 /// Who holds items.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
+#[non_exhaustive]
 pub enum ItemOwner {
     /// A player, by UUID: the inventory, ender chest, cursor, open station and
     /// plugin menu.

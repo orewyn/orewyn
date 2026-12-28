@@ -6,6 +6,7 @@
 
 #![allow(clippy::cast_possible_truncation, reason = "tests fail loudly")]
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 
 use crate::common::reference::{Differences, Reference, differences, find};
@@ -43,7 +44,10 @@ async fn start(
         path.display(),
     );
     let config = Config::from_toml(&text).expect("test config");
-    let instance = Instance::start(&config).await.expect("instance starts");
+    let instance = Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .expect("instance starts");
     let (mut client, joined) = join(&instance, "Steve").await;
     crate::common::dimensions::chunks(&mut client).await;
     (instance, client, joined)

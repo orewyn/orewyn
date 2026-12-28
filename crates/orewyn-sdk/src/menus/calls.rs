@@ -116,7 +116,7 @@ impl Ctx {
     ///
     /// When the handle is stale.
     pub fn menu_items(
-        &mut self,
+        &self,
         player: PlayerHandle,
         number: u32,
     ) -> Result<Vec<(u8, MenuItem)>, Error> {

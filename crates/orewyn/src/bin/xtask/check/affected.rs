@@ -6,12 +6,12 @@
 
 use std::collections::BTreeSet;
 use std::path::Path;
-use std::process::Command;
 
-use anyhow::{Result, ensure};
+use anyhow::Result;
 
 use super::graph::{self, Graph, INPUT_DIRS};
 use super::narrow::{self, Checkout, Files, Tests, is_markdown};
+use crate::workspace::git;
 
 /// Folders whose files are compiled into the crates that read them, so the
 /// dependents of those crates change too.
@@ -26,8 +26,9 @@ const SDK: [&str; 4] = [
 ];
 
 /// The changed paths that the templates step covers.
-const TEMPLATES: [&str; 3] = [
+const TEMPLATES: [&str; 4] = [
     "templates/",
+    "crates/orewyn-witgen/",
     "crates/orewyn/src/bin/cargo-orewyn/",
     "crates/orewyn/src/bin/xtask/templates.rs",
 ];
@@ -109,12 +110,6 @@ pub(super) fn since_main(root: &Path) -> Result<Selection> {
     let selection = select(&changed, &graph::load(root)?, &Checkout(root));
     report(changed.len(), &selection);
     Ok(selection)
-}
-
-fn git(root: &Path, args: &[&str]) -> Result<String> {
-    let output = Command::new("git").current_dir(root).args(args).output()?;
-    ensure!(output.status.success(), "git {} failed", args.join(" "));
-    Ok(String::from_utf8_lossy(&output.stdout).into_owned())
 }
 
 fn report(files: usize, selection: &Selection) {

@@ -57,11 +57,15 @@ mod vehicle;
 mod vehicle_loot;
 mod view;
 
-pub(crate) use brewing::Stands;
-pub(crate) use furnace::Furnaces;
+pub(crate) use brewing::{Stand, Stands};
+pub(crate) use container::{Kind, resolve};
+pub use crafter::craft_grid;
+pub(crate) use furnace::{Active, Furnaces};
 pub(crate) use layout::Open;
+pub(crate) use loot::unpack_loot;
 pub(crate) use outside::Before;
 pub(crate) use vehicle::Holding;
+pub(crate) use view::change_slots;
 
 /// The slots of the player's window: result, grid, armour, main, hotbar, off hand.
 pub(crate) const OWN: usize = 46;

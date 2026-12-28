@@ -4,8 +4,8 @@
 //! when every value fits what was asked, and once when the click closes it.
 
 use crate::model::{
-    AfterAction, ButtonAction, Dialog, DialogAnswer, DialogInput, DialogValue, InputKind,
-    PlayerCommand,
+    AfterAction, ButtonAction, DIALOG_LINK, Dialog, DialogAnswer, DialogInput, DialogValue,
+    InputKind, PlayerCommand,
 };
 use crate::protocol::generated::play::clientbound::{ClearDialog, ShowDialog};
 use crate::protocol::generated::play::serverbound::CustomClickAction;
@@ -31,6 +31,8 @@ pub(crate) struct DialogView {
     /// Counts the dialogs shown, so a late answer to an earlier one is dropped.
     seq: i32,
     shown: Option<Dialog>,
+    /// The written-out dialogs that a click may show, by their IDs, as encoded NBT.
+    inline: Vec<(String, Vec<u8>)>,
 }
 
 impl DialogView {
@@ -40,6 +42,10 @@ impl DialogView {
         io: &mut Io<marker::Play>,
         command: PlayerCommand,
     ) -> Result<(), EdgeError> {
+        // Every other screen ends the written-out one.
+        if !matches!(command, PlayerCommand::CloseDialog(Some(_))) {
+            self.inline.clear();
+        }
         match command {
             PlayerCommand::ShowDialog(dialog) => {
                 self.seq = self.seq.wrapping_add(1);
@@ -61,22 +67,20 @@ impl DialogView {
                 })
                 .await
             }
-            PlayerCommand::ShowInlineDialog(bytes) => {
+            PlayerCommand::ShowInlineDialog(dialogs) => {
                 self.shown = None;
-                // The kernel encoded it, so it reads back.
-                let Ok(nbt) = decode_exact::<Nbt>(&bytes) else {
-                    return Ok(());
-                };
-                io.send(&ShowDialog {
-                    dialog: IdOr::Inline(nbt),
-                })
-                .await
+                self.inline = dialogs;
+                match self.inline.first() {
+                    Some((_, bytes)) => send(io, bytes).await,
+                    None => Ok(()),
+                }
             }
             PlayerCommand::CloseDialog(only) => {
                 if only.is_some_and(|id| self.shown.as_ref().is_none_or(|d| d.id != id)) {
                     return Ok(());
                 }
                 self.shown = None;
+                self.inline.clear();
                 io.send(&ClearDialog {}).await
             }
             _ => Ok(()),
@@ -86,6 +90,28 @@ impl DialogView {
     /// The client's screen is gone, as after a respawn.
     pub(crate) fn forget(&mut self) {
         self.shown = None;
+        self.inline.clear();
+    }
+
+    /// Shows the dialog that the click asks for, if it is one of those that
+    /// the dialog shown last leads to.
+    pub(crate) async fn follow(
+        &self,
+        io: &mut Io<marker::Play>,
+        click: &CustomClickAction,
+    ) -> Result<(), EdgeError> {
+        if click.id.as_str() != DIALOG_LINK {
+            return Ok(());
+        }
+        let asked = click.payload.0.0.as_ref().and_then(Nbt::as_str);
+        match self
+            .inline
+            .iter()
+            .find(|(id, _)| Some(id.as_str()) == asked)
+        {
+            Some((_, bytes)) => send(io, bytes).await,
+            None => Ok(()),
+        }
     }
 
     /// The answer in a click, if it is one to the dialog that is shown or to
@@ -121,6 +147,17 @@ impl DialogView {
         }
         Some(answer)
     }
+}
+
+/// Shows a dialog that the kernel encoded, so it reads back.
+async fn send(io: &mut Io<marker::Play>, bytes: &[u8]) -> Result<(), EdgeError> {
+    let Ok(nbt) = decode_exact::<Nbt>(bytes) else {
+        return Ok(());
+    };
+    io.send(&ShowDialog {
+        dialog: IdOr::Inline(nbt),
+    })
+    .await
 }
 
 fn int(payload: &NbtCompound, key: &str) -> Option<i32> {

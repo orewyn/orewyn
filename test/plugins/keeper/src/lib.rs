@@ -16,7 +16,7 @@ struct Keeper;
 impl Keeper {
     #[orewyn::react("orewyn:player/join")]
     fn greet(&mut self, ctx: &mut Ctx, joined: &Reaction<PlayerJoin>) -> Result<(), Error> {
-        let data = ctx.player_data(&joined.event.uuid);
+        let data = ctx.player_data(joined.event.uuid);
         let visits = data.ok().and_then(|d| d.get(KEY).and_then(|v| v.as_int()));
         ctx.tell(joined.event.player, &format!("welcome {visits:?}"))
     }

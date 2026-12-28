@@ -19,7 +19,7 @@ pub(super) const ZOMBIE: Hunter = Hunter {
         follow_range: 35.0,
         armor: 2.0,
         experience: [5, 12],
-        undead: true,
+        undead: false,
         burns: true,
         alerts: true,
     },

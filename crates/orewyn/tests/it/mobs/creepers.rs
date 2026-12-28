@@ -2,6 +2,7 @@
 //! one hits twice as far, griefing keeps or
 //! takes the blocks, and a cat drives one off.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -62,7 +63,7 @@ async fn light(
     instance.command(BACK_OFF);
     instance.command("gamemode survival Ann");
     // The fuse takes a second and a half.
-    let fought = ann.fought_for(Duration::from_secs(4)).await.unwrap();
+    let fought = ann.fought_in(Duration::from_secs(4)).await.unwrap();
     (seen, fought)
 }
 
@@ -100,7 +101,7 @@ async fn dirt_stays(rules: &[&str]) -> bool {
     let (instance, mut ann, creeper) = beside("", rules).await;
     instance.command("setblock 2 63 0 dirt");
     light(&instance, &mut ann, creeper).await;
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     let kept = ann.block_at(2, 63, 0) == state("dirt");
     instance.shutdown().await;
     kept

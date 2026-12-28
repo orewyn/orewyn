@@ -12,26 +12,9 @@ use crate::Uuid;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
-use crate::items::{Item, pack, unpack};
+use crate::items::{EquipmentSlot, Item, pack, unpack};
 use crate::world::host::entities::{read, write};
 use crate::{Rotation, Vec3};
-
-/// Where an armour stand holds or wears an item.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum StandSlot {
-    /// The main hand.
-    MainHand,
-    /// The off hand.
-    OffHand,
-    /// The feet.
-    Feet,
-    /// The legs.
-    Legs,
-    /// The chest.
-    Chest,
-    /// The head.
-    Head,
-}
 
 /// One placed entity, as the last tick left it.
 #[derive(Debug, Clone, PartialEq)]
@@ -52,7 +35,7 @@ pub struct Placed {
 impl Placed {
     /// What a stand holds or wears in a slot.
     #[must_use]
-    pub fn worn(&self, slot: StandSlot) -> Option<&Item> {
+    pub fn worn(&self, slot: EquipmentSlot) -> Option<&Item> {
         let stands = self.kind == "armor_stand";
         stands.then(|| self.item(slot as u8)).flatten()
     }
@@ -81,7 +64,7 @@ impl Placed {
 }
 
 /// What the slots hold, as a host call takes it.
-pub(super) fn pack_slots(slots: &[(StandSlot, Option<Item>)]) -> Result<Vec<u8>, Error> {
+pub(super) fn pack_slots(slots: &[(EquipmentSlot, Option<Item>)]) -> Result<Vec<u8>, Error> {
     let mut items = Vec::new();
     for (slot, item) in slots {
         pack(&mut items, *slot as u8, item.as_ref())?;
@@ -108,7 +91,7 @@ impl Ctx {
     ///
     /// When the handle is stale, a value is not finite or the permission is missing.
     pub fn placed_entities(
-        &mut self,
+        &self,
         world: WorldHandle,
         center: impl Into<Vec3>,
         radius: f64,
@@ -146,12 +129,11 @@ impl Ctx {
     ///
     /// ```
     /// use orewyn::Uuid;
-    /// use orewyn::entities::StandSlot;
     /// use orewyn::prelude::*;
     ///
     /// fn crown(ctx: &mut Ctx, world: WorldHandle, stand: Uuid) -> Result<(), Error> {
     ///     let helmet = Item::new("golden_helmet");
-    ///     ctx.dress_stand(world, stand, &[(StandSlot::Head, Some(helmet))])
+    ///     ctx.dress_stand(world, stand, &[(EquipmentSlot::Head, Some(helmet))])
     /// }
     /// # let _ = crown;
     /// ```
@@ -163,7 +145,7 @@ impl Ctx {
         &mut self,
         world: WorldHandle,
         uuid: Uuid,
-        slots: &[(StandSlot, Option<Item>)],
+        slots: &[(EquipmentSlot, Option<Item>)],
     ) -> Result<(), Error> {
         let items = pack_slots(slots)?;
         Ok(write::dress_stand(

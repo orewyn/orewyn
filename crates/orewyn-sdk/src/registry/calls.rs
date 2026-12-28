@@ -4,7 +4,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 use core::str::FromStr;
 
-use super::{BiomeClimate, BlockProperties, Food, ItemProperties};
+use super::{BiomeClimate, BlockProperties, Food, ItemProperties, TagRegistry};
 use crate::blocks::{BiomeId, BlockState};
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -17,6 +17,18 @@ fn value<T: FromStr>(lines: &str, key: &str) -> Option<T> {
         .find_map(|l| l.strip_prefix(key)?.strip_prefix('='))?
         .parse()
         .ok()
+}
+
+/// The name that the host knows a registry by.
+fn name_of(registry: TagRegistry) -> &'static str {
+    match registry {
+        TagRegistry::Block => "block",
+        TagRegistry::Item => "item",
+        TagRegistry::Fluid => "fluid",
+        TagRegistry::Biome => "biome",
+        TagRegistry::Enchantment => "enchantment",
+        TagRegistry::EntityType => "entity_type",
+    }
 }
 
 fn block_of(lines: &str) -> Option<BlockProperties> {
@@ -71,7 +83,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When no such state exists or the permission is missing.
-    pub fn block_properties(&mut self, state: BlockState) -> Result<BlockProperties, Error> {
+    pub fn block_properties(&self, state: BlockState) -> Result<BlockProperties, Error> {
         block_of(&read::block(state.0)?).ok_or_else(unreadable)
     }
 
@@ -80,7 +92,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When no such item exists or the permission is missing.
-    pub fn item_properties(&mut self, name: &str) -> Result<ItemProperties, Error> {
+    pub fn item_properties(&self, name: &str) -> Result<ItemProperties, Error> {
         item_of(&read::item(name)?).ok_or_else(unreadable)
     }
 
@@ -89,8 +101,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such tag or the permission is missing.
-    pub fn block_tag(&mut self, tag: &str) -> Result<Vec<String>, Error> {
-        Ok(read::tag("block", tag)?.lines().map(String::from).collect())
+    pub fn block_tag(&self, tag: &str) -> Result<Vec<String>, Error> {
+        self.registry_tag(TagRegistry::Block, tag)
     }
 
     /// The items in an item tag, such as `minecraft:beds`.
@@ -98,8 +110,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such tag or the permission is missing.
-    pub fn item_tag(&mut self, tag: &str) -> Result<Vec<String>, Error> {
-        Ok(read::tag("item", tag)?.lines().map(String::from).collect())
+    pub fn item_tag(&self, tag: &str) -> Result<Vec<String>, Error> {
+        self.registry_tag(TagRegistry::Item, tag)
     }
 
     /// Whether a block, named with or without properties, is in a block tag.
@@ -107,8 +119,8 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such block or tag or the permission is missing.
-    pub fn block_tagged(&mut self, block: &str, tag: &str) -> Result<bool, Error> {
-        Ok(read::tagged("block", tag, block)?)
+    pub fn block_tagged(&self, block: &str, tag: &str) -> Result<bool, Error> {
+        self.registry_tagged(TagRegistry::Block, block, tag)
     }
 
     /// Whether an item is in an item tag.
@@ -116,8 +128,32 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such item or tag or the permission is missing.
-    pub fn item_tagged(&mut self, item: &str, tag: &str) -> Result<bool, Error> {
-        Ok(read::tagged("item", tag, item)?)
+    pub fn item_tagged(&self, item: &str, tag: &str) -> Result<bool, Error> {
+        self.registry_tagged(TagRegistry::Item, item, tag)
+    }
+
+    /// The members of a tag of a registry, with what the world's data packs add.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such tag or the permission is missing.
+    pub fn registry_tag(&self, registry: TagRegistry, tag: &str) -> Result<Vec<String>, Error> {
+        let members = read::tag(name_of(registry), tag)?;
+        Ok(members.lines().map(String::from).collect())
+    }
+
+    /// Whether an entry of a registry, such as the biome `plains`, is in a tag of it.
+    ///
+    /// # Errors
+    ///
+    /// When there is no such entry or tag or the permission is missing.
+    pub fn registry_tagged(
+        &self,
+        registry: TagRegistry,
+        member: &str,
+        tag: &str,
+    ) -> Result<bool, Error> {
+        Ok(read::tagged(name_of(registry), tag, member)?)
     }
 
     /// Whether mining `state` with `item` drops the block, as far as the tool decides it. An
@@ -126,7 +162,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such item or state or the permission is missing.
-    pub fn correct_tool(&mut self, item: &str, state: BlockState) -> Result<bool, Error> {
+    pub fn correct_tool(&self, item: &str, state: BlockState) -> Result<bool, Error> {
         Ok(read::correct_tool(item, state.0)?)
     }
 
@@ -137,7 +173,7 @@ impl Ctx {
     /// When the block has no such property, the property no such value, or the permission is
     /// missing.
     pub fn with_property(
-        &mut self,
+        &self,
         state: BlockState,
         property: &str,
         value: &str,
@@ -150,7 +186,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such biome or the permission is missing.
-    pub fn biome_id(&mut self, name: &str) -> Result<BiomeId, Error> {
+    pub fn biome_id(&self, name: &str) -> Result<BiomeId, Error> {
         Ok(BiomeId(read::biome_id(name)?))
     }
 
@@ -159,7 +195,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such biome or the permission is missing.
-    pub fn biome_name(&mut self, biome: BiomeId) -> Result<String, Error> {
+    pub fn biome_name(&self, biome: BiomeId) -> Result<String, Error> {
         Ok(read::biome_name(biome.0)?)
     }
 
@@ -168,7 +204,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such biome or the permission is missing.
-    pub fn biome_climate(&mut self, biome: BiomeId) -> Result<BiomeClimate, Error> {
+    pub fn biome_climate(&self, biome: BiomeId) -> Result<BiomeClimate, Error> {
         climate_of(&read::biome_climate(biome.0)?).ok_or_else(unreadable)
     }
 }

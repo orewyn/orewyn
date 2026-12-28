@@ -13,7 +13,7 @@ use serde_json::Value;
 
 use crate::config::Config;
 use crate::model::{GameTests, Structure, TestDefinition};
-use crate::storage::anvil::{parse_structure, parse_structure_json, write_structure};
+use crate::storage::anvil::{parse_structure, parse_structure_json};
 
 mod environment;
 mod names;
@@ -39,6 +39,9 @@ struct Folder {
     data_version: i32,
     /// The structures that redstone saved, which have no file.
     kept: Mutex<BTreeMap<String, Structure>>,
+    /// What a replay saved, by its path in the world's folder; `None` where a save writes
+    /// the file.
+    held: saved::Held,
 }
 
 fn definition(id: &str, json: &Value) -> Option<TestDefinition> {
@@ -186,21 +189,11 @@ impl GameTests for Folder {
     }
 
     fn save(&self, id: &str, structure: &Structure) -> bool {
-        let generated = self.world.as_ref().map(|w| w.join("generated"));
-        let Some(path) = generated.and_then(|g| file(&g, id, "structure", "nbt")) else {
-            return false;
-        };
-        // The file holds it from now on.
-        self.forget(id);
-        !self.read_only
-            && write_structure(&path, structure, self.data_version)
-                .inspect_err(|e| {
-                    tracing::warn!(
-                    minecraft.structure.id = %id,
-                    exception.message = %e,
-                    "a test structure was not read");
-                })
-                .is_ok()
+        self.save_file(id, structure)
+    }
+
+    fn detach(&self) {
+        self.hold_saves();
     }
 }
 
@@ -215,6 +208,7 @@ pub(super) fn of_world(world: PathBuf, packs: Arc<Packs>) -> impl GameTests {
         read_only: true,
         data_version: 0,
         kept: Mutex::default(),
+        held: saved::Held::default(),
     }
 }
 
@@ -237,6 +231,7 @@ pub(crate) fn of(
         vanilla,
         data_version: crate::instance::first_party::data_version(&config.data_dir)?,
         kept: Mutex::default(),
+        held: saved::Held::default(),
     })))
 }
 
