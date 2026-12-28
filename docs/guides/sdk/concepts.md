@@ -26,6 +26,8 @@ A crate may hold several `[[plugin]]` tables. Then each plugin struct names its 
 
 A handler receives `&mut self` (your state), `&mut Ctx` (the call: queries, writes, log, tell) and the event. The command buffer in `Ctx` runs after the call; a call that traps loses it. Each handler is one call, and every call has a time limit ([limits](limits.md)). A system (`#[orewyn::tick]`) runs every tick, with or without a query in the manifest. It also runs at the end of each other call of the plugin, so read `ctx.tick()` rather than count its runs. To run code later or every so many ticks, schedule a [timer](events.md#timers) instead of counting ticks.
 
+A read borrows `Ctx` as shared (`&Ctx`), such as `ctx.inventory(player)`, so a helper that only reads can take `&Ctx`. `Ctx::block` is the exception: it takes `&mut Ctx`, because it keeps the section for the next read. An enum of the SDK that can grow with a later version is `#[non_exhaustive]`, so end a `match` on it with a `_` arm.
+
 ## Errors
 
 Calls that can fail return `Result<_, orewyn::Error>`. The error is the host's message text. An event handler or hook that answers nothing may return `Result<(), E>`, where `E` implements `Display`: an `Err` is a warning in the instance log with the plugin's ID and the method's name, and changes nothing else, so what the call did before stays. Such a method cannot return any other value. A trap is counted against the plugin; a plugin that traps repeatedly is [paused](../plugins.md#a-plugin-that-keeps-trapping), unless a world uses it. A pause takes nothing that the plugin made.

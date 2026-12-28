@@ -13,7 +13,7 @@ impl Ctx {
     /// # Errors
     ///
     /// A stale handle, no such advancement, or the permission is missing.
-    pub fn advancement(&mut self, player: PlayerHandle, id: &str) -> Result<Advancement, Error> {
+    pub fn advancement(&self, player: PlayerHandle, id: &str) -> Result<Advancement, Error> {
         Ok(advancement_of(&read::advancement(player.to_wit(), id)?))
     }
 
@@ -85,12 +85,7 @@ impl Ctx {
     /// # Errors
     ///
     /// A stale handle, no such statistic, or the permission is missing.
-    pub fn statistic(
-        &mut self,
-        player: PlayerHandle,
-        kind: StatKind,
-        key: &str,
-    ) -> Result<i32, Error> {
+    pub fn statistic(&self, player: PlayerHandle, kind: StatKind, key: &str) -> Result<i32, Error> {
         Ok(read::statistic(player.to_wit(), kind.name(), key)?)
     }
 

@@ -29,6 +29,7 @@
 
 /// A station that cooks, which has recipes of its own.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Cooker {
     /// A furnace: `smelting`.
     Furnace,
@@ -81,11 +82,7 @@ mod calls {
         /// # Errors
         ///
         /// When there is no such item or the permission is missing.
-        pub fn cooking_recipe(
-            &mut self,
-            cooker: Cooker,
-            item: &str,
-        ) -> Result<Option<Smelted>, Error> {
+        pub fn cooking_recipe(&self, cooker: Cooker, item: &str) -> Result<Option<Smelted>, Error> {
             let kind = match cooker {
                 Cooker::Furnace => "smelting",
                 Cooker::BlastFurnace => "blasting",

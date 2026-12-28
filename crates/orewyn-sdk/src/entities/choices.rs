@@ -1,6 +1,7 @@
 //! The choices among the values of a display.
 
 /// Which way a display turns to face the viewer.
+// closed: these are the four ways to follow the viewer on two axes or not.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Billboard {
     /// It keeps the entity's rotation.
@@ -15,6 +16,7 @@ pub enum Billboard {
 
 /// How an item display holds its item: one of the transforms of the item's model.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum ItemContext {
     /// The model as it is.
     None = 0,
@@ -39,6 +41,7 @@ pub enum ItemContext {
 }
 
 /// Where the lines of a text display start.
+// closed: a line starts in the middle, at the left or at the right.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TextAlignment {
     /// In the middle.

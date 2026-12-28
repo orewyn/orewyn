@@ -87,6 +87,7 @@ pub struct BiomeId(pub u32);
 
 /// Which heightmap to read.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum HeightKind {
     /// The highest block that is not air.
     WorldSurface = 1,

@@ -27,6 +27,7 @@ pub use stance::Stance;
 
 /// A game mode.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum GameMode {
     /// `survival`.
     Survival,

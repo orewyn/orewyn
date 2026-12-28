@@ -69,7 +69,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When no such state exists or the permission is missing.
-    pub fn block_properties(&mut self, state: BlockState) -> Result<BlockProperties, Error> {
+    pub fn block_properties(&self, state: BlockState) -> Result<BlockProperties, Error> {
         block_of(&read::block(state.0)?).ok_or_else(unreadable)
     }
 
@@ -78,7 +78,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When no such item exists or the permission is missing.
-    pub fn item_properties(&mut self, name: &str) -> Result<ItemProperties, Error> {
+    pub fn item_properties(&self, name: &str) -> Result<ItemProperties, Error> {
         item_of(&read::item(name)?).ok_or_else(unreadable)
     }
 
@@ -87,7 +87,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such tag or the permission is missing.
-    pub fn block_tag(&mut self, tag: &str) -> Result<Vec<String>, Error> {
+    pub fn block_tag(&self, tag: &str) -> Result<Vec<String>, Error> {
         Ok(read::tag("block", tag)?.lines().map(String::from).collect())
     }
 
@@ -96,7 +96,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such tag or the permission is missing.
-    pub fn item_tag(&mut self, tag: &str) -> Result<Vec<String>, Error> {
+    pub fn item_tag(&self, tag: &str) -> Result<Vec<String>, Error> {
         Ok(read::tag("item", tag)?.lines().map(String::from).collect())
     }
 
@@ -105,7 +105,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such block or tag or the permission is missing.
-    pub fn block_tagged(&mut self, block: &str, tag: &str) -> Result<bool, Error> {
+    pub fn block_tagged(&self, block: &str, tag: &str) -> Result<bool, Error> {
         Ok(read::tagged("block", tag, block)?)
     }
 
@@ -114,7 +114,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such item or tag or the permission is missing.
-    pub fn item_tagged(&mut self, item: &str, tag: &str) -> Result<bool, Error> {
+    pub fn item_tagged(&self, item: &str, tag: &str) -> Result<bool, Error> {
         Ok(read::tagged("item", tag, item)?)
     }
 
@@ -124,7 +124,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such item or state or the permission is missing.
-    pub fn correct_tool(&mut self, item: &str, state: BlockState) -> Result<bool, Error> {
+    pub fn correct_tool(&self, item: &str, state: BlockState) -> Result<bool, Error> {
         Ok(read::correct_tool(item, state.0)?)
     }
 
@@ -135,7 +135,7 @@ impl Ctx {
     /// When the block has no such property, the property no such value, or the permission is
     /// missing.
     pub fn with_property(
-        &mut self,
+        &self,
         state: BlockState,
         property: &str,
         value: &str,
@@ -148,7 +148,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such biome or the permission is missing.
-    pub fn biome_id(&mut self, name: &str) -> Result<BiomeId, Error> {
+    pub fn biome_id(&self, name: &str) -> Result<BiomeId, Error> {
         Ok(BiomeId(read::biome_id(name)?))
     }
 
@@ -157,7 +157,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such biome or the permission is missing.
-    pub fn biome_name(&mut self, biome: BiomeId) -> Result<String, Error> {
+    pub fn biome_name(&self, biome: BiomeId) -> Result<String, Error> {
         Ok(read::biome_name(biome.0)?)
     }
 
@@ -166,7 +166,7 @@ impl Ctx {
     /// # Errors
     ///
     /// When there is no such biome or the permission is missing.
-    pub fn biome_climate(&mut self, biome: BiomeId) -> Result<BiomeClimate, Error> {
+    pub fn biome_climate(&self, biome: BiomeId) -> Result<BiomeClimate, Error> {
         climate_of(&read::biome_climate(biome.0)?).ok_or_else(unreadable)
     }
 }
