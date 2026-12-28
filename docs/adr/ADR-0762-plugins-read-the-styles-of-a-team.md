@@ -1,4 +1,4 @@
-# ADR-0761. Plugins read the texts of a team with their styles
+# ADR-0762. Plugins read the texts of a team with their styles
 
 ## Context
 

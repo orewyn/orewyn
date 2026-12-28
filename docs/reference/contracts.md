@@ -713,6 +713,7 @@ Version 0.5.0; implemented by the host.
 Version 0.5.0; implemented by the host.
 
 - `all() -> String`
+- `default-world() -> String`
 - `lookup(world_name: String) -> Handle`
 - `id(target: Handle) -> String`
 - `kind(target: Handle) -> String`

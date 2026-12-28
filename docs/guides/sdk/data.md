@@ -152,6 +152,19 @@ fn changed(ctx: &mut Ctx, changed: &SettingsChanged) {
 
 A package imports what all its plugins use, so each plugin of a package asks for the permissions of the others.
 
+## The default world
+
+With `host:worlds/read` (a `world-plugin` or `stateful-world-plugin` crate), `ctx.default_world()` is the ID of the world that the config sets as [`[worlds] default`](../../reference/config.md). `ctx.world(&id)` gives its handle. A plugin needs no setting of its own that repeats the name.
+
+```rust
+# use orewyn::prelude::*;
+# fn f(ctx: &Ctx) -> Result<(), Error> {
+let lobby = ctx.world(&ctx.default_world()?)?;
+# let _ = lobby;
+# Ok(())
+# }
+```
+
 ## World time
 
 With `host:worlds/read` (a `world-plugin` or `stateful-world-plugin` crate), `ctx.world_time(world)` is the time of day of a world in ticks, counted over all days: 0 is sunrise and one day is 24000.
