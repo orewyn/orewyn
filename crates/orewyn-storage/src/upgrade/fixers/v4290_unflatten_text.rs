@@ -1,34 +1,18 @@
 //! 1.21.5: text components are NBT, not JSON strings.
 
-use crate::wire::NbtCompound;
-
 use crate::storage::upgrade::block_entities::text;
-use crate::storage::upgrade::fixer::{FixError, Fixer};
+use crate::storage::upgrade::fixer::Fixer;
 
 pub(crate) const FIXER: Fixer = Fixer {
-    block_entity: Some(block_entity),
-    item: Some(item),
-    entity: Some(entity),
+    block_entity: Some(|c| text::block_entity(c, &mut text::unflatten)),
+    item: Some(|c| text::item(c, &mut text::unflatten)),
+    entity: Some(|c| text::entity(c, &mut text::unflatten)),
     ..Fixer::new(4290, "text components as NBT")
 };
 
-fn block_entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    text::block_entity(c, &mut text::unflatten)
-}
-
-fn item(c: &mut NbtCompound) -> Result<(), FixError> {
-    text::item(c, &mut text::unflatten)
-}
-
-#[expect(clippy::unnecessary_wraps, reason = "a `Fixer` hook")]
-fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
-    text::entity(c, &mut text::unflatten);
-    Ok(())
-}
-
 #[cfg(test)]
 mod tests {
-    use crate::wire::Nbt;
+    use crate::wire::{Nbt, NbtCompound};
 
     use super::*;
     use crate::storage::upgrade::block_entities::util::{compound, text_tag};
@@ -39,7 +23,7 @@ mod tests {
             "CustomName",
             text_tag("{\"text\":\"Loot\",\"bold\":true,\"extra\":[\"!\",{\"text\":\"?\"}]}"),
         );
-        block_entity(&mut chest).unwrap();
+        text::block_entity(&mut chest, &mut text::unflatten).unwrap();
         let extra = crate::storage::upgrade::block_entities::util::list(vec![
             compound([("", text_tag("!"))]),
             compound([("text", text_tag("?"))]),

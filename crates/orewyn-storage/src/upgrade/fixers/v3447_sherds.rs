@@ -7,7 +7,7 @@ use crate::storage::upgrade::fixer::{FixError, Fixer};
 
 pub(crate) const FIXER: Fixer = Fixer {
     block_entity: Some(block_entity),
-    item: Some(item),
+    item: Some(|c| rename::item(c, SHERDS)),
     ..Fixer::new(3447, "pottery sherds")
 };
 
@@ -28,8 +28,4 @@ const SHERDS: &[(&str, &str)] = sherds!("angler" "archer" "arms_up" "blade" "bre
 fn block_entity(c: &mut NbtCompound) -> Result<(), FixError> {
     rename::pot_sherds(c, SHERDS);
     Ok(())
-}
-
-fn item(c: &mut NbtCompound) -> Result<(), FixError> {
-    rename::item(c, SHERDS)
 }

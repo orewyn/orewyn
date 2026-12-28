@@ -2,8 +2,9 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
+use crate::storage::upgrade::block_entities::util::bool_tag;
 use crate::storage::upgrade::fixer::{FixError, Fixer};
-use crate::storage::upgrade::nbt_values::{boolean, int};
+use crate::storage::upgrade::nbt_values::int;
 use crate::storage::upgrade::walk;
 
 pub(crate) const FIXER: Fixer = Fixer {
@@ -17,7 +18,7 @@ fn level(level: &mut NbtCompound) -> Result<(), FixError> {
     level.remove("DayTime");
     let clock = NbtCompound::new()
         .with("total_ticks", Nbt::Long(ticks.unwrap_or(0)))
-        .with("paused", boolean(false));
+        .with("paused", bool_tag(false));
     let clocks = NbtCompound::new().with("minecraft:overworld", Nbt::Compound(clock));
     level.insert("world_clocks", Nbt::Compound(clocks));
     Ok(())

@@ -1,5 +1,5 @@
 //! What one mob has of its own, as the provider of its mobs gives it
-//! ([ADR-0749](../../../../docs/adr/ADR-0749-each-mob-has-the-attributes-that-its-provider-gives-it.md)).
+//! ([ADR-0750](../../../../docs/adr/ADR-0750-each-mob-has-the-attributes-that-its-provider-gives-it.md)).
 
 use orewyn_shared::world::mobs::MobAttributes;
 

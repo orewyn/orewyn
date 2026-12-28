@@ -2,7 +2,7 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
-use crate::storage::upgrade::block_entities::util::{int_at, is_id, rename_key};
+use crate::storage::upgrade::block_entities::util::{int_at, is_id, is_one_of, rename_key};
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 
 pub(crate) const FIXER: Fixer = Fixer {
@@ -37,10 +37,7 @@ fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
         }
         join(c, ["HomePosX", "HomePosY", "HomePosZ"], "home_pos");
         rename_key(c, "HasEgg", "has_egg");
-    } else if ["item_frame", "glow_item_frame", "painting", "leash_knot"]
-        .iter()
-        .any(|kind| is_id(c, &format!("minecraft:{kind}")))
-    {
+    } else if is_one_of(c, "item_frame glow_item_frame painting leash_knot") {
         join(c, ["TileX", "TileY", "TileZ"], "block_pos");
     }
     Ok(())

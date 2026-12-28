@@ -2,9 +2,10 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
+use crate::storage::upgrade::block_entities::util::{bool_tag, rename_key};
 use crate::storage::upgrade::fixer::FixError;
 use crate::storage::upgrade::nbt::{child, each};
-use crate::storage::upgrade::nbt_values::{boolean, flag, int_or, list, rename_key};
+use crate::storage::upgrade::nbt_values::{flag, int_or, list};
 
 const DRAGON: [(&str, &str); 6] = [
     ("NeedsStateScanning", "needs_state_scanning"),
@@ -61,7 +62,7 @@ pub(super) fn weather(level: &mut NbtCompound) {
         level.remove(old);
     }
     for key in ["raining", "thundering"] {
-        data.insert(key, boolean(flag(level, key)));
+        data.insert(key, bool_tag(flag(level, key)));
         level.remove(key);
     }
     level.insert("weather_data", Nbt::Compound(data));

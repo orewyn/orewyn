@@ -2,6 +2,7 @@
 
 use crate::wire::{Nbt, NbtCompound};
 
+use crate::storage::upgrade::block_entities::util::compound_at;
 use crate::storage::upgrade::fixer::{FixError, Fixer};
 use crate::storage::upgrade::nbt_values::int_or;
 use crate::storage::upgrade::walk;
@@ -16,14 +17,11 @@ fn level(level: &mut NbtCompound) -> Result<(), FixError> {
     if level.get("DragonFight").is_some() {
         return Ok(());
     }
-    let compound = |c: &NbtCompound, key: &str| {
-        c.get(key)
-            .and_then(Nbt::as_compound)
-            .cloned()
-            .unwrap_or_default()
-    };
-    let end = compound(&compound(level, "DimensionData"), "1");
-    let mut fight = compound(&end, "DragonFight");
+    let mut fight = compound_at(level, "DimensionData")
+        .and_then(|dimensions| compound_at(dimensions, "1"))
+        .and_then(|end| compound_at(end, "DragonFight"))
+        .cloned()
+        .unwrap_or_default();
     if let Some(Nbt::Compound(p)) = fight.get("ExitPortalLocation") {
         let pos = ["X", "Y", "Z"].map(|k| int_or(p, k, 0)).to_vec();
         fight.insert("ExitPortalLocation", Nbt::IntArray(pos));

@@ -4,11 +4,11 @@
 use orewyn_anvil::ChunkCodec;
 use orewyn_model::wire::Nbt;
 
-use super::chunk::{Layout, chunk_nbt, decode, insert, section_count};
+use super::chunk::{chunk_nbt, decode, insert, section_count};
 use super::cursor::Cursor;
 use super::lists::Lists;
 use super::sections::{add_sections, read_sections};
-use super::v12::light;
+use super::v12::LAYOUT;
 use super::{MAX_CHUNKS, Slime};
 use orewyn_storage::WorldImage;
 
@@ -26,12 +26,6 @@ pub(super) fn read(
         user: input.zstd("the world's extra data")?,
         ..WorldImage::default()
     };
-    let layout = Layout {
-        flags: 0,
-        light,
-        packed: false,
-        repeats: true,
-    };
     let min = codec.dimension.min_y >> 4;
     let mut chunks = Cursor::new(&data);
     for _ in 0..chunks.size(MAX_CHUNKS, "the chunk count")? {
@@ -39,7 +33,7 @@ pub(super) fn read(
         let heightmaps = chunks.compound("the heightmaps")?;
         let count = section_count(codec, &mut chunks, (x, z))?;
         let mut nbt = chunk_nbt(codec, x, z);
-        let sections = read_sections(&mut chunks, count, min, &layout)?;
+        let sections = read_sections(&mut chunks, count, min, &LAYOUT)?;
         add_sections(&mut nbt, sections, min)?;
         if let Some(maps) = heightmaps {
             nbt.insert("Heightmaps", Nbt::Compound(maps));

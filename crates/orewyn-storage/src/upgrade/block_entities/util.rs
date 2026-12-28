@@ -22,6 +22,24 @@ pub(crate) fn is_id(c: &NbtCompound, id: &str) -> bool {
     str_at(c, "id").is_some_and(|found| ensure_namespaced(found) == id)
 }
 
+/// Whether the `id` of `c` is one of `names`, which are separated by spaces and in the
+/// `minecraft` namespace.
+pub(crate) fn is_one_of(c: &NbtCompound, names: &str) -> bool {
+    str_at(c, "id").is_some_and(|found| {
+        let found = ensure_namespaced(found);
+        let name = found.strip_prefix("minecraft:");
+        name.is_some_and(|name| names.split_whitespace().any(|n| n == name))
+    })
+}
+
+/// Whether `c` is the block entity of a sign.
+pub(crate) fn is_sign(c: &NbtCompound) -> bool {
+    matches!(
+        str_at(c, "id"),
+        Some("minecraft:sign" | "minecraft:hanging_sign")
+    )
+}
+
 /// The number as an integer, whatever its tag.
 #[expect(
     clippy::cast_possible_truncation,

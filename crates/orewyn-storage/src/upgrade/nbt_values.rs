@@ -3,7 +3,9 @@
 
 use crate::wire::{Nbt, NbtCompound, NbtList};
 
+use crate::storage::upgrade::block_entities::util::ensure_namespaced;
 use crate::storage::upgrade::fixer::FixError;
+use crate::storage::upgrade::nbt::child;
 
 /// The number at `key`, of any integer width. Fixers read it with a default.
 pub(crate) fn int(c: &NbtCompound, key: &str) -> Option<i64> {
@@ -28,11 +30,6 @@ pub(crate) fn flag(c: &NbtCompound, key: &str) -> bool {
     int(c, key).is_some_and(|v| v != 0)
 }
 
-/// A boolean as NBT stores it.
-pub(crate) fn boolean(v: bool) -> Nbt {
-    Nbt::Byte(i8::from(v))
-}
-
 /// The `Double` at `key` (a `Float` widens), or `default`.
 pub(crate) fn double_or(c: &NbtCompound, key: &str, default: f64) -> f64 {
     match c.get(key) {
@@ -42,25 +39,9 @@ pub(crate) fn double_or(c: &NbtCompound, key: &str, default: f64) -> f64 {
     }
 }
 
-/// `name` with a namespace.
-pub(crate) fn namespaced(name: &str) -> String {
-    if name.contains(':') {
-        name.to_owned()
-    } else {
-        format!("minecraft:{name}")
-    }
-}
-
 /// The namespaced string at `key`, or `default`.
 pub(crate) fn name_or(c: &NbtCompound, key: &str, default: &str) -> String {
-    namespaced(c.get(key).and_then(Nbt::as_str).unwrap_or(default))
-}
-
-/// Moves the value at `from` to `to`, if there is one.
-pub(crate) fn rename_key(c: &mut NbtCompound, from: &str, to: &str) {
-    if let Some(v) = c.remove(from) {
-        c.insert(to, v);
-    }
+    ensure_namespaced(c.get(key).and_then(Nbt::as_str).unwrap_or(default))
 }
 
 /// A list of `items`, which have to be of one type.
@@ -76,10 +57,10 @@ pub(crate) fn values(
     key: &str,
     mut f: impl FnMut(&mut NbtCompound) -> Result<(), FixError>,
 ) -> Result<(), FixError> {
-    crate::storage::upgrade::nbt::child(c, key, |map| {
+    child(c, key, |map| {
         let names: Vec<String> = map.iter().map(|(n, _)| n.to_owned()).collect();
         for name in names {
-            crate::storage::upgrade::nbt::child(map, &name, &mut f)?;
+            child(map, &name, &mut f)?;
         }
         Ok(())
     })
