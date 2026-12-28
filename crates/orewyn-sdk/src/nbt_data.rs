@@ -6,6 +6,11 @@
 //! after this tick's calls, in the order asked, and before a read that was asked after it. One
 //! that cannot apply, such as for an entity that is gone, is logged and dropped.
 //!
+//! A value that the plugin holds, such as the NBT of a block entity, takes the same paths at
+//! once: [`Ctx::select_tag`](crate::ctx::Ctx::select_tag),
+//! [`Ctx::write_tag`](crate::ctx::Ctx::write_tag) and
+//! [`Ctx::show_tag`](crate::ctx::Ctx::show_tag). They need `host:registry/read`.
+//!
 //! ```
 //! use orewyn::nbt_data::DataTarget;
 //! use orewyn::prelude::*;
@@ -21,8 +26,8 @@
 
 use alloc::vec::Vec;
 
-pub use orewyn_shared::world::tag::Tag;
 use orewyn_shared::world::tag::binary;
+pub use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::Uuid;
 use crate::answer::Answer;
@@ -39,6 +44,40 @@ pub enum DataTarget<'a> {
     Entity(Uuid),
     /// The command storage with this ID, such as `acme:arena`.
     Storage(&'a str),
+}
+
+/// A change of a value that the plugin holds, as `/data modify`, `merge` and `remove` do.
+// closed: the changes of vanilla's `/data`; `append` and `prepend` are `Insert` at -1 and 0
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TagEdit<'a> {
+    /// Deep-merges a compound into every compound that the path selects.
+    Merge(&'a Tag),
+    /// Puts a value in every place that the path selects.
+    Set(&'a Tag),
+    /// Takes away what the path selects.
+    Remove,
+    /// Inserts a value into every list that the path selects, at an index that counts from
+    /// the end if negative.
+    Insert(i32, &'a Tag),
+}
+
+/// What a change did: how many tags it changed, or why the path does not fit the value,
+/// which then is as it was.
+// closed: what vanilla's `/data` tells apart
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum Edited {
+    /// This many tags changed. 0 means that the value already was so.
+    Changed(usize),
+    /// Nothing is at the path: vanilla's "Found no elements matching".
+    NothingFound,
+    /// What the path selects is no compound: "Expected object".
+    NotCompound,
+    /// What the path selects is no list: "Expected list".
+    NotList,
+    /// The value has the wrong type for its place.
+    WrongType,
+    /// The index is outside the list: "Invalid list index".
+    BadIndex,
 }
 
 /// The value that the instance packs as `{v: value}`.

@@ -102,6 +102,8 @@ pub(crate) struct Inventory {
     pub attributes: Vec<crate::model::AttributeState>,
     /// The attribute base values that plugins set.
     pub bases: BTreeMap<&'static str, f64>,
+    /// The attribute modifiers that plugins added, which last as `bases` do.
+    pub modifiers: crate::model::Modifiers,
     /// Where the boots last did something.
     pub(crate) footing: enchantments::Footing,
 }
@@ -126,6 +128,7 @@ impl Default for Inventory {
             book: RecipeBook::default(),
             attributes: Vec::new(),
             bases: BTreeMap::new(),
+            modifiers: crate::model::Modifiers::default(),
             footing: enchantments::Footing::default(),
         }
     }

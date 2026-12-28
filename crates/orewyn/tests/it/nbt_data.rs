@@ -128,6 +128,41 @@ async fn a_plugin_reads_merges_and_removes_the_data_of_an_entity_a_player_and_a_
     instance.shutdown().await;
 }
 
+#[tokio::test]
+async fn a_plugin_uses_paths_on_a_compound_that_it_holds() {
+    let dir = plugins::package_of("orewyn_test_nbt_data");
+    let world = dir.path.join("world");
+    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
+    let config = config(&dir, &world, rcon);
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat)
+        .await
+        .unwrap();
+    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(admin.login("eight888").await.unwrap());
+
+    for (line, told) in [
+        ("tag-new {list:[1,3],deep:{a:1b}}", ""),
+        ("tag-insert list 1 2", "changed 1"),
+        ("tag-insert list -1 4", "changed 1"),
+        ("tag-get list[]", "[Int(1), Int(2), Int(3), Int(4)]"),
+        ("tag-insert list 9 5", "BadIndex"),
+        ("tag-insert deep 0 5", "NotList"),
+        ("tag-merge deep {b:2b}", "changed 1"),
+        ("tag-merge deep {b:2b}", "changed 0"),
+        ("tag-merge list {b:2b}", "NotCompound"),
+        ("tag-set list[0] 7", "changed 1"),
+        ("tag-remove list[{}]", "changed 0"),
+        ("tag-remove list", "changed 1"),
+        ("tag-set none[0].a 1", "NothingFound"),
+        ("tag-get list", "[]"),
+        ("tag-show", "{deep: {a: 1b, b: 2b}}"),
+    ] {
+        assert_eq!(admin.run(line).await, told, "{line}");
+    }
+    instance.shutdown().await;
+}
+
 /// Puts a written book on the lectern at `x`, which fills it in, and returns what `ann`
 /// sees on opening it.
 async fn lectern_book(instance: &Instance, ann: &mut Player, x: i32) -> String {

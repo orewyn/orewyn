@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 
 use crate::model::item::{ItemStack, MapChange, MapStore, Maps, NewMap};
-use crate::model::map::{MAX_SCALE, MapData, MapPatch, SIDE};
+use crate::model::map::{MAX_SCALE, MapData, MapPatch, MapRules, SIDE};
 
 #[derive(Debug, Default)]
 struct Shelved {
@@ -29,12 +29,21 @@ pub(super) fn join(a: Option<Area>, b: Area) -> Area {
     [x0.min(a0), z0.min(b0), x1.max(a1), z1.max(b1)]
 }
 
+/// Whether `patch` is a rectangle of the map with a colour for each pixel.
+pub(crate) fn fits(patch: &MapPatch) -> bool {
+    let [x, z, width, height] = [patch.x, patch.z, patch.width, patch.height].map(usize::from);
+    width > 0
+        && height > 0
+        && x + width <= SIDE
+        && z + height <= SIDE
+        && patch.colors.len() == width * height
+}
+
 /// Writes `patch` into the drawing. Returns what changed, `None` if nothing did or the
 /// patch does not fit the map.
-fn apply(colors: &mut [u8], patch: &MapPatch) -> Option<Area> {
+pub(super) fn apply(colors: &mut [u8], patch: &MapPatch) -> Option<Area> {
     let [x, z, width, height] = [patch.x, patch.z, patch.width, patch.height].map(usize::from);
-    let fits = width > 0 && x + width <= SIDE && z + height <= SIDE;
-    if !fits || patch.colors.len() != width * height {
+    if !fits(patch) || z + height > SIDE {
         return None;
     }
     let mut changed = None;
@@ -58,6 +67,8 @@ pub(crate) struct MapShelf {
     shelved: Mutex<Shelved>,
     /// Held while a new map takes its ID.
     making: Mutex<()>,
+    /// The vanilla data that plugins name cursors with.
+    pub(crate) rules: Arc<MapRules>,
 }
 
 impl MapShelf {
@@ -66,7 +77,14 @@ impl MapShelf {
             store,
             shelved: Mutex::default(),
             making: Mutex::default(),
+            rules: Arc::default(),
         }
+    }
+
+    /// The same, with the cursor types that plugins may name.
+    pub(crate) fn with_rules(mut self, rules: Arc<MapRules>) -> Self {
+        self.rules = rules;
+        self
     }
 
     fn shelved(&self) -> MutexGuard<'_, Shelved> {
@@ -77,7 +95,7 @@ impl MapShelf {
     ///
     /// `ponytail:` the first look at a map reads its file on the tick thread. Upgrade path:
     /// read it beside the chunks.
-    pub(super) fn get(&self, id: i32) -> Option<Arc<MapData>> {
+    pub(crate) fn get(&self, id: i32) -> Option<Arc<MapData>> {
         let mut shelved = self.shelved();
         if let Some(map) = shelved.maps.get(&id) {
             return Some(Arc::clone(map));
@@ -103,10 +121,6 @@ impl MapShelf {
     }
 
     /// Paints a rectangle of an unlocked map, which its holders are sent at the next tick.
-    #[cfg_attr(
-        not(test),
-        expect(dead_code, reason = "orewyn#533 opens drawing to plugins")
-    )]
     pub(super) fn paint(&self, id: i32, patch: &MapPatch) {
         let Some(mut map) = self.get(id).filter(|m| !m.locked) else {
             return;
@@ -118,6 +132,15 @@ impl MapShelf {
         let mut shelved = self.shelved();
         let before = shelved.painted.get(&id).copied();
         shelved.painted.insert(id, join(before, area));
+    }
+
+    /// Sets whether a map marks players and frames.
+    pub(super) fn set_tracking(&self, id: i32, tracking: bool) {
+        let Some(mut map) = self.get(id).filter(|m| m.tracking != tracking) else {
+            return;
+        };
+        Arc::make_mut(&mut map).tracking = tracking;
+        self.put(id, map);
     }
 
     /// What was painted since the last call, by map.

@@ -92,6 +92,7 @@ impl State {
                 Op::Npc { key, npc } => self.apply_npc(key, npc),
                 Op::NpcChange { key, change } => self.change_npc(&key, change),
                 Op::Tab { plugin, change } => self.apply_tab(&plugin, change),
+                Op::Map(ask) => self.apply_map(ask),
                 Op::Fake(request) => self.apply_fake(request),
                 Op::Hidden { plugin, change } => self.apply_hidden(&plugin, change),
                 Op::Entity(op) => self.apply_entity(op),

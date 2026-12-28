@@ -627,7 +627,44 @@ With `host:maps/write`, `ctx.create_map(world, x, z, scale)` makes a blank map a
 
 The instance does nothing when a player uses an empty map. A plugin reacts to `orewyn:player/use-item`, makes the map, takes the empty map with `ctx.take_items` or `ctx.set_slot` and gives the filled one. `orewyn::maps` shows the item.
 
-A new map is blank. No plugin can draw on it yet ([orewyn#533](https://github.com/orewyn/orewyn/issues/533)).
+A new map is blank.
+
+## Draw on maps
+
+The same permission draws on a map and puts cursors on it. Holders are sent only the pixels that change.
+
+| Call | What it does |
+|---|---|
+| `ctx.set_map_pixels_for_all(map, x, y, width, colors)` | Draws rows of `width` pixels into the drawing, which is saved and everyone sees. A locked map refuses it |
+| `ctx.set_map_pixels(player, ..)` | Draws over the drawing for one player. Nothing of it is saved, and colour 0 takes the pixel away |
+| `ctx.set_map_cursors_for_all(map, cursors)` | Puts your cursors on the map, in place of those you put before |
+| `ctx.set_map_cursors(player, ..)` | The same for one player |
+| `ctx.set_map_tracking(map, false)` | Stops the map marking players and frames, which a picture wants |
+| `ctx.map_info(map)` | The world, middle, scale, lock and tracking of a map |
+
+A plugin changes maps at most 512 times in one tick. A player has drawings of their own on at most 64 maps. Cursors and drawings for one player end when the player leaves or the plugin is removed, so put them again. A plugin keeps cursor lists for at most 1024 pairs of a map and a viewer, and a drawing that a player would get on a 65th map is dropped.
+
+A colour is a vanilla map colour: a base colour times 4 plus a shade, and 0 is clear. `orewyn::maps::MapCanvas` finds it for you. A canvas is a picture of one map or of up to 16 by 16 maps, with rectangles, text and RGBA images. `ctx.set_map_canvas_for_all(&maps, &canvas)` draws it into one map each, row by row from the top left.
+
+```rust
+use orewyn::maps::MapCanvas;
+use orewyn::prelude::*;
+
+# #[cfg(any(feature = "world-plugin", feature = "stateful-world-plugin"))]
+fn sign(ctx: &mut Ctx, world: WorldHandle) -> Result<[i32; 2], Error> {
+    let maps = [ctx.create_map(world, 0, 0, 0)?, ctx.create_map(world, 0, 0, 0)?];
+    let mut canvas = MapCanvas::new(2, 1)?;
+    canvas.fill(0, 0, 256, 128, 34);
+    canvas.text(8, 8, "Welcome", 119);
+    for map in maps {
+        ctx.set_map_tracking(map, false)?;
+    }
+    ctx.set_map_canvas_for_all(&maps, &canvas)?;
+    Ok(maps)
+}
+```
+
+To show it on a wall, hang item frames in two columns and put a `filled_map` of each number in them, in the same order. `ctx.set_frame` puts an item into a frame.
 
 ## Values on items, worlds, chunks, blocks, players and entities
 
@@ -916,6 +953,39 @@ fn answer(ctx: &mut Ctx, asked: &mut Vec<(Ticket, Later)>, reply: &Answer<Vec<Ta
 # let _ = (ask, answer);
 ```
 
+### Paths on a value that you hold
+
+A value that you hold, such as the NBT of a block entity, takes the same paths at once. These calls touch nothing of the world and need `host:registry/read`.
+
+| Method | What it does |
+|---|---|
+| `select_tag` | Returns every match of the path; empty when nothing matches. |
+| `write_tag` | Merges, sets, removes or inserts at the path, as `TagEdit` says. Returns `Edited`: how many tags changed, or why the path does not fit. |
+| `show_tag` | Returns the text that vanilla shows for a value: its SNBT, coloured. |
+
+`TagEdit::Insert(-1, &value)` appends to a list and `TagEdit::Insert(0, &value)` prepends. Unless `write_tag` answers `Edited::Changed` with a number over 0, the value stays as it was.
+
+Read the NBT of a block entity with `orewyn::chunks::tag::binary::read`, and write it back with `binary::write` and `set_block_entities`.
+
+```rust
+use orewyn::nbt_data::{Edited, TagEdit, Tag};
+use orewyn::chunks::tag::binary;
+use orewyn::prelude::*;
+
+/// Renames every item of the block entity whose NBT is `nbt`.
+fn rename(ctx: &mut Ctx, nbt: &mut Vec<u8>) -> Result<(), Error> {
+    let mut held = binary::read(nbt).map_err(|_| Error::new("bad NBT"))?;
+    let name = Tag::String("Loot".into());
+    let path = "Items[].components.\"minecraft:custom_name\"";
+    if ctx.write_tag(&mut held, path, TagEdit::Set(&name))? == Edited::Changed(0) {
+        return Ok(());
+    }
+    *nbt = binary::write(&held);
+    Ok(())
+}
+# let _ = rename;
+```
+
 ## Any entity
 
 A command that takes `<targets:entities>` can act on every entity that the selector names, also one that your plugin did not spawn. Ask for the permission `host:entities/any` and pass the `uuid` of the entity:
@@ -941,6 +1011,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `damage_any_by` | Hurts it by an entity, from whom it is pushed away, and caused by a second one, such as the shooter of an arrow, whom the death message names. |
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
+| `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
 | `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |

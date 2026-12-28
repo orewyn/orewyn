@@ -21,7 +21,7 @@ struct Inherited {
 }
 
 /// The text of a component: a string, a list or a compound.
-pub(super) fn read(value: &Tag) -> Result<Text, Error> {
+pub(crate) fn read(value: &Tag) -> Result<Text, Error> {
     own_text(value, 0)
 }
 

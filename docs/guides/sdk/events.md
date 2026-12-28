@@ -268,12 +268,37 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 | `ctx.set_level`, `set_progress`, `give_experience`, `add_experience` | Changes experience |
 | `ctx.effects`, `add_effect`, `remove_effect`, `clear_effects` | Status effects; `add_effect(player, "speed", 1, 600, false)` takes the amplifier, the ticks or -1, and whether particles show |
 | `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values; vanilla `movement_speed` is 0.1 |
+| `ctx.attribute_modifiers`, `add_attribute_modifier`, `remove_attribute_modifier` | [Modifiers](#attribute-modifiers) of those values, by ID |
 | `ctx.damage_player(player, "starve", 1.0)` | Hurts by a damage type, through armour, effects and `orewyn:player/damage` |
 | `ctx.set_velocity(player, [0.0, 1.5, 0.0])` | Launches, in blocks per tick |
 
 - Health 0 kills. More than the maximum gives the maximum.
 - An attribute that you set stays through a death and a change of world. A player who joins again starts with the vanilla value, so set it at `orewyn:player/join`.
 - A launch is at most 3.9 blocks per tick on each axis. Movement validation does not set such a player back.
+
+### Attribute modifiers
+
+A modifier changes an attribute without replacing what another plugin set. Each has an ID, so you take your own off again:
+
+```rust
+use orewyn::players::{AttributeModifier, ModifierOperation};
+use orewyn::prelude::*;
+
+fn hurry(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
+    let modifier = AttributeModifier {
+        id: "acme:hurry".into(),
+        amount: 0.2,
+        operation: ModifierOperation::AddMultipliedTotal,
+    };
+    ctx.add_attribute_modifier(player, "movement_speed", &modifier)
+}
+```
+
+- The attributes are those of `set_attribute`. `AddValue` applies first, then `AddMultipliedBase`, then `AddMultipliedTotal`, as vanilla. The result is held within the range of the attribute.
+- Adding an ID again replaces the modifier. An attribute keeps 64 modifiers of plugins at most.
+- A modifier stays and ends as a base value does.
+- `attribute_modifiers` lists those that plugins added, not those of items and effects.
+- For a mob or a player that you name by UUID, `add_attribute_modifier_any` and `remove_attribute_modifier_any` need `host:entities/any`.
 
 ### Hunger
 

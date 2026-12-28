@@ -1,6 +1,8 @@
 //! `/nbt-get`, `/nbt-merge`, `/nbt-set` and `/nbt-remove` on an entity or player, and the same
 //! with `box` in the name on a command storage. A read is told to whoever asked, as
 //! `<path>: <matches>`.
+//!
+//! `/tag-new` holds a compound, and the other `/tag-` commands use paths on it at once.
 #![no_std]
 
 extern crate alloc;
@@ -10,7 +12,7 @@ use alloc::string::String;
 use alloc::vec::Vec;
 
 use orewyn::cmd::Entity;
-use orewyn::nbt_data::{DataTarget, Tag};
+use orewyn::nbt_data::{Compound, DataTarget, Edited, Tag, TagEdit};
 use orewyn::prelude::*;
 use orewyn::cmd::Later;
 use orewyn::{Answer, Ticket, Uuid};
@@ -20,9 +22,28 @@ use orewyn::{Answer, Ticket, Uuid};
 struct Data {
     /// Who asked, and for which path.
     asked: Vec<(Ticket, Later, String)>,
+    /// The compound that the `/tag-` commands use.
+    held: Compound,
 }
 
 impl Data {
+    /// Changes the held compound and says what that did.
+    fn edit(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        path: &str,
+        edit: TagEdit<'_>,
+    ) -> Result<(), Error> {
+        let done = ctx.write_tag(&mut self.held, path, edit)?;
+        let said = match done {
+            Edited::Changed(count) => format!("changed {count}"),
+            why => format!("{why:?}"),
+        };
+        cmd.reply(ctx, said);
+        Ok(())
+    }
+
     fn get(
         &mut self,
         ctx: &mut Ctx,
@@ -110,6 +131,72 @@ impl Data {
     #[orewyn::command("nbt-box-remove <path:string>")]
     fn box_remove(&mut self, ctx: &mut Ctx, _cmd: &Command, path: &str) -> Result<(), Error> {
         ctx.remove_data(DataTarget::Storage("test:box"), path)
+    }
+
+    #[orewyn::command("tag-new <value:text>")]
+    fn tag_new(&mut self, ctx: &mut Ctx, _cmd: &Command, value: &str) -> Result<(), Error> {
+        let Tag::Compound(value) = ctx.parse_snbt(value)? else {
+            return Err(Error::new("no compound"));
+        };
+        self.held = value;
+        Ok(())
+    }
+
+    #[orewyn::command("tag-get <path:string>")]
+    fn tag_get(&mut self, ctx: &mut Ctx, cmd: &Command, path: &str) -> Result<(), Error> {
+        let found = ctx.select_tag(&self.held, path)?;
+        cmd.reply(ctx, format!("{found:?}"));
+        Ok(())
+    }
+
+    #[orewyn::command("tag-show")]
+    fn tag_show(&mut self, ctx: &mut Ctx, cmd: &Command) -> Result<(), Error> {
+        let shown = ctx.show_tag(&Tag::Compound(self.held.clone()))?;
+        cmd.reply(ctx, shown);
+        Ok(())
+    }
+
+    #[orewyn::command("tag-merge <path:string> <value:text>")]
+    fn tag_merge(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        path: &str,
+        value: &str,
+    ) -> Result<(), Error> {
+        let value = ctx.parse_snbt(value)?;
+        self.edit(ctx, cmd, path, TagEdit::Merge(&value))
+    }
+
+    #[orewyn::command("tag-set <path:string> <value:text>")]
+    fn tag_set(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        path: &str,
+        value: &str,
+    ) -> Result<(), Error> {
+        let value = ctx.parse_snbt(value)?;
+        self.edit(ctx, cmd, path, TagEdit::Set(&value))
+    }
+
+    #[orewyn::command("tag-remove <path:string>")]
+    fn tag_remove(&mut self, ctx: &mut Ctx, cmd: &Command, path: &str) -> Result<(), Error> {
+        self.edit(ctx, cmd, path, TagEdit::Remove)
+    }
+
+    #[orewyn::command("tag-insert <path:string> <index:int> <value:text>")]
+    fn tag_insert(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        path: &str,
+        index: i64,
+        value: &str,
+    ) -> Result<(), Error> {
+        let value = ctx.parse_snbt(value)?;
+        let index = i32::try_from(index).map_err(|_| Error::new("no index"))?;
+        self.edit(ctx, cmd, path, TagEdit::Insert(index, &value))
     }
 
     #[orewyn::data_read]

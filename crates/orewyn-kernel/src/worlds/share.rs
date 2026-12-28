@@ -21,6 +21,7 @@ pub(super) enum Limit {
     Restored,
     BlockEntities,
     Maps,
+    MapChanges,
 }
 
 /// The uses of this tick.

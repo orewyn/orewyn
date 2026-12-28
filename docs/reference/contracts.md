@@ -221,6 +221,8 @@ Version 0.1.0; implemented by the host.
 - `clear-effects(uuid: String) -> ()`
 - `set-attribute(uuid: String, name: String, value: f64) -> ()`
 - `reset-attribute(uuid: String, name: String) -> ()`
+- `add-attribute-modifier(uuid: String, name: String, modifier: attribute-modifier) -> ()`
+- `remove-attribute-modifier(uuid: String, name: String, modifier: String) -> ()`
 - `equip(uuid: String, items: Vec<u8>) -> ()`
 - `mount(uuid: String, vehicle: String) -> ()`
 - `dismount(uuid: String) -> ()`
@@ -371,6 +373,12 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `create(target: Handle, x: i32, z: i32, scale: u8) -> i32`
+- `draw(map: i32, x: u8, y: u8, width: u8, colors: Vec<u8>) -> ()`
+- `draw-for(viewer: Handle, map: i32, x: u8, y: u8, width: u8, colors: Vec<u8>) -> ()`
+- `cursors(map: i32, cursors: Vec<u8>) -> ()`
+- `cursors-for(viewer: Handle, map: i32, cursors: Vec<u8>) -> ()`
+- `set-tracking(map: i32, tracking: bool) -> ()`
+- `info(map: i32) -> Vec<u8>`
 
 ## `host:menus/write`
 
@@ -391,6 +399,17 @@ Version 0.1.0; implemented by the host.
 
 - `find-path(target: Handle, query: Vec<u8>) -> Vec<u8>`
 - `block(target: Handle, x: i32, y: i32, z: i32) -> u8`
+
+## `host:nbt/path`
+
+Version 0.1.0; implemented by the host.
+
+- `select(value: Vec<u8>, path: String) -> Vec<u8>`
+- `merge(value: Vec<u8>, path: String, added: Vec<u8>) -> Vec<u8>`
+- `set(value: Vec<u8>, path: String, to: Vec<u8>) -> Vec<u8>`
+- `remove(value: Vec<u8>, path: String) -> Vec<u8>`
+- `insert(value: Vec<u8>, path: String, index: i32, element: Vec<u8>) -> Vec<u8>`
+- `show(value: Vec<u8>) -> Vec<u8>`
 
 ## `host:nbt/read`
 
@@ -470,6 +489,8 @@ Version 0.3.0; implemented by the host.
 - `clear-effects(player: Handle) -> ()`
 - `set-attribute(player: Handle, name: String, value: f64) -> ()`
 - `reset-attribute(player: Handle, name: String) -> ()`
+- `add-attribute-modifier(player: Handle, name: String, modifier: attribute-modifier) -> ()`
+- `remove-attribute-modifier(player: Handle, name: String, modifier: String) -> ()`
 - `set-velocity(player: Handle, x: f64, y: f64, z: f64) -> ()`
 - `sleep(player: Handle, x: i32, y: i32, z: i32) -> ()`
 - `wake(player: Handle) -> ()`
@@ -495,6 +516,7 @@ Version 0.3.0; implemented by the host.
 - `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
+- `attribute-modifiers(player: Handle, name: String) -> Vec<attribute-modifier>`
 - `fishing(player: Handle) -> Option<bobber>`
 
 ## `host:profiles/lookup`
