@@ -1,9 +1,9 @@
 //! What a player does with a vehicle: getting on and off it, and steering it
 //! ([ADR-0569](../../../../docs/adr/ADR-0569-plugins-see-rides.md)).
 
-use super::decisions::{Cancellable, FieldDef};
+use super::Raised;
+use super::decl::event;
 use super::player::MOVE_FIELDS;
-use super::{Event, Raised};
 use crate::clients::Ride;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -71,31 +71,13 @@ pub struct PlayerVehicleMove {
     pub on_ground: bool,
 }
 
-macro_rules! ride_events {
-    ($($event:ident => $name:literal),* $(,)?) => {$(
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-    )*};
+event! {
+    PlayerMount => "orewyn:player/mount";
+    PlayerDismount => "orewyn:player/dismount";
+    PlayerVehicleMove => "orewyn:player/vehicle-move", MOVE_FIELDS;
 }
-
-ride_events!(
-    PlayerMount => "orewyn:player/mount",
-    PlayerDismount => "orewyn:player/dismount",
-    PlayerVehicleMove => "orewyn:player/vehicle-move",
-);
 
 // It has the one `cancel` field of a move.
-impl Cancellable for PlayerVehicleMove {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
 
 fn ride(r: pe::Ride) -> Ride {
     Ride {

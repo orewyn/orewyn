@@ -47,10 +47,8 @@ impl Ctx {
         position: impl Into<Vec3>,
         rotation: impl Into<Rotation>,
     ) -> Result<(), Error> {
-        let position: Vec3 = position.into();
-        let rotation: Rotation = rotation.into();
-        let Vec3 { x, y, z } = position;
-        let Rotation { yaw, pitch } = rotation;
+        let Vec3 { x, y, z } = position.into();
+        let Rotation { yaw, pitch } = rotation.into();
         Ok(write::spawn(
             world.to_wit(),
             number,
@@ -75,10 +73,8 @@ impl Ctx {
         position: impl Into<Vec3>,
         rotation: impl Into<Rotation>,
     ) -> Result<(), Error> {
-        let position: Vec3 = position.into();
-        let rotation: Rotation = rotation.into();
-        let Vec3 { x, y, z } = position;
-        let Rotation { yaw, pitch } = rotation;
+        let Vec3 { x, y, z } = position.into();
+        let Rotation { yaw, pitch } = rotation.into();
         Ok(write::teleport(
             world.to_wit(),
             number,

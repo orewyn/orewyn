@@ -1,8 +1,9 @@
 //! `orewyn:player/sleep`, `wake` and `respawn-point`
 //! ([ADR-0419](../../../../docs/adr/ADR-0419-plugins-decide-sleep.md)).
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule};
-use super::{Event, Raised};
+use super::Raised;
+use super::decisions::FieldDef;
+use super::decl::{CANCEL, event};
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -54,34 +55,13 @@ pub struct PlayerRespawnPoint {
 }
 
 /// The fields of the three events: each has only `cancel`.
-pub const REST_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
+pub const REST_FIELDS: &[FieldDef] = &[CANCEL];
 
-macro_rules! rest_event {
-    ($event:ident, $name:literal) => {
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-
-        impl Cancellable for $event {
-            const FIELDS: &'static [FieldDef] = REST_FIELDS;
-        }
-    };
+event! {
+    PlayerSleep => "orewyn:player/sleep", REST_FIELDS;
+    PlayerWake => "orewyn:player/wake", REST_FIELDS;
+    PlayerRespawnPoint => "orewyn:player/respawn-point", REST_FIELDS;
 }
-
-rest_event!(PlayerSleep, "orewyn:player/sleep");
-rest_event!(PlayerWake, "orewyn:player/wake");
-rest_event!(PlayerRespawnPoint, "orewyn:player/respawn-point");
 
 pub(super) fn sleep(r: pe::SleepRequest) -> Raised {
     Raised::PlayerSleep(PlayerSleep {

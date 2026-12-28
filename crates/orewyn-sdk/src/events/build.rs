@@ -1,12 +1,13 @@
 //! `orewyn:player/break-block` and `place-block`
 //! ([ADR-0358](../../../../docs/adr/ADR-0358-break-and-place-events-hold-the-act-back.md)).
 
+use super::decl::{CANCEL, NUMBER, event, set_ops, value};
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule};
+use super::Raised;
+use super::decisions::FieldDef;
 use super::drops::{Droppable, Experienced};
-use super::{Event, Raised};
 use crate::BlockPos;
 use crate::blocks::BlockState;
 use crate::handles::PlayerHandle;
@@ -74,54 +75,15 @@ pub struct PlayerPlaceBlock {
 }
 
 /// The fields of `orewyn:player/break-block`.
-pub const BREAK_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "drops",
-        rule: Rule::SetOps,
-        kinds: &[Kind::Add, Kind::Remove],
-    },
-    FieldDef {
-        field: "experience",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set, Kind::Modify],
-    },
-];
+pub const BREAK_FIELDS: &[FieldDef] = &[CANCEL, set_ops("drops"), value("experience", NUMBER)];
 
 /// The fields of `orewyn:player/place-block`.
-pub const PLACE_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
+pub const PLACE_FIELDS: &[FieldDef] = &[CANCEL];
 
-macro_rules! build_event {
-    ($event:ident, $name:literal, $fields:ident) => {
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-
-        impl Cancellable for $event {
-            const FIELDS: &'static [FieldDef] = $fields;
-        }
-    };
+event! {
+    PlayerBreakBlock => "orewyn:player/break-block", BREAK_FIELDS;
+    PlayerPlaceBlock => "orewyn:player/place-block", PLACE_FIELDS;
 }
-
-pub(super) use build_event;
-
-build_event!(PlayerBreakBlock, "orewyn:player/break-block", BREAK_FIELDS);
-build_event!(PlayerPlaceBlock, "orewyn:player/place-block", PLACE_FIELDS);
 
 impl Droppable for PlayerBreakBlock {}
 impl Experienced for PlayerBreakBlock {}
@@ -136,17 +98,19 @@ pub(super) fn updates(u: Vec<pe::BlockUpdate>) -> Vec<BlockUpdate> {
         .collect()
 }
 
+pub(super) fn drops(d: Vec<pe::BlockDrop>) -> Vec<BlockDrop> {
+    d.into_iter()
+        .map(|d| BlockDrop::new(d.item, d.count))
+        .collect()
+}
+
 pub(super) fn break_block(r: pe::BreakRequest) -> Raised {
     Raised::PlayerBreakBlock(PlayerBreakBlock {
         player: PlayerHandle::from_wit(r.player),
         block: [r.block.x, r.block.y, r.block.z].into(),
         updates: updates(r.updates),
         tool: r.tool,
-        drops: r
-            .drops
-            .into_iter()
-            .map(|d| BlockDrop::new(d.item, d.count))
-            .collect(),
+        drops: drops(r.drops),
         experience: r.experience,
     })
 }

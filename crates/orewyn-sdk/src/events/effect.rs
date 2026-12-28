@@ -1,10 +1,11 @@
 //! `orewyn:player/effect-change`: a player is about to get or lose a status effect
 //! ([ADR-0437](../../../../docs/adr/ADR-0437-effect-changes-wait-for-plugins.md)).
 
+use super::decl::{CANCEL, NUMBER, event, value};
 use alloc::string::String;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Modifier, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Value};
+use super::decisions::{FieldDef, Modifier, decide_fn};
+use super::{Decisions, Raised, Value};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -29,40 +30,15 @@ pub struct PlayerEffectChange {
     pub particles: bool,
 }
 
-const NUMBER: &[Kind] = &[Kind::Override, Kind::Set, Kind::Modify];
-
 /// The fields of `orewyn:player/effect-change`.
 pub const EFFECT_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "amplifier",
-        rule: Rule::Value,
-        kinds: NUMBER,
-    },
-    FieldDef {
-        field: "duration",
-        rule: Rule::Value,
-        kinds: NUMBER,
-    },
+    CANCEL,
+    value("amplifier", NUMBER),
+    value("duration", NUMBER),
 ];
 
-impl Event for PlayerEffectChange {
-    const NAME: &'static str = "orewyn:player/effect-change";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerEffectChange(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl Cancellable for PlayerEffectChange {
-    const FIELDS: &'static [FieldDef] = EFFECT_FIELDS;
+event! {
+    PlayerEffectChange => "orewyn:player/effect-change", EFFECT_FIELDS;
 }
 
 impl Decisions<PlayerEffectChange> {

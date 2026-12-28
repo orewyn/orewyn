@@ -1,9 +1,10 @@
 //! `orewyn:player/chat`: a player's chat message, before anyone sees it.
 
+use super::decl::{CANCEL, TEXT, event, set_ops, value};
 use alloc::string::String;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Value};
+use super::decisions::{FieldDef, decide_fn};
+use super::{Decisions, Value};
 use crate::handles::PlayerHandle;
 use crate::text::Text;
 
@@ -21,41 +22,14 @@ pub struct PlayerChat {
 
 /// The fields of `orewyn:player/chat`.
 pub const CHAT_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "message",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set],
-    },
-    FieldDef {
-        field: "format",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set],
-    },
-    FieldDef {
-        field: "recipients",
-        rule: Rule::SetOps,
-        kinds: &[Kind::Add, Kind::Remove],
-    },
+    CANCEL,
+    value("message", TEXT),
+    value("format", TEXT),
+    set_ops("recipients"),
 ];
 
-impl Event for PlayerChat {
-    const NAME: &'static str = "orewyn:player/chat";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerChat(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Cancellable for PlayerChat {
-    const FIELDS: &'static [FieldDef] = CHAT_FIELDS;
+event! {
+    PlayerChat => "orewyn:player/chat", CHAT_FIELDS;
 }
 
 impl Decisions<PlayerChat> {

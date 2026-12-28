@@ -1,8 +1,8 @@
 //! `orewyn:world/lightning-strike`: a lightning bolt before it comes down.
 
-use super::decisions::Cancellable;
+use super::Raised;
+use super::decl::event;
 use super::player::MOVE_FIELDS;
-use super::{Event, FieldDef, Raised};
 use crate::BlockPos;
 use crate::world::orewyn::player::events as pe;
 
@@ -29,21 +29,11 @@ pub struct LightningStrike {
     pub cause: LightningCause,
 }
 
-impl Event for LightningStrike {
-    const NAME: &'static str = "orewyn:world/lightning-strike";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::LightningStrike(s) => Some(s),
-            _ => None,
-        }
-    }
+event! {
+    LightningStrike => "orewyn:world/lightning-strike", MOVE_FIELDS;
 }
 
 // The same one `cancel` field as a move.
-impl Cancellable for LightningStrike {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
 
 /// The typed event of a strike.
 pub(super) fn lightning(s: &pe::LightningStrike) -> Raised {

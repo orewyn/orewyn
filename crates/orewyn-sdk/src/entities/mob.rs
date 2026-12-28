@@ -43,10 +43,8 @@ impl Ctx {
         health: f32,
         loot: Option<&str>,
     ) -> Result<(), Error> {
-        let position: Vec3 = position.into();
-        let rotation: Rotation = rotation.into();
-        let Vec3 { x, y, z } = position;
-        let Rotation { yaw, pitch } = rotation;
+        let Vec3 { x, y, z } = position.into();
+        let Rotation { yaw, pitch } = rotation.into();
         let loot = loot.unwrap_or_default();
         Ok(write::spawn_mob(
             world.to_wit(),

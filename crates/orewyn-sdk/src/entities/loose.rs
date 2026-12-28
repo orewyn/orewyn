@@ -5,6 +5,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::{CartRow, LooseItemRow, db};
 
+use super::placed::hex;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -35,10 +36,6 @@ pub struct Minecart {
 }
 
 /// The 32 hex digits that the host reads a UUID from.
-fn hex(id: u128) -> String {
-    alloc::format!("{id:032x}")
-}
-
 fn rows<T: db::Wire>(bytes: &[u8]) -> Result<Vec<T>, Error> {
     db::decode(bytes).ok_or_else(|| Error::new("the instance sent a list that does not read"))
 }

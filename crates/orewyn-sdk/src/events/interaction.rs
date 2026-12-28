@@ -2,12 +2,11 @@
 //! ([ADR-0098](../../../../docs/adr/ADR-0098-interaction-and-payload-events.md)).
 //! A cancelled dig or use changes nothing, and the client gets the true blocks back.
 
+use super::decl::event;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{Cancellable, FieldDef};
 use super::player::MOVE_FIELDS;
-use super::{Event, Raised};
 use crate::handles::PlayerHandle;
 pub use crate::world::orewyn::player::events::{BlockFace, ClickMode, DigStage, Hand};
 use crate::{BlockPos, Rotation, Vec3};
@@ -132,52 +131,14 @@ pub struct PlayerContainerClick {
     pub mode: ClickMode,
 }
 
-macro_rules! events {
-    ($($event:ident => $name:literal),* $(,)?) => {$(
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-    )*};
+event! {
+    PlayerSwing => "orewyn:player/swing", MOVE_FIELDS;
+    PlayerDig => "orewyn:player/dig", MOVE_FIELDS;
+    PlayerUseOnBlock => "orewyn:player/use-on-block", MOVE_FIELDS;
+    PlayerContainerClick => "orewyn:player/container-click", MOVE_FIELDS;
+    PlayerUseItem => "orewyn:player/use-item", MOVE_FIELDS;
+    PlayerHeldSlot => "orewyn:player/held-slot", MOVE_FIELDS;
+    PlayerPayload => "orewyn:player/payload";
 }
-
-events!(
-    PlayerSwing => "orewyn:player/swing",
-    PlayerDig => "orewyn:player/dig",
-    PlayerUseOnBlock => "orewyn:player/use-on-block",
-    PlayerContainerClick => "orewyn:player/container-click",
-    PlayerUseItem => "orewyn:player/use-item",
-    PlayerHeldSlot => "orewyn:player/held-slot",
-    PlayerPayload => "orewyn:player/payload",
-);
 
 // The same one `cancel` field as a move.
-impl Cancellable for PlayerSwing {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerHeldSlot {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerDig {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerUseItem {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerUseOnBlock {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerContainerClick {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}

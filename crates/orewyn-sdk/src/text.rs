@@ -33,6 +33,15 @@ pub mod style {
     pub const OBFUSCATED: u8 = 16;
 }
 
+/// The name of each style bit in a component.
+pub(crate) const STYLES: [(&str, u8); 5] = [
+    ("bold", style::BOLD),
+    ("italic", style::ITALIC),
+    ("underlined", style::UNDERLINED),
+    ("strikethrough", style::STRIKETHROUGH),
+    ("obfuscated", style::OBFUSCATED),
+];
+
 /// A run of text with one style.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct Span {

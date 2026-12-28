@@ -17,21 +17,16 @@ use crate::handles::PlayerHandle;
 use crate::items::Item;
 use crate::plugin::StationHandlers;
 
-/// The station hooks of a plugin, object-safe. Not for plugin code.
-pub trait StationInstance {
+forwarded! {
+    /// The station hooks of a plugin, object-safe. Not for plugin code.
+    trait StationInstance;
+    impl for StationHandlers => StationHandlers;
     /// See [`StationHandlers::smelt`].
     #[cfg(orewyn_blocks)]
-    fn smelt(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        input: &Item,
-    ) -> Option<Smelted>;
+    fn smelt(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos, input: &Item) -> Option<Smelted>;
     /// See [`StationHandlers::brew`].
     #[cfg(orewyn_blocks)]
     fn brew(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
@@ -41,7 +36,6 @@ pub trait StationInstance {
     /// See [`StationHandlers::enchant_offers`].
     #[cfg(orewyn_blocks)]
     fn enchant_offers(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
@@ -52,7 +46,6 @@ pub trait StationInstance {
     /// See [`StationHandlers::smith`].
     #[cfg(orewyn_blocks)]
     fn smith(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
@@ -61,7 +54,6 @@ pub trait StationInstance {
     /// See [`StationHandlers::forge`].
     #[cfg(orewyn_blocks)]
     fn forge(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
@@ -70,7 +62,6 @@ pub trait StationInstance {
     /// See [`StationHandlers::grind`].
     #[cfg(orewyn_blocks)]
     fn grind(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
@@ -79,7 +70,6 @@ pub trait StationInstance {
     /// See [`StationHandlers::weave`].
     #[cfg(orewyn_blocks)]
     fn weave(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
@@ -89,7 +79,6 @@ pub trait StationInstance {
     /// See [`StationHandlers::chart`].
     #[cfg(orewyn_blocks)]
     fn chart(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
@@ -98,7 +87,6 @@ pub trait StationInstance {
     /// See [`StationHandlers::beacon`].
     #[cfg(orewyn_blocks)]
     fn beacon(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
@@ -108,120 +96,10 @@ pub trait StationInstance {
     /// See [`StationHandlers::conduit`].
     #[cfg(orewyn_blocks)]
     fn conduit(
-        &mut self,
         ctx: &mut Ctx,
         level: &mut Level<'_>,
         at: BlockPos,
         frame: u8,
         near: &[Nearby],
     ) -> Vec<Gift>;
-}
-
-impl<P: StationHandlers> StationInstance for P {
-    #[cfg(orewyn_blocks)]
-    fn smelt(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        input: &Item,
-    ) -> Option<Smelted> {
-        StationHandlers::smelt(self, ctx, level, at, input)
-    }
-    #[cfg(orewyn_blocks)]
-    fn brew(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        ingredient: &Item,
-        bottles: &[Option<Item>; 3],
-    ) -> Option<Brewed> {
-        StationHandlers::brew(self, ctx, level, at, ingredient, bottles)
-    }
-    #[cfg(orewyn_blocks)]
-    fn enchant_offers(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        player: PlayerHandle,
-        item: &Item,
-        seed: u32,
-    ) -> [Option<EnchantOffer>; 3] {
-        StationHandlers::enchant_offers(self, ctx, level, at, player, item, seed)
-    }
-    #[cfg(orewyn_blocks)]
-    fn smith(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        items: &[Option<Item>; 3],
-    ) -> Option<Item> {
-        StationHandlers::smith(self, ctx, level, at, items)
-    }
-    #[cfg(orewyn_blocks)]
-    fn forge(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        forging: &Forging,
-    ) -> Option<Forged> {
-        StationHandlers::forge(self, ctx, level, at, forging)
-    }
-    #[cfg(orewyn_blocks)]
-    fn grind(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        items: &[Option<Item>; 2],
-    ) -> Option<Ground> {
-        StationHandlers::grind(self, ctx, level, at, items)
-    }
-    #[cfg(orewyn_blocks)]
-    fn weave(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        items: &[Option<Item>; 3],
-        pattern: &str,
-    ) -> Option<Item> {
-        StationHandlers::weave(self, ctx, level, at, items, pattern)
-    }
-    #[cfg(orewyn_blocks)]
-    fn chart(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        items: &[Option<Item>; 2],
-    ) -> Option<Charted> {
-        StationHandlers::chart(self, ctx, level, at, items)
-    }
-    #[cfg(orewyn_blocks)]
-    fn beacon(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        beacon: &Beacon,
-        near: &[Nearby],
-    ) -> Vec<Gift> {
-        StationHandlers::beacon(self, ctx, level, at, beacon, near)
-    }
-    #[cfg(orewyn_blocks)]
-    fn conduit(
-        &mut self,
-        ctx: &mut Ctx,
-        level: &mut Level<'_>,
-        at: BlockPos,
-        frame: u8,
-        near: &[Nearby],
-    ) -> Vec<Gift> {
-        StationHandlers::conduit(self, ctx, level, at, frame, near)
-    }
 }

@@ -1,11 +1,10 @@
 //! The events of a container screen beside its clicks: open, craft, drag and close.
 
+use super::decl::event;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{Cancellable, FieldDef};
 use super::player::MOVE_FIELDS;
-use super::{Event, Raised};
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
 
@@ -71,37 +70,11 @@ pub struct PlayerContainerClose {
     pub block: BlockPos,
 }
 
-macro_rules! events {
-    ($($event:ident => $name:literal),* $(,)?) => {$(
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-    )*};
+event! {
+    PlayerContainerOpen => "orewyn:player/container-open", MOVE_FIELDS;
+    PlayerContainerCraft => "orewyn:player/container-craft", MOVE_FIELDS;
+    PlayerContainerDrag => "orewyn:player/container-drag", MOVE_FIELDS;
+    PlayerContainerClose => "orewyn:player/container-close";
 }
-
-events!(
-    PlayerContainerOpen => "orewyn:player/container-open",
-    PlayerContainerCraft => "orewyn:player/container-craft",
-    PlayerContainerDrag => "orewyn:player/container-drag",
-    PlayerContainerClose => "orewyn:player/container-close",
-);
 
 // The same one `cancel` field as a move.
-impl Cancellable for PlayerContainerOpen {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerContainerCraft {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerContainerDrag {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}

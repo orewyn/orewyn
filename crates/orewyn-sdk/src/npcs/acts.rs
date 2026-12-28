@@ -30,14 +30,12 @@ pub enum NpcAnimation {
 
 #[cfg(orewyn_worlds)]
 mod calls {
-    use alloc::vec::Vec;
-
     use super::{NpcAnimation, NpcSlot};
     use crate::Rotation;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
-    use crate::items::{Item, pack};
+    use crate::items::{Item, packed};
     use crate::world::host::npcs::write;
 
     impl Ctx {
@@ -66,11 +64,8 @@ mod calls {
             number: u32,
             items: &[(NpcSlot, Item)],
         ) -> Result<(), Error> {
-            let mut packed = Vec::new();
-            for (slot, item) in items {
-                pack(&mut packed, *slot as u8, Some(item))?;
-            }
-            Ok(write::equip(world.to_wit(), number, &packed)?)
+            let slots = items.iter().map(|(slot, item)| (*slot as u8, Some(item)));
+            Ok(write::equip(world.to_wit(), number, &packed(slots)?)?)
         }
 
         /// Shows or hides the name above the NPC's head. A client hides names by

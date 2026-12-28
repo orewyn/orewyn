@@ -51,20 +51,18 @@ impl Ctx {
     pub fn objectives(&self) -> Result<Vec<ObjectiveInfo>, Error> {
         let packed = read::objectives().map_err(Error::new)?;
         let mut list = packed.as_slice();
-        let mut objectives = Vec::new();
-        while let Some((name, _)) = entry(&mut list, 0) {
-            let Some((title, flags)) = entry(&mut list, 1) else {
-                break;
-            };
+        Ok(core::iter::from_fn(|| {
+            let (name, _) = entry(&mut list, 0)?;
+            let (title, flags) = entry(&mut list, 1)?;
             let flags = flags.first().copied().unwrap_or_default();
-            objectives.push(ObjectiveInfo {
+            Some(ObjectiveInfo {
                 name,
                 title,
                 hearts: flags & 1 != 0,
                 trigger: flags & 2 != 0,
-            });
-        }
-        Ok(objectives)
+            })
+        })
+        .collect())
     }
 
     /// Sets the score of a holder, which is a player's name or the UUID of an entity.
@@ -125,11 +123,10 @@ impl Ctx {
     pub fn scores(&self, objective: &str) -> Result<Vec<(String, i32)>, Error> {
         let packed = read::scores(objective).map_err(Error::new)?;
         let mut list = packed.as_slice();
-        let mut scores = Vec::new();
-        while let Some((holder, value)) = entry(&mut list, 4) {
-            scores.push((holder, number(value)));
-        }
-        Ok(scores)
+        let scores = core::iter::from_fn(|| entry(&mut list, 4));
+        Ok(scores
+            .map(|(holder, value)| (holder, number(value)))
+            .collect())
     }
 
     /// Lets a holder use a trigger objective once, or takes that away.

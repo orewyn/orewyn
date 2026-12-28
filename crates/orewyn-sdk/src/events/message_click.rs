@@ -1,8 +1,9 @@
 //! `orewyn:player/message-click`.
 
+use super::decl::event;
 use alloc::string::String;
 
-use super::{Event, Raised};
+use super::Raised;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -33,13 +34,6 @@ pub struct PlayerMessageClick {
     pub data: String,
 }
 
-impl Event for PlayerMessageClick {
-    const NAME: &'static str = "orewyn:player/message-click";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerMessageClick(p) => Some(p),
-            _ => None,
-        }
-    }
+event! {
+    PlayerMessageClick => "orewyn:player/message-click";
 }

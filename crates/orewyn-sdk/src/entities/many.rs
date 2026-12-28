@@ -12,7 +12,8 @@ use crate::handles::WorldHandle;
 use crate::world::host::entities::{read, write};
 use crate::{Rotation, Vec3};
 
-fn answered<T: db::Wire>(bytes: &[u8]) -> Result<T, Error> {
+/// The values of an answer of the host.
+pub(super) fn answered<T: db::Wire>(bytes: &[u8]) -> Result<T, Error> {
     db::decode(bytes).ok_or_else(|| Error::new("the entities are not readable"))
 }
 

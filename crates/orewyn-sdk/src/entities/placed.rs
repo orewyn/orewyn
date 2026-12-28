@@ -4,8 +4,9 @@
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn_shared::world::{PlacedEntity, db};
+use orewyn_shared::world::PlacedEntity;
 
+use super::many::answered;
 use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::WorldHandle;
@@ -78,8 +79,18 @@ impl Placed {
 }
 
 /// The 32 hex digits that the host reads a UUID from.
-fn hex(uuid: u128) -> String {
+/// The text of a UUID that a host call takes.
+pub(super) fn hex(uuid: u128) -> String {
     alloc::format!("{uuid:032x}")
+}
+
+/// What the slots hold, as a host call takes it.
+pub(super) fn pack_slots(slots: &[(StandSlot, Option<Item>)]) -> Result<Vec<u8>, Error> {
+    let mut items = Vec::new();
+    for (slot, item) in slots {
+        pack(&mut items, *slot as u8, item.as_ref())?;
+    }
+    Ok(items)
 }
 
 impl Ctx {
@@ -106,11 +117,9 @@ impl Ctx {
         center: impl Into<Vec3>,
         radius: f64,
     ) -> Result<Vec<Placed>, Error> {
-        let center: Vec3 = center.into();
-        let Vec3 { x, y, z } = center;
+        let Vec3 { x, y, z } = center.into();
         let bytes = read::placed(world.to_wit(), x, y, z, radius)?;
-        let rows: Vec<PlacedEntity> =
-            db::decode(&bytes).ok_or_else(|| Error::new("the entities are not readable"))?;
+        let rows: Vec<PlacedEntity> = answered(&bytes)?;
         rows.into_iter().map(Placed::read).collect()
     }
 
@@ -126,8 +135,7 @@ impl Ctx {
         uuid: u128,
         rotation: impl Into<Rotation>,
     ) -> Result<(), Error> {
-        let rotation: Rotation = rotation.into();
-        let Rotation { yaw, pitch } = rotation;
+        let Rotation { yaw, pitch } = rotation.into();
         Ok(write::turn_stand(world.to_wit(), &hex(uuid), yaw, pitch)?)
     }
 
@@ -155,10 +163,7 @@ impl Ctx {
         uuid: u128,
         slots: &[(StandSlot, Option<Item>)],
     ) -> Result<(), Error> {
-        let mut items = Vec::new();
-        for (slot, item) in slots {
-            pack(&mut items, *slot as u8, item.as_ref())?;
-        }
+        let items = pack_slots(slots)?;
         Ok(write::dress_stand(world.to_wit(), &hex(uuid), &items)?)
     }
 

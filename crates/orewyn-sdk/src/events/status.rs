@@ -1,10 +1,11 @@
 //! The status ping: what the server list shows.
 
+use super::decl::{NUMBER, TEXT, event, set_ops, value};
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{FieldDef, Kind, Rule, decide_fn};
-use super::{Decisions, Event, Modifier, Raised, Value};
+use super::decisions::{FieldDef, decide_fn};
+use super::{Decisions, Modifier, Value};
 use crate::text::Text;
 
 /// A line of the hover list.
@@ -63,58 +64,19 @@ pub struct StatusPing {
     pub defaults: StatusView,
 }
 
-const V: Rule = Rule::Value;
-const OS: &[Kind] = &[Kind::Override, Kind::Set];
-const OSM: &[Kind] = &[Kind::Override, Kind::Set, Kind::Modify];
-
 /// The fields of `orewyn:status/ping`.
 pub const PING_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "motd",
-        rule: V,
-        kinds: OS,
-    },
-    FieldDef {
-        field: "version-name",
-        rule: V,
-        kinds: OS,
-    },
-    FieldDef {
-        field: "protocol",
-        rule: V,
-        kinds: OS,
-    },
-    FieldDef {
-        field: "online",
-        rule: V,
-        kinds: OSM,
-    },
-    FieldDef {
-        field: "max",
-        rule: V,
-        kinds: OSM,
-    },
-    FieldDef {
-        field: "sample",
-        rule: Rule::SetOps,
-        kinds: &[Kind::Add, Kind::Remove],
-    },
-    FieldDef {
-        field: "favicon",
-        rule: V,
-        kinds: OS,
-    },
+    value("motd", TEXT),
+    value("version-name", TEXT),
+    value("protocol", TEXT),
+    value("online", NUMBER),
+    value("max", NUMBER),
+    set_ops("sample"),
+    value("favicon", TEXT),
 ];
 
-impl Event for StatusPing {
-    const NAME: &'static str = "orewyn:status/ping";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::StatusPing(p) => Some(p),
-            _ => None,
-        }
-    }
+event! {
+    StatusPing => "orewyn:status/ping";
 }
 
 impl Decisions<StatusPing> {

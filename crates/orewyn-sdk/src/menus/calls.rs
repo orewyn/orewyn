@@ -8,7 +8,7 @@ use crate::ctx::Ctx;
 use crate::data::EntityName;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
-use crate::items::{pack, unpack};
+use crate::items::{pack, packed, unpack};
 use crate::world::host::menus::write;
 
 impl Ctx {
@@ -27,10 +27,7 @@ impl Ctx {
         number: u32,
         menu: &Menu,
     ) -> Result<(), Error> {
-        let mut items = Vec::new();
-        for (slot, item) in &menu.items {
-            pack(&mut items, *slot, Some(item))?;
-        }
+        let items = packed(menu.items.iter().map(|(slot, item)| (*slot, Some(item))))?;
         let title = menu.title.to_wire();
         let player = player.to_wit();
         Ok(match menu.screen {

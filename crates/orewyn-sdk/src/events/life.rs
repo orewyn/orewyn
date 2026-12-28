@@ -1,10 +1,11 @@
 //! `orewyn:player/death` and `respawn`
 //! ([ADR-0436](../../../../docs/adr/ADR-0436-plugins-decide-death-and-respawn.md)).
 
+use super::decl::{CANCEL, TEXT, event, value};
 use alloc::string::String;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Value};
+use super::decisions::{FieldDef, decide_fn};
+use super::{Decisions, Raised, Value};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -31,54 +32,15 @@ pub struct PlayerRespawn {
 }
 
 /// The fields of `orewyn:player/death`.
-pub const DEATH_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "keep-inventory",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set],
-    },
-];
+pub const DEATH_FIELDS: &[FieldDef] = &[CANCEL, value("keep-inventory", TEXT)];
 
 /// The fields of `orewyn:player/respawn`.
-pub const RESPAWN_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "to",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set],
-    },
-];
+pub const RESPAWN_FIELDS: &[FieldDef] = &[CANCEL, value("to", TEXT)];
 
-macro_rules! life_event {
-    ($event:ident, $name:literal, $fields:ident) => {
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-
-        impl Cancellable for $event {
-            const FIELDS: &'static [FieldDef] = $fields;
-        }
-    };
+event! {
+    PlayerDeath => "orewyn:player/death", DEATH_FIELDS;
+    PlayerRespawn => "orewyn:player/respawn", RESPAWN_FIELDS;
 }
-
-life_event!(PlayerDeath, "orewyn:player/death", DEATH_FIELDS);
-life_event!(PlayerRespawn, "orewyn:player/respawn", RESPAWN_FIELDS);
 
 impl Decisions<PlayerDeath> {
     decide_fn!(

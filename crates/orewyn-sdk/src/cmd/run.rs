@@ -5,7 +5,7 @@ use crate::ctx::Ctx;
 #[cfg(orewyn_worlds)]
 use crate::error::Error;
 #[cfg(orewyn_worlds)]
-use crate::events::{CommandHeard, CommandSource};
+use crate::events::CommandSource;
 
 /// The answer of a command line that a plugin ran with a tag, for `#[orewyn::command_ran]`.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -72,11 +72,6 @@ impl Ctx {
     ) -> Result<(), Error> {
         let [sender, executor] = uuids(source);
         let place = place(source);
-        let heard = match source.heard {
-            CommandHeard::All => 0,
-            CommandHeard::NoFailures => 1,
-            CommandHeard::Nothing => 2,
-        };
         Ok(crate::world::host::commands::run::run(
             line,
             &sender,
@@ -84,7 +79,7 @@ impl Ctx {
             &source.world,
             &place,
             source.level,
-            heard,
+            source.heard as u8,
             console,
             tag,
         )?)

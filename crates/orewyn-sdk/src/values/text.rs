@@ -7,18 +7,10 @@ use alloc::vec::Vec;
 use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::error::Error;
-use crate::text::{Click, Content, Extra, Hover, Span, Text, style};
+use crate::text::{Click, Content, Extra, Hover, STYLES, Span, Text};
 
 /// How deep components nest, as the instance reads them.
 const MAX_DEPTH: u8 = 16;
-
-const STYLES: [(&str, u8); 5] = [
-    ("bold", style::BOLD),
-    ("italic", style::ITALIC),
-    ("underlined", style::UNDERLINED),
-    ("strikethrough", style::STRIKETHROUGH),
-    ("obfuscated", style::OBFUSCATED),
-];
 
 /// What a part inherits from the one that it belongs to.
 #[derive(Default, Clone)]
@@ -30,8 +22,13 @@ struct Inherited {
 
 /// The text of a component: a string, a list or a compound.
 pub(super) fn read(value: &Tag) -> Result<Text, Error> {
+    own_text(value, 0)
+}
+
+/// A component that inherits nothing: the whole one, an argument or a hover.
+fn own_text(value: &Tag, depth: u8) -> Result<Text, Error> {
     let mut spans = Vec::new();
-    part(value, &Inherited::default(), 0, &mut spans)?;
+    part(value, &Inherited::default(), depth, &mut spans)?;
     Ok(Text(spans))
 }
 
@@ -137,11 +134,7 @@ fn content(c: &Compound, depth: u8) -> Result<(String, Content), Error> {
         None => Vec::new(),
         Some(Tag::List(list)) => list
             .iter()
-            .map(|argument| {
-                let mut spans = Vec::new();
-                part(argument, &Inherited::default(), depth + 1, &mut spans)?;
-                Ok::<_, Error>(Text(spans))
-            })
+            .map(|argument| own_text(argument, depth + 1))
             .collect::<Result<_, _>>()?,
         Some(_) => return Err(bad("`with` is a list")),
     };
@@ -195,10 +188,8 @@ fn click(event: &Compound) -> Result<Click, Error> {
 fn hover(event: &Compound, depth: u8) -> Result<Hover, Error> {
     Ok(match string(event, "action")?.as_str() {
         "show_text" => {
-            let mut spans = Vec::new();
             let value = event.get("value").ok_or_else(|| bad("no `value`"))?;
-            part(value, &Inherited::default(), depth + 1, &mut spans)?;
-            Hover::Text(Text(spans))
+            Hover::Text(own_text(value, depth + 1)?)
         }
         "show_item" => {
             let count = match event.get("count") {

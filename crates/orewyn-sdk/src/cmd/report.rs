@@ -1,10 +1,7 @@
 //! Saying what a command changed.
 
-use alloc::string::String;
-
 use super::Command;
 use crate::ctx::Ctx;
-use crate::events::CommandHeard;
 use crate::text::Text;
 use crate::world::host::display::write;
 
@@ -19,19 +16,13 @@ impl Command<'_> {
             self.reply(ctx, message);
             return;
         };
-        let uuid =
-            |e: &Option<super::Entity>| e.as_ref().map_or_else(String::new, |e| e.uuid.clone());
-        let heard = match source.heard {
-            CommandHeard::All => 0,
-            CommandHeard::NoFailures => 1,
-            CommandHeard::Nothing => 2,
-        };
+        let [sender, executor] = super::run::uuids(source);
         // Fails only without the grant or for a text over 32 KiB.
         let _ = write::command_success(
-            &uuid(&source.sender),
-            &uuid(&source.executor),
+            &sender,
+            &executor,
             &source.world,
-            heard,
+            source.heard as u8,
             self.console.unwrap_or(0),
             &message.to_wire(),
         );

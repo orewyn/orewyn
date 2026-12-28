@@ -3,7 +3,7 @@
 //! of saturation or food. Each player gets at most one event in a tick. There is none in creative
 //! or spectator mode, and none in a tick without such an action. React to it.
 
-use super::{Event, Raised};
+use super::decl::event;
 use crate::handles::PlayerHandle;
 
 /// `orewyn:player/exertion`: what one player did since the last event that costs food. Each value
@@ -67,13 +67,6 @@ impl PlayerExertion {
     }
 }
 
-impl Event for PlayerExertion {
-    const NAME: &'static str = "orewyn:player/exertion";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerExertion(e) => Some(e),
-            _ => None,
-        }
-    }
+event! {
+    PlayerExertion => "orewyn:player/exertion";
 }

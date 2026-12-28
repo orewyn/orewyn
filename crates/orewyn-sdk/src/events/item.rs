@@ -2,8 +2,9 @@
 //! clicks outside the screen or over a slot, or takes it out of a creative inventory. A cancel
 //! keeps the item where it was.
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule};
-use super::{Event, Raised};
+use super::Raised;
+use super::decisions::FieldDef;
+use super::decl::{CANCEL, event};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 use alloc::string::String;
@@ -61,35 +62,14 @@ pub struct PlayerDamageItem {
 }
 
 /// The fields of the four events: each has only `cancel`.
-pub const ITEM_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
+pub const ITEM_FIELDS: &[FieldDef] = &[CANCEL];
 
-macro_rules! item_event {
-    ($event:ident, $name:literal) => {
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-
-        impl Cancellable for $event {
-            const FIELDS: &'static [FieldDef] = ITEM_FIELDS;
-        }
-    };
+event! {
+    PlayerDropItem => "orewyn:player/drop-item", ITEM_FIELDS;
+    PlayerPickupItem => "orewyn:player/pickup-item", ITEM_FIELDS;
+    PlayerConsumeItem => "orewyn:player/consume-item", ITEM_FIELDS;
+    PlayerDamageItem => "orewyn:player/damage-item", ITEM_FIELDS;
 }
-
-item_event!(PlayerDropItem, "orewyn:player/drop-item");
-item_event!(PlayerPickupItem, "orewyn:player/pickup-item");
-item_event!(PlayerConsumeItem, "orewyn:player/consume-item");
-item_event!(PlayerDamageItem, "orewyn:player/damage-item");
 
 pub(super) fn drop_item(r: pe::ItemRequest) -> Raised {
     Raised::PlayerDropItem(PlayerDropItem {

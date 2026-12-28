@@ -9,13 +9,8 @@ use crate::ctx::Ctx;
 use crate::error::Error;
 use crate::handles::PlayerHandle;
 use crate::text::Text;
+use crate::text::wire::block;
 use crate::world::host::dialogs::write;
-
-/// Bytes with their four-byte length.
-fn block(out: &mut Vec<u8>, bytes: &[u8]) {
-    out.extend_from_slice(&u32::try_from(bytes.len()).unwrap_or(u32::MAX).to_le_bytes());
-    out.extend_from_slice(bytes);
-}
 
 fn optional(out: &mut Vec<u8>, text: Option<&Text>) {
     block(out, &text.map(Text::to_wire).unwrap_or_default());

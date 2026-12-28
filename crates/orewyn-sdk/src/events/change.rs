@@ -2,11 +2,11 @@
 //! client's settings, teleports and game mode
 //! ([ADR-0360](../../../../docs/adr/ADR-0360-player-change-events.md)).
 
+use super::decl::event;
 use alloc::string::String;
 
-use super::decisions::{Cancellable, FieldDef};
+use super::Raised;
 use super::player::MOVE_FIELDS;
-use super::{Event, Raised};
 use crate::clients::GameMode;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -141,53 +141,17 @@ pub struct PlayerGameMode {
     pub cause: GameModeCause,
 }
 
-macro_rules! change_events {
-    ($($event:ident => $name:literal),* $(,)?) => {$(
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-    )*};
-}
-
-change_events!(
-    PlayerToggleSneak => "orewyn:player/toggle-sneak",
-    PlayerToggleSprint => "orewyn:player/toggle-sprint",
-    PlayerToggleGlide => "orewyn:player/toggle-glide",
-    PlayerToggleFlight => "orewyn:player/toggle-flight",
-    PlayerJump => "orewyn:player/jump",
-    PlayerSettings => "orewyn:player/settings",
-    PlayerPush => "orewyn:player/push",
-    PlayerSwapHands => "orewyn:player/swap-hands",
-    PlayerTeleport => "orewyn:player/teleport",
-    PlayerGameMode => "orewyn:player/game-mode",
-);
-
-// Each has the one `cancel` field of a move.
-impl Cancellable for PlayerToggleGlide {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerToggleFlight {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerSwapHands {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerTeleport {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerGameMode {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+event! {
+    PlayerToggleSneak => "orewyn:player/toggle-sneak";
+    PlayerToggleSprint => "orewyn:player/toggle-sprint";
+    PlayerToggleGlide => "orewyn:player/toggle-glide", MOVE_FIELDS;
+    PlayerToggleFlight => "orewyn:player/toggle-flight", MOVE_FIELDS;
+    PlayerJump => "orewyn:player/jump";
+    PlayerSettings => "orewyn:player/settings";
+    PlayerPush => "orewyn:player/push";
+    PlayerSwapHands => "orewyn:player/swap-hands", MOVE_FIELDS;
+    PlayerTeleport => "orewyn:player/teleport", MOVE_FIELDS;
+    PlayerGameMode => "orewyn:player/game-mode", MOVE_FIELDS;
 }
 
 fn mode(mode: pe::GameModeKind) -> GameMode {

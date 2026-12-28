@@ -1,8 +1,9 @@
 //! `orewyn:player/resource-pack`.
 
+use super::decl::event;
 use alloc::string::String;
 
-use super::{Event, Raised};
+use super::Raised;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -45,15 +46,8 @@ pub struct PlayerResourcePack {
     pub state: PackState,
 }
 
-impl Event for PlayerResourcePack {
-    const NAME: &'static str = "orewyn:player/resource-pack";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerResourcePack(p) => Some(p),
-            _ => None,
-        }
-    }
+event! {
+    PlayerResourcePack => "orewyn:player/resource-pack";
 }
 
 /// The typed event of the bindings.

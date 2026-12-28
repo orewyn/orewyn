@@ -32,7 +32,7 @@ use crate::npcs::Skin;
 use crate::text::Text;
 
 #[cfg(orewyn_worlds)]
-pub(crate) use wire::{pack, unpack};
+pub(crate) use wire::{pack, packed, unpack};
 
 /// The slots of a player's inventory, numbered as the client's window numbers them.
 pub mod slot {

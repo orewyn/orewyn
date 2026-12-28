@@ -144,10 +144,8 @@ impl Ctx {
         values: &[T],
     ) -> Result<(), Error> {
         let rows = self
-            .queries
-            .iter()
-            .find(|q| q.name == query)
-            .map(|q| q.rows)
+            .query(query)
+            .map(|q| q.rows())
             .ok_or_else(|| Error::new(alloc::format!("no query `{query}` in this call")))?;
         if rows != values.len() {
             return Err(Error::new(alloc::format!(
