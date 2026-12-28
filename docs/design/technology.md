@@ -21,7 +21,7 @@ Risk: the Bedrock ecosystem in Go (gophertunnel, Dragonfly) is more mature than 
 
 ## Platforms
 
-A release has binaries for two platforms and one container image for both. Their target triples are the names of the binaries.
+A release has binaries for two platforms and one container image for both ([ADR-2621](../adr/ADR-2621-releases-support-linux-on-x86-64-and-arm64.md)). Their target triples are the names of the binaries.
 
 | Platform | Target | Level |
 |---|---|---|
