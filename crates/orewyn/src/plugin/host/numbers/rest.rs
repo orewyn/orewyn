@@ -1,4 +1,5 @@
-//! Sleep and respawn points of players, and the dimension and day clock of worlds.
+//! Sleep and respawn points of players, and the dimension, day clock and weather timers of
+//! worlds.
 
 use crate::kernel::{ClientOp, RestChange};
 use crate::model::RespawnPoint;
@@ -30,6 +31,24 @@ struct RespawnRow {
 struct ClockRow {
     rate: f32,
     paused: bool,
+}
+
+#[derive(ComponentType, Lift, Lower)]
+#[component(record)]
+struct WeatherRow {
+    #[component(name = "clear-ticks")]
+    clear_ticks: u32,
+    #[component(name = "rain-ticks")]
+    rain_ticks: u32,
+    #[component(name = "thunder-ticks")]
+    thunder_ticks: u32,
+    raining: bool,
+    thundering: bool,
+}
+
+/// A saved timer as a plugin reads it. A save may hold a time below 0, which counts as 0.
+fn left(ticks: i32) -> u32 {
+    u32::try_from(ticks).unwrap_or(0)
 }
 
 fn rest(call: &Call<'_>, player: Id, change: RestChange) -> Result<(), ContractError> {
@@ -103,9 +122,20 @@ pub(super) fn players(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     })
 }
 
-/// The dimension and the clock of `host:worlds/read`.
+/// The dimension, the clock and the weather timers of `host:worlds/read`.
 pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
     Some(match import.function {
+        "weather-timers" => import.answer(|call, (w,): (Id,)| {
+            let (worlds, _) = call.by();
+            let weather = worlds.state_of(handle(w)).map_err(failed)?.weather;
+            Ok(WeatherRow {
+                clear_ticks: left(weather.clear_weather_time),
+                rain_ticks: left(weather.rain_time),
+                thunder_ticks: left(weather.thunder_time),
+                raining: weather.raining,
+                thundering: weather.thundering,
+            })
+        }),
         "dimension" => import.answer(|call, (w,): (Id,)| {
             let (worlds, _) = call.by();
             Ok(worlds.clock_of(handle(w)).map_err(failed)?.dimension)

@@ -7,6 +7,7 @@ extern crate alloc;
 use alloc::format;
 
 use orewyn::prelude::*;
+use orewyn::world_settings::WeatherTimers;
 
 const MATCH: &str = "test:match";
 
@@ -124,6 +125,28 @@ impl Watch {
         Ok(format!(
             "local {:.6}",
             ctx.local_difficulty(world, BlockPos::new(0, 0, 0))?
+        ))
+    }
+
+    /// `timers read|write` reads or sets the weather timers of the default world.
+    #[orewyn::command("timers <what:word>", needs_player)]
+    fn timers(&mut self, ctx: &mut Ctx, _: &Command, what: &str) -> Result<String, Error> {
+        let world = ctx.world("orewyn:world")?;
+        if what == "write" {
+            let timers = WeatherTimers {
+                clear_weather_time: 0,
+                rain_time: 500,
+                thunder_time: 700,
+                raining: true,
+                thundering: false,
+            };
+            ctx.set_world_weather_timers(world, timers)?;
+            return Ok("wrote".into());
+        }
+        let t = ctx.weather_timers(world)?;
+        Ok(format!(
+            "timers {} {} {} {} {}",
+            t.clear_weather_time, t.rain_time, t.thunder_time, t.raining, t.thundering
         ))
     }
 

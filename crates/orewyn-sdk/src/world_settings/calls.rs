@@ -4,7 +4,7 @@ use alloc::format;
 use alloc::string::{String, ToString};
 use core::fmt::Display;
 
-use super::{Difficulty, WorldClock};
+use super::{Difficulty, WeatherTimers, WorldClock};
 use crate::BlockPos;
 use crate::clients::GameMode;
 use crate::ctx::Ctx;
@@ -108,6 +108,48 @@ impl Ctx {
         ticks: u32,
     ) -> Result<(), Error> {
         Ok(manage::set_weather(world.to_wit(), weather.name(), ticks)?)
+    }
+
+    /// How long the weather of a world lasts, such as the time that `/weather rain 100s` set.
+    /// It is saved with the world. Needs `host:worlds/read`.
+    ///
+    /// # Errors
+    ///
+    /// When the world has not started yet.
+    pub fn weather_timers(&self, world: WorldHandle) -> Result<WeatherTimers, Error> {
+        let row = read::weather_timers(world.to_wit())?;
+        let ticks = |t: u32| i32::try_from(t).unwrap_or(i32::MAX);
+        Ok(WeatherTimers {
+            clear_weather_time: ticks(row.clear_ticks),
+            rain_time: ticks(row.rain_ticks),
+            thunder_time: ticks(row.thunder_ticks),
+            raining: row.raining,
+            thundering: row.thundering,
+        })
+    }
+
+    /// Sets how long the weather of a world lasts. A plugin that runs the weather itself
+    /// writes what is left, so that it is saved with the world. A time below 0 counts as 0.
+    /// `orewyn:world/settings-changed` is raised only when the rain or the thunder starts or
+    /// stops. Needs `host:worlds/manage`.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is not a world.
+    pub fn set_world_weather_timers(
+        &mut self,
+        world: WorldHandle,
+        timers: WeatherTimers,
+    ) -> Result<(), Error> {
+        let ticks = |t: i32| u32::try_from(t).unwrap_or(0);
+        Ok(manage::set_weather_timers(
+            world.to_wit(),
+            ticks(timers.clear_weather_time),
+            ticks(timers.rain_time),
+            ticks(timers.thunder_time),
+            timers.raining,
+            timers.thundering,
+        )?)
     }
 
     /// The difficulty of a world. Needs `host:worlds/read`.

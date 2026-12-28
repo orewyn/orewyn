@@ -8,7 +8,7 @@ use wasmtime::component::{ComponentType, Lift, Lower};
 use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_world_settings::{
-    border_center, border_harm, border_size, clock_rate,
+    border_center, border_harm, border_size, clock_rate, weather_timers,
 };
 use crate::plugin::host::host_worlds::{done_unit, given, point};
 
@@ -86,6 +86,22 @@ pub(super) fn worlds(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
         }
         "set-clock-paused" => import
             .answer(|call, (w, paused): (Id, bool)| set(call, w, Setting::ClockPaused(paused))),
+        "set-weather-timers" => {
+            import.answer(
+                |call,
+                 (w, clear, rain, thunder, raining, thundering): (
+                    Id,
+                    u32,
+                    u32,
+                    u32,
+                    bool,
+                    bool,
+                )| {
+                    let timers = weather_timers([clear, rain, thunder], raining, thundering);
+                    set(call, w, Setting::WeatherTimers(timers))
+                },
+            )
+        }
         "set-border-center" => {
             import.answer(|call, (w, x, z): (Id, f64, f64)| set(call, w, border_center(x, z)?))
         }

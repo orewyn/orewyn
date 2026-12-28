@@ -3,6 +3,7 @@
 //! ([ADR-0367](../../../docs/adr/ADR-0367-plugins-set-the-settings-of-a-world.md)).
 
 use orewyn_shared::world::ticks::TickRandom;
+use orewyn_shared::world::weather::Weather;
 
 use crate::kernel::tick::State;
 use crate::kernel::worlds::{Setting, WeatherKind, WorldState};
@@ -13,8 +14,10 @@ pub const SETTINGS_CHANGED: &str = "orewyn:world/settings-changed";
 const SALT: u64 = 0x520;
 
 impl State {
-    /// Tells plugins that `what` of a world was set.
+    /// Tells plugins that `what` of a world was set. What they read is published first, so a
+    /// handler of the event reads the new value.
     pub(crate) fn settings_changed(&mut self, world: &str, what: &str) {
+        self.publish_settings(world);
         let handle = self.handles.ensure_world(world);
         self.raise(SETTINGS_CHANGED, handle, world, what);
     }
@@ -32,6 +35,7 @@ impl State {
                 let mut random = TickRandom::new(&[self.tick, SALT]);
                 self.set_weather(world, kind, ticks, &mut random);
             }
+            Setting::WeatherTimers(timers) => self.set_weather_timers(world, timers),
             Setting::Difficulty(difficulty) => self.set_difficulty(world, difficulty),
             Setting::Rule(rule, value) => {
                 if let Err(e) = self.set_rule(world, rule, value) {
@@ -88,6 +92,18 @@ impl State {
             WeatherKind::Thunder => weather.set_thunder(ticks, random),
         }
         self.settings_changed(world, "weather");
+    }
+
+    /// Writes the weather timers of a world. Only a change of the rain or the thunder is told:
+    /// a timer that a plugin counts down is time that passes
+    /// ([ADR-0760](../../../docs/adr/ADR-0760-plugins-read-and-set-the-weather-timers.md)).
+    fn set_weather_timers(&mut self, world: &str, timers: Weather) {
+        let weather = self.weather_of(world);
+        let changed = (weather.raining, weather.thundering) != (timers.raining, timers.thundering);
+        *weather = timers;
+        if changed {
+            self.settings_changed(world, "weather");
+        }
     }
 
     /// Moves the spawn point of a world.

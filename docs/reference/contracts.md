@@ -694,6 +694,7 @@ Version 0.5.0; implemented by the host.
 - `set-clock-rate(target: Handle, rate: f32) -> ()`
 - `set-clock-paused(target: Handle, paused: bool) -> ()`
 - `set-weather(target: Handle, weather: String, ticks: u32) -> ()`
+- `set-weather-timers(target: Handle, clear_ticks: u32, rain_ticks: u32, thunder_ticks: u32, raining: bool, thundering: bool) -> ()`
 - `set-difficulty(target: Handle, difficulty: String) -> ()`
 - `set-default-game-mode(mode: String) -> ()`
 - `set-rule(target: Handle, name: String, value: String) -> ()`
@@ -721,6 +722,7 @@ Version 0.5.0; implemented by the host.
 - `dimension(target: Handle) -> String`
 - `clock(target: Handle) -> clock-row`
 - `weather(target: Handle) -> String`
+- `weather-timers(target: Handle) -> weather-row`
 - `difficulty(target: Handle) -> String`
 - `local-difficulty(target: Handle, x: i32, z: i32) -> f32`
 - `rule(target: Handle, name: String) -> String`

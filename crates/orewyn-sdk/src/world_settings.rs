@@ -23,6 +23,11 @@
 //! ```
 
 use crate::Vec3;
+
+/// How long the weather of a world lasts, in ticks: the timers that vanilla saves.
+/// [`Weather::advance`](crate::chunks::weather::Weather::advance) counts them down as vanilla
+/// does, for a plugin that runs the weather itself.
+pub use orewyn_shared::world::weather::Weather as WeatherTimers;
 /// How hard a world is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Difficulty {

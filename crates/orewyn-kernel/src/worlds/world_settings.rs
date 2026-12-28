@@ -50,6 +50,8 @@ pub enum Setting {
     ClockPaused(bool),
     /// The weather, and for how many ticks; `None` draws a length.
     Weather(WeatherKind, Option<i32>),
+    /// The weather timers as a whole.
+    WeatherTimers(Weather),
     /// The difficulty.
     Difficulty(Difficulty),
     /// A game rule with a value that fits it.

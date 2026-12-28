@@ -49,6 +49,21 @@ interface read {
   /// `clear`, `rain` or `thunder`, as the kernel had it at the start of this tick.
   weather: func(target: world-handle) -> result<string, string>;
 
+  /// How long the weather of a world lasts: the timers that vanilla keeps in `weather.dat`,
+  /// in ticks. `clear-ticks` holds the sky clear. `rain-ticks` and `thunder-ticks` are the
+  /// ticks until rain and thunder start or stop; 0 means that no time is drawn yet. They
+  /// count down while the game rule `advance_weather` and `vanilla:daylight` hold.
+  record weather-row {
+    clear-ticks: u32,
+    rain-ticks: u32,
+    thunder-ticks: u32,
+    raining: bool,
+    thundering: bool,
+  }
+
+  /// The weather timers, as the kernel had them at the start of this tick.
+  weather-timers: func(target: world-handle) -> result<weather-row, string>;
+
   /// `peaceful`, `easy`, `normal` or `hard`.
   difficulty: func(target: world-handle) -> result<string, string>;
 
@@ -124,6 +139,11 @@ interface manage {
 
   /// Sets `clear`, `rain` or `thunder` for `ticks` ticks; 0 draws a length as vanilla does.
   set-weather: func(target: world-handle, weather: string, ticks: u32) -> result<_, string>;
+
+  /// Sets the weather timers, in ticks, as `weather-row` of `read` describes them. It raises
+  /// `orewyn:world/settings-changed` only when `raining` or `thundering` changes, so a
+  /// plugin that counts them down itself writes them back without noise.
+  set-weather-timers: func(target: world-handle, clear-ticks: u32, rain-ticks: u32, thunder-ticks: u32, raining: bool, thundering: bool) -> result<_, string>;
 
   /// Sets `peaceful`, `easy`, `normal` or `hard`. A hardcore world stays hard.
   set-difficulty: func(target: world-handle, difficulty: string) -> result<_, string>;
