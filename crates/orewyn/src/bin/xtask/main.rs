@@ -47,7 +47,7 @@ tasks:
   check [--changed] [--fast | --tests]
                           every check (--changed: only what differs from origin/main, as the git hooks do;
                           --fast: no tests; --tests: only the tests); installs the git hooks
-  merge <number>          squash merge a pull request
+  merge <number>          merge a pull request through the merge queue, once its checks pass
   bench [--accept]        every benchmark scenario at its full sizes; --accept writes the baseline of this machine
   bench --gate            the bench gate: growth curves and codecs, on a lighter build
   replay <file> [options] run a recording again with no network and compare each tick (--config <file>, --full)

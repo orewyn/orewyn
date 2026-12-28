@@ -4,7 +4,7 @@ Pull requests, the merge queue and main are checked by [`check.yml`](../../.gith
 
 ## The merge queue
 
-The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. To queue it before that, turn on auto-merge on the pull request, and GitHub adds it once the checks pass.
+The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. Run `cargo xtask merge <number>` right after you open one: before the checks passed, it turns on auto-merge, and GitHub queues the pull request once they do.
 
 The queue puts each pull request on top of main and the ones ahead of it, and `check.yml` runs again on that commit, for the event `merge_group`. The pull request merges when `Result` passes there. When it fails, GitHub takes the pull request out of the queue and builds the ones behind it again. The pull request shows that it was removed, and `gh api repos/orewyn/orewyn/issues/<number>/timeline` lists the event `removed_from_merge_queue`.
 
@@ -60,7 +60,7 @@ GitHub offers some of these only once the repository is public. Set the rest fir
 
 ## A merge that GitHub refuses
 
-`cargo xtask merge` fails until `Result` passed on the last commit of the pull request. Wait for the run to end, fix what failed, and merge again. A pull request with a merge conflict gets no run: merge main into its branch first. When a failure of main fails the check, the pull request waits for the fix. The pull request that fixes main passes, because it is checked as merged into main.
+GitHub queues a pull request only after `Result` passed on its last commit. When the run fails, fix what failed and push. When the queue removed it, fix the cause and run `cargo xtask merge` again. A pull request with a merge conflict gets no run: merge main into its branch first. When a failure of main fails the check, the pull request waits for the fix. The pull request that fixes main passes, because it is checked as merged into main.
 
 ## A pull request from a fork
 
