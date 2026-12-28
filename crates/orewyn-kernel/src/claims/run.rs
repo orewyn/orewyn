@@ -1,21 +1,26 @@
 //! Gives what happened to the claimed blocks of each world to their plugins, in one call for
 //! each plugin and hook, in the same tick.
 
+use std::collections::BTreeSet;
+use std::sync::Arc;
+
 use orewyn_contracts::logs::{self, Quote};
+use orewyn_shared::world::ChunkPos;
 use orewyn_shared::world::ticks::TickRandom;
 
-use super::level::Level;
+use super::level::{Level, Stock};
 use super::steps::Step;
 use super::table::Start;
 use crate::kernel::blocks::place::{side, within_block};
 use crate::kernel::inventory::OFF_HAND;
+use crate::kernel::item_flow::Cause;
 use crate::kernel::plugin::PluginFault;
 use crate::kernel::slot::port::{Ask, Done};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::ItemStack;
 use crate::model::{GameMode, Hand, UseOnBlock};
-use orewyn_contracts::{BlockHook, PluginId};
+use orewyn_contracts::{BlockHook, Part, PluginId};
 
 /// Keeps the seeds of the calls apart from the draws of the ticks.
 const SALT: u64 = 0xC1A1;
@@ -94,9 +99,9 @@ impl State {
             .slots
             .iter()
             .find(|s| !s.pause.is_paused() && *s.id() == id);
-        let (Some(slot), Some(chunks)) = (slot, self.chunks.remove(world)) else {
-            return None;
-        };
+        // A paused plugin has no slot: the chunks stay where they are.
+        let slot = slot?;
+        let chunks = self.chunks.remove(world)?;
         let seed = TickRandom::new(&[
             chunks.seed().cast_unsigned(),
             SALT,
@@ -106,7 +111,18 @@ impl State {
         let changed = self.blocks.changed.remove(world).unwrap_or_default();
         let key = (id, world.to_owned());
         let held = self.claims.held.remove(&key).unwrap_or_default();
-        let mut level = Box::new(Level::new(handle, chunks, changed, held));
+        let mut chunks = chunks;
+        chunks.live.items = Some(Arc::clone(&self.inventories.data));
+        let loot = self.worlds.loot_book();
+        let stock = Stock {
+            world: world.to_owned(),
+            furnaces: std::mem::take(&mut self.inventories.furnaces),
+            stands: std::mem::take(&mut self.inventories.stands),
+            loot: loot.filter(|_| self.cfg.parts.on(Part::Loot)),
+            writes: !matches!(ask, Ask::Station { .. }),
+            written: BTreeSet::new(),
+        };
+        let mut level = Box::new(Level::new(handle, chunks, changed, held, stock));
         let in_tick = std::mem::replace(&mut level.chunks.live.pistons.in_tick, true);
         let (level, result) = slot.claimed(level, seed, ask, self.cfg.call_deadline);
         // The call gives back what it was lent.
@@ -117,6 +133,7 @@ impl State {
             changed,
             held,
             written,
+            stock,
             ..
         } = *level;
         self.chunks.insert(world.to_owned(), chunks);
@@ -145,6 +162,22 @@ impl State {
         };
         for pos in written {
             self.block_entity_written(world, pos);
+        }
+        // Last: the slot is borrowed until here.
+        self.take_back(stock);
+        done
+    }
+
+    /// Takes back what was lent beside the chunks, and does what follows the writes of
+    /// containers: viewers see them, and furnaces and brewing stands go on with them.
+    fn take_back(&mut self, stock: Stock) {
+        self.inventories.furnaces = stock.furnaces;
+        self.inventories.stands = stock.stands;
+        for pos in stock.written {
+            let chunk = ChunkPos::of_block(pos[0], pos[2]);
+            self.blocks.stored.insert((stock.world.clone(), chunk));
+            self.block_flow(&stock.world, pos, None, Cause::Plugin);
+            self.block_entity_written(&stock.world, pos);
         }
         done
     }

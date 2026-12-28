@@ -4,6 +4,7 @@
 
 mod late;
 mod moving;
+mod entities;
 mod sources;
 mod stations;
 

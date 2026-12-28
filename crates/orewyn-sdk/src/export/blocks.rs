@@ -16,7 +16,8 @@ macro_rules! __export_blocks {
             removings Removed,
             block_events Event,
             entity_contacts Entity,
-            moving_ticks Moving
+            moving_ticks Moving,
+            block_entity_ticks EntityTick
         );
     };
     ($ty:ident, $($batch:ident $hook:ident),*) => {

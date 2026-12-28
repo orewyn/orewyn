@@ -78,7 +78,9 @@ impl State {
             })
             .collect();
         for (world, pos, delay) in all {
-            self.tick_spawner(&world, pos, delay);
+            if !self.claims_tick(&world, pos) {
+                self.tick_spawner(&world, pos, delay);
+            }
         }
     }
 

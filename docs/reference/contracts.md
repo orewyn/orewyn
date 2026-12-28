@@ -586,6 +586,7 @@ Version 0.1.0; implemented by the host.
 Version 0.1.0; implemented by the host.
 
 - `cooking(kind: String, item: String) -> Option<cooked>`
+- `crafting(grid: Vec<u8>, width: u8) -> Option<crafted>`
 
 ## `host:registry/read`
 

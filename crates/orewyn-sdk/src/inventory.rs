@@ -34,6 +34,20 @@ pub struct Container {
     pub slots: Vec<(u8, Item)>,
 }
 
+impl Container {
+    /// Reads the answer of the host: the number of slots, then the slots that hold something.
+    #[cfg(orewyn_worlds)]
+    pub(crate) fn unpack(bytes: &[u8]) -> Result<Self, crate::error::Error> {
+        let (&size, items) = bytes
+            .split_first()
+            .ok_or_else(|| crate::error::Error::new("the instance sent no container"))?;
+        Ok(Self {
+            size,
+            slots: crate::items::unpack(items)?,
+        })
+    }
+}
+
 /// Items packed one after another, as the host takes a list of them.
 #[cfg(orewyn_worlds)]
 pub(crate) fn packed_from(items: &[Item]) -> Result<Vec<u8>, crate::error::Error> {
@@ -78,13 +92,7 @@ mod calls {
         /// When the chunk is not loaded or the block holds no items.
         pub fn container(&self, world: WorldHandle, at: BlockPos) -> Result<Container, Error> {
             let bytes = read::container(world.to_wit(), at.x, at.y, at.z)?;
-            let (&size, items) = bytes
-                .split_first()
-                .ok_or_else(|| Error::new("the instance sent no container"))?;
-            Ok(Container {
-                size,
-                slots: unpack(items)?,
-            })
+            Container::unpack(&bytes)
         }
 
         /// Puts an item in a slot of a player, or empties it with `None`.

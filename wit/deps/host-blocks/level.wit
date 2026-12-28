@@ -108,4 +108,17 @@ interface level {
   /// Pushes the entities that `block` at `at` meets on its way from its progress to
   /// `progress`, at the end of the tick.
   push-entities: func(target: world-handle, at: u64, block: moving, progress: f32) -> result<_, string>;
+
+  /// The container block at `at` as it is now, the writes of this call included: one byte with
+  /// its number of slots (54 for a double chest), then the slots that hold something, packed
+  /// as in `host:inventory/read`. Needs the permission `host:inventory/read` too. Fails where
+  /// the chunk is not loaded or the block holds no items.
+  container: func(target: world-handle, at: u64) -> result<list<u8>, string>;
+
+  /// Sets slots of the container at `at`, 0 first; an entry with count 0 empties its slot,
+  /// and a slot that the container does not have is left out. It applies at once, in the
+  /// order of the other writes, and comparators hear of it. Needs the permission
+  /// `host:inventory/write` too. It counts as a block that is set, and a question of a
+  /// station may not call it.
+  set-container: func(target: world-handle, at: u64, items: list<u8>) -> result<_, string>;
 }

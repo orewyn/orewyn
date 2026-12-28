@@ -45,11 +45,12 @@ const PLAIN: [&str; 26] = [
 ];
 
 /// The plain methods that are hooks of the `block-plugin` world.
-const BLOCKS: [&str; 22] = [
+const BLOCKS: [&str; 23] = [
     "random_tick",
     "scheduled_tick",
     "neighbour_changed",
     "shape_changed",
+    "block_entity_tick",
     "entity_inside",
     "stepped_on",
     "fallen_on",

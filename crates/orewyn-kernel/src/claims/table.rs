@@ -86,7 +86,10 @@ impl Claims {
         let active = (0..owner.len())
             .map(|s| claimed(s) || native.get(s) == Some(&true))
             .collect();
+        let tick = BlockHook::BlockEntityTick as usize;
+        let entities = owner.iter().any(|o| o.get(tick).is_some_and(|&o| o != 0));
         chunks.ticks.claimed = Claimed {
+            entities,
             stamp: self.stamp,
             owner,
             active,
@@ -155,6 +158,8 @@ pub(crate) struct Claimed {
     /// By state ID, whether random ticks reach it, natively or by a claim; empty when no
     /// state is claimed.
     pub(crate) active: Vec<bool>,
+    /// Whether a plugin claims the block entity tick of any state.
+    pub(super) entities: bool,
     /// What waits for the plugins, in the order it happened.
     pub(super) starts: Vec<Start>,
     /// The players and mobs on claimed blocks that wait for the plugins, in that order.
