@@ -27,7 +27,6 @@ impl Dresser {
                 .flag("tamed", true)
                 .flag("sitting", true),
             "creeper" => looks.flag("charged", true),
-            "fox" => looks.name("pose", "sleeping"),
             "pig" => looks.name("variant", "ashen"),
             "pufferfish" => looks.number("puff_state", 2),
             _ => return None,

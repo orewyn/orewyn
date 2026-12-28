@@ -159,7 +159,11 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
             byte(18, Form::Flag(0x04))
         }
         ("fox", "sitting") => byte(19, Form::Flag(0x01)),
+        ("fox", "crouching") => byte(19, Form::Flag(0x04)),
+        ("fox", "interested") => byte(19, Form::Flag(0x08)),
+        ("fox", "pouncing") => byte(19, Form::Flag(0x10)),
         ("fox", "sleeping") => byte(19, Form::Flag(0x20)),
+        ("fox", "faceplanted") => byte(19, Form::Flag(0x40)),
         ("snow_golem", "pumpkin") => byte(16, Form::Flag(0x10)),
         ("slime" | "magma_cube" | "sulfur_cube", "size") => int(18, Form::Int(1, 127)),
         ("phantom", "size") => int(16, Form::Int(0, 64)),

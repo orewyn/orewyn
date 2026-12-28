@@ -140,6 +140,7 @@ fn an_answer_round_trips() {
                 .number("level", 2),
             take: Some(3),
             throw_item: Some([4.0; 3]),
+            consumes: true,
             answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
             becomes: Some(String::from("drowned")),
             throws: true,
