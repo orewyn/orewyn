@@ -283,6 +283,8 @@ Version 0.1.0; implemented by the host.
 - `push-cart(target: Handle, uuid: String, vx: f64, vy: f64, vz: f64) -> ()`
 - `take-into-hive(target: Handle, x: i32, y: i32, z: i32, uuid: String, min_ticks: u32) -> ()`
 - `release-from-hive(target: Handle, x: i32, y: i32, z: i32, index: u32, to_x: f64, to_y: f64, to_z: f64, delivered: bool) -> ()`
+- `move-to-shoulder(target: Handle, uuid: String, player: Handle, left: bool) -> ()`
+- `take-off-shoulder(target: Handle, player: Handle, left: bool, x: f64, y: f64, z: f64) -> ()`
 - `teleport(target: Handle, number: u32, x: f64, y: f64, z: f64, yaw: f32, pitch: f32) -> ()`
 - `teleport-many(target: Handle, moves: Vec<u8>) -> ()`
 - `describe(target: Handle, number: u32, data: Vec<u8>) -> ()`
@@ -533,6 +535,7 @@ Version 0.3.0; implemented by the host.
 - `name(player: Handle) -> String`
 - `respawn-point(player: Handle) -> Option<respawn-point-row>`
 - `bed(player: Handle) -> Option<(i32, i32, i32)>`
+- `shoulder(player: Handle, left: bool) -> Option<Vec<u8>>`
 - `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`

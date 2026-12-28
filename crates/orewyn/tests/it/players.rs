@@ -73,6 +73,7 @@ async fn players_see_each_other_appear_move_pose_leave_view_and_disconnect() {
         id: bob_id,
         flags,
         pose,
+        shoulders: [0; 2],
     };
     assert_eq!(others(&mut ann).await, [posed(2, 5)]);
     bob.sneak(false).await.unwrap();
@@ -119,6 +120,7 @@ async fn a_glide_ends_on_the_players_own_client_when_it_lands() {
         id: joined.entity_id,
         flags: 0,
         pose: 0,
+        shoulders: [0; 2],
     };
     assert!(got.contains(&standing), "{got:?}");
     instance.shutdown().await;
@@ -141,6 +143,7 @@ async fn an_elytra_put_on_with_a_right_click_glides() {
         id: joined.entity_id,
         flags: 0,
         pose: 0,
+        shoulders: [0; 2],
     };
     assert!(!got.contains(&standing), "{got:?}");
     instance.shutdown().await;

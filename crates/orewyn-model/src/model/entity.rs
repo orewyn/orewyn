@@ -124,6 +124,8 @@ pub enum MetadataValue {
     Painting(Arc<str>),
     /// The player that a firework rocket pushes, by UUID.
     AttachedTo(Uuid),
+    /// A number or none, such as the variant of a parrot on a shoulder.
+    OptionalNumber(Option<u32>),
     /// The coloured particles of an area effect cloud, as `0xAARRGGBB`.
     Tint(u32),
     /// The particles of status effects, as [`crate::model::Effect::bit`]s.

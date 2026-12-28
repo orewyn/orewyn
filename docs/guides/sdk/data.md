@@ -996,6 +996,25 @@ ctx.release_from_hive(world, [8, 64, 0], 0, [8.5, 64.0, -0.5], false)?;
 
 Read the list with [the block entities](#read-blocks): each entry has `entity_data`, `ticks_in_hive` and `min_ticks_in_hive`. The core does not count `ticks_in_hive` while the switch is off. A broken hive still lets its bees out.
 
+## Shoulders
+
+A plugin puts a parrot on a player's shoulder and takes it off ([ADR-2508](../../adr/ADR-2508-a-plugin-puts-parrots-on-shoulders.md)). The two changes need `host:entities/write`, apply at the end of the tick and count with the 256 causes of a tick. `ctx.shoulder` needs `host:players/state`.
+
+```rust
+# use orewyn::Uuid;
+# use orewyn::entities::Shoulder;
+# use orewyn::prelude::*;
+# fn example(ctx: &mut Ctx, world: WorldHandle, player: PlayerHandle, parrot: Uuid) -> Result<(), Error> {
+ctx.move_to_shoulder(world, parrot, player, Shoulder::Left)?;
+if ctx.shoulder(player, Shoulder::Right)?.is_some() {
+    ctx.take_off_shoulder(world, player, Shoulder::Right, [8.5, 64.0, -0.5])?;
+}
+# Ok(())
+# }
+```
+
+The parrot leaves the world and is saved with the player, under vanilla's `ShoulderEntityLeft` or `ShoulderEntityRight`. Clients see it on the shoulder. `take_off_shoulder` brings the same entity back, with its UUID, variant, owner and other data. Only a parrot that neither rides nor carries goes on, and only onto an empty shoulder of a living player in its world. A shoulder that vanilla saved is kept and shown. When a parrot gets on or off is yours: a player who is hurt or dies keeps it until your plugin takes it off.
+
 ## NBT of entities, players and storage
 
 What vanilla's `/data` does, `host:nbt` does for an entity or online player by UUID, and for a command storage by ID. Ask for `host:nbt/read` to read and `host:nbt/write` to change. A path is a vanilla NBT path such as `Inventory[0].id`; an empty path is the whole compound.

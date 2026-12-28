@@ -135,7 +135,9 @@ pub(crate) fn link(
             "spawn-item" | "spawn-experience" | "spawn-projectile" | "spawn-minecart"
             | "summon" => deeds::spawns(import),
             "take-item" | "move-item-into" | "push-cart" | "take-into-hive"
-            | "release-from-hive" => deed_moves::moves(import),
+            | "release-from-hive" | "move-to-shoulder" | "take-off-shoulder" => {
+                deed_moves::moves(import)
+            }
             _ => entities::entities(import),
         },
         "host:entities/any" => entities_any::any(import),

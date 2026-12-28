@@ -173,6 +173,7 @@ pub use movement::Movement;
 pub use npc::{Npc, NpcForm, NpcLook, NpcSkin};
 pub use player_data::{
     BlockPlace, PlayerStore, RespawnPoint, SavedExposure, SavedFood, SavedItems, SavedPlayer,
+    Shoulders,
 };
 pub use png::{PngError, check_png_64x64};
 pub use profile::{ConnectionInfo, PlayerProfile};

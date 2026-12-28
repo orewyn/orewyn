@@ -11,6 +11,10 @@ use crate::model::item::{ItemStack, RecipeBook};
 use crate::model::statistics::Statistics;
 use crate::model::waypoint::WaypointIcon;
 
+/// The entities on the left and the right shoulder of a player, each as the network NBT of an
+/// entity.
+pub type Shoulders = [Option<Vec<u8>>; 2];
+
 /// A player as it was when it left.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "kebab-case")]
@@ -54,6 +58,9 @@ pub struct SavedPlayer {
     /// The fire, air and cold of the player.
     #[serde(default)]
     pub exposure: SavedExposure,
+    /// The entities on the left and the right shoulder.
+    #[serde(default)]
+    pub shoulders: Shoulders,
     /// The player's tags.
     #[serde(default)]
     pub tags: Vec<String>,

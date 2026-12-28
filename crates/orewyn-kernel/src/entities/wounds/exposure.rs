@@ -25,8 +25,7 @@ use crate::model::{Effect, MetadataValue, SoundCategory};
 
 /// The ticks before fire catches on an entity that is no player, as in vanilla.
 const FIRE_IMMUNE: i32 = -1;
-/// The metadata index of the shared flags, the bit of the flames in it, and the index of the
-/// ticks frozen.
+/// The metadata index of the shared flags, its bit of the flames, and that of the ticks frozen.
 const FLAGS: u8 = 0;
 const ON_FIRE: i8 = 0x01;
 const FROZEN: u8 = 7;
