@@ -1,7 +1,7 @@
 //! `summon`: puts a mob or a lightning bolt into the sender's world.
 //!
 //! `ponytail:` only mobs and lightning. Of the data of a mob, its looks, name and gear run,
-//! the `Age` of a baby animal, the `Owner`, `Sitting`, `Trusting` and `InLove` of an animal, and `IsBaby` and `CanBreakDoors` of a zombie; the rest is kept and saved with it, as a
+//! the `Age` of a baby animal, the `Owner`, `Sitting`, `Trusting` and `InLove` of an animal, and `IsBaby` and `CanBreakDoors` of a zombie, and the `Tags` of any of them; the rest is kept and saved with it, as a
 //! spawn egg's. Upgrade path: the other entity types and what the kernel runs of saved mobs.
 
 use orewyn_shared::world::spawning::Looks;
@@ -35,7 +35,10 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
     };
     let trap = data.as_ref().is_some_and(|d| d.trap);
     if trap && kind == "skeleton_horse" {
-        st.set_trap(&world, at);
+        // Of its data, the trap itself and the tags run.
+        if let Some((horse, data)) = st.set_trap(&world, at).zip(data) {
+            st.entities.tags.take_from(horse, data.nbt);
+        }
     } else if kind == "lightning_bolt" {
         if data.is_some() {
             return st.reply(by, "Unable to summon entity: its data is not supported");

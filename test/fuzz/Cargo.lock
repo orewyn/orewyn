@@ -2019,6 +2019,7 @@ dependencies = [
  "md-5",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "serde",
  "serde_json",
@@ -2115,6 +2116,7 @@ dependencies = [
  "orewyn-contracts",
  "orewyn-datapack",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-shared",
  "orewyn-telemetry",
  "rayon",
@@ -2171,6 +2173,7 @@ dependencies = [
  "libdeflater",
  "md-5",
  "orewyn-model",
+ "orewyn-random",
  "orewyn-telemetry",
  "rcgen",
  "reqwest",
@@ -2206,6 +2209,13 @@ dependencies = [
  "serde_json",
  "thiserror",
  "uuid",
+]
+
+[[package]]
+name = "orewyn-random"
+version = "0.0.1"
+dependencies = [
+ "md-5",
 ]
 
 [[package]]
