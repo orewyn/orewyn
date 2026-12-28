@@ -1,6 +1,7 @@
 //! The host contracts `host:data/read` and `write`
 //! ([ADR-0424](../../../docs/adr/ADR-0424-data-that-plugins-store.md)).
 
+use crate::plugin::host::host_worlds::done;
 use uuid::Uuid;
 
 use crate::kernel::{DataOwner, Sender, Worlds};
@@ -42,18 +43,13 @@ pub(crate) fn call(
             .map(Value::Bytes)
             .map_err(failed)
     };
-    let write = |owner, key: &str, entry: &[u8]| {
-        worlds
-            .set_plugin_data(by, world, owner, key, entry)
-            .map(|()| Value::Unit)
-            .map_err(failed)
-    };
+    let write =
+        |owner, key: &str, entry: &[u8]| done(worlds.set_plugin_data(by, world, owner, key, entry));
     match (function, rest) {
         ("world", []) => worlds.world_data(world).map(Value::Bytes).map_err(failed),
-        ("set-world", [Value::Str(key), Value::Bytes(entry)]) => worlds
-            .set_world_data(by, world, key, entry)
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        ("set-world", [Value::Str(key), Value::Bytes(entry)]) => {
+            done(worlds.set_world_data(by, world, key, entry))
+        }
         ("chunk", [Value::S32(x), Value::S32(z)]) => read(DataOwner::chunk(*x, *z)),
         ("block", [Value::S32(x), Value::S32(y), Value::S32(z)]) => {
             read(DataOwner::block([*x, *y, *z]))
@@ -99,10 +95,9 @@ fn entity(
             .named_entity_data(world, uuid(id)?)
             .map(Value::Bytes)
             .map_err(failed),
-        ("set-any-entity", [Value::Str(id), Value::Str(key), Value::Bytes(entry)]) => worlds
-            .set_named_entity_data(by, world, uuid(id)?, key, entry)
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        ("set-any-entity", [Value::Str(id), Value::Str(key), Value::Bytes(entry)]) => {
+            done(worlds.set_named_entity_data(by, world, uuid(id)?, key, entry))
+        }
         ("entity", [Value::Str(plugin), Value::U32(number)]) => worlds
             .entity_plugin_data(world, &of(plugin, *number))
             .map(Value::Bytes)
@@ -115,10 +110,7 @@ fn entity(
                 Value::Str(key),
                 Value::Bytes(entry),
             ],
-        ) => worlds
-            .set_entity_plugin_data(by, world, &of(plugin, *number), key, entry)
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        ) => done(worlds.set_entity_plugin_data(by, world, &of(plugin, *number), key, entry)),
         (f, _) => Err(bad(f)),
     }
 }

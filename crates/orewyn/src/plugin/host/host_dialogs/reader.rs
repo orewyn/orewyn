@@ -3,11 +3,8 @@
 use crate::model::Text;
 use crate::model::item::ItemTable;
 use crate::plugin::contracts::ContractError;
+pub(super) use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_items;
-
-pub(super) fn failed(e: impl Into<String>) -> ContractError {
-    ContractError::Failed(e.into())
-}
 
 /// The bytes that are left, and the items that a text may show.
 pub(super) struct Reader<'a>(pub(super) &'a [u8], pub(super) &'a ItemTable);

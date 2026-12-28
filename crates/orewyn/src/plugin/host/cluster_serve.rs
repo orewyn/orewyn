@@ -6,7 +6,7 @@ use orewyn_shared::world::cluster::{ClusterAnswer, ClusterError, Plain, decode_a
 use crate::plugin::contracts::{ContractError, Registry, Value};
 use crate::plugin::host::host_cluster::MAX_CALL_BYTES;
 
-/// The most bytes of the error text of a call, as of a job.
+/// The most bytes of the error text of a call or a job: it is logged and recorded.
 const MAX_ERROR_BYTES: usize = 4096;
 
 /// Runs a call of a game instance on the provider in `registry`, waiting for it
@@ -52,8 +52,8 @@ pub(crate) fn serve(
     Ok(result)
 }
 
-/// The text of a provider's error, cut so that the answer fits.
-fn capped(mut why: String) -> String {
+/// The text of an error, cut so that the answer fits.
+pub(super) fn capped(mut why: String) -> String {
     why.truncate(why.floor_char_boundary(MAX_ERROR_BYTES));
     why
 }

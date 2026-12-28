@@ -5,7 +5,7 @@ use crate::kernel::{Sender, Worlds};
 use crate::model::{TabEntry, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 
-use super::{failed, text};
+use super::{bad, failed, text};
 
 /// The kernel keeps these texts and sends them to every player who joins, so one must
 /// never be too long for a packet.
@@ -85,9 +85,7 @@ pub(super) fn header_all(
     args: &[Value],
 ) -> Result<Value, ContractError> {
     let [Value::Bytes(h), Value::Bytes(f)] = args else {
-        return Err(ContractError::BadCall(
-            "tab-header-all: the arguments do not match the contract".to_owned(),
-        ));
+        return Err(bad("tab-header-all"));
     };
     header(worlds, by, None, h, f).map(|()| Value::Unit)
 }

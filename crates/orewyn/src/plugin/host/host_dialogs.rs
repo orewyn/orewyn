@@ -4,6 +4,7 @@
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{DIALOG_BYTES, Dialog, MenuId, PlayerCommand};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_worlds::done;
 
 mod buttons;
 mod inputs;
@@ -12,6 +13,7 @@ mod parse;
 mod reader;
 mod screens;
 
+use crate::plugin::host::host_api::bad;
 use parse::Parser;
 use reader::{Reader, failed};
 
@@ -68,16 +70,9 @@ pub(crate) fn call(
             number: *number,
             lines: Box::new(screens::lines(lines)?),
         },
-        (f, _) => {
-            return Err(ContractError::BadCall(format!(
-                "{f}: the arguments do not match the contract"
-            )));
-        }
+        (f, _) => return Err(bad(f)),
     };
-    worlds
-        .client_op(by, player, op)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.client_op(by, player, op))
 }
 
 /// A call that shows a player a screen: a menu or a dialog.

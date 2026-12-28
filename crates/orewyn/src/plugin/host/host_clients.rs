@@ -5,13 +5,11 @@
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{GameMode, PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_worlds::done;
 use crate::plugin::is_identifier;
 
 mod travel;
-
-fn failed(e: impl Into<String>) -> ContractError {
-    ContractError::Failed(e.into())
-}
 
 /// Answers one call of `host:clients/read` or `host:clients/manage`; the
 /// player handle is the first argument of every function.
@@ -67,16 +65,9 @@ pub(crate) fn call(
         ("host:clients/manage", "send-to-instance", [Value::Str(instance)]) => {
             travel::switch(instance)?
         }
-        (_, f, _) => {
-            return Err(ContractError::BadCall(format!(
-                "{f}: the arguments do not match the contract"
-            )));
-        }
+        (_, f, _) => return Err(bad(f)),
     };
-    worlds
-        .client_op(by, player, op)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.client_op(by, player, op))
 }
 
 /// The longest payload a plugin may send

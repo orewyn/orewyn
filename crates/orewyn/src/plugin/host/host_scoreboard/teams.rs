@@ -2,11 +2,11 @@
 //! ([ADR-0742](../../../../docs/adr/ADR-0742-the-instance-keeps-the-teams.md)).
 
 use crate::kernel::Worlds;
-use crate::model::board::{TeamRules, Who};
 use crate::model::scoreboard::{self, Scoreboard, Team, TeamChange};
 use crate::model::team_color_index;
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_display::board::rules;
 use crate::plugin::host::host_items;
 
 use super::{holder, pack};
@@ -56,10 +56,6 @@ fn named(name: &str) -> Result<String, ContractError> {
     Ok(name.to_owned())
 }
 
-fn who(value: &str) -> Result<Who, ContractError> {
-    Who::parse(value).ok_or_else(|| failed(format!("no team rule `{value}`")))
-}
-
 /// The change of the teams that a call of `host:scoreboard/write` asks for.
 pub(super) fn change(
     worlds: &Worlds,
@@ -92,11 +88,7 @@ pub(super) fn change(
                 suffix: text(suffix)?,
                 color: color.clone(),
                 friendly_fire: *friendly_fire,
-                rules: TeamRules {
-                    name_tags: who(name_tags)?,
-                    collision: who(collision)?,
-                    see_invisible: *see_invisible,
-                },
+                rules: rules(name_tags, collision, *see_invisible)?,
             };
             TeamChange::Set(named(name)?, Box::new(team))
         }

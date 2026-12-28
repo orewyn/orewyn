@@ -4,6 +4,7 @@
 use crate::kernel::{Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_worlds::done;
 
 /// Answers one call of `host:placeholders`; the player handle is the first argument of every
 /// function.
@@ -16,12 +17,8 @@ pub(crate) fn call(
     let [Value::Handle(player), rest @ ..] = args else {
         return Err(bad(function));
     };
-    let set = |name: &str, value: Option<&str>| {
-        worlds
-            .set_placeholder(by, *player, name, value)
-            .map(|()| Value::Unit)
-            .map_err(failed)
-    };
+    let set =
+        |name: &str, value: Option<&str>| done(worlds.set_placeholder(by, *player, name, value));
     match (function, rest) {
         ("get", [Value::Str(keys)]) => worlds
             .placeholders(*player, keys)

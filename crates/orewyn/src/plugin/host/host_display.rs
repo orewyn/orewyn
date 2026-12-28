@@ -4,9 +4,11 @@
 use crate::kernel::{ClientOp, Sender, Worlds};
 use crate::model::{PlayerCommand, Text};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_worlds::done;
 use crate::plugin::host::{host_hidden, host_items};
 
-mod board;
+pub(super) mod board;
 pub(super) mod environment;
 mod fakes;
 pub(super) mod particles;
@@ -16,10 +18,6 @@ mod unaddressed;
 
 use particles::batch;
 pub(crate) use unaddressed::unaddressed;
-
-fn failed(e: impl Into<String>) -> ContractError {
-    ContractError::Failed(e.into())
-}
 
 /// A text of the SDK's wire form.
 fn text(worlds: &Worlds, bytes: &[u8]) -> Result<Text, ContractError> {
@@ -149,11 +147,7 @@ pub(crate) fn call(
         ) => boss_bar(by, *bar, text(worlds, name)?, *progress, color, *notches)?,
         ("remove-boss-bar", [Value::U32(bar)]) => PlayerCommand::RemoveBossBar(bar_id(by, *bar)),
         ("particles", [Value::Bytes(b)]) => batch(worlds, b)?,
-        (f, _) => {
-            return Err(ContractError::BadCall(format!(
-                "{f}: the arguments do not match the contract"
-            )));
-        }
+        (f, _) => return Err(bad(f)),
     };
     show(worlds, by, player, command)
 }
@@ -164,8 +158,5 @@ fn show(
     player: Handle,
     command: PlayerCommand,
 ) -> Result<Value, ContractError> {
-    worlds
-        .client_op(by, player, ClientOp::Show(command))
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.client_op(by, player, ClientOp::Show(command)))
 }

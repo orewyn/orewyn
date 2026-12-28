@@ -5,6 +5,7 @@
 use crate::kernel::entity_tracking::EntityKind;
 use crate::kernel::{EntityChange, Hide, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_worlds::done;
 use orewyn_shared::world::db;
 
 use crate::plugin::host::ctx::Caller;
@@ -116,10 +117,7 @@ pub(crate) fn call(
                 Value::U32(tag),
             ],
         ) => restore::restore(worlds, &by, world, [*x, *y, *z], data, Some(*tag)),
-        ("remove-restored", [Value::U32(tag)]) => worlds
-            .remove_restored(&by, world, *tag)
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        ("remove-restored", [Value::U32(tag)]) => done(worlds.remove_restored(&by, world, *tag)),
         ("entities", []) => worlds
             .read_entities(&by, world)
             .map(|states| Value::Bytes(db::encode(&states)))
@@ -135,22 +133,16 @@ pub(crate) fn call(
         ("describe", [Value::U32(number), Value::Bytes(data)]) => {
             let kind = worlds.entity_kind(&by, world, *number).map_err(failed)?;
             let metadata = describe::metadata(worlds, &kind, data)?;
-            worlds
-                .change_entity(
-                    &by,
-                    world,
-                    *number,
-                    EntityChange::Describe { kind, metadata },
-                )
-                .map(|()| Value::Unit)
-                .map_err(failed)
+            done(worlds.change_entity(
+                &by,
+                world,
+                *number,
+                EntityChange::Describe { kind, metadata },
+            ))
         }
         _ => {
             let (number, change) = change(caller, function, rest)?;
-            worlds
-                .change_entity(&by, world, number, change)
-                .map(|()| Value::Unit)
-                .map_err(failed)
+            done(worlds.change_entity(&by, world, number, change))
         }
     }
 }

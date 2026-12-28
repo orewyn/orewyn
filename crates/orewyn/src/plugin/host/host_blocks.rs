@@ -4,6 +4,8 @@
 
 use crate::kernel::{BoxMove, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_worlds::done;
 use orewyn_shared::world::HeightmapKind;
 
 pub(crate) mod points;
@@ -17,10 +19,6 @@ const NO_LIGHT: u8 = u8::MAX;
 const NO_HEIGHT: i32 = i32::MIN;
 /// The most positions in one call.
 const MAX: usize = 65_536;
-
-fn failed(e: impl Into<String>) -> ContractError {
-    ContractError::Failed(e.into())
-}
 
 pub(crate) fn ints<const N: usize>(bytes: &[u8]) -> Result<Vec<[i32; N]>, ContractError> {
     let size = N * 4;
@@ -147,9 +145,7 @@ pub(crate) fn call(
                 .flat_map(|v| v.unwrap_or(NO_HEIGHT).to_le_bytes())
                 .collect(),
         )),
-        (f, _) => Err(ContractError::BadCall(format!(
-            "{f}: the arguments do not match the contract"
-        ))),
+        (f, _) => Err(bad(f)),
     }
 }
 
@@ -232,8 +228,5 @@ pub(crate) fn write(
     updates: bool,
 ) -> Result<Value, ContractError> {
     let blocks = blocks(bytes)?;
-    worlds
-        .set_blocks(by, world, blocks, updates)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.set_blocks(by, world, blocks, updates))
 }

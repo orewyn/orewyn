@@ -2,6 +2,7 @@
 
 use crate::kernel::{ExportFormat, ExportRequest, Region, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
+use crate::plugin::host::host_worlds::done;
 
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_blocks::{blocks, ints};
@@ -24,7 +25,6 @@ pub(crate) fn call(
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
-    let done = |r: Result<(), String>| r.map(|()| Value::Unit).map_err(failed);
     match (function, args) {
         ("save-world", [Value::Handle(w)]) => done(worlds.save_world(by, *w)),
         ("set-stored-blocks", [Value::Handle(w), Value::Bytes(b), Value::Bool(updates)]) => {

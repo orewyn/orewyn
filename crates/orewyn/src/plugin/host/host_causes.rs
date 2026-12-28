@@ -3,6 +3,7 @@
 
 use crate::kernel::{Deed, Sender, Worlds};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_worlds::done;
 
 use super::host_api::failed;
 
@@ -46,8 +47,5 @@ pub(crate) fn call(
             )));
         }
     };
-    worlds
-        .cause(by, world, deed)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.cause(by, world, deed))
 }

@@ -1,17 +1,11 @@
 //! The events of a player's acts on entities and of projectiles, from the kernel's types to
 //! the bindings.
 
-use orewyn_shared::world::behaviour::Pos;
-
-use super::client::{entity_to_wit, target_to_wit};
-use super::events::handle_to_wit;
+use super::client::{block as position, entity_to_wit, target_to_wit};
+use super::events::{drops_to_wit, handle_to_wit};
 use crate::kernel::events::wire::{EntityAct, EntityActCall, FishState, Impact, StandAction};
 use crate::plugin::host::bindings::orewyn::player::events as pe;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
-
-const fn position([x, y, z]: Pos) -> pe::BlockPosition {
-    pe::BlockPosition { x, y, z }
-}
 
 const fn face(face: u8) -> pe::BlockFace {
     match face {
@@ -22,12 +16,6 @@ const fn face(face: u8) -> pe::BlockFace {
         4 => pe::BlockFace::West,
         _ => pe::BlockFace::East,
     }
-}
-
-fn drops(drops: Vec<(String, u32)>) -> Vec<pe::BlockDrop> {
-    let each = drops.into_iter();
-    each.map(|(item, count)| pe::BlockDrop { item, count })
-        .collect()
 }
 
 pub(super) fn entity_act_to_wit(call: EntityActCall) -> wit::Body {
@@ -52,7 +40,7 @@ pub(super) fn entity_act_to_wit(call: EntityActCall) -> wit::Body {
         } => wit::Body::ShearEntity(pe::ShearRequest {
             player: handle_to_wit(player),
             target: entity_to_wit(&target),
-            drops: drops(taken),
+            drops: drops_to_wit(taken),
         }),
         EntityAct::Fish {
             player,
@@ -68,7 +56,7 @@ pub(super) fn entity_act_to_wit(call: EntityActCall) -> wit::Body {
                 FishState::ReelIn => pe::FishState::ReelIn,
                 FishState::Miss => pe::FishState::Miss,
             },
-            catch: drops(catch),
+            catch: drops_to_wit(catch),
             experience,
             hooked: hooked.as_ref().map(target_to_wit),
         }),

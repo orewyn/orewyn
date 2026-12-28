@@ -4,6 +4,7 @@ use super::{failed, tab, text};
 use crate::kernel::{Sender, Success, Worlds};
 use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::host_commands::{heard_of, uuid};
+use crate::plugin::host::host_worlds::done;
 
 /// The most bytes of what a command says that it changed.
 const MAX_REPORT: usize = 32 * 1024;
@@ -18,18 +19,15 @@ pub(crate) fn unaddressed(
 ) -> Result<Value, ContractError> {
     match (function, args) {
         ("tab-header-all", _) => tab::header_all(worlds, by, args),
-        ("suggest", [Value::U32(ticket), Value::Str(lines)]) => worlds
-            .suggest(by, *ticket, lines.clone())
-            .map(|()| Value::Unit)
-            .map_err(failed),
-        ("answer-console", [Value::U32(console), Value::Bytes(bytes)]) => worlds
-            .console_answer(by, *console, text(worlds, bytes)?.to_plain())
-            .map(|()| Value::Unit)
-            .map_err(failed),
-        ("command-result", [Value::U32(console), Value::S32(value)]) => worlds
-            .command_result(by, *console, *value)
-            .map(|()| Value::Unit)
-            .map_err(failed),
+        ("suggest", [Value::U32(ticket), Value::Str(lines)]) => {
+            done(worlds.suggest(by, *ticket, lines.clone()))
+        }
+        ("answer-console", [Value::U32(console), Value::Bytes(bytes)]) => {
+            done(worlds.console_answer(by, *console, text(worlds, bytes)?.to_plain()))
+        }
+        ("command-result", [Value::U32(console), Value::S32(value)]) => {
+            done(worlds.command_result(by, *console, *value))
+        }
         (
             "command-success",
             [
@@ -54,10 +52,7 @@ pub(crate) fn unaddressed(
                 console: *console,
                 text,
             };
-            worlds
-                .command_success(by, report)
-                .map(|()| Value::Unit)
-                .map_err(failed)
+            done(worlds.command_success(by, report))
         }
         _ => crate::plugin::host::host_links::call(worlds, by, function, args),
     }

@@ -16,7 +16,6 @@ mod pack;
 mod rest;
 mod ride;
 
-use crate::plugin::host::bindings::host::types::handles;
 use crate::plugin::host::bindings::orewyn::plugin::types as wit;
 use crate::plugin::host::bindings::orewyn::status::ping;
 
@@ -119,10 +118,7 @@ pub fn input_to_wit(input: TickInput) -> wit::TickInput {
             .into_iter()
             .map(|e| wit::WorldEvent {
                 event: e.event.to_owned(),
-                player: handles::PlayerHandle {
-                    slot: e.player.slot,
-                    generation: e.player.generation,
-                },
+                player: events::handle_to_wit(e.player),
                 world_name: e.world,
                 other_world: e.other,
                 entity: e.entity.map(entity_to_wit),

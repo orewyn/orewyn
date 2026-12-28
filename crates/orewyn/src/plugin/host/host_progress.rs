@@ -1,6 +1,7 @@
 //! The host contracts `host:progress`: statistics, advancements and toasts
 //! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md)).
 
+use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;
 
 use crate::kernel::{ClientOp, Sender, Worlds};
@@ -35,12 +36,7 @@ pub(crate) fn call(
         let state = frozen.map_or_else(|| advancements.lock().state(id), |f| f.state(id));
         state.ok_or_else(|| failed(format!("no advancement `{id}`")))
     };
-    let send = |op| {
-        worlds
-            .client_op(by, player, op)
-            .map(|()| Value::Unit)
-            .map_err(failed)
-    };
+    let send = |op| done(worlds.client_op(by, player, op));
     match (contract, function, rest) {
         ("host:progress/read", "advancement", [Value::Str(id)]) => {
             Ok(Value::Str(lines(&state(id)?)))

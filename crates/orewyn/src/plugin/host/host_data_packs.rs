@@ -13,7 +13,7 @@ use crate::plugin::contracts::{ContractError, Value};
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_vanilla::part;
-use crate::plugin::host::val::{self, result_val, to_value};
+use crate::plugin::host::val::link_dynamic;
 
 /// The longest file that is read.
 const MAX_FILE: u64 = 16 << 20;
@@ -105,14 +105,5 @@ pub(crate) fn link(
             },
         );
     }
-    def.func_new(function, move |_, _, params, results| {
-        let answered = params
-            .iter()
-            .map(to_value)
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(ContractError::BadCall)
-            .and_then(|args| files.call(&name, &args));
-        val::answer(results, result_val(answered));
-        Ok(())
-    })
+    link_dynamic(def, function, move |_, args| files.call(&name, args))
 }

@@ -1,6 +1,6 @@
 //! `open-trades` and `open-trades-on`: read the offers of a trade screen.
 
-use super::failed;
+use super::{bad, failed};
 use crate::kernel::{ClientOp, Worlds};
 use crate::model::item::{ItemData, ItemStack, Offer};
 use crate::model::{MenuId, TradeMenu, Trader};
@@ -31,12 +31,12 @@ pub(super) fn op(
         Value::U32(xp),
     ] = arguments
     else {
-        return Err(bad_call());
+        return Err(bad("open-trades"));
     };
     let mob = match mob {
         Value::U32(number) => Trader::Own(*number),
         Value::Str(name) => Trader::Any(uuid(name)?),
-        _ => return Err(bad_call()),
+        _ => return Err(bad("open-trades")),
     };
     let (level, xp) = (*level, *xp);
     if level > MAX_LEVEL {
@@ -54,10 +54,6 @@ pub(super) fn op(
         level: level.into(),
         xp: i32::try_from(xp).unwrap_or(i32::MAX),
     })))
-}
-
-fn bad_call() -> ContractError {
-    ContractError::BadCall("open-trades: the arguments do not match the contract".into())
 }
 
 fn offers(data: &ItemData, items: &[u8], numbers: &[u8]) -> Result<Vec<Offer>, ContractError> {

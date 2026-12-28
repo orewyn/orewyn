@@ -2,6 +2,7 @@
 //! and stations with no block
 //! ([ADR-0099](../../../docs/adr/ADR-0099-plugin-menus.md)).
 
+use crate::plugin::host::host_worlds::done;
 use std::collections::BTreeSet;
 
 use crate::kernel::{ClientOp, Sender, Worlds};
@@ -9,6 +10,7 @@ use crate::model::{
     MENU_ROWS, Menu, MenuId, MenuItem, MenuScreen, OpenSlots, PlayerCommand, Station,
 };
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_api::{bad, failed};
 
 use crate::plugin::host::host_items;
 
@@ -17,10 +19,6 @@ mod trades;
 
 /// The largest stack that the client draws.
 const MAX_COUNT: u8 = 99;
-
-fn failed(e: impl Into<String>) -> ContractError {
-    ContractError::Failed(e.into())
-}
 
 fn items(worlds: &Worlds, bytes: &[u8], slots: u8) -> Result<Vec<MenuItem>, ContractError> {
     let data = worlds.item_data().map_err(failed)?;
@@ -121,14 +119,7 @@ pub(crate) fn call(
         ("open-station", [Value::Str(name)]) => ClientOp::Station(
             Station::of(name).ok_or_else(|| failed(format!("no station `{name}`")))?,
         ),
-        (f, _) => {
-            return Err(ContractError::BadCall(format!(
-                "{f}: the arguments do not match the contract"
-            )));
-        }
+        (f, _) => return Err(bad(f)),
     };
-    worlds
-        .client_op(by, player, op)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.client_op(by, player, op))
 }

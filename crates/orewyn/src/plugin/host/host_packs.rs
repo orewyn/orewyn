@@ -6,11 +6,9 @@ use crate::kernel::{PackChange, Sender, Worlds};
 use crate::model::item::ItemTable;
 use crate::model::{PACKS_PER_PLUGIN, PackOffer};
 use crate::plugin::contracts::{ContractError, Handle, Value};
+use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_items;
-
-fn failed(e: impl Into<String>) -> ContractError {
-    ContractError::Failed(e.into())
-}
+use crate::plugin::host::host_worlds::done;
 
 /// The most bytes of a prompt.
 const MAX_PROMPT: usize = 32_767;
@@ -73,16 +71,9 @@ pub(crate) fn call(
             PackChange::Push(Box::new(offered))
         }
         ("remove", [Value::U8(n)]) => PackChange::Pop(number(*n)?),
-        (f, _) => {
-            return Err(ContractError::BadCall(format!(
-                "{f}: the arguments do not match the contract"
-            )));
-        }
+        (f, _) => return Err(bad(f)),
     };
-    worlds
-        .resource_pack(by, player, change)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.resource_pack(by, player, change))
 }
 
 #[cfg(test)]

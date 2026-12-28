@@ -5,15 +5,15 @@
 use crate::plugin::logs::{self, Quote};
 use std::sync::mpsc::{Receiver, SyncSender, sync_channel};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::thread;
-use std::time::Duration;
 
 use crate::kernel::{
     Command, HostMessage, JOB_DONE_EVENT, JOB_INPUT_SENDER, PluginFault, TickInput,
 };
 use crate::model::{EdgeLink, HostReply};
+use crate::plugin::host::later;
 use orewyn_shared::world::images::{decode_rendered, encode_rendered};
 
+use crate::plugin::host::cluster_serve::capped;
 use crate::plugin::host::copy::{Copy, Shared};
 use crate::plugin::host::linker::Files;
 
@@ -26,18 +26,6 @@ const QUEUE: usize = 64;
 
 /// Most bytes of the input of a job, and of its result: both are copied and recorded.
 pub(crate) const MAX_BYTES: usize = 1024 * 1024;
-
-/// Most bytes of the error text of a job: it is logged and recorded.
-const MAX_ERROR_BYTES: usize = 4096;
-
-fn capped(mut text: String, max: usize) -> String {
-    let mut end = max.min(text.len());
-    while !text.is_char_boundary(end) {
-        end -= 1;
-    }
-    text.truncate(end);
-    text
-}
 
 /// One job, with the reply that waits for it.
 pub(crate) struct Work {
@@ -92,7 +80,7 @@ fn work(waiting: &Mutex<Receiver<Work>>, link: &EdgeLink) {
             .unwrap_or_else(PoisonError::into_inner)
             .recv();
         let Ok(job) = next else { return };
-        let answer = run(&job).map_err(|why| capped(why, MAX_ERROR_BYTES));
+        let answer = run(&job).map_err(capped);
         if let Err(why) = &answer
             && let Some(why) = logs::quote(&job.reply.plugin, Quote::Fault, why)
         {
@@ -104,11 +92,7 @@ fn work(waiting: &Mutex<Receiver<Work>>, link: &EdgeLink) {
         }
         let mut reply = Box::new(job.reply);
         reply.bytes = encode_rendered(&answer);
-        // A plugin waits for the reply, so a full queue is tried again.
-        while let Err(back) = link.computed(reply) {
-            reply = back;
-            thread::sleep(Duration::from_millis(5));
-        }
+        later::deliver(reply, |reply| link.computed(reply));
     }
 }
 

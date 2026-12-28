@@ -122,7 +122,7 @@ fn who(value: &str) -> Result<Who, ContractError> {
     Who::parse(value).ok_or_else(|| failed(format!("no team rule `{value}`")))
 }
 
-fn rules(
+pub(in crate::plugin::host) fn rules(
     name_tags: &str,
     collision: &str,
     see_invisible: bool,

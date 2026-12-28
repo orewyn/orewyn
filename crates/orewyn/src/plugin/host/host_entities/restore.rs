@@ -4,6 +4,7 @@ use crate::kernel::{Sender, Worlds};
 use crate::model::SchematicEntity;
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::failed;
+use crate::plugin::host::host_worlds::done;
 
 pub(super) fn restore(
     worlds: &Worlds,
@@ -14,10 +15,7 @@ pub(super) fn restore(
     tag: Option<u32>,
 ) -> Result<Value, ContractError> {
     let entities = entries(data).ok_or_else(|| failed("the entities are not valid".to_owned()))?;
-    worlds
-        .restore_entities(by, world, at, &entities, tag)
-        .map(|()| Value::Unit)
-        .map_err(failed)
+    done(worlds.restore_entities(by, world, at, &entities, tag))
 }
 
 /// The next `n` bytes.
