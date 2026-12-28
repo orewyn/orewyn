@@ -925,9 +925,12 @@ fn trap(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
 
 ```rust
 use orewyn::nbt_data::{Compound, Tag};
+use orewyn::prelude::*;
 
-let data = Compound::from([("CustomName".into(), Tag::String("Guard".into()))]);
-ctx.summon(world, "zombie", [0.5, 64.0, 0.5], 90.0, Some(&data))?;
+fn guard(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    let data = Compound::from([("CustomName".into(), Tag::String("Guard".into()))]);
+    ctx.summon(world, "zombie", [0.5, 64.0, 0.5], 90.0, Some(&data))
+}
 ```
 
 ## Loose items and minecarts
