@@ -141,7 +141,7 @@ This repository follows [orewyn/template](https://github.com/orewyn/template) wi
 |---|---|
 | Design, one topic per file | `docs/design/` |
 | Background: problem, domain, constraints, research | `docs/context/` |
-| Decisions, immutable once on main ([rules](docs/adr/README.md)) | `docs/adr/ADR-NNNN-title.md` from [the template](docs/adr/.TEMPLATE.md), numbered in this repository only |
+| Decisions, immutable once on main ([rules](docs/adr/README.md)) | `docs/adr/ADR-NNNN-title.md` from [the template](docs/adr/.TEMPLATE.md), with the number of the issue that the pull request closes |
 | Milestone prompts | `docs/milestones/` |
 | Human guides (build, run, configure) | `docs/guides/` |
 | How to report a flaw | `SECURITY.md` |
