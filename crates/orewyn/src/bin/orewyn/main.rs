@@ -38,15 +38,15 @@ async fn main() -> anyhow::Result<()> {
     match words.next().as_deref() {
         Some("certs") => return cluster_certs::run(words),
         Some("import") => return import_cli::run(words),
+        Some("convert") => {
+            start_log(
+                &LogSettings::default(),
+                &BTreeMap::new(),
+                &Export::default(),
+            );
+            return convert_cli::run(words);
+        }
         _ => {}
-    }
-    if std::env::args().nth(1).as_deref() == Some("convert") {
-        start_log(
-            &LogSettings::default(),
-            &BTreeMap::new(),
-            &Export::default(),
-        );
-        return convert_cli::run(std::env::args().skip(2));
     }
     let args = parse_args()?;
     let (mut config, created, path) = load_config(args.config.clone())?;

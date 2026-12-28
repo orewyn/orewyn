@@ -5,17 +5,18 @@
 //! vanilla server on the result: the server must report nothing and save the
 //! same entity types and points of interest.
 
-use std::fs;
 use std::path::Path;
 use std::time::Duration;
 
-use anyhow::{Context, Result, ensure};
+use anyhow::{Result, ensure};
 use orewyn::storage::anvil::WorldFolder;
 use orewyn::storage::anvil::entity::{Entity, EntityChunk};
 use orewyn::storage::anvil::poi::{PoiChunk, PoiRecord};
 
+use super::animals;
 use super::entity_commands::{CHUNKS, COMMANDS};
 use super::server::Server;
+use crate::files;
 
 const OVERWORLD: &str = "minecraft:overworld";
 /// A port of its own, so a chunk recording can run at the same time.
@@ -40,9 +41,7 @@ const EXPECTED: [&str; 11] = [
 type Contents = (Vec<String>, Vec<PoiRecord>);
 
 pub fn run(java: &str, jar: &Path, scratch: &Path, out: &Path) -> Result<()> {
-    if scratch.exists() {
-        fs::remove_dir_all(scratch)?;
-    }
+    files::remove_dir(scratch)?;
     let world = scratch.join("world");
     session(java, jar, scratch, COMMANDS)?;
     let folder = WorldFolder::new(&world);
@@ -135,10 +134,5 @@ fn collect(entity: &Entity, out: &mut Vec<String>) {
 fn copy(folder: &WorldFolder, out: &Path, kind: &str) -> Result<()> {
     let from = folder.dimension_dir(OVERWORLD)?.join(kind);
     let to = WorldFolder::new(out).dimension_dir(OVERWORLD)?.join(kind);
-    fs::create_dir_all(&to)?;
-    for entry in fs::read_dir(&from).with_context(|| format!("{}", from.display()))? {
-        let entry = entry?;
-        fs::copy(entry.path(), to.join(entry.file_name()))?;
-    }
-    Ok(())
+    animals::copy(&from, &to)
 }

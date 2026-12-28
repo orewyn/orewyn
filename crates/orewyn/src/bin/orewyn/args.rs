@@ -5,6 +5,7 @@ use std::path::PathBuf;
 use anyhow::{Context as _, bail};
 
 /// What the command line asks for.
+#[derive(Default)]
 pub(crate) struct Args {
     pub(crate) config: Option<PathBuf>,
     pub(crate) check_plugins: bool,
@@ -19,34 +20,17 @@ pub(crate) struct Args {
 /// `--config <file>`, `--check-plugins` and `--metrics-out <file>`.
 pub(crate) fn parse_args() -> anyhow::Result<Args> {
     let mut args = std::env::args().skip(1);
-    let mut out = Args {
-        config: None,
-        check_plugins: false,
-        metrics_out: None,
-        record: None,
-        replay: None,
-        full: false,
-        upgrade: None,
-        restore: None,
-    };
+    let mut out = Args::default();
     let mut upgrade = false;
     while let Some(a) = args.next() {
         match a.as_str() {
-            "--config" => {
-                out.config = Some(PathBuf::from(args.next().context("--config needs a file")?));
-            }
+            "--config" => out.config = Some(file(&mut args, "--config needs a file")?),
             "--check-plugins" => out.check_plugins = true,
             "--metrics-out" => {
-                out.metrics_out = Some(PathBuf::from(
-                    args.next().context("--metrics-out needs a file")?,
-                ));
+                out.metrics_out = Some(file(&mut args, "--metrics-out needs a file")?);
             }
-            "--record" => {
-                out.record = Some(PathBuf::from(args.next().context("--record needs a file")?));
-            }
-            "replay" => {
-                out.replay = Some(PathBuf::from(args.next().context("replay needs a file")?));
-            }
+            "--record" => out.record = Some(file(&mut args, "--record needs a file")?),
+            "replay" => out.replay = Some(file(&mut args, "replay needs a file")?),
             "--full" => out.full = true,
             "upgrade" => upgrade = true,
             "restore" => {
@@ -64,4 +48,9 @@ pub(crate) fn parse_args() -> anyhow::Result<Args> {
         bail!("upgrade needs --world <id>");
     }
     Ok(out)
+}
+
+/// The file that follows a flag.
+fn file(args: &mut impl Iterator<Item = String>, missing: &'static str) -> anyhow::Result<PathBuf> {
+    args.next().map(PathBuf::from).context(missing)
 }
