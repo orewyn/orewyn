@@ -69,6 +69,29 @@ fn count_index(bits: u8, words: &[u64], index: u64, len: usize) -> usize {
     whole_words.sum::<usize>() + rest
 }
 
+/// Whether one of the first `len` entries of `bits` bits in `words` is `from` or more. `bits` is at
+/// most 8, as of an indirect palette, and `from` is at least 1 and at most `1 << bits`.
+pub(super) fn any_from(bits: u8, words: &[u64], len: usize, from: u64) -> bool {
+    let bits = u32::from(bits.clamp(1, 8));
+    let in_word = (64 / bits) as usize;
+    // Every other entry, so that each has the bits of its neighbour free to carry into.
+    let ones = (0..in_word.div_ceil(2)).fold(0u64, |acc, i| acc | 1 << (2 * bits as usize * i));
+    let lanes = ones * ((1 << bits) - 1);
+    let add = ones * ((1 << bits) - from);
+    let carries = ones << bits;
+    let over = |word: u64, entries: usize| {
+        // What is past the entries is not read, whatever it holds.
+        let word = word & u64::MAX >> (64 - bits as usize * entries);
+        let even = (word & lanes) + add;
+        let odd = ((word >> bits) & lanes) + add;
+        (even | odd) & carries != 0
+    };
+    let whole = len / in_word;
+    let rest = len % in_word;
+    words.iter().take(whole).any(|w| over(*w, in_word))
+        || (rest > 0 && words.get(whole).is_some_and(|w| over(*w, rest)))
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -99,6 +122,41 @@ mod tests {
             // Fewer entries than the words hold: the biomes of a chunk section are 64.
             let want = entries.iter().take(64).filter(|e| **e == 0).count();
             assert_eq!(count_index(bits, &words, 0, 64), want, "{bits} bits");
+        }
+    }
+
+    /// Words of any content, padding and all, checked as one entry at a time checks them.
+    #[test]
+    fn an_entry_past_the_palette_is_found_a_word_at_a_time() {
+        let mut random = 0x9E37_79B9_7F4A_7C15_u64;
+        for bits in 1..=8u8 {
+            for from in 1..=(1u64 << bits) {
+                let words: Vec<u64> = (0..4096)
+                    .map(|_| {
+                        random ^= random << 13;
+                        random ^= random >> 7;
+                        random ^= random << 17;
+                        random
+                    })
+                    .collect();
+                for len in [1, 63, 64, 4096] {
+                    let mut entries = vec![0; len];
+                    unpack(bits, &words, &mut entries);
+                    let want = entries.iter().any(|e| u64::from(*e) >= from);
+                    assert_eq!(
+                        any_from(bits, &words, len, from),
+                        want,
+                        "{bits} bits, {from}"
+                    );
+                }
+                // Only the last entry is past: the others are all zero.
+                if from < 1 << bits {
+                    let mut entries = vec![0; 4096];
+                    entries[4095] = u32::try_from(from).unwrap_or(0);
+                    assert!(any_from(bits, &pack(bits, &entries), 4096, from));
+                    assert!(!any_from(bits, &pack(bits, &entries), 4095, from));
+                }
+            }
         }
     }
 
