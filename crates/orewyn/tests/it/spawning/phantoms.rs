@@ -1,0 +1,74 @@
+//! The game rule `spawn_phantoms`, as a client sees it.
+
+use std::path::Path;
+use std::time::Duration;
+
+use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Other, TestClient};
+use tokio::time::Instant;
+
+use crate::common;
+use common::building::{joined, providers, world};
+use common::plugins;
+use common::worlds::entity_kind;
+
+/// A hard world saved in `dir`, with `test:ticks` to sprint to the next phantoms.
+async fn start(dir: &Path) -> Instance {
+    let extra = format!(
+        "{}difficulty = \"hard\"\nmobs = \"vanilla:mobs\"\n",
+        world("creative", 0.5, Some(dir))
+    );
+    let config = plugins::config(&plugins::package_of("orewyn_test_ticks"), &extra);
+    Instance::start_full(&config, Vec::new(), None, &providers("stone"))
+        .await
+        .unwrap()
+}
+
+/// Makes the one player of the saved world `dir` as long awake as vanilla can count.
+fn tire(dir: &Path) {
+    let stats = std::fs::read_dir(dir.join("players/stats")).unwrap();
+    let file = stats.map(|f| f.unwrap().path()).next().unwrap();
+    let text = std::fs::read_to_string(&file).unwrap();
+    let mut saved: serde_json::Value = serde_json::from_str(&text).unwrap();
+    saved["stats"]["minecraft:custom"]["minecraft:time_since_rest"] = 10_000_000.into();
+    std::fs::write(file, saved.to_string()).unwrap();
+}
+
+/// Sprints up to `ticks` ticks and says whether a phantom came.
+async fn sprint(ann: &mut TestClient, ticks: i64) -> bool {
+    let phantom = entity_kind("phantom");
+    let end = ann.time().unwrap().0 + ticks;
+    ann.command(&format!("dash {ticks}")).await.unwrap();
+    let until = Instant::now() + Duration::from_secs(120);
+    while ann.time().unwrap().0 < end {
+        assert!(Instant::now() < until, "the sprint did not end");
+        let got = ann.others_for(Duration::from_millis(200)).await.unwrap();
+        let came = |o: &Other| matches!(o, Other::Spawned { kind, .. } if *kind == phantom);
+        if got.iter().any(came) {
+            return true;
+        }
+    }
+    false
+}
+
+#[tokio::test]
+async fn phantoms_come_to_the_tired_only_while_the_rule_holds() {
+    let dir = tempfile::tempdir().unwrap();
+    let instance = start(dir.path()).await;
+    drop(joined(&instance, "Ann").await);
+    instance.shutdown().await;
+    tire(dir.path());
+
+    let instance = start(dir.path()).await;
+    instance.command("gamerule advance_time false");
+    instance.command("time set midnight");
+    instance.command("gamerule spawn_phantoms false");
+    let mut ann = joined(&instance, "Ann").await;
+    ann.others_for(Duration::from_millis(1500)).await.unwrap();
+    // A visit is due every 1200 to 2400 ticks, the first after one such wait.
+    assert!(!sprint(&mut ann, 10_000).await);
+    instance.command("gamerule spawn_phantoms true");
+    // Each visit comes with a chance above a half.
+    assert!(sprint(&mut ann, 40_000).await);
+    instance.shutdown().await;
+}
