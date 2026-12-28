@@ -2,48 +2,38 @@
 
 use alloc::{string::String, vec::Vec};
 
-use super::act::{
-    PlayerEditBook, PlayerEditSign, PlayerEnchantItem, PlayerExperience, PlayerStepOnBlock,
-    PlayerTakeLecternBook,
+use super::{
+    act::PlayerEditBook, act::PlayerEditSign, act::PlayerEnchantItem, act::PlayerExperience,
+    act::PlayerStepOnBlock, act::PlayerTakeLecternBook, advancement::AdvancementLoad,
+    advancement::AdvancementReward, block::BlockBurn, block::BlockDecay, block::BlockExplode,
+    block::BlockFade, block::BlockFlow, block::BlockForm, block::BlockGrow, block::BlockIgnite,
+    block::BlockPiston, block::BlockSpread, build::PlayerBreakBlock, build::PlayerPlaceBlock,
+    change::PlayerGameMode, change::PlayerJump, change::PlayerPush, change::PlayerSettings,
+    change::PlayerSwapHands, change::PlayerTeleport, change::PlayerToggleFlight,
+    change::PlayerToggleGlide, change::PlayerToggleSneak, change::PlayerToggleSprint,
+    chat::PlayerChat, command::PlayerCommand, command::PlayerCommandSuggest,
+    connection::PlayerConnection, containers::PlayerContainerClose,
+    containers::PlayerContainerCraft, containers::PlayerContainerDrag,
+    containers::PlayerContainerOpen, custom_click::PlayerCustomClick, damage::PlayerDamage,
+    dialog::PlayerDialogAnswer, effect::PlayerEffectChange, flow::ItemFlow, hit::PlayerAttack,
+    hit::PlayerInteractEntity, interaction::PlayerContainerClick, interaction::PlayerDig,
+    interaction::PlayerHeldSlot, interaction::PlayerPayload, interaction::PlayerSwing,
+    interaction::PlayerUseItem, interaction::PlayerUseOnBlock, item::PlayerConsumeItem,
+    item::PlayerDamageItem, item::PlayerDropItem, item::PlayerPickupItem, life::PlayerDeath,
+    life::PlayerRespawn, menu::PlayerMenuClick, menu::PlayerMenuClosed, menu::PlayerMenuText,
+    menu::PlayerMenuTrade, player::PlayerJoin, player::PlayerLogin, player::PlayerMove,
+    player::PlayerPong, portal::PlayerPortal, progress::AdvancementDone,
+    progress::AdvancementRevoke, progress::StatisticChange, resource_pack::PlayerResourcePack,
+    rest::PlayerRespawnPoint, rest::PlayerSleep, rest::PlayerWake, ride::PlayerDismount,
+    ride::PlayerMount, ride::PlayerVehicleMove, status::StatusPing, use_item::PlayerIgnite,
+    use_item::PlayerUseBucket,
 };
-use super::advancement::{AdvancementLoad, AdvancementReward};
-use super::block::{
-    BlockBurn, BlockDecay, BlockExplode, BlockFade, BlockFlow, BlockForm, BlockGrow, BlockIgnite,
-    BlockPiston, BlockSpread,
-};
-use super::build::{PlayerBreakBlock, PlayerPlaceBlock};
-use super::change::{
-    PlayerGameMode, PlayerJump, PlayerPush, PlayerSettings, PlayerSwapHands, PlayerTeleport,
-    PlayerToggleFlight, PlayerToggleGlide, PlayerToggleSneak, PlayerToggleSprint,
-};
-use super::chat::PlayerChat;
-use super::command::{PlayerCommand, PlayerCommandSuggest};
-use super::connection::PlayerConnection;
-use super::containers::{
-    PlayerContainerClose, PlayerContainerCraft, PlayerContainerDrag, PlayerContainerOpen,
-};
-use super::dialog::PlayerDialogAnswer;
-use super::effect::PlayerEffectChange;
-use super::flow::ItemFlow;
-use super::hit::{PlayerAttack, PlayerInteractEntity};
-use super::interaction::{
-    PlayerContainerClick, PlayerDig, PlayerHeldSlot, PlayerPayload, PlayerSwing, PlayerUseItem,
-    PlayerUseOnBlock,
-};
-use super::item::{PlayerConsumeItem, PlayerDamageItem, PlayerDropItem, PlayerPickupItem};
-use super::life::{PlayerDeath, PlayerRespawn};
-use super::menu::{PlayerMenuClick, PlayerMenuClosed, PlayerMenuText, PlayerMenuTrade};
-use super::player::{PlayerJoin, PlayerLogin, PlayerMove, PlayerPong};
-use super::progress::{AdvancementDone, AdvancementRevoke, StatisticChange};
-use super::rest::{PlayerRespawnPoint, PlayerSleep, PlayerWake};
-use super::ride::{PlayerDismount, PlayerMount, PlayerVehicleMove};
-use super::{custom_click::PlayerCustomClick, damage::PlayerDamage};
-use super::{portal::PlayerPortal, resource_pack::PlayerResourcePack};
-use super::{status::StatusPing, use_item::PlayerIgnite, use_item::PlayerUseBucket};
 
 /// An event of one of the types that the SDK knows.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Raised {
+    /// What a player did, told after it happened.
+    Fact(super::facts::Fact),
     /// A server list request.
     StatusPing(StatusPing),
     /// A login.

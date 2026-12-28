@@ -103,6 +103,8 @@ pub use containers::{
 pub use convert::{RawReaction, Reaction};
 mod effect;
 mod exertion;
+mod fact_payloads;
+mod facts;
 pub use connection::PlayerConnection;
 pub use custom_click::PlayerCustomClick;
 pub use damage::{DAMAGE_FIELDS, PlayerDamage};
@@ -116,6 +118,10 @@ pub use entity_acts::{
     StandAction,
 };
 pub use exertion::PlayerExertion;
+pub use facts::{
+    Fact, Killer, PlayerBroke, PlayerCrafted, PlayerDied, PlayerDropped, PlayerFell, PlayerHit,
+    PlayerHurt, PlayerInteracted, PlayerMined, PlayerPickedUp, PlayerQuit, PlayerUsed,
+};
 pub use flow::{ItemCause, ItemFlow, ItemOwner};
 pub use gateway::{GatewayEntry, GatewayTraveller};
 pub use hit::{HitTarget, PlayerAttack, PlayerInteractEntity, TargetEntity};

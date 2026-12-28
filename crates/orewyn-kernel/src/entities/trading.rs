@@ -67,7 +67,7 @@ impl State {
         let merchant = self.merchant_of(target).filter(Merchant::trades);
         let Some(mut merchant) = merchant.filter(|_| !baby) else {
             if hand == Hand::Main && !baby {
-                self.custom(player, "minecraft:talked_to_villager", 1);
+                self.interacted(player, "talked_to_villager");
             }
             self.shake_head(&world, at);
             return true;
@@ -77,7 +77,7 @@ impl State {
             self.keep_merchant(target, &merchant);
         }
         if hand == Hand::Main {
-            self.custom(player, "minecraft:talked_to_villager", 1);
+            self.interacted(player, "talked_to_villager");
         }
         if merchant.offers.as_ref().is_none_or(Vec::is_empty) {
             self.shake_head(&world, at);
@@ -137,7 +137,7 @@ impl State {
             if offer.reward_exp {
                 self.award_experience(&world, [x, y + 0.5, z], points);
             }
-            self.custom(player, "minecraft:traded_with_villager", 1);
+            self.interacted(player, "traded_with_villager");
             self.deed(player, || {
                 Deed::Traded(DeedItem {
                     name: offer.result.kind.name.clone(),

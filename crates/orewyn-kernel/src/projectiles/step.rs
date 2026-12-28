@@ -12,7 +12,6 @@ use crate::kernel::blocks::write::Editor;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::statistics::StatType;
 use crate::model::tickets::TicketKind;
 
 /// How far below the world a thing is gone.
@@ -180,7 +179,7 @@ impl State {
             self.douse_fires(world, struck, shot.flight.velocity);
         }
         if let Some(owner) = shot.owner.filter(|_| target) {
-            self.count(owner, StatType::Custom, "minecraft:target_hit", 1);
+            self.interacted(owner, "target_hit");
         }
     }
 

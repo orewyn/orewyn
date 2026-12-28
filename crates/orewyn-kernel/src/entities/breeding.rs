@@ -216,7 +216,7 @@ impl State {
             self.award_experience(&world, position, experience);
         }
         if let (Some(player), Some(kind)) = (lover, kind.info()) {
-            self.custom(player, "minecraft:animals_bred", 1);
+            self.interacted(player, "animals_bred");
             let kind = format!("minecraft:{}", kind.name);
             self.deed(player, || Deed::BredAnimals(kind));
         }

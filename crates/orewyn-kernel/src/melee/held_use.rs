@@ -5,7 +5,6 @@ use crate::kernel::region::Position;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{Instrument, InstrumentRef, ItemStack};
-use crate::model::statistics::StatType;
 use crate::model::{Deed, DeedItem, GameMode, Hand, PlayerCommand, SoundCategory};
 
 const GOAT_HORN: &str = "minecraft:goat_horn";
@@ -49,7 +48,7 @@ impl State {
         let Some(ticks) = self.begin_held_use(player, item, &stack) else {
             return true;
         };
-        self.count(player, StatType::Used, item, 1);
+        self.used(player, item);
         if !released {
             self.fighter(player).held_use = Some(HeldUse {
                 hand,
