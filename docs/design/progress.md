@@ -110,4 +110,4 @@ The formats of vanilla's `advancements/<uuid>.json` and `stats/<uuid>.json` ([AD
 
 ## Left for later
 
-The triggers that wait in the table above, item components in toasts' icons, and a `triggers` scenario in `orewyn-bench`.
+The triggers that wait in the table above, item components in toasts' icons.

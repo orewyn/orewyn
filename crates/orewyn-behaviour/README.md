@@ -102,7 +102,6 @@ Not built yet; each waits for a milestone that is not finished:
 - Entity drops (entities and mobs milestones), and moving the fixed drop, barter and trade lists to tables.
 - Fishing (entities milestone), with `in_open_water` and luck.
 - Saving the random sequences in the world.
-- A `loot` scenario in `bench/`.
 - Conditions and functions that no vanilla 26.4.1 table uses (time and weather checks, lore, attributes and so on) are load errors; datapacks are out of scope.
 - The number providers that `orewyn::vanilla::worldgen::features` also reads are not shared yet: that module is being rewritten.
 
