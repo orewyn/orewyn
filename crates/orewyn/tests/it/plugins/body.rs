@@ -22,7 +22,9 @@ const SURVIVAL: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 40
 
 async fn start() -> (Instance, Dir, TestClient) {
     let dir = plugins::package_of("orewyn_test_vitals");
-    let instance = plugins::start(&dir, SURVIVAL).await;
+    // `op` writes this file; without the key it lands in the crate's folder.
+    let settings = format!("ops-file = {:?}\n{SURVIVAL}", dir.path.join("ops.json"));
+    let instance = plugins::start(&dir, &settings).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     assert!(ann.wait_for_chunks(25, PATIENCE).await.unwrap());
     seen(&mut ann, 500).await;
