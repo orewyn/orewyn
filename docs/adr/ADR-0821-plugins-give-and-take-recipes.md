@@ -1,4 +1,4 @@
-# ADR-0781. Plugins give and take the recipes of a player's book
+# ADR-0821. Plugins give and take the recipes of a player's book
 
 ## Context
 

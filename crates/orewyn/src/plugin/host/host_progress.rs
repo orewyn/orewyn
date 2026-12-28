@@ -1,7 +1,7 @@
 //! The host contracts `host:progress`: statistics, advancements, toasts and the
 //! recipes of the recipe book
 //! ([ADR-0379](../../../docs/adr/ADR-0379-plugins-change-progress.md),
-//! [ADR-0781](../../../docs/adr/ADR-0781-plugins-give-and-take-recipes.md)).
+//! [ADR-0821](../../../docs/adr/ADR-0821-plugins-give-and-take-recipes.md)).
 
 use crate::plugin::host::host_worlds::done;
 use std::fmt::Write as _;

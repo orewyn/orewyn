@@ -408,7 +408,7 @@ A plugin with `host:progress/write` tells a player's advancements of an eye of e
 
 ### Recipe books of plugins
 
-A plugin with `host:progress/write` unlocks and locks the recipes of a player's recipe book ([ADR-0781](../adr/ADR-0781-plugins-give-and-take-recipes.md)). The [six questions](#before-you-merge-a-change):
+A plugin with `host:progress/write` unlocks and locks the recipes of a player's recipe book ([ADR-0821](../adr/ADR-0821-plugins-give-and-take-recipes.md)). The [six questions](#before-you-merge-a-change):
 
 - **review**: it takes a live player handle and one name, which must be `*` or a recipe of the book, so a player's file holds no name that a plugin made up.
 - **review**: only a plugin that the owner approved for the permission can call it, and a decide handler cannot, as for every change of progress.
