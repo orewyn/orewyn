@@ -13,7 +13,7 @@ use std::time::Duration;
 
 use crate::common;
 
-use common::building::{joined, start, world};
+use common::building::{joined, mob_world, start};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
@@ -34,10 +34,7 @@ async fn watch(client: &mut TestClient, mobs: &mut BTreeMap<i32, (f64, f64, f64)
 
 /// A flat stone world at midnight, where monsters spawn on the surface.
 async fn at_midnight(rules: &[&str]) -> (Instance, TestClient) {
-    let config = world("creative", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = mob_world("creative");
     let instance = start(&config, "stone").await;
     for rule in rules {
         instance.command(rule);

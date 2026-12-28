@@ -20,7 +20,7 @@ use orewyn::tools::testclient::Seen;
 use orewyn::vanilla::physics::VanillaPhysics;
 use orewyn_shared::world::physics::{Build, Drive, Keys, Mover, Physics};
 
-fn physics() -> VanillaPhysics {
+pub(crate) fn physics() -> VanillaPhysics {
     let report = concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../data/vanilla/26.4.1/reports/collision.json"

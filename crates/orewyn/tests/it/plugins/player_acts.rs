@@ -15,7 +15,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 use crate::common;
 use crate::environment::teleported;
 use crate::signs::{GROUND, SIGN, first_line, type_on};
-use common::building::{joined, providers, state_of, world};
+use common::building::{joined, start_plugins, state_of, world};
 use common::inventory::{Player, some};
 use common::plugins;
 use common::worlds::seen;
@@ -40,11 +40,8 @@ const FLOOR: [i32; 3] = [2, 62, 0];
 /// An instance with only the plugin `id`.
 async fn start(id: &str, mode: &str, save: Option<&Path>) -> (Instance, plugins::Dir) {
     let dir = only(id);
-    let config = plugins::config(&dir, &world(mode, 0.5, save));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, &world(mode, 0.5, save)).await;
     (instance, dir)
 }
 

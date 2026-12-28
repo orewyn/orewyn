@@ -6,29 +6,13 @@
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
-use orewyn::config::Config;
-use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::generated::{login, play};
 use orewyn::protocol::{Packet, State};
 use orewyn::tools::testclient::{Captured, Seen, TestClient};
 
+use super::external::external;
 use super::messages::{WAIT, cluster};
 use crate::common;
-
-/// The game settings, the same on both sides of the comparison.
-const WORLDS: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
-
-async fn standalone() -> Instance {
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let config = Config::from_toml(&format!(
-        "data-dir = {data:?}\nbind = \"127.0.0.1\"\nport = 0\nonline-mode = false\n{WORLDS}"
-    ))
-    .unwrap();
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
-        .unwrap()
-}
 
 /// A client in play, keeping every frame it got.
 pub(crate) async fn join(address: SocketAddr, name: &str) -> TestClient {
@@ -106,7 +90,7 @@ async fn session(address: SocketAddr) -> Vec<(u8, Vec<u8>)> {
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_client_of_a_proxy_sees_what_a_client_of_a_standalone_instance_sees() {
-    let alone = standalone().await;
+    let alone = external("online-mode = false\n").await;
     let expected = session(alone.local_addr()).await;
     alone.shutdown().await;
 

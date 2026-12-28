@@ -10,7 +10,7 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
-use common::building::{item, joined, start, state, world};
+use common::building::{item, joined, start, state, with_mobs, world};
 use common::mobs::{byte, dropped};
 use common::worlds::{entity_kind, others_until, seen};
 
@@ -34,10 +34,7 @@ struct Pen {
 
 /// Shorn sheep in a fenced block of stone at 2 62 0, where they find nothing to eat yet.
 async fn pen() -> Pen {
-    let config = world("survival", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = with_mobs(&world("survival", 0.5, None));
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;

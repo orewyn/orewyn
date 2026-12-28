@@ -8,6 +8,7 @@ use orewyn::tools::testclient::{Seen, StubSessionService, TestClient};
 
 use crate::common;
 
+use super::commands::{ann_and_bob, with_commands};
 use common::clients::only;
 use common::lists::{Lists, may, run};
 use common::plugins;
@@ -18,14 +19,8 @@ mod nested;
 
 #[tokio::test]
 async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
-    let lists = Lists::new("typed");
-    let toml = format!("{}{TWO_WORLDS}", lists.toml());
-    let dir = only("test:commands");
-    let instance = plugins::start(&dir, &toml).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
+    let (_lists, _dir, instance) = with_commands("typed").await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
     // The literal wins over `<name:word>`, whatever order the code has them in.
     assert_eq!(run(&mut bob, "kit list").await, [message("list of kits")]);
     assert_eq!(run(&mut bob, "kit iron").await, [message("show iron")]);
@@ -52,14 +47,8 @@ async fn a_command_method_gets_typed_arguments_and_its_return_is_the_answer() {
 /// every node that a player without an operator level may not use is one.
 #[tokio::test]
 async fn an_operator_gets_a_tree_that_restricts_what_others_may_not_run() {
-    let lists = Lists::new("restricted");
-    let toml = format!("{}{TWO_WORLDS}", lists.toml());
-    let dir = only("test:commands");
-    let instance = plugins::start(&dir, &toml).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
+    let (_lists, _dir, instance) = with_commands("restricted").await;
+    let (ann, bob) = ann_and_bob(&instance).await;
     let restricted = ann.restricted_commands();
     let is = |line: &str| restricted.iter().any(|r| r == line);
     // Built-in commands with a level, their aliases, and `execute` down to its steps.
@@ -97,10 +86,7 @@ pub(super) async fn completions(client: &mut TestClient, line: &str) -> Vec<Stri
 
 #[tokio::test]
 async fn a_plugin_completes_words_that_it_added_a_moment_ago() {
-    let lists = Lists::new("suggest");
-    let toml = format!("{}{TWO_WORLDS}", lists.toml());
-    let dir = only("test:commands");
-    let instance = plugins::start(&dir, &toml).await;
+    let (_lists, _dir, instance) = with_commands("suggest").await;
     let (mut ann, _) = join(&instance, "Ann").await;
     seen(&mut ann, 400).await;
     assert_eq!(
@@ -115,10 +101,7 @@ async fn a_plugin_completes_words_that_it_added_a_moment_ago() {
 
 #[tokio::test]
 async fn each_kind_of_argument_is_read_as_vanilla_reads_it() {
-    let lists = Lists::new("values");
-    let toml = format!("{}{TWO_WORLDS}", lists.toml());
-    let dir = only("test:commands");
-    let instance = plugins::start(&dir, &toml).await;
+    let (_lists, _dir, instance) = with_commands("values").await;
     let (mut ann, _) = join(&instance, "Ann").await;
     seen(&mut ann, 400).await;
     for (line, answer) in [
@@ -196,14 +179,8 @@ async fn a_plugin_command_waits_for_the_profile_of_a_player_who_was_never_here()
 
 #[tokio::test]
 async fn a_command_names_the_players_that_it_takes() {
-    let lists = Lists::new("names");
-    let toml = format!("{}{TWO_WORLDS}", lists.toml());
-    let dir = only("test:commands");
-    let instance = plugins::start(&dir, &toml).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
+    let (_lists, _dir, instance) = with_commands("names").await;
+    let (mut ann, mut bob) = ann_and_bob(&instance).await;
     assert_eq!(
         run(&mut ann, "greet Bob @a").await,
         [message("greeted Bob of Ann, Bob")]
@@ -217,14 +194,8 @@ async fn a_command_names_the_players_that_it_takes() {
 
 #[tokio::test]
 async fn a_command_lists_who_is_online_and_reads_the_world() {
-    let lists = Lists::new("census");
-    let toml = format!("{}{TWO_WORLDS}", lists.toml());
-    let dir = only("test:commands");
-    let instance = plugins::start(&dir, &toml).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
+    let (_lists, _dir, instance) = with_commands("census").await;
+    let (mut ann, _bob) = ann_and_bob(&instance).await;
     let said = format!("{:?}", run(&mut ann, "census").await);
     assert!(said.contains("Ann, Bob seed "), "{said}");
     assert!(said.contains("aged true"), "{said}");

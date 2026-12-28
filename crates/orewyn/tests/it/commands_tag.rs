@@ -11,20 +11,19 @@ use crate::common;
 
 use common::building::{joined, start, world};
 use common::lists::{Lists, run};
-use common::rcon::Rcon;
+use common::rcon::{self, Rcon};
 use common::worlds::message;
 
 /// An instance with a saved world, whose operator is Ann, and the console over RCON.
 async fn started(lists: &Lists, saved: &Path) -> (Instance, Rcon) {
-    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
     let extra = format!(
-        "{}{}{rcon}",
+        "{}{}{}",
         lists.toml(),
-        world("creative", 0.5, Some(saved))
+        world("creative", 0.5, Some(saved)),
+        rcon::CONFIG
     );
     let instance = start(&extra, "stone").await;
-    let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
-    assert!(console.login("eight888").await.unwrap());
+    let console = rcon::logged_in(&instance).await;
     (instance, console)
 }
 

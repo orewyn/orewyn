@@ -12,6 +12,7 @@ use super::{instance_with, player, told};
 use crate::common;
 use common::building::item;
 use common::inventory::Player;
+use common::mobs::removed;
 use common::plugins;
 use common::worlds::entity_kind;
 
@@ -63,11 +64,6 @@ fn shows(seen: &[Other], frame: i32, name: &str) -> bool {
                 if item.0 == wanted)
         }))
     })
-}
-
-fn removed(seen: &[Other], id: i32) -> bool {
-    seen.iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
 }
 
 /// Ann holds a diamond where the frame was.

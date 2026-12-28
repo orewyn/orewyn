@@ -1,33 +1,16 @@
 //! What the service storage refuses, so that one game instance cannot damage a
 //! key for those that come after it.
 
-use std::time::Duration;
+use orewyn::instance::Claim;
 
-use orewyn::instance::{Claim, Delivery, Outbox, Service};
-
-use super::service::{cluster, service_config, start_game};
-
-const WAIT: Duration = Duration::from_secs(60);
-
-async fn linked(game: &orewyn::instance::Instance) -> Outbox {
-    let mut up = game.service_linked();
-    let up = tokio::time::timeout(WAIT, up.wait_for(|up| *up)).await;
-    up.unwrap().unwrap();
-    game.outbox().unwrap()
-}
-
-async fn written(delivery: Delivery) -> bool {
-    let answer = tokio::time::timeout(WAIT, delivery.written()).await;
-    answer.unwrap().unwrap()
-}
+use super::ownership::{linked, written};
+use super::service::{cluster, service_at, start_game};
 
 #[tokio::test(flavor = "multi_thread")]
 async fn a_game_link_cannot_raise_an_epoch_or_claim_an_access_entry() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let game = start_game(dir.path(), &service.local_addr().to_string()).await;
     let outbox = linked(&game).await;
 

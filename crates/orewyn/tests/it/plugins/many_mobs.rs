@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
 use crate::spawning::structures::Built;
-use common::building::{joined, providers, registry_id, world};
+use common::building::{joined, providers, registry_id, with_mobs, world};
 use common::flat::flat;
 use common::plugins;
 
@@ -20,11 +20,7 @@ use common::plugins;
 /// its package, which the instance watches.
 async fn start(providers: WorldProviders, extra: &str) -> (Instance, plugins::Dir) {
     let dir = plugins::package_of("orewyn_test_horde");
-    let world = world("creative", 0.5, None)
-        .replace(
-            "generator",
-            "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-        )
+    let world = with_mobs(&world("creative", 0.5, None))
         // Mobs appear more than 24 blocks away, so the client looks farther.
         .replace("view-distance = 2", "view-distance = 5");
     let config = plugins::config(&dir, &format!("{world}\n{extra}"));

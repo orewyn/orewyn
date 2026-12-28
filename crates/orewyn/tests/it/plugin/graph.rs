@@ -7,7 +7,7 @@ use orewyn::kernel::PluginInstance;
 use orewyn::plugin::host::{Host, Idle, NativeContext, NativePlugin};
 
 /// A plugin that only has a manifest: a start that checks plugins never starts it.
-struct Listed(&'static str);
+pub(crate) struct Listed(pub(crate) &'static str);
 
 impl NativePlugin for Listed {
     fn manifest(&self) -> &str {

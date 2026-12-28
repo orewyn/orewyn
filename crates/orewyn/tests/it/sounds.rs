@@ -4,7 +4,7 @@
 
 use crate::common;
 
-use common::building::{HOTBAR, dig, joined, place, start, state, state_of, world};
+use common::building::{HOTBAR, dig, joined, place, registry_id, start, state, state_of, world};
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -17,20 +17,8 @@ const PLACED: [i32; 3] = [2, 63, 0];
 const AT: (i32, i32, i32) = (2, 63, 0);
 const MIDDLE: (f64, f64, f64) = (2.5, 63.5, 0.5);
 
-/// The protocol ID of an entry of a registry of the data generator.
-pub fn id(registry: &str, name: &str) -> i32 {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1/reports/registries.json"
-    );
-    let report: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let id = &report[registry]["entries"][format!("minecraft:{name}")]["protocol_id"];
-    i32::try_from(id.as_i64().unwrap()).unwrap()
-}
-
 pub fn sound(name: &str, at: (f64, f64, f64), volume: f32, pitch: f32) -> Seen {
-    let id = id("minecraft:sound_event", name);
+    let id = registry_id("sound_event", name);
     Seen::Sound(id, at, volume, pitch, SoundSource::Block)
 }
 
@@ -146,7 +134,7 @@ async fn others_see_and_hear_a_chest_lid() {
     let (instance, [mut ann, mut bob, _carl]) = start_three().await;
     place(&mut ann, "chest", FLOOR, 1).await;
     let _ = heard(&mut bob).await;
-    let chest = id("minecraft:block", "chest");
+    let chest = registry_id("block", "chest");
     let lid = |viewers, name| {
         [
             Seen::BlockEvent(AT, 1, viewers, chest),

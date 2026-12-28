@@ -35,7 +35,7 @@ async fn expect_messages(client: &mut TestClient, parts: &[&str]) {
 }
 
 /// Reads until the client has what `done` looks for.
-async fn read_until(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) {
+pub(crate) async fn read_until(client: &mut TestClient, done: impl Fn(&TestClient) -> bool) {
     let until = tokio::time::Instant::now() + Duration::from_secs(10);
     while !done(client) {
         client.next_seen(Duration::from_millis(100)).await.unwrap();

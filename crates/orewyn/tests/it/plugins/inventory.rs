@@ -5,7 +5,7 @@
 
 use crate::common;
 
-use common::building::{item, providers};
+use common::building::{item, start_plugins};
 use common::inventory::{Player, some};
 use common::plugins::{self, Dir};
 use common::worlds::join;
@@ -28,10 +28,7 @@ async fn start(plugin: &str) -> (Instance, Dir) {
     let dir = plugins::package_of("orewyn_test_inventory")
         .toggle(plugin, true)
         .toggle(other, false);
-    let config = plugins::config(&dir, WORLD);
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, WORLD).await;
     (instance, dir)
 }
 

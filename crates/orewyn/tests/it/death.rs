@@ -6,6 +6,7 @@
 use std::time::Duration;
 
 use crate::common;
+use crate::drops::carried;
 use crate::statistics::Screen;
 use common::building::{item, joined, start, world};
 use common::inventory::Player;
@@ -66,14 +67,6 @@ impl Fight {
         }
         got
     }
-}
-
-/// The diamonds in Bob's own window, as last shown.
-fn carried(got: &[Seen]) -> Option<i32> {
-    got.iter().rev().find_map(|s| match s {
-        Seen::Screen(s) if s.window == 0 => Some(s.total(item("diamond"))),
-        _ => None,
-    })
 }
 
 fn respawned(got: &[Seen]) -> Option<(f64, f64, f64)> {

@@ -7,11 +7,11 @@ use std::time::Duration;
 use orewyn::instance::{Claim, Instance, Outbox, Service};
 use orewyn::net::link::{Role, certs};
 
-use super::service::{cluster, service_config, start_named};
+use super::service::{cluster, service_at, start_named};
 
 const WAIT: Duration = Duration::from_secs(60);
 
-async fn linked(game: &Instance) -> Outbox {
+pub(super) async fn linked(game: &Instance) -> Outbox {
     let mut up = game.service_linked();
     let up = tokio::time::timeout(WAIT, up.wait_for(|up| *up)).await;
     up.unwrap().unwrap();
@@ -21,9 +21,7 @@ async fn linked(game: &Instance) -> Outbox {
 async fn started(dir: &Path) -> (Service, Instance, Instance) {
     cluster(dir);
     certs::issue(dir, &"game-2".parse().unwrap(), Role::Game, 1).unwrap();
-    let service = Service::start(&service_config(dir, "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir, "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let first = start_named(dir, "game-1", &address).await;
     let second = start_named(dir, "game-2", &address).await;
@@ -37,7 +35,7 @@ async fn taken(outbox: &Outbox, key: &str) -> (u64, Option<Vec<u8>>) {
     }
 }
 
-async fn written(delivery: orewyn::instance::Delivery) -> bool {
+pub(super) async fn written(delivery: orewyn::instance::Delivery) -> bool {
     let answer = tokio::time::timeout(WAIT, delivery.written()).await;
     answer.unwrap().unwrap()
 }

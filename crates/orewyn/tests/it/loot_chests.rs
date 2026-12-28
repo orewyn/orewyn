@@ -16,7 +16,7 @@ use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{BlockEntity, BlockPos, Chunk, Status, StatusPlan};
 
 use crate::common;
-use common::building::{item, joined, state, world};
+use common::building::{item, joined, plain, state, world};
 use common::flat::{Flat, flat};
 use common::inventory::Player;
 
@@ -71,13 +71,8 @@ async fn start(path: &Path) -> Instance {
 
 /// The same with `extra` appended to the config.
 pub(crate) async fn start_with(path: &Path, extra: &str) -> Instance {
-    common::logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}{extra}",
-        world("survival", 0.5, Some(path))
-    );
-    let config = orewyn::config::Config::from_toml(&text).unwrap();
+    let worlds = world("survival", 0.5, Some(path));
+    let config = plain(&format!("{worlds}{extra}"));
     let generator = Arc::new(WithChest(flat()));
     let providers = WorldProviders::default().generator("test:flat", generator);
     Instance::start_full(&config, Vec::new(), None, &providers)

@@ -8,10 +8,11 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
+use super::rides::put_back;
 use crate::common::building::{HOTBAR, item, joined, start, world};
 use crate::common::inventory::{Player, some};
 use crate::common::worlds::{join, next_seen, others_until, seen};
-use crate::minecarts::{others, removed, spawned};
+use crate::minecarts::{open, others, removed, spawned};
 
 /// Looking east and down at the pool from the shore.
 const AT_THE_WATER: (f32, f32) = (-90.0, 35.0);
@@ -35,7 +36,7 @@ async fn set_on_water(ann: &mut TestClient, kind: &str) -> (i32, (f64, f64, f64)
     boat
 }
 
-fn riders(got: &[Other], boat: i32) -> Option<Vec<i32>> {
+pub(super) fn riders(got: &[Other], boat: i32) -> Option<Vec<i32>> {
     got.iter().rev().find_map(|o| match o {
         Other::Passengers { vehicle, riders } if *vehicle == boat => Some(riders.clone()),
         _ => None,
@@ -132,27 +133,13 @@ async fn a_boat_moved_faster_than_vanilla_allows_is_set_back() {
     ann.move_vehicle((at.0 + 40.0, at.1, at.2), -90.0)
         .await
         .unwrap();
-    let got = others_until(&mut ann, |got| {
-        got.iter().any(|o| matches!(o, Other::VehicleMoved(_)))
-    })
-    .await;
-    let back = got.iter().find_map(|o| match o {
-        Other::VehicleMoved(p) => Some(*p),
-        _ => None,
-    });
-    assert!(back.is_some_and(|p| (p.0 - at.0).abs() < 0.5), "{got:?}");
+    let back = put_back(&mut ann).await;
+    assert!((back.0 - at.0).abs() < 0.5, "{back:?}");
     // Into the stone shore is no way either.
     ann.move_vehicle((0.5, at.1 - 0.5, at.2), 90.0)
         .await
         .unwrap();
-    let got = others_until(&mut ann, |got| {
-        got.iter().any(|o| matches!(o, Other::VehicleMoved(_)))
-    })
-    .await;
-    assert!(
-        got.iter().any(|o| matches!(o, Other::VehicleMoved(_))),
-        "{got:?}"
-    );
+    put_back(&mut ann).await;
     instance.shutdown().await;
 }
 
@@ -196,11 +183,7 @@ async fn a_chest_boat_keeps_its_items_over_a_restart_and_spills_them() {
     // Sneaking opens the chest instead of getting in.
     ann.sneak(true).await.unwrap();
     let mut ann = Player::new(ann);
-    ann.client
-        .use_entity(boat, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    ann.until(|p| p.open.is_some()).await;
+    open(&mut ann, boat).await;
     assert_eq!(ann.screen().size, 63, "{:?}", ann.screen());
     ann.click(ann.window(), 55, 0, ContainerInput::QuickMove)
         .await;
@@ -217,11 +200,7 @@ async fn a_chest_boat_keeps_its_items_over_a_restart_and_spills_them() {
     assert!((after.0 - at.0).abs() < 0.2, "{after:?} {at:?}");
     ann.sneak(true).await.unwrap();
     let mut ann = Player::new(ann);
-    ann.client
-        .use_entity(boat, InteractionHand::MainHand)
-        .await
-        .unwrap();
-    ann.until(|p| p.open.is_some()).await;
+    open(&mut ann, boat).await;
     assert_eq!(ann.screen().at(0), some("apple", 1));
     ann.close().await;
 

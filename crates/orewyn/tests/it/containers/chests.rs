@@ -5,28 +5,11 @@
 
 use crate::common;
 
-use common::building::{assert_blocks, dig, item, joined, start, state_of, world};
-use common::inventory::{Player, some};
-use orewyn::instance::Instance;
+use super::place_and_open;
+use super::{FLOOR, PLACED, survivor};
+use common::building::{assert_blocks, dig, item, start, state_of, world};
+use common::inventory::some;
 use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, PlayerActionKind};
-
-/// The top of the floor block under each placed block.
-const FLOOR: [i32; 3] = [2, 62, 0];
-const PLACED: [i32; 3] = [2, 63, 0];
-
-async fn survivor(instance: &Instance, name: &str) -> Player {
-    Player::new(joined(instance, name).await)
-}
-
-/// Gives Ann the items, places the first one on the floor at `FLOOR` and opens it with an
-/// empty hand.
-async fn place_and_open(instance: &Instance, ann: &mut Player, block: &str) {
-    instance.command(&format!("give Ann {block}"));
-    ann.wait(300).await;
-    ann.use_on(FLOOR).await;
-    ann.client.select_slot(8).await.unwrap();
-    ann.use_on(PLACED).await;
-}
 
 #[tokio::test]
 async fn two_players_on_one_chest_never_duplicate_and_it_is_kept() {
@@ -127,7 +110,9 @@ async fn a_client_crafts_planks_and_then_a_chest_at_a_table() {
     assert_eq!((ann.own.at(0), ann.own.at(1)), (None, None));
     assert_eq!(ann.own.total(item("oak_planks")), 8);
 
-    place_and_open(&instance, &mut ann, "crafting_table").await;
+    instance.command("give Ann crafting_table");
+    ann.wait(300).await;
+    place_and_open(&mut ann).await;
     assert_eq!(ann.opened.map(|o| o.1), Some(13));
     let window = ann.window();
     // The planks are in the last hotbar slot but one of the fill order: find them.
@@ -165,9 +150,7 @@ async fn a_furnace_smelts_iron_and_keeps_it_over_a_restart() {
     instance.command("give Ann raw_iron 2");
     instance.command("give Ann coal");
     ann.wait(300).await;
-    ann.use_on(FLOOR).await;
-    ann.client.select_slot(8).await.unwrap();
-    ann.use_on(PLACED).await;
+    place_and_open(&mut ann).await;
     assert_eq!(ann.opened.map(|o| o.1), Some(15));
     let window = ann.window();
     // The hotbar starts at slot 30: raw iron is its second slot, coal its third.
@@ -204,9 +187,7 @@ async fn a_filled_shulker_box_is_broken_and_placed_elsewhere_without_loss() {
     instance.command("give Ann shulker_box");
     instance.command("give Ann stone 10");
     ann.wait(300).await;
-    ann.use_on(FLOOR).await;
-    ann.client.select_slot(8).await.unwrap();
-    ann.use_on(PLACED).await;
+    place_and_open(&mut ann).await;
     // The stone is in the hotbar's second slot, as in the chest above.
     ann.click(ann.window(), 55, 0, ContainerInput::QuickMove)
         .await;

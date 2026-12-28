@@ -8,9 +8,10 @@ use crate::common;
 use std::time::{Duration, Instant};
 
 use common::plugins::{self, pings, stage};
+use common::worlds::join;
 use orewyn::tools::bench::{Behaviour, Scenario, Swarm};
 use orewyn::tools::testclient::protocol::generated::types::Intent;
-use orewyn::tools::testclient::{KeptAlive, LoginOutcome, TestClient};
+use orewyn::tools::testclient::{KeptAlive, TestClient};
 use serde_json::Value;
 
 // The timeout is long because a test does not read while it does other things, and these
@@ -20,15 +21,6 @@ const KEEP_ALIVE: &str = "keep-alive-interval-ms = 100\nkeep-alive-timeout-ms = 
 async fn status(instance: &orewyn::instance::Instance) -> Value {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
     c.status().await.unwrap()
-}
-
-async fn join(instance: &orewyn::instance::Instance) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    let outcome = client.login("Ann", |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    client
 }
 
 async fn still_connected(client: &mut TestClient) {
@@ -73,7 +65,7 @@ async fn a_hanging_plugin_costs_one_answer_and_the_others_still_decide() {
 async fn a_plugin_is_paused_after_the_trap_limit_and_the_others_continue() {
     common::logs::capture();
     let instance = plugins::start(&hang_and_max(), KEEP_ALIVE).await;
-    let mut player = join(&instance).await;
+    let mut player = join(&instance, "Ann").await.0;
     for _ in 0..4 {
         status(&instance).await;
     }
@@ -157,7 +149,7 @@ async fn a_plugin_over_its_memory_limit_traps_and_the_instance_goes_on() {
     )]);
     let limits = "[plugin-limits]\nmemory-mib = 16\n";
     let instance = plugins::start(&dir, &format!("{KEEP_ALIVE}{limits}")).await;
-    let mut player = join(&instance).await;
+    let mut player = join(&instance, "Ann").await.0;
     let s = status(&instance).await;
     assert_eq!(s["description"]["text"], "An orewyn server");
     assert_eq!(s["players"]["max"], 42);
@@ -204,7 +196,7 @@ async fn a_flood_of_status_requests_gets_answers_and_keeps_players_connected() {
         &format!("{KEEP_ALIVE}max-connections-per-address = 5000\nmax-connections = 5000\nmax-logins-per-address-per-minute = 100000\n"),
     )
     .await;
-    let mut player = join(&instance).await;
+    let mut player = join(&instance, "Ann").await.0;
     // 300 pings at once: a swarm player that is reset asks again, as a server list does.
     let ping_once =
         Behaviour::parse("format = 1\nid = \"ping-once\"\nsteps = [{ at = 0, do = \"ping\" }]")

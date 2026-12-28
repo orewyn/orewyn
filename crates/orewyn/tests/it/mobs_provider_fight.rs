@@ -7,12 +7,13 @@
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
-use orewyn::protocol::generated::types::EntityDataValue;
-use orewyn::tools::testclient::{Effected, Fought, Other, TestClient};
+use orewyn::tools::testclient::{Effected, Fought, TestClient};
 
 use crate::common;
+use crate::mobs_anger::fight;
 use crate::mobs_hurt::{next, spawned};
 use crate::mobs_taming;
+use common::mobs::byte;
 use common::plugins;
 use common::worlds::join;
 
@@ -34,17 +35,6 @@ async fn hunted() -> (Instance, TestClient, i32) {
     (instance, ann, skeleton)
 }
 
-/// Everything that a fight shows until `done` holds for it.
-async fn fight(client: &mut TestClient, done: impl Fn(&[Fought]) -> bool) -> Vec<Fought> {
-    let deadline = Instant::now() + Duration::from_secs(30);
-    let mut seen = Vec::new();
-    while !done(&seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(client.fought_for(Duration::from_millis(100)).await.unwrap());
-    }
-    seen
-}
-
 fn hurt_by(seen: &[Fought], who: i32) -> Option<i32> {
     seen.iter().find_map(|f| match f {
         Fought::Damaged {
@@ -52,19 +42,6 @@ fn hurt_by(seen: &[Fought], who: i32) -> Option<i32> {
             cause: Some(cause),
             ..
         } if *cause == who => Some(*id),
-        _ => None,
-    })
-}
-
-/// Whether the arms of `mob` were last told to be raised or not.
-fn arms(seen: &[Other], mob: i32) -> Option<bool> {
-    seen.iter().rev().find_map(|o| match o {
-        Other::Described { id, values } if *id == mob => {
-            values.iter().find_map(|value| match value {
-                (MOB_FLAGS, EntityDataValue::Byte { value }) => Some(value & 4 != 0),
-                _ => None,
-            })
-        }
         _ => None,
     })
 }
@@ -94,7 +71,10 @@ async fn it_hits_whom_the_plugin_chose_with_its_damage_and_effect_and_leaves_the
 
     instance.command("clear Ann");
     instance.command("give Ann wheat");
-    next(&mut ann, |s| arms(s, skeleton) == Some(false)).await;
+    next(&mut ann, |s| {
+        byte(s, skeleton, MOB_FLAGS).is_some_and(|flags| flags & 4 == 0)
+    })
+    .await;
     // Longer than the time between two hits.
     let later = ann.fought_for(Duration::from_secs(3)).await.unwrap();
     assert_eq!(hurt_by(&later, skeleton), None, "{later:#?}");

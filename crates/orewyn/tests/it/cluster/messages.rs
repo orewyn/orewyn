@@ -15,15 +15,15 @@ use orewyn::net::link::{InstanceName, Role, certs};
 use tokio::sync::mpsc::Receiver;
 use uuid::Uuid;
 
-use super::configs::{game_config, proxy_config, start_instance};
+use super::configs::{game_config, proxy_config};
+use crate::common::flat::start as start_instance;
+use std::net::SocketAddr;
+use std::path::Path;
 
 pub(crate) const WAIT: Duration = Duration::from_secs(30);
 
 /// A game instance and a proxy that has linked it.
-pub(crate) async fn cluster(
-    dir: &std::path::Path,
-    game_extra: &str,
-) -> (Instance, Proxy, EdgeLink) {
+pub(crate) async fn cluster(dir: &Path, game_extra: &str) -> (Instance, Proxy, EdgeLink) {
     let (mut games, proxy) = cluster_of(dir, &[game_extra]).await;
     let edge = proxy.game("game-1").unwrap();
     (games.remove(0), proxy, edge)
@@ -31,35 +31,40 @@ pub(crate) async fn cluster(
 
 /// Game instances `game-1`, `game-2` and so on, each with its extra config,
 /// and a proxy that has linked them all.
-pub(crate) async fn cluster_of(
-    dir: &std::path::Path,
-    games_extra: &[&str],
-) -> (Vec<Instance>, Proxy) {
+pub(crate) async fn cluster_of(dir: &Path, games_extra: &[&str]) -> (Vec<Instance>, Proxy) {
     cluster_with(dir, games_extra, "").await
 }
 
 /// Like [`cluster_of`], with extra top-level config for the proxy.
 pub(crate) async fn cluster_with(
-    dir: &std::path::Path,
+    dir: &Path,
     games_extra: &[&str],
     proxy_extra: &str,
 ) -> (Vec<Instance>, Proxy) {
     let (games, addresses) = games_of(dir, games_extra).await;
     let proxy = start_proxy(dir, "proxy-1", &addresses, proxy_extra).await;
-    let mut linked = proxy.linked();
-    tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == games.len()))
-        .await
-        .unwrap()
-        .unwrap();
+    linked_games(&proxy, games.len()).await;
     (games, proxy)
+}
+
+/// Waits until `proxy` has linked `count` game instances.
+pub(super) async fn linked_games(proxy: &Proxy, count: usize) {
+    let mut linked = proxy.linked();
+    let up = tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == count));
+    up.await.unwrap().unwrap();
+}
+
+/// A proxy called `front` before the game instance `name`, linked to it.
+pub(super) async fn proxy_before(dir: &Path, front: &str, name: &str, game: SocketAddr) -> Proxy {
+    let games = format!("{name} = \"{game}\"\n");
+    let proxy = start_proxy(dir, front, &games, "").await;
+    linked_games(&proxy, 1).await;
+    proxy
 }
 
 /// The game instances of a new cluster, which has a certificate for a proxy
 /// `proxy-1` too, and the lines of its `cluster.games`.
-pub(crate) async fn games_of(
-    dir: &std::path::Path,
-    games_extra: &[&str],
-) -> (Vec<Instance>, String) {
+pub(crate) async fn games_of(dir: &Path, games_extra: &[&str]) -> (Vec<Instance>, String) {
     certs::create_ca(dir).unwrap();
     let issue = |instance: &str, role| {
         let name: InstanceName = instance.parse().unwrap();
@@ -80,7 +85,7 @@ pub(crate) async fn games_of(
 /// A game instance called `name`, whose certificate is in `dir`, with more
 /// lines for its top level, for `[cluster]` and for the table of its world.
 pub(crate) async fn start_game(
-    dir: &std::path::Path,
+    dir: &Path,
     name: &str,
     extra: &str,
     cluster: &str,
@@ -93,7 +98,7 @@ pub(crate) async fn start_game(
 /// that starts again.
 pub(super) async fn start_game_on(
     listen: &str,
-    dir: &std::path::Path,
+    dir: &Path,
     name: &str,
     extra: &str,
     cluster: &str,
@@ -105,18 +110,13 @@ pub(super) async fn start_game_on(
 
 /// A proxy whose certificate is in `dir`, with `games` as the lines of
 /// `cluster.games`.
-pub(crate) async fn start_proxy(
-    dir: &std::path::Path,
-    name: &str,
-    games: &str,
-    extra: &str,
-) -> Proxy {
+pub(crate) async fn start_proxy(dir: &Path, name: &str, games: &str, extra: &str) -> Proxy {
     proxy_in_cluster(dir, name, games, extra, "").await
 }
 
 /// Like [`start_proxy`], with more lines of its `[cluster]` table.
 pub(super) async fn proxy_in_cluster(
-    dir: &std::path::Path,
+    dir: &Path,
     name: &str,
     games: &str,
     extra: &str,

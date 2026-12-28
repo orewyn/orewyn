@@ -2,21 +2,16 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::time::Duration;
-
 use crate::common;
 
 use common::building::{item, joined, start, world};
-use common::worlds::entity_kind;
-use orewyn::tools::testclient::{Other, Seen, TestClient};
+use common::mobs::spawned;
+use common::worlds::others as got;
+use orewyn::tools::testclient::{Other, Seen};
 
 const MAIN_HAND: u8 = 0;
 const CHEST: u8 = 4;
 const HEAD: u8 = 5;
-
-async fn got(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
-}
 
 /// The items that `of` says were put into an equipment slot.
 fn put_on(of: &[Other], slot: u8) -> Vec<i32> {
@@ -27,14 +22,6 @@ fn put_on(of: &[Other], slot: u8) -> Vec<i32> {
         })
         .filter_map(|(_, item)| *item)
         .collect()
-}
-
-/// How many items lie thrown out.
-fn thrown(of: &[Other]) -> usize {
-    let wanted = entity_kind("item");
-    of.iter()
-        .filter(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted))
-        .count()
 }
 
 fn dispenser(at: &str, facing: &str, item: &str) -> String {
@@ -59,7 +46,7 @@ async fn a_dispenser_dresses_the_player_in_front_once() {
     instance.command("setblock 4 63 0 redstone_block");
     let seen = got(&mut bob, 1_000).await;
     assert_eq!(put_on(&seen, HEAD), [item("iron_helmet")], "{seen:?}");
-    assert_eq!(thrown(&seen), 0, "{seen:?}");
+    assert_eq!(spawned(&seen, "item"), 0, "{seen:?}");
     // The player hears it, from among the sounds of players.
     let heard = common::worlds::seen(&mut ann, 500).await;
     let equip = |s: &Seen| {
@@ -94,10 +81,10 @@ async fn a_dispenser_dresses_an_armour_stand_but_not_its_hand() {
     instance.command("setblock 7 63 0 redstone_block");
     let seen = got(&mut bob, 1_000).await;
     assert_eq!(put_on(&seen, CHEST), [item("iron_chestplate")], "{seen:?}");
-    assert_eq!(thrown(&seen), 0, "{seen:?}");
+    assert_eq!(spawned(&seen, "item"), 0, "{seen:?}");
 
     instance.command("setblock 3 63 0 redstone_block");
     let seen = got(&mut bob, 1_000).await;
-    assert_eq!(thrown(&seen), 1, "{seen:?}");
+    assert_eq!(spawned(&seen, "item"), 1, "{seen:?}");
     instance.shutdown().await;
 }

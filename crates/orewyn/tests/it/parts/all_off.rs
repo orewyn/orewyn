@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Fought, Seen, TestClient};
 use super::{PARTS, off};
 use crate::common;
 use crate::loot_chests::{CHEST, WithChest};
-use common::building::{assert_blocks, dig, item, state, world};
+use common::building::{assert_blocks, dig, item, state, with_mobs, world};
 use common::clients::only;
 use common::flat::Flat;
 use common::inventory::Player;
@@ -25,10 +25,7 @@ const BUILT: [i32; 3] = [0, 63, 1];
 /// A dirt floor with one chest in it, the plugin `test:menu` and no part of survival.
 async fn start() -> Instance {
     let dir = only("test:menu");
-    let extra = format!("{}{}", world("survival", 0.5, None), off(&PARTS)).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let extra = with_mobs(&format!("{}{}", world("survival", 0.5, None), off(&PARTS)));
     let config = plugins::config(&dir, &extra);
     let flat = Flat {
         bedrock: state("bedrock").unwrap(),

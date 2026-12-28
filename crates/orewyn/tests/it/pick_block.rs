@@ -2,7 +2,7 @@
 
 use crate::common;
 
-use common::building::{HOTBAR, item, joined, plain, providers, world};
+use common::building::{HOTBAR, item, joined, world};
 use common::inventory::Player;
 use common::worlds::seen;
 use orewyn::instance::Instance;
@@ -13,10 +13,7 @@ use orewyn::tools::testclient::{Screen, Seen, TestClient};
 const AT: [i32; 3] = [2, 63, 0];
 
 async fn start(mode: &str) -> Instance {
-    let config = plain(&world(mode, 0.5, None));
-    Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts")
+    common::building::start(&world(mode, 0.5, None), "stone").await
 }
 
 async fn set_block(instance: &Instance, client: &mut TestClient, block: &str) {

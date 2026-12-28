@@ -1,18 +1,13 @@
 //! `host:images` through the harness: a plugin gets a PNG of its world in a later tick
 //! (`cargo xtask plugins` builds the plugin).
 
-use std::path::PathBuf;
-
 use orewyn::tools::harness::prelude::*;
 
-fn package() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_images.wasm")
-}
+use super::common::package;
 
 fn scenario(command: &str) -> Scenario {
     Scenario::new()
-        .plugin(package())
+        .plugin(package("orewyn_test_images"))
         .worlds(["lobby"])
         .generated_world("lobby", "orewyn:flat", 12_345)
         .player("alice")

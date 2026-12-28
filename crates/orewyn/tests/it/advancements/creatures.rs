@@ -11,11 +11,10 @@ use orewyn::protocol::generated::types::BlockFace;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 use orewyn::tools::testclient::{Other, TestClient};
 
-use super::{earned, saved};
-use crate::common::building::{joined, place, start, world};
+use super::{GROUND, earned, saved};
+use crate::common::building::{give_ann, joined, place, start, world};
 use crate::common::inventory::Player;
 
-const GROUND: [i32; 3] = [2, 62, 0];
 /// On top of the ground.
 const ABOVE: [i32; 3] = [2, 63, 0];
 
@@ -135,15 +134,13 @@ async fn trimming_armour_and_smoked_honey_earn_their_advancements() {
     let folder = dir.path().join("world");
     let instance = start(&world("survival", 0.5, Some(&folder)), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
-    for item in [
+    let items = [
         "smithing_table",
         "bolt_armor_trim_smithing_template",
         "iron_boots",
         "diamond",
-    ] {
-        instance.command(&format!("give Ann {item}"));
-        ann.wait(300).await;
-    }
+    ];
+    give_ann(&instance, &mut ann, &items).await;
     ann.use_on(GROUND).await;
     ann.client.select_slot(8).await.unwrap();
     ann.use_on(ABOVE).await;

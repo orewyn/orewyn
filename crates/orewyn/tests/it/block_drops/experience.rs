@@ -7,10 +7,9 @@ use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 use crate::common;
 use crate::enchanted_tools::{self, equip};
-use common::building::{dig, joined, providers, start, world};
+use common::building::{dig, joined, start, start_plugins, world};
 use common::clients::only;
 use common::inventory::Player;
-use common::plugins;
 
 /// Its number in the enchantment registry.
 const SILK_TOUCH: i32 = 34;
@@ -18,7 +17,7 @@ const SILK_TOUCH: i32 = 34;
 /// The block on the floor that the tests break.
 const AT: [i32; 3] = [2, 63, 0];
 
-async fn ann_in(instance: &Instance, held: &str) -> Player {
+pub(super) async fn ann_in(instance: &Instance, held: &str) -> Player {
     // With its chunks, or a `setblock` right after finds the position not loaded.
     let mut client = joined(instance, "Ann").await;
     client.move_to(0.5, 63.0, 0.5).await.unwrap();
@@ -88,10 +87,7 @@ async fn no_orbs_with_silk_touch_in_creative_with_the_rule_off_or_from_iron() {
 #[tokio::test]
 async fn the_break_event_starts_at_what_coal_ore_gives() {
     let dir = only("test:build-see");
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let mut ann = ann_in(&instance, "netherite_pickaxe").await;
     let mut said = 0;
     // Coal gives 0 to 2 points, so a few of them.

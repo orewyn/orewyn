@@ -7,23 +7,18 @@ use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
 
-use common::lists::{Lists, run};
-use common::rcon::Rcon;
-use common::worlds::{TWO_WORLDS, join, message, seen};
+use super::commands::ann_and_bob;
+use common::lists::{Lists, offline, run};
+use common::rcon::{self, Rcon};
+use common::worlds::{TWO_WORLDS, message, seen};
 
 /// Ann, who is an operator, Bob, and the console over RCON.
 async fn started(name: &str) -> (Instance, TestClient, TestClient, Rcon, Lists) {
     let lists = Lists::new(name);
-    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
-    let toml = format!("{}{TWO_WORLDS}{rcon}", lists.toml());
-    let toml = format!("online-mode = false\n{toml}");
+    let toml = offline(&lists, &format!("{TWO_WORLDS}{}", rcon::CONFIG));
     let instance = common::start(&toml).await;
-    let (mut ann, _) = join(&instance, "Ann").await;
-    let (mut bob, _) = join(&instance, "Bob").await;
-    seen(&mut ann, 400).await;
-    seen(&mut bob, 400).await;
-    let mut console = Rcon::connect(instance.rcon_addr().unwrap()).await;
-    assert!(console.login("eight888").await.unwrap());
+    let (ann, bob) = ann_and_bob(&instance).await;
+    let console = rcon::logged_in(&instance).await;
     (instance, ann, bob, console, lists)
 }
 

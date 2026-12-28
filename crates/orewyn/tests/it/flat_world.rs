@@ -3,27 +3,18 @@
 
 use std::path::Path;
 
-use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
-use super::common::building::{self, assert_blocks, dig, place, state};
-use super::common::logs;
+use super::common::building::{self, assert_blocks, dig, place, plain, state};
 use super::common::worlds::{generated_chunks, join};
-
-const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
 
 /// An instance with `extra` as its config, in `dir`, where the default world is stored. Each
 /// test is its own process under nextest, so it may change the directory.
 async fn start(dir: &Path, extra: &str) -> Instance {
-    logs::capture();
     std::env::set_current_dir(dir).unwrap();
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ngamemode = \"creative\"\n\
-         data-dir = {DATA:?}\n{extra}"
-    );
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plain(&format!("gamemode = \"creative\"\n{extra}"));
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .expect("instance starts");
@@ -106,11 +97,7 @@ async fn the_config_names_the_layers() {
 async fn a_world_that_names_a_vanilla_generator_does_not_start() {
     let dir = tempfile::tempdir().unwrap();
     std::env::set_current_dir(dir.path()).unwrap();
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {DATA:?}\n\
-         [worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\n"
-    );
-    let config = Config::from_toml(&text).expect("test config");
+    let config = plain("[worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\n");
     let started = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default()).await;
     let why = format!("{:#}", started.err().expect("no start"));
     assert!(why.contains("fallow:world-gen"), "{why}");

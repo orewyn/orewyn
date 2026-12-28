@@ -14,26 +14,33 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
-use common::building::{joined, registry_id, start, world};
+use common::building::{joined, registry_id, rejoined, start, with_mobs, world};
+use common::mobs::removed;
 
 /// Longer than the cooldown of a sword and the invulnerability after a hit.
 const BETWEEN_SWINGS: Duration = Duration::from_millis(900);
 
 pub(crate) fn config(dir: Option<&Path>) -> String {
-    world("survival", 0.5, dir).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    )
+    with_mobs(&world("survival", 0.5, dir))
+}
+
+/// Reads into `seen` until `done` holds for all of it, or for 30 seconds.
+pub(crate) async fn until(
+    client: &mut TestClient,
+    seen: &mut Vec<Other>,
+    done: impl Fn(&[Other]) -> bool,
+) {
+    let deadline = Instant::now() + Duration::from_secs(30);
+    while !done(seen) {
+        assert!(Instant::now() < deadline, "{seen:#?}");
+        seen.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
+    }
 }
 
 /// What is seen from now until `done` holds for it.
 pub(crate) async fn next(client: &mut TestClient, done: impl Fn(&[Other]) -> bool) -> Vec<Other> {
-    let deadline = Instant::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
-    while !done(&seen) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
-    }
+    until(client, &mut seen, done).await;
     seen
 }
 
@@ -81,10 +88,9 @@ pub(crate) async fn hunt(
     ann: &mut TestClient,
     id: i32,
 ) -> Vec<Other> {
-    let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&id));
     let deadline = Instant::now() + Duration::from_secs(30);
     let mut seen = Vec::new();
-    while !seen.iter().any(gone) {
+    while !removed(&seen, id) {
         assert!(Instant::now() < deadline, "{seen:#?}");
         seen.extend(ann.others_for(BETWEEN_SWINGS).await.unwrap());
         if !seen.contains(&Other::Signalled(id, 3)) {
@@ -112,13 +118,7 @@ async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
     assert!(far, "{start_at:#?}");
 
     let mut seen = hit(&instance, &mut ann, cow).await;
-    seen.extend(
-        next(&mut ann, |s| {
-            s.iter()
-                .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&cow)))
-        })
-        .await,
-    );
+    seen.extend(next(&mut ann, |s| removed(s, cow)).await);
     assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
     assert!(!spawned(&seen, "item").is_empty(), "{seen:#?}");
     assert!(!spawned(&seen, "experience_orb").is_empty(), "{seen:#?}");
@@ -131,13 +131,7 @@ async fn a_cow_drops_nothing_while_mob_drops_are_off() {
     instance.command("gamerule mob_drops false");
     hit(&instance, &mut ann, cow).await;
     let mut seen = hit(&instance, &mut ann, cow).await;
-    seen.extend(
-        next(&mut ann, |s| {
-            s.iter()
-                .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&cow)))
-        })
-        .await,
-    );
+    seen.extend(next(&mut ann, |s| removed(s, cow)).await);
     assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");
     assert!(spawned(&seen, "experience_orb").is_empty(), "{seen:#?}");
     instance.shutdown().await;
@@ -151,12 +145,7 @@ async fn a_hurt_cow_is_still_hurt_after_a_restart() {
     hit(&instance, &mut ann, cow).await;
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    // What came with the join is gone, so she leaves and comes back to see the cow.
-    instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    let (instance, mut ann) = rejoined(&config).await;
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;
     let cow = spawned(&seen, "cow")[0];
     // A cow has 10 health and the sword takes 6, so one more swing is enough.
@@ -218,13 +207,7 @@ async fn a_bee_dies_of_two_swings_of_a_sword() {
         ann.attack(bee).await.unwrap();
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(bee))).await);
     }
-    seen.extend(
-        next(&mut ann, |s| {
-            s.iter()
-                .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&bee)))
-        })
-        .await,
-    );
+    seen.extend(next(&mut ann, |s| removed(s, bee)).await);
     assert!(seen.contains(&Other::Signalled(bee, 3)), "{seen:#?}");
     instance.shutdown().await;
 }

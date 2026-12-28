@@ -3,11 +3,10 @@
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::Other;
 
-use crate::bows::shoot;
+use super::minecarts_damage::{cart, shot_cart};
 use crate::common::building::{joined, start, world};
-use crate::enchanted_tools::{ann, equip};
 use crate::minecarts::{others, removed, set_down, spawned};
 
 /// The number of the enchantment Flame, and the event that lights a TNT cart.
@@ -31,17 +30,9 @@ fn activate(instance: &Instance) {
     instance.command("setblock 2 63 2 activator_rail[shape=east_west]");
 }
 
-/// Ann in `game_mode` with a TNT cart on a rail.
-async fn cart(game_mode: &str) -> (Instance, TestClient, i32) {
-    let instance = start(&world(game_mode, 0.5, None), "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    let id = set_down(&mut ann, "tnt_minecart").await;
-    (instance, ann, id)
-}
-
 #[tokio::test]
 async fn a_powered_activator_rail_lights_it_and_its_explosion_leaves_the_rail() {
-    let (instance, mut ann, id) = cart("creative").await;
+    let (instance, mut ann, id) = cart("tnt_minecart").await;
     activate(&instance);
     let got = others(&mut ann, 2000).await;
     assert!(lit(&got, id) && radius(&got).is_none(), "{got:?}");
@@ -57,7 +48,7 @@ async fn a_powered_activator_rail_lights_it_and_its_explosion_leaves_the_rail() 
 
 #[tokio::test]
 async fn lava_lights_it_with_a_short_fuse() {
-    let (instance, mut ann, id) = cart("creative").await;
+    let (instance, mut ann, id) = cart("tnt_minecart").await;
     instance.command("setblock 2 63 2 lava");
     let got = others(&mut ann, 3000).await;
     assert!(lit(&got, id) && radius(&got).is_some(), "{got:?}");
@@ -67,7 +58,7 @@ async fn lava_lights_it_with_a_short_fuse() {
 
 #[tokio::test]
 async fn it_stays_where_tnt_may_not_explode() {
-    let (instance, mut ann, id) = cart("creative").await;
+    let (instance, mut ann, id) = cart("tnt_minecart").await;
     instance.command("gamerule tnt_explodes false");
     activate(&instance);
     let got = others(&mut ann, 5000).await;
@@ -100,21 +91,7 @@ async fn a_lit_cart_burns_on_after_a_restart() {
 
 #[tokio::test]
 async fn a_burning_arrow_sets_it_off_at_once() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
-    let mut bob = joined(&instance, "Bob").await;
-    instance.command("gamemode creative Bob");
-    bob.move_to(2.5, 63.0, 0.5).await.unwrap();
-    let id = set_down(&mut bob, "tnt_minecart").await;
-    let mut ann = ann(&instance).await;
-    // Ann stands six blocks west of the cart and looks at it.
-    ann.client.move_to(-3.5, 63.0, 2.5).await.unwrap();
-    equip(&instance, &mut ann, 36, "bow", (FLAME, 1), 0).await;
-    instance.command("gamemode survival Ann");
-    instance.command("give Ann arrow 1");
-    ann.wait(600).await;
-    others(&mut bob, 300).await;
-    shoot(&mut ann.client, (-90.0, 9.0), 1300).await;
-    let got = others(&mut bob, 1500).await;
+    let (instance, id, got) = shot_cart("tnt_minecart", (FLAME, 1)).await;
     // The speed of the arrow adds to the power.
     assert!(radius(&got).is_some_and(|r| r > 4.0), "{got:?}");
     assert!(removed(&got, id), "{got:?}");
@@ -123,7 +100,7 @@ async fn a_burning_arrow_sets_it_off_at_once() {
 
 #[tokio::test]
 async fn a_hit_takes_an_unlit_cart_as_any_other() {
-    let (instance, mut ann, id) = cart("creative").await;
+    let (instance, mut ann, id) = cart("tnt_minecart").await;
     ann.attack(id).await.unwrap();
     let got = others(&mut ann, 1500).await;
     assert!(removed(&got, id) && spawned(&got).is_empty(), "{got:?}");

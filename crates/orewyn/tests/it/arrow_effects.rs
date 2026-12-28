@@ -14,9 +14,9 @@ use orewyn::tools::testclient::{Effected, TestClient};
 
 use crate::bows::shoot;
 use crate::common;
-use common::building::{HOTBAR, item, joined, providers, registry_id, start, world};
+use common::building::{HOTBAR, item, joined, registry_id, start, start_plugins, world};
 use common::clients::only;
-use common::{logs, plugins};
+use common::logs;
 
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
@@ -167,10 +167,7 @@ async fn a_cancelled_arrow_gives_no_effects() {
     // Its own file: by default every test would share one.
     let ops = dir.path.join("ops.json");
     let settings = format!("ops-file = {ops:?}\n{}", world("survival", 0.5, None));
-    let config = plugins::config(&dir, &settings);
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, &settings).await;
     let mut bob = joined(&instance, "Bob").await;
     bob.move_to(5.5, 63.0, 0.5).await.unwrap();
     // The plugin cancels the damage of operators.

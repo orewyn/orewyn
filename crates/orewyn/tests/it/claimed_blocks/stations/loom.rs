@@ -3,7 +3,7 @@
 use orewyn::tools::testclient::Seen;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use super::{open, start_with, stations};
+use super::{open, start_plugins, stations};
 use crate::common::building::{joined, world};
 use crate::common::inventory::{Player, some};
 use crate::common::worlds::seen;
@@ -11,7 +11,7 @@ use crate::common::worlds::seen;
 #[tokio::test]
 async fn a_claimed_loom_weaves_the_chosen_pattern_and_that_of_a_pattern_item() {
     let dir = stations();
-    let instance = start_with(&dir, &world("survival", 0.5, None)).await;
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let items = ["white_banner 2", "red_dye 2", "creeper_banner_pattern"];
     let mut ann = Player::new(joined(&instance, "Ann").await);
     open(&instance, &mut ann, "loom", &items).await;

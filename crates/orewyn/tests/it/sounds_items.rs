@@ -3,9 +3,9 @@
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
 use crate::common;
-use crate::sounds::{heard, id, sound, start_three, varied};
+use crate::sounds::{heard, sound, start_three, varied};
 
-use common::building::{HOTBAR, item, joined, place, start, state_of, world};
+use common::building::{HOTBAR, item, joined, place, registry_id, start, state_of, world};
 use common::worlds::seen;
 use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, SoundSource};
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -28,7 +28,7 @@ async fn pour(client: &mut TestClient, name: &str, look: (f32, f32), sequence: i
 
 /// A sound that a player makes, from where they stand.
 fn by_ann(name: &str) -> Seen {
-    let id = id("minecraft:sound_event", name);
+    let id = registry_id("sound_event", name);
     Seen::Sound(id, ANN, 1.0, 1.0, SoundSource::Player)
 }
 

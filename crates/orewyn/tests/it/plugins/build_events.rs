@@ -10,11 +10,10 @@ use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, PlayerActionKind};
 
 use crate::common;
-use common::building::{dig, item, providers, state, world};
+use common::building::{dig, item, standing, start_plugins, state, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
-use common::worlds::join;
 
 const FLOOR: [i32; 3] = [2, 62, 0];
 /// The block on that floor, and the one above it.
@@ -24,21 +23,10 @@ const ABOVE: [i32; 3] = [2, 64, 0];
 /// Ann in a world of `mode`, with only the plugin `id`.
 async fn ann_with(id: &str, mode: &str) -> (Instance, Player, plugins::Dir) {
     let dir = only(id);
-    let config = plugins::config(&dir, &world(mode, 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
-    let ann = player(&instance, "Ann").await;
+    let instance = start_plugins(&dir, &world(mode, 0.5, None)).await;
+    let ann = standing(&instance, "Ann", 500).await;
     (instance, ann, dir)
-}
-
-async fn player(instance: &Instance, name: &str) -> Player {
-    let (mut client, _) = join(instance, name).await;
-    client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    let mut player = Player::new(client);
-    player.wait(500).await;
-    player
 }
 
 fn at(client: &TestClient, [x, y, z]: [i32; 3]) -> Option<u32> {
@@ -66,7 +54,7 @@ async fn give(instance: &Instance, ann: &mut Player, name: &str) {
 #[tokio::test]
 async fn a_cancelled_break_and_place_keep_the_block_for_both_clients() {
     let (instance, mut ann, _dir) = ann_with("test:build-stop", "survival").await;
-    let mut bob = player(&instance, "Bob").await;
+    let mut bob = standing(&instance, "Bob", 500).await;
     instance.command("setblock 2 63 0 torch");
     ann.wait(500).await;
     break_at(&mut ann, ON_FLOOR, 1).await;

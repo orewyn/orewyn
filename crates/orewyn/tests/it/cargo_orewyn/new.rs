@@ -5,13 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-fn checkout() -> PathBuf {
-    Path::new(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(2)
-        .unwrap()
-        .to_path_buf()
-}
+use super::{checkout, succeeds};
 
 /// Every template folder, so that a new one is covered without a change here.
 fn templates() -> Vec<String> {
@@ -30,17 +24,12 @@ fn new(tag: &str, args: &[&str]) -> PathBuf {
     let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join(tag);
     let _ = fs::remove_dir_all(&work);
     fs::create_dir_all(&work).unwrap();
-    let out = Command::new(env!("CARGO_BIN_EXE_cargo-orewyn"))
-        .current_dir(&work)
-        .env("OREWYN_TEMPLATES", checkout().join("templates"))
-        .args(["orewyn", "new", "demo_plugin"])
-        .args(args)
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
+    succeeds(
+        Command::new(env!("CARGO_BIN_EXE_cargo-orewyn"))
+            .current_dir(&work)
+            .env("OREWYN_TEMPLATES", checkout().join("templates"))
+            .args(["orewyn", "new", "demo_plugin"])
+            .args(args),
     );
     work.join("demo_plugin")
 }
@@ -127,16 +116,11 @@ fn an_installed_binary_finds_the_templates_without_a_setting() {
     let temp = tempfile::tempdir().unwrap();
     let installed = temp.path().join("cargo-orewyn");
     fs::copy(env!("CARGO_BIN_EXE_cargo-orewyn"), &installed).unwrap();
-    let out = Command::new(&installed)
-        .current_dir(temp.path())
-        .env_remove("OREWYN_TEMPLATES")
-        .args(["orewyn", "new", "welcome"])
-        .output()
-        .unwrap();
-    assert!(
-        out.status.success(),
-        "{}",
-        String::from_utf8_lossy(&out.stderr)
+    succeeds(
+        Command::new(&installed)
+            .current_dir(temp.path())
+            .env_remove("OREWYN_TEMPLATES")
+            .args(["orewyn", "new", "welcome"]),
     );
     let krate = temp.path().join("welcome");
     let sdk = format!("{}/crates/orewyn-sdk", checkout().display());

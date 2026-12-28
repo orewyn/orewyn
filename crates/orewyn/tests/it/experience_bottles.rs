@@ -5,11 +5,12 @@
 use std::time::Duration;
 
 use orewyn::protocol::generated::types::InteractionHand;
-use orewyn::tools::testclient::{Other, Seen};
+use orewyn::tools::testclient::Seen;
 
 use crate::common;
 use common::building::{HOTBAR, item, joined, start, world};
-use common::worlds::{entity_kind, seen};
+use common::mobs::spawned;
+use common::worlds::seen;
 
 /// Looks down, so that the bottle breaks at the thrower's feet.
 const DOWN: (f32, f32) = (0.0, 90.0);
@@ -38,14 +39,11 @@ async fn a_thrown_bottle_splashes_and_gives_its_thrower_experience() {
     let got = seen(&mut ann, 2_500).await;
 
     let others = bob.others_for(Duration::from_millis(200)).await.unwrap();
-    let bottle = entity_kind("experience_bottle");
-    let orb = entity_kind("experience_orb");
-    let spawned = |wanted| {
-        others
-            .iter()
-            .any(|o| matches!(o, Other::Spawned { kind, .. } if *kind == wanted))
-    };
-    assert!(spawned(bottle) && spawned(orb), "{others:?}");
+    let came = |kind| spawned(&others, kind) > 0;
+    assert!(
+        came("experience_bottle") && came("experience_orb"),
+        "{others:?}"
+    );
 
     let events: Vec<i32> = got
         .iter()

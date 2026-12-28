@@ -13,7 +13,7 @@ mod vanilla;
 
 use std::path::Path;
 
-use common::building::providers;
+use common::building::start_plugins;
 use common::inventory::Player;
 use common::plugins::{self, Dir};
 use common::worlds::join;
@@ -41,10 +41,7 @@ async fn start_in(world: &Path, name: &str, mode: &str) -> (Instance, Player, Di
          path = {:?}\n",
         world.display()
     );
-    let config = plugins::config(&dir, &text);
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, &text).await;
     let (client, _) = join(&instance, name).await;
     let mut ann = Player::new(client);
     ann.wait(500).await;

@@ -6,11 +6,10 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BlockFace, InteractionHand};
 
 use crate::common;
-use common::building::{providers, state_of, world};
+use common::building::{standing, start_plugins, state_of, world};
 use common::clients::only;
 use common::inventory::{Player, some};
 use common::plugins;
-use common::worlds::join;
 
 const FLOOR: [i32; 3] = [2, 62, 0];
 const ON_FLOOR: [i32; 3] = [2, 63, 0];
@@ -49,15 +48,9 @@ const USES: [(&str, &str, &str, &str, &str); 7] = [
 
 async fn ann_with(id: &str) -> (Instance, Player, plugins::Dir) {
     let dir = only(id);
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
-    let (mut client, _) = join(&instance, "Ann").await;
-    client.move_to(0.5, 63.0, 0.5).await.unwrap();
-    let mut ann = Player::new(client);
-    ann.wait(500).await;
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
+    let ann = standing(&instance, "Ann", 500).await;
     (instance, ann, dir)
 }
 

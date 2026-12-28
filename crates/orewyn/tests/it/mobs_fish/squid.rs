@@ -12,6 +12,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
 use common::building::{joined, registry_id, start};
+use common::mobs::removed;
 use common::mobs::{dropped, spawned as count};
 
 use crate::mobs_hurt::{config, next, spawned};
@@ -30,7 +31,7 @@ async fn pool(kind: &str, extra: &str, x: f64) -> (Instance, TestClient, i32) {
     (instance, ann, squid)
 }
 
-fn way(seen: &[Other], of: i32) -> Vec<(f64, f64, f64)> {
+pub(super) fn way(seen: &[Other], of: i32) -> Vec<(f64, f64, f64)> {
     let moved = |o: &Other| match o {
         Other::Moved { id, position, .. } if *id == of => Some(*position),
         _ => None,
@@ -108,8 +109,7 @@ async fn squids_on_land_suffocate_and_drop_their_ink() {
         let squid = spawned(&seen, kind)[0];
 
         // 15 seconds of air, then 2 damage a second against a health of 10.
-        let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&squid));
-        let seen = next(&mut ann, |s| s.iter().any(gone) && count(s, "item") > 0).await;
+        let seen = next(&mut ann, |s| removed(s, squid) && count(s, "item") > 0).await;
         assert!(
             dropped(&seen).contains(&registry_id("item", ink)),
             "{seen:#?}"

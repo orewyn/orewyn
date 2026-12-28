@@ -1,29 +1,20 @@
 //! Every case of `tests/falling`, compared tick by tick with what vanilla did.
 
-use std::collections::BTreeSet;
 use std::fs;
 use std::path::Path;
 use std::sync::Arc;
 
+use orewyn::kernel::Providers;
 use orewyn::kernel::sim::Sim;
-use orewyn::kernel::{Providers, Settings};
 use orewyn::vanilla::blocks::VanillaBlocks;
 use orewyn::vanilla::physics::VanillaPhysics;
 use orewyn::vanilla::worldgen::features::StateRegistry;
-use orewyn_shared::world::{ChunkPos, Dimension, Formats, Strategy};
 use serde_json::Value;
 
 use crate::common::flat::registry;
+use crate::lightning::{empty_world, list, position};
 
 const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla/26.4.1");
-
-fn position(v: &Value) -> [i32; 3] {
-    [0, 1, 2].map(|i| i32::try_from(v[i].as_i64().unwrap()).unwrap())
-}
-
-fn list<'a>(v: &'a Value, key: &str) -> &'a [Value] {
-    v[key].as_array().unwrap()
-}
 
 struct Vanilla {
     states: StateRegistry,
@@ -47,43 +38,13 @@ impl Vanilla {
 
     /// An empty world around the positions of a case.
     fn sim(&self, case: &Value) -> Sim {
-        let blocks = registry();
-        let formats = Formats {
-            blocks: Strategy::Blocks {
-                global_bits: blocks.global_bits(),
-            },
-            biomes: Strategy::Biomes { global_bits: 7 },
-        };
-        let settings = Settings {
-            dimension_type: "minecraft:overworld".to_owned(),
-            dimension: Dimension {
-                min_y: -64,
-                height: 384,
-                sky_light: true,
-            },
-            formats,
-            air: 0,
-            blocks: Some(Arc::new(blocks)),
-            biome: 0,
-            view_distance: 1,
-            unload_delay: 1000,
-            save_interval: 0,
-            read_only: false,
-            lights_portals: true,
-            beside_ticks: false,
-        };
         let providers = Providers {
             blocks: vec![Arc::<VanillaBlocks>::clone(&self.blocks)],
             physics: Some(Arc::<VanillaPhysics>::clone(&self.physics)),
             ..Providers::default()
         };
-        let area: BTreeSet<ChunkPos> = list(case, "blocks")
-            .iter()
-            .map(|b| position(&b["at"]))
-            .map(|[x, _, z]| ChunkPos::of_block(x, z))
-            .collect();
-        let area: Vec<ChunkPos> = area.into_iter().collect();
-        Sim::new(providers, settings, &area).unwrap()
+        let places = list(case, "blocks").iter().map(|b| position(&b["at"]));
+        empty_world(providers, places)
     }
 
     /// The first tick where a case differs from the recording.

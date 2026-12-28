@@ -15,14 +15,14 @@ use std::time::Duration;
 const PLUGIN: &str = "test:advancements";
 
 /// Advancements look at where a player is, so the world needs chunks.
-const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
+pub(super) const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
     game-mode = \"survival\"\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
 
 #[derive(Debug, Default)]
-struct Told {
-    toasts: Vec<String>,
-    obtained: Vec<String>,
-    messages: Vec<String>,
+pub(super) struct Told {
+    pub(super) toasts: Vec<String>,
+    pub(super) obtained: Vec<String>,
+    pub(super) messages: Vec<String>,
     experience: Option<i32>,
 }
 
@@ -47,13 +47,13 @@ impl Told {
         self.obtained.iter().any(|a| a == "test:stick")
     }
 
-    fn says(&self, part: &str) -> bool {
+    pub(super) fn says(&self, part: &str) -> bool {
         self.messages.iter().any(|m| m.contains(part))
     }
 }
 
 /// Not `worlds::seen`, which leaves out what this test is about.
-async fn heard(client: &mut TestClient, ms: u64) -> Told {
+pub(super) async fn heard(client: &mut TestClient, ms: u64) -> Told {
     let got = client.seen_for(Duration::from_millis(ms)).await;
     Told::of(got.unwrap())
 }

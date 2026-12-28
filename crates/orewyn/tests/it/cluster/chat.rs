@@ -4,18 +4,18 @@
 
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
-use std::fmt::Write as _;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
 use orewyn::config::Config;
-use orewyn::instance::{Instance, Proxy, Service, WorldProviders};
-use orewyn::net::link::{InstanceName, Role, certs};
+use orewyn::instance::{Instance, Proxy};
 use orewyn::tools::testclient::{Seen, TestClient};
 
-use super::messages::{WAIT, start_proxy};
+use super::lists::certified_pair;
+use super::messages::{WAIT, proxy_before};
 use super::play::join;
-use super::service::{cluster, service_config};
+use super::players::linked_to_service;
+use super::service::{cluster, service_at};
 use crate::common;
 use common::clients::only;
 use common::lists::Lists;
@@ -25,14 +25,7 @@ use common::worlds::seen;
 /// Game instance `n` with the plugins of `plugins`, linked to the service at
 /// `service`, and a proxy of its own.
 async fn server(dir: &Path, n: u8, plugins: &Dir, service: &str) -> (Instance, Proxy) {
-    let (name, front) = (format!("game-{n}"), format!("proxy-{n}"));
-    for (instance, role) in [(&name, Role::Game), (&front, Role::Proxy)] {
-        // `cluster` has issued `game-1`.
-        if !dir.join(format!("{instance}.key")).exists() {
-            let instance: InstanceName = instance.parse().unwrap();
-            certs::issue(dir, &instance, role, 1).unwrap();
-        }
-    }
+    let (name, front) = certified_pair(dir, n);
     let lists = Lists::new(&format!("chat-{n}"));
     let (certificates, cache) = (dir.display(), common::user_cache());
     let outbox = dir.join(format!("{name}.db"));
@@ -46,18 +39,8 @@ async fn server(dir: &Path, n: u8, plugins: &Dir, service: &str) -> (Instance, P
         outbox.display()
     );
     let config = Config::from_toml(&config_text(plugins, &extra)).unwrap();
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    let game = Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
-        .unwrap();
-    let mut games = String::new();
-    writeln!(games, "{name} = \"{}\"", game.local_addr()).unwrap();
-    let proxy = start_proxy(dir, &front, &games, "").await;
-    let mut linked = proxy.linked();
-    tokio::time::timeout(WAIT, linked.wait_for(|linked| linked.len() == 1))
-        .await
-        .unwrap()
-        .unwrap();
+    let game = common::flat::start(&config).await;
+    let proxy = proxy_before(dir, &front, &name, game.local_addr()).await;
     linked_to_service(&game, true).await;
     (game, proxy)
 }
@@ -69,14 +52,6 @@ async fn arrive(proxy: &Proxy, name: &str, shown: &str) -> TestClient {
     client.say("here").await.unwrap();
     hears(&mut client, &format!("{shown} here")).await;
     client
-}
-
-async fn linked_to_service(game: &Instance, wanted: bool) {
-    let mut linked = game.service_linked();
-    tokio::time::timeout(WAIT, linked.wait_for(|up| *up == wanted))
-        .await
-        .unwrap()
-        .unwrap();
 }
 
 /// The chat lines of `<name> message` form that the client reads up to `line`,
@@ -101,9 +76,7 @@ async fn hears(client: &mut TestClient, line: &str) -> Vec<String> {
 async fn chat_reaches_the_players_of_every_game_instance() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     // The plugin of the first instance formats every line, which crosses.
     let (formats, none) = (only("test:chat"), only(""));
@@ -136,9 +109,7 @@ async fn chat_reaches_the_players_of_every_game_instance() {
     linked_to_service(&game_2, false).await;
     ann.say("alone").await.unwrap();
     hears(&mut ann, "[gold][Ann] alone").await;
-    let service = Service::start(&service_config(dir.path(), &address))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), &address).await;
     linked_to_service(&game_1, true).await;
     linked_to_service(&game_2, true).await;
     // A game instance is linked a moment before the service instance sends it
@@ -178,9 +149,7 @@ async fn reads(client: &mut TestClient, part: &str) -> String {
 async fn private_messages_reach_a_player_of_another_game_instance() {
     let dir = tempfile::tempdir().unwrap();
     cluster(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let none = only("");
     let (game_1, proxy_1) = server(dir.path(), 1, &none, &address).await;

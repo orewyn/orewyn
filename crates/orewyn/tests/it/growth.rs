@@ -7,11 +7,9 @@ use crate::common;
 
 use std::sync::Arc;
 
-use common::building::{joined, place, state, state_of, world};
+use common::building::{joined, place, plain, state, state_of, world};
 use common::flat::{Flat, registry};
-use common::logs;
 use common::worlds::seen;
-use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::TestClient;
 use orewyn_shared::world::Chunk;
@@ -80,14 +78,10 @@ impl WorldGenerator for Garden {
 }
 
 async fn start(random_tick_speed: u32) -> Instance {
-    logs::capture();
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n{}\
-         [tick]\nrandom-tick-speed = {random_tick_speed}\n",
-        world("creative", 0.5, None)
-    );
-    let config = Config::from_toml(&text).expect("test config");
+    let worlds = world("creative", 0.5, None);
+    let config = plain(&format!(
+        "{worlds}[tick]\nrandom-tick-speed = {random_tick_speed}\n"
+    ));
     let providers = WorldProviders::default().generator("test:flat", Arc::new(Garden::new()));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await

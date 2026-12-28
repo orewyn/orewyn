@@ -8,22 +8,9 @@ use crate::common;
 use std::time::Duration;
 
 use common::plugins;
-use common::worlds::{TWO_WORLDS, join};
+use common::worlds::{TWO_WORLDS, join, messages_until};
 use orewyn::protocol::generated::types::EntityDataValue as Value;
-use orewyn::tools::testclient::{Other, Seen, TestClient};
-
-/// The messages up to and with `last`.
-async fn until(client: &mut TestClient, last: &str) -> Vec<String> {
-    let mut said = Vec::new();
-    while said.last().is_none_or(|m| m != last) {
-        match client.next_seen(Duration::from_secs(5)).await.unwrap() {
-            Some(Seen::Message(m)) => said.push(m),
-            Some(_) => {}
-            None => break,
-        }
-    }
-    said
-}
+use orewyn::tools::testclient::Other;
 
 /// The entity that appeared `x` blocks along, and the values it was told of last.
 fn entity(seen: &[Other], x: f64) -> (i32, Vec<(u8, Value)>) {
@@ -63,7 +50,7 @@ async fn a_client_sees_the_display_and_interaction_entities_of_a_plugin() {
     let (_ann, _) = join(&instance, "Ann").await;
     let (mut eve, _) = join(&instance, "Eve").await;
     let (said, seen) = tokio::join!(
-        until(&mut eve, "displays done"),
+        messages_until(&mut eve, "displays done", Duration::from_secs(5)),
         watcher.others_for(Duration::from_secs(3))
     );
     assert_eq!(said.iter().filter(|m| *m == "ok").count(), 4, "{said:?}");

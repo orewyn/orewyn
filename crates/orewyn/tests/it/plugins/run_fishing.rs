@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use crate::fishing::{pool_on, use_rod};
-use common::building::{item, providers, world};
+use common::building::{item, start_plugins, with_mobs, world};
 use common::inventory::Player;
 use common::plugins;
 use common::worlds::others_until;
@@ -29,14 +29,10 @@ async fn pool() -> (
     common::lists::Lists,
 ) {
     let dir = plugins::package_of("orewyn_test_fishing").toggle("vanilla:fishing", false);
-    let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
-    let extra = world("survival", 0.5, None).replace("generator", physics);
+    let extra = with_mobs(&world("survival", 0.5, None));
     let lists = common::lists::Lists::new("run-fishing");
-    let config = plugins::config(&dir, &format!("{}{extra}", lists.toml()));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, &format!("{}{extra}", lists.toml())).await;
     let (instance, ann, bob) = Box::pin(pool_on(instance)).await;
     (instance, ann, bob, dir, lists)
 }

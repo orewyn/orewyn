@@ -7,7 +7,7 @@ use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{BannerLayer, DataComponent, DyeColor};
 use orewyn::tools::testclient::protocol::{IdOr, PrefixedVec};
 
-use crate::common::building::{HOTBAR, item, joined, start, state_of, world};
+use crate::common::building::{HOTBAR, hold_in_survival, item, joined, start, state_of, world};
 use crate::common::inventory::Player;
 
 /// The floor block under the cauldron, and the cauldron.
@@ -22,14 +22,7 @@ async fn ann(
     components: Vec<DataComponent>,
 ) -> Player {
     let mut ann = Player::new(joined(instance, "Ann").await);
-    instance.command("gamemode creative Ann");
-    ann.wait(300).await;
-    ann.client
-        .set_creative_stack(HOTBAR, item(name), count, components)
-        .await
-        .unwrap();
-    ann.wait(300).await;
-    instance.command("gamemode survival Ann");
+    hold_in_survival(instance, &mut ann, name, count, components).await;
     instance.command("setblock 2 63 0 water_cauldron[level=3]");
     ann.client.select_slot(0).await.unwrap();
     ann.wait(400).await;
@@ -93,14 +86,7 @@ async fn washing_takes_off_the_dye_and_the_top_pattern() {
     let banner = DataComponent::BannerPatterns {
         value: PrefixedVec::new(patterns).unwrap(),
     };
-    instance.command("gamemode creative Ann");
-    ann.wait(300).await;
-    ann.client
-        .set_creative_stack(HOTBAR, item("white_banner"), 1, vec![banner])
-        .await
-        .unwrap();
-    ann.wait(300).await;
-    instance.command("gamemode survival Ann");
+    hold_in_survival(&instance, &mut ann, "white_banner", 1, vec![banner]).await;
     ann.wait(400).await;
     click(&mut ann).await;
     assert_eq!(level(&ann), state_of("water_cauldron[level=1]"));

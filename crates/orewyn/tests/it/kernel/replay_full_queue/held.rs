@@ -11,7 +11,7 @@ use crate::kernel::common::join_rx;
 
 /// Runs `line` while the queue of the player `slow` is full: what `told` matches comes once
 /// the queue has room, and the recording replays.
-fn held(line: &str, told: fn(&PlayerCommand) -> bool) {
+pub(super) fn held(line: &str, told: fn(&PlayerCommand) -> bool) {
     held_in(PlayerSettings::default(), line, told);
 }
 

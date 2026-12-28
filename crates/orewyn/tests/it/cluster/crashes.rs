@@ -6,15 +6,14 @@
 use std::path::Path;
 use std::time::Duration;
 
-use orewyn::instance::{Instance, Service};
+use orewyn::instance::Instance;
 
-use super::messages::{WAIT, start_game};
+use super::messages::{WAIT, linked_games, start_game};
 use super::play::join;
-use super::players::{carries, certificates, proxy_of, served, service_linked};
-use super::service::service_config;
+use super::players::{carries, certificates, proxy_of, served, service_linked, start_linked};
+use super::service::service_at;
 use super::switch::switch;
-use crate::common;
-use common::lists::{Lists, offline, run};
+use crate::common::lists::{Lists, offline, run};
 
 /// A linked game instance on a runtime of its own, whose end is its kill.
 pub(super) async fn killable(
@@ -39,15 +38,11 @@ async fn a_killed_instance_loses_and_doubles_nothing_that_was_saved() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("players-kill");
     certificates(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let extra = offline(&ops, "");
     let (killed, first) = killable(dir.path(), "game-1", &extra, &address).await;
-    let lines = served(dir.path(), "game-2", &address);
-    let second = start_game(dir.path(), "game-2", &extra, &lines, "").await;
-    service_linked(&second).await;
+    let second = start_linked(dir.path(), "game-2", &extra, &address, "").await;
     let proxy = proxy_of(dir.path(), &[("game-1", &first), ("game-2", &second)]).await;
 
     let mut ann = join(proxy.local_addr(), "Ann").await;
@@ -60,9 +55,7 @@ async fn a_killed_instance_loses_and_doubles_nothing_that_was_saved() {
     carries(&mut ann, 8).await;
     killed.shutdown_background();
     drop(ann);
-    let mut linked = proxy.linked();
-    let one = tokio::time::timeout(WAIT, linked.wait_for(|l| l.len() == 1)).await;
-    one.unwrap().unwrap();
+    linked_games(&proxy, 1).await;
 
     let mut ann = join(proxy.local_addr(), "Ann").await;
     // Not before the service takes the lost instance's players over.
@@ -79,9 +72,7 @@ async fn a_restarted_instance_gives_back_what_it_held_when_it_was_killed() {
     let dir = tempfile::tempdir().unwrap();
     let ops = Lists::new("players-restart");
     certificates(dir.path());
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
     let address = service.local_addr().to_string();
     let extra = offline(&ops, "");
     let (killed, first) = killable(dir.path(), "game-1", &extra, &address).await;
@@ -93,9 +84,7 @@ async fn a_restarted_instance_gives_back_what_it_held_when_it_was_killed() {
 
     // Linked again, it would keep `Ann` for ever if it forgot that it held them.
     let (again, _first) = killable(dir.path(), "game-1", &extra, &address).await;
-    let lines = served(dir.path(), "game-2", &address);
-    let second = start_game(dir.path(), "game-2", &extra, &lines, "").await;
-    service_linked(&second).await;
+    let second = start_linked(dir.path(), "game-2", &extra, &address, "").await;
     let proxy = proxy_of(dir.path(), &[("game-2", &second)]).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "held for ever");
@@ -124,12 +113,9 @@ async fn a_player_new_to_the_service_brings_the_local_player_file() {
     proxy.shutdown().await;
     alone.shutdown().await;
 
-    let service = Service::start(&service_config(dir.path(), "127.0.0.1:0"))
-        .await
-        .unwrap();
-    let lines = served(dir.path(), "game-1", &service.local_addr().to_string());
-    let game = start_game(dir.path(), "game-1", &extra, &lines, &world).await;
-    service_linked(&game).await;
+    let service = service_at(dir.path(), "127.0.0.1:0").await;
+    let address = service.local_addr().to_string();
+    let game = start_linked(dir.path(), "game-1", &extra, &address, &world).await;
     let proxy = proxy_of(dir.path(), &[("game-1", &game)]).await;
     let mut ann = join(proxy.local_addr(), "Ann").await;
     assert!(ann.wait_for_chunks(9, WAIT).await.unwrap(), "no chunks");

@@ -4,7 +4,6 @@
 
 use std::fmt::Write as _;
 
-use orewyn::instance::Instance;
 use orewyn::net::auth::offline_uuid;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::tools::testclient::Other;
@@ -12,9 +11,10 @@ use orewyn::vanilla::progress::DATA_VERSION;
 use orewyn::wire::{Nbt, NbtCompound, encode_to_vec};
 use orewyn_shared::schematic::{Entity, Schematic};
 
-use super::{is_baby, spawned, until};
+use super::is_baby;
 use crate::common;
-use common::building::{joined, providers, registry_id, world};
+use crate::mobs_hurt::{spawned, until};
+use common::building::{joined, start_plugins, with_mobs, world};
 use common::plugins;
 
 /// The flags of a tamed animal, and their bits.
@@ -53,23 +53,15 @@ async fn the_cub_of_tamed_wolves_takes_orders_from_their_owner() {
     let hex = wolves_in_love(offline_uuid("Ann").into_bytes());
     let dir = plugins::package_of("orewyn_test_templates")
         .settings("test:templates", &format!("paste = \"{hex}\""));
-    let config = world("survival", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
-    let config = plugins::config(&dir, &config);
-    let stone = providers("stone");
-    let instance = Instance::start_full(&config, Vec::new(), None, &stone)
-        .await
-        .unwrap();
+    let config = with_mobs(&world("survival", 0.5, None));
+    let instance = start_plugins(&dir, &config).await;
     let mut ann = joined(&instance, "Ann").await;
     // Within reach of where the wolves come.
     instance.command("tp Ann 12.5 63 2.5");
     ann.say("paste").await.unwrap();
-    let wolf = registry_id("entity_type", "wolf");
     let mut seen = Vec::new();
-    until(&mut ann, &mut seen, |s| spawned(s, wolf).len() == 3).await;
-    let cub = spawned(&seen, wolf)[2];
+    until(&mut ann, &mut seen, |s| spawned(s, "wolf").len() == 3).await;
+    let cub = spawned(&seen, "wolf")[2];
     until(&mut ann, &mut seen, |s| is_baby(s, cub)).await;
 
     ann.use_entity(cub, InteractionHand::MainHand)

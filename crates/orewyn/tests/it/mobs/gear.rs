@@ -10,7 +10,8 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use crate::mobs_hurt::{config, next, spawned};
-use common::building::{item, joined, start, world};
+use common::building::{item, joined, rejoined, start, world};
+use common::mobs::removed;
 
 const MAIN_HAND: u8 = 0;
 const HEAD: u8 = 5;
@@ -109,11 +110,7 @@ async fn a_dead_mob_drops_the_gear_that_its_chances_say() {
     let (chicken, _) = summoned(&instance, &mut ann, "chicken", data, HEAD).await;
     ann.others_for(Duration::from_millis(900)).await.unwrap();
     ann.attack(chicken).await.unwrap();
-    let seen = next(&mut ann, |s| {
-        s.iter()
-            .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&chicken)))
-    })
-    .await;
+    let seen = next(&mut ann, |s| removed(s, chicken)).await;
     let drops = dropped(&seen);
     assert!(drops.contains(&item("iron_helmet")), "{seen:#?}");
     assert!(!drops.contains(&item("iron_boots")), "{seen:#?}");
@@ -130,12 +127,7 @@ async fn gear_is_saved_with_the_mob() {
     summoned(&instance, &mut ann, "cow", data, HEAD).await;
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    // What came with the join is gone, so she leaves and comes back to see the cow.
-    instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    let (instance, mut ann) = rejoined(&config).await;
     let seen = next(&mut ann, |s| {
         spawned(s, "cow")
             .first()

@@ -7,30 +7,25 @@ use std::time::Duration;
 
 use orewyn::config::Config;
 use orewyn::instance::{Instance, Proxy};
-use orewyn::net::link::{InstanceName, Role, certs};
+use orewyn::net::link::Role;
 use tokio::io::{AsyncReadExt as _, AsyncWriteExt as _};
 
+use super::service::certify;
 use crate::common;
 
 const WAIT: Duration = Duration::from_secs(30);
 
-fn name(text: &str) -> InstanceName {
-    text.parse().unwrap()
-}
-
 /// A CA in `dir`, with certificates for `proxy-1`, `game-1` and `game-2`.
 fn cluster(dir: &Path) {
-    certs::create_ca(dir).unwrap();
-    for (instance, role) in [
+    let instances = [
         ("proxy-1", Role::Proxy),
         ("game-1", Role::Game),
         ("game-2", Role::Game),
-    ] {
-        certs::issue(dir, &name(instance), role, 1).unwrap();
-    }
+    ];
+    certify(dir, &instances);
 }
 
-fn game_toml(dir: &Path, instance: &str) -> String {
+pub(super) fn game_toml(dir: &Path, instance: &str) -> String {
     format!(
         "mode = \"game\"\n[cluster]\nname = \"{instance}\"\ncertificates = '{}'\nlisten = \"127.0.0.1:0\"\n",
         dir.display()

@@ -3,15 +3,16 @@
 #![allow(clippy::unwrap_used, clippy::panic, reason = "tests fail loudly")]
 
 use crate::common;
+use crate::plugin::graph::Listed;
 
 use std::time::Duration;
 
 use common::logs;
 use common::plugins::{self, Dir};
 use common::provider::{CALLER, ENGINE, dir, with_caller};
-use orewyn::kernel::PluginInstance;
-use orewyn::plugin::host::{Idle, NativeContext, NativePlugin};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use common::worlds::join;
+use orewyn::plugin::host::NativePlugin;
+use orewyn::tools::testclient::TestClient;
 
 async fn list(instance: &orewyn::instance::Instance) -> String {
     let mut c = TestClient::connect(instance.local_addr()).await.unwrap();
@@ -30,15 +31,6 @@ async fn wait_for(instance: &orewyn::instance::Instance, part: &str) -> String {
     panic!("the server list never had `{part}`; last was `{last}`");
 }
 
-async fn join(instance: &orewyn::instance::Instance) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    let outcome = client.login("Ann", |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    client
-}
-
 async fn refused(dir: &Dir, natives: Vec<Box<dyn NativePlugin>>) -> String {
     match plugins::try_start(dir, "", natives).await {
         Ok(_) => panic!("the start should have been refused"),
@@ -46,24 +38,11 @@ async fn refused(dir: &Dir, natives: Vec<Box<dyn NativePlugin>>) -> String {
     }
 }
 
-/// A native plugin with a given manifest, for the rules that the host checks.
-struct Native(&'static str);
-
-impl NativePlugin for Native {
-    fn manifest(&self) -> &str {
-        self.0
-    }
-
-    fn start(self: Box<Self>, _: &NativeContext) -> Result<Box<dyn PluginInstance>, String> {
-        Ok(Box::new(Idle))
-    }
-}
-
 #[tokio::test]
 async fn both_engine_contracts_answer_and_the_event_decision_reaches_a_client() {
     let dir = dir(|m| m);
     let instance = plugins::start(&dir, "").await;
-    let _player = join(&instance).await;
+    let _player = join(&instance, "Ann").await.0;
     let seen = wait_for(&instance, "speed 4, boosted 7, stand yes").await;
     assert!(seen.contains("Engine on, base speed 4"), "{seen}");
     instance.shutdown().await;
@@ -73,7 +52,7 @@ async fn both_engine_contracts_answer_and_the_event_decision_reaches_a_client() 
 async fn disabling_the_plugin_makes_both_contracts_unavailable() {
     let dir = dir(|m| m).toggle(ENGINE, false);
     let instance = plugins::start(&dir, "").await;
-    let _player = join(&instance).await;
+    let _player = join(&instance, "Ann").await.0;
     tokio::time::sleep(Duration::from_millis(800)).await;
     let seen = list(&instance).await;
     // The caller still runs (its contracts are optional), but every call fails.
@@ -104,7 +83,7 @@ async fn one_plugin_provides_and_hears_and_a_kind_key_only_warns() {
     logs::capture();
     let dir = dir(|m| m.replace("id = \"acme:ff\"", "id = \"acme:ff\"\nkind = \"extension\""));
     let instance = plugins::start(&dir, "").await;
-    let _player = join(&instance).await;
+    let _player = join(&instance, "Ann").await.0;
     wait_for(&instance, "speed 4, boosted 7, stand yes").await;
     assert!(instance.load_report().disabled.is_empty());
     assert!(logs::has_line(&["the manifest has the key `kind`", ENGINE]));
@@ -116,7 +95,7 @@ async fn two_providers_of_the_exclusive_engine_contract_stop_the_start_and_both_
     let dir = dir(|m| m);
     let other = "id = \"test:native-motion\"\nversion = \"1.0.0\"\n\
                  [provides]\n\"test:engine-motion/api\" = \"1.0.0\"\n";
-    let why = refused(&dir, vec![Box::new(Native(other))]).await;
+    let why = refused(&dir, vec![Box::new(Listed(other))]).await;
     assert!(
         why.contains(ENGINE)
             && why.contains("test:native-motion")

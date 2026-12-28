@@ -6,8 +6,17 @@ use std::ops::{Deref, DerefMut};
 use orewyn::tools::testclient::Rcon as Client;
 use tokio::net::TcpStream;
 
-/// Packet types.
-pub const LOGIN: i32 = 3;
+/// The config lines of an RCON listener that [`logged_in`] can use.
+pub const CONFIG: &str = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
+
+/// An RCON client of an instance with [`CONFIG`], logged in.
+pub async fn logged_in(instance: &orewyn::instance::Instance) -> Rcon {
+    let mut client = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(client.login("eight888").await.unwrap());
+    client
+}
+
+/// The packet type of a command.
 pub const COMMAND: i32 = 2;
 
 pub struct Rcon(Client);

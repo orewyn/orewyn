@@ -17,7 +17,7 @@ use crate::management::{start, table};
 use common::management::{Client, connect};
 use common::worlds::{join, seen};
 
-async fn result(client: &mut Client, method: &str, param: Value) -> Value {
+pub(crate) async fn result(client: &mut Client, method: &str, param: Value) -> Value {
     let answer = client.call_with(method, param).await;
     assert!(answer["error"].is_null(), "{method}: {answer}");
     answer["result"].clone()

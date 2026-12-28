@@ -3,47 +3,19 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
+use super::advancements::{Told, WORLD, heard};
 use crate::common;
 
 use common::plugins;
 use common::reload;
 use common::worlds::join;
-use orewyn::tools::testclient::{Seen, TestClient};
+use orewyn::tools::testclient::TestClient;
 use std::time::Duration;
-
-/// Advancements look at where a player is, so the world needs chunks.
-const WORLD: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
-    game-mode = \"survival\"\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
-
-#[derive(Debug, Default)]
-struct Told {
-    toasts: Vec<String>,
-    obtained: Vec<String>,
-    messages: Vec<String>,
-}
-
-impl Told {
-    fn says(&self, part: &str) -> bool {
-        self.messages.iter().any(|m| m.contains(part))
-    }
-}
 
 /// Picks the slot that the plugin acts on, and gives what the client hears then.
 async fn pick(client: &mut TestClient, slot: i16) -> Told {
     client.select_slot(slot).await.unwrap();
-    let seen = client.seen_for(Duration::from_millis(1000)).await;
-    let mut told = Told::default();
-    for event in seen.unwrap() {
-        match event {
-            Seen::Advancements { toasts, obtained } => {
-                told.toasts.extend(toasts);
-                told.obtained.extend(obtained.into_iter().map(|(a, _)| a));
-            }
-            Seen::Message(message) => told.messages.push(message),
-            _ => {}
-        }
-    }
-    told
+    heard(client, 1000).await
 }
 
 #[tokio::test]

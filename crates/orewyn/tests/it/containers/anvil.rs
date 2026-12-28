@@ -5,16 +5,15 @@
 use super::enchanting::set_experience;
 use crate::common;
 
-use common::building::{item, joined, registry_id, start, state_of, world};
+use super::PLACED;
+use super::place_and_open;
+use common::building::{give_ann, item, joined, registry_id, start, state_of, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::RenameItem;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-/// The top of the floor block under the anvil.
-const FLOOR: [i32; 3] = [2, 62, 0];
-const ANVIL: [i32; 3] = [2, 63, 0];
 /// The level event of a used anvil and of one that breaks.
 const SOUNDS: [i32; 2] = [1030, 1029];
 
@@ -37,13 +36,9 @@ async fn ann_at_an_anvil(level: i32, give: &[&str]) -> (tempfile::TempDir, Insta
 
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(join(&instance, "Ann").await.0);
-    for item in std::iter::once(&"anvil").chain(give) {
-        instance.command(&format!("give Ann {item}"));
-        ann.wait(300).await;
-    }
-    ann.use_on(FLOOR).await;
-    ann.client.select_slot(8).await.unwrap();
-    ann.use_on(ANVIL).await;
+    give_ann(&instance, &mut ann, &["anvil"]).await;
+    give_ann(&instance, &mut ann, give).await;
+    place_and_open(&mut ann).await;
     assert_eq!(
         ann.opened.expect("a screen").1,
         registry_id("menu", "anvil")
@@ -129,7 +124,7 @@ async fn an_anvil_that_is_used_often_gets_chipped() {
     let (_dir, instance, mut ann) = ann_at_an_anvil(150, &["diamond_sword"]).await;
     let window = ann.window();
     ann.click(window, 31, 0, ContainerInput::QuickMove).await;
-    let [x, y, z] = ANVIL;
+    let [x, y, z] = PLACED;
     let whole = ann.client.block_at(x, y, z);
     // Each use wears it with a chance of 12 %: 100 uses leave it whole once in 300 000 runs.
     let mut uses = 0_i32;

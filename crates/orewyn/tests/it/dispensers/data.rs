@@ -3,34 +3,18 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::time::Duration;
-
 use orewyn::protocol::VarInt;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
-use orewyn::tools::testclient::{Other, TestClient};
+use orewyn::tools::testclient::Other;
 
 use crate::common::building::{joined, start, world};
-use crate::common::worlds::entity_kind;
+use crate::common::worlds::others as got;
+use crate::mobs_hurt::spawned as appeared;
 use crate::saved_looks::described;
 
 const NAMED: &str = r#"components:{"minecraft:custom_name":"Bella"}"#;
 const COLD: i32 = 0;
 const WARM: i32 = 2;
-
-async fn got(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
-}
-
-/// The IDs of the entities of a type that appeared.
-fn appeared(of: &[Other], name: &str) -> Vec<i32> {
-    let wanted = entity_kind(name);
-    of.iter()
-        .filter_map(|o| match o {
-            Other::Spawned { id, kind, .. } if *kind == wanted => Some(*id),
-            _ => None,
-        })
-        .collect()
-}
 
 pub(crate) fn named_bella((index, value): &(u8, EntityDataValue)) -> bool {
     matches!(value, EntityDataValue::OptionalComponent { value: Some(name) }

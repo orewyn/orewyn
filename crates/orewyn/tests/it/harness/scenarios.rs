@@ -1,18 +1,13 @@
 //! The harness against the SDK-built test plugin `test:status`
 //! (`cargo xtask plugins` builds it).
 
-use std::path::PathBuf;
-
 use orewyn::tools::harness::prelude::*;
 
-fn status_package() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_status.wasm")
-}
+use super::common::package;
 
 fn scenario() -> Scenario {
     Scenario::new()
-        .plugin(status_package())
+        .plugin(package("orewyn_test_status"))
         .player("alice")
         .steps(6)
         .status_at(2)
@@ -56,15 +51,10 @@ fn the_plugin_under_test_needs_cargo_orewyn_test() {
     assert!(message.contains("cargo orewyn test"), "{message}");
 }
 
-fn flat_package() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_flat.wasm")
-}
-
 #[test]
 fn a_player_observes_the_blocks_that_a_generator_made() {
     Scenario::new()
-        .plugin(flat_package())
+        .plugin(package("orewyn_test_flat"))
         .generator("test:flat")
         .player("alice")
         .steps(8)
@@ -86,15 +76,10 @@ fn a_player_observes_the_blocks_that_a_generator_made() {
         });
 }
 
-fn harness_package() -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_harness.wasm")
-}
-
 #[test]
 fn a_scenario_sets_the_client_the_operator_and_settings_and_confirms_setbacks() {
     Scenario::new()
-        .plugin(harness_package())
+        .plugin(package("orewyn_test_harness"))
         .player("alice")
         .client("alice", "fabric", &["meteor:hi", "wurst:x"])
         .operator("alice", 2)
@@ -115,7 +100,7 @@ fn a_scenario_sets_the_client_the_operator_and_settings_and_confirms_setbacks() 
 #[test]
 fn a_kicked_player_is_an_observation_and_the_others_play_on() {
     Scenario::new()
-        .plugin(harness_package())
+        .plugin(package("orewyn_test_harness"))
         .player("alice")
         .player("bob")
         .steps(8)

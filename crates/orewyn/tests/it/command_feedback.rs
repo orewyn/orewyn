@@ -8,7 +8,7 @@ use common::clients::only;
 use common::lists::{Lists, offline, run};
 use common::logs;
 use common::plugins;
-use common::rcon::Rcon;
+use common::rcon;
 use common::worlds::{join, message, seen};
 use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{Seen, TestClient};
@@ -40,8 +40,7 @@ fn messages(mut got: Vec<Seen>) -> Vec<Seen> {
 #[tokio::test]
 async fn other_operators_hear_what_changed_until_the_rule_is_off() {
     let lists = two_operators("feedback");
-    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
-    let instance = common::start(&offline(&lists, rcon)).await;
+    let instance = common::start(&offline(&lists, rcon::CONFIG)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     let (mut cat, _) = join(&instance, "Cat").await;
@@ -64,8 +63,7 @@ async fn other_operators_hear_what_changed_until_the_rule_is_off() {
     let told = [message("[gray][Server: Set the time to 13000]")];
     assert_eq!(heard(&mut ann).await, told);
     assert_eq!(heard(&mut bob).await, told);
-    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
-    assert!(admin.login("eight888").await.unwrap());
+    let mut admin = rcon::logged_in(&instance).await;
     assert_eq!(admin.run("time set day").await, "Set the time to 1000");
     let told = [message("[gray][Rcon: Set the time to 1000]")];
     assert_eq!(heard(&mut ann).await, told);
@@ -87,14 +85,12 @@ async fn other_operators_hear_what_changed_until_the_rule_is_off() {
 #[tokio::test]
 async fn the_console_and_rcon_keys_keep_operators_uninformed() {
     let lists = two_operators("feedback-keys");
-    let keys = "broadcast-console-to-ops = false\nbroadcast-rcon-to-ops = false\n\
-                [rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
-    let instance = common::start(&offline(&lists, keys)).await;
+    let keys = "broadcast-console-to-ops = false\nbroadcast-rcon-to-ops = false\n";
+    let instance = common::start(&offline(&lists, &format!("{keys}{}", rcon::CONFIG))).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     heard(&mut ann).await;
     instance.command("time set night");
-    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
-    assert!(admin.login("eight888").await.unwrap());
+    let mut admin = rcon::logged_in(&instance).await;
     assert_eq!(admin.run("time set day").await, "Set the time to 1000");
     assert_eq!(heard(&mut ann).await, []);
     instance.shutdown().await;
@@ -104,16 +100,14 @@ async fn the_console_and_rcon_keys_keep_operators_uninformed() {
 async fn the_console_logs_what_players_and_rcon_changed_while_the_rule_is_on() {
     logs::capture();
     let lists = two_operators("feedback-log");
-    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
-    let instance = common::start(&offline(&lists, rcon)).await;
+    let instance = common::start(&offline(&lists, rcon::CONFIG)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     heard(&mut ann).await;
     let logged = |line: &str| logs::has_line(&["orewyn::console", line]);
 
     run(&mut ann, "time set noon").await;
     assert!(logged("[Ann: Set the time to 6000]"));
-    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
-    assert!(admin.login("eight888").await.unwrap());
+    let mut admin = rcon::logged_in(&instance).await;
     admin.run("time set day").await;
     assert!(logged("[Rcon: Set the time to 1000]"));
     instance.command("time set night");
@@ -141,15 +135,13 @@ async fn the_console_logs_what_players_and_rcon_changed_while_the_rule_is_on() {
 async fn a_plugin_command_is_heard_as_a_built_in_one_is() {
     logs::capture();
     let lists = two_operators("feedback-plugin");
-    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
     let dir = only("test:commands");
-    let instance = plugins::start(&dir, &format!("{}{rcon}", lists.toml())).await;
+    let instance = plugins::start(&dir, &format!("{}{}", lists.toml(), rcon::CONFIG)).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     let (mut bob, _) = join(&instance, "Bob").await;
     heard(&mut ann).await;
     heard(&mut bob).await;
-    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
-    assert!(admin.login("eight888").await.unwrap());
+    let mut admin = rcon::logged_in(&instance).await;
 
     let answer = messages(run(&mut ann, "mark 3 70 3").await);
     assert_eq!(answer, [message("Marked 3 70 3")]);

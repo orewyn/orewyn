@@ -7,20 +7,24 @@ pub fn manifest(id: &str, extra: &str) -> String {
     format!("id = \"{id}\"\nversion = \"1.0.0\"\n{extra}\n")
 }
 
+/// `items` as the elements of a TOML array of strings.
+fn quoted(items: &[&str]) -> String {
+    let quoted: Vec<String> = items.iter().map(|i| format!("\"{i}\"")).collect();
+    quoted.join(", ")
+}
+
 /// A manifest that sets `fields` of the status ping. The test components
 /// import the log, so every manifest asks for `host:log/write` and for
 /// `perms`; `queries` is more TOML for the manifest.
 pub fn pings(id: &str, fields: &[&str], perms: &[&str], queries: &str) -> String {
-    let sets: Vec<String> = fields.iter().map(|f| format!("\"{f}\"")).collect();
     let mut all = vec!["host:log/write"];
     all.extend_from_slice(perms);
-    let request: Vec<String> = all.iter().map(|p| format!("\"{p}\"")).collect();
     manifest(
         id,
         &format!(
             "[permissions]\nrequest = [{}]\n{queries}\n[events.\"orewyn:status/ping\"]\nsets = [{}]\n",
-            request.join(", "),
-            sets.join(", ")
+            quoted(&all),
+            quoted(fields)
         ),
     )
 }
@@ -41,11 +45,12 @@ pub const WORLD_PERMS: &[&str] = &[
 /// A manifest for a plugin of the world tests: it asks for every permission
 /// that the component might link and subscribes to the two world events.
 pub fn world(id: &str, extra: &str) -> String {
-    let perms: Vec<String> = WORLD_PERMS.iter().map(|p| format!("\"{p}\"")).collect();
-    format!(
-        "id = \"{id}\"\nversion = \"1.0.0\"\n\
-         [permissions]\nrequest = [{}]\n\
-         [events.\"orewyn:world/player-entered\"]\n[events.\"orewyn:world/player-left\"]\n{extra}\n",
-        perms.join(", ")
+    manifest(
+        id,
+        &format!(
+            "[permissions]\nrequest = [{}]\n\
+             [events.\"orewyn:world/player-entered\"]\n[events.\"orewyn:world/player-left\"]\n{extra}",
+            quoted(WORLD_PERMS)
+        ),
     )
 }
