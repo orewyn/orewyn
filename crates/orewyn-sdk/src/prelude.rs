@@ -14,6 +14,7 @@ pub use alloc::string::{String, ToString};
 pub use alloc::vec;
 pub use alloc::vec::Vec;
 
+pub use crate::advancements::ListedAdvancement;
 #[cfg(orewyn_worlds)]
 pub use crate::blocks::Explosion;
 pub use crate::blocks::{BiomeId, BlockState, BoxMove, HeightKind};

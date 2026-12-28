@@ -107,3 +107,23 @@ async fn a_plugin_advancement_is_earned_and_rewarded_and_outlives_the_plugin() {
     assert!(!told.says("reward:"), "{told:?}");
     running.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_plugin_lists_the_advancements_and_grants_from_one_on() {
+    let dir = plugins::package_of("orewyn_test_advancements");
+    let extra = format!("keep-alive-interval-ms = 100\n{WORLD}");
+    let running = reload::start_on(dir, &extra, "stone").await;
+    let (mut ann, _) = join(&running.instance, "Ann").await;
+    heard(&mut ann, 1000).await;
+
+    ann.command("from").await.unwrap();
+    let told = heard(&mut ann, 2000).await;
+    let node = "minecraft:story/mine_stone under minecraft:story/root: get_stone";
+    assert!(told.says(node), "{told:?}");
+    let has = |id: &str| told.obtained.iter().any(|a| a == id);
+    assert!(has("minecraft:story/mine_stone"), "{told:?}");
+    // Two steps further down, and nothing above.
+    assert!(has("minecraft:story/smelt_iron"), "{told:?}");
+    assert!(!has("minecraft:story/root"), "{told:?}");
+    running.shutdown().await;
+}

@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use crate::plugin::contracts::{ContractInfo, DynContract, Registry, RegistryError};
 
+pub mod host_advancements_read;
 pub mod host_advancements_tree;
 pub mod host_blocks_read;
 pub mod host_blocks_write;
@@ -83,6 +84,7 @@ pub mod test_world_api_api;
 
 /// Every contract that `wit/` defines.
 pub const CONTRACTS: &[ContractInfo] = &[
+    host_advancements_read::INFO,
     host_advancements_tree::INFO,
     host_blocks_read::INFO,
     host_blocks_write::INFO,
