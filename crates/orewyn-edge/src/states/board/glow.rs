@@ -7,23 +7,17 @@
 
 use crate::model::board::TeamRules;
 use crate::model::{TEAM_COLORS, Text};
-use crate::protocol::generated::play::clientbound::SetPlayerTeam;
 use crate::protocol::generated::types::{NameTagVisibility, TeamChange};
 use crate::protocol::marker;
 
 use super::team::{Team, parameters, players, team_color};
-use super::{Board, name};
+use super::{Board, send};
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
 
 /// The team of an outlined or hidden name; no plugin's team begins like this.
 fn glow_team(member: &str) -> String {
     format!("orewyn_glow_{member}")
-}
-
-async fn send(io: &mut Io<marker::Play>, team: &str, change: TeamChange) -> Result<(), EdgeError> {
-    let name = name(team);
-    io.send(&SetPlayerTeam { name, change }).await
 }
 
 impl Board {

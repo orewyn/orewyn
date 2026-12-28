@@ -2,9 +2,9 @@
 //! payloads, as neutral client actions.
 
 use crate::edge::components::ComponentCodec;
+use crate::edge::states::position::coords;
 use crate::model::Effect;
 use crate::model::{ClientAction, Dig, DigStage, Face, Hand, Payload, UseItem, UseOnBlock};
-use crate::protocol::Position;
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::types::{
     BlockFace, ClientCommandAction, InteractionHand, PlayerActionKind,
@@ -37,14 +37,14 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
             PlayerActionKind::Stab => ClientAction::Stab,
             kind => ClientAction::Dig(Dig {
                 stage: stage(kind)?,
-                block: block(p.pos),
+                block: coords(p.pos),
                 face: face_of(p.face)?,
                 sequence: p.sequence.0,
             }),
         },
         Serverbound::UseItemOn(u) => ClientAction::UseOnBlock(UseOnBlock {
             hand: hand(u.hand),
-            block: block(u.hit.pos),
+            block: coords(u.hit.pos),
             face: face(u.hit.face),
             cursor: [u.hit.cursor_x, u.hit.cursor_y, u.hit.cursor_z],
             inside: u.hit.inside,
@@ -63,7 +63,7 @@ pub(crate) fn action(codec: &ComponentCodec, packet: &Serverbound) -> Option<Cli
             item: super::items::creative(codec, &s.item),
         },
         Serverbound::PickItemFromBlock(p) => ClientAction::PickBlock {
-            pos: block(p.pos),
+            pos: coords(p.pos),
             data: p.include_data,
         },
         Serverbound::EditBook(b) => ClientAction::EditBook {
@@ -90,7 +90,7 @@ fn stage(kind: PlayerActionKind) -> Option<DigStage> {
     }
 }
 
-fn hand(h: InteractionHand) -> Hand {
+pub(super) fn hand(h: InteractionHand) -> Hand {
     match h {
         InteractionHand::MainHand => Hand::Main,
         InteractionHand::OffHand => Hand::Off,
@@ -120,10 +120,6 @@ fn face_of(id: u8) -> Option<Face> {
     ]
     .get(usize::from(id))
     .copied()
-}
-
-fn block(p: Position) -> [i32; 3] {
-    [p.x(), p.y(), p.z()]
 }
 
 /// The effect with this ID in the mob effect registry.

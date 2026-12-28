@@ -116,7 +116,7 @@ pub(super) fn load_record<T: Record>(nbt: &Nbt, regs: &Registries) -> Option<T> 
 macro_rules! record {
     (@key $field:ident) => { stringify!($field) };
     (@key $field:ident $key:literal) => { $key };
-    ($ty:ident { $($field:ident $(as $key:literal)? : $mode:expr),+ $(,)? }) => {
+    (@fields $ty:ident { $($field:ident $(as $key:literal)? : $mode:expr),+ $(,)? }) => {
         impl $crate::edge::components::form::Record for $ty {
             fn put(
                 &self,
@@ -140,7 +140,9 @@ macro_rules! record {
                 })
             }
         }
-
+    };
+    ($ty:ident $fields:tt) => {
+        $crate::edge::components::form::record!(@fields $ty $fields);
         $crate::edge::components::form::stored_record!($ty);
     };
 }

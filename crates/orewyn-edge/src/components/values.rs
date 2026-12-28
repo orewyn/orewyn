@@ -8,7 +8,7 @@ use super::form::{Form, Stored};
 use super::registries::Registries;
 
 /// Any number, as vanilla's codecs take it.
-fn number(nbt: &Nbt) -> Option<f64> {
+pub(super) fn number(nbt: &Nbt) -> Option<f64> {
     match nbt {
         Nbt::Byte(v) => Some((*v).into()),
         Nbt::Short(v) => Some((*v).into()),
@@ -21,7 +21,7 @@ fn number(nbt: &Nbt) -> Option<f64> {
     }
 }
 
-fn whole(nbt: &Nbt) -> Option<i32> {
+pub(super) fn whole(nbt: &Nbt) -> Option<i32> {
     match nbt {
         Nbt::Byte(v) => Some((*v).into()),
         Nbt::Short(v) => Some((*v).into()),
