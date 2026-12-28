@@ -145,6 +145,10 @@ pub struct MobSenses<'a> {
     pub attributes: Option<MobAttributes>,
     /// What its parents have, for a baby of two that had their own, until it has its own.
     pub parents: Option<[MobAttributes; 2]>,
+    /// The name of the variant that it was given, such as `blue` of an axolotl. It comes
+    /// from its mind, a bucket, its parents or a save. `None` for a mob that was never
+    /// given one, which shows the first. Only the mobs of a plugin are told.
+    pub variant: Option<&'a str>,
 }
 
 /// The blocks and paths that a mob can ask for.

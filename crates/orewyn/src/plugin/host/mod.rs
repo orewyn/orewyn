@@ -68,6 +68,7 @@ mod host_progress;
 mod host_queued;
 mod host_recipes;
 mod host_registry;
+mod host_saved_structures;
 mod host_scoreboard;
 mod host_settings;
 mod host_storage;

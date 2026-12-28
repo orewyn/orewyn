@@ -9,13 +9,15 @@
 //! [`Porter`]. Cod or salmon tame a cat and win the trust of an ocelot, which stays where it is.
 //! A donkey is tamed by riding and has values of its own: see [`Bronco`]. A horse wears iron
 //! horse armour, a donkey takes a chest of 5 columns, and a llama wears a red carpet and takes a
-//! chest of the strength that its mind gives it: see [`Pack`].
+//! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
+//! breeds on buckets of tropical fish: see [`Axolotl`].
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+mod axolotl;
 mod bronco;
 mod cross;
 mod dresser;
@@ -37,6 +39,7 @@ use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
+use axolotl::Axolotl;
 use bronco::Bronco;
 use cross::{Mare, eats};
 use dresser::Dresser;
@@ -209,6 +212,7 @@ impl Herd {
             ..MobType::default()
         };
         let kinds = [
+            "axolotl",
             "cow",
             "sheep",
             "skeleton",
@@ -256,6 +260,7 @@ impl Herd {
                 return Some(Box::new(dresser) as Box<dyn MobMind>);
             }
             Some(match kind {
+                "axolotl" => Box::new(Axolotl),
                 "horse" => Box::new(Mare(Walker {
                     fragile: false,
                     still: true,

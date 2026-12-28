@@ -76,6 +76,7 @@ fn a_batch_round_trips() {
             tamed: true,
             attributes: Some(OWN),
             parents: Some([MobAttributes::default(); 2]),
+            variant: Some("gold".into()),
             target: Some([5.0; 3]),
             forage: Some(MobForage {
                 nectar: true,

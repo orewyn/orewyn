@@ -21,6 +21,8 @@ use crate::model::appearance::AGEABLE;
 use crate::model::{GameMode, Hand, Metadata, MetadataValue};
 
 const SALT: u64 = 0x6F66_6673;
+/// The metadata index of an axolotl that plays dead.
+const PLAYING_DEAD: u8 = 19;
 /// The types of [`AGEABLE`] that an egg gets no young one of.
 const BARREN: [&str; 4] = [
     "camel_husk",
@@ -68,7 +70,9 @@ pub(super) fn inherited(like: &Entity) -> Vec<Metadata> {
     let kind = like.kind.info().map_or("", |k| k.name);
     let (sheep, horse) = (kind == "sheep", is_horse_kin(kind));
     let mut metadata = like.metadata.clone();
-    metadata.retain(|(index, _)| *index >= OWN && *index != BABY);
+    // An axolotl's baby does not play dead because its parent does.
+    let plays_dead = |index: u8| kind == "axolotl" && index == PLAYING_DEAD;
+    metadata.retain(|(index, _)| *index >= OWN && *index != BABY && !plays_dead(*index));
     for (index, value) in &mut metadata {
         let MetadataValue::Byte(bits) = value else {
             continue;

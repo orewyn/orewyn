@@ -6,7 +6,7 @@ use std::path::Path;
 use std::sync::Arc;
 
 use super::AnvilError;
-use super::level::write_gzip_nbt;
+use super::level::{encode_gzip_nbt, write_gzip_nbt};
 use super::tag::list;
 use super::world::decode_gzip_nbt_within;
 use crate::model::{MAX_STRUCTURE_SIDE, Structure, StructureBlock};
@@ -144,6 +144,15 @@ pub fn write_structure(
     data_version: i32,
 ) -> Result<(), AnvilError> {
     write_gzip_nbt(path, &structure_nbt(structure, data_version))
+}
+
+/// The bytes of the structure file of `structure`.
+///
+/// # Errors
+///
+/// When the bytes cannot be compressed.
+pub fn structure_bytes(structure: &Structure, data_version: i32) -> std::io::Result<Vec<u8>> {
+    encode_gzip_nbt(&structure_nbt(structure, data_version))
 }
 
 /// The structure as the NBT of its file.

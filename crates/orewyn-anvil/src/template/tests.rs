@@ -52,7 +52,7 @@ fn a_structure_file_over_8_mebibytes_decompressed_is_refused() {
         .with("blocks", empty.clone())
         .with("entities", empty);
     let parse = |root: &NbtCompound| {
-        let bytes = crate::level::encode_gzip_nbt(root).unwrap();
+        let bytes = encode_gzip_nbt(root).unwrap();
         parse_structure(&bytes, Path::new("a.nbt"))
     };
     assert!(parse(&root).is_ok());
