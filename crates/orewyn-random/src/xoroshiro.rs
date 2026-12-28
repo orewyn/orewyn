@@ -1,6 +1,6 @@
 //! `XoroshiroRandomSource`: Xoroshiro128++ with vanilla's seed upgrade.
 
-use crate::vanilla::worldgen::math::java;
+use crate::java;
 use md5::{Digest, Md5};
 
 use super::gaussian::next_gaussian;

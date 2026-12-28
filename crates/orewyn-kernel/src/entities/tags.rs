@@ -4,6 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use crate::kernel::store::EntityId;
+use orewyn_model::wire::{Nbt, NbtCompound, encode_to_vec};
 
 /// The most tags of one entity, as vanilla's.
 const MOST: usize = 1024;
@@ -71,6 +72,21 @@ impl Tags {
         for tag in saved {
             self.add(id, tag);
         }
+    }
+
+    /// Gives one the `Tags` of the entity NBT `nbt`, and returns the NBT without them, so
+    /// that a tag that is removed later is not saved from it again.
+    pub(crate) fn take_from(&mut self, id: EntityId, nbt: Vec<u8>) -> Vec<u8> {
+        let Ok(mut entity) = NbtCompound::decode_stored(&mut &*nbt) else {
+            return nbt;
+        };
+        let Some(Nbt::List(tags)) = entity.remove("Tags") else {
+            return nbt;
+        };
+        for tag in tags.items().iter().filter_map(Nbt::as_str) {
+            self.add(id, tag);
+        }
+        encode_to_vec(&entity)
     }
 
     /// Gives it these tags and no others.

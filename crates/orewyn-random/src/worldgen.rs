@@ -7,7 +7,7 @@
 use super::draws::legacy_draws;
 use super::gaussian::next_gaussian;
 use super::{PositionalFactory, RandomSource, XoroshiroFactory, XoroshiroRandom};
-use crate::vanilla::worldgen::math::java;
+use crate::java;
 
 /// `WorldgenRandom` over a `XoroshiroRandomSource`.
 #[derive(Clone, Debug)]

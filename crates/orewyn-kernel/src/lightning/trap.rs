@@ -59,10 +59,10 @@ impl State {
     }
 
     /// Leaves a skeleton horse that waits for a player.
-    pub(crate) fn set_trap(&mut self, world: &str, at: [f64; 3]) {
-        if let Some(horse) = self.add_lasting(world, "skeleton_horse", at, 0.0) {
-            self.weather.lightning.traps.insert(horse, 0);
-        }
+    pub(crate) fn set_trap(&mut self, world: &str, at: [f64; 3]) -> Option<EntityId> {
+        let horse = self.add_lasting(world, "skeleton_horse", at, 0.0)?;
+        self.weather.lightning.traps.insert(horse, 0);
+        Some(horse)
     }
 
     pub(super) fn tick_traps(&mut self) {
