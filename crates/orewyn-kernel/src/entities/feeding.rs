@@ -22,10 +22,7 @@ impl State {
         let Some((slot, item)) = used.held else {
             return false;
         };
-        let mobs = self
-            .chunks
-            .get(&used.world)
-            .and_then(|c| c.providers.mobs.as_ref());
+        let mobs = self.mobs_of(&used.world);
         let eats = mobs.is_some_and(|m| m.eats(used.kind, &item));
         let rules = self.mob_rules(&used.world, used.kind);
         let healing = rules.healing.iter().find(|h| h.item == item);
@@ -41,7 +38,7 @@ impl State {
         let healed = e.tame.is_some()
             && healing.is_some_and(|h| self.heal_hurt(target, f32::from(h.health)));
         let love = rules.breeding.map(|b| b.love);
-        if !healed && !(eats && self.food_for_young(player, target, love)) {
+        if !(healed || eats && self.food_for_young(player, target, love)) {
             return false;
         }
         self.goat_eats(target);

@@ -1,17 +1,21 @@
 //! The rules of a mob's body: those of the plugin that runs the mobs of its world, else those
 //! of vanilla 26.4.1.
 
-use orewyn_shared::world::mobs::{Breeding, Grazing, Laying, MobRules, Shearing, Taming};
+use orewyn_shared::world::mobs::{
+    Breeding, Grazing, Laying, MobRules, NativeMobs, Shearing, Taming,
+};
 
 use crate::kernel::tick::State;
 
 impl State {
+    /// What runs the mobs of `world`.
+    pub(super) fn mobs_of(&self, world: &str) -> Option<&dyn NativeMobs> {
+        self.chunks.get(world)?.providers.mobs.as_deref()
+    }
+
     /// The rules of the mobs of type `kind`, without `minecraft:`, in `world`.
     pub(super) fn mob_rules(&self, world: &str, kind: &str) -> MobRules {
-        let mobs = self
-            .chunks
-            .get(world)
-            .and_then(|c| c.providers.mobs.as_deref());
+        let mobs = self.mobs_of(world);
         mobs.and_then(|m| m.rules(kind))
             .unwrap_or_else(|| vanilla(kind, mobs.and_then(|m| m.tamed_by(kind))))
     }
