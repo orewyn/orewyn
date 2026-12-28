@@ -34,7 +34,7 @@ fn push(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error>
     };
     level.show_event(at, resting, EXTEND, EAST)?;
     let carried = level.block_entity(arm)?;
-    let holder = ctx.block_state("minecraft:moving_piston[facing=east]")?;
+    let holder = ctx.block_state("minecraft:moving_piston[facing=east,type=normal]")?;
     level.set_flagged(to, holder, TO_MOVING)?;
     let mut moving = Moving::new(pushed, Side::East, true);
     moving.block_entity = carried;

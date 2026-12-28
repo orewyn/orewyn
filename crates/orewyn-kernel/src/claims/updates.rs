@@ -122,7 +122,10 @@ impl Level {
         (action, param): (u8, u8),
     ) -> Result<(), String> {
         self.check(world)?;
-        let block = self.block_of(state)?;
+        self.known(state)?;
+        let registry = self.chunks.registry();
+        let block = registry.and_then(|r| r.vanilla_block(state));
+        let block = block.ok_or("this instance has no block registry")?;
         self.count()?;
         self.changed.before_event();
         let effect = Effect::Block {

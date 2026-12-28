@@ -3,8 +3,8 @@
 
 use super::advancements::{Told, WORLD, heard};
 use crate::common;
-use crate::mobs_hurt::{next, spawned};
 use crate::common::clock::InGame;
+use crate::mobs_hurt::{next, spawned};
 
 use common::building::{item, with_mobs};
 use common::inventory::Player;
