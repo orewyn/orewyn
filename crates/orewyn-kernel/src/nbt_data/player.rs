@@ -26,11 +26,11 @@ impl State {
         let format = format.ok_or("this instance has no vanilla data")?;
         let now = format.player_data(&old, uuid);
         let data = overlay(&store.nbt(uuid, &old)?, &now, &["UUID", "SelectedItem"])?;
-        let new = match call.action.apply(&call.path, &data, &FIXED)? {
+        let new = match call.apply(&data, &FIXED)? {
             Applied::Answer(answer) => return Ok(Some(answer)),
             Applied::Unchanged => return Ok(None),
             // It only repeats a slot of the inventory.
-            Applied::Changed(new) => without(&new, "SelectedItem")?,
+            Applied::Changed(new, _) => without(&new, "SelectedItem")?,
         };
         if self.deaths.is_dead(entity) {
             return Err("the player is dead".to_owned());

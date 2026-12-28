@@ -17,7 +17,7 @@ const TYPE: &str = "red";
 const FOLDED: &str = "gray";
 
 /// The text of `tag`; without `colored`, the same text with no colours.
-pub(super) fn pretty(tag: &Nbt, colored: bool) -> Result<NbtCompound, String> {
+pub(crate) fn pretty(tag: &Nbt, colored: bool) -> Result<NbtCompound, String> {
     let mut printer = Printer {
         parts: Vec::new(),
         colored,

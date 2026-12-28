@@ -10,7 +10,7 @@ mod storage;
 use uuid::Uuid;
 
 use crate::kernel::tick::State;
-use crate::model::{DataAction, HostReply, NbtPath};
+use crate::model::{Applied, DataAction, HostReply, NbtPath};
 use orewyn_contracts::logs::{self, Quote};
 
 pub(crate) use storage::{CommandStorages, Storages};
@@ -43,6 +43,14 @@ pub(crate) struct NbtCall {
     pub target: NbtTarget,
     pub path: NbtPath,
     pub action: DataAction,
+}
+
+impl NbtCall {
+    /// Runs the action of the call on the data of its target.
+    fn apply(&self, data: &[u8], fixed: &[&str]) -> Result<Applied, String> {
+        let done = self.action.apply(&self.path, data, fixed);
+        done.map_err(|why| why.to_string())
+    }
 }
 
 impl Worlds {

@@ -35,6 +35,7 @@ pub mod host_loot_tables;
 pub mod host_maps_write;
 pub mod host_menus_write;
 pub mod host_mobs_ground;
+pub mod host_nbt_path;
 pub mod host_nbt_read;
 pub mod host_nbt_write;
 pub mod host_npcs_write;
@@ -112,6 +113,7 @@ pub const CONTRACTS: &[ContractInfo] = &[
     host_maps_write::INFO,
     host_menus_write::INFO,
     host_mobs_ground::INFO,
+    host_nbt_path::INFO,
     host_nbt_read::INFO,
     host_nbt_write::INFO,
     host_npcs_write::INFO,
@@ -190,6 +192,7 @@ pub fn provide_dynamic(
         "host:maps/write" => host_maps_write::provide_dynamic(reg, plugin, provider),
         "host:menus/write" => host_menus_write::provide_dynamic(reg, plugin, provider),
         "host:mobs/ground" => host_mobs_ground::provide_dynamic(reg, plugin, provider),
+        "host:nbt/path" => host_nbt_path::provide_dynamic(reg, plugin, provider),
         "host:nbt/read" => host_nbt_read::provide_dynamic(reg, plugin, provider),
         "host:nbt/write" => host_nbt_write::provide_dynamic(reg, plugin, provider),
         "host:old-chunks/read" => host_old_chunks_read::provide_dynamic(reg, plugin, provider),

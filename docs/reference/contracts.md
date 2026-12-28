@@ -398,6 +398,17 @@ Version 0.1.0; implemented by the host.
 - `find-path(target: Handle, query: Vec<u8>) -> Vec<u8>`
 - `block(target: Handle, x: i32, y: i32, z: i32) -> u8`
 
+## `host:nbt/path`
+
+Version 0.1.0; implemented by the host.
+
+- `select(value: Vec<u8>, path: String) -> Vec<u8>`
+- `merge(value: Vec<u8>, path: String, added: Vec<u8>) -> Vec<u8>`
+- `set(value: Vec<u8>, path: String, to: Vec<u8>) -> Vec<u8>`
+- `remove(value: Vec<u8>, path: String) -> Vec<u8>`
+- `insert(value: Vec<u8>, path: String, index: i32, element: Vec<u8>) -> Vec<u8>`
+- `show(value: Vec<u8>) -> Vec<u8>`
+
 ## `host:nbt/read`
 
 Version 0.1.0; implemented by the host.

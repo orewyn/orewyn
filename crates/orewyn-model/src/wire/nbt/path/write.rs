@@ -88,7 +88,7 @@ impl NbtPath {
     }
 
     /// Vanilla's limit on the depth of the path and the value together.
-    fn check_depth(&self, value: &Nbt) -> Result<(), PathError> {
+    pub(super) fn check_depth(&self, value: &Nbt) -> Result<(), PathError> {
         if too_deep(value, self.nodes.len()) {
             Err(Reason::TooDeep.into())
         } else {
