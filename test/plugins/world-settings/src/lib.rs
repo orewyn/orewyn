@@ -150,6 +150,12 @@ impl Watch {
         ))
     }
 
+    /// Says which world the config makes the default one.
+    #[orewyn::command("defaultworld", needs_player)]
+    fn default_world(&mut self, ctx: &mut Ctx, _: &Command) -> Result<String, Error> {
+        Ok(format!("default {}", ctx.default_world()?))
+    }
+
     #[orewyn::on_world("orewyn:world/settings-changed")]
     fn changed(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         if let (Some(player), Some(setting)) = (self.first, event.setting()) {

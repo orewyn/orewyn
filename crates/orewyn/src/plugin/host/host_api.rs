@@ -86,6 +86,9 @@ pub fn call(
     let by = sender(caller);
     match (contract, function, args) {
         ("host:worlds/read", "all", []) => Ok(Value::Str(worlds.list().join("\n"))),
+        ("host:worlds/read", "default-world", []) => {
+            Ok(Value::Str(worlds.default_world().to_owned()))
+        }
         ("host:worlds/read", "lookup", [Value::Str(id)]) => worlds
             .row(id)
             .map(|r| Value::Handle(r.handle))

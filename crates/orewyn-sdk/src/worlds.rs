@@ -22,6 +22,16 @@ mod calls {
             Ok(WorldHandle::from_wit(read::lookup(name)?))
         }
 
+        /// The ID of the default world, which the config sets as `[worlds] default`.
+        /// Players join it. Needs `host:worlds/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the permission is missing.
+        pub fn default_world(&self) -> Result<String, Error> {
+            Ok(read::default_world()?)
+        }
+
         /// The time of day of a world in ticks, counted over all days: 0 is
         /// sunrise and one day is 24000.
         ///
