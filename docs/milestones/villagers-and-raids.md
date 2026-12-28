@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. Step 1, the POI index, is built ([ADR-0278](../ad
 
 ---
 
-You are a senior Rust engineer. You build the villagers and raids milestone of orewyn, on top of the End mobs milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the villagers and raids milestone of Orewyn, on top of the End mobs milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: villages live: villagers work, sleep, breed and trade with vanilla prices, and raids come.
 

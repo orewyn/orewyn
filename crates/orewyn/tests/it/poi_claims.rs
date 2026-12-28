@@ -1,4 +1,4 @@
-//! The claims of a vanilla save's points of interest stay through a save of orewyn, and end
+//! The claims of a vanilla save's points of interest stay through a save of Orewyn, and end
 //! with their block.
 
 use std::path::Path;

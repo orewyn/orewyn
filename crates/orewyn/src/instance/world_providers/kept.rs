@@ -15,7 +15,7 @@ pub(super) fn check_named(w: &WorldDef, p: &super::WorldProviders) -> anyhow::Re
     let named = w.generator.as_deref();
     if let Some(id) = named.filter(|id| removed.contains(id) && !p.generators.contains_key(*id)) {
         anyhow::bail!(
-            "world `{}` has `generator = \"{id}\"`, which orewyn no longer has: install the \
+            "world `{}` has `generator = \"{id}\"`, which Orewyn no longer has: install the \
              plugin `{FALLOW_GENERATOR}` and name it instead",
             w.id
         );

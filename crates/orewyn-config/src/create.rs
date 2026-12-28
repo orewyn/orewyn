@@ -60,7 +60,7 @@ impl Config {
 /// `[table]` header.
 #[must_use]
 pub fn default_file_text() -> String {
-    let mut out = String::from("# orewyn config. Every key is shown at its default.\n");
+    let mut out = String::from("# Orewyn config. Every key is shown at its default.\n");
     let mut table = None;
     for key in KEYS.iter().copied().flatten() {
         let (section, name) = key
