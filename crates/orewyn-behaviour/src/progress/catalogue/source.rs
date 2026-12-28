@@ -18,6 +18,8 @@ pub(super) const MAX_DEPTH: usize = 256;
 pub struct Source {
     files: BTreeMap<Id, File>,
     tags: Tags,
+    /// How many of vanilla's [`without_vanilla`](Self::without_vanilla) took away.
+    dropped: usize,
 }
 
 /// One advancement file of vanilla's, kept as text: a tree of JSON values takes several
@@ -78,14 +80,25 @@ impl Source {
             files.insert(Id::parse(name)?, file);
             Ok(())
         })?;
-        Ok(Self { files, tags })
+        Ok(Self {
+            files,
+            tags,
+            dropped: 0,
+        })
     }
 
     /// Drops vanilla's advancements and keeps its tags, which plugins' ones name.
     #[must_use]
     pub fn without_vanilla(mut self) -> Self {
+        self.dropped += self.files.len();
         self.files.clear();
         self
+    }
+
+    /// How many advancements of vanilla's were dropped: none while they are there.
+    #[must_use]
+    pub fn dropped(&self) -> usize {
+        self.dropped
     }
 
     /// Whether `value` is an advancement whose every condition can be checked.
@@ -158,12 +171,6 @@ impl Source {
         }
         Catalogue::from_json(files, &self.tags)
     }
-
-    /// Whether vanilla has an advancement of this identifier.
-    #[must_use]
-    pub fn has(&self, id: &Id) -> bool {
-        self.files.contains_key(id)
-    }
 }
 
 #[cfg(test)]
@@ -180,6 +187,7 @@ mod tests {
         let source = Source {
             files: BTreeMap::new(),
             tags: Tags::default(),
+            dropped: 0,
         };
         let at = |parent: Option<&str>| {
             let mut v = json!({"criteria": {"a": {"trigger": "minecraft:impossible"}}});

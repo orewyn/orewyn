@@ -2,6 +2,8 @@
 //! its file ([ADR-0285](../../../docs/adr/ADR-0285-the-kernel-reports-deeds.md)).
 
 mod book;
+#[cfg(test)]
+mod book_tests;
 mod checks;
 mod facts;
 mod files;

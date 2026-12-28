@@ -9,7 +9,7 @@
 
 ## Plugin advancements
 
-A plugin with `host:advancements/write` adds advancements in a reaction to `orewyn:advancement/load` ([ADR-0392](../adr/ADR-0392-plugins-add-advancements.md), [guide](../guides/sdk/events.md#advancements)). They complete from the same triggers as vanilla's. A reload or a plugin turned off takes them off the screen, and the players' progress is kept.
+A plugin with `host:advancements/write` adds advancements in a reaction to `orewyn:advancement/load` ([ADR-0392](../adr/ADR-0392-plugins-add-advancements.md), [guide](../guides/sdk/events.md#advancements)). They complete from the same triggers as vanilla's. With `vanilla:advancements` off, a plugin may also add under `minecraft:`, as many as vanilla has ([ADR-0782](../adr/ADR-0782-plugins-add-vanillas-advancements-when-they-are-off.md)). A reload or a plugin turned off takes them off the screen, and the players' progress is kept.
 
 | Reward | Given as |
 |---|---|
