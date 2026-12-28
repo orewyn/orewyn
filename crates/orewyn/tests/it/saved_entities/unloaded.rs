@@ -1,5 +1,6 @@
 //! An entity in a chunk that is not loaded is saved too: its chunk loads for it (ADR-0465).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::kernel::EntityOp;
@@ -66,7 +67,7 @@ async fn a_mob_teleported_to_a_chunk_that_is_not_loaded_is_saved_while_the_insta
             tokio::time::Instant::now() < deadline,
             "the cow is not saved"
         );
-        ann.others_for(Duration::from_millis(500)).await.unwrap();
+        ann.others_in(Duration::from_millis(500)).await.unwrap();
     }
     instance.shutdown().await;
 }

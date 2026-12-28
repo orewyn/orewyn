@@ -166,7 +166,7 @@ impl State {
     /// How long the loop waits between the starts of two ticks: nothing while it sprints.
     pub(crate) fn tick_interval(&self) -> Duration {
         let set = self.ticking.set;
-        if set.sprint > 0 {
+        if set.sprint > 0 || self.stats.pace().skipping() {
             Duration::ZERO
         } else {
             self.cfg.tick.mul_f32(NORMAL_RATE / set.rate)

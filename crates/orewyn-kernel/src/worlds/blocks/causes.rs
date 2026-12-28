@@ -48,7 +48,8 @@ impl Worlds {
             | Deed::BoneMeal(_)
             | Deed::GrowTree(_)
             | Deed::LevelEvent { .. }
-            | Deed::Entity(_) => false,
+            | Deed::Entity(_)
+            | Deed::Schedule(..) => false,
         };
         let (limit, most) = if explosion {
             (Limit::Explosions, MAX_EXPLOSIONS)

@@ -13,23 +13,28 @@ use crate::model::{DismountReason, GameMode};
 const PLAYER: [f64; 2] = [0.6, 1.8];
 
 impl State {
-    /// Seats `rider` on the player or entity `vehicle`, however many sit there. It gets off
+    /// Seats `rider` on the player, entity, boat or minecart `vehicle`, however many sit there. It gets off
     /// what it rides first. Nothing happens when one of them can not take part, or when the
     /// vehicle rides the rider.
     pub(crate) fn mount_any(&mut self, rider: EntityId, vehicle: Uuid) {
-        let Some(vehicle_id) = self.any_by_uuid(vehicle) else {
+        let entity = self.any_by_uuid(vehicle);
+        let Some(vehicle_id) = entity.or_else(|| self.loose_by_uuid(vehicle)) else {
             return;
         };
+        let loose = self.loose(vehicle_id);
+        let there = loose.as_ref().map(|l| l.world.clone());
+        let there = there.or_else(|| self.seatable(vehicle_id));
         let world = self.seatable(rider);
-        if world.is_none() || world != self.seatable(vehicle_id) || self.carries(rider, vehicle_id)
-        {
+        if world.is_none() || world != there || self.carries(rider, vehicle_id) {
             return;
         }
         let Some(hull) = self.carrier_hull(vehicle_id) else {
             return;
         };
         self.unmount(rider);
-        if self.members.contains_key(&rider) {
+        if let Some(loose) = loose {
+            self.sit_loose(rider, vehicle_id, &loose);
+        } else if self.members.contains_key(&rider) {
             self.sit_on(rider, vehicle_id, hull, usize::MAX);
         } else if self.entities.all.contains_key(&vehicle_id) {
             // An entity on an entity is saved with it, as vanilla's passengers are.
@@ -51,10 +56,13 @@ impl State {
         }
     }
 
-    /// The box of a player or an entity that can carry riders.
+    /// The box of a player, an entity, a boat or a minecart that can carry riders.
     pub(super) fn carrier_hull(&self, id: EntityId) -> Option<Hull> {
         if self.entities.all.contains_key(&id) {
             return self.hull_of(id);
+        }
+        if let Some(loose) = self.loose(id) {
+            return Some(loose.hull);
         }
         self.seatable(id)?;
         let at = self.activity.positions.get(&id)?;

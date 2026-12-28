@@ -2,6 +2,7 @@
 //! client does with them and removes them (ADR-0341).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -14,7 +15,7 @@ use orewyn::tools::testclient::{PackShown, Seen, TestClient};
 use uuid::Uuid;
 
 async fn seen(client: &mut TestClient, ms: u64) -> Vec<Seen> {
-    client.seen_for(Duration::from_millis(ms)).await.unwrap()
+    client.seen_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// The ID and URL of each pack offered, in order.

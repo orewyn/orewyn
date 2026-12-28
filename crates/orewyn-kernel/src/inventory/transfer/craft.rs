@@ -7,7 +7,7 @@ use super::dispense::{data, level, received, side};
 use super::holder::Holder;
 use crate::kernel::chunks::WorldChunks;
 use crate::kernel::inventory::crafter;
-use crate::model::item::{ItemStack, Made};
+use crate::model::item::ItemStack;
 
 /// The level events: the sound of a craft, of a failed one, and the smoke.
 const CRAFTED: i32 = 1049;
@@ -72,8 +72,8 @@ pub(super) fn craft<S: Store>(store: &mut S, pos: Pos) {
     if let Some(chunks) = store.chunks() {
         chunks.live.crafting.insert(pos, CRAFTING_TICKS);
     }
-    let left = leftovers(&own, &made, &items);
-    for stack in std::iter::once(made.stack).chain(left) {
+    let left = crafter::leftovers(&own.slots, &made, &items);
+    for stack in std::iter::once(made.stack).chain(left.into_iter().map(|l| l.1)) {
         store.made(&stack);
         give(store, pos, facing, stack);
     }
@@ -81,21 +81,6 @@ pub(super) fn craft<S: Store>(store: &mut S, pos: Pos) {
         own.take_one(slot);
     }
     own.save(store);
-}
-
-/// What stays of the ingredients, such as the buckets of milk.
-fn leftovers(own: &Holder, made: &Made, items: &crate::model::item::ItemData) -> Vec<ItemStack> {
-    let slots = own.slots.iter().enumerate();
-    slots
-        .filter_map(|(slot, stack)| {
-            let stack = stack.as_ref()?;
-            if made.keep.contains(&slot) {
-                return stack.with_count(1);
-            }
-            let kind = items.table.get(stack.kind.remainder.as_deref()?)?;
-            ItemStack::new(kind, 1)
-        })
-        .collect()
 }
 
 /// Moves a stack into the container in front, one item at a time, and throws what is left.

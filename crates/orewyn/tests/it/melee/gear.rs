@@ -1,6 +1,7 @@
 //! What a fight leaves behind: worn weapons, shields and armour, and the health that a
 //! player keeps over a rejoin (issues #578 and #885).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::tools::testclient::protocol::generated::types::{
@@ -78,7 +79,7 @@ async fn a_stab_that_hits_wears_the_spear() {
     equip(&mut d, "Ann", HELD, "diamond_spear", SHARPNESS, 0).await;
     d.ann.look(-90.0, 0.0).await.unwrap();
     // A spear is ready again after some seconds.
-    d.ann.fought_for(Duration::from_secs(2)).await.unwrap();
+    d.ann.fought_in(Duration::from_secs(2)).await.unwrap();
     d.ann
         .dig(PlayerActionKind::Stab, [0, 0, 0], BlockFace::Down, 0)
         .await

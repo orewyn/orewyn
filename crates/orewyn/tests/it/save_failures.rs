@@ -1,5 +1,6 @@
 //! A save that fails and a nearly full disk reach the operators, the metrics and the stop.
 
+use crate::common::clock::count_ticks;
 use orewyn::model::world_storage::{WorldMeta, WorldStorage};
 use orewyn_shared::world::provider::OldChunks;
 use std::sync::Arc;
@@ -65,6 +66,7 @@ async fn start(lists: &Lists, refuses: bool, space: u64) -> Instance {
     let providers = providers("stone").storage("test:broken", broken);
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap()
 }
 

@@ -1,6 +1,7 @@
 //! Players of two proxies of one game instance see each other
 //! ([ADR-0402](../../../../docs/adr/ADR-0402-players-of-other-proxies.md)).
 
+use crate::common::clock::InGame;
 use std::net::SocketAddr;
 use std::time::{Duration, Instant};
 
@@ -47,7 +48,7 @@ fn shown(seen: &[Other], name: &str) -> (Uuid, i32) {
 }
 
 async fn watch(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_secs(3)).await.unwrap()
+    client.others_in(Duration::from_secs(3)).await.unwrap()
 }
 
 #[tokio::test(flavor = "multi_thread")]

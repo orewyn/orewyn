@@ -22,7 +22,8 @@ pub use lists::{
     encode_positions, encode_spawn,
 };
 pub use search::{
-    decode_built, decode_found, decode_old_chunk, encode_built, encode_found, encode_old_chunk,
+    decode_built, decode_found, decode_nearest, decode_old_chunk, encode_built, encode_found,
+    encode_nearest, encode_old_chunk,
 };
 
 /// The version byte that starts a chunk in contract bytes.

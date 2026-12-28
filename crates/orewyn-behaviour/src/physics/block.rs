@@ -1,6 +1,6 @@
 //! What each block state does to who moves through it.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::{BlockRegistry, StateInfo};
 
@@ -92,7 +92,8 @@ impl Default for Traits {
     }
 }
 
-/// The block tag `climbable`.
+/// Vanilla's own `#climbable`, until [`super::VanillaPhysics::with_climbable`] gives that of
+/// the world's packs.
 const CLIMBABLE: [&str; 9] = [
     "ladder",
     "vine",
@@ -192,6 +193,18 @@ fn fluid(name: &str, level: Option<&str>, waterlogged: bool) -> Option<Fluid> {
 }
 
 impl VanillaPhysics {
+    /// Climbs the blocks that `climbable` names by their full IDs, such as the members of
+    /// the world's `#climbable`, and no other.
+    #[must_use]
+    pub fn with_climbable(mut self, blocks: &BlockRegistry, climbable: &[String]) -> Self {
+        let climbable: BTreeSet<&str> = climbable.iter().map(String::as_str).collect();
+        for (id, traits) in (0_u32..).zip(&mut self.traits) {
+            let name = blocks.block_name(id);
+            traits.climbable = name.is_some_and(|n| climbable.contains(n));
+        }
+        self
+    }
+
     /// What the state does; air for no block.
     pub(crate) fn traits_of(&self, state: Option<u32>) -> Traits {
         state

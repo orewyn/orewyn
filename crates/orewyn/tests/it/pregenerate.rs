@@ -1,6 +1,7 @@
 //! `pregenerate`: an area is generated with nobody there, the run goes on after a restart, and
 //! its chunks are the ones that a player would have made ([ADR-0334]).
 
+use crate::common::clock::count_ticks;
 use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::Duration;
@@ -176,13 +177,19 @@ fn terrain(dir: &Path) -> Vec<String> {
 async fn the_chunks_are_those_that_a_player_makes() {
     logs::capture();
     let (made, walked) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
-    let instance = Instance::start(&vanilla(made.path())).await.unwrap();
+    let instance = Instance::start(&vanilla(made.path()))
+        .await
+        .inspect(count_ticks)
+        .unwrap();
     let from = logs::lines().len();
     instance.command("pregenerate start 16 0 0");
     waits_for(from, "Finished pregenerating orewyn:world: 9 of 9 chunks").await;
     instance.shutdown().await;
 
-    let instance = Instance::start(&vanilla(walked.path())).await.unwrap();
+    let instance = Instance::start(&vanilla(walked.path()))
+        .await
+        .inspect(count_ticks)
+        .unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
     let seen = ann.wait_for_chunks(25, Duration::from_mins(5)).await;
     assert!(seen.unwrap(), "{:#?}", logs::lines());

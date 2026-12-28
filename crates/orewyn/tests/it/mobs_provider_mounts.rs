@@ -5,6 +5,7 @@
 mod outfit;
 mod taming;
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -138,7 +139,7 @@ async fn a_saddled_horse_carries_two_keeps_its_speed_and_bucks() {
     let horse = summon(&instance, &mut ann, "horse").await;
     empty_hand(&mut ann).await;
     click(&mut ann, horse).await;
-    let got = ann.others_for(Duration::from_millis(500)).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(500)).await.unwrap();
     assert!(
         !got.iter()
             .any(|o| matches!(o, Other::Passengers { riders, .. } if !riders.is_empty())),
@@ -178,7 +179,7 @@ async fn a_strider_goes_where_its_rider_holds_the_fungus_also_over_lava() {
     // Without the fungus the rider does not steer, so the move counts for nothing.
     let over = (START.0 + 1.0, START.1, START.2);
     ann.move_vehicle(over, -90.0).await.unwrap();
-    let got = bob.others_for(Duration::from_millis(500)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(500)).await.unwrap();
     let stayed = moved(&got, strider).is_none_or(|at| (at.0 - over.0).abs() > 0.5);
     assert!(stayed, "{got:?}");
 

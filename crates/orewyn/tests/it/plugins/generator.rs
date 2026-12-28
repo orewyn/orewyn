@@ -1,6 +1,7 @@
 //! `test:flat`: a world generator that is a WebAssembly plugin (milestone 0.1.0).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::time::Duration;
 
@@ -45,6 +46,7 @@ async fn flat_as_webassembly_gives_the_chunks_of_the_native_generator() {
     let config = Config::from_toml(&text).expect("test config");
     let wasm = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let from_plugin = probe(&joined(&wasm).await);
     wasm.shutdown().await;
@@ -54,6 +56,7 @@ async fn flat_as_webassembly_gives_the_chunks_of_the_native_generator() {
     let providers = WorldProviders::default().generator("test:native-flat", common::flat::flat());
     let native = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let from_native = probe(&joined(&native).await);
     native.shutdown().await;
@@ -68,7 +71,9 @@ async fn a_world_that_names_a_generator_that_no_plugin_provides_stops_the_start(
     let dir = plugins::package_of("orewyn_test_flat");
     let text = plugins::config_text(&dir, &format!("{WORLDS}\"example:nope\"\n"));
     let config = Config::from_toml(&text).expect("test config");
-    let Err(e) = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default()).await
+    let Err(e) = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
+        .await
+        .inspect(count_ticks)
     else {
         panic!("the instance must not start");
     };
@@ -88,6 +93,7 @@ async fn a_writing_step_and_a_finishing_step_reach_the_client() {
     let config = Config::from_toml(&text).expect("test config");
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let client = joined(&instance).await;
     let air = client.block_at(8, 100, 8);

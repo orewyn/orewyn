@@ -145,6 +145,8 @@ impl Host {
         )?;
         // A replay has no clock to measure the budget against.
         parts.config.reload_budget = None;
+        // And no clock to wait by: its plugins run in step with the tick.
+        parts.config.call_deadline = None;
         let reload = prepared.reload.take();
         Ok(Headless {
             reload,

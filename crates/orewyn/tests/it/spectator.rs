@@ -2,6 +2,7 @@
 //! entities with the spectator menu and `/spectate` (ADR-0323).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use crate::entity_tracking::put;
 use common::lists::{Lists, offline};
@@ -35,7 +36,7 @@ fn stand(instance: &Instance, number: u128, x: f64) -> Uuid {
 }
 
 async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
+    client.others_in(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// The entity ID that the client was shown the UUID with.
@@ -48,7 +49,7 @@ fn id_of(of: &[Other], uuid: Uuid) -> i32 {
         .unwrap_or_else(|| panic!("{uuid} was not shown: {of:?}"))
 }
 
-fn cameras(of: &[Seen]) -> Vec<i32> {
+pub(crate) fn cameras(of: &[Seen]) -> Vec<i32> {
     of.iter()
         .filter_map(|s| match s {
             Seen::Camera(id) => Some(*id),

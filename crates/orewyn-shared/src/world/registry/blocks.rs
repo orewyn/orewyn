@@ -138,6 +138,16 @@ impl BlockRegistry {
         self.inner.states.len()
     }
 
+    /// The ID of the block of `state` in vanilla's `minecraft:block` registry, which lists
+    /// blocks in the order of their states. The names here are sorted by name instead.
+    #[must_use]
+    pub fn vanilla_block(&self, state: u32) -> Option<u32> {
+        let block = self.state(state)?.block;
+        let first = *self.inner.by_block.get(block as usize)?.first()?;
+        let earlier = |states: &&Vec<u32>| states.first().is_some_and(|&s| s < first);
+        u32::try_from(self.inner.by_block.iter().filter(earlier).count()).ok()
+    }
+
     /// Block names in block order.
     #[must_use]
     pub fn block_names(&self) -> &[String] {

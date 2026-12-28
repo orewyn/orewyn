@@ -1,11 +1,12 @@
 //! `/find <world>` counts the Nether portal blocks near the test frame, also in chunks that
-//! are not loaded. `/into` puts the caller into that frame. A portal that leads nowhere is
+//! are not loaded. `/point <world> <kind>` and `/biome <world> <biome>` tell the nearest of
+//! each to that frame. `/into` puts the caller into that frame. A portal that leads nowhere is
 //! told to its player, and a use of a crafting table says which hand did it. `/watch` tells the
 //! caller of each gateway without an exit that something is in, and `/open` gives those
 //! gateways their exit.
 #![no_std]
 
-use orewyn::blocks::{BlockUse, Level};
+use orewyn::blocks::{BlockUse, Level, Nearest};
 use orewyn::events::{GatewayTraveller, Hand, Reaction};
 use orewyn::prelude::*;
 
@@ -33,6 +34,42 @@ impl Portals {
         let ticket = ctx.find_points(world, FRAME, 16, "minecraft:nether_portal")?;
         self.open.push((ticket, cmd.player()?));
         Ok(())
+    }
+
+    #[orewyn::command("point <world:word> <kind:word>")]
+    fn point(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        world: &str,
+        kind: &str,
+    ) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let world = ctx.world(world)?;
+        self.ask(ctx, player, |ctx| ctx.locate_point(world, kind, FRAME))
+    }
+
+    #[orewyn::command("biome <world:word> <biome:word>")]
+    fn biome(
+        &mut self,
+        ctx: &mut Ctx,
+        cmd: &Command,
+        world: &str,
+        biome: &str,
+    ) -> Result<(), Error> {
+        let player = cmd.player()?;
+        let world = ctx.world(world)?;
+        self.ask(ctx, player, |ctx| ctx.locate_biome(world, biome, FRAME))
+    }
+
+    #[orewyn::located_nearest]
+    fn nearest(&mut self, ctx: &mut Ctx, reply: &Answer<Option<Nearest>>) {
+        let said = match &reply.result {
+            Ok(Some(Nearest { id, at })) => format!("{id} at {} {} {}", at.x, at.y, at.z),
+            Ok(None) => "nothing near".into(),
+            Err(why) => why.message().into(),
+        };
+        self.answer(ctx, reply.ticket, &said);
     }
 
     #[orewyn::command("into")]
@@ -74,17 +111,11 @@ impl Portals {
 
     #[orewyn::points_found]
     fn found(&mut self, ctx: &mut Ctx, reply: &Answer<Vec<BlockPos>>) {
-        let Some(at) = self.open.iter().position(|(t, _)| *t == reply.ticket) else {
-            return;
-        };
-        let (_, player) = self.open.remove(at);
         let said = match &reply.result {
             Ok(points) => format!("found {}", points.len()),
             Err(why) => why.message().into(),
         };
-        if let Err(e) = ctx.tell(player, &said) {
-            ctx.warn(e.message());
-        }
+        self.answer(ctx, reply.ticket, &said);
     }
 
     #[orewyn::react("orewyn:player/portal")]
@@ -113,5 +144,32 @@ impl Portals {
             ctx.warn(e.message());
         }
         true
+    }
+}
+
+impl Portals {
+    /// Starts a search and keeps who asked, or tells them why it did not start.
+    fn ask(
+        &mut self,
+        ctx: &mut Ctx,
+        player: PlayerHandle,
+        search: impl FnOnce(&mut Ctx) -> Result<Ticket, Error>,
+    ) -> Result<(), Error> {
+        match search(ctx) {
+            Ok(ticket) => self.open.push((ticket, player)),
+            Err(why) => ctx.tell(player, why.message())?,
+        }
+        Ok(())
+    }
+
+    /// Tells whoever asked for the search of `ticket`.
+    fn answer(&mut self, ctx: &mut Ctx, ticket: Ticket, said: &str) {
+        let Some(at) = self.open.iter().position(|(t, _)| *t == ticket) else {
+            return;
+        };
+        let (_, player) = self.open.remove(at);
+        if let Err(e) = ctx.tell(player, said) {
+            ctx.warn(e.message());
+        }
     }
 }

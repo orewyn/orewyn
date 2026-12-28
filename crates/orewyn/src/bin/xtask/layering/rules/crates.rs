@@ -31,7 +31,12 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
     // Its tests name the crate itself, to turn on the contracts.
     (
         "orewyn-contracts",
-        &["orewyn-contracts", "orewyn-model", "orewyn-shared"],
+        &[
+            "orewyn-contracts",
+            "orewyn-model",
+            "orewyn-shared",
+            "orewyn-witgen",
+        ],
     ),
     (
         "orewyn-edge",
@@ -97,6 +102,7 @@ pub(in crate::layering) const CRATES: &[ModuleRule] = &[
         &["orewyn-model", "orewyn-shared", "orewyn-storage"],
     ),
     ("orewyn-telemetry", &[]),
+    ("orewyn-witgen", &[]),
     (
         "orewyn-testclient",
         &["orewyn-net", "orewyn-protocol", "orewyn-shared"],

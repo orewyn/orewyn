@@ -91,6 +91,7 @@ impl State {
             let chunk = self.chunks.get(&world).and_then(|c| c.full(pos));
             self.worlds.publish_chunks(&world, chunk, &[]);
         }
+        self.publish_ticks(false);
         self.send_sign_editors();
         let acks = std::mem::take(&mut self.blocks.acks);
         for (player, mut sequence) in acks {

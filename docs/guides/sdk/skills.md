@@ -32,7 +32,7 @@ To add your own skill, make `skills/<your-name>/SKILL.md` and link it in `.claud
 
 ## In orewyn's repository
 
-Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or these guides updates the affected skills in the same commit. `cargo xtask skills` checks the names, the code blocks, the coverage and the fingerprints of each skill; `orewyn-skills-maintain` says how to pass it ([ADR-0079](../../adr/ADR-0079-the-skills-drift-check.md)).
+Every change to the SDK, `cargo-orewyn`, the templates, the manifest, the WIT contracts or these guides updates the affected skills in the same commit. `cargo xtask skills` checks the names, the code blocks, the coverage of each skill, and that a branch which changes a source of a skill also changes the skill or notes a review; `orewyn-skills-maintain` says how to pass it ([ADR-0079](../../adr/ADR-0079-the-skills-drift-check.md), [ADR-2566](../../adr/ADR-2566-a-skill-review-is-a-note-of-its-branch.md)).
 
 ## Evaluate the skills
 

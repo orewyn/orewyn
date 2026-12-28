@@ -229,5 +229,8 @@ impl Worlds {
         if let Ok(mut times) = self.clocks.write() {
             times.remove(id);
         }
+        if let Ok(mut forced) = self.forced.write() {
+            forced.remove(id);
+        }
     }
 }

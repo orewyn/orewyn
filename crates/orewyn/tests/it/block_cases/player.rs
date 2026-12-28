@@ -1,5 +1,6 @@
 //! The creative client that does the steps of a case.
 
+use crate::common::clock::InGame;
 use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
@@ -125,14 +126,14 @@ impl Player {
         instance.command(&format!("tp Ann {x}.5 {y} {z}.5"));
         let deadline = Instant::now() + PATIENCE;
         let hurt = |f: &Fought| matches!(f, Fought::Health(h) if *h < 20.0);
-        while !self.client.fought_for(POLL).await.unwrap().iter().any(hurt) {
+        while !self.client.fought_in(POLL).await.unwrap().iter().any(hurt) {
             assert!(Instant::now() < deadline, "the lava did not burn");
         }
         let before = self.sees(at);
         let [x, y, z] = world_pos(at);
         instance.command(&format!("tp Ann {x}.5 {y} {z}.5"));
         while self.sees(at) == before && Instant::now() < deadline {
-            self.client.fought_for(POLL).await.unwrap();
+            self.client.fought_in(POLL).await.unwrap();
         }
         instance.command("gamemode creative Ann");
     }

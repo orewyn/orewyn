@@ -12,8 +12,10 @@ use crate::config::settings::{ConfigError, value};
 pub struct LimitsFile {
     /// A call over this logs an overrun.
     pub soft_deadline_ms: u64,
-    /// A call over this traps.
+    /// The longest that the tick waits for a call in step.
     pub hard_deadline_ms: u64,
+    /// A call over this traps: it guards against a plugin that hangs.
+    pub hang_deadline_ms: u64,
     /// Memory for each plugin copy, over all its memories.
     pub memory_mib: u32,
     /// Most memory that the values of `host:cache/shared` of one plugin take; 0 keeps none.
@@ -46,6 +48,7 @@ impl Default for LimitsFile {
         Self {
             soft_deadline_ms: 5,
             hard_deadline_ms: 20,
+            hang_deadline_ms: 10_000,
             memory_mib: 64,
             shared_cache_mib: 256,
             view_memory_mib: 64,
@@ -65,8 +68,10 @@ impl Default for LimitsFile {
 pub struct PluginLimits {
     /// A call over this logs an overrun and continues.
     pub soft_deadline: Duration,
-    /// A call over this traps.
+    /// The longest that the tick waits for a call in step.
     pub hard_deadline: Duration,
+    /// A call over this traps.
+    pub hang_deadline: Duration,
     /// Memory for each plugin and each job, in MiB.
     pub memory_mib: u32,
     /// Most memory of the shared cache of each plugin, in MiB.
@@ -88,6 +93,7 @@ impl PluginLimits {
     pub fn raised(mut self, hard_deadline_ms: Option<u64>, memory_mib: Option<u32>) -> Self {
         if let Some(ms) = hard_deadline_ms {
             self.hard_deadline = self.hard_deadline.max(Duration::from_millis(ms));
+            self.hang_deadline = self.hang_deadline.max(self.hard_deadline);
         }
         if let Some(mib) = memory_mib {
             self.memory_mib = self.memory_mib.max(mib);
@@ -106,6 +112,9 @@ const HALF_TICK_MS: u64 = 25;
 /// A job holds one of the job threads, so it does not run for longer than a minute.
 const MAX_JOB_DEADLINE_MS: u64 = 60_000;
 
+/// A handler that runs longer holds its plugin, and a stop of the instance, for too long.
+const MAX_HANG_DEADLINE_MS: u64 = 60_000;
+
 pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.hard_deadline_ms >= HALF_TICK_MS || f.hard_deadline_ms == 0 {
         return Err(value(
@@ -117,6 +126,12 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
         return Err(value(
             "plugin-limits.soft-deadline-ms",
             "must be at least 1 and less than the hard deadline",
+        ));
+    }
+    if f.hang_deadline_ms < f.hard_deadline_ms || f.hang_deadline_ms > MAX_HANG_DEADLINE_MS {
+        return Err(value(
+            "plugin-limits.hang-deadline-ms",
+            "must be at least the hard deadline and at most 60000",
         ));
     }
     if f.memory_mib == 0 || f.memory_mib > 4096 {
@@ -161,6 +176,7 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     Ok(PluginLimits {
         soft_deadline: Duration::from_millis(f.soft_deadline_ms),
         hard_deadline: Duration::from_millis(f.hard_deadline_ms),
+        hang_deadline: Duration::from_millis(f.hang_deadline_ms),
         memory_mib: f.memory_mib,
         shared_cache_mib: f.shared_cache_mib,
         view_memory_mib: f.view_memory_mib,

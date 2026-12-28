@@ -1,5 +1,6 @@
 //! Golems and the wither, built by a player or a dispenser: what a client sees.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -24,7 +25,7 @@ fn set(instance: &Instance, [x, y, z]: [i32; 3], block: &str) {
 
 /// The kinds of the entities that appear in the next second and a half.
 async fn appeared(ann: &mut TestClient) -> Vec<i32> {
-    let got = ann.others_for(Duration::from_millis(1_500)).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
     got.iter()
         .filter_map(|o| match o {
             Other::Spawned { kind, .. } => Some(*kind),

@@ -1,5 +1,6 @@
 //! What the enchantments on armour do for moving and breathing (issue #665).
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -128,7 +129,7 @@ async fn respiration_keeps_most_of_the_air_under_water() {
     )
     .await;
     instance.command("fill -2 63 -2 2 64 2 water");
-    let got = ann.client.fought_for(Duration::from_secs(3)).await.unwrap();
+    let got = ann.client.fought_in(Duration::from_secs(3)).await.unwrap();
     let air: Vec<i32> = got
         .iter()
         .filter_map(|f| match f {

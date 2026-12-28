@@ -9,6 +9,11 @@ interface read {
   /// The IDs of all worlds, one on each line, in world-ID order.
   all: func() -> result<string, string>;
 
+  /// The chunks of a world that are force loaded, as `add-forced-chunk` and `/forceload`
+  /// leave them, one `x z` of chunk coordinates on each line, in the order of
+  /// `/forceload query`. As of the last tick.
+  forced-chunks: func(target: world-handle) -> result<string, string>;
+
   /// The ID of the default world, which the config sets as `[worlds] default`.
   default-world: func() -> result<string, string>;
 
@@ -188,4 +193,14 @@ interface manage {
 
   /// Lets go of a chunk that `keep-chunk` holds, at the end of the tick.
   release-chunk: func(target: world-handle, x: s32, z: s32) -> result<_, string>;
+
+  /// Force loads a chunk, by its chunk coordinates, at the end of the tick, as
+  /// `/forceload add` does. The chunk belongs to the world, not to the plugin: it
+  /// is saved with the world, stays when the plugin is turned off and has no
+  /// limit for the plugin.
+  add-forced-chunk: func(target: world-handle, x: s32, z: s32) -> result<_, string>;
+
+  /// Ends the force loading of a chunk at the end of the tick, as `/forceload remove`
+  /// does, whoever asked for it.
+  remove-forced-chunk: func(target: world-handle, x: s32, z: s32) -> result<_, string>;
 }

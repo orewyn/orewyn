@@ -1,6 +1,7 @@
 //! `orewyn:world/entity-damage` and `entity-death`: a plugin hears of the blows that animals
 //! take and of their deaths, and changes or cancels them.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -34,11 +35,11 @@ async fn summon(instance: &Instance, ann: &mut TestClient, kind: &str, nbt: &str
 /// Swings once and returns what is seen in the second after.
 async fn hit(instance: &Instance, ann: &mut TestClient, kind: &str, id: i32) -> Vec<Other> {
     // The cooldown of the sword and the invulnerability pass.
-    ann.others_for(Duration::from_millis(900)).await.unwrap();
+    ann.others_in(Duration::from_millis(900)).await.unwrap();
     instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
-    ann.others_for(Duration::from_millis(200)).await.unwrap();
+    ann.others_in(Duration::from_millis(200)).await.unwrap();
     ann.attack(id).await.unwrap();
-    ann.others_for(Duration::from_secs(1)).await.unwrap()
+    ann.others_in(Duration::from_secs(1)).await.unwrap()
 }
 
 fn health(seen: &[Other], of: i32) -> Vec<f32> {
@@ -71,12 +72,12 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
     let (_dir, instance, mut ann) = ranch().await;
     let chicken = summon(&instance, &mut ann, "chicken", "").await;
     instance.command("tp Ann @e[type=chicken,limit=1]");
-    ann.others_for(Duration::from_millis(900)).await.unwrap();
+    ann.others_in(Duration::from_millis(900)).await.unwrap();
     instance.command("tp Ann @e[type=chicken,limit=1]");
-    ann.others_for(Duration::from_millis(200)).await.unwrap();
+    ann.others_in(Duration::from_millis(200)).await.unwrap();
     ann.attack(chicken).await.unwrap();
     // The orbs and the items fall where she stands.
-    let got = ann.seen_for(Duration::from_secs(3)).await.unwrap();
+    let got = ann.seen_in(Duration::from_secs(3)).await.unwrap();
     let seven = |s: &Seen| matches!(s, Seen::Experience { total: 7, .. });
     assert!(got.iter().any(seven), "{got:?}");
     let lines = logs::lines();
@@ -86,7 +87,7 @@ async fn a_plugin_reads_and_changes_what_a_death_leaves() {
         "{lines:?}"
     );
     instance.command("clear Ann diamond 0");
-    ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    ann.seen_in(Duration::from_secs(1)).await.unwrap();
     let lines = logs::lines();
     assert!(
         logs::has_line(&["minecraft.command.name=\"clear\"", "Found 1"]),
@@ -136,8 +137,8 @@ async fn dispensed_at(
          id:\"minecraft:tipped_arrow\",\
          components:{{\"minecraft:potion_contents\":{{potion:\"minecraft:slowness\"}}}}}}]}}"
     ));
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     instance.command(&format!("setblock 5 63 {z} redstone_block"));
-    let seen = ann.others_for(Duration::from_secs(1)).await.unwrap();
+    let seen = ann.others_in(Duration::from_secs(1)).await.unwrap();
     (id, seen)
 }

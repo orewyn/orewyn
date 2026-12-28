@@ -1,5 +1,6 @@
 //! What plugins draw on maps: what each client sees of it and what the save keeps.
 
+use crate::common::clock::InGame;
 use orewyn::tools::testclient::protocol::generated::types::MapColorPatch;
 use orewyn::tools::testclient::{MapPicture, Seen, TestClient};
 
@@ -21,7 +22,7 @@ async fn patches(client: &mut TestClient, picture: &mut MapPicture, color: u8) -
     let mut sizes = Vec::new();
     for _ in 0..150 {
         let wait = std::time::Duration::from_millis(200);
-        for seen in client.seen_for(wait).await.unwrap() {
+        for seen in client.seen_in(wait).await.unwrap() {
             let Seen::MapData(update) = seen else {
                 continue;
             };

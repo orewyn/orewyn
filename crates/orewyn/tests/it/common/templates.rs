@@ -1,5 +1,6 @@
 //! A template for tests: a flat world that an instance saved.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 use std::sync::Arc;
 use std::time::Duration;
@@ -39,6 +40,7 @@ pub async fn make_template(format: Format, path: &Path) {
     let providers = WorldProviders::default().generator("test:flat", flat());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     let (mut client, _) = join(&instance, "Maker").await;
     assert!(

@@ -1,5 +1,6 @@
 //! A written book gets its selectors and scores filled in when it is first opened.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -54,7 +55,7 @@ async fn give(instance: &Instance, player: &mut Player, pages: &str) {
 async fn read(player: &mut Player) -> Vec<String> {
     let hand = InteractionHand::MainHand;
     player.client.use_item(hand, (0.0, 0.0), 99).await.unwrap();
-    let seen = player.client.seen_for(Duration::from_millis(1000)).await;
+    let seen = player.client.seen_in(Duration::from_millis(1000)).await;
     let mut book = None;
     for event in seen.unwrap() {
         match event {

@@ -4,26 +4,28 @@
 //! `workers = 1` has no pool: [`Pool::map`] is a loop on the calling thread
 //! ([ADR-0058](../../../../docs/adr/ADR-0058-the-single-worker-path.md)). In both
 //! paths the results come back in the order of the units, so the worker
-//! count changes the time of a phase and never its result.
+//! count changes the time of a phase and never its result. The threads of the plugins are
+//! apart from the workers.
 
 use std::io;
-use std::sync::OnceLock;
 use std::sync::atomic::AtomicU64;
+use std::sync::{Arc, OnceLock};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
 use rayon::prelude::*;
 
 mod pace;
+mod plugins;
 
 pub use pace::Pace;
 
-use super::beside::Beside;
+use super::beside::{Beside, Kind};
 use crate::kernel::replay::clock;
 
 /// Starts a named thread. Every thread of the kernel and the host starts
 /// here, so clippy's `disallowed-methods` can reject `std::thread::spawn`
-/// everywhere else. Plugins start no threads.
+/// everywhere else. Plugins start no threads: the host runs them on the threads of the pool.
 ///
 /// # Errors
 ///
@@ -41,12 +43,20 @@ pub fn spawn_thread<T: Send + 'static>(
         .spawn(work)
 }
 
+fn cores() -> usize {
+    std::thread::available_parallelism().map_or(1, usize::from)
+}
+
 /// The pool of a kernel: none for one worker.
 pub struct Pool {
     in_tick: Option<rayon::ThreadPool>,
     workers: usize,
     /// The threads beside the ticks: as many as the workers, or this many.
     beside_threads: Option<usize>,
+    /// The threads of the plugins, from the first call on; `None` when they did not start.
+    plugins: OnceLock<Option<Arc<Beside>>>,
+    /// As many as the cores, or this many.
+    plugin_threads: Option<usize>,
     /// Every paced phase goes to the workers ([`Pool::sharing_small`]).
     share_small: bool,
     /// Those threads, from the first work for them on; `None` when they did not start.
@@ -61,11 +71,7 @@ impl Pool {
     ///
     /// A thread of the pool could not start.
     pub fn new(workers: usize) -> io::Result<Self> {
-        let workers = if workers == 0 {
-            std::thread::available_parallelism().map_or(1, usize::from)
-        } else {
-            workers
-        };
+        let workers = if workers == 0 { cores() } else { workers };
         if workers <= 1 {
             return Ok(Self::single());
         }
@@ -84,6 +90,8 @@ impl Pool {
             beside_threads: None,
             share_small: false,
             beside: OnceLock::new(),
+            plugins: OnceLock::new(),
+            plugin_threads: None,
         })
     }
 
@@ -96,6 +104,8 @@ impl Pool {
             beside_threads: None,
             share_small: false,
             beside: OnceLock::new(),
+            plugins: OnceLock::new(),
+            plugin_threads: None,
         }
     }
 
@@ -124,7 +134,7 @@ impl Pool {
     /// returns at once. If those threads cannot start it runs here. `work` must not panic.
     pub(crate) fn beside(&self, work: impl FnOnce() + Send + 'static) {
         let started = self.beside.get_or_init(|| {
-            Beside::new(self.beside_threads())
+            Beside::new(self.beside_threads(), Kind::CHUNKS)
                 .inspect_err(|e| {
                     tracing::error!(
                         exception.message = %e,

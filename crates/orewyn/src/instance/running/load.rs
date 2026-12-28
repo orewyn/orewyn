@@ -19,8 +19,6 @@ use crate::model::{EdgeEvents, EdgeLink, RegistrySync};
 use crate::plugin::host::{ClusterCalls, Host, NativePlugin, PipelineSettings};
 use orewyn_shared::world::BiomeRegistry;
 
-use super::TICK;
-
 /// What the start was asked for.
 pub(super) struct Start<'a> {
     pub(super) config: &'a Config,
@@ -111,7 +109,7 @@ pub(super) fn load(
         &worlds,
         natives,
         events,
-        TICK,
+        config.tick_length,
         PipelineSettings {
             events: &config.events,
             regions: config.regions,

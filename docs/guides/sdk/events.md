@@ -63,6 +63,8 @@ fn generated(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
 
 `ctx.keep_chunk(world, [x, z])` keeps a chunk loaded and ticking with nobody near it, from the end of the tick, and `ctx.release_chunk` lets it go. Both need `host:worlds/manage`. A plugin holds at most 256 chunks over all worlds; they are not saved ([ADR-0368](../../adr/ADR-0368-world-and-chunk-events.md)).
 
+`ctx.add_forced_chunk(world, [x, z])` and `ctx.remove_forced_chunk` force load a chunk as `/forceload` does, and need `host:worlds/manage`. `ctx.forced_chunks(world)` lists them and needs `host:worlds/read`. A forced chunk is saved with the world, has no limit and stays when the plugin is turned off ([ADR-0812](../../adr/ADR-0812-plugins-force-load-chunks.md)).
+
 ## Timers
 
 A `world-plugin` or `stateful-world-plugin` crate with `host:schedule/timers` in `[plugin.permissions] request` runs code later or on a repeat. `ctx.after(name, ticks)` runs the timer handler once, `ticks` ticks from now; `ctx.every(name, ticks)` runs it every `ticks` ticks until it is cancelled; `ctx.cancel(name)` cancels one and returns `false` when nothing was pending. No decide handler may call them. The handler is a method of the `#[orewyn::handlers]` block, `#[orewyn::timer] fn timer(&mut self, ctx: &mut Ctx, name: &str)`, and it gets every timer that is due for the copy.
@@ -94,7 +96,7 @@ A timer belongs to the plugin, so its name must say which world or player it is 
 
 All reads of one handler come from one view of the instance: blocks, players, entities, world settings, the settings files of the plugin and the facts about the instance, as the kernel last published them. A write does not show in the handler that made it. To read it, call `ctx.after_applied("name")` (permission `host:schedule/timers`): the timer handler gets `name` once a view shows the change.
 
-With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The database of the plugin and the values that it stores on players are not part of a view: they are read as they are now.
+With the permission `host:views/read`, `ctx.view_number()` says which view a handler reads, and `ctx.move_to_latest_view()` moves it to the newest. `ctx.keep_view("lost")` keeps the view for the handlers that follow, until `move_to_latest_view`. A kept view that holds more than `plugin-limits.view-memory-mib` is taken away, and the timer handler gets `lost`. Handles of players who left stop working, also in a kept view. The database of the plugin and the values that it stores on players are not part of a view: they are read as they are now.
 
 ## Loot tables
 
@@ -203,9 +205,9 @@ fn load(ctx: &mut Ctx, _event: &Reaction<'_, AdvancementLoad>) -> Result<(), Err
 # let _ = load;
 ```
 
-The name must not be in the `minecraft` namespace. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Players keep their progress when a plugin is reloaded or turned off.
+The `minecraft` namespace is vanilla's. With [`vanilla:advancements`](../plugins.md#turn-off-parts-of-vanilla-survival) off, a plugin may add under it, as many as vanilla has, and so bring vanilla's tree itself. A player's saved progress is kept by name. Otherwise a plugin keeps at most 1024 advancements. A title or description is a string, or a component of `text` or `translate` with a colour, styles, `with` and `extra`; hover and click events are refused. A `parent` may be vanilla's or another plugin's; an advancement whose parent nobody adds is left out. Of two plugins that add one name, the one whose ID sorts last wins. Players keep their progress when a plugin is reloaded or turned off.
 
-`experience`, `recipes` and `loot` rewards are given by the server, the loot from your own tables too. A `function` reward raises `orewyn:advancement/reward`, because a function is plugin code here. React to it, and check the name, since each plugin that reacts gets every one:
+`experience`, `recipes` and `loot` rewards are given by the server, the loot from your own tables too. A `function` reward runs the function of a [data pack](../worlds.md#data-packs) that has the name, and raises `orewyn:advancement/reward`, so that a plugin can give it code of its own. React to the event, and check the name, since each plugin that reacts gets every one:
 
 ```rust
 use orewyn::events::{AdvancementReward, Reaction};
@@ -220,6 +222,30 @@ fn reward(ctx: &mut Ctx, event: &Reaction<'_, AdvancementReward>) -> Result<(), 
 # let _ = reward;
 ```
 
+### List the advancements
+
+With `host:advancements/read` a plugin lists every advancement that the server awards: vanilla's and those of plugins. `ctx.advancements()` gives them in the order of their IDs, each with `id`, `parent` (`None` for the top of a tree) and the names of its `criteria`. Decide may call it. The list is long, so ask when you need it, not each tick.
+
+For `advancement grant ... from`, take one advancement and everything below it, and grant each:
+
+```rust
+# use orewyn::prelude::*;
+fn grant_from(ctx: &mut Ctx, player: PlayerHandle, from: &str) -> Result<(), Error> {
+    let all = ctx.advancements()?;
+    let mut found = vec![from.to_owned()];
+    let mut next = 0;
+    while let Some(parent) = found.get(next).cloned() {
+        let children = all.iter().filter(|a| a.parent.as_deref() == Some(parent.as_str()));
+        found.extend(children.map(|a| a.id.clone()));
+        next += 1;
+    }
+    found.iter().try_for_each(|id| ctx.grant_advancement(player, id))
+}
+# let _ = grant_from;
+```
+
+`until` follows `parent` upwards, `through` does both, and `everything` takes the whole list.
+
 ## A player's progress and toasts
 
 With `host:progress/read` a plugin reads how far a player is, and with `host:progress/write` it changes that. Both need a `world-plugin` or `stateful-world-plugin` crate. Changes apply after the plugin calls of the tick.
@@ -233,6 +259,7 @@ if !ctx.advancement(player, "minecraft:story/root")?.done {
 let jumps = ctx.statistic(player, StatKind::Custom, "minecraft:jump")?;
 ctx.set_statistic(player, StatKind::Custom, "minecraft:jump", jumps + 1)?;
 ctx.show_toast(player, "minecraft:diamond", "Well done", Frame::Goal)?;
+ctx.give_recipe(player, "minecraft:chest")?;
 # Ok(())
 # }
 # let _ = progress;
@@ -256,6 +283,8 @@ ctx.raise_used_ender_eye(player, stronghold)?;
 | `orewyn:advancement/done` | For every completion, by play or by a grant, recipe advancements too. A cancel stops the chat message; the rewards are given all the same |
 | `orewyn:advancement/revoke` | When a plugin revoked something that the player had |
 | `orewyn:statistic/change` | For each change, with the new value and what was added. Distances and counters of time raise nothing |
+
+`ctx.give_recipe` and `ctx.take_recipe` unlock and lock a recipe of the player's recipe book, and `*` means every one, as for vanilla's `recipe` command. The book shows the crafting, smelting, blasting and smoking recipes, those of plugins too; any other name is an error. A plugin's new recipe can be given from the tick after `ctx.add_recipe`. The book is saved with the player, and each new unlock counts for `minecraft:recipe_unlocked` criteria. With `limited_crafting`, a player crafts only what is unlocked.
 
 ## Health, food, effects and movement
 
@@ -298,7 +327,7 @@ fn hurry(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 - Adding an ID again replaces the modifier. An attribute keeps 64 modifiers of plugins at most.
 - A modifier stays and ends as a base value does.
 - `attribute_modifiers` lists those that plugins added, not those of items and effects.
-- For a mob or a player that you name by UUID, `add_attribute_modifier_any` and `remove_attribute_modifier_any` need `host:entities/any`.
+- For a mob or a player that you name by UUID, `add_attribute_modifier_any` and `remove_attribute_modifier_any` change them, and `attribute_any` and `attribute_modifiers_any` [read them](data.md#read-an-attribute). All need `host:entities/any`.
 
 ### Hunger
 
@@ -385,6 +414,26 @@ fn check(ev: &PlayerMove) -> Decisions<PlayerMove> {
 `ctx.tick()` tells events of different ticks apart. Inside a tick, `ctx.arrival()` tells when the client's message reached the instance, counted from when the instance stopped taking messages for the tick before, so two clicks of one tick are as far apart as their two values. Client events, those with a `seq`, have it; other events, such as `break-block`, `drop-item` or a sneak, give `None`. A replay gives the recorded value ([ADR-0486](../../adr/ADR-0486-client-events-carry-their-arrival.md)). Values of 50 ms or more mean that the tick ran long.
 
 The manifest asks for it with `sets = ["cancel"]` under `[plugin.events."orewyn:player/move"]`. A plugin that subscribes to no client event costs nothing for them.
+
+### Camera
+
+`ctx.spectate(player, uuid)` gives a spectator the view through a player, an entity or an NPC, as `/spectate` does, and `ctx.stop_spectating(player)` gives its own view back. Both need `host:clients/manage`.
+
+```rust
+use orewyn::cmd::Entity;
+use orewyn::prelude::*;
+
+fn watch(ctx: &mut Ctx, player: PlayerHandle, what: &Entity) -> Result<(), Error> {
+    ctx.set_game_mode(player, GameMode::Spectator)?;
+    ctx.spectate(player, &what.uuid)
+}
+# let _ = watch;
+```
+
+- Only a spectator views through something. Set the mode first: both changes apply after the call, in the order asked. While a plugin watches `orewyn:player/game-mode`, the mode changes only after that event, so call `spectate` when you hear it.
+- The player goes to the target, also in another world, and follows it.
+- The view ends when the player sneaks, is teleported or leaves spectator mode, or the target leaves the world ([spectating](../run.md#spectating)). No event tells of this.
+- Nothing happens when nobody has the UUID, or what has it is hidden from the player. The player's own UUID gives its own view back.
 
 ### Vehicles
 
@@ -483,6 +532,7 @@ fn check(ev: &PlayerPortal) -> Decisions<PlayerPortal> {
     match ev.portal {
         PortalKind::Nether => Decisions::new().set_target("acme:underworld"),
         PortalKind::End => Decisions::new().cancel(),
+        _ => Decisions::new(),
     }
 }
 # let _ = check;
@@ -493,6 +543,7 @@ The manifest asks for the kinds it uses, under `[plugin.events."orewyn:player/po
 A plugin can also run the whole travel: watch this event, find the partner portal, and move the player.
 
 - `ctx.find_points(world, center, radius, "minecraft:nether_portal")` finds portal blocks in a world, loaded or not. The answer arrives in the next tick at `#[orewyn::points_found]` with the same ticket. It needs `host:blocks/read`. A radius is at most 128, and a plugin searches at most 4 times in one tick. Nothing is generated.
+- `ctx.locate_point` gives only the nearest one, at most 256 blocks away ([nearest point](data.md#find-biomes-and-points-of-interest)).
 - `ctx.dimension(world)` says which kind of world a world is (`host:worlds/read`).
 - `ctx.move_player_to(player, world, position)` moves the player (`host:worlds/manage`). A player that a plugin moves into a portal does not travel again until it leaves the portal.
 - How long a player stands in a portal is set per world by the game rules `playersNetherPortalDefaultDelay` and `playersNetherPortalCreativeDelay`.
@@ -723,7 +774,7 @@ ctx.clear_respawn_point(player)
 
 `sleep` asks for no light, monsters or reach. It does nothing when the block is no bed, the bed is taken, or the player sleeps already, is dead or is a spectator. A point without `forced` is dropped at respawn when its bed or charged anchor is gone.
 
-To run sleep yourself, set `"vanilla:sleep" = false`: a bed then does nothing when clicked, nobody counts the sleepers and daylight wakes nobody. A sleeper still gets up when hurt, moved, when the bed breaks or when the client asks. To run the day yourself, set `"vanilla:daylight" = false`, and set the time and the weather with `set_world_time` and `set_world_weather`. `ctx.weather_timers(world)` and `set_world_weather_timers` read and write how long the weather lasts, which is saved with the world ([weather timers](../worlds.md#weather-timers)). `ctx.dimension(world)` and `ctx.world_clock(world)` (`rate`, `paused`) read the dimension type and the day clock, with `host:worlds/read`.
+To run sleep yourself, set `"vanilla:sleep" = false`: a bed then does nothing when clicked, nobody counts the sleepers and daylight wakes nobody. `ctx.sleep` asks about no monsters; [`ctx.mobs_near`](data.md#mobs-near-a-point) finds them. A sleeper still gets up when hurt, moved, when the bed breaks or when the client asks. To run the day yourself, set `"vanilla:daylight" = false`, and set the time and the weather with `set_world_time` and `set_world_weather`. `ctx.weather_timers(world)` and `set_world_weather_timers` read and write how long the weather lasts, which is saved with the world ([weather timers](../worlds.md#weather-timers)). `ctx.dimension(world)` and `ctx.world_clock(world)` (`rate`, `paused`) read the dimension type and the day clock, with `host:worlds/read`.
 
 `ctx.set_world_clock_rate(world, rate)` (0.00001 to 1000) and `ctx.set_world_clock_paused(world, paused)` change the day clock, as `/time rate`, `/time pause` and `/time resume` do in vanilla, with `host:worlds/manage`. Both apply at the end of the tick and are saved with the world. Worlds of one save share a clock, and `orewyn:world/settings-changed` names only the world of the call. A plugin that runs the day itself reads `rate` and `paused` and follows them.
 
@@ -871,7 +922,7 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 | `orewyn:player/enchant-item` | `PlayerEnchantItem` | `player`, `block`, `item`, `button`, `level`, `cost` | `cancel`, `set_cost`, `modify_cost` | Nothing is enchanted or paid |
 | `orewyn:player/experience` | `PlayerExperience` | `player`, `amount`, `levels`, `cause` (`ExperienceCause`) | `cancel`, `set_amount`, `modify_amount` | The experience does not change |
 
-`experience` is raised for orbs, advancements, `ctx.give_experience`, `ctx.add_experience` and the payments of an enchanting table and an anvil. A cancelled payment makes the work free. A death takes experience without the event ([`death`](#death-and-respawn) decides that), and so does a plugin that sets a level. Only players raise `step-on-block`. Like the events below, these change nothing until the plugins have answered.
+`experience` is raised for orbs, advancements, `ctx.give_experience`, `ctx.add_experience` and the payments of an enchanting table and an anvil. A cancelled payment makes the work free. A death takes experience without the event ([`death`](#death-and-respawn) decides that), and so does a plugin that sets a level. Only players raise `step-on-block`. A plugin that claims a block hears of the players and mobs on it with the [`step-on` and `fall-on` hooks](blocks.md#steps-and-falls). Like the events below, these change nothing until the plugins have answered.
 
 ### Clicks in messages
 
@@ -1188,11 +1239,22 @@ fn open(ctx: &mut Ctx, player: PlayerHandle, mob: u32, sold: u32) -> Result<(), 
 - Nothing opens when the mob has no hit box, the player is too far, dead or a spectator, or another player trades with the mob.
 - A trade gives the player no experience, statistic or advancement. Give those yourself on the event.
 
+A villager trade counts for advancements when your plugin tells of it with `raise_villager_trade` (permission `host:progress/write`): the player, the UUID of the entity that they traded with and the item that they got. A `minecraft:villager_trade` criterion then matches as in vanilla, on the `item` and on the type of the `villager`, in an advancement of a data pack too. The entity is in the player's world; nothing happens when there is none. A shift click that takes an offer several times is several trades to vanilla: call it once for each.
+
+```rust
+# use orewyn::prelude::*;
+# fn bought(ctx: &mut Ctx, player: PlayerHandle, villager: u128) -> Result<(), Error> {
+ctx.raise_villager_trade(player, villager, &Item::new("bread").count(6))?;
+# Ok(())
+# }
+# let _ = bought;
+```
+
 To run the trade of the villagers of a world, set `"vanilla:trading" = false` in `[plugins]`. Then:
 
 1. React to `orewyn:player/interact-entity` with a villager, and read its data with `ctx.fetch_data` (permission `host:nbt/read`).
 2. At `#[orewyn::data_read]`, build the offers from `Offers`, `VillagerData` and `Xp`, and open the screen with `EntityName::Uuid`. A villager with no offers yet draws them from the files `trade_set` and `villager_trade` of `host:vanilla-data`.
-3. At `orewyn:player/menu-trade`, write the uses, the experience and the level back with `ctx.merge_data` (permission `host:nbt/write`).
+3. At `orewyn:player/menu-trade`, write the uses, the experience and the level back with `ctx.merge_data` (permission `host:nbt/write`), and tell the advancements with `raise_villager_trade`.
 
 The test plugin [`trades`](../../../test/plugins/trades/src/lib.rs) does this.
 

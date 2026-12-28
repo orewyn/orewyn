@@ -62,8 +62,9 @@ impl State {
             kind,
             uuid,
             position: riding.hull(vehicle)?.position,
-            // Nobody steers a player.
+            // Nobody steers a player or a minecart.
             steering: !player
+                && self.tracking.cart_world(vehicle).is_none()
                 && riding.riders(vehicle).first() == Some(&rider)
                 && self.has_steering_item(rider, vehicle)
                 && self

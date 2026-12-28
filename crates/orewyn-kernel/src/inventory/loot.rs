@@ -7,6 +7,7 @@ use orewyn_shared::world::loot::{ContainerLoot, LootBook};
 use orewyn_contracts::Part;
 
 use super::container::Kind;
+use crate::kernel::chunks::WorldChunks;
 use crate::kernel::tick::State;
 use crate::model::item::{ContainerData, ContainerFormat, ItemTable};
 
@@ -26,27 +27,34 @@ impl State {
         ) else {
             return None;
         };
-        let (table, seed, rest) = chunks.block_entity(pos).and_then(|n| format.take_loot(n))?;
-        let mut data = format.read(&self.inventories.data.table, &rest);
-        let loot = ContainerLoot {
-            world,
-            world_seed: chunks.seed(),
-            table: &table,
-            seed,
-        };
-        fill(
-            &*book,
-            &*format,
-            &self.inventories.data.table,
-            loot,
-            size,
-            &mut data,
-        )?;
-        chunks.set_block_entity(pos, rest);
+        let items = &self.inventories.data.table;
+        let (table, data) = unpack_loot(chunks, &*format, &*book, items, (world, pos, size))?;
         self.write_container(world, pos, kind, &data);
         self.block_flow(world, pos, None, Cause::Loot);
         Some(table)
     }
+}
+
+/// Rolls the loot of the container at `pos` of `size` slots and takes the table off its block
+/// entity. Gives the table and the contents, which the caller writes.
+pub(crate) fn unpack_loot(
+    chunks: &mut WorldChunks,
+    format: &dyn ContainerFormat,
+    book: &dyn LootBook,
+    items: &ItemTable,
+    (world, pos, size): (&str, Pos, u8),
+) -> Option<(String, ContainerData)> {
+    let (table, seed, rest) = chunks.block_entity(pos).and_then(|n| format.take_loot(n))?;
+    let mut data = format.read(items, &rest);
+    let loot = ContainerLoot {
+        world,
+        world_seed: chunks.seed(),
+        table: &table,
+        seed,
+    };
+    fill(book, format, items, loot, size, &mut data)?;
+    chunks.set_block_entity(pos, rest);
+    Some((table, data))
 }
 
 /// Adds the loot to the free slots of `data`. `None` if the table could not be rolled.

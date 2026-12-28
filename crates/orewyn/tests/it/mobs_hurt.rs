@@ -5,6 +5,7 @@ mod credit;
 mod crowding;
 mod name_tags;
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::{Duration, Instant};
 
@@ -31,7 +32,7 @@ pub(crate) async fn until(
     let deadline = Instant::now() + Duration::from_secs(30);
     while !done(seen) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(client.others_for(Duration::from_millis(100)).await.unwrap());
+        seen.extend(client.others_in(Duration::from_millis(100)).await.unwrap());
     }
 }
 
@@ -69,10 +70,10 @@ async fn hit(instance: &Instance, ann: &mut TestClient, cow: i32) -> Vec<Other> 
 
 /// [`hit`] on the only animal of `kind`.
 async fn hit_a(kind: &str, instance: &Instance, ann: &mut TestClient, id: i32) -> Vec<Other> {
-    let mut seen = ann.others_for(BETWEEN_SWINGS).await.unwrap();
+    let mut seen = ann.others_in(BETWEEN_SWINGS).await.unwrap();
     // It runs, so she goes after it.
     instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
-    seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
     ann.attack(id).await.unwrap();
     seen.extend(next(ann, |s| s.contains(&Other::Damaged(id))).await);
     seen
@@ -90,10 +91,10 @@ pub(crate) async fn hunt(
     let mut seen = Vec::new();
     while !removed(&seen, id) {
         assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(ann.others_for(BETWEEN_SWINGS).await.unwrap());
+        seen.extend(ann.others_in(BETWEEN_SWINGS).await.unwrap());
         if !seen.contains(&Other::Signalled(id, 3)) {
             instance.command(&format!("tp Ann @e[type={kind},limit=1]"));
-            seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
+            seen.extend(ann.others_in(Duration::from_millis(100)).await.unwrap());
             ann.attack(id).await.unwrap();
         }
     }
@@ -105,7 +106,7 @@ async fn a_hit_cow_runs_and_a_dead_one_drops_what_it_has() {
     let (instance, mut ann, cow) = ranch(&config(None)).await;
     let start_at = {
         let mut seen = hit(&instance, &mut ann, cow).await;
-        seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
         seen
     };
     // It runs further than the knockback takes it.
@@ -148,7 +149,7 @@ async fn a_hurt_cow_is_still_hurt_after_a_restart() {
     let cow = spawned(&seen, "cow")[0];
     // A cow has 10 health and the sword takes 6, so one more swing is enough.
     let mut seen = hit(&instance, &mut ann, cow).await;
-    seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(1)).await.unwrap());
     assert!(seen.contains(&Other::Signalled(cow, 3)), "{seen:#?}");
     instance.shutdown().await;
 }
@@ -164,7 +165,7 @@ async fn a_dead_goat_leaves_experience_and_no_items() {
     // It has 10 health, as a cow has, so two swings of the sword kill it.
     let mut seen = hit_a("goat", &instance, &mut ann, goat).await;
     seen.extend(hit_a("goat", &instance, &mut ann, goat).await);
-    seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
+    seen.extend(ann.others_in(Duration::from_secs(2)).await.unwrap());
     assert!(seen.contains(&Other::Signalled(goat, 3)), "{seen:#?}");
     assert!(!spawned(&seen, "experience_orb").is_empty(), "{seen:#?}");
     assert!(spawned(&seen, "item").is_empty(), "{seen:#?}");
@@ -199,9 +200,9 @@ async fn a_bee_dies_of_two_swings_of_a_sword() {
     // A bee has 10 health and the sword takes 6. It flies about, so she goes after it.
     let mut seen = Vec::new();
     for _ in 0..2 {
-        seen.extend(ann.others_for(BETWEEN_SWINGS).await.unwrap());
+        seen.extend(ann.others_in(BETWEEN_SWINGS).await.unwrap());
         instance.command("tp Ann @e[type=bee,limit=1]");
-        seen.extend(ann.others_for(Duration::from_millis(200)).await.unwrap());
+        seen.extend(ann.others_in(Duration::from_millis(200)).await.unwrap());
         ann.attack(bee).await.unwrap();
         seen.extend(next(&mut ann, |s| s.contains(&Other::Damaged(bee))).await);
     }

@@ -1,6 +1,7 @@
 //! The entities of a world are saved with their chunks (ADR-0448): they are there after the
 //! chunk unloads and loads again, and after a restart.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -34,7 +35,7 @@ pub(super) fn config(dir: &Path) -> String {
 }
 
 pub(super) async fn seen(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_secs(2)).await.unwrap()
+    client.others_in(Duration::from_secs(2)).await.unwrap()
 }
 
 /// What a client sees when it leaves the spawn and returns: the entities of chunks that it

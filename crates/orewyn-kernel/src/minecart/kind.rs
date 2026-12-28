@@ -72,7 +72,7 @@ impl Cart {
             [vx * keep * wet, 0.0, vz * keep * wet]
         };
         self.velocity = match self.kind {
-            // An empty cart. A cart with a rider keeps 0.997 (#635).
+            // An empty cart. What a rider changes of it is for the plugin that rides carts.
             CartKind::Plain | CartKind::Tnt { .. } => drag(SLOW),
             CartKind::Chest | CartKind::Hopper { .. } => {
                 let keep = f64::from(self.container_drag(water, items));

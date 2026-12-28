@@ -1,6 +1,8 @@
 //! Within the bounds of a structure with spawn overrides, the cycle spawns the mobs of the
 //! structure and not those of the biome (ADR-0409).
 
+use crate::common::clock::InGame;
+use crate::common::clock::count_ticks;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -79,11 +81,12 @@ async fn spawned(structure: &'static str, start: i32, time: &str) -> Vec<i32> {
     let providers = WorldProviders::default().generator("test:flat", built);
     let instance = Instance::start_full(&plain(&text), Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     instance.command("gamerule advance_time false");
     instance.command(&format!("time set {time}"));
     let mut ann: TestClient = joined(&instance, "Ann").await;
-    let others = ann.others_for(Duration::from_secs(5)).await.unwrap();
+    let others = ann.others_in(Duration::from_secs(5)).await.unwrap();
     instance.shutdown().await;
     others
         .into_iter()

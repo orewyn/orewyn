@@ -23,6 +23,10 @@ toml = { workspace = true }
 tracing = { workspace = true }
 wasmparser = { workspace = true }
 
+[build-dependencies]
+anyhow = { workspace = true, features = ["std"] }
+orewyn-witgen = { path = "../orewyn-witgen" }
+
 [dev-dependencies]
 # Tests see every module.
 orewyn-contracts = { path = ".", features = ["instance"] }

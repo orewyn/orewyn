@@ -8,13 +8,15 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use serde_json::Value;
 
 use super::checks;
+use crate::model::ListedAdvancement;
 use crate::model::item::ItemData;
 use crate::vanilla::progress::catalogue::Source;
 use crate::vanilla::progress::{Catalogue, Error, Id};
 
 /// The longest JSON of one advancement, in bytes.
 const MAX_JSON: usize = 64 * 1024;
-/// The most advancements that one plugin keeps.
+/// The most advancements that one plugin keeps outside the namespace `minecraft`. In it,
+/// a plugin keeps as many as vanilla has.
 const MAX_ADDED: usize = 1024;
 
 pub(super) struct Book {
@@ -30,6 +32,10 @@ struct State {
     added: BTreeMap<Id, BTreeMap<String, Value>>,
     built: Arc<Catalogue>,
     built_at: u64,
+}
+
+fn is_vanillas(id: &Id) -> bool {
+    id.as_str().starts_with("minecraft:")
 }
 
 impl Book {
@@ -84,24 +90,48 @@ impl Book {
             return Err(format!("the JSON is over {MAX_JSON} bytes"));
         }
         let id = Id::parse(id).map_err(|e| e.to_string())?;
-        if id.as_str().starts_with("minecraft:") {
+        // Vanilla's names are free only when vanilla's advancements are off.
+        let vanillas = is_vanillas(&id);
+        let most = if vanillas {
+            self.source.dropped()
+        } else {
+            MAX_ADDED
+        };
+        if most == 0 {
             return Err(format!("{id}: the namespace `minecraft` is vanilla's"));
         }
         let value: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
         checks::readable(&self.source, &self.items, &id, &value)?;
         let mut state = self.state();
-        let kept = state.added.values().filter(|by| by.contains_key(plugin));
+        let kept = state.added.iter();
+        let kept = kept.filter(|(id, by)| is_vanillas(id) == vanillas && by.contains_key(plugin));
         let had = state.added.get(&id).and_then(|by| by.get(plugin));
         if had == Some(&value) {
             return Ok(());
         }
-        if had.is_none() && kept.count() >= MAX_ADDED {
-            return Err(format!("a plugin keeps at most {MAX_ADDED} advancements"));
+        if had.is_none() && kept.count() >= most {
+            let space = if vanillas { " of `minecraft`" } else { "" };
+            return Err(format!("a plugin keeps at most {most} advancements{space}"));
         }
         let by = state.added.entry(id).or_default();
         by.insert(plugin.to_owned(), value);
         self.version.fetch_add(1, Ordering::Release);
         Ok(())
+    }
+
+    /// Every advancement of the catalogue as it is now.
+    pub(super) fn all(&self) -> Vec<ListedAdvancement> {
+        let (_, catalogue) = self.current();
+        let at = |i| catalogue.advancement(i);
+        let nodes = catalogue.indices().filter_map(at).map(|a| {
+            let criteria = a.criteria().filter_map(|c| catalogue.criterion(c));
+            ListedAdvancement {
+                id: a.id.to_string(),
+                parent: a.parent.and_then(at).map(|p| p.id.to_string()),
+                criteria: criteria.map(|c| c.name.to_string()).collect(),
+            }
+        });
+        nodes.collect()
     }
 
     pub(super) fn forget(&self, plugin: &str) {

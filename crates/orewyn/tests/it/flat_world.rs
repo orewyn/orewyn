@@ -1,6 +1,7 @@
 //! The flat world of the core, `orewyn:flat` (ADR-0556): the world of an instance that
 //! configures none.
 
+use crate::common::clock::count_ticks;
 use std::path::Path;
 
 use orewyn::instance::{Instance, WorldProviders};
@@ -17,6 +18,7 @@ async fn start(dir: &Path, extra: &str) -> Instance {
     let config = plain(&format!("gamemode = \"creative\"\n{extra}"));
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     // Players appear on the spawn point, not spread around it.
     instance.command("gamerule respawn_radius 0");
@@ -98,7 +100,9 @@ async fn a_world_that_names_a_vanilla_generator_does_not_start() {
     let dir = tempfile::tempdir().unwrap();
     std::env::set_current_dir(dir.path()).unwrap();
     let config = plain("[worlds.\"orewyn:world\"]\ngenerator = \"vanilla:overworld\"\n");
-    let started = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default()).await;
+    let started = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
+        .await
+        .inspect(count_ticks);
     let why = format!("{:#}", started.err().expect("no start"));
     assert!(why.contains("fallow:world-gen"), "{why}");
 }

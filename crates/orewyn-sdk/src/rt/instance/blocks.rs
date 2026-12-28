@@ -3,28 +3,49 @@
 use super::stations::StationInstance;
 #[cfg(orewyn_blocks)]
 use crate::ctx::Ctx;
-use crate::plugin::Handlers;
+use crate::plugin::BlockHandlers;
 
 forwarded! {
     /// The block hooks of a plugin. Not for plugin code.
     trait BlockInstance: StationInstance;
-    impl for Handlers => Handlers;
-    /// See [`Handlers::random_tick`].
+    impl for BlockHandlers => BlockHandlers;
+    /// See [`BlockHandlers::random_tick`].
     #[cfg(orewyn_blocks)]
     fn random_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
-    /// See [`Handlers::scheduled_tick`].
+    /// See [`BlockHandlers::scheduled_tick`].
     #[cfg(orewyn_blocks)]
     fn scheduled_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
-    /// See [`Handlers::neighbour_changed`].
+    /// See [`BlockHandlers::neighbour_changed`].
     #[cfg(orewyn_blocks)]
     fn neighbour_changed(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
-    /// See [`Handlers::shape_changed`].
+    /// See [`BlockHandlers::shape_changed`].
     #[cfg(orewyn_blocks)]
     fn shape_changed(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
-    /// See [`Handlers::entity_inside`].
+    /// See [`BlockHandlers::block_entity_tick`].
+    #[cfg(orewyn_blocks)]
+    fn block_entity_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
+    /// See [`BlockHandlers::entity_inside`].
     #[cfg(orewyn_blocks)]
     fn entity_inside(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
-    /// See [`Handlers::placed`].
+    /// See [`BlockHandlers::stepped_on`].
+    #[cfg(orewyn_blocks)]
+    fn stepped_on(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        who: &crate::events::HitTarget,
+        sneaking: bool,
+    );
+    /// See [`BlockHandlers::fallen_on`].
+    #[cfg(orewyn_blocks)]
+    fn fallen_on(
+        ctx: &mut Ctx,
+        level: &mut crate::blocks::Level<'_>,
+        at: crate::BlockPos,
+        who: &crate::events::HitTarget,
+        fallen: f64,
+    );
+    /// See [`BlockHandlers::placed`].
     #[cfg(orewyn_blocks)]
     fn placed(
         ctx: &mut Ctx,
@@ -32,7 +53,7 @@ forwarded! {
         at: crate::BlockPos,
         old: crate::blocks::BlockState,
     );
-    /// See [`Handlers::removed`].
+    /// See [`BlockHandlers::removed`].
     #[cfg(orewyn_blocks)]
     fn removed(
         ctx: &mut Ctx,
@@ -40,7 +61,7 @@ forwarded! {
         at: crate::BlockPos,
         old: crate::blocks::BlockState,
     );
-    /// See [`Handlers::block_event`].
+    /// See [`BlockHandlers::block_event`].
     #[cfg(orewyn_blocks)]
     fn block_event(
         ctx: &mut Ctx,
@@ -49,7 +70,10 @@ forwarded! {
         id: u8,
         param: u8,
     );
-    /// See [`Handlers::use_block`].
+    /// See [`BlockHandlers::moving_tick`].
+    #[cfg(orewyn_blocks)]
+    fn moving_tick(ctx: &mut Ctx, level: &mut crate::blocks::Level<'_>, at: crate::BlockPos);
+    /// See [`BlockHandlers::use_block`].
     #[cfg(orewyn_blocks)]
     fn use_block(
         ctx: &mut Ctx,

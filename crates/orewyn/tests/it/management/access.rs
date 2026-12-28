@@ -1,5 +1,6 @@
 //! Who may connect to the management protocol, with what, and over what.
 
+use crate::common::clock::count_ticks;
 use std::net::{Ipv4Addr, SocketAddr};
 use std::sync::Arc;
 use std::time::Duration;
@@ -134,7 +135,11 @@ async fn a_missing_secret_stops_the_start_and_says_what_to_set() {
          [management]\nenabled = true\nport = 0\ntls = false\n"
     );
     let config = Config::from_toml(&text).unwrap();
-    let error = Instance::start(&config).await.err().expect("no secret");
+    let error = Instance::start(&config)
+        .await
+        .inspect(count_ticks)
+        .err()
+        .expect("no secret");
     let error = format!("{error:#}");
     assert!(error.contains("management.secret-file"), "{error}");
 }
