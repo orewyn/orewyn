@@ -30,8 +30,6 @@ const FIRE_IMMUNE: i32 = -1;
 const FLAGS: u8 = 0;
 const ON_FIRE: i8 = 0x01;
 const FROZEN: u8 = 7;
-/// The mobs that act of the entity type tag `#fall_damage_immune`.
-const FALL_IMMUNE: [&str; 5] = ["bat", "bee", "chicken", "magma_cube", "parrot"];
 
 /// Shows the flames and the frost of a mob where its clients see something else, as after a
 /// load, which keeps what was shown but not the fire and the cold.
@@ -222,9 +220,6 @@ impl State {
         let (world, at) = (e.world().clone(), e.position);
         self.thudded(&world, id, at);
         self.footstep(id, at, BlockHook::FallOn, fallen);
-        if kind.is_some_and(|name| FALL_IMMUNE.contains(&name)) {
-            return;
-        }
         let Some(data) = self.player_settings.combat.clone() else {
             return;
         };
