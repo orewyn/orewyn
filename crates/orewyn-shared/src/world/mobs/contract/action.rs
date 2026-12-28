@@ -154,6 +154,7 @@ impl Wire for MobAnswer {
         u8::from(a.throws).put(out);
         u8::from(a.tames).put(out);
         a.attributes.put(out);
+        u8::from(a.keep).put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -209,6 +210,7 @@ impl Wire for MobAnswer {
             throws: u8::take(input)? != 0,
             tames: u8::take(input)? != 0,
             attributes: Wire::take(input)?,
+            keep: u8::take(input)? != 0,
         };
         Some(Self { number, action })
     }

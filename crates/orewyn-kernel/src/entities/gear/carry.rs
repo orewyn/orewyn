@@ -21,18 +21,23 @@ const THROW: f64 = 0.3;
 const THROWN_DELAY: u32 = 10;
 
 impl State {
-    /// Throws what the mob holds and then takes a loose item, as its mind chose.
+    /// Throws what the mob holds, takes a loose item and keeps what it holds, as its mind
+    /// chose.
     pub(in crate::entities) fn mob_carry(
         &mut self,
         id: EntityId,
         throw: Option<[f64; 3]>,
         take: Option<u128>,
+        keep: bool,
     ) {
         if let Some(at) = throw {
             self.mob_throw(id, at);
         }
         if let Some(item) = take {
             self.mob_take(id, item);
+        }
+        if keep {
+            self.mob_keep(id);
         }
     }
 
@@ -64,12 +69,24 @@ impl State {
             return;
         }
         self.set_gear(id, EquipmentSlot::MainHand, Some(stack));
-        if let Some(e) = self.entities.all.get_mut(&id) {
-            e.gear.get_or_insert_default().chances[index_of(EquipmentSlot::MainHand)] = KEPT_CHANCE;
-            // What took something keeps it, so it stays.
+        self.mob_keep(id);
+        self.remove_entity(item);
+    }
+
+    /// Makes what the main hand of the mob holds drop for certain.
+    fn mob_keep(&mut self, id: EntityId) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        let held = e
+            .gear
+            .as_mut()
+            .filter(|g| g.get(EquipmentSlot::MainHand).is_some());
+        if let Some(gear) = held {
+            gear.chances[index_of(EquipmentSlot::MainHand)] = KEPT_CHANCE;
+            // What keeps something stays.
             e.natural = None;
         }
-        self.remove_entity(item);
     }
 
     /// Throws what the main hand of the mob holds towards `at`.

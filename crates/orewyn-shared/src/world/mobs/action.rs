@@ -66,6 +66,10 @@ pub struct MobAction {
     pub take: Option<u128>,
     /// It throws what its main hand holds towards this point. It does so before it takes.
     pub throw_item: Option<[f64; 3]>,
+    /// It keeps what its main hand holds, as what it took: the stack drops for certain when
+    /// it dies, and it no longer despawns. For an item that a plugin put there. It counts
+    /// after `take`.
+    pub keep: bool,
     /// What the click of [`MobSenses::clicked`] does.
     pub answer: Option<ClickAnswer>,
 }
@@ -95,6 +99,7 @@ impl MobAction {
             looks: MobLooks::default(),
             take: None,
             throw_item: None,
+            keep: false,
             answer: None,
             throws: false,
             tames: false,

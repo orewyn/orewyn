@@ -82,6 +82,10 @@ pub enum MetadataValue {
     Bool(bool),
     /// The number of the state of an armadillo, from 0 (open) to 3 (unrolling).
     ArmadilloState(u8),
+    /// The number of what a copper golem does, from 0 (idle) to 4 (drops no item).
+    CopperGolemState(u8),
+    /// The number of the stage of weathered copper, from 0 (unaffected) to 3 (oxidized).
+    WeatheringCopperState(u8),
     /// A pose.
     Pose(Pose),
     /// The stack of an item, on the ground or in a display.

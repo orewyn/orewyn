@@ -283,6 +283,7 @@ let shot = MobAttack::Shoot(MobShot {
 |---|---|
 | `take` | The whole stack of the item with this ID goes into the empty main hand. The item must be wanted and within 1 block of the mob's box, and `mob_griefing` must be on. The stack drops for certain when the mob dies, and the mob no longer despawns |
 | `throw_item` | The mob throws what its main hand holds toward this point, at 0.3 blocks a tick. Nobody can pick it up for 10 ticks. A `throw_item` happens before a `take` |
+| `keep` | What the main hand holds drops for certain when the mob dies, as what it took, and the mob no longer despawns. Set it while the mob holds an item that you put there with `ctx.equip_any` (`host:entities/any`), such as one from a chest. A mob keeps the chance until it throws the item |
 | `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. Creative mode keeps the item. `None` does nothing |
 
 A click with a listed item goes to your mind and has no other use on the mob. Shears on a leashed mob, a name tag, a spawn egg and a lead still act first. Answer in the same tick that you see `clicked`: the click does not come again.
@@ -335,7 +336,8 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `markings` | `name` | `horse` |
 | `collar_color` | `name` | A dye colour, for a `wolf` or `cat` that is `tamed` |
 | `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
-| `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling` |
+| `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling`. `copper_golem`: `idle`, `getting_item`, `getting_no_item`, `dropping_item`, `dropping_no_item` |
+| `weather_state` | `name` | `copper_golem`: `unaffected`, `exposed`, `weathered`, `oxidized` |
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`; `fox` |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
