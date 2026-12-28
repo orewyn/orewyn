@@ -10,6 +10,7 @@ fn view() -> DialogView {
     };
     DialogView {
         seq: 7,
+        inline: Vec::new(),
         shown: Some(Dialog {
             id: MenuId {
                 plugin: "test:form".to_owned(),

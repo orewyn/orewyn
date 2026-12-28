@@ -144,6 +144,13 @@ impl TestClient {
         let dialog = self.dialog.as_ref().ok_or_else(missing)?;
         let action = self.button(button)?.get("action");
         let action = action.and_then(Nbt::as_compound).ok_or_else(missing)?;
+        // A static `custom` action sends what it holds, without the inputs.
+        if string(action, "type") == "minecraft:custom" {
+            return Ok(CustomClickAction {
+                id: Identifier::new(&string(action, "id")).map_err(|_| missing())?,
+                payload: LengthPrefixed(OptionalNbt(action.get("payload").cloned())),
+            });
+        }
         let mut payload = action
             .get("additions")
             .and_then(Nbt::as_compound)
