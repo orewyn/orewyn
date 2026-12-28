@@ -98,6 +98,8 @@ pub(crate) fn simple(packet: &Clientbound) -> Option<Seen> {
             (p.x, p.y, p.z),
             (p.x_dist, p.y_dist, p.z_dist),
             p.count.0,
+            p.x_max_speed,
+            p.override_limiter,
         ),
         Clientbound::PlayerAbilities(a) => Seen::Abilities {
             may_fly: a.flags.can_fly,

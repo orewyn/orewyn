@@ -219,10 +219,10 @@ pub enum PlayerCommand {
     },
     /// Shows many particles with options.
     Particles(crate::model::particles::ParticleBatch),
-    /// Shows particles.
+    /// Shows one packet of particles of one kind.
     Particle {
-        /// A vanilla particle with no options, without `minecraft:`.
-        name: String,
+        /// The particle, its options and whether it is forced.
+        style: crate::model::particles::ParticleStyle,
         /// The centre.
         position: [f64; 3],
         /// The spread on each axis, in blocks.

@@ -159,6 +159,14 @@ interface write {
   /// each); a velocity of zero keeps the particle's own motion.
   particles: func(player: player-handle, batch: list<u8>) -> result<_, string>;
 
+  /// Shows this player one particle packet, as vanilla's `/particle` sends it.
+  /// `kind` is a batch of `particles` with exactly one kind and no particle:
+  /// its origin is the centre. `dx`, `dy`, `dz` spread the particles on each
+  /// axis in blocks and `speed` (not negative) is the most that each flies off
+  /// with. `count` is at most 16384. A count of 0 shows one particle that
+  /// flies the way of `dx`, `dy`, `dz`, `speed` times as fast.
+  particle-burst: func(player: player-handle, kind: list<u8>, dx: f32, dy: f32, dz: f32, speed: f32, count: u32) -> result<_, string>;
+
   /// Plays a sound to this player from a place. `sound` is `namespace:path`, of
   /// vanilla (`minecraft:` may be left out) or of a resource pack, at most 256
   /// bytes. `category` is `master`, `music`, `record`, `weather`, `block`,

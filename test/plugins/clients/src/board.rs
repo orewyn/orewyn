@@ -149,7 +149,7 @@ impl TeamMove {
 /// `test:particles`: shows each player who joins 20 flames around a point,
 /// drops a particle that needs options, and refuses a count that is too high.
 /// Then shows one frame with options and a velocity, and a block that does
-/// not exist.
+/// not exist. Last it shows a forced burst, and two that are refused.
 #[orewyn::plugin(id = "test:particles")]
 pub struct Particles;
 
@@ -172,6 +172,14 @@ impl Particles {
         nowhere.push(&block, Vec3::default(), Vec3::default());
         if let Err(e) = ctx.show(p, &nowhere) {
             let _ = ctx.tell(p, &format!("refused: {e}"));
+        }
+        let dust = Particle::dust(Rgb(0, 0, 255), 1.5).forced();
+        let (at, spread) = ([3.5, 67.0, 2.5], [0.25, 0.5, 0.75]);
+        let _ = ctx.particle_burst(p, &dust, at, spread, 2.5, 40);
+        for (speed, count) in [(-1.0, 1), (0.0, 20000)] {
+            if let Err(e) = ctx.particle_burst(p, &dust, at, spread, speed, count) {
+                let _ = ctx.tell(p, &format!("refused: {e}"));
+            }
         }
     }
 }

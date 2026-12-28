@@ -3,6 +3,7 @@
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::PlayerCommand;
+use crate::model::particles::ParticleStyle;
 
 /// How far a particle is seen.
 const SEEN: f64 = 32.0;
@@ -33,7 +34,7 @@ impl State {
     ) {
         for player in self.players_near(None, world, position, SEEN) {
             let command = PlayerCommand::Particle {
-                name: name.to_owned(),
+                style: ParticleStyle::plain(name),
                 position,
                 spread,
                 speed,
