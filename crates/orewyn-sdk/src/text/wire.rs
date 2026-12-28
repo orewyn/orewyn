@@ -8,6 +8,8 @@ use super::{Span, Text};
 mod read;
 
 pub(crate) use read::parts as read_parts;
+#[cfg(orewyn_worlds)]
+pub(crate) use read::text as read_text;
 
 /// The bit of the style byte that says that an extras block follows the words.
 const EXTRAS: u8 = 0x80;
