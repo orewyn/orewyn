@@ -223,6 +223,8 @@ Version 0.1.0; implemented by the host.
 - `clear-effects(uuid: String) -> ()`
 - `set-attribute(uuid: String, name: String, value: f64) -> ()`
 - `reset-attribute(uuid: String, name: String) -> ()`
+- `add-attribute-modifier(uuid: String, name: String, modifier: attribute-modifier) -> ()`
+- `remove-attribute-modifier(uuid: String, name: String, modifier: String) -> ()`
 - `equip(uuid: String, items: Vec<u8>) -> ()`
 - `mount(uuid: String, vehicle: String) -> ()`
 - `dismount(uuid: String) -> ()`
@@ -489,6 +491,8 @@ Version 0.3.0; implemented by the host.
 - `clear-effects(player: Handle) -> ()`
 - `set-attribute(player: Handle, name: String, value: f64) -> ()`
 - `reset-attribute(player: Handle, name: String) -> ()`
+- `add-attribute-modifier(player: Handle, name: String, modifier: attribute-modifier) -> ()`
+- `remove-attribute-modifier(player: Handle, name: String, modifier: String) -> ()`
 - `set-velocity(player: Handle, x: f64, y: f64, z: f64) -> ()`
 - `sleep(player: Handle, x: i32, y: i32, z: i32) -> ()`
 - `wake(player: Handle) -> ()`
@@ -514,6 +518,7 @@ Version 0.3.0; implemented by the host.
 - `vitals(player: Handle) -> vitals-row`
 - `effects(player: Handle) -> String`
 - `attribute(player: Handle, name: String) -> f64`
+- `attribute-modifiers(player: Handle, name: String) -> Vec<attribute-modifier>`
 - `fishing(player: Handle) -> Option<bobber>`
 
 ## `host:profiles/lookup`

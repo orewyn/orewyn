@@ -56,6 +56,9 @@ pub(crate) fn call(
             let name = host_players::attribute(name)?.name;
             Act::Body(BodyChange::Attribute(name, None))
         }
+        ("remove-attribute-modifier", [Value::Str(name), Value::Str(id)]) => {
+            Act::Body(host_players::remove_modifier(name, id)?)
+        }
         ("equip", [Value::Bytes(items)]) => equip(worlds, items)?,
         _ => return Err(bad(function)),
     };

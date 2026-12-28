@@ -45,7 +45,7 @@ pub fn problems(manifest: &Manifest, imports: &[String]) -> Vec<String> {
     let mut out = Vec::new();
     for name in imports {
         // Interfaces of types only carry no calls and need no grant.
-        if name.starts_with("orewyn:") || name == "host:types/handles" {
+        if name.starts_with("orewyn:") || name.starts_with("host:types/") {
             continue;
         }
         if name == CLUSTER {
