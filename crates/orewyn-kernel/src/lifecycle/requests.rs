@@ -66,7 +66,7 @@ impl State {
                 Op::WorldData(write) => self.write_world_data(&write),
                 Op::EntityData(write) => self.write_entity_data(&write),
                 Op::PlayerData(write) => players.entry(write.player).or_default().push(write),
-                Op::Inventory { entity, op } => self.apply_inventory(&mut before, entity, op),
+                Op::Inventory(entity, op) => self.apply_inventory(&mut before, entity, op),
                 Op::Container { world, pos, slots } => {
                     self.apply_container(&mut before, &world, pos, slots.as_deref());
                 }
@@ -76,6 +76,7 @@ impl State {
                 Op::Fetch(fetch) => self.fetch_chunks(fetch),
                 Op::Points(op) => self.points_asked(op),
                 Op::Nbt(call) => self.nbt_call(*call),
+                Op::ItemSlots(call) => self.item_slots_call(*call),
                 Op::Message { entity, text } => {
                     if self.clients.contains_key(&entity) {
                         self.send_command(entity, PlayerCommand::Message(text));

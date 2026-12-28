@@ -5,12 +5,11 @@ use std::fs;
 use std::path::Path;
 use std::process::{Command, Output};
 
+use super::checkout;
+
 #[test]
 fn a_name_runs_only_the_tests_that_match() {
-    let checkout = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .ancestors()
-        .nth(2)
-        .unwrap();
+    let checkout = checkout();
     let work = Path::new(env!("CARGO_TARGET_TMPDIR")).join("test-name");
     let krate = work.join("demo");
     let _ = fs::remove_dir_all(&krate);

@@ -10,6 +10,7 @@
 use crate::storage::common::layout::upgrade_files;
 use crate::storage::common::recordings;
 use crate::storage::diff;
+use crate::storage::upgrade_reference::report;
 
 use std::collections::BTreeMap;
 use std::path::Path;
@@ -79,13 +80,7 @@ fn upgraded_block_entities_equal_vanillas() {
             seen += region(&old, &new, &mut out);
         }
         eprintln!("{}: {seen} block entities compared", world.display());
-        assert!(
-            out.is_empty(),
-            "{}: {} differences, the first:\n{}",
-            world.display(),
-            out.len(),
-            out.iter().take(20).cloned().collect::<Vec<_>>().join("\n")
-        );
+        report(&world, &out);
         // The fixture places chests, a barrel and a furnace.
         assert!(seen > 0, "{}: no block entity compared", world.display());
     }

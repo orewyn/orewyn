@@ -7,9 +7,8 @@ use crate::common;
 
 use std::time::Duration;
 
-use crate::sounds::{heard, id, sound};
-use common::building::{dig, joined, start, state_of, world};
-use common::worlds::seen;
+use crate::sounds::{heard, sound};
+use common::building::{dig, joined, registry_id, settles as becomes, start, state_of, world};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::{
     BlockFace, PlayerActionKind, SoundSource,
@@ -34,22 +33,11 @@ async fn two() -> (Instance, TestClient, TestClient) {
     (instance, ann, bob)
 }
 
-async fn becomes(client: &mut TestClient, [x, y, z]: [i32; 3], want: &str) {
-    let want = state_of(want);
-    for _ in 0..50 {
-        if client.block_at(x, y, z) == want {
-            break;
-        }
-        seen(client, 100).await;
-    }
-    assert_eq!(client.block_at(x, y, z), want, "at {x} {y} {z}");
-}
-
 /// What a player gets of one note of a note block over gold.
 fn note(number: f32) -> [Seen; 2] {
     let pitch = ((number - 12.0) / 12.0).exp2();
-    let bell = id("minecraft:sound_event", "block.note_block.bell");
-    let block = id("minecraft:block", "note_block");
+    let bell = registry_id("sound_event", "block.note_block.bell");
+    let block = registry_id("block", "note_block");
     [
         Seen::Sound(bell, MIDDLE, 3.0, pitch, SoundSource::Record),
         Seen::BlockEvent(POS, 0, 0, block),
@@ -108,7 +96,7 @@ async fn a_bell_rings_when_hit_on_its_side_or_powered() {
     instance.command("setblock 3 63 2 bell[attachment=floor,facing=east]");
     becomes(&mut bob, AT, "bell[attachment=floor,facing=east]").await;
     let _ = heard(&mut bob).await;
-    let block = id("minecraft:block", "bell");
+    let block = registry_id("block", "bell");
     let ring = |toward| {
         [
             sound("block.bell.use", MIDDLE, 2.0, 1.0),

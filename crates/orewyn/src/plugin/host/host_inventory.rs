@@ -7,6 +7,7 @@ use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_worlds::done;
 
 use crate::plugin::host::host_api::{bad, failed};
+use crate::plugin::host::host_entities::any::uuid;
 use crate::plugin::host::host_items::{kind, pack, read};
 
 /// Answers one call of `host:inventory/write`; `shown` is the view of the call.
@@ -52,6 +53,12 @@ pub(crate) fn write(
             let (world, pos) = block(function, [world, east, up, south])?;
             return done(worlds.set_container(shown, by, world, pos, None));
         }
+        ("set-slot", [Value::Str(entity), Value::Bytes(item)]) => {
+            let read = stacks(item)?;
+            let [(slot, stack)] = <[_; 1]>::try_from(read).map_err(|_| failed("one item"))?;
+            let entity = uuid(entity)?;
+            return done(worlds.set_item_slot(by, entity, slot, stack));
+        }
         _ => return Err(bad(function)),
     };
     done(worlds.inventory_op(by, *player, op))
@@ -73,11 +80,16 @@ fn block(function: &str, args: [&Value; 4]) -> Result<(Handle, [i32; 3]), Contra
 /// Answers one call of `host:inventory/read`.
 pub(crate) fn answer(
     worlds: &Worlds,
+    by: &Sender<'_>,
     function: &str,
     args: &[Value],
 ) -> Result<Value, ContractError> {
     let mut out = Vec::new();
     match (function, args) {
+        ("slots", [Value::Str(entity)]) => {
+            let ticket = worlds.read_item_slots(by, uuid(entity)?);
+            return Ok(Value::U64(ticket.map_err(failed)?));
+        }
         ("player", [Value::Handle(p)]) => {
             let carried = worlds.carried(*p).map_err(failed)?;
             pack(&mut out, carried.slots.iter().map(|(i, s)| (*i, s)));

@@ -6,16 +6,15 @@
 
 use std::time::Duration;
 
-use orewyn::instance::Instance;
 use orewyn::kernel::walker;
 use orewyn::tools::testclient::Seen;
-use orewyn::vanilla::physics::VanillaPhysics;
 use orewyn_shared::ai::Walk;
 use orewyn_shared::world::paths::FoundPath;
 use orewyn_shared::world::physics::{BlockReader, Drive, Physics};
 
 use crate::common;
-use common::building::{joined, world};
+use crate::movement_physics::physics;
+use common::building::{joined, start_plugins, with_mobs, world};
 use common::plugins;
 
 /// The blocks of the flat world, stone up to 63, with the pool that the swim test fills.
@@ -32,15 +31,6 @@ impl BlockReader for Blocks {
             _ => (y <= 62).then_some(self.stone),
         }
     }
-}
-
-fn physics() -> VanillaPhysics {
-    let report = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1/reports/collision.json"
-    );
-    let report = std::fs::read_to_string(report).unwrap();
-    VanillaPhysics::from_report(&report, &common::flat::registry()).unwrap()
 }
 
 fn path(nodes: &str) -> Walk {
@@ -85,15 +75,8 @@ struct Case {
 
 async fn runs_as_native(case: Case) {
     let dir = plugins::package_of("orewyn_test_flyer");
-    let extra = world("creative", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
-    let config = plugins::config(&dir, &extra);
-    let providers = common::building::providers("stone");
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
-        .unwrap();
+    let extra = with_mobs(&world("creative", 0.5, None));
+    let instance = start_plugins(&dir, &extra).await;
     let mut ann = joined(&instance, "Ann").await;
     if case.pool {
         instance.command("fill 3 58 -8 26 62 8 water");

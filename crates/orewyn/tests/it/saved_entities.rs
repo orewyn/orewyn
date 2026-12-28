@@ -12,7 +12,7 @@ use orewyn::storage::anvil::WorldFolder;
 use orewyn::storage::anvil::entity::{Entity, EntityChunk};
 use orewyn::tools::testclient::{Other, TestClient};
 use orewyn::vanilla::progress::DATA_VERSION;
-use orewyn::wire::{Nbt, NbtCompound};
+use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
 use crate::common::building::{item, joined, start, world};
@@ -20,7 +20,7 @@ use crate::common::inventory::Player;
 
 mod unloaded;
 
-const DIMENSION: &str = "minecraft:overworld";
+pub(super) const DIMENSION: &str = "minecraft:overworld";
 const COW: Uuid = Uuid::from_u128(0x1036);
 
 pub(super) fn version() -> i32 {
@@ -64,6 +64,37 @@ pub(super) fn appeared(of: &[Other], uuid: Uuid) -> Option<(i32, i32, (f64, f64,
         } if *u == uuid => Some((*id, *kind, *position)),
         _ => None,
     })
+}
+
+/// Makes the world of `config`: a first player joins it and leaves.
+pub(super) async fn create(config: &str) {
+    let instance = start(config, "stone").await;
+    let mut ann = joined(&instance, "Ann").await;
+    seen(&mut ann).await;
+    instance.shutdown().await;
+}
+
+/// A UUID as vanilla writes it.
+pub(super) fn uuid_tag(uuid: Uuid) -> Nbt {
+    let parts = uuid.as_bytes().as_chunks::<4>().0;
+    Nbt::IntArray(parts.iter().map(|p| i32::from_be_bytes(*p)).collect())
+}
+
+/// A position as vanilla writes it.
+pub(super) fn doubles(v: [f64; 3]) -> Nbt {
+    Nbt::List(NbtList::new(v.map(Nbt::Double).to_vec()).unwrap())
+}
+
+/// Saves `entities` into the first chunk of the world at `path`.
+pub(super) fn write(path: &Path, entities: &[NbtCompound]) {
+    let chunk = EntityChunk {
+        data_version: Some(version()),
+        entities: entities.iter().map(Entity::decode).collect(),
+        extra: NbtCompound::new(),
+    };
+    let folder = WorldFolder::new(path);
+    let mut regions = folder.entities(DIMENSION, true).unwrap();
+    chunk.save(&mut regions, 0, 0, 0).unwrap();
 }
 
 fn spawn_cow(instance: &Instance) {
@@ -135,21 +166,14 @@ async fn a_dropped_stack_is_there_after_a_restart_and_is_picked_up() {
 }
 
 /// A pig as vanilla writes it, with a key that orewyn does not type.
-fn vanilla_pig(uuid: Uuid) -> Entity {
-    let ints = uuid.as_bytes().as_chunks::<4>().0;
-    let ints: Vec<i32> = ints.iter().map(|p| i32::from_be_bytes(*p)).collect();
-    let doubles = |v: [f64; 3]| {
-        let items = v.map(Nbt::Double).to_vec();
-        Nbt::List(orewyn::wire::NbtList::new(items).unwrap())
-    };
-    let nbt = NbtCompound::new()
+fn vanilla_pig(uuid: Uuid) -> NbtCompound {
+    NbtCompound::new()
         .with("id", Nbt::String("minecraft:pig".into()))
-        .with("UUID", Nbt::IntArray(ints))
+        .with("UUID", uuid_tag(uuid))
         .with("Pos", doubles([5.5, 63.0, 5.5]))
         .with("PersistenceRequired", Nbt::Byte(1))
         .with("Health", Nbt::Float(3.0))
-        .with("Age", Nbt::Int(-20_000));
-    Entity::decode(&nbt)
+        .with("Age", Nbt::Int(-20_000))
 }
 
 fn stored(world: &Path) -> Vec<Entity> {
@@ -168,21 +192,10 @@ async fn an_entity_of_an_anvil_world_loads_and_keeps_what_orewyn_does_not_read()
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
     let config = config(&path);
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann).await;
-    instance.shutdown().await;
+    create(&config).await;
 
     let uuid = Uuid::from_u128(0x0191);
-    let folder = WorldFolder::new(&path);
-    let chunk = EntityChunk {
-        data_version: Some(version()),
-        entities: vec![vanilla_pig(uuid)],
-        extra: NbtCompound::new(),
-    };
-    let mut regions = folder.entities(DIMENSION, true).unwrap();
-    chunk.save(&mut regions, 0, 0, 0).unwrap();
-    drop(regions);
+    write(&path, &[vanilla_pig(uuid)]);
 
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;

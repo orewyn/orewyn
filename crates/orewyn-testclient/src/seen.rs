@@ -135,7 +135,7 @@ pub enum Seen {
     /// A team was removed.
     TeamRemoved(String),
     /// Particles: the particle, such as `Flame`, the centre, the spread and the count.
-    Particles(String, (f64, f64, f64), (f32, f32, f32), i32),
+    Particles(String, (f64, f64, f64), (f32, f32, f32), i32, f32, bool),
     /// A level event: its number, the block, the data and whether it is heard everywhere.
     LevelEvent(i32, (i32, i32, i32), i32, bool),
     /// A sound: its ID in the sound registry, the place, the volume, the pitch and the

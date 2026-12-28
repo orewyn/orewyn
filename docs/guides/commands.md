@@ -288,5 +288,5 @@ A plugin adds commands in its code with `#[orewyn::command]`; see [the plugin gu
 
 A plugin with `host:commands/run` runs command lines itself and reads their results, at level 2 at most unless a command of standard input, RCON or a function with a higher level waits for them, or an operator of level 3 or 4 typed a command of the plugin in that tick ([ADR-0600](../adr/ADR-0600-a-plugin-runs-a-line-at-the-sender-s-level.md)) ([ADR-0567](../adr/ADR-0567-a-plugin-runs-a-command.md)).
 
-- RCON answers with what the plugin says while it runs the command, up to 64 KiB. What the plugin says later, such as after a database reply, reaches the log only.
+- RCON answers with what the plugin says while it runs the command, up to 64 KiB. What the plugin says later, such as after a database reply, reaches the log only, unless the plugin keeps the command open for it ([an answer in a later tick](sdk/events.md#commands)).
 - The plugin gets the command.

@@ -1,17 +1,15 @@
 //! A plugin reads the extracted vanilla data, against the test plugin `test:vanilla-data`.
 
-use std::path::PathBuf;
-
 use orewyn::tools::harness::prelude::*;
+
+use super::common::package;
 
 #[test]
 fn a_plugin_reads_the_vanilla_data_in_a_call_and_in_a_job() {
-    let package = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_vanilla_data.wasm");
     let command = |what: &str| Action::Command(format!("vanilla {what}"));
     Scenario::new()
         .arena()
-        .package_under_test(package)
+        .package_under_test(package("orewyn_test_vanilla_data"))
         .player("alice")
         .steps(40)
         .at(2, "alice", command("read"))
@@ -32,11 +30,9 @@ fn a_plugin_reads_the_vanilla_data_in_a_call_and_in_a_job() {
 
 #[test]
 fn a_plugin_reads_the_block_report_within_the_deadline_of_a_call() {
-    let package = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages/orewyn_test_vanilla_data.wasm");
     Scenario::new()
         .arena()
-        .package_under_test(package)
+        .package_under_test(package("orewyn_test_vanilla_data"))
         .player("alice")
         .steps(20)
         .at(2, "alice", Action::Command("vanilla report".to_owned()))

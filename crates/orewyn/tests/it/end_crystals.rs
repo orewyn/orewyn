@@ -12,6 +12,8 @@ use crate::common;
 use common::building::{HOTBAR, item, joined, start, world};
 use common::worlds::{entity_kind, join};
 
+use crate::mobs_hurt::spawned;
+
 /// The entity data index of the plate under a crystal, which shows unless it says not.
 const SHOW_BOTTOM: u8 = 9;
 
@@ -37,16 +39,6 @@ async fn put(client: &mut TestClient, at: [i32; 3], sequence: i32) -> Vec<Other>
     client.others_for(Duration::from_secs(1)).await.unwrap()
 }
 
-fn spawned(got: &[Other]) -> Vec<i32> {
-    let kind = entity_kind("end_crystal");
-    got.iter()
-        .filter_map(|o| match o {
-            Other::Spawned { id, kind: k, .. } if *k == kind => Some(*id),
-            _ => None,
-        })
-        .collect()
-}
-
 #[tokio::test]
 async fn a_hit_crystal_explodes_and_takes_the_next_one_with_it() {
     let dir = tempfile::tempdir().unwrap();
@@ -58,14 +50,20 @@ async fn a_hit_crystal_explodes_and_takes_the_next_one_with_it() {
     ann.others_for(Duration::from_millis(500)).await.unwrap();
     // Stone holds none.
     assert_eq!(
-        spawned(&put(&mut ann, [1, 62, 2], 1).await),
+        spawned(&put(&mut ann, [1, 62, 2], 1).await, "end_crystal"),
         Vec::<i32>::new()
     );
-    assert_eq!(spawned(&put(&mut ann, [0, 63, 2], 2).await).len(), 1);
-    assert_eq!(spawned(&put(&mut ann, [3, 63, 2], 3).await).len(), 1);
+    assert_eq!(
+        spawned(&put(&mut ann, [0, 63, 2], 2).await, "end_crystal").len(),
+        1
+    );
+    assert_eq!(
+        spawned(&put(&mut ann, [3, 63, 2], 3).await, "end_crystal").len(),
+        1
+    );
     // No second one stands where one is.
     assert_eq!(
-        spawned(&put(&mut ann, [0, 63, 2], 4).await),
+        spawned(&put(&mut ann, [0, 63, 2], 4).await, "end_crystal"),
         Vec::<i32>::new()
     );
     let placed = crystals(&ann);
@@ -79,7 +77,7 @@ async fn a_hit_crystal_explodes_and_takes_the_next_one_with_it() {
     let (mut ann, _) = join(&instance, "Ann").await;
     // The entities arrive with their chunks, so nothing may wait for the chunks and skip them.
     let got = ann.others_for(Duration::from_secs(10)).await.unwrap();
-    let ids = spawned(&got);
+    let ids = spawned(&got, "end_crystal");
     assert_eq!(ids.len(), 2, "saved and shown again: {got:?}");
     let mut saved: Vec<_> = crystals(&ann).iter().map(|c| c.position).collect();
     saved.sort_by(|a, b| a.0.total_cmp(&b.0));
@@ -116,7 +114,7 @@ async fn an_arrow_sets_off_a_crystal_that_hurts_the_shooter() {
         .await
         .unwrap();
     let got = ann.others_for(Duration::from_secs(1)).await.unwrap();
-    assert_eq!(spawned(&got).len(), 1, "{got:?}");
+    assert_eq!(spawned(&got, "end_crystal").len(), 1, "{got:?}");
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     instance.command("give Ann bow 1");
     instance.command("give Ann arrow 1");

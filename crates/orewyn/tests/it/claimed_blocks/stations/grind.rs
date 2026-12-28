@@ -5,7 +5,7 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use super::{BLOCK, Dir, place, start_with, stations};
+use super::{BLOCK, Dir, place, start_plugins, stations};
 use crate::common::building::{joined, world};
 use crate::common::inventory::{Player, some};
 use crate::enchanted_tools::equip;
@@ -20,7 +20,7 @@ const GROUND: i32 = 1042;
 /// the world.
 async fn at_a_grindstone(swords: &[&str], extra: &str) -> (Dir, Instance, Player) {
     let dir = stations();
-    let instance = start_with(&dir, &(world("survival", 0.5, None) + extra)).await;
+    let instance = start_plugins(&dir, &(world("survival", 0.5, None) + extra)).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     place(&instance, &mut ann, "grindstone", &[]).await;
     for (slot, sword) in (37..).zip(swords) {

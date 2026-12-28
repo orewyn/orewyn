@@ -2,20 +2,14 @@
 //! gets for each what vanilla's sensors would see
 //! (`cargo xtask plugins` builds the plugins; `cargo xtask extract-data` makes the data).
 
-use std::path::PathBuf;
-
 use orewyn::tools::harness::prelude::*;
 
-fn package(name: &str) -> PathBuf {
-    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test/plugins/target/packages")
-        .join(format!("orewyn_test_{name}.wasm"))
-}
+use super::common::package;
 
 fn scenario() -> Scenario {
     Scenario::new()
-        .plugin(package("flat"))
-        .plugin(package("sensors"))
+        .plugin(package("orewyn_test_flat"))
+        .plugin(package("orewyn_test_sensors"))
         .generator("test:flat")
         .player("alice")
         .operator("alice", 2)

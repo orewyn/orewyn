@@ -14,11 +14,12 @@ use std::path::Path;
 use std::time::Duration;
 
 use common::plugins;
+use common::worlds::join;
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::WorldFolder;
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::TestClient;
 
 /// The view distance that reaches the sand island, 5 chunks west of the spawn.
 const VIEW: i32 = 5;
@@ -37,13 +38,7 @@ async fn play(world: &str) -> (Instance, TestClient, plugins::Dir) {
     let instance = Instance::start_full(&config, Vec::new(), None, &WorldProviders::default())
         .await
         .expect("instance starts");
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    assert!(matches!(
-        client.login("Steve", |_, _| {}).await.unwrap(),
-        LoginOutcome::Finished(_)
-    ));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
+    let (mut client, _) = join(&instance, "Steve").await;
     let side = usize::try_from(2 * VIEW + 1).unwrap();
     let all = client
         .wait_for_chunks(side * side, Duration::from_mins(1))

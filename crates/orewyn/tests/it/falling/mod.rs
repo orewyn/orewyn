@@ -5,17 +5,11 @@
 
 mod recorded;
 
-use std::time::Duration;
-
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{assert_blocks, dig, joined, place, start, state, world};
-
-/// What the client is told about entities in the next `ms` milliseconds.
-async fn others(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
-}
+use crate::common::worlds::others;
 
 /// The falling blocks among them: entity ID, height and block state.
 fn spawned(got: &[Other]) -> Vec<(i32, f64, i32)> {

@@ -5,10 +5,8 @@
 
 use crate::common;
 
-use std::time::Duration;
-
 use common::clients::only;
-use common::worlds::join;
+use common::worlds::{join, others as seen};
 use orewyn::instance::Instance;
 use orewyn::kernel::EntityOp;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -25,10 +23,6 @@ async fn start() -> (Instance, TestClient) {
     let instance = common::plugins::start(&only(""), WORLDS).await;
     let (ann, _) = join(&instance, "Ann").await;
     (instance, ann)
-}
-
-async fn seen(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
 }
 
 fn spawn(instance: &Instance, number: u128, kind: &str, x: f64) -> Uuid {

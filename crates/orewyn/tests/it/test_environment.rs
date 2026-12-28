@@ -4,11 +4,10 @@
 
 use std::path::Path;
 
-use crate::block_based_tests::{pack, wired};
+use crate::block_based_tests::pack;
 use crate::common;
+use crate::test_command::{endless, operator};
 
-use common::building::{joined, start, world};
-use common::lists::Lists;
 use common::worlds::{message, seen};
 use orewyn::tools::testclient::{Seen, TestClient};
 
@@ -49,13 +48,7 @@ fn slow(folder: &Path) {
 
 /// The test `acme:slow` in `environment`, written as `acme:harsh`.
 fn slow_in(folder: &Path, environment: &str) {
-    let mut structure = wired("log", "");
-    structure.size = [3, 2, 3];
-    structure.blocks.push(orewyn::model::StructureBlock {
-        pos: [0, 1, 2],
-        ..wired("accept", "").blocks[2].clone()
-    });
-    pack(folder, "slow", Some(&structure));
+    pack(folder, "slow", Some(&endless()));
     let data = folder.join("datapacks/tests/data/acme");
     let json = r#"{"type":"minecraft:block_based","environment":"acme:harsh",
         "structure":"acme:slow","max_ticks":200}"#;
@@ -68,11 +61,7 @@ fn slow_in(folder: &Path, environment: &str) {
 async fn an_environment_holds_while_its_test_runs() {
     let folder = tempfile::tempdir().unwrap();
     slow(folder.path());
-    let lists = Lists::new("test-environment");
-    let extra = lists.toml() + &world("creative", 0.5, Some(folder.path()));
-    let instance = start(&extra, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 600).await;
+    let (_lists, instance, mut ann) = operator("test-environment", folder.path()).await;
     says(&mut ann, "gamerule advance_time false").await;
     let before = settings(&mut ann).await;
 
@@ -97,11 +86,7 @@ async fn a_test_that_ends_puts_the_environment_back() {
         .join("datapacks/tests/data/acme/test_instance/slow.json");
     let shorter = std::fs::read_to_string(&json).unwrap().replace("200", "20");
     std::fs::write(&json, shorter).unwrap();
-    let lists = Lists::new("test-environment-end");
-    let extra = lists.toml() + &world("creative", 0.5, Some(folder.path()));
-    let instance = start(&extra, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 600).await;
+    let (_lists, instance, mut ann) = operator("test-environment-end", folder.path()).await;
     says(&mut ann, "gamerule advance_time false").await;
     let before = settings(&mut ann).await;
 
@@ -127,11 +112,7 @@ async fn a_function_environment_runs_its_setup_and_teardown() {
         let line = format!("gamerule random_tick_speed {speed}\ntest stop");
         std::fs::write(functions.join(format!("{name}.mcfunction")), line).unwrap();
     }
-    let lists = Lists::new("test-environment-function");
-    let extra = lists.toml() + &world("creative", 0.5, Some(folder.path()));
-    let instance = start(&extra, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 600).await;
+    let (_lists, instance, mut ann) = operator("test-environment-function", folder.path()).await;
     let speed = |n: u8| {
         [message(&format!(
             "Gamerule minecraft:random_tick_speed is currently set to: {n}"
@@ -164,11 +145,7 @@ async fn a_timeline_environment_adds_the_day_timeline() {
         folder.path(),
         r#"{"type":"minecraft:timeline_attributes","timelines":["minecraft:day"]}"#,
     );
-    let lists = Lists::new("test-environment-timeline");
-    let extra = lists.toml() + &world("creative", 0.5, Some(folder.path()));
-    let instance = start(&extra, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann, 600).await;
+    let (_lists, instance, mut ann) = operator("test-environment-timeline", folder.path()).await;
     says(&mut ann, "gamerule advance_time false").await;
     says(&mut ann, "time set midnight").await;
     says(&mut ann, "setblock ~5 ~ ~ daylight_detector[inverted=true]").await;

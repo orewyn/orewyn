@@ -1,0 +1,15 @@
+# Reads and sets the item slots of entities, for the integration tests of `host:inventory`.
+[[plugin]]
+id = "test:slots"
+version = "0.1.0"
+
+[plugin.permissions]
+request = [
+    "host:display/write",
+    "host:entities/read",
+    "host:entities/write",
+    "host:inventory/read",
+    "host:inventory/write",
+    "host:players/message",
+    "host:worlds/read",
+]

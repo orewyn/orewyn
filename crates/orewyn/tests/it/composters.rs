@@ -6,7 +6,7 @@
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use crate::common::building::{HOTBAR, item, joined, start, state_of, world};
+use crate::common::building::{hold_in_survival, item, joined, start, state_of, world};
 use crate::common::inventory::{Player, some};
 
 /// Within reach, and close enough for Ann to pick up what drops from it.
@@ -17,14 +17,7 @@ const HOPPER_HOTBAR: i16 = 32;
 /// Ann in survival with `count` of `name` in the first hotbar slot.
 async fn ann(instance: &Instance, name: &str, count: i32) -> Player {
     let mut ann = Player::new(joined(instance, "Ann").await);
-    instance.command("gamemode creative Ann");
-    ann.wait(300).await;
-    ann.client
-        .set_creative_stack(HOTBAR, item(name), count, Vec::new())
-        .await
-        .unwrap();
-    ann.wait(300).await;
-    instance.command("gamemode survival Ann");
+    hold_in_survival(instance, &mut ann, name, count, Vec::new()).await;
     ann.client.select_slot(0).await.unwrap();
     ann.wait(400).await;
     ann

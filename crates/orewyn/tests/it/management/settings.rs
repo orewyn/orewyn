@@ -13,17 +13,11 @@ use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::{Value, json};
 
 use crate::common;
-use crate::management::state::until;
+use crate::management::state::{result, until};
 use crate::management::{start, table};
 use common::management::{Client, connect};
 
 const WORLD: &str = "online-mode = false\n[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n";
-
-async fn result(client: &mut Client, method: &str, param: Value) -> Value {
-    let answer = client.call_with(method, param).await;
-    assert!(answer["error"].is_null(), "{method}: {answer}");
-    answer["result"].clone()
-}
 
 /// The `data` of the error that a call gets.
 async fn refused(client: &mut Client, method: &str, param: Value) -> String {

@@ -31,15 +31,11 @@ fn component_bytes(op: &Op) -> usize {
         stacks.map(|s| s.components.len()).sum()
     };
     match op {
-        Op::Inventory {
-            op: InventoryOp::Set(w),
-            ..
+        Op::Inventory(_, InventoryOp::Set(w)) | Op::Container { slots: Some(w), .. } => writes(w),
+        Op::Inventory(_, InventoryOp::Give(stacks)) => {
+            stacks.iter().map(|s| s.components.len()).sum()
         }
-        | Op::Container { slots: Some(w), .. } => writes(w),
-        Op::Inventory {
-            op: InventoryOp::Give(stacks),
-            ..
-        } => stacks.iter().map(|s| s.components.len()).sum(),
+        Op::ItemSlots(call) => call.component_bytes(),
         _ => 0,
     }
 }
@@ -135,7 +131,7 @@ impl Worlds {
         Ok((first, slots))
     }
 
-    fn push_items(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
+    pub(crate) fn push_items(&self, by: &Sender<'_>, op: Op) -> Result<(), String> {
         let mut q = self.queue.lock().map_err(|_| lock_err())?;
         let (count, used) = q.share.used(by.plugin, Limit::Items);
         let added = component_bytes(&op);
@@ -162,7 +158,7 @@ impl Worlds {
         op: InventoryOp,
     ) -> Result<(), String> {
         let entity = self.live_player(player)?;
-        self.push_items(by, Op::Inventory { entity, op })
+        self.push_items(by, Op::Inventory(entity, op))
     }
 
     /// Asks to set slots of a player at the end of the tick. A slot is left as it is when

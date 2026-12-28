@@ -10,7 +10,7 @@ use crate::common::lists::{Lists, run};
 use crate::common::worlds::message;
 use orewyn::tools::testclient::Stack;
 
-fn components(player: &Player, slot: usize) -> String {
+pub(crate) fn components(player: &Player, slot: usize) -> String {
     let found = player.own.components.iter().find(|c| c.0 == slot);
     found.map(|c| c.1.clone()).unwrap_or_default()
 }

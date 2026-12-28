@@ -19,20 +19,29 @@ mod held_uses;
 /// Towards positive x, where Bob stands.
 const EAST: f32 = -90.0;
 
-/// Ann with a bow in her hand and `arrows`, and Bob six blocks to the east.
-async fn pair(arrows: u8) -> (Instance, TestClient, TestClient) {
+/// Ann with what `gives` gives her, and Bob `east` blocks along the x axis.
+async fn duel(east: f64, gives: &[&str]) -> (Instance, TestClient, TestClient) {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     let mut bob = joined(&instance, "Bob").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    bob.move_to(6.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann bow 1");
-    if arrows > 0 {
-        instance.command(&format!("give Ann arrow {arrows}"));
+    bob.move_to(east, 63.0, 0.5).await.unwrap();
+    for item in gives {
+        instance.command(&format!("give Ann {item}"));
     }
     ann.others_for(Duration::from_millis(600)).await.unwrap();
     bob.others_for(Duration::from_millis(300)).await.unwrap();
     (instance, ann, bob)
+}
+
+/// Ann with a bow and one arrow, and Bob six blocks to the east.
+async fn archers() -> (Instance, TestClient, TestClient) {
+    duel(6.5, &["bow 1", "arrow 1"]).await
+}
+
+/// Ann with a trident in her hand, and Bob four blocks to the east.
+async fn trident() -> (Instance, TestClient, TestClient) {
+    duel(4.5, &["trident 1"]).await
 }
 
 /// Draws the bow for `ms` milliseconds and lets go.
@@ -61,7 +70,7 @@ fn spawned(got: &[Other]) -> usize {
 
 #[tokio::test]
 async fn a_full_draw_hurts_the_player_it_hits() {
-    let (instance, mut ann, mut bob) = pair(1).await;
+    let (instance, mut ann, mut bob) = archers().await;
     // A little up, as the arrow falls on the way.
     shoot(&mut ann, (EAST, -2.0), 1300).await;
     let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
@@ -76,7 +85,7 @@ async fn a_full_draw_hurts_the_player_it_hits() {
 
 #[tokio::test]
 async fn an_arrow_in_the_ground_is_picked_up_again() {
-    let (instance, mut ann, _bob) = pair(1).await;
+    let (instance, mut ann, _bob) = archers().await;
     // At the feet of the shooter.
     shoot(&mut ann, (180.0, 80.0), 600).await;
     let got = seen(&mut ann, 1500).await;
@@ -87,24 +96,11 @@ async fn an_arrow_in_the_ground_is_picked_up_again() {
 
 #[tokio::test]
 async fn a_bow_without_arrows_shoots_nothing() {
-    let (instance, mut ann, mut bob) = pair(0).await;
+    let (instance, mut ann, mut bob) = duel(6.5, &["bow 1"]).await;
     shoot(&mut ann, (180.0, -10.0), 1100).await;
     let got = bob.others_for(Duration::from_millis(500)).await.unwrap();
     assert_eq!(spawned(&got), 0, "{got:?}");
     instance.shutdown().await;
-}
-
-/// Ann with a trident in her hand, and Bob four blocks to the east.
-async fn trident() -> (Instance, TestClient, TestClient) {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    let mut bob = joined(&instance, "Bob").await;
-    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    bob.move_to(4.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann trident 1");
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
-    (instance, ann, bob)
 }
 
 #[tokio::test]
@@ -141,16 +137,7 @@ fn charged(got: &[Seen]) -> Option<usize> {
 
 #[tokio::test]
 async fn a_loaded_crossbow_keeps_its_arrow_and_shoots_it_later() {
-    let instance = start(&world("survival", 0.5, None), "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    let mut bob = joined(&instance, "Bob").await;
-    ann.move_to(0.5, 63.0, 0.5).await.unwrap();
-    bob.move_to(6.5, 63.0, 0.5).await.unwrap();
-    instance.command("give Ann crossbow 1");
-    instance.command("give Ann arrow 1");
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
-
+    let (instance, mut ann, mut bob) = duel(6.5, &["crossbow 1", "arrow 1"]).await;
     ann.use_item(InteractionHand::MainHand, (EAST, 0.0), 1)
         .await
         .unwrap();
@@ -204,7 +191,7 @@ async fn flies_past(instance: Instance, mut ann: TestClient, mut bob: TestClient
 
 #[tokio::test]
 async fn pvp_off_lets_an_arrow_fly_past_a_player() {
-    let (instance, ann, bob) = pair(1).await;
+    let (instance, ann, bob) = archers().await;
     flies_past(instance, ann, bob, 1300).await;
 }
 

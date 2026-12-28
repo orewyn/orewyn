@@ -11,7 +11,8 @@ use orewyn::protocol::{Nbt, TextComponent};
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, item, joined, start};
+use common::building::{HOTBAR, item, joined, rejoined, start};
+use common::mobs::removed;
 
 use super::{config, next, spawned};
 
@@ -80,12 +81,7 @@ async fn a_named_cow_shows_its_name_uses_the_tag_up_and_keeps_it_over_a_restart(
     assert!(!called(&later, pig, "Bessie"), "{later:#?}");
     instance.shutdown().await;
 
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    // Away and back, so that the cow is told of again.
-    instance.command("tp Ann 1000.5 63 0.5");
-    ann.others_for(Duration::from_secs(2)).await.unwrap();
-    instance.command("tp Ann 0.5 63 0.5");
+    let (instance, mut ann) = rejoined(&config).await;
     next(&mut ann, |s| {
         spawned(s, "cow")
             .iter()
@@ -125,13 +121,9 @@ async fn a_named_monster_never_despawns() {
 
     // More than 128 blocks above them, where a monster leaves at once.
     instance.command("tp Ann 0.5 200 0.5");
-    let gone = |s: &[Other], id| {
-        s.iter()
-            .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&id)))
-    };
-    let mut seen = next(&mut ann, |s| gone(s, other)).await;
+    let mut seen = next(&mut ann, |s| removed(s, other)).await;
     seen.extend(ann.others_for(Duration::from_secs(2)).await.unwrap());
-    assert!(!gone(&seen, named), "{seen:#?}");
+    assert!(!removed(&seen, named), "{seen:#?}");
     instance.shutdown().await;
 }
 

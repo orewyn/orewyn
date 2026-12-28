@@ -3,6 +3,8 @@
 
 use orewyn::tools::harness::prelude::*;
 
+use super::common::package;
+
 #[test]
 fn a_player_casts_the_rod_it_holds() {
     Scenario::new()
@@ -20,11 +22,9 @@ fn a_player_casts_the_rod_it_holds() {
 
 #[test]
 fn a_player_uses_the_villager_that_a_plugin_listens_to() {
-    let packages =
-        std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../test/plugins/target/packages");
     Scenario::new()
-        .plugin(packages.join("orewyn_test_flat.wasm"))
-        .plugin(packages.join("orewyn_test_trades.wasm"))
+        .plugin(package("orewyn_test_flat"))
+        .plugin(package("orewyn_test_trades"))
         .generator("test:flat")
         .player("alice")
         .at(3, "alice", Action::UseEntity("villager".into()))

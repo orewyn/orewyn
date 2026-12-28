@@ -23,13 +23,21 @@ interface write {
 
   /// Answers a command of standard input or RCON: `console` is the number that
   /// the command event carries. The styles are dropped. RCON gets what is said
-  /// in the tick of the command; later answers reach the log only.
+  /// in the tick of the command, and later while the command waits
+  /// (`command-wait`); anything else reaches the log only.
   answer-console: func(console: u32, text: list<u8>) -> result<_, string>;
 
   /// Gives a command its result, which `return run` and a function read: `console` is
   /// the number that the command event carries. 0 means that it failed; without this
   /// call it is 1.
   command-result: func(console: u32, value: s32) -> result<_, string>;
+
+  /// Keeps a command of standard input or RCON open for an answer of a later
+  /// tick, until `command-done` or 100 ticks. Call it in the tick of the command.
+  command-wait: func(console: u32) -> result<_, string>;
+
+  /// Ends a command that waits: RCON gets what was said to it.
+  command-done: func(console: u32) -> result<_, string>;
 
   /// Says that a command changed something, as vanilla's commands do: the sender gets
   /// `text` unless `send_command_feedback` is off in `world`, the other operators get it
@@ -150,6 +158,14 @@ interface write {
   /// kind (u8), its offset from the origin and its velocity (three f32
   /// each); a velocity of zero keeps the particle's own motion.
   particles: func(player: player-handle, batch: list<u8>) -> result<_, string>;
+
+  /// Shows this player one particle packet, as vanilla's `/particle` sends it.
+  /// `kind` is a batch of `particles` with exactly one kind and no particle:
+  /// its origin is the centre. `dx`, `dy`, `dz` spread the particles on each
+  /// axis in blocks and `speed` (not negative) is the most that each flies off
+  /// with. `count` is at most 16384. A count of 0 shows one particle that
+  /// flies the way of `dx`, `dy`, `dz`, `speed` times as fast.
+  particle-burst: func(player: player-handle, kind: list<u8>, dx: f32, dy: f32, dz: f32, speed: f32, count: u32) -> result<_, string>;
 
   /// Plays a sound to this player from a place. `sound` is `namespace:path`, of
   /// vanilla (`minecraft:` may be left out) or of a resource pack, at most 256

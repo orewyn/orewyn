@@ -13,11 +13,12 @@ use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 
 use crate::common::building::{joined, start, world};
 use crate::common::inventory::{Player, some};
+use crate::give_components::components;
 use crate::statistics::Screen;
 
 const LECTERN: [i32; 3] = [1, 63, 1];
 
-async fn setup(storage: Option<&std::path::Path>) -> (Instance, Player) {
+pub(super) async fn setup(storage: Option<&std::path::Path>) -> (Instance, Player) {
     let instance = start(&world("survival", 0.5, storage), "stone").await;
     let ann = Player::new(joined(&instance, "Ann").await);
     (instance, ann)
@@ -43,12 +44,6 @@ async fn edit(player: &mut Player, pages: &[&str], title: Option<&str>) {
         title: title.map(|t| t.to_owned().try_into().unwrap()),
     };
     player.client.send_packet(&packet).await.unwrap();
-}
-
-/// What the components of a slot of the player's inventory say.
-fn components(player: &Player, slot: usize) -> String {
-    let found = player.own.components.iter().find(|c| c.0 == slot);
-    found.map(|c| c.1.clone()).unwrap_or_default()
 }
 
 /// Uses the item in `hand` in the air, and returns the pages of each book that opens.

@@ -12,9 +12,8 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 use super::messages::cluster_of;
 use super::play::join;
 use super::switch::ask;
-use crate::common;
-use common::clients::only;
-use common::lists::{Lists, offline};
+use crate::common::clients::only;
+use crate::common::lists::{Lists, offline};
 
 /// The player list of one client, kept up to date.
 struct List {

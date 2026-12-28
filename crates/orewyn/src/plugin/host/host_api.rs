@@ -153,7 +153,7 @@ pub fn call(
             [Value::Handle(h), rest @ ..],
         ) => shown(worlds, caller, &by, contract, f, *h, rest),
         ("host:inventory/read", f, args) => {
-            crate::plugin::host::host_inventory::answer(worlds, f, args)
+            crate::plugin::host::host_inventory::answer(worlds, &by, f, args)
         }
         ("host:settings/read" | "host:settings/write", f, args) => {
             crate::plugin::host::host_settings::call(worlds, &caller.plugin, f, args)

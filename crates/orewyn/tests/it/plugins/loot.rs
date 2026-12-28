@@ -5,11 +5,10 @@
 
 use crate::common;
 
-use common::building::{joined, providers, world};
+use common::building::{joined, start_plugins, world};
 use common::plugins;
 use common::reload;
 use common::worlds::{join, seen};
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 const EDITOR: &str = "test:loot";
@@ -79,10 +78,7 @@ async fn answer(player: &mut TestClient, command: &str) -> String {
 #[tokio::test]
 async fn a_plugin_drops_what_a_block_gives_to_a_tool_and_what_a_mob_gives() {
     let dir = plugins::package_of("orewyn_test_loot");
-    let config = plugins::config(&dir, &world("creative", 0.5, None));
-    let flat = providers("stone");
-    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    let instance = instance.await.unwrap();
+    let instance = start_plugins(&dir, &world("creative", 0.5, None)).await;
     let mut ann = joined(&instance, "Ann").await;
 
     let said = answer(&mut ann, "droploot").await;

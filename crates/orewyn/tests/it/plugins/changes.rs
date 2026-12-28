@@ -4,24 +4,21 @@
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use orewyn::instance::Instance;
-use orewyn::tools::testclient::protocol::generated::play::serverbound::MovePlayerPos;
-use orewyn::tools::testclient::protocol::generated::types::{InteractionHand, MoveFlags};
+use orewyn::tools::testclient::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common;
-use common::building::{HOTBAR, item, providers, world};
+use crate::melee_weapons::leave_floor;
+use common::building::{HOTBAR, item, start_plugins, world};
 use common::clients::only;
 use common::inventory::{Player, some, wear_elytra};
-use common::plugins::{self, Dir};
+use common::plugins::Dir;
 use common::worlds::{join, seen};
 
 /// Ann, joined and standing on the floor of a world of `mode`, and what she saw on the way.
 async fn standing(dir: &Dir, mode: &str) -> (Instance, TestClient, Vec<Seen>) {
-    let config = plugins::config(dir, &world(mode, 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(dir, &world(mode, 0.5, None)).await;
     // Not `building::joined`: what the world's game mode shows comes with the first chunks.
     let (mut ann, _) = join(&instance, "Ann").await;
     let mut got = seen(&mut ann, 3000).await;
@@ -42,21 +39,6 @@ fn lines(got: &[Seen]) -> Vec<&str> {
 async fn said(ann: &mut TestClient) -> Vec<String> {
     let got = seen(ann, 700).await;
     lines(&got).into_iter().map(str::to_owned).collect()
-}
-
-/// A move that leaves the floor.
-async fn leave_floor(ann: &mut TestClient, y: f64) {
-    let flags = MoveFlags {
-        on_ground: false,
-        horizontal_collision: false,
-    };
-    let packet = MovePlayerPos {
-        x: 0.5,
-        y,
-        z: 0.5,
-        flags,
-    };
-    ann.send_packet(&packet).await.unwrap();
 }
 
 #[tokio::test]

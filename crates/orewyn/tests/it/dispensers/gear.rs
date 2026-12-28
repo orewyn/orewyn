@@ -3,24 +3,18 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::time::Duration;
-
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{EntityDataValue, ItemStack};
 use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common::building::{item, joined, start, world};
-use crate::common::worlds::entity_kind;
+use crate::common::worlds::{entity_kind, others as got};
 use crate::mobs_hurt::{config, hunt, next, spawned};
 
 const BODY: u8 = 6;
 const SADDLE: u8 = 7;
 /// Where the metadata of a donkey says that it carries a chest.
 const CARRIES: u8 = 19;
-
-async fn got(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
-}
 
 /// Sets a dispenser that faces south and holds two of `item`, and fires it once.
 async fn fire(instance: &Instance, client: &mut TestClient, x: i32, item: &str) -> Vec<Other> {

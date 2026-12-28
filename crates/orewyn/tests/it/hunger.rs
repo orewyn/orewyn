@@ -13,6 +13,8 @@ use crate::common;
 use common::building::{joined, start, world};
 use common::worlds::{join, seen};
 
+use crate::environment::watch;
+
 /// A sprinter on stone whose top is at y = 63.
 async fn sprinter(extra: &str) -> (Instance, TestClient) {
     let config = format!("{}{extra}", world("survival", 0.5, None));
@@ -21,10 +23,6 @@ async fn sprinter(extra: &str) -> (Instance, TestClient) {
     watch(&mut ann, 200).await;
     ann.sprint(true).await.unwrap();
     (instance, ann)
-}
-
-async fn watch(client: &mut TestClient, ms: u64) -> Vec<Fought> {
-    client.fought_for(Duration::from_millis(ms)).await.unwrap()
 }
 
 /// Sprints far along x and back, one move a tick, so each move costs the most exhaustion.

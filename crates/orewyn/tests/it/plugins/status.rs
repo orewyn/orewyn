@@ -7,8 +7,9 @@ use crate::common;
 use std::time::Duration;
 
 use common::plugins::{self, pings, stage};
+use common::worlds::join;
+use orewyn::tools::testclient::TestClient;
 use orewyn::tools::testclient::protocol::{PROTOCOL_VERSION, VERSION_NAME};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use serde_json::Value;
 
 pub(super) async fn status(instance: &orewyn::instance::Instance) -> Value {
@@ -140,22 +141,13 @@ async fn the_sample_lists_the_players_that_are_online() {
     )]);
     // Without the names that the instance itself puts in the sample.
     let instance = plugins::start(&dir, "hide-online-players = true\n").await;
-    let mut ann = join(&instance, "Ann").await;
-    let bob = join(&instance, "Bob").await;
+    let mut ann = join(&instance, "Ann").await.0;
+    let bob = join(&instance, "Bob").await.0;
     assert_eq!(names(&instance).await, ["Ann", "Bob"]);
     drop(bob);
     wait_for(&instance, &["Ann"]).await;
     let _ = ann.is_closed().await;
     instance.shutdown().await;
-}
-
-async fn join(instance: &orewyn::instance::Instance, name: &str) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    let outcome = client.login(name, |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    client
 }
 
 async fn names(instance: &orewyn::instance::Instance) -> Vec<String> {

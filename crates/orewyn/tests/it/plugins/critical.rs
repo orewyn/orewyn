@@ -9,10 +9,10 @@ use std::time::Duration;
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::storage::anvil::WorldFolder;
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
 use orewyn::wire::Nbt;
 
 use crate::common;
+use common::worlds::join;
 use common::{logs, plugins};
 
 /// A world in `dir` that the faulty generator makes, with its chunks saved.
@@ -57,11 +57,7 @@ async fn a_generator_that_traps_still_makes_the_area_and_stays_on() {
     let view = "[worlds]\nview-distance = 16\n[worlds.\"orewyn:world\"]";
     let extra = world(area.path()).replace("[worlds.\"orewyn:world\"]", view);
     let instance = start(&dir, &extra).await.unwrap();
-    let mut ann = TestClient::connect(instance.local_addr()).await.unwrap();
-    let login = ann.login("Ann", |_, _| {}).await.unwrap();
-    assert!(matches!(login, LoginOutcome::Finished(_)));
-    ann.configure(None).await.unwrap();
-    ann.join().await.unwrap();
+    let (mut ann, _) = join(&instance, "Ann").await;
     let all = ann.wait_for_chunks(AREA, Duration::from_mins(5)).await;
     assert!(all.unwrap(), "{:#?}", logs::lines());
     let stats = instance.kernel_stats();

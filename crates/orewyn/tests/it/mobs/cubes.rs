@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, clippy::expect_used, reason = "tests fail loudly")]
 
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
 use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::EntityDataValue;
@@ -11,7 +11,9 @@ use orewyn::tools::testclient::{Fought, Other, TestClient};
 
 use crate::common;
 use common::building::{joined, start};
+use common::mobs::removed;
 
+use super::zombies::health_reaches;
 use crate::mobs_hurt::{config, hunt, next, spawned};
 
 /// The metadata of the size of a slime or magma cube.
@@ -44,15 +46,6 @@ async fn summon(
     (seen, id)
 }
 
-async fn health_reaches(ann: &mut TestClient, health: f32) {
-    let deadline = Instant::now() + Duration::from_secs(60);
-    let mut seen = Vec::new();
-    while !seen.contains(&Fought::Health(health)) {
-        assert!(Instant::now() < deadline, "{seen:#?}");
-        seen.extend(ann.fought_for(Duration::from_millis(100)).await.unwrap());
-    }
-}
-
 fn size_of(seen: &[Other], mob: i32) -> Option<i32> {
     seen.iter().rev().find_map(|o| match o {
         Other::Described { id, values } if *id == mob => values.iter().find_map(|(i, v)| match v {
@@ -69,11 +62,6 @@ fn named(seen: &[Other], mob: i32) -> bool {
         matches!(o, Other::Described { id, values } if *id == mob
             && values.iter().any(|(i, _)| *i == NAME))
     })
-}
-
-fn removed(seen: &[Other], mob: i32) -> bool {
-    seen.iter()
-        .any(|o| matches!(o, Other::Removed(ids) if ids.contains(&mob)))
 }
 
 #[tokio::test]

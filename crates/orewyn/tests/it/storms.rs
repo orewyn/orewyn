@@ -12,7 +12,7 @@ use crate::bows::shoot;
 use crate::common;
 use crate::enchanted_tools::{ann, equip};
 use crate::weather::flat;
-use common::building::{joined, registry_id, start, world};
+use common::building::{joined, mob_world, registry_id, start, world};
 use common::inventory::Player;
 
 /// Numbers in the enchantment registry.
@@ -165,10 +165,7 @@ async fn a_conduit_gives_conduit_power_to_a_player_in_rain() {
 
 #[tokio::test]
 async fn monsters_spawn_by_day_in_a_thunderstorm() {
-    let config = world("creative", 0.5, None).replace(
-        "generator",
-        "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator",
-    );
+    let config = mob_world("creative");
     let instance = start(&config, "stone").await;
     instance.command("gamerule advance_time false");
     instance.command("time set noon");

@@ -11,6 +11,7 @@ use orewyn::tools::testclient::protocol::generated::types::{ContainerInput, Inte
 use crate::common::building::{joined, start, world};
 use crate::common::inventory::{Player, some};
 use crate::common::lists::Lists;
+use crate::give_components::components;
 
 const LECTERN: [i32; 3] = [1, 63, 1];
 const CHEST: [i32; 3] = [-1, 63, 1];
@@ -68,8 +69,7 @@ async fn read(player: &mut Player) -> Vec<String> {
 }
 
 fn content(player: &Player) -> String {
-    let found = player.own.components.iter().find(|c| c.0 == 36);
-    found.map(|c| c.1.clone()).unwrap_or_default()
+    components(player, 36)
 }
 
 const PAGES: &str = r#"

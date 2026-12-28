@@ -80,14 +80,17 @@ pub use resolve::{Resolved, Words};
 pub use run::Ran;
 
 #[cfg(orewyn_worlds)]
+mod later;
+#[cfg(orewyn_worlds)]
+pub use later::Later;
+
+#[cfg(orewyn_worlds)]
 use crate::ctx::Ctx;
 use crate::error::Error;
 #[cfg(orewyn_worlds)]
 use crate::events::CommandHeard;
 use crate::events::{CommandSource, PlayerCommand};
 use crate::handles::PlayerHandle;
-#[cfg(orewyn_worlds)]
-use crate::text::Text;
 use crate::{BlockPos, Rotation, Vec3};
 
 /// Who ran a command and what they typed: the second parameter after `ctx` of
@@ -186,31 +189,6 @@ impl<'a> Command<'a> {
 
 #[cfg(orewyn_worlds)]
 impl Command<'_> {
-    /// Sends the sender a message. A method that returns its message does not
-    /// need this. Use it to say more than one thing. Needs
-    /// `host:display/write`.
-    pub fn reply(&self, ctx: &mut Ctx, message: impl Into<Text>) {
-        if self.sign.is_some() || self.heard() == CommandHeard::Nothing {
-            return;
-        }
-        let message = message.into();
-        // The sender can have left between typing and now.
-        let _ = match (self.sender, self.console) {
-            (Some(player), _) => ctx.tell_styled(player, &message),
-            (None, Some(console)) => ctx.answer_console(console, &message),
-            (None, None) => Ok(()),
-        };
-    }
-
-    /// Gives the command the number that `return run` reads. Without this, a command
-    /// that returns no error gives 1. Needs `host:display/write`.
-    pub fn set_result(&self, ctx: &mut Ctx, value: i32) {
-        if let Some(console) = self.console {
-            // Fails only without the grant.
-            let _ = ctx.command_result(console, value);
-        }
-    }
-
     /// Runs `line` as part of this command: what it says goes where this command's does.
     /// Its result reaches `#[orewyn::command_ran]` when `tag` is not 0. Needs
     /// `host:commands/run`.

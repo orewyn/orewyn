@@ -19,7 +19,7 @@ use serde_json::Value;
 
 use super::flat::{Flat, flat, registry};
 pub use super::steering::Steering;
-use super::steering::steering;
+use super::steering::{numbers, steering};
 
 /// One recorded case. A name such as `living/walk` is a case of a mob, in
 /// `tests/movement/living`.
@@ -100,10 +100,6 @@ fn read(kind: &str, name: &str) -> Value {
     let text =
         std::fs::read_to_string(&path).unwrap_or_else(|_| panic!("{} is missing", path.display()));
     serde_json::from_str(&text).unwrap()
-}
-
-fn numbers<const N: usize>(v: &Value) -> [f64; N] {
-    std::array::from_fn(|i| v[i].as_f64().unwrap())
 }
 
 fn position(v: &Value) -> [i32; 3] {

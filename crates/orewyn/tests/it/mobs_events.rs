@@ -12,7 +12,7 @@ use orewyn::tools::testclient::{Other, Seen, TestClient};
 use crate::common;
 use crate::mobs_hurt::{config, next, spawned};
 use crate::potions::mobs::particles;
-use common::building::{joined, providers};
+use common::building::{joined, start_plugins};
 use common::{logs, plugins};
 
 /// The metadata index of the health of a living entity.
@@ -21,10 +21,7 @@ const HEALTH: u8 = 9;
 async fn ranch() -> (plugins::Dir, Instance, TestClient) {
     logs::capture();
     let dir = plugins::package_of("orewyn_test_mob_events");
-    let config = plugins::config(&dir, &config(None));
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, &config(None)).await;
     let ann = joined(&instance, "Ann").await;
     instance.command("give Ann iron_sword");
     (dir, instance, ann)

@@ -7,20 +7,15 @@ use crate::common;
 use std::time::Duration;
 
 use common::plugins;
+use common::worlds::join;
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::TestClient;
 
 const WORLDS: &str = "[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\nspawn = [0.5, 64.0, 0.5]\ngenerator = ";
 
 async fn joined(instance: &Instance) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    assert!(matches!(
-        client.login("Steve", |_, _| {}).await.unwrap(),
-        LoginOutcome::Finished(_)
-    ));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
+    let (mut client, _) = join(instance, "Steve").await;
     assert!(
         client
             .wait_for_chunks(25, Duration::from_mins(1))

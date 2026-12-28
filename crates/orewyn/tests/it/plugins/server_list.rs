@@ -6,7 +6,8 @@
 use crate::common;
 
 use common::plugins;
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use common::worlds::join;
+use orewyn::tools::testclient::TestClient;
 use serde_json::Value;
 
 async fn status(instance: &orewyn::instance::Instance) -> Value {
@@ -19,11 +20,7 @@ async fn the_server_list_package_changes_version_motd_favicon_and_sample() {
     let dir = plugins::status_package();
     let instance = plugins::start(&dir, "").await;
     assert_eq!(instance.load_report().loaded.len(), 3);
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    let outcome = client.login("Ann", |_, _| {}).await.unwrap();
-    assert!(matches!(outcome, LoginOutcome::Finished(_)));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
+    let (_client, _) = join(&instance, "Ann").await;
     let mut first = None;
     for _ in 0..40 {
         let s = status(&instance).await;

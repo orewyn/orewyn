@@ -17,14 +17,14 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-use orewyn::protocol::{Nbt, NbtCompound, NbtList};
 use orewyn::storage::anvil::{
-    AnvilStorage, Compression, LinearRegion, RegionFile, RegionFormat, Regions, WorldFolder,
+    AnvilStorage, LinearRegion, RegionFile, RegionFormat, Regions, WorldFolder,
 };
 use orewyn::storage::convert;
 use orewyn_shared::world::{Chunk, DimensionType, Preset};
 
 use crate::storage::anvil_helpers::{VERSION, codec, overworld, stone_chunk};
+use crate::storage::linear_storage::write_sidecars;
 
 const WORLD: &str = "orewyn:world";
 /// Regions of the source, and chunks in each: more than one batch of a save, so a kill can
@@ -62,30 +62,8 @@ fn create(format: RegionFormat, path: &Path) {
         .map(|(x, z)| stone_chunk(&codec(VERSION), x, z))
         .collect();
     storage.save(WORLD, &chunks).unwrap();
-    let folder = WorldFolder::new(path);
-    let id = DimensionType::OVERWORLD;
-    let pig = NbtCompound::new().with("id", Nbt::String("minecraft:pig".into()));
-    let pigs = Nbt::List(NbtList::new(vec![Nbt::Compound(pig)]).unwrap());
-    let section = Nbt::Compound(NbtCompound::new().with("Valid", Nbt::Byte(1)));
-    for (regions, key, value) in [
-        (folder.entities(id, true), "Entities", pigs),
-        (folder.poi(id, true), "Sections", section),
-    ] {
-        let mut regions = regions.unwrap();
-        for (x, z) in positions().step_by(7) {
-            let mut entry = NbtCompound::new()
-                .with("DataVersion", Nbt::Int(VERSION))
-                .with(key, value.clone());
-            if key == "Entities" {
-                entry.insert("Position", Nbt::IntArray(vec![x, z]));
-            }
-            let mut bytes = Vec::new();
-            entry.encode_named("", &mut bytes);
-            regions
-                .write_chunk(x, z, &bytes, Compression::Zlib, 1)
-                .unwrap();
-        }
-    }
+    let at: Vec<(i32, i32)> = positions().step_by(7).collect();
+    write_sidecars(path, &at);
 }
 
 /// Every file under `root`, by its path inside it.

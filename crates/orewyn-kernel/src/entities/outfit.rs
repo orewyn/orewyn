@@ -8,10 +8,13 @@ use crate::kernel::inventory::Holding;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::item::{ItemStack, KEPT_CHANCE, index_of};
-use crate::model::{EquipmentSlot, GameMode, SoundCategory};
+use crate::model::{EquipmentSlot, GameMode, MetadataValue, SoundCategory};
 
 /// The item that gives a mount its chest, and that the mount drops with what the chest holds.
 pub(crate) const CHEST_ITEM: &str = "minecraft:chest";
+
+/// The metadata index of a donkey, mule or llama that says it carries a chest.
+const CARRIES_CHEST: u8 = 19;
 
 impl State {
     /// The slot that the mount `mob` wears `item` in, if it takes it. A wild one that is
@@ -60,7 +63,7 @@ impl State {
             return false;
         };
         let kept = e.kept.get_or_insert_default();
-        kept.nbt = format.with_chest(&kept.nbt);
+        kept.nbt = format.with_chest(&kept.nbt, true);
         let looks = format.appearance(kind, &kept.nbt);
         e.describe(looks);
         e.natural = None;
@@ -68,6 +71,20 @@ impl State {
         let sound = rules::chest_sound(kind);
         self.sound_near(&world, at, sound, SoundCategory::Block, (1.0, 1.0));
         true
+    }
+
+    /// Takes the chest of `mob` away with what it holds.
+    pub(crate) fn remove_chest(&mut self, mob: EntityId) {
+        let Some(format) = self.player_settings.items.format.clone() else {
+            return;
+        };
+        self.set_chest_items(mob, &[]);
+        let Some(e) = self.entities.all.get_mut(&mob) else {
+            return;
+        };
+        let kept = e.kept.get_or_insert_default();
+        kept.nbt = format.with_chest(&kept.nbt, false);
+        e.describe(vec![(CARRIES_CHEST, MetadataValue::Bool(false))]);
     }
 
     /// Puts `one` into `slot` of `mob`, which keeps it and stays.

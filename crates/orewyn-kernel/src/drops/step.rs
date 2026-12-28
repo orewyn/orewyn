@@ -2,6 +2,7 @@
 
 use crate::kernel::entities::Role;
 use crate::kernel::item_flow::{Cause, Holder};
+use crate::model::item::ItemStack;
 use std::sync::Arc;
 
 use orewyn_shared::world::ChunkPos;
@@ -194,15 +195,25 @@ impl State {
 
     /// Changes how many an item entity holds, and tells the clients that see it.
     pub(crate) fn set_count(&mut self, id: EntityId, count: u8) {
+        let held = self
+            .entities
+            .all
+            .get(&id)
+            .and_then(|e| e.loose.as_ref()?.item());
+        if let Some(mut stack) = held.cloned() {
+            stack.count = count;
+            self.set_loose_stack(id, stack);
+        }
+    }
+
+    /// Changes what an item entity holds, and tells the clients that see it.
+    pub(crate) fn set_loose_stack(&mut self, id: EntityId, stack: ItemStack) {
         let Some(e) = self.entities.all.get_mut(&id) else {
             return;
         };
         let Some(loose) = &mut e.loose else { return };
-        let Content::Item(stack) = &mut loose.content else {
-            return;
-        };
-        stack.count = count;
         let value = crate::model::MetadataValue::Item(stack.clone());
+        loose.content = Content::Item(stack);
         e.describe(vec![(CONTENT, value)]);
     }
 }

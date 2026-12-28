@@ -13,7 +13,7 @@ use std::time::{Duration, Instant};
 use orewyn::instance::Instance;
 
 use crate::common;
-use common::building::{providers, world};
+use common::building::{start_plugins, with_mobs, world};
 use common::inventory::Player;
 use common::plugins;
 use common::worlds::join;
@@ -34,13 +34,9 @@ fn only(id: &str) -> plugins::Dir {
 /// A survival world with physics, which mobs need to be led, and only the plugin `id`.
 async fn instance_with(id: &str) -> (Instance, plugins::Dir) {
     let dir = only(id);
-    let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
-    let extra = world("survival", 0.5, None).replace("generator", physics);
-    let config = plugins::config(&dir, &extra);
+    let extra = with_mobs(&world("survival", 0.5, None));
     common::logs::capture();
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .unwrap();
+    let instance = start_plugins(&dir, &extra).await;
     (instance, dir)
 }
 

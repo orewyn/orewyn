@@ -51,27 +51,33 @@ pub(crate) fn packed<'a>(
 
 /// The slots that hold something.
 pub(crate) fn unpack(bytes: &[u8]) -> Result<Vec<(u8, Item)>, Error> {
+    let all = entries(bytes)?.into_iter();
+    Ok(all.filter_map(|(slot, item)| Some((slot, item?))).collect())
+}
+
+/// Every entry, the empty slots too.
+pub(crate) fn entries(bytes: &[u8]) -> Result<Vec<(u8, Option<Item>)>, Error> {
     let bad = |_| Error::new("the instance sent items that do not read");
     item_stacks::read(bytes)
         .map_err(bad)?
         .into_iter()
-        .filter_map(|e| Some((e.slot, e.stack?)))
-        .map(|(slot, stack)| {
-            let components = if stack.components.is_empty() {
-                Compound::new()
-            } else {
-                binary::read(stack.components)
-                    .map_err(|_| Error::new("an item's components do not read"))?
-            };
-            let item = Item {
-                id: stack.item.into(),
-                count: stack.count,
-                damage: stack.damage,
-                components,
-            };
-            Ok((slot, item))
-        })
+        .map(|e| Ok((e.slot, e.stack.map(item).transpose()?)))
         .collect()
+}
+
+fn item(stack: Stack<'_>) -> Result<Item, Error> {
+    let components = if stack.components.is_empty() {
+        Compound::new()
+    } else {
+        binary::read(stack.components)
+            .map_err(|_| Error::new("an item's components do not read"))?
+    };
+    Ok(Item {
+        id: stack.item.into(),
+        count: stack.count,
+        damage: stack.damage,
+        components,
+    })
 }
 
 #[cfg(test)]

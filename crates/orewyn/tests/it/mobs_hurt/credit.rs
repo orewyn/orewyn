@@ -11,6 +11,7 @@ use crate::common;
 use crate::enchanted_tools::{self, equip};
 use crate::looting::dropped;
 use common::building::{joined, start};
+use common::mobs::removed;
 
 /// A rabbit drops its foot one time in ten, and only for a player's kill. So many of them
 /// leave none behind only if none of their deaths counts as one.
@@ -58,8 +59,7 @@ async fn a_mob_that_falls_soon_after_a_players_hit_drops_what_a_players_kill_giv
         ann.attack(rabbit).await.unwrap();
         next(&mut ann, |s| s.contains(&Other::Damaged(rabbit))).await;
         instance.command("tp @e[type=rabbit,limit=1] 1.5 80 0.5");
-        let removed = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&rabbit));
-        let mut seen = next(&mut ann, |s| s.iter().any(removed)).await;
+        let mut seen = next(&mut ann, |s| removed(s, rabbit)).await;
         seen.extend(ann.others_for(Duration::from_millis(100)).await.unwrap());
         if dropped(&seen, "rabbit_foot") > 0 {
             instance.shutdown().await;

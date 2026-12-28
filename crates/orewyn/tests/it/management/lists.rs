@@ -11,6 +11,7 @@ use orewyn::tools::testclient::{Seen, TestClient};
 use serde_json::{Value, json};
 
 use crate::common;
+use crate::management::state::result;
 use crate::management::{start, table};
 use common::lists::{Lists, may, offline, refused};
 use common::management::{Client, connect};
@@ -22,12 +23,6 @@ async fn started(lists: &Lists) -> (Instance, SocketAddr) {
 
 fn player(name: &str) -> Value {
     json!({ "id": offline_uuid(name).to_string(), "name": name })
-}
-
-async fn result(client: &mut Client, method: &str, param: Value) -> Value {
-    let answer = client.call_with(method, param).await;
-    assert!(answer["error"].is_null(), "{method}: {answer}");
-    answer["result"].clone()
 }
 
 async fn get(client: &mut Client, method: &str) -> Value {

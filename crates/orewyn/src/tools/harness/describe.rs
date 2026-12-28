@@ -81,7 +81,7 @@ fn effect(seen: &Seen) -> (&'static str, String) {
         Seen::BlockEvent((x, y, z), action, param, _) => {
             ("block-event", format!("{action} {param} at {x},{y},{z}"))
         }
-        Seen::Particles(name, (x, y, z), _, count) => (
+        Seen::Particles(name, (x, y, z), _, count, ..) => (
             "particles",
             // A count of 0 is one particle with a velocity.
             format!("{} {name} at {x:.1},{y:.1},{z:.1}", (*count).max(1)),

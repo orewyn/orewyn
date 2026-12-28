@@ -26,10 +26,10 @@ use std::hint::black_box;
 use std::time::Instant;
 
 use common::{manifest, on_ping, op, ping, plugin, start_full};
+use orewyn::kernel::events::Origin;
 use orewyn::kernel::events::inspector::InspectorSettings;
 use orewyn::kernel::events::resolve::{Decided, Defaults, resolve};
 use orewyn::kernel::events::wire::{Datum, Decision, Modifier, Op};
-use orewyn::kernel::events::{Catalog, Origin};
 use orewyn::kernel::{EventSettings, PluginSlot, TickOutput};
 use orewyn::model::WorldSet;
 use orewyn::plugin::{Band, host_events};
@@ -117,7 +117,6 @@ fn main() {
             per_ping(n, InspectorSettings::default())
         );
     }
-    let _ = Catalog::default();
     let def = host_events()
         .iter()
         .find(|e| e.id == "orewyn:status/ping")

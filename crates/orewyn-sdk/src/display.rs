@@ -68,12 +68,10 @@ impl BarColor {
 #[cfg(orewyn_worlds)]
 mod calls {
 
-    use super::{BarColor, particles};
-    use crate::Vec3;
+    use super::BarColor;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::PlayerHandle;
-    use crate::particles::Frame;
     use crate::text::Text;
     use crate::world::host::display::write;
 
@@ -190,49 +188,6 @@ mod calls {
         /// When the handle is stale.
         pub fn remove_boss_bar(&mut self, player: PlayerHandle, bar: u32) -> Result<(), Error> {
             Ok(write::remove_boss_bar(player.to_wit(), bar)?)
-        }
-
-        /// Shows `count` particles to this player, at most 1000. The particle is a vanilla
-        /// one that takes no options, such as `flame` or `heart`. The particles spread
-        /// around `at` by `spread` blocks on each axis.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale, a value is not finite or `count` is too high.
-        pub fn particle(
-            &mut self,
-            player: PlayerHandle,
-            particle: &str,
-            at: impl Into<Vec3>,
-            spread: impl Into<Vec3>,
-            count: u32,
-        ) -> Result<(), Error> {
-            let Vec3 { x, y, z } = at.into();
-            let [dx, dy, dz] = <[f64; 3]>::from(spread.into());
-            Ok(write::particle(
-                player.to_wit(),
-                particle,
-                x,
-                y,
-                z,
-                dx,
-                dy,
-                dz,
-                count,
-            )?)
-        }
-
-        /// Shows a [`Frame`] of particles to this
-        /// player: colours, options and velocities, in as few calls as fit.
-        ///
-        /// # Errors
-        ///
-        /// When the handle is stale, or a block state does not exist.
-        pub fn show(&mut self, player: PlayerHandle, frame: &Frame) -> Result<(), Error> {
-            for batch in particles::calls(frame) {
-                write::particles(player.to_wit(), &batch)?;
-            }
-            Ok(())
         }
 
         /// Takes the title off the screen.

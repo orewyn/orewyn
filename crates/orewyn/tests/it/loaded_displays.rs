@@ -9,12 +9,14 @@ use std::time::Duration;
 use orewyn::protocol::VarInt;
 use orewyn::protocol::generated::types::{EntityDataValue, InteractionHand};
 use orewyn::storage::anvil::WorldFolder;
-use orewyn::storage::anvil::entity::{Entity, EntityChunk};
+use orewyn::storage::anvil::entity::EntityChunk;
 use orewyn::wire::{Nbt, NbtCompound, NbtList};
 use uuid::Uuid;
 
 use crate::common::building::{item, joined, start, state};
-use crate::saved_entities::{appeared, comes_back, config, seen, version};
+use crate::saved_entities::{
+    appeared, comes_back, config, create, doubles, uuid_tag, version, write,
+};
 
 const BLOCK: Uuid = Uuid::from_u128(0x1126_0001);
 const ITEM: Uuid = Uuid::from_u128(0x1126_0002);
@@ -30,18 +32,12 @@ fn floats(v: &[f32]) -> Nbt {
     Nbt::List(NbtList::new(items).unwrap())
 }
 
-fn ints(uuid: Uuid) -> Vec<i32> {
-    let parts = uuid.as_bytes().as_chunks::<4>().0;
-    parts.iter().map(|p| i32::from_be_bytes(*p)).collect()
-}
-
 /// An entity as vanilla writes it.
 fn entity(kind: &str, uuid: Uuid, x: f64) -> NbtCompound {
-    let pos = [x, 63.0, 3.5].map(Nbt::Double).to_vec();
     NbtCompound::new()
         .with("id", string(&format!("minecraft:{kind}")))
-        .with("UUID", Nbt::IntArray(ints(uuid)))
-        .with("Pos", Nbt::List(NbtList::new(pos).unwrap()))
+        .with("UUID", uuid_tag(uuid))
+        .with("Pos", doubles([x, 63.0, 3.5]))
 }
 
 fn entities() -> Vec<NbtCompound> {
@@ -74,23 +70,12 @@ fn entities() -> Vec<NbtCompound> {
     ]
 }
 
-fn save(path: &Path) {
-    let chunk = EntityChunk {
-        data_version: Some(version()),
-        entities: entities().iter().map(Entity::decode).collect(),
-        extra: NbtCompound::new(),
-    };
-    let folder = WorldFolder::new(path);
-    let mut regions = folder.entities("minecraft:overworld", true).unwrap();
-    chunk.save(&mut regions, 0, 0, 0).unwrap();
-}
-
 /// The stored entity of this UUID.
 fn stored(path: &Path, uuid: Uuid) -> NbtCompound {
     let folder = WorldFolder::new(path);
     let mut regions = folder.entities("minecraft:overworld", true).unwrap();
     let chunk = EntityChunk::load(&mut regions, 0, 0, version()).unwrap();
-    let want = Nbt::IntArray(ints(uuid));
+    let want = uuid_tag(uuid);
     let mut all = chunk.unwrap().entities.into_iter().map(|e| e.encode());
     all.find(|e| e.get("UUID") == Some(&want)).expect("saved")
 }
@@ -100,11 +85,8 @@ async fn a_client_sees_the_displays_of_a_vanilla_world_and_clicks_its_interactio
     let dir = tempfile::tempdir().unwrap();
     let path = dir.path().join("world");
     let config = config(&path);
-    let instance = start(&config, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    seen(&mut ann).await;
-    instance.shutdown().await;
-    save(&path);
+    create(&config).await;
+    write(&path, &entities());
 
     // The second start reads what the first one saved.
     for round in 0..2 {

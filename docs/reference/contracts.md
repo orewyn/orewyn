@@ -150,6 +150,8 @@ Version 0.1.0; implemented by the host.
 - `message(player: Handle, text: Vec<u8>) -> ()`
 - `answer-console(console: u32, text: Vec<u8>) -> ()`
 - `command-result(console: u32, value: i32) -> ()`
+- `command-wait(console: u32) -> ()`
+- `command-done(console: u32) -> ()`
 - `command-success(sender: String, executor: String, world: String, heard: u8, console: u32, text: Vec<u8>) -> ()`
 - `suggest(ticket: u32, words: String) -> ()`
 - `action-bar(player: Handle, text: Vec<u8>) -> ()`
@@ -175,6 +177,7 @@ Version 0.1.0; implemented by the host.
 - `reset-player-border(player: Handle) -> ()`
 - `particle(player: Handle, particle: String, x: f64, y: f64, z: f64, dx: f64, dy: f64, dz: f64, count: u32) -> ()`
 - `particles(player: Handle, batch: Vec<u8>) -> ()`
+- `particle-burst(player: Handle, kind: Vec<u8>, dx: f32, dy: f32, dz: f32, speed: f32, count: u32) -> ()`
 - `sound(player: Handle, sound: String, category: String, x: f64, y: f64, z: f64, volume: u32, pitch: u32, seed: i64) -> ()`
 - `player-sound(player: Handle, source: Handle, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
 - `npc-sound(player: Handle, npc: u32, sound: String, category: String, volume: u32, pitch: u32, seed: i64) -> ()`
@@ -321,6 +324,7 @@ Version 0.1.0; implemented by the host.
 - `player(player: Handle) -> Vec<u8>`
 - `selected(player: Handle) -> u8`
 - `container(target: Handle, x: i32, y: i32, z: i32) -> Vec<u8>`
+- `slots(uuid: String) -> u64`
 
 ## `host:inventory/write`
 
@@ -333,6 +337,7 @@ Version 0.1.0; implemented by the host.
 - `select(player: Handle, slot: u8) -> ()`
 - `set-container(target: Handle, x: i32, y: i32, z: i32, items: Vec<u8>) -> ()`
 - `clear-container(target: Handle, x: i32, y: i32, z: i32) -> ()`
+- `set-slot(uuid: String, item: Vec<u8>) -> ()`
 
 ## `host:jobs/run`
 

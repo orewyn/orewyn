@@ -30,6 +30,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "select",
         "set-container",
         "clear-container",
+        "set-slot",
     ],
 };
 
@@ -84,6 +85,12 @@ pub trait InventoryWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn clear_container(&self, target: Handle, x: i32, y: i32, z: i32) -> Result<(), ContractError>;
+    /// `set-slot`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn set_slot(&self, uuid: String, item: Vec<u8>) -> Result<(), ContractError>;
 }
 
 /// Checks every handle argument, then calls the provider.
@@ -141,6 +148,9 @@ impl InventoryWrite for Guard {
             return Err(ContractError::InvalidHandle(target));
         }
         self.inner.clear_container(target, x, y, z)
+    }
+    fn set_slot(&self, uuid: String, item: Vec<u8>) -> Result<(), ContractError> {
+        self.inner.set_slot(uuid, item)
     }
 }
 
@@ -205,6 +215,13 @@ impl DynContract for Adapter {
                 let z = a.s32()?;
                 a.done()?;
                 self.0.clear_container(target, x, y, z).map(Value::from)
+            }
+            "set-slot" => {
+                let mut a = Args::new("set-slot", args);
+                let uuid = a.string()?;
+                let item = a.bytes()?;
+                a.done()?;
+                self.0.set_slot(uuid, item).map(Value::from)
             }
             other => Err(ContractError::BadCall(format!("no function `{other}`"))),
         }
@@ -271,6 +288,12 @@ impl InventoryWrite for Proxy {
                 Value::from(z),
             ],
         )?)
+    }
+    fn set_slot(&self, uuid: String, item: Vec<u8>) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("set-slot", vec![Value::from(uuid), Value::from(item)])?,
+        )
     }
 }
 

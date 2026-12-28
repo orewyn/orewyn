@@ -7,7 +7,7 @@ use std::collections::BTreeMap;
 
 use crate::common;
 
-use common::building::{dig, joined, start, world};
+use common::building::{dig, joined, registry_id, start, world};
 use common::inventory::Player;
 use common::worlds::seen;
 use orewyn::instance::Instance;
@@ -22,18 +22,6 @@ mod damage;
 
 const MINED: [i32; 3] = [2, 63, 0];
 const TABLE: [i32; 3] = [1, 63, 2];
-
-/// The protocol ID of an entry of a registry.
-fn id(registry: &str, name: &str) -> i32 {
-    let path = concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../../data/vanilla/26.4.1/reports/registries.json"
-    );
-    let report: serde_json::Value =
-        serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
-    let id = &report[registry]["entries"][format!("minecraft:{name}")]["protocol_id"];
-    i32::try_from(id.as_i64().unwrap()).unwrap()
-}
 
 /// What the screen shows, by the IDs of the type and the key.
 pub(crate) struct Screen(BTreeMap<(i32, i32), i32>);
@@ -53,8 +41,9 @@ impl Screen {
     }
 
     pub(crate) fn of(&self, kind: &str, registry: &str, key: &str) -> Option<i32> {
-        let kind = id("minecraft:stat_type", kind);
-        self.0.get(&(kind, id(registry, key))).copied()
+        let kind = registry_id("stat_type", kind);
+        let registry = registry.trim_start_matches("minecraft:");
+        self.0.get(&(kind, registry_id(registry, key))).copied()
     }
 
     pub(crate) fn custom(&self, key: &str) -> Option<i32> {

@@ -26,6 +26,14 @@ interface read {
   /// chest), then the slots that hold something. Fails where the chunk is not loaded or the
   /// block holds no items.
   container: func(target: world-handle, x: s32, y: s32, z: s32) -> result<list<u8>, string>;
+
+  /// Asks for every slot that `/item` names of the entity with a UUID: a player, a mob, an
+  /// item entity, a cart, a boat, an armor stand or an item frame. Returns the number of the
+  /// answer. The answer is a message from `host:inventory` with that number, after the plugin
+  /// calls of this tick: 0 and one entry for each slot, empty ones too, or 1 and the error as
+  /// text. The slot byte of an entry is the number of `orewyn_shared::world::item_slots`, not
+  /// one of the player's window.
+  slots: func(uuid: string) -> result<u64, string>;
 }
 
 /// Changes what players carry and what containers hold. Needs the permission
@@ -65,4 +73,8 @@ interface write {
 
   /// Empties the container at a position.
   clear-container: func(target: world-handle, x: s32, y: s32, z: s32) -> result<_, string>;
+
+  /// Sets one slot of an entity, numbered as in the answer of `read.slots`: `item` is one
+  /// entry. It overwrites what is there. An entity or a slot that is not there is left alone.
+  set-slot: func(uuid: string, item: list<u8>) -> result<_, string>;
 }

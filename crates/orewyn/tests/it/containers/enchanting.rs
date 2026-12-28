@@ -8,12 +8,12 @@ use std::path::Path;
 use crate::common;
 use crate::statistics::Screen;
 
-use common::building::{joined, registry_id, start, world};
+use common::building::{give_ann, joined, registry_id, start, world};
 use common::inventory::{Player, some};
 use common::worlds::join;
 use flate2::Compression;
 use flate2::write::GzEncoder;
-use orewyn::protocol::Nbt;
+use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::read_gzip_nbt;
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
@@ -28,6 +28,11 @@ pub(crate) fn set_experience(save: &Path, level: i32, seed: i32) {
     let mut root = read_gzip_nbt(&path).unwrap();
     root.insert("XpLevel", Nbt::Int(level));
     root.insert("XpSeed", Nbt::Int(seed));
+    write_gzip_nbt(&path, &root);
+}
+
+/// Writes a gzipped NBT file, as vanilla saves its data.
+pub(crate) fn write_gzip_nbt(path: &Path, root: &NbtCompound) {
     let mut raw = Vec::new();
     root.encode_named("", &mut raw);
     let mut gz = GzEncoder::new(std::fs::File::create(path).unwrap(), Compression::default());
@@ -48,10 +53,8 @@ async fn a_table_enchants_as_vanilla_does_for_the_seed() {
 
     let instance = start(&config, "stone").await;
     let mut ann = Player::new(join(&instance, "Ann").await.0);
-    for item in ["enchanting_table", "diamond_sword", "lapis_lazuli 5"] {
-        instance.command(&format!("give Ann {item}"));
-        ann.wait(300).await;
-    }
+    let items = ["enchanting_table", "diamond_sword", "lapis_lazuli 5"];
+    give_ann(&instance, &mut ann, &items).await;
     ann.use_on(FLOOR).await;
     // A ring of bookshelves two blocks out from the table.
     for x in 0_i32..=4 {

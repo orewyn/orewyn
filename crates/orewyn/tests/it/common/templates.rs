@@ -10,8 +10,6 @@ use orewyn::tools::testclient::TestClient;
 use super::flat::{Flat, flat, registry};
 use super::worlds::join;
 
-pub const DATA: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-
 /// A storage that templates are read from.
 #[derive(Clone, Copy)]
 pub struct Format {
@@ -37,14 +35,7 @@ pub const SLIME: Format = Format {
 
 /// A template at `path`: a flat world that the instance saved.
 pub async fn make_template(format: Format, path: &Path) {
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {DATA:?}\n\
-         [worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\n\
-         generator = \"test:flat\"\nstorage = \"{}\"\npath = '{}'\n",
-        format.storage,
-        path.display()
-    );
-    let config = orewyn::config::Config::from_toml(&text).unwrap();
+    let config = super::flat::config(format.storage, path);
     let providers = WorldProviders::default().generator("test:flat", flat());
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await

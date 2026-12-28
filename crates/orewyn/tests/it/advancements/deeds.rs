@@ -6,11 +6,9 @@ use orewyn::instance::Instance;
 use orewyn::protocol::generated::types::{BlockFace, InteractionHand, PlayerActionKind};
 use orewyn::tools::testclient::protocol::generated::types::ContainerInput;
 
-use super::{earned, saved};
+use super::{GROUND, earned, saved};
 use crate::common::building::{joined, start, world};
 use crate::common::inventory::Player;
-
-const GROUND: [i32; 3] = [2, 62, 0];
 
 /// Presses the first offer of an enchanting table, which costs a creative player nothing.
 async fn enchant(instance: &Instance, ann: &mut Player) {

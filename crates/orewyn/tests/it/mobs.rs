@@ -18,7 +18,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::tools::testclient::{Other, Seen, TestClient};
+use orewyn::tools::testclient::{Other, TestClient};
 use orewyn_shared::world::Chunk;
 use orewyn_shared::world::provider::{NeighbourRef, WorldCtx, WorldGenerator};
 use orewyn_shared::world::{Status, StatusPlan};
@@ -26,7 +26,7 @@ use orewyn_shared::world::{Status, StatusPlan};
 use crate::common;
 use common::flat::{Flat, flat, registry};
 use common::plugins;
-use common::worlds::join;
+use common::worlds::{join, messages_until};
 
 /// The flat world, with a wall east of the spawn point and a pool of lava in the floor
 /// beside the south end of the wall.
@@ -111,19 +111,6 @@ async fn start(biome: Option<u32>) -> (Instance, plugins::Dir) {
     (instance, dir)
 }
 
-/// The messages until `last`.
-async fn until(client: &mut TestClient, last: &str) -> Vec<String> {
-    let mut said = Vec::new();
-    while said.last().is_none_or(|m| m != last) {
-        match client.next_seen(Duration::from_secs(10)).await.unwrap() {
-            Some(Seen::Message(m)) => said.push(m),
-            Some(_) => {}
-            None => break,
-        }
-    }
-    said
-}
-
 #[tokio::test]
 async fn a_plugin_mob_walks_around_a_wall_to_a_player_and_keeps_out_of_lava() {
     let (instance, _dir) = start(None).await;
@@ -135,7 +122,11 @@ async fn a_plugin_mob_walks_around_a_wall_to_a_player_and_keeps_out_of_lava() {
 
     ann.command("worm 8 63 0").await.unwrap();
     let (said, seen) = tokio::join!(
-        until(&mut ann, "The worm smells a player."),
+        messages_until(
+            &mut ann,
+            "The worm smells a player.",
+            Duration::from_secs(10)
+        ),
         bob.others_for(Duration::from_secs(12))
     );
     assert_eq!(
@@ -170,7 +161,7 @@ async fn a_plugin_mob_far_from_every_player_goes() {
     let (instance, _dir) = start(None).await;
     let (mut ann, _) = join(&instance, "Ann").await;
     ann.command("worm 300 63 0").await.unwrap();
-    let said = until(&mut ann, "The worm burrows away.").await;
+    let said = messages_until(&mut ann, "The worm burrows away.", Duration::from_secs(10)).await;
     assert_eq!(said, ["The worm burrows away."]);
     instance.shutdown().await;
 }

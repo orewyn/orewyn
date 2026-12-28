@@ -21,7 +21,7 @@ use orewyn::storage::upgrade::VanillaUpgrade;
 /// How many differences a failure shows.
 const SHOWN: usize = 20;
 
-fn version_of(chunk: &NbtCompound) -> i32 {
+pub(super) fn version_of(chunk: &NbtCompound) -> i32 {
     match chunk.get("DataVersion") {
         Some(Nbt::Int(v)) => *v,
         other => panic!("no DataVersion: {other:?}"),
@@ -50,7 +50,7 @@ fn region(input: &Path, expected: &Path, out: &mut Vec<String>) -> usize {
     seen
 }
 
-fn report(world: &Path, out: &[String]) {
+pub(super) fn report(world: &Path, out: &[String]) {
     let shown = out.iter().take(SHOWN).cloned().collect::<Vec<_>>();
     assert!(
         out.is_empty(),

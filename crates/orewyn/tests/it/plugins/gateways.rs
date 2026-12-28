@@ -10,7 +10,7 @@ use orewyn::protocol::generated::types::InteractionHand;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
 use crate::common;
-use common::building::{joined, providers, world};
+use common::building::{joined, start_plugins, world};
 use common::lists::run;
 use common::plugins;
 use common::worlds::{message, seen, until};
@@ -19,9 +19,7 @@ use common::worlds::{message, seen, until};
 /// directory of the plugins must live as long as the instance.
 async fn gateway(at: &str) -> (plugins::Dir, Instance, TestClient) {
     let dir = plugins::package_of("orewyn_test_portals");
-    let config = plugins::config(&dir, &world("survival", 0.5, None));
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone")).await;
-    let instance = instance.expect("instance starts");
+    let instance = start_plugins(&dir, &world("survival", 0.5, None)).await;
     let mut ann = joined(&instance, "Ann").await;
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     run(&mut ann, "watch").await;

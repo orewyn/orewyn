@@ -1,14 +1,10 @@
 //! A claimed cartography table: which maps it takes, and what becomes of them.
 
-use std::io::Write as _;
 use std::path::Path;
 
 use crate::common;
 
-use common::building::{item, joined, world};
 use common::inventory::{Player, some};
-use flate2::Compression;
-use flate2::write::GzEncoder;
 use orewyn::protocol::{Nbt, NbtCompound};
 use orewyn::storage::anvil::read_gzip_nbt;
 use orewyn::tools::testclient::protocol::generated::play::serverbound::SetCreativeModeSlot;
@@ -17,7 +13,9 @@ use orewyn::tools::testclient::protocol::generated::types::{
 };
 use orewyn::tools::testclient::protocol::{Delimited, Patch, VarInt};
 
-use super::{BLOCK, place, start_with, stations};
+use super::{BLOCK, place, start_plugins, stations};
+use crate::containers::maps::write_map;
+use common::building::{give_ann, item, joined, world};
 
 /// Writes the map `id` of a save, as vanilla does, and takes its ID.
 fn saved_map(save: &Path, id: i32) {
@@ -26,17 +24,7 @@ fn saved_map(save: &Path, id: i32) {
         .with("xCenter", Nbt::Int(0))
         .with("zCenter", Nbt::Int(0))
         .with("colors", Nbt::ByteArray(vec![0; 16384]));
-    let last = NbtCompound::new().with("map", Nbt::Int(id));
-    for (name, data) in [(format!("{id}.dat"), data), ("last_id.dat".into(), last)] {
-        let root = NbtCompound::new().with("data", Nbt::Compound(data));
-        let mut raw = Vec::new();
-        root.encode_named("", &mut raw);
-        let path = save.join("data/minecraft/maps").join(name);
-        std::fs::create_dir_all(path.parent().unwrap()).unwrap();
-        let mut gz = GzEncoder::new(std::fs::File::create(path).unwrap(), Compression::default());
-        gz.write_all(&raw).unwrap();
-        gz.finish().unwrap();
-    }
+    write_map(save, id, data);
 }
 
 fn read_map(save: &Path, id: i32) -> NbtCompound {
@@ -75,7 +63,7 @@ async fn a_cartography_table_copies_a_saved_map() {
     saved_map(dir.path(), 0);
     let plugins = stations();
     let config = world("creative", 0.5, Some(dir.path()));
-    let instance = start_with(&plugins, &config).await;
+    let instance = start_plugins(&plugins, &config).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     place(&instance, &mut ann, "cartography_table", &[]).await;
     ann.client.send_packet(&map_in_hotbar(37, 0)).await.unwrap();
@@ -96,7 +84,7 @@ async fn a_map_without_saved_data_is_not_copied() {
     let dir = tempfile::tempdir().unwrap();
     let plugins = stations();
     let config = world("creative", 0.5, Some(dir.path()));
-    let instance = start_with(&plugins, &config).await;
+    let instance = start_plugins(&plugins, &config).await;
     // A filled map without `map_id`, an empty map, and a `map_id` of no saved map.
     let items = ["filled_map", "map"];
     let mut ann = Player::new(joined(&instance, "Ann").await);
@@ -124,16 +112,13 @@ async fn a_cartography_table_scales_and_locks_a_saved_map() {
     saved_map(dir.path(), 0);
     let plugins = stations();
     let config = world("creative", 0.5, Some(dir.path()));
-    let instance = start_with(&plugins, &config).await;
+    let instance = start_plugins(&plugins, &config).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     place(&instance, &mut ann, "cartography_table", &[]).await;
     // `give` takes no components, so a creative slot brings the map of the save.
     ann.client.send_packet(&map_in_hotbar(37, 0)).await.unwrap();
     ann.wait(300).await;
-    for item in ["paper", "glass_pane"] {
-        instance.command(&format!("give Ann {item}"));
-        ann.wait(300).await;
-    }
+    give_ann(&instance, &mut ann, &["paper", "glass_pane"]).await;
     use_it(&mut ann).await;
     let window = ann.window();
     // Two inputs, the result and 27 main slots are before the hotbar. The map and the paper.

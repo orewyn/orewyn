@@ -5,12 +5,10 @@
 
 use crate::common;
 
-use std::time::Duration;
-
 use common::building::{HOTBAR, dig, item, joined, place, start, world};
-use common::worlds::join;
+use common::worlds::{join, others as seen};
+use orewyn::tools::testclient::Other;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
-use orewyn::tools::testclient::{Other, TestClient};
 
 const MAIN_HAND: u8 = 0;
 const OFF_HAND: u8 = 1;
@@ -18,10 +16,6 @@ const HEAD: u8 = 5;
 /// The head and off hand slots of the inventory window.
 const HELMET: i16 = 5;
 const OFF: i16 = 45;
-
-async fn seen(client: &mut TestClient, ms: u64) -> Vec<Other> {
-    client.others_for(Duration::from_millis(ms)).await.unwrap()
-}
 
 /// Everything that `of` says about an equipment slot, in order.
 fn worn(of: &[Other], slot: u8) -> Vec<Option<i32>> {

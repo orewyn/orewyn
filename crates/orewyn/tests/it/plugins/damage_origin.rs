@@ -5,10 +5,9 @@
 
 use std::time::{Duration, Instant};
 
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Fought, Other, TestClient};
 
-use crate::common::building::{joined, providers};
+use crate::common::building::{joined, start_plugins};
 use crate::common::plugins;
 use crate::mobs_hurt::{config, next, spawned};
 
@@ -36,10 +35,7 @@ fn died(f: &Fought, message: &str) -> bool {
 #[tokio::test]
 async fn a_hit_knocks_back_from_its_origin_and_names_its_cause() {
     let dir = plugins::package_of("orewyn_test_entities");
-    let config = plugins::config(&dir, &config(None));
-    let flat = providers("stone");
-    let instance = Instance::start_full(&config, Vec::new(), None, &flat);
-    let instance = instance.await.unwrap();
+    let instance = start_plugins(&dir, &config(None)).await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command("summon cow 3.5 63 0.5");
     let seen = next(&mut ann, |s| !spawned(s, "cow").is_empty()).await;

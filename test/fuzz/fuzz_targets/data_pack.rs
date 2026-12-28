@@ -12,34 +12,27 @@ const META: &[u8] = br#"{"pack": {"description": "fuzz"}}"#;
 const INSTANCE: &[u8] = br#"{"type": "minecraft:block_based", "environment": "fuzz:e",
     "structure": "fuzz:s", "max_ticks": 1}"#;
 
+const INSTANCE_FILE: &str = "datapacks/folder/data/fuzz/test_instance/t.json";
+
+const FILES: [&str; 8] = [
+    "datapacks/folder/data/fuzz/function/f.mcfunction",
+    "datapacks/folder/data/fuzz/tags/function/g.json",
+    INSTANCE_FILE,
+    "datapacks/folder/data/fuzz/test_environment/e.json",
+    "datapacks/folder/data/fuzz/structure/s.nbt",
+    "datapacks/folder/pack.mcmeta",
+    "level.dat",
+    "datapacks/fuzz.zip",
+];
+
 // The first byte says which file of the pack the rest is.
 fuzz_target!(|data: &[u8]| {
     let Some((&kind, rest)) = data.split_first() else {
         return;
     };
     let world = scratch("data-pack");
-    let folder = "datapacks/folder/data/fuzz";
     put(&world, "datapacks/folder/pack.mcmeta", META);
-    put(&world, &format!("{folder}/test_instance/t.json"), INSTANCE);
-    let file = match kind % 8 {
-        0 => "function/f.mcfunction",
-        1 => "tags/function/g.json",
-        2 => "test_instance/t.json",
-        3 => "test_environment/e.json",
-        4 => "structure/s.nbt",
-        5 => {
-            put(&world, "datapacks/folder/pack.mcmeta", rest);
-            return data_packs(&world, "fuzz:t", "fuzz:s");
-        }
-        6 => {
-            put(&world, "level.dat", rest);
-            return data_packs(&world, "fuzz:t", "fuzz:s");
-        }
-        _ => {
-            put(&world, "datapacks/fuzz.zip", rest);
-            return data_packs(&world, "fuzz:t", "fuzz:s");
-        }
-    };
-    put(&world, &format!("{folder}/{file}"), rest);
+    put(&world, INSTANCE_FILE, INSTANCE);
+    put(&world, FILES[usize::from(kind) % FILES.len()], rest);
     data_packs(&world, "fuzz:t", "fuzz:s");
 });

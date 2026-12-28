@@ -4,38 +4,16 @@
 
 use crate::common;
 
-use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::time::Duration;
 
 use common::flat::registry;
 use common::plugins;
 use common::templates::{ANVIL, Format, POLAR, SLIME, expect, make_template, other};
-use common::worlds::join;
+use common::worlds::{files, join};
 use orewyn::instance::{Instance, WorldProviders};
 use orewyn::tools::testclient::{Seen, TestClient};
 use orewyn_shared::schematic::Schematic;
-
-/// Every file of a stored world: the file itself, or the files of its folder.
-fn files(path: &Path) -> BTreeMap<PathBuf, Vec<u8>> {
-    let mut out = BTreeMap::new();
-    if path.is_file() {
-        out.insert(path.to_path_buf(), std::fs::read(path).unwrap());
-        return out;
-    }
-    let mut folders = vec![path.to_path_buf()];
-    while let Some(d) = folders.pop() {
-        for e in std::fs::read_dir(d).unwrap() {
-            let p = e.unwrap().path();
-            if p.is_dir() {
-                folders.push(p);
-            } else {
-                out.insert(p.clone(), std::fs::read(p).unwrap());
-            }
-        }
-    }
-    out
-}
 
 fn config(
     dir: &plugins::Dir,

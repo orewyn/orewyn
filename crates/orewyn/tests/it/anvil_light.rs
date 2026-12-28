@@ -4,48 +4,10 @@
 
 use crate::common;
 
-use std::path::Path;
-use std::time::Duration;
-
-use orewyn::config::Config;
-use orewyn::instance::{Instance, WorldProviders};
+use crate::anvil_world::start;
+use crate::common::building::joined;
 use orewyn::storage::anvil::{Compression, WorldFolder};
 use orewyn::tools::testclient::protocol::{Nbt, NbtCompound, NbtList};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
-
-async fn start(world: &Path) -> Instance {
-    let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
-    let text = format!(
-        "bind = \"127.0.0.1\"\nport = 0\nonline-mode = false\ndata-dir = {data:?}\n\
-         [worlds]\nview-distance = 2\n\
-         [worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nstorage = \"vanilla:anvil\"\npath = {:?}\n",
-        world.display()
-    );
-    let config = Config::from_toml(&text).expect("test config");
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
-        .expect("instance starts")
-}
-
-async fn joined(instance: &Instance) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    assert!(matches!(
-        client.login("Steve", |_, _| {}).await.unwrap(),
-        LoginOutcome::Finished(_)
-    ));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    assert!(
-        client
-            .wait_for_chunks(25, Duration::from_secs(30))
-            .await
-            .unwrap(),
-        "{:#?}",
-        common::logs::lines()
-    );
-    client
-}
 
 /// The chunk as vanilla stores open sky: no light arrays in the chunk sections above Y 0.
 fn without_high_light(chunk: &NbtCompound) -> NbtCompound {
@@ -71,8 +33,8 @@ async fn open_sky_that_a_save_leaves_out_reaches_the_client_as_full_sky_light() 
     common::logs::capture();
     let dir = tempfile::tempdir().unwrap();
     let world = dir.path().join("world");
-    let instance = start(&world).await;
-    drop(joined(&instance).await);
+    let instance = start(&world, Some(common::flat::flat())).await;
+    drop(joined(&instance, "Steve").await);
     instance.shutdown().await;
 
     let mut regions = WorldFolder::new(&world)
@@ -88,8 +50,8 @@ async fn open_sky_that_a_save_leaves_out_reaches_the_client_as_full_sky_light() 
     }
     drop(regions);
 
-    let instance = start(&world).await;
-    let client = joined(&instance).await;
+    let instance = start(&world, Some(common::flat::flat())).await;
+    let client = joined(&instance, "Steve").await;
     assert_eq!(client.light_at(true, 5, 200, 5), Some(15));
     assert_eq!(client.light_at(false, 5, 200, 5), Some(0));
     instance.shutdown().await;

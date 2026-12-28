@@ -6,9 +6,10 @@ use crate::common;
 
 use std::time::Duration;
 
+use crate::common::worlds::join;
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
+use orewyn::tools::testclient::TestClient;
 use orewyn_shared::world::HeightmapKind;
 
 const CONFIG: &str = "online-mode = false\n[worlds]\nview-distance = 2\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\nspawn = [0.5, 63.0, 0.5]\n";
@@ -17,28 +18,13 @@ async fn start(extra: &str) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let text = format!("bind = \"127.0.0.1\"\nport = 0\ndata-dir = {data:?}\n{extra}");
     let config = Config::from_toml(&text).expect("test config");
-    let providers = WorldProviders::default().generator("test:flat", common::flat::flat());
-    Instance::start_full(&config, Vec::new(), None, &providers)
-        .await
-        .expect("instance starts")
-}
-
-async fn joined(instance: &Instance) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    assert!(matches!(
-        client.login("Steve", |_, _| {}).await.unwrap(),
-        LoginOutcome::Finished(_)
-    ));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    client.recipe_book = false;
-    client
+    common::flat::start(&config).await
 }
 
 #[tokio::test]
 async fn a_player_gets_the_chunks_around_it_with_blocks_and_light() {
     let instance = start(CONFIG).await;
-    let mut client = joined(&instance).await;
+    let mut client = join(&instance, "Steve").await.0;
     assert!(
         client
             .wait_for_chunks(25, Duration::from_secs(20))
@@ -65,7 +51,7 @@ async fn a_void_world_sends_heightmaps_that_follow_its_blocks() {
         [worlds.\"orewyn:world\"]\nphysics = \"vanilla:physics\"\nspawn = [0.5, 63.0, 0.5]\n";
     let instance = start(cfg).await;
     let height = |c: &TestClient, x| c.height_at(HeightmapKind::MotionBlocking, x, 0);
-    let mut first = joined(&instance).await;
+    let mut first = join(&instance, "Steve").await.0;
     let wait = Duration::from_secs(20);
     assert!(first.wait_for_chunks(25, wait).await.unwrap());
     assert_eq!(height(&first, 2), Some(-64));
@@ -90,7 +76,7 @@ async fn a_void_world_sends_heightmaps_that_follow_its_blocks() {
 async fn vanilla_lighting_lights_the_chunks_the_client_gets() {
     let cfg = format!("{CONFIG}lighting = \"vanilla:lighting\"\n");
     let instance = start(&cfg).await;
-    let mut client = joined(&instance).await;
+    let mut client = join(&instance, "Steve").await.0;
     assert!(
         client
             .wait_for_chunks(25, Duration::from_mins(1))
@@ -106,7 +92,7 @@ async fn vanilla_lighting_lights_the_chunks_the_client_gets() {
 #[tokio::test]
 async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
     let instance = start(CONFIG).await;
-    let mut client = joined(&instance).await;
+    let mut client = join(&instance, "Steve").await.0;
     assert!(
         client
             .wait_for_chunks(25, Duration::from_secs(20))
@@ -136,7 +122,7 @@ async fn crossing_chunks_moves_the_view_and_forgets_the_old_ones() {
 async fn a_world_with_no_generator_sends_no_chunks() {
     let instance =
         start("online-mode = false\ngamemode = \"spectator\"\n[worlds.\"orewyn:world\"]\n").await;
-    let mut client = joined(&instance).await;
+    let mut client = join(&instance, "Steve").await.0;
     let seen = client.seen_for(Duration::from_millis(500)).await.unwrap();
     assert!(seen.is_empty());
     assert!(client.chunk_positions().is_empty());

@@ -4,8 +4,7 @@
 
 use crate::common;
 
-use common::building::{joined, place, start, state, state_of, world};
-use common::lists::Lists;
+use common::building::{joined, state, state_of};
 use common::worlds::seen;
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::TestClient;
@@ -22,13 +21,7 @@ const AT: [i32; 3] = [1, 63, 2];
 
 /// A creative world with Ann, an operator, who has placed a jigsaw block.
 async fn placed(name: &str) -> (Instance, TestClient) {
-    let lists = Lists::new(name);
-    let extra = lists.toml() + &world("creative", 0.5, None);
-    let instance = start(&extra, "stone").await;
-    let mut ann = joined(&instance, "Ann").await;
-    place(&mut ann, "jigsaw", [1, 62, 2], 1).await;
-    seen(&mut ann, 600).await;
-    (instance, ann)
+    crate::game_tests::placed(name, "jigsaw").await
 }
 
 fn position() -> Position {

@@ -12,6 +12,7 @@ use std::time::Duration;
 use common::plugins::{manifest, stage};
 use common::reload::{self, Running};
 use common::sets::join;
+use orewyn::tools::testclient::TestClient;
 
 const FILE: &str = "0-orewyn_test_reload_components_v1.wasm";
 const READER_FILE: &str = "1-orewyn_test_reload_plain_v1.wasm";
@@ -62,9 +63,15 @@ async fn running(with_reader: bool) -> Running {
         packages.push(("orewyn_test_reload_plain_v1", vec![reader(1)]));
     }
     let staged: Vec<(&str, &[String])> = packages.iter().map(|(k, m)| (*k, m.as_slice())).collect();
-    let mut run = reload::start(stage(&staged), "").await;
-    let _ = &mut run;
-    run
+    reload::start(stage(&staged), "").await
+}
+
+/// Ann joined to the plugins at version 1, after her score was written.
+async fn scoring(with_reader: bool) -> (Running, TestClient) {
+    let run = running(with_reader).await;
+    let ann = join(&run).await;
+    run.wait_for("v1 scores 1").await;
+    (run, ann)
 }
 
 async fn refused(run: &Running, why: &str) {
@@ -77,10 +84,7 @@ async fn refused(run: &Running, why: &str) {
 
 #[tokio::test]
 async fn rows_are_migrated_and_carried_over_with_no_plugin_code() {
-    let run = running(false).await;
-    let _ann = join(&run).await;
-    run.wait_for("v1 scores 1").await;
-    let mut run = run;
+    let (mut run, _ann) = scoring(false).await;
     run.dir
         .put(FILE, "orewyn_test_reload_components_v2", &[v2(VERSION_2)]);
     run.wait_for_log(&["reload applied", ID]).await;
@@ -93,10 +97,7 @@ async fn rows_are_migrated_and_carried_over_with_no_plugin_code() {
 
 #[tokio::test]
 async fn a_layout_change_without_a_higher_version_is_refused() {
-    let run = running(false).await;
-    let _ann = join(&run).await;
-    run.wait_for("v1 scores 1").await;
-    let mut run = run;
+    let (mut run, _ann) = scoring(false).await;
     let same = "[components.\"test:score\"]\nsize = 8\n";
     run.dir
         .put(FILE, "orewyn_test_reload_components_v2", &[v2(same)]);
@@ -106,10 +107,7 @@ async fn a_layout_change_without_a_higher_version_is_refused() {
 
 #[tokio::test]
 async fn a_version_with_no_migration_from_the_running_one_is_refused() {
-    let run = running(false).await;
-    let _ann = join(&run).await;
-    run.wait_for("v1 scores 1").await;
-    let mut run = run;
+    let (mut run, _ann) = scoring(false).await;
     let none = "[components.\"test:score\"]\nsize = 8\nversion = 2\nmigrates-from = []\n";
     run.dir
         .put(FILE, "orewyn_test_reload_components_v2", &[v2(none)]);
@@ -119,10 +117,7 @@ async fn a_version_with_no_migration_from_the_running_one_is_refused() {
 
 #[tokio::test]
 async fn a_plugin_that_lists_a_migration_but_exports_none_is_refused() {
-    let run = running(false).await;
-    let _ann = join(&run).await;
-    run.wait_for("v1 scores 1").await;
-    let mut run = run;
+    let (mut run, _ann) = scoring(false).await;
     // The code of version 1 has no `orewyn:lifecycle/migrate`.
     run.dir
         .put(FILE, "orewyn_test_reload_components_v1", &[v2(VERSION_2)]);
@@ -151,10 +146,7 @@ async fn a_lower_version_is_refused() {
 
 #[tokio::test]
 async fn a_reader_that_reads_the_old_version_refuses_the_set_until_it_is_in_it() {
-    let run = running(true).await;
-    let _ann = join(&run).await;
-    run.wait_for("v1 scores 1").await;
-    let mut run = run;
+    let (mut run, _ann) = scoring(true).await;
     run.dir
         .put(FILE, "orewyn_test_reload_components_v2", &[v2(VERSION_2)]);
     refused(&run, "put the reader in the same set").await;
@@ -167,10 +159,7 @@ async fn a_reader_that_reads_the_old_version_refuses_the_set_until_it_is_in_it()
 
 #[tokio::test]
 async fn a_dropped_component_must_be_listed() {
-    let run = running(false).await;
-    let _ann = join(&run).await;
-    run.wait_for("v1 scores 1").await;
-    let mut run = run;
+    let (mut run, _ann) = scoring(false).await;
     let gone = manifest(ID, REQUESTS);
     run.dir.put(FILE, "orewyn_test_reload_plain_v2", &[gone]);
     refused(&run, "no longer defines").await;
@@ -185,10 +174,7 @@ async fn a_dropped_component_must_be_listed() {
 
 #[tokio::test]
 async fn a_component_that_another_plugin_reads_cannot_be_dropped() {
-    let run = running(true).await;
-    let _ann = join(&run).await;
-    run.wait_for("v1 scores 1").await;
-    let mut run = run;
+    let (mut run, _ann) = scoring(true).await;
     let listed = manifest(
         ID,
         &format!("dropped-components = [\"test:score\"]\n{REQUESTS}"),

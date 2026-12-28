@@ -1,4 +1,4 @@
-# ADR-0756. Plugins read and set the weather timers
+# ADR-0760. Plugins read and set the weather timers
 
 ## Context
 

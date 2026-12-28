@@ -221,6 +221,15 @@ pub trait Handlers: StationHandlers {
     /// path selected.
     fn data_read(&mut self, _ctx: &mut Ctx, _reply: &crate::Answer<Vec<crate::nbt_data::Tag>>) {}
 
+    /// The item slots of an entity that this copy asked for were read
+    /// (`#[orewyn::item_slots_read]`).
+    fn item_slots_read(
+        &mut self,
+        _ctx: &mut Ctx,
+        _reply: &crate::Answer<crate::inventory::ItemSlots>,
+    ) {
+    }
+
     /// Runs once a tick without decide work, for systems on queries and columns. The host
     /// ticks a copy only if it has a query, or a message or a due timer waits for it.
     fn tick(&mut self, _ctx: &mut Ctx) {}

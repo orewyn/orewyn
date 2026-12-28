@@ -94,7 +94,7 @@ impl State {
 
     /// Writes the weather timers of a world. Only a change of the rain or the thunder is told:
     /// a timer that a plugin counts down is time that passes
-    /// ([ADR-0756](../../../docs/adr/ADR-0756-plugins-read-and-set-the-weather-timers.md)).
+    /// ([ADR-0760](../../../docs/adr/ADR-0760-plugins-read-and-set-the-weather-timers.md)).
     fn set_weather_timers(&mut self, world: &str, timers: Weather) {
         let weather = self.weather_of(world);
         let changed = (weather.raining, weather.thundering) != (timers.raining, timers.thundering);

@@ -14,7 +14,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::bows::shoot;
 use crate::mobs_hurt::{config, next, ranch, spawned};
 use crate::mobs_shot::{lane, line_up};
-use crate::potions::{hold, hold_with, throw};
+use crate::potions::{hold, hold_with, potion_of, throw};
 use common::building::{HOTBAR, joined, registry_id, start};
 
 use crate::common;
@@ -62,18 +62,6 @@ async fn beside(kind: &str, potion: &str) -> (Instance, TestClient, i32) {
     ann.move_to(0.5, 63.0, 0.5).await.unwrap();
     hold(&instance, &mut ann, HOTBAR, kind, potion).await;
     (instance, ann, cow)
-}
-
-/// The contents of an item that holds `potion`.
-fn potion_of(potion: &str) -> DataComponent {
-    DataComponent::PotionContents {
-        value: PotionContents {
-            potion: Some(VarInt(registry_id("potion", potion))),
-            custom_color: None,
-            custom_effects: PrefixedVec::default(),
-            custom_name: None,
-        },
-    }
 }
 
 /// A splash potion of one effect of `ticks` at level `amplifier + 1`.

@@ -6,12 +6,10 @@
 use crate::common;
 
 use common::building::{
-    assert_blocks, dig, joined, place, providers, seen_until_ack, start, state, state_of, world,
+    assert_blocks, dig, joined, place, seen_until_ack, start, start_plugins, state, state_of, world,
 };
 use common::clients::only;
-use common::plugins;
 use common::worlds::seen;
-use orewyn::instance::Instance;
 use orewyn::tools::testclient::protocol::generated::types::PlayerActionKind;
 
 #[tokio::test]
@@ -91,10 +89,7 @@ async fn a_plugin_cancels_a_dig_and_a_placement() {
     common::logs::capture();
     // `test:hands` cancels what happens at x > 50.
     let dir = only("test:hands");
-    let config = plugins::config(&dir, &world("creative", 50.5, None));
-    let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
-        .await
-        .expect("instance starts");
+    let instance = start_plugins(&dir, &world("creative", 50.5, None)).await;
     let mut ann = joined(&instance, "Ann").await;
     dig(
         &mut ann,

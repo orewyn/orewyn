@@ -9,13 +9,12 @@ mod linked_folders;
 
 use std::path::Path;
 use std::sync::Arc;
-use std::time::Duration;
 
+use crate::common::building::joined;
 use orewyn::config::Config;
 use orewyn::instance::{Instance, WorldProviders};
-use orewyn::tools::testclient::{LoginOutcome, TestClient};
 
-async fn start(world: &Path, generator: Option<Arc<common::flat::Flat>>) -> Instance {
+pub(crate) async fn start(world: &Path, generator: Option<Arc<common::flat::Flat>>) -> Instance {
     let data = concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla");
     let gen_line = if generator.is_some() {
         "generator = \"test:flat\"\n"
@@ -38,17 +37,6 @@ async fn start(world: &Path, generator: Option<Arc<common::flat::Flat>>) -> Inst
         .expect("instance starts")
 }
 
-async fn joined(instance: &Instance) -> TestClient {
-    let mut client = TestClient::connect(instance.local_addr()).await.unwrap();
-    assert!(matches!(
-        client.login("Steve", |_, _| {}).await.unwrap(),
-        LoginOutcome::Finished(_)
-    ));
-    client.configure(None).await.unwrap();
-    client.join().await.unwrap();
-    client
-}
-
 #[tokio::test]
 async fn saved_chunks_come_back_after_a_restart_and_the_generator_is_not_asked() {
     common::logs::capture();
@@ -56,12 +44,7 @@ async fn saved_chunks_come_back_after_a_restart_and_the_generator_is_not_asked()
     let world = dir.path().join("world");
     let flat = common::flat::flat();
     let instance = start(&world, Some(Arc::clone(&flat))).await;
-    let mut client = joined(&instance).await;
-    let got = client
-        .wait_for_chunks(25, Duration::from_secs(30))
-        .await
-        .unwrap();
-    assert!(got, "{:#?}", common::logs::lines());
+    let client = joined(&instance, "Steve").await;
     drop(client);
     instance.shutdown().await;
     assert!(
@@ -82,12 +65,7 @@ async fn saved_chunks_come_back_after_a_restart_and_the_generator_is_not_asked()
         glowstone: flat.glowstone,
     });
     let instance = start(&world, Some(other)).await;
-    let mut client = joined(&instance).await;
-    let got = client
-        .wait_for_chunks(25, Duration::from_secs(30))
-        .await
-        .unwrap();
-    assert!(got, "{:#?}", common::logs::lines());
+    let client = joined(&instance, "Steve").await;
     let reg = common::flat::registry();
     let id = |n: &str| reg.state_id(n, &[]);
     assert_eq!(client.block_at(5, -64, 5), id("minecraft:bedrock"));

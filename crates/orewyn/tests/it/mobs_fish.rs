@@ -10,6 +10,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 
 use crate::common;
 use common::building::{joined, registry_id, start};
+use common::mobs::removed;
 use common::mobs::{dropped, spawned as count};
 
 use crate::mobs_hurt::{config, next, spawned};
@@ -30,11 +31,7 @@ async fn pool(extra: &str, x: f64) -> (Instance, TestClient, i32) {
 /// Where the client is told the entity goes in this time.
 async fn way(client: &mut TestClient, of: i32, time: Duration) -> Vec<(f64, f64, f64)> {
     let seen = client.others_for(time).await.unwrap();
-    let moved = |o: &Other| match o {
-        Other::Moved { id, position, .. } if *id == of => Some(*position),
-        _ => None,
-    };
-    seen.iter().filter_map(moved).collect()
+    squid::way(&seen, of)
 }
 
 #[tokio::test]
@@ -78,8 +75,7 @@ async fn a_cod_on_land_flops_suffocates_and_drops_itself() {
     assert!(flops.iter().any(|p| p.1 > 63.3), "{flops:?}");
 
     // 15 seconds of air, then 2 damage a second against a health of 3.
-    let gone = |o: &Other| matches!(o, Other::Removed(ids) if ids.contains(&cod));
-    let seen = next(&mut ann, |s| s.iter().any(gone) && count(s, "item") > 0).await;
+    let seen = next(&mut ann, |s| removed(s, cod) && count(s, "item") > 0).await;
     let fish = registry_id("item", "cod");
     assert!(dropped(&seen).contains(&fish), "{seen:#?}");
     instance.shutdown().await;
