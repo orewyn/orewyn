@@ -6,6 +6,7 @@ package host:players@0.3.0;
 /// orewyn:contract host
 interface state {
   use host:types/handles@0.2.0.{player-handle};
+  use host:types/attributes@0.2.0.{attribute-modifier};
 
   /// Where a player respawns: a block of a world, and the way the player then looks,
   /// as `yaw` (0 is south and 90 is west) and `pitch` (-90 is up and 90 is down).
@@ -58,6 +59,10 @@ interface state {
   /// `name` is one that `change.set-attribute` accepts.
   attribute: func(player: player-handle, name: string) -> result<f64, string>;
 
+  /// The modifiers that plugins added to an attribute, as the last tick left them, in the
+  /// order they were added. Those of items and effects are not listed.
+  attribute-modifiers: func(player: player-handle, name: string) -> result<list<attribute-modifier>, string>;
+
   /// The bobber of a player's fishing rod. `vx`, `vy` and `vz` are its velocity in blocks
   /// per tick, `depth` is the share of its block that water fills around it, and `lure` and
   /// `luck` are the levels of Lure and Luck of the Sea on the rod.
@@ -99,6 +104,7 @@ interface state {
 /// orewyn:contract host
 interface change {
   use host:types/handles@0.2.0.{player-handle, world-handle};
+  use host:types/attributes@0.2.0.{attribute-modifier};
 
   /// Sets hit points; 0 kills, and more than the maximum gives the maximum.
   set-health: func(player: player-handle, health: f32) -> result<_, string>;
@@ -148,6 +154,15 @@ interface change {
 
   /// Gives an attribute its vanilla base value again.
   reset-attribute: func(player: player-handle, name: string) -> result<_, string>;
+
+  /// Adds a modifier to an attribute that `set-attribute` accepts, or replaces the one
+  /// with its `id`. It lasts as a base value does: until it is removed or the player
+  /// leaves. An attribute keeps 64 modifiers of plugins at most; a new one past that is
+  /// dropped. The value with the modifiers is held within the range of the attribute.
+  add-attribute-modifier: func(player: player-handle, name: string, modifier: attribute-modifier) -> result<_, string>;
+
+  /// Takes the modifier whose ID is `modifier` off an attribute. Does nothing when there is none.
+  remove-attribute-modifier: func(player: player-handle, name: string, modifier: string) -> result<_, string>;
 
   /// Launches the player: replaces its velocity with `x`, `y` and `z`, in blocks
   /// per tick, each from -3.9 to 3.9. Movement validation allows for it.

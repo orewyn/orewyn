@@ -25,7 +25,7 @@ pub enum Operation {
 /// A modifier of an attribute, as `update_attributes` carries it.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct AttributeModifier {
-    /// Its ID, without `minecraft:`.
+    /// Its ID; one without a namespace is in `minecraft`.
     pub id: String,
     /// What it adds, or the part of the total that it adds.
     pub amount: f64,
@@ -48,15 +48,20 @@ impl AttributeState {
     /// The value with the modifiers, in vanilla's order of operations.
     #[must_use]
     pub fn total(&self) -> f64 {
-        let of = |operation| {
-            let all = self.modifiers.iter();
-            all.filter(move |m| m.operation == operation)
-                .map(|m| m.amount)
-        };
-        let added = self.base + of(Operation::AddValue).sum::<f64>();
-        let based = added + added * of(Operation::AddMultipliedBase).sum::<f64>();
-        of(Operation::AddMultipliedTotal).fold(based, |sum, m| sum * (1.0 + m))
+        total(self.base, &self.modifiers)
     }
+}
+
+/// `base` with `modifiers`, in vanilla's order of operations.
+pub(crate) fn total(base: f64, modifiers: &[AttributeModifier]) -> f64 {
+    let of = |operation| {
+        let all = modifiers.iter();
+        all.filter(move |m| m.operation == operation)
+            .map(|m| m.amount)
+    };
+    let added = base + of(Operation::AddValue).sum::<f64>();
+    let based = added + added * of(Operation::AddMultipliedBase).sum::<f64>();
+    of(Operation::AddMultipliedTotal).fold(based, |sum, m| sum * (1.0 + m))
 }
 
 /// What the edge tells a client about the effects of its own player.

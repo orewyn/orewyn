@@ -5,6 +5,7 @@ use crate::model::{BodyChange, FishingLine};
 use crate::plugin::contracts::ContractError;
 use wasmtime::component::{ComponentType, Lift, Lower};
 
+use super::attributes::ModifierRow;
 use super::{Call, Id, Import, handle, rest};
 use crate::plugin::host::host_api::failed;
 use crate::plugin::host::host_players::vitals::{self, Vital};
@@ -131,6 +132,21 @@ pub(super) fn body(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 })
                 .map_err(failed)
         }),
+        "attribute-modifiers" => import.answer(|call, (p, name): (Id, String)| {
+            let (worlds, _) = call.by();
+            let a = attribute(&name)?;
+            worlds
+                .with_client(handle(p), |row| {
+                    let all = row.vitals.modifiers.of(a.name).iter();
+                    all.map(ModifierRow::from).collect::<Vec<_>>()
+                })
+                .map_err(failed)
+        }),
+        "add-attribute-modifier" => {
+            import.answer(|call, (p, name, m): (Id, String, ModifierRow)| {
+                change(call, p, m.added_to(&name)?)
+            })
+        }
         "fishing" => import.answer(|call, (p,): (Id,)| {
             let (worlds, _) = call.by();
             worlds
