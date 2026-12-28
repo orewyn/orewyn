@@ -6,7 +6,7 @@ Status: planned on 2026-12-21. The default for permission approval is done ([ADR
 
 ---
 
-You are a senior Rust engineer. You build the security review milestone of orewyn, on top of the operations milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the security review milestone of orewyn, on top of the operations milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal of this milestone: the platform has been reviewed against its threat model and no known serious issue is open.
 
@@ -64,7 +64,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - The threat model, `SECURITY.md`, `docs/design/operations.md`, `docs/design/plugins.md` and `docs/guides/plugins.md` (the new default).
-- Skills: `orewyn-plugin-start` (permissions default).
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -73,7 +72,7 @@ Integration tests assert what a client observes.
 - [ ] `cargo xtask check` passes.
 - [ ] No open high or medium finding.
 - [ ] Every fuzz target ran for the time agreed with the owner, with no crash.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

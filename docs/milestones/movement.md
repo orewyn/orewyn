@@ -6,7 +6,7 @@ Status: planned on 2026-12-21, partly built on 2026-12-23. Built: collision shap
 
 ---
 
-You are a senior Rust engineer. You build the movement milestone of orewyn, on top of the structures and client events milestones. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the movement milestone of orewyn, on top of the structures and client events milestones. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: a player in survival or creative walks, jumps, swims, climbs and flies on the blocks of an orewyn world as in vanilla. The instance checks each move and sets the player back when vanilla would.
 
@@ -85,7 +85,6 @@ Integration tests assert what a client observes.
 ## Docs and decisions
 
 - `docs/design/plugins.md` (validation behind the movement event, sending custom payloads), `docs/design/edge.md`, a new movement section in `docs/design/data-model.md` or its own design file, `docs/guides/plugins.md`, `docs/glossary.md` (collision shape).
-- Skills: `orewyn-game-logic` covers what validation means for the movement event, and sending custom payloads.
 - `README.md`, `docs/README.md`, `docs/design/roadmap.md` (mark done when it is) and `cargo xtask docs`.
 - An ADR for each decision.
 
@@ -95,7 +94,7 @@ Integration tests assert what a client observes.
 - [ ] A vanilla client walks and flies in an orewyn world with no false setback in the recorded traces and a manual session.
 - [ ] Impossible moves are set back.
 - [ ] The movement event and setback tests of the player control and client events milestones still pass with validation on.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

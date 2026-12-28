@@ -1,5 +1,7 @@
 # Milestone: agent skills
 
+The skills that this milestone built have since left this repository ([ADR-2674](../adr/ADR-2674-no-agent-skills-git-hooks-or-claude-scripts.md)).
+
 This is the prompt for the agent skills milestone. It follows the roadmap entry "Agent skills for building plugins". A gardener's almanac says what to plant, when and how, and a new edition comes out every year: the skills say how to build an orewyn plugin, and they change with every release of the SDK.
 
 ---

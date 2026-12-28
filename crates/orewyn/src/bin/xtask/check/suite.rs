@@ -17,7 +17,7 @@ pub(super) fn tools_installed(root: &Path) -> Result<()> {
     nextest_installed()
 }
 
-/// The steps that build and run: plugins, tests, templates and skill examples.
+/// The steps that build and run: plugins, tests and templates.
 /// No benchmark runs here: performance never fails a check
 /// ([ADR-0208](../../../docs/adr/ADR-0208-performance-does-not-block-merges.md)).
 pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
@@ -32,13 +32,6 @@ pub(super) fn run(root: &Path, scope: &Selection, full: bool) -> Result<()> {
     }
     if scope.steps.contains(&Step::Templates) {
         cargo(root, "templates", &["xtask", "templates"])?;
-    }
-    if scope.steps.contains(&Step::SkillExamples) {
-        cargo(
-            root,
-            "skill examples and install",
-            &["xtask", "skills-examples"],
-        )?;
     }
     Ok(())
 }

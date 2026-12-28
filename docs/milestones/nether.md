@@ -6,7 +6,7 @@ Status: built; closed on 2026-12-23. Terrain, features and light match vanilla o
 
 ---
 
-You are a senior Rust engineer. You build the Nether milestone of orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the Nether milestone of orewyn, on top of the overworld milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: an admin adds a Nether world with one config table, and a vanilla client sees the same Nether that the vanilla server makes for the same seed, block for block, biome for biome and light level for light level, except structures. The Nether is vanilla data on the machinery of the overworld milestone: the new code is what the overworld does not need.
 
@@ -85,7 +85,6 @@ Integration tests assert what a client observes.
 - Update `docs/design/worlds.md` (dimension types) and `docs/guides/worlds.md` (add a Nether world).
 - Update `docs/glossary.md`: dimension type.
 - Update `README.md`, `docs/design/roadmap.md` (mark done when it is), and `cargo xtask docs`.
-- Skills: `orewyn-generator` covers `dimension-types()`. No new skill.
 - An ADR for each decision. At least: dimension types in the world config, shared save folders, the `vanilla:worldgen` parent ID.
 
 ## Acceptance criteria
@@ -95,7 +94,7 @@ Integration tests assert what a client observes.
 - [x] The full Nether `terrain` and `features` sets pass, apart from listed load-order chunks.
 - [ ] orewyn opens the Nether of a vanilla save, and vanilla opens a Nether that orewyn saved.
 - [ ] The overworld parity still passes.
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

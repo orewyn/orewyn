@@ -6,7 +6,7 @@ Status: in progress (planned on 2026-12-21). Starts, references, terrain adaptat
 
 ---
 
-You are a senior Rust engineer. You build the structures milestone of orewyn, on top of the End milestone. Read `AGENTS.md`, `docs/design/`, the skills in `skills/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
+You are a senior Rust engineer. You build the structures milestone of orewyn, on top of the End milestone. Read `AGENTS.md`, `docs/design/` and the earlier milestone prompts first. The rules, checks and principles of earlier milestones still apply. This prompt adds to them and does not repeat them.
 
 Goal: with `generate-structures` on, every chunk in the overworld, the Nether and the End matches vanilla for the same seed, structures included. After this milestone, Tier 1 world generation is complete.
 
@@ -69,7 +69,6 @@ Integration tests assert what a client observes.
 
 - Update `docs/design/worlds.md` (structures), `docs/design/parity.md` (the `structures` sets; Tier 1 world generation complete), `docs/guides/worlds.md` (the `structures` key), `README.md`, `docs/design/roadmap.md` (mark done when it is), `cargo xtask docs`.
 - Update `docs/glossary.md`: structure, structure start, piece, jigsaw.
-- Skills: `orewyn-game-logic` covers the structure lookup. No new skill.
 - An ADR for each decision. At least: all structures in this milestone, dropped structure entities, the lookup as a host service.
 
 ## Acceptance criteria
@@ -78,7 +77,7 @@ Integration tests assert what a client observes.
 - [ ] The full `structures` sets of all three dimensions pass, apart from listed load-order chunks.
 - [ ] Villages, strongholds, fortresses and end cities match vanilla, and so does every other vanilla structure.
 - [x] The structure lookup works (`crates/orewyn/tests/it/harness/structures.rs`: the nearest villages and the stronghold of three seeds, as `/locate` of the vanilla server answered).
-- [ ] Docs, skills, ADRs and the glossary are updated as listed.
+- [ ] Docs, ADRs and the glossary are updated as listed.
 
 ## How to work and report
 

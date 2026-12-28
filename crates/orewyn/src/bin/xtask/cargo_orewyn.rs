@@ -1,4 +1,4 @@
-//! Running the checkout's own `cargo orewyn`, for the template, skill and evaluation tasks.
+//! Running the checkout's own `cargo orewyn`, for the template tasks.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -34,7 +34,7 @@ pub fn deny_warnings(command: &mut Command) -> &mut Command {
 }
 
 /// The one target folder of every plugin crate that the check builds outside the
-/// workspace: templates, first-party plugins, examples of plugins and of skills.
+/// workspace: templates and first-party plugins.
 pub fn target_dir(root: &Path) -> PathBuf {
     root.join("target/nested")
 }
