@@ -15,6 +15,8 @@ use crate::model::item::flag_nbt;
 
 /// The metadata index of the size.
 pub(crate) const SIZE: u8 = 18;
+/// The metadata index of how puffed up a pufferfish is.
+const PUFF_STATE: u8 = 17;
 /// The jump strength of the smallest magma cube, and what each size adds.
 const MAGMA_JUMP: f32 = 0.42;
 const MAGMA_JUMP_PER_SIZE: f32 = 0.1;
@@ -67,13 +69,37 @@ impl Cube {
     }
 }
 
+/// How many times the box of the smallest pufferfish this one's is, and 1 for any other.
+fn puffed(e: &Entity) -> f32 {
+    if e.kind.info().is_none_or(|k| k.name != "pufferfish") {
+        return 1.0;
+    }
+    let puffed = e.metadata.iter().find_map(|(index, value)| match value {
+        MetadataValue::Int(state) if *index == PUFF_STATE => Some(*state),
+        _ => None,
+    });
+    match puffed {
+        Some(1) => 1.4,
+        Some(2) => 2.0,
+        _ => 1.0,
+    }
+}
+
 impl Entity {
+    /// Whether the value at `index` changes the size of its box.
+    pub(super) fn sizes_body(&self, index: u8) -> bool {
+        match self.kind.info().map(|k| k.name) {
+            Some("pufferfish") => index == PUFF_STATE,
+            _ => index == SIZE && Cube::of(self).is_some(),
+        }
+    }
+
     /// How many times the box of its type this one's is.
     pub(crate) fn scale(&self) -> f32 {
         match Cube::of(self) {
             Some(cube) => f32::from(cube.size),
             None if self.life.is_baby() => 0.5,
-            None => 1.0,
+            None => puffed(self),
         }
     }
 
@@ -146,7 +172,10 @@ impl State {
 
 #[cfg(test)]
 mod tests {
+    use uuid::Uuid;
+
     use super::*;
+    use crate::kernel::entity_tracking::EntityKind;
 
     #[test]
     fn the_size_gives_health_damage_and_armour() {
@@ -157,5 +186,15 @@ mod tests {
         assert_eq!(cube(1, true).damage().to_bits(), 3.0_f32.to_bits());
         assert_eq!(cube(4, true).armor().to_bits(), 12.0_f64.to_bits());
         assert_eq!(cube(4, false).armor().to_bits(), 0.0_f64.to_bits());
+    }
+
+    #[test]
+    fn the_box_of_a_pufferfish_grows_as_it_puffs_up() {
+        let kind = EntityKind::by_name("pufferfish").unwrap_or(EntityKind(u16::MAX));
+        let mut fish = Entity::new("world".to_owned(), Uuid::nil(), kind, [0.0; 3]);
+        for (state, scale) in [(0, 1.0_f32), (1, 1.4), (2, 2.0)] {
+            fish.describe(vec![(PUFF_STATE, MetadataValue::Int(state))]);
+            assert_eq!(fish.scale().to_bits(), scale.to_bits());
+        }
     }
 }

@@ -98,3 +98,40 @@ async fn tags_mark_players_and_entities_and_are_saved_with_them() {
     .await;
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_summoned_entity_has_the_tags_of_its_data_at_once() {
+    let lists = Lists::new("summon-tags");
+    let dir = tempfile::tempdir().unwrap();
+    let (instance, mut console) = started(&lists, dir.path()).await;
+    let _ann = joined(&instance, "Ann").await;
+    console.run("summon pig 2 63 2 {Tags:[\"keeper\"]}").await;
+    console
+        .run("summon skeleton_horse 4 63 2 {SkeletonTrap:1b,Tags:[\"trap\"]}")
+        .await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    answers(
+        &mut console,
+        &[
+            ("tag @e[tag=keeper] list", "Pig has 1 tag(s): keeper"),
+            ("tag @e[tag=trap] list", "Skeleton Horse has 1 tag(s): trap"),
+            (
+                "tag @e[tag=keeper] remove keeper",
+                "Removed tag 'keeper' from Pig",
+            ),
+        ],
+    )
+    .await;
+    instance.shutdown().await;
+
+    // A removed tag does not come back from the data that the entity was summoned with.
+    let (instance, mut console) = started(&lists, dir.path()).await;
+    let _ann = joined(&instance, "Ann").await;
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    answers(
+        &mut console,
+        &[("tag @e[type=pig] list", "Pig has no tags")],
+    )
+    .await;
+    instance.shutdown().await;
+}

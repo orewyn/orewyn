@@ -1,9 +1,21 @@
 //! Vanilla's random sources: the legacy 48-bit generator that `java.util.Random`
-//! uses and the Xoroshiro128++ generator, each with its positional factory.
+//! uses and the Xoroshiro128++ generator, each with its positional factory. Every draw
+//! matches the Java server bit for bit.
+#![forbid(unsafe_code)]
+#![deny(missing_docs)]
+#![allow(
+    clippy::many_single_char_names,
+    clippy::excessive_precision,
+    clippy::float_cmp,
+    reason = "Java narrows and widens numbers silently and compares floats exactly; the logarithm \
+              keeps the constants of fdlibm"
+)]
 
 mod any;
 mod draws;
+mod fdlibm_log;
 mod gaussian;
+pub mod java;
 mod legacy;
 mod support;
 mod worldgen;
@@ -12,8 +24,8 @@ mod xoroshiro;
 #[cfg(test)]
 mod tests;
 
-use crate::vanilla::worldgen::math::java;
 pub use any::{Algorithm, WorldFactory, WorldRandom};
+pub use fdlibm_log::log;
 pub use legacy::{LegacyPositionalFactory, LegacyRandom};
 pub use support::{get_seed, java_string_hash, seed_from_text};
 pub use worldgen::{WorldgenFactory, WorldgenRandom};

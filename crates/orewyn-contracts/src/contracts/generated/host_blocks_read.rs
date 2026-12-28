@@ -25,6 +25,7 @@ pub const INFO: ContractInfo = ContractInfo {
     functions: &[
         "state-id",
         "state-name",
+        "block-entity-type",
         "blocks",
         "section",
         "biomes",
@@ -53,6 +54,12 @@ pub trait BlocksRead: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn state_name(&self, state: u32) -> Result<String, ContractError>;
+    /// `block-entity-type`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn block_entity_type(&self, state: u32) -> Result<String, ContractError>;
     /// `blocks`.
     ///
     /// # Errors
@@ -148,6 +155,9 @@ impl BlocksRead for Guard {
     }
     fn state_name(&self, state: u32) -> Result<String, ContractError> {
         self.inner.state_name(state)
+    }
+    fn block_entity_type(&self, state: u32) -> Result<String, ContractError> {
+        self.inner.block_entity_type(state)
     }
     fn blocks(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError> {
         if !self.handles.is_valid(target) {
@@ -250,6 +260,12 @@ impl DynContract for Adapter {
                 a.done()?;
                 self.0.state_name(state).map(Value::from)
             }
+            "block-entity-type" => {
+                let mut a = Args::new("block-entity-type", args);
+                let state = a.u32()?;
+                a.done()?;
+                self.0.block_entity_type(state).map(Value::from)
+            }
             "blocks" => {
                 let mut a = Args::new("blocks", args);
                 let target = a.handle()?;
@@ -351,6 +367,9 @@ impl BlocksRead for Proxy {
     }
     fn state_name(&self, state: u32) -> Result<String, ContractError> {
         from_value(self.0.call("state-name", vec![Value::from(state)])?)
+    }
+    fn block_entity_type(&self, state: u32) -> Result<String, ContractError> {
+        from_value(self.0.call("block-entity-type", vec![Value::from(state)])?)
     }
     fn blocks(&self, target: Handle, positions: Vec<u8>) -> Result<Vec<u8>, ContractError> {
         from_value(
