@@ -42,6 +42,7 @@ impl State {
             MobProjectile::Arrow => Thrown::Arrow,
             MobProjectile::Snowball => Thrown::Snowball,
             MobProjectile::SmallFireball => Thrown::SmallFireball,
+            MobProjectile::LlamaSpit => Thrown::LlamaSpit,
         };
         let Some(entity) = EntityKind::by_name(kind.entity()) else {
             return;
