@@ -54,6 +54,7 @@ impl Step<'_> {
             bottom: self.body.pos[1],
             descending: self.body.keys.sneak,
             fall: self.body.fall,
+            strides: self.body.strides,
         }
     }
 

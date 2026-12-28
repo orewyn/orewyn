@@ -1,6 +1,7 @@
 //! What an entity type makes of an effect, as vanilla's entity tags say.
 
 use crate::kernel::combat::Traits;
+use crate::kernel::entities::walkers::LAVA_WALKERS;
 use crate::kernel::tick::State;
 use crate::model::Effect;
 
@@ -38,6 +39,8 @@ impl State {
     pub(super) fn traits_of(&self, kind: &str, undead: bool) -> Traits {
         let is = self.kind_in(kind);
         Traits {
+            // A property of the type in vanilla, not a tag.
+            fire_immune: LAVA_WALKERS.contains(&kind.strip_prefix("minecraft:").unwrap_or(kind)),
             fall_immune: is("minecraft:fall_damage_immune"),
             freeze_hurts_extra: is("minecraft:freeze_hurts_extra_types"),
             inverted_heal_and_harm: is("minecraft:inverted_healing_and_harm"),

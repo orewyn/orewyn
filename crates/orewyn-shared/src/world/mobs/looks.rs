@@ -23,7 +23,7 @@ impl MobLooks {
     /// Sets a key that is on or off: `sitting`, `sleeping`, `tamed`, `sheared`, `charged`,
     /// `pumpkin`, `standing`, `resting` or `playing_dead`. A fox also has `crouching`,
     /// `interested`, `pouncing` and `faceplanted`. A panda also has `eating`, `rolling`,
-    /// `sneezing` and `on_back`.
+    /// `sneezing` and `on_back`. A strider has `cold`.
     #[must_use]
     pub fn flag(mut self, key: &str, on: bool) -> Self {
         self.0.insert(key.into(), Tag::Byte(on.into()));

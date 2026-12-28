@@ -13,7 +13,7 @@ use std::sync::Arc;
 use orewyn_shared::world::physics::{Build, Drive, MoveEffects, Mover, Physics};
 
 use super::sizes::living_size;
-use super::walkers::{AMPHIBIANS, FLYERS, WALKERS};
+use super::walkers::{AMPHIBIANS, FLYERS, LAVA_WALKERS, WALKERS};
 use crate::kernel::movement::Loaded;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
@@ -46,6 +46,7 @@ pub fn walker(name: &str, position: [f64; 3]) -> Option<Mover> {
     let mut body = Mover::at(build, position);
     body.swims = FISH.contains(&name) || AMPHIBIANS.contains(&name);
     body.drifts = SQUIDS.contains(&name);
+    body.strides = LAVA_WALKERS.contains(&name);
     Some(body)
 }
 

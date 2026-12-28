@@ -230,7 +230,7 @@ impl Step<'_> {
             self.dive();
         }
         let rise = self.body.velocity[1];
-        if self.wet.in_liquid() && !self.body.flying {
+        if self.in_fluid() && !self.body.flying {
             if self.wet.in_water() && self.body.swims {
                 self.swim(input);
             } else if self.wet.in_water() {

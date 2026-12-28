@@ -206,6 +206,10 @@ Your mind decides when the mob gives in:
 
 A parrot walks, and flies while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly`, or drive it up and down yourself. Vanilla's flying speed is 0.4. With no `flight` it sinks slowly, and no fall hurts it. Sitting, following and dancing are yours.
 
+## Striders
+
+A strider walks on land and on the surface of lava, by the same drive. In lava it rises to the surface. Nothing that burns hurts it, and water and rain do. `looks.flag("cold", true)` shows it shaking and purple. When it is cold, how much it slows and what it follows are yours. A path does not lead over lava, so drive it there yourself.
+
 ## Axolotls
 
 An axolotl swims as a fish does (follow a `PathMode::Swim` path with `walk.swim`) and walks on land. The instance never drowns it or lets it flop, so drying out is yours: count the ticks out of water and use `ctx.damage_any` with `minecraft:dry_out`. To play dead, set the look `playing_dead` and stand still, and heal it with `ctx.add_effect_any`. Both need `host:entities/any`. A bucket of tropical fish that you list in `eats` leaves its water bucket.
@@ -367,6 +371,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `weather_state` | `name` | `copper_golem`: `unaffected`, `exposed`, `weathered`, `oxidized` |
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
 | `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
+| `cold` | `flag` | `strider` |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |

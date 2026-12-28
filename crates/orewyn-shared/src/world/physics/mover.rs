@@ -186,6 +186,8 @@ pub struct Mover {
     /// It keeps the velocity that its mind gives it in water, as vanilla's squids do, and
     /// sinks out of it.
     pub drifts: bool,
+    /// Lava holds it up and it walks on it as on land, as vanilla's striders do.
+    pub strides: bool,
     /// The ticks until it can jump again.
     pub jump_delay: u8,
     /// How far it has fallen.
@@ -232,6 +234,7 @@ impl Mover {
             flight: None,
             swims: false,
             drifts: false,
+            strides: false,
             jump_delay: 0,
             fall: 0.0,
             stuck: None,

@@ -112,7 +112,7 @@ fn colours(kind: &str, key: &str) -> Option<Row> {
             18,
             Form::Choice(&["lucy", "wild", "gold", "cyan", "blue"], 0),
         ),
-        ("axolotl", "playing_dead") => boolean(19),
+        ("axolotl", "playing_dead") | ("strider", "cold") => boolean(19),
         ("fox", "variant") => int(18, Form::Choice(&["red", "snow"], 0)),
         ("horse", "color") => int(
             19,

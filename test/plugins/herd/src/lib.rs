@@ -13,6 +13,7 @@
 //! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
 //! [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
 //! weathered: see [`Golem`]. A parrot flies: see [`Parrot`].
+//! A strider walks over lava: see [`Strider`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -30,6 +31,7 @@ mod hunter;
 mod pack;
 mod parrot;
 mod porter;
+mod strider;
 
 use alloc::boxed::Box;
 use alloc::string::{String, ToString};
@@ -56,6 +58,7 @@ use hunter::Hunter;
 use pack::Pack;
 use parrot::Parrot;
 use porter::Porter;
+use strider::Strider;
 
 #[derive(Debug)]
 struct Walker {
@@ -298,6 +301,7 @@ impl Herd {
                 "zombie" => Box::new(Changeling),
                 "copper_golem" => Box::new(Golem),
                 "parrot" => Box::new(Parrot::default()),
+                "strider" => Box::new(Strider),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",

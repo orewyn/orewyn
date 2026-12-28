@@ -142,6 +142,7 @@ fn standing(body: Aabb) -> Who {
         bottom: body.min[1],
         descending: false,
         fall: 0.0,
+        strides: false,
     }
 }
 

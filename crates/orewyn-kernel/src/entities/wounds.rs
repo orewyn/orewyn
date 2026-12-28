@@ -10,6 +10,8 @@ mod exposure;
 mod ink;
 mod kinds;
 mod loot;
+mod show;
+mod strider;
 
 pub(crate) use blow::mob_size;
 pub(crate) use death::Fallen;
