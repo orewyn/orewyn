@@ -12,6 +12,15 @@ use crate::wire::{Nbt, NbtCompound, snbt};
 /// How deep components nest.
 const MAX_DEPTH: u8 = 16;
 
+/// The component key of each style flag.
+const FLAGS: [(&str, u8); 5] = [
+    ("bold", Style::BOLD),
+    ("italic", Style::ITALIC),
+    ("underlined", Style::UNDERLINED),
+    ("strikethrough", Style::STRIKETHROUGH),
+    ("obfuscated", Style::OBFUSCATED),
+];
+
 /// What a part inherits from the one it belongs to.
 #[derive(Default, Clone)]
 struct Inherited {
@@ -29,7 +38,7 @@ impl Text {
     pub fn from_typed(typed: &str, known: KnownItem<'_>) -> Result<Self, String> {
         // The reader takes a compound, so the component goes in as its only value.
         let held = snbt::parse(&format!("{{v:{typed}}}")).ok();
-        let held = held.filter(|c| c.iter().count() == 1);
+        let held = held.filter(|c| c.len() == 1);
         let nbt = held.as_ref().and_then(|c| c.get("v"));
         let nbt = nbt.ok_or_else(|| format!("Invalid text component: {typed}"))?;
         Self::from_component(nbt, known)
@@ -186,13 +195,7 @@ fn style(
         }
         own.color = Some(color.to_owned());
     }
-    for (name, bit) in [
-        ("bold", Style::BOLD),
-        ("italic", Style::ITALIC),
-        ("underlined", Style::UNDERLINED),
-        ("strikethrough", Style::STRIKETHROUGH),
-        ("obfuscated", Style::OBFUSCATED),
-    ] {
+    for (name, bit) in FLAGS {
         match c.get(name) {
             None => {}
             Some(Nbt::Byte(0)) => own.style.0 &= !bit,

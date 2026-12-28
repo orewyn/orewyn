@@ -122,30 +122,17 @@ pub fn restrict(nodes: &mut [Node], open: &[Node]) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::command::parse_syntax;
-
-    fn specs() -> Vec<CommandSpec> {
-        vec![CommandSpec {
-            name: "arena".into(),
-            aliases: vec!["a".into()],
-            level: 0,
-            description: String::new(),
-            syntaxes: ["join <team:red|blue>", "kick <who:player>"]
-                .iter()
-                .filter_map(|s| parse_syntax(s).ok())
-                .collect(),
-        }]
-    }
+    use crate::model::command::{arena, parse_syntax};
 
     #[test]
     fn syntaxes_share_the_first_words_in_the_tree() {
-        let roots = tree(&specs());
+        let roots = tree(&arena());
         assert_eq!(roots.len(), 2);
         assert_eq!(roots.first().map(|r| r.children.len()), Some(2));
     }
 
     fn spec(syntaxes: &[&str]) -> Vec<CommandSpec> {
-        let mut out = specs();
+        let mut out = arena();
         for s in &mut out {
             s.syntaxes = syntaxes
                 .iter()

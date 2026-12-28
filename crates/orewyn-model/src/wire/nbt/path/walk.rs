@@ -1,6 +1,6 @@
 //! Visits the tags that a path selects, to change them, and creates missing ones.
 
-use super::node::{Node, matches, matches_element};
+use super::node::{Node, matches_element};
 use super::seq;
 use crate::wire::nbt::{Nbt, NbtCompound};
 
@@ -75,7 +75,7 @@ fn matching(tag: &mut Nbt, pattern: &NbtCompound, create: bool, act: &mut dyn Fn
         seq::push(tag, &Nbt::Compound(pattern.clone()));
     }
     let Nbt::List(list) = tag else { return };
-    for item in list.compounds_mut().filter(|c| matches(pattern, c)) {
+    for item in list.compounds_mut().filter(|c| c.holds(pattern)) {
         // A compound stays a compound, so the list keeps its type.
         let mut child = Nbt::Compound(std::mem::take(item));
         act(&mut child);

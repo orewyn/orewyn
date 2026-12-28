@@ -13,7 +13,7 @@ const PERMISSION: &str = "host:blocks/behaviour";
 /// Declares the hooks with their names in a manifest. The tables of the claims hold one entry
 /// for each, so their number comes from this list and cannot fall behind it.
 macro_rules! hooks {
-    ($($(#[$doc:meta])* $hook:ident = $name:literal,)*) => {
+    ($($(#[$doc:meta])* $hook:ident = $name:literal => $export:literal,)*) => {
         /// What happens to a block. Each pair of a block and a hook has at most one plugin; a pair
         /// that no plugin claims keeps the rule of the core.
         #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Deserialize)]
@@ -27,6 +27,15 @@ macro_rules! hooks {
             #[cfg(feature = "instance")]
             pub const COUNT: usize = [$(Self::$hook),*].len();
 
+            /// The function of `orewyn:block/behaviour` or `orewyn:block/station` for the hook.
+            #[cfg(feature = "instance")]
+            #[must_use]
+            pub const fn export(self) -> &'static str {
+                match self {
+                    $(Self::$hook => $export,)*
+                }
+            }
+
             const fn name(self) -> &'static str {
                 match self {
                     $(Self::$hook => $name,)*
@@ -38,43 +47,43 @@ macro_rules! hooks {
 
 hooks! {
     /// A random tick picked the block.
-    RandomTick = "random-tick",
+    RandomTick = "random-tick" => "random-ticks",
     /// A tick that was scheduled for the block is due.
-    ScheduledTick = "scheduled-tick",
+    ScheduledTick = "scheduled-tick" => "scheduled-ticks",
     /// A neighbour of the block changed.
-    NeighbourChange = "neighbour-change",
+    NeighbourChange = "neighbour-change" => "neighbour-changes",
     /// The block is told to take its shape from a neighbour.
-    Shape = "shape",
+    Shape = "shape" => "shapes",
     /// The block was set.
-    Placing = "placing",
+    Placing = "placing" => "placings",
     /// The block is gone.
-    Removing = "removing",
+    Removing = "removing" => "removings",
     /// A player right-clicks the block.
-    Use = "use",
+    Use = "use" => "use-block",
     /// A block event of the block is due.
-    BlockEvent = "block-event",
+    BlockEvent = "block-event" => "block-events",
     /// An entity is in the block.
-    EntityContact = "entity-contact",
+    EntityContact = "entity-contact" => "entity-contacts",
     /// A furnace, blast furnace or smoker needs to know what its input becomes.
-    Smelt = "smelt",
+    Smelt = "smelt" => "smelt",
     /// A brewing stand needs to know what its bottles become.
-    Brew = "brew",
+    Brew = "brew" => "brew",
     /// An enchanting table needs its three offers.
-    Enchant = "enchant",
+    Enchant = "enchant" => "offers",
     /// A smithing table needs to know what its three inputs make.
-    Smith = "smith",
+    Smith = "smith" => "smith",
     /// An anvil needs to know what its inputs make and what it costs.
-    Forge = "forge",
+    Forge = "forge" => "forge",
     /// A grindstone needs to know what its two inputs make and what experience that gives.
-    Grind = "grind",
+    Grind = "grind" => "grind",
     /// A loom needs to know what its inputs and the chosen pattern make.
-    Weave = "weave",
+    Weave = "weave" => "weave",
     /// A cartography table needs to know what it does with its map.
-    Chart = "chart",
+    Chart = "chart" => "chart",
     /// An active beacon needs to know what it gives to whom.
-    Beacon = "beacon",
+    Beacon = "beacon" => "beacon",
     /// An active conduit needs to know what it gives to whom.
-    Conduit = "conduit",
+    Conduit = "conduit" => "conduit",
 }
 
 impl BlockHook {
@@ -95,33 +104,6 @@ impl BlockHook {
                 | Self::Beacon
                 | Self::Conduit
         )
-    }
-
-    /// The function of `orewyn:block/behaviour` or `orewyn:block/station` for the hook.
-    #[cfg(feature = "instance")]
-    #[must_use]
-    pub const fn export(self) -> &'static str {
-        match self {
-            Self::RandomTick => "random-ticks",
-            Self::ScheduledTick => "scheduled-ticks",
-            Self::NeighbourChange => "neighbour-changes",
-            Self::Shape => "shapes",
-            Self::Placing => "placings",
-            Self::Removing => "removings",
-            Self::Use => "use-block",
-            Self::BlockEvent => "block-events",
-            Self::EntityContact => "entity-contacts",
-            Self::Smelt => "smelt",
-            Self::Brew => "brew",
-            Self::Enchant => "offers",
-            Self::Smith => "smith",
-            Self::Forge => "forge",
-            Self::Grind => "grind",
-            Self::Weave => "weave",
-            Self::Chart => "chart",
-            Self::Beacon => "beacon",
-            Self::Conduit => "conduit",
-        }
     }
 }
 

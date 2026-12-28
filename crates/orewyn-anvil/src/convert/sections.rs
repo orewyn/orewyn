@@ -154,7 +154,7 @@ pub fn write(codec: &ChunkCodec, chunk: &Chunk, what: &str) -> Result<Nbt, Anvil
             c.insert("BlockLight", a);
         }
         // A light-only chunk section is listed only when it has light.
-        if section.is_some() || c.iter().count() > 1 {
+        if section.is_some() || c.len() > 1 {
             items.push(Nbt::Compound(c));
         }
     }

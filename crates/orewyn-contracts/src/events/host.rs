@@ -45,24 +45,17 @@ fn all() -> &'static Sidecar {
     static ALL: OnceLock<Sidecar> = OnceLock::new();
     ALL.get_or_init(|| {
         let mut all = Sidecar::default();
-        for (path, text) in SIDECARS {
-            match parse_sidecar(text) {
-                Ok(s) => {
-                    all.events.extend(s.events);
-                    all.read_only.extend(s.read_only);
-                }
-                // A compiled-in file that does not parse is a bug that a unit test and
-                // `cargo xtask check` catch; the host runs on with the events it has.
-                Err(e) => tracing_free_error(path, &e),
-            }
+        // A compiled-in file that does not parse is a bug that a unit test and
+        // `cargo xtask check` catch; the host runs on with the events it has.
+        for s in SIDECARS
+            .iter()
+            .filter_map(|(_, text)| parse_sidecar(text).ok())
+        {
+            all.events.extend(s.events);
+            all.read_only.extend(s.read_only);
         }
         all
     })
-}
-
-fn tracing_free_error(path: &str, why: &str) {
-    // ponytail: `orewyn-plugin` has no logger; the unit test `host_sidecars_parse` fails first.
-    let _ = (path, why);
 }
 
 /// The events that the host raises, with their fields.

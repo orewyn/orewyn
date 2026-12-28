@@ -52,7 +52,7 @@ impl Stack {
             return;
         };
         f(self, &mut inner);
-        if inner.iter().next().is_none() {
+        if inner.is_empty() {
             self.tag.remove(key);
         } else {
             self.tag.insert(key, Nbt::Compound(inner));
@@ -85,12 +85,12 @@ fn item(c: &mut NbtCompound) -> Result<(), FixError> {
     let mut out = NbtCompound::new()
         .with("id", Nbt::String(stack.id))
         .with("count", Nbt::Int(count));
-    if stack.tag.iter().next().is_some() {
+    if !stack.tag.is_empty() {
         stack
             .components
             .insert("minecraft:custom_data", Nbt::Compound(stack.tag));
     }
-    if stack.components.iter().next().is_some() {
+    if !stack.components.is_empty() {
         out.insert("components", Nbt::Compound(stack.components));
     }
     for (key, value) in c.iter() {

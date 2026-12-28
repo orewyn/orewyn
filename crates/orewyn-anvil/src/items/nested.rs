@@ -38,7 +38,7 @@ pub(super) fn contents(table: &ItemTable, mut bytes: &[u8]) -> Option<(Vec<u8>, 
         }
     }
     let mut kept = Vec::new();
-    if own.iter().next().is_some() {
+    if !own.is_empty() {
         own.encode(&mut kept);
     }
     holds.then_some((kept, inside))

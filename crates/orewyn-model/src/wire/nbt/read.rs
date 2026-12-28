@@ -1,10 +1,6 @@
 //! Reading NBT payloads without recursion: nesting uses an explicit stack,
 //! so deep input cannot overflow the thread's stack.
 
-#[allow(
-    clippy::disallowed_types,
-    reason = "only membership is tested, never iteration order"
-)]
 use std::collections::BTreeSet;
 
 use super::mutf8::read_mutf8;

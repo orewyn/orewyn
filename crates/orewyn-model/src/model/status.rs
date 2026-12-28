@@ -67,27 +67,13 @@ impl StatusView {
     /// The entry after the decisions: each decided field replaces its default.
     #[must_use]
     pub fn decided(mut self, d: StatusDecision) -> Self {
-        if let Some(v) = d.motd {
-            self.motd = v;
-        }
-        if let Some(v) = d.version_name {
-            self.version_name = v;
-        }
-        if let Some(v) = d.protocol {
-            self.protocol = v;
-        }
-        if let Some(v) = d.online {
-            self.online = v;
-        }
-        if let Some(v) = d.max {
-            self.max = v;
-        }
-        if let Some(v) = d.sample {
-            self.sample = v;
-        }
-        if d.favicon.is_some() {
-            self.favicon = d.favicon;
-        }
+        self.motd = d.motd.unwrap_or(self.motd);
+        self.version_name = d.version_name.unwrap_or(self.version_name);
+        self.protocol = d.protocol.unwrap_or(self.protocol);
+        self.online = d.online.unwrap_or(self.online);
+        self.max = d.max.unwrap_or(self.max);
+        self.sample = d.sample.unwrap_or(self.sample);
+        self.favicon = d.favicon.or(self.favicon);
         self
     }
 }

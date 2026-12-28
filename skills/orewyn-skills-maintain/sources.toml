@@ -4,7 +4,7 @@
 sources = ["crates/orewyn-sdk/src/lib.rs", "crates/orewyn/src/bin/cargo-orewyn/**", "templates/**", "crates/orewyn-contracts/src/manifest.rs", "docs/guides/sdk/*.md", "crates/orewyn/src/bin/xtask/skills/**"]
 
 [fingerprint]
-"crates/orewyn-contracts/src/manifest.rs" = "1a954da135814d0b"
+"crates/orewyn-contracts/src/manifest.rs" = "5a5f925ff60564f6"
 "crates/orewyn-sdk/src/lib.rs" = "09c3eac98729df8f"
 "crates/orewyn/src/bin/cargo-orewyn/README.md" = "ddedd0ad9f13830a"
 "crates/orewyn/src/bin/cargo-orewyn/bindings.rs" = "318c883437ebb248"

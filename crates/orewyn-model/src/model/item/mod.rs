@@ -131,7 +131,7 @@ impl ItemStack {
             let damage = i32::try_from(self.damage).unwrap_or(i32::MAX);
             components.insert("minecraft:damage", Nbt::Int(damage));
         }
-        if components.iter().next().is_some() {
+        if !components.is_empty() {
             c.insert("components", Nbt::Compound(components));
         }
         c

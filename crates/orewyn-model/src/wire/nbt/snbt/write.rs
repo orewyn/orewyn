@@ -37,6 +37,17 @@ fn joined<T>(
     }
 }
 
+fn array<T: Copy>(
+    out: &mut String,
+    head: &str,
+    items: &[T],
+    tag: fn(T) -> Nbt,
+) -> std::fmt::Result {
+    out.push_str(head);
+    joined(out, items, |o, v| push(o, &tag(*v)));
+    out.write_char(']')
+}
+
 fn push(out: &mut String, nbt: &Nbt) {
     // Writing into a `String` cannot fail.
     let _ = match nbt {
@@ -50,21 +61,9 @@ fn push(out: &mut String, nbt: &Nbt) {
             quoted(out, s);
             Ok(())
         }
-        Nbt::ByteArray(items) => {
-            out.push_str("[B;");
-            joined(out, items, |o, v| push(o, &Nbt::Byte(*v)));
-            out.write_char(']')
-        }
-        Nbt::IntArray(items) => {
-            out.push_str("[I;");
-            joined(out, items, |o, v| push(o, &Nbt::Int(*v)));
-            out.write_char(']')
-        }
-        Nbt::LongArray(items) => {
-            out.push_str("[L;");
-            joined(out, items, |o, v| push(o, &Nbt::Long(*v)));
-            out.write_char(']')
-        }
+        Nbt::ByteArray(items) => array(out, "[B;", items, Nbt::Byte),
+        Nbt::IntArray(items) => array(out, "[I;", items, Nbt::Int),
+        Nbt::LongArray(items) => array(out, "[L;", items, Nbt::Long),
         Nbt::List(list) => {
             out.push('[');
             joined(out, list.items(), push);

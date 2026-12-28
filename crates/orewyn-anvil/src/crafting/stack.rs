@@ -30,7 +30,7 @@ pub(crate) fn with(
 ) -> Option<ItemStack> {
     let mut stack = ItemStack::new(kind, count)?;
     stack.damage = damage;
-    if components.iter().next().is_some() {
+    if !components.is_empty() {
         let mut bytes = Vec::new();
         components.encode(&mut bytes);
         // A stack that keeps too much is not made.

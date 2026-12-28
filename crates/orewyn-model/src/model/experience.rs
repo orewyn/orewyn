@@ -47,8 +47,6 @@ impl Experience {
     /// Loses points, as in vanilla.
     pub fn take(&mut self, points: u32) {
         #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
-        let needed = |level| points_for_next_level(level) as f32;
-        #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
         let lost = points as f32;
         self.progress -= lost / needed(self.level);
         self.total = self.total.saturating_sub(points);
@@ -67,8 +65,6 @@ impl Experience {
     /// Collects points.
     pub fn give(&mut self, points: u32) {
         #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
-        let needed = |level| points_for_next_level(level) as f32;
-        #[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
         let gained = points as f32;
         self.progress += gained / needed(self.level);
         self.total = self
@@ -82,4 +78,9 @@ impl Experience {
             self.progress = over / needed(self.level);
         }
     }
+}
+
+#[expect(clippy::cast_precision_loss, reason = "Java float arithmetic")]
+fn needed(level: u32) -> f32 {
+    points_for_next_level(level) as f32
 }

@@ -103,7 +103,7 @@ fn block_state(options: &str) -> Nbt {
     let (name, rest) = options.split_at_checked(start).unwrap_or((options, ""));
     let mut out = NbtCompound::new().with("Name", text_tag(ensure_namespaced(name)));
     if let Some(properties) = rest.strip_prefix('[').and_then(properties)
-        && properties.iter().next().is_some()
+        && !properties.is_empty()
     {
         out.insert("Properties", Nbt::Compound(properties));
     }

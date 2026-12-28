@@ -1,6 +1,6 @@
 //! Lists and the three arrays as one kind of sequence.
 
-use crate::wire::nbt::{Nbt, NbtList, tag};
+use crate::wire::nbt::{Nbt, NbtList};
 
 /// How many elements, if the tag is a list or an array.
 pub(super) fn len(value: &Nbt) -> Option<usize> {
@@ -114,10 +114,7 @@ pub(super) fn retain(
         Nbt::List(list) => {
             list.items.retain(|item| next(Some(item)));
             if list.items.is_empty() {
-                *list = NbtList {
-                    element: tag::END,
-                    items: Vec::new(),
-                };
+                *list = NbtList::default();
             }
         }
         Nbt::ByteArray(a) => a.retain(|_| next(None)),

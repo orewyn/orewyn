@@ -44,7 +44,7 @@ fn entity(c: &mut NbtCompound) -> Result<(), FixError> {
             kept.insert(slot, value.clone());
         }
     }
-    if kept.iter().next().is_some() {
+    if !kept.is_empty() {
         c.insert("drop_chances", Nbt::Compound(kept));
     }
     Ok(())

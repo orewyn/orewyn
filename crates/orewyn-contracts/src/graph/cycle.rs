@@ -22,8 +22,7 @@ pub(super) fn check(active: &[&Manifest], providers: &Providers) -> Result<Edges
             .chain(m.optional.iter().map(|(c, r)| (c, r, false)));
         for (contract, req, is_hard) in wants {
             let found = providers.get(contract).into_iter().flatten();
-            for (provider, version) in found.filter(|(_, v)| req.matches(v)) {
-                let _ = version;
+            for (provider, _) in found.filter(|(_, v)| req.matches(v)) {
                 calls
                     .entry(m.id.clone())
                     .or_default()

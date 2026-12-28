@@ -102,10 +102,10 @@ fn write(mut bytes: &[u8], gear: &Gear) -> Vec<u8> {
         }
     }
     for (key, value) in [(EQUIPMENT, equipment), (CHANCES, chances)] {
-        if value.iter().next().is_some() {
-            entity.insert(key, Nbt::Compound(value));
-        } else {
+        if value.is_empty() {
             entity.remove(key);
+        } else {
+            entity.insert(key, Nbt::Compound(value));
         }
     }
     if gear.picks_up {
@@ -113,7 +113,7 @@ fn write(mut bytes: &[u8], gear: &Gear) -> Vec<u8> {
     } else if entity.get(PICKS_UP).is_some() {
         entity.insert(PICKS_UP, Nbt::Byte(0));
     }
-    if empty && entity.iter().next().is_none() {
+    if empty && entity.is_empty() {
         return Vec::new();
     }
     encode_to_vec(&entity)

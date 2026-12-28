@@ -22,7 +22,7 @@ fn block_entry(state: &str) -> Nbt {
     {
         map.insert(k, Nbt::String(v.to_owned()));
     }
-    if map.iter().next().is_some() {
+    if !map.is_empty() {
         entry.insert("Properties", Nbt::Compound(map));
     }
     Nbt::Compound(entry)

@@ -79,7 +79,7 @@ fn spawner(c: &mut NbtCompound) {
             config.insert(*key, value);
         }
     }
-    if config.iter().next().is_some() {
+    if !config.is_empty() {
         c.insert("normal_config", Nbt::Compound(config));
     }
 }

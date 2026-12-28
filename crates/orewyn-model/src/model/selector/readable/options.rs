@@ -4,7 +4,7 @@ use std::collections::BTreeMap;
 
 use super::KnownType;
 use super::reader::Reader;
-use crate::model::is_identifier;
+use crate::model::identifier::{full_id, is_identifier};
 use crate::wire::snbt;
 
 pub(super) struct Written<'a> {
@@ -121,15 +121,7 @@ fn not(reader: &mut Reader<'_>) -> bool {
 
 fn identifier<'a>(reader: &mut Reader<'a>) -> Option<&'a str> {
     let name = reader.run(|c| c.is_ascii_alphanumeric() || "_.-:/".contains(c));
-    is_identifier(&full(name)).then_some(name)
-}
-
-fn full(name: &str) -> String {
-    if name.contains(':') {
-        name.to_owned()
-    } else {
-        format!("minecraft:{name}")
-    }
+    is_identifier(&full_id(name)).then_some(name)
 }
 
 fn number(text: &str) -> Option<f64> {

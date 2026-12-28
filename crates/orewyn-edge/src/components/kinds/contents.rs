@@ -37,7 +37,7 @@ impl Stored for ItemStackTemplate {
         c.insert("id", Entry("item").save(&self.item, regs)?);
         Or(VarInt(1), Std).put(&mut c, "count", &self.count, regs)?;
         let components = save_patch(&self.components, regs);
-        if components.iter().next().is_some() {
+        if !components.is_empty() {
             c.insert("components", Nbt::Compound(components));
         }
         Some(Nbt::Compound(c))

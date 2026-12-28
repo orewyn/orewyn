@@ -13,7 +13,7 @@ pub(crate) const FIXER: Fixer = Fixer {
 };
 
 fn is_broken(c: &NbtCompound, key: &str) -> bool {
-    let only = |c: &NbtCompound| c.iter().count() == 1;
+    let only = |c: &NbtCompound| c.len() == 1;
     let Some(lock) = compound_at(c, key) else {
         return false;
     };

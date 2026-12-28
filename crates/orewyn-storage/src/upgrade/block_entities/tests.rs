@@ -33,7 +33,7 @@ fn back(tag: &Nbt) -> Value {
         Nbt::IntArray(v) => v.iter().map(|v| number(v)).collect(),
         Nbt::LongArray(v) => v.iter().map(|v| number(v)).collect(),
         Nbt::List(v) => v.items().iter().map(back).collect(),
-        Nbt::Compound(c) => match (c.get(""), c.iter().count()) {
+        Nbt::Compound(c) => match (c.get(""), c.len()) {
             (Some(inner), 1) => back(inner),
             _ => Value::Object(c.iter().map(|(k, v)| (k.into(), back(v))).collect()),
         },

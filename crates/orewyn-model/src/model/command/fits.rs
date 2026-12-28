@@ -117,7 +117,7 @@ pub fn snbt_tag(text: &str) -> Option<crate::wire::Nbt> {
 #[cfg(feature = "instance")]
 fn held(text: &str) -> Option<crate::wire::NbtCompound> {
     let held = crate::wire::nbt::snbt::parse(&format!("{{v:{text}}}")).ok();
-    held.filter(|c| c.iter().count() == 1)
+    held.filter(|c| c.len() == 1)
 }
 
 /// The two ends of a range: `a`, `a..b`, `..b` or `a..`.

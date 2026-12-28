@@ -71,10 +71,10 @@ impl Bundle {
             let list = NbtList::new(entries.collect()).ok()?;
             components.insert(CONTENTS, Nbt::List(list));
         }
-        let bytes = if components.iter().next().is_some() {
-            encode_to_vec(&components)
-        } else {
+        let bytes = if components.is_empty() {
             Vec::new()
+        } else {
+            encode_to_vec(&components)
         };
         (bytes.len() <= MAX_COMPONENT_BYTES).then(|| ItemStack {
             components: bytes.into(),

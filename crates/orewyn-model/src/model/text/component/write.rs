@@ -1,7 +1,7 @@
 //! A text as a component in NBT, as the network and vanilla's saved files carry it.
 
-use super::is_color;
-use crate::model::text::{Click, Content, Extra, Hover, PluginClick, Span, Style, Text};
+use super::{FLAGS, is_color};
+use crate::model::text::{Click, Content, Extra, Hover, PluginClick, Span, Text};
 use crate::wire::{MixedListError, Nbt, NbtCompound, NbtList};
 
 /// How a click that tells a plugin is written; `None` leaves it out.
@@ -54,13 +54,7 @@ fn span(s: &Span, plugin: PluginEvent<'_>) -> Result<Nbt, MixedListError> {
     if let Some(color) = s.color.as_deref().filter(|c| is_color(c)) {
         c.insert("color", string(color));
     }
-    for (name, bit) in [
-        ("bold", Style::BOLD),
-        ("italic", Style::ITALIC),
-        ("underlined", Style::UNDERLINED),
-        ("strikethrough", Style::STRIKETHROUGH),
-        ("obfuscated", Style::OBFUSCATED),
-    ] {
+    for (name, bit) in FLAGS {
         if s.style.has(bit) {
             c.insert(name, Nbt::Byte(1));
         }

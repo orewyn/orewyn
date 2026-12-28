@@ -22,10 +22,7 @@ pub(super) fn compound_of(nbt: &Nbt) -> Result<NbtCompound, String> {
         Nbt::List(parts) => {
             let mut parts = parts.items().iter();
             let mut first = compound_of(parts.next().ok_or("A list of components is empty")?)?;
-            let mut extra = match first.get("extra") {
-                Some(Nbt::List(extra)) => extra.items().to_vec(),
-                _ => Vec::new(),
-            };
+            let mut extra = extra_of(&first).to_vec();
             for part in parts {
                 extra.push(Nbt::Compound(compound_of(part)?));
             }
@@ -36,6 +33,14 @@ pub(super) fn compound_of(nbt: &Nbt) -> Result<NbtCompound, String> {
         }
         _ => return Err("Not a text component".to_owned()),
     })
+}
+
+/// The parts that are appended to `component`.
+pub(super) fn extra_of(component: &NbtCompound) -> &[Nbt] {
+    match component.get("extra") {
+        Some(Nbt::List(extra)) => extra.items(),
+        _ => &[],
+    }
 }
 
 pub(super) fn compounds(parts: &[Nbt]) -> Result<Nbt, String> {
@@ -102,11 +107,8 @@ pub(super) fn rest(mut filled: NbtCompound, own: &NbtCompound) -> Result<NbtComp
         }
     }
     if let Some(Nbt::List(after)) = own.get("extra") {
-        let before = match filled.get("extra") {
-            Some(Nbt::List(before)) => before.items(),
-            _ => &[],
-        };
-        let all: Vec<Nbt> = before.iter().chain(after.items()).cloned().collect();
+        let before = extra_of(&filled).iter();
+        let all: Vec<Nbt> = before.chain(after.items()).cloned().collect();
         filled.insert("extra", compounds(&all)?);
     }
     Ok(filled)

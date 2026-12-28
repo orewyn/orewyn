@@ -84,7 +84,7 @@ fn map(stack: &mut Stack) {
             out.insert(id, decoration(entry));
         }
     }
-    if out.iter().next().is_some() {
+    if !out.is_empty() {
         stack.set("minecraft:map_decorations", Nbt::Compound(out));
     }
 }
@@ -131,7 +131,7 @@ fn potion(stack: &mut Stack) {
     ) {
         out.insert(to, value);
     }
-    if out.iter().next().is_some() {
+    if !out.is_empty() {
         stack.set("minecraft:potion_contents", Nbt::Compound(out));
     }
 }

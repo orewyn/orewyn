@@ -53,7 +53,7 @@ impl EntityChunk {
         z: i32,
         timestamp: u32,
     ) -> Result<(), AnvilError> {
-        if self.entities.is_empty() && self.extra.iter().next().is_none() {
+        if self.entities.is_empty() && self.extra.is_empty() {
             return regions.delete_chunk(x, z);
         }
         let mut bytes = Vec::new();

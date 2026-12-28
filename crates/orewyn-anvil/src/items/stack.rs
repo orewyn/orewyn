@@ -37,7 +37,7 @@ pub(crate) fn read_stack(table: &ItemTable, c: &NbtCompound) -> Option<ItemStack
                 kept.insert(key, value.clone());
             }
         }
-        if kept.iter().next().is_some() {
+        if !kept.is_empty() {
             let mut bytes = Vec::new();
             kept.encode(&mut bytes);
             stack.components = bytes.into();

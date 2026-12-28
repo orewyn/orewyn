@@ -26,10 +26,6 @@ const MODES: [GameMode; 4] = [
     GameMode::Spectator,
 ];
 
-fn number(mode: GameMode) -> u8 {
-    (0..).zip(MODES).find(|m| m.1 == mode).map_or(0, |m| m.0)
-}
-
 /// The defaults of the config keys.
 impl Default for WorldLive {
     fn default() -> Self {
@@ -37,7 +33,7 @@ impl Default for WorldLive {
             pause_when_empty_seconds: AtomicU32::new(60),
             spawn_protection_radius: AtomicU32::new(16),
             allow_flight: AtomicBool::new(false),
-            game_mode: AtomicU8::new(number(GameMode::Survival)),
+            game_mode: AtomicU8::new(GameMode::Survival as u8),
             force_game_mode: AtomicBool::new(false),
             entity_broadcast_range: AtomicU32::new(100),
             simulation_distance: AtomicU32::new(10),
@@ -53,7 +49,7 @@ impl WorldLive {
             Setting::PauseWhenEmptySeconds(v) => self.pause_when_empty_seconds.store(v, ORDER),
             Setting::SpawnProtectionRadius(v) => self.spawn_protection_radius.store(v, ORDER),
             Setting::AllowFlight(v) => self.allow_flight.store(v, ORDER),
-            Setting::GameMode(v) => self.game_mode.store(number(v), ORDER),
+            Setting::GameMode(v) => self.game_mode.store(v as u8, ORDER),
             Setting::ForceGameMode(v) => self.force_game_mode.store(v, ORDER),
             Setting::EntityBroadcastRange(v) => self.entity_broadcast_range.store(v, ORDER),
             Setting::SimulationDistance(v) => self.simulation_distance.store(v, ORDER),

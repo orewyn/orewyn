@@ -113,7 +113,7 @@ fn stew(c: &mut NbtCompound) {
         out.insert("duration", duration);
     }
     c.remove("EffectId");
-    if out.iter().next().is_some() {
+    if !out.is_empty() {
         c.insert("stew_effects", list(vec![Nbt::Compound(out)]));
     }
 }

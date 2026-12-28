@@ -94,7 +94,7 @@ fn split(codec: &ChunkCodec, chunk: &Chunk) -> Result<Parts, String> {
         x: chunk.pos.x,
         z: chunk.pos.z,
         sections: sections(codec, nbt.remove("sections"))?,
-        heightmaps: compound(nbt.remove("Heightmaps")).filter(|c| c.iter().next().is_some()),
+        heightmaps: compound(nbt.remove("Heightmaps")).filter(|c| !c.is_empty()),
         poi: compound(nbt.remove(POI_KEY)),
         block_ticks: wrapped("block_ticks", nbt.remove("block_ticks")),
         fluid_ticks: wrapped("fluid_ticks", nbt.remove("fluid_ticks")),
@@ -111,7 +111,7 @@ fn split(codec: &ChunkCodec, chunk: &Chunk) -> Result<Parts, String> {
         nbt.into_entries()
             .filter(|(key, value)| !is_default(key, value)),
     );
-    if extra.iter().next().is_some() {
+    if !extra.is_empty() {
         out.custom
             .get_or_insert_default()
             .insert(CHUNK_EXTRA, Nbt::Compound(extra));
@@ -126,7 +126,7 @@ fn is_default(key: &str, value: &Nbt) -> bool {
         "LastUpdate" | "InhabitedTime" => *value == Nbt::Long(0),
         "structures" => value.as_compound().is_some_and(|c| {
             c.iter()
-                .all(|(_, v)| v.as_compound().is_some_and(|c| c.iter().next().is_none()))
+                .all(|(_, v)| v.as_compound().is_some_and(NbtCompound::is_empty))
         }),
         _ => false,
     }

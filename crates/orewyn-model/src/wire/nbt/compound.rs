@@ -10,9 +10,7 @@ impl Nbt {
             _ => {}
         }
     }
-}
 
-impl Nbt {
     /// Whether it holds all that `want` names, as in vanilla: every key of a compound of
     /// `want` matches, every item of a list matches some item, and an empty list matches
     /// only an empty list.
@@ -42,6 +40,18 @@ impl NbtCompound {
     #[must_use]
     pub const fn new() -> Self {
         Self(Vec::new())
+    }
+
+    /// The number of entries.
+    #[must_use]
+    pub const fn len(&self) -> usize {
+        self.0.len()
+    }
+
+    /// Whether it has no entries.
+    #[must_use]
+    pub const fn is_empty(&self) -> bool {
+        self.0.is_empty()
     }
 
     /// Sets `name` to `value`, replacing an earlier value with that name.

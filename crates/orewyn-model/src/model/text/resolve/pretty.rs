@@ -131,7 +131,7 @@ impl Printer {
     /// them in that of a Java hash map. Upgrade path: sort them by their Java hash.
     fn compound(&mut self, compound: &NbtCompound, depth: u8) {
         self.plain("{");
-        let count = compound.iter().count();
+        let count = compound.len();
         if count > 0 && depth >= DEPTH {
             self.put("<...>", Some(FOLDED));
         } else {

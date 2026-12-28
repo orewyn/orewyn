@@ -1,7 +1,7 @@
 //! An item as a command writes it: `name[component=value,!component]`.
 
 use crate::model::command::{end_at, snbt_tag};
-use crate::model::statistics::full_id;
+use crate::model::identifier::full_id;
 use crate::wire::{Encode, Nbt, NbtCompound};
 
 use super::{ComponentRefusal, ComponentRules, ItemData, ItemStack, keeps_components};
@@ -22,7 +22,7 @@ impl ItemData {
         let unknown = || format!("Unknown item '{name}'");
         let kind = self.table.get(name).ok_or_else(unknown)?;
         let components = components(list, rules)?;
-        if components.iter().next().is_none() {
+        if components.is_empty() {
             return ItemStack::new(kind, 1).ok_or_else(unknown);
         }
         let mut item = NbtCompound::new();

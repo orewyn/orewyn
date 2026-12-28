@@ -170,21 +170,11 @@ impl EdgeLink {
         profile: PlayerProfile,
         connection: ConnectionInfo,
     ) -> mpsc::Receiver<PlayerCommand> {
-        self.joined_with(profile, connection, None)
+        self.join_holding(COMMAND_QUEUE, profile, connection, None)
     }
 
-    /// Like [`EdgeLink::joined`], with saved player data that a recording kept.
-    #[must_use]
-    pub fn joined_with(
-        &self,
-        profile: PlayerProfile,
-        connection: ConnectionInfo,
-        saved: Option<crate::model::player_data::SavedPlayer>,
-    ) -> mpsc::Receiver<PlayerCommand> {
-        self.join_holding(COMMAND_QUEUE, profile, connection, saved)
-    }
-
-    /// [`EdgeLink::joined_with`], with a command queue of `queue` commands.
+    /// [`EdgeLink::joined`], with a command queue of `queue` commands and the
+    /// `saved` player that the player store had.
     pub(super) fn join_holding(
         &self,
         queue: usize,

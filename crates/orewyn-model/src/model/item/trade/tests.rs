@@ -4,28 +4,8 @@ use super::*;
 use crate::model::item::ItemKind;
 
 fn stack(name: &str, count: u8) -> ItemStack {
-    let kind = ItemKind {
-        name: name.to_owned(),
-        id: i32::try_from(name.len()).unwrap(),
-        max_stack: 64,
-        max_damage: 0,
-        equip: None,
-        swappable: false,
-        equip_sound: None,
-        glider: false,
-        tool: None,
-        repairable: Vec::new(),
-        fuel: 0,
-        brewing_uses: 0,
-        compost: 0,
-        song: None,
-        dye: None,
-        trim_material: None,
-        instrument: None,
-        food: None,
-        remainder: None,
-    };
-    ItemStack::new(&Arc::new(kind), count).unwrap()
+    let id = i32::try_from(name.len()).unwrap();
+    ItemStack::new(&Arc::new(ItemKind::plain(name, id, 64)), count).unwrap()
 }
 
 fn offer(demand: i32, special_price: i32) -> Offer {

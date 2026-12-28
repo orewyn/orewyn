@@ -6,7 +6,8 @@ use std::sync::Arc;
 use proptest::prelude::*;
 use uuid::Uuid;
 
-use super::{Access, AccessFiles, file_time_passed, parse_iso_time};
+use super::tests::files;
+use super::{Access, file_time_passed, parse_iso_time};
 use crate::model::{ListCall, LiveSettings};
 
 /// Loads the four files with `text` in each; a list that loads is read, changed and,
@@ -15,12 +16,7 @@ fn load(text: &str) -> Result<(), TestCaseError> {
     let Ok(dir) = tempfile::tempdir() else {
         return Err(TestCaseError::fail("no temporary folder"));
     };
-    let files = AccessFiles {
-        ops: dir.path().join("ops.json"),
-        whitelist: dir.path().join("whitelist.json"),
-        banned_players: dir.path().join("banned-players.json"),
-        banned_ips: dir.path().join("banned-ips.json"),
-    };
+    let files = files(dir.path());
     for path in [
         &files.ops,
         &files.whitelist,

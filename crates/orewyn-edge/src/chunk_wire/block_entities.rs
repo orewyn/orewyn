@@ -54,7 +54,7 @@ fn entry(entity: &BlockEntity, reg: &BlockRegistry) -> Option<ChunkBlockEntity> 
     for (key, value) in data.iter().filter(|(key, _)| sent(kind, key)) {
         update.insert(key, value.clone());
     }
-    let empty = update.iter().next().is_none();
+    let empty = update.is_empty();
     let pos = entity.pos;
     Some(ChunkBlockEntity {
         packed_xz: u8::try_from(((pos.x & 15) << 4) | (pos.z & 15)).ok()?,

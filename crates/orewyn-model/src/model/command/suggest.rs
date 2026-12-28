@@ -100,25 +100,18 @@ fn follow<'a>(roots: &'a [Node], typed: &[(usize, &str)]) -> Vec<&'a Node> {
             .copied()
             .collect();
         // A position is three words and one node.
-        let position = next.iter().any(|n| {
-            matches!(
-                &n.kind,
-                NodeKind::Arg {
-                    kind: ArgKind::Position | ArgKind::BlockPos,
-                    ..
-                }
-            )
-        });
-        let rotation = next.iter().any(|n| {
-            matches!(
-                &n.kind,
-                NodeKind::Arg {
-                    kind: ArgKind::Rotation,
-                    ..
-                }
-            )
-        });
-        let extra = if position { 2 } else { usize::from(rotation) };
+        let width = |n: &&Node| match &n.kind {
+            NodeKind::Arg {
+                kind: ArgKind::Position | ArgKind::BlockPos,
+                ..
+            } => 2,
+            NodeKind::Arg {
+                kind: ArgKind::Rotation,
+                ..
+            } => 1,
+            _ => 0,
+        };
+        let extra = next.iter().map(width).max().unwrap_or(0);
         if i + extra >= typed.len() {
             return Vec::new();
         }
@@ -206,25 +199,12 @@ pub fn suggest(specs: &[CommandSpec], players: &[String], line: &str) -> Suggest
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::command::parse_syntax;
-
-    fn specs() -> Vec<CommandSpec> {
-        vec![CommandSpec {
-            name: "arena".into(),
-            aliases: vec!["a".into()],
-            level: 0,
-            description: String::new(),
-            syntaxes: ["join <team:red|blue>", "kick <who:player>"]
-                .iter()
-                .filter_map(|s| parse_syntax(s).ok())
-                .collect(),
-        }]
-    }
+    use crate::model::command::arena;
 
     #[test]
     fn the_last_word_is_completed() {
         let players = ["Ann".to_owned()];
-        let get = |line| suggest(&specs(), &players, line);
+        let get = |line| suggest(&arena(), &players, line);
         assert_eq!(get("/ar").items, ["arena"]);
         assert_eq!(get("/arena join ").items, ["blue", "red"]);
         let who = get("/arena kick a");
