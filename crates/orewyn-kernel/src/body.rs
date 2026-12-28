@@ -2,7 +2,7 @@
 //! plugins how the bodies are
 //! ([ADR-0340](../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
-use crate::model::{BodyChange, CombatCommand, PlayerCommand, Settable, Vitals};
+use crate::model::{AttributeModifier, BodyChange, CombatCommand, PlayerCommand, Settable, Vitals};
 
 use crate::kernel::events::wire::ExperienceCause;
 use crate::kernel::store::EntityId;
@@ -44,6 +44,10 @@ impl State {
                 self.take_effects(player, None);
             }
             BodyChange::Attribute(name, value) => self.set_attribute_base(player, name, value),
+            BodyChange::AddModifier(name, modifier) => {
+                self.add_modifier(player, name, modifier);
+            }
+            BodyChange::RemoveModifier(name, id) => self.remove_modifier(player, name, &id),
             BodyChange::Damage(kind, amount) => self.harm(player, &kind, amount),
             BodyChange::Velocity(velocity) => {
                 let command = CombatCommand::Velocity(velocity);
@@ -98,10 +102,22 @@ impl State {
         self.keep_max_health(player);
     }
 
-    /// Gives the living entity the maximum that a plugin set, as after a respawn.
+    fn add_modifier(&mut self, player: EntityId, name: &'static str, modifier: AttributeModifier) {
+        self.inventory(player).modifiers.add(name, modifier);
+        self.keep_max_health(player);
+    }
+
+    fn remove_modifier(&mut self, player: EntityId, name: &str, id: &str) {
+        self.inventory(player).modifiers.remove(name, id);
+        self.keep_max_health(player);
+    }
+
+    /// Gives the living entity the maximum that plugins made, as after a respawn.
     pub(crate) fn keep_max_health(&mut self, player: EntityId) {
+        let base = self.attribute_base(player, "max_health", 20.0);
+        let total = self.attribute(player, "max_health", base).total();
         #[expect(clippy::cast_possible_truncation, reason = "1 to 1024")]
-        let max = self.attribute_base(player, "max_health", 20.0) as f32;
+        let max = total.clamp(1.0, 1024.0) as f32;
         self.living(player).set_base_max_health(max);
     }
 
@@ -123,6 +139,7 @@ impl State {
             progress: experience.progress,
             total: experience.total,
             bases: inventory.map(|i| i.bases.clone()).unwrap_or_default(),
+            modifiers: inventory.map(|i| i.modifiers.clone()).unwrap_or_default(),
             ..Vitals::default()
         };
         let Some(fighter) = self.melee.fighters.get(&player) else {

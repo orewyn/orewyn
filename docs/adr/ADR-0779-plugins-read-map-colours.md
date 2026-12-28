@@ -1,4 +1,4 @@
-# ADR-0771. Plugins read what a map shows of a block
+# ADR-0779. Plugins read what a map shows of a block
 
 ## Context
 
