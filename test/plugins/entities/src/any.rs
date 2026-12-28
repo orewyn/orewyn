@@ -1,7 +1,6 @@
 //! `any <what> <who>`: each call of `host:entities/any` on what the selector names.
 
 use orewyn::cmd::Entity;
-use orewyn::entities::StandSlot;
 use orewyn::players::{AttributeModifier, ModifierOperation};
 use orewyn::prelude::*;
 
@@ -31,7 +30,7 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
         "damage" => ctx.damage_any(uuid, "magic", 2.0),
         "equip" => ctx.equip_any(
             uuid,
-            &[(StandSlot::Head, Some(Item::new("diamond_helmet")))],
+            &[(EquipmentSlot::Head, Some(Item::new("diamond_helmet")))],
         ),
         "push" => ctx.push_any(uuid, [0.0, 1.0, 0.0]),
         "kill" => ctx.kill_any(uuid),

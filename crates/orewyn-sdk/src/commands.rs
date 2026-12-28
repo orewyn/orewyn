@@ -20,6 +20,7 @@ use crate::world::orewyn::plugin::types as t;
 
 /// The level of a log line.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Level {
     /// Finest detail.
     Trace = 0,

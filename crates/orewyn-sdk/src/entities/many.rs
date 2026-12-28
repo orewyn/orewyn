@@ -26,7 +26,7 @@ impl Ctx {
     /// When the handle is stale, the permission is missing or there are more numbers
     /// than the plugin can have entities.
     pub fn entity_states(
-        &mut self,
+        &self,
         world: WorldHandle,
         numbers: &[u32],
     ) -> Result<Vec<Option<EntityState>>, Error> {
@@ -81,7 +81,7 @@ impl Ctx {
     ///
     /// As [`Self::entity_states`].
     pub fn entity_components(
-        &mut self,
+        &self,
         world: WorldHandle,
         numbers: &[u32],
         component: &str,

@@ -802,12 +802,11 @@ An entity goes when you remove it, when its world unloads and when the plugin is
 
 ## Placed entities
 
-A map is built with armour stands, item frames and paintings that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, `worn(StandSlot::Head)` of a stand and `framed()` of a frame.
+A map is built with armour stands, item frames and paintings that no plugin spawned. `ctx.placed_entities(world, center, radius)` (permission `host:entities/read`) lists those within `radius` blocks of a point, with end crystals, minecarts and boats, nearest first, as the last tick left them. It reaches loaded chunks only. Each has its `uuid`, `kind`, `position`, `rotation`, the `turn` of a frame, `worn(EquipmentSlot::Head)` of a stand and `framed()` of a frame.
 
 Change them by UUID (permission `host:entities/write`). Each change applies at the end of the tick and does nothing when the entity is gone:
 
 ```rust
-use orewyn::entities::StandSlot;
 use orewyn::prelude::*;
 
 fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
@@ -815,7 +814,7 @@ fn decorate(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
         match found.kind.as_str() {
             "armor_stand" => {
                 ctx.turn_stand(world, found.uuid, [45.0, 0.0])?;
-                let worn = [(StandSlot::Head, Some(Item::new("golden_helmet")))];
+                let worn = [(EquipmentSlot::Head, Some(Item::new("golden_helmet")))];
                 ctx.dress_stand(world, found.uuid, &worn)?;
             }
             "item_frame" => ctx.set_frame(world, found.uuid, Some(&Item::new("diamond")), 0)?,
@@ -1009,7 +1008,7 @@ fn launch(ctx: &mut Ctx, targets: &[Entity]) -> Result<(), Error> {
 | `add_effect_any`, `remove_effect_any`, `clear_effects_any` | Changes the status effects of a player or mob. |
 | `set_attribute_any`, `reset_attribute_any` | Sets a base value. A mob heeds `max_health`, `jump_strength` and `step_height`, until it unloads. |
 | `add_attribute_modifier_any`, `remove_attribute_modifier_any` | Adds or takes off a [modifier](events.md#attribute-modifiers) by ID. A mob heeds those of the same three, until it unloads. |
-| `equip_any` | Sets what a player or mob holds and wears, by `StandSlot`. |
+| `equip_any` | Sets what a player or mob holds and wears, by `EquipmentSlot`. |
 | `add_tag_any`, `remove_tag_any` | Gives or takes a tag, which the `tag=` selector reads. A tag is one word of at most 1024 bytes, and an entity keeps 1024 at most. |
 | `tags_any` | Lists the tags, sorted. A new tag is in the list from the next tick. |
 | `mount_any`, `dismount_any` | Puts a player or an entity on another one, or takes it off. [Riders](#riders) has the rules. |
@@ -1063,8 +1062,8 @@ use orewyn::prelude::*;
 /// A guard: armed, with no name tag, in the skin of whoever looks, waving at one player.
 fn guard(ctx: &mut Ctx, world: WorldHandle, viewer: PlayerHandle) -> Result<(), Error> {
     let worn = [
-        (NpcSlot::MainHand, Item::new("iron_sword")),
-        (NpcSlot::Head, Item::new("iron_helmet")),
+        (EquipmentSlot::MainHand, Item::new("iron_sword")),
+        (EquipmentSlot::Head, Item::new("iron_helmet")),
     ];
     ctx.equip_npc(world, 1, &worn)?;
     ctx.show_npc_name(world, 1, false)?;

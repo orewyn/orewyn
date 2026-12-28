@@ -58,7 +58,7 @@ mod calls {
         /// # Errors
         ///
         /// When the handle is stale.
-        pub fn inventory(&mut self, player: PlayerHandle) -> Result<Vec<(u8, Item)>, Error> {
+        pub fn inventory(&self, player: PlayerHandle) -> Result<Vec<(u8, Item)>, Error> {
             unpack(&read::player(player.to_wit())?)
         }
 
@@ -67,7 +67,7 @@ mod calls {
         /// # Errors
         ///
         /// When the handle is stale.
-        pub fn held_slot(&mut self, player: PlayerHandle) -> Result<u8, Error> {
+        pub fn held_slot(&self, player: PlayerHandle) -> Result<u8, Error> {
             Ok(read::selected(player.to_wit())?)
         }
 
@@ -76,7 +76,7 @@ mod calls {
         /// # Errors
         ///
         /// When the chunk is not loaded or the block holds no items.
-        pub fn container(&mut self, world: WorldHandle, at: BlockPos) -> Result<Container, Error> {
+        pub fn container(&self, world: WorldHandle, at: BlockPos) -> Result<Container, Error> {
             let bytes = read::container(world.to_wit(), at.x, at.y, at.z)?;
             let (&size, items) = bytes
                 .split_first()

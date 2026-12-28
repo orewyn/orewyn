@@ -33,6 +33,7 @@ pub struct TargetEntity {
 }
 
 /// Who or what a player hits or uses.
+// closed: whatever a player hits or uses is a player or another entity.
 #[derive(Debug, Clone, PartialEq)]
 pub enum HitTarget {
     /// A player.

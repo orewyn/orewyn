@@ -32,6 +32,7 @@ pub use tab::TabEntry;
 
 /// The colour of a boss bar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum BarColor {
     /// Pink.
     Pink,

@@ -24,6 +24,7 @@ use alloc::vec::Vec;
 
 /// What a statistic counts.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum StatKind {
     /// Blocks mined.
     Mined,
@@ -82,6 +83,7 @@ impl StatKind {
 
 /// The frame of a toast, which picks its first line and sound.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum Frame {
     /// "Advancement Made!"
     #[default]

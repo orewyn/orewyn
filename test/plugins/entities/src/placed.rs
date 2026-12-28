@@ -5,7 +5,7 @@ use alloc::format;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use orewyn::entities::{Placed, StandSlot};
+use orewyn::entities::Placed;
 use orewyn::prelude::*;
 use orewyn::schematic::Entity;
 
@@ -23,8 +23,8 @@ fn line(p: &Placed) -> String {
         p.kind,
         p.rotation.yaw,
         p.turn,
-        id(p.worn(StandSlot::Head)),
-        id(p.worn(StandSlot::MainHand)),
+        id(p.worn(EquipmentSlot::Head)),
+        id(p.worn(EquipmentSlot::MainHand)),
         id(p.framed()),
     )
 }
@@ -46,8 +46,8 @@ pub(crate) fn decorate(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error>
             "armor_stand" => {
                 ctx.turn_stand(world, p.uuid, [45.0, 0.0])?;
                 let worn = [
-                    (StandSlot::Head, Some(Item::new("golden_helmet"))),
-                    (StandSlot::MainHand, Some(Item::new("stick"))),
+                    (EquipmentSlot::Head, Some(Item::new("golden_helmet"))),
+                    (EquipmentSlot::MainHand, Some(Item::new("stick"))),
                 ];
                 ctx.dress_stand(world, p.uuid, &worn)?;
             }
@@ -83,7 +83,7 @@ pub(crate) fn strip(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     let (world, all) = near(ctx)?;
     for p in &all {
         match p.kind.as_str() {
-            "armor_stand" => ctx.dress_stand(world, p.uuid, &[(StandSlot::Head, None)])?,
+            "armor_stand" => ctx.dress_stand(world, p.uuid, &[(EquipmentSlot::Head, None)])?,
             "item_frame" => ctx.set_frame(world, p.uuid, None, 0)?,
             _ => {}
         }

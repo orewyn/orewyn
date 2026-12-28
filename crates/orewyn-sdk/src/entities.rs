@@ -46,7 +46,7 @@ mod spawn;
 #[cfg(orewyn_worlds)]
 mod tags;
 #[cfg(orewyn_worlds)]
-pub use placed::{Placed, StandSlot};
+pub use placed::Placed;
 #[cfg(orewyn_worlds)]
 mod transform;
 
