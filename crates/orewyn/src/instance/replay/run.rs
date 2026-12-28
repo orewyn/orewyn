@@ -136,7 +136,7 @@ fn start(
         .map_err(ReplayRunError::Data)?;
     players.hardcore.clone_from(&worlds.hardcore);
     super::detached::stores(&mut players);
-    super::detached::progress(config, &mut players, &registries, &content.tags);
+    super::detached::progress(config, &mut players, &registries, &content);
     let facts =
         crate::instance::facts::facts(&config.data_dir, &players.items, &registries, &content);
     let access = super::detached::access(config, &file.header).map_err(ReplayRunError::Lists)?;

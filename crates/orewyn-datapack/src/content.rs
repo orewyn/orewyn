@@ -1,5 +1,5 @@
 //! What the packs and the vanilla data give together: the tags, the recipes and what the packs
-//! change of the loot files. Every reader
+//! change of the loot and advancement files. Every reader
 //! takes them from here, so that all see the same
 //! ([ADR-0708](../../../docs/adr/ADR-0708-data-packs-give-what-vanilla-reloads.md)).
 
@@ -11,10 +11,11 @@ use std::path::Path;
 use serde_json::Value;
 
 use crate::Packs;
-use crate::loot::{Kind, Loot};
+use crate::changes::{Changes, Kind, Loot};
+use crate::classify::{File, classify};
 use crate::tags::{Builder, Tags, valid};
 
-/// The longest tag, recipe or loot file of a pack that is read.
+/// The longest tag, recipe, loot or advancement file of a pack that is read.
 const MAX_DOCUMENT: u64 = 1 << 20;
 
 /// One recipe file.
@@ -35,36 +36,8 @@ pub struct Content {
     pub recipes: BTreeMap<String, Document>,
     /// What the packs change of the loot files, which their reader takes from vanilla itself.
     pub loot: Loot,
-}
-
-/// What a file `data/<namespace>/<folder>/<name>.json` holds.
-enum File {
-    Tag { registry: String, id: String },
-    Recipe { id: String },
-    Loot { kind: Kind, id: String },
-}
-
-fn classify(path: &str) -> Option<File> {
-    let rest = path.strip_prefix("data/")?.strip_suffix(".json")?;
-    let (namespace, rest) = rest.split_once('/')?;
-    if let Some(name) = rest.strip_prefix("recipe/") {
-        let id = format!("{namespace}:{name}");
-        return Some(File::Recipe { id });
-    }
-    if let Some((kind, name)) = Kind::of(rest) {
-        let id = format!("{namespace}:{name}");
-        return Some(File::Loot { kind, id });
-    }
-    let rest = rest.strip_prefix("tags/")?;
-    // `worldgen/biome` is one registry of two folders.
-    let folders = if rest.starts_with("worldgen/") { 2 } else { 1 };
-    let at = rest.match_indices('/').nth(folders - 1)?.0;
-    let (registry, name) = (rest.get(..at)?, rest.get(at + 1..)?);
-    // The tags of functions name functions, which have their own reader.
-    (registry != "function").then(|| File::Tag {
-        registry: registry.to_owned(),
-        id: format!("{namespace}:{name}"),
-    })
+    /// What the packs change of the advancements, which their reader takes from vanilla itself.
+    pub advancements: Changes,
 }
 
 /// The `.json` files under `dir`, each named `prefix/<path>`, in name order.
@@ -101,6 +74,7 @@ struct Reading {
     tags: Builder,
     recipes: BTreeMap<String, Document>,
     loot: Loot,
+    advancements: Changes,
     /// Of what the packs gave; 0 while they gave nothing.
     digest: u64,
 }
@@ -130,22 +104,31 @@ impl Reading {
                 File::Recipe { id } => {
                     self.recipes.insert(id, Document { json, pack: false });
                 }
-                File::Loot { .. } => {}
+                File::Changed { .. } => {}
             }
         }
-        self.hidden_loot(version, packs)
+        self.hidden_changes(version, packs)
     }
 
-    /// The vanilla loot files that a filter hides. Their reader reads the rest.
-    fn hidden_loot(&mut self, version: &Path, packs: &Packs) -> io::Result<()> {
+    fn changes(&mut self, kind: Kind) -> &mut Changes {
+        match kind {
+            Kind::Table => &mut self.loot.tables,
+            Kind::Predicate => &mut self.loot.predicates,
+            Kind::Modifier => &mut self.loot.modifiers,
+            Kind::Advancement => &mut self.advancements,
+        }
+    }
+
+    /// The vanilla loot and advancement files that a filter hides. Their readers read the rest.
+    fn hidden_changes(&mut self, version: &Path, packs: &Packs) -> io::Result<()> {
         let mut files = Vec::new();
         for folder in Kind::folders() {
             let name = format!("data/minecraft/{folder}");
             walk(&version.join(&name), &name, &mut files)?;
         }
         for (name, _) in files.iter().filter(|(name, _)| packs.hides(name)) {
-            if let Some(File::Loot { kind, id }) = classify(name) {
-                self.loot.of(kind).insert(id, None);
+            if let Some(File::Changed { kind, id }) = classify(name) {
+                self.changes(kind).insert(id, None);
             }
         }
         Ok(())
@@ -170,11 +153,11 @@ impl Reading {
         let Some(file) = classify(name) else {
             return;
         };
-        // The digest stands for the tags and recipes, which loot files do not change.
-        if !matches!(file, File::Loot { .. }) {
+        // The digest stands for the tags and recipes, which the other files do not change.
+        if !matches!(file, File::Changed { .. }) {
             self.mix(name, found.as_ref().ok());
         }
-        let (File::Tag { id, .. } | File::Recipe { id } | File::Loot { id, .. }) = &file;
+        let (File::Tag { id, .. } | File::Recipe { id } | File::Changed { id, .. }) = &file;
         if !valid(id) {
             left_out(name, "its name is no ID");
             return;
@@ -191,8 +174,8 @@ impl Reading {
             (File::Recipe { id }, Ok(json)) => {
                 self.recipes.insert(id, Document { json, pack: true });
             }
-            (File::Loot { kind, id }, Ok(json)) => {
-                self.loot.of(kind).insert(id, Some(json));
+            (File::Changed { kind, id }, Ok(json)) => {
+                self.changes(kind).insert(id, Some(json));
             }
             (file, Err(why)) => {
                 left_out(name, &why);
@@ -201,8 +184,8 @@ impl Reading {
                     File::Recipe { id } => {
                         self.recipes.remove(&id);
                     }
-                    File::Loot { kind, id } => {
-                        self.loot.of(kind).insert(id, None);
+                    File::Changed { kind, id } => {
+                        self.changes(kind).insert(id, None);
                     }
                     File::Tag { .. } => {}
                 }
@@ -212,7 +195,7 @@ impl Reading {
 }
 
 impl Content {
-    /// Reads the tags, recipes and loot changes of `version`, a folder such as `data/vanilla/26.4.1`, with
+    /// Reads the tags, recipes and the changes of the other files of `version`, a folder such as `data/vanilla/26.4.1`, with
     /// those of `packs` on top. `known` says whether a registry, such as `block`, has an
     /// entry. A folder that is not there gives nothing.
     ///
@@ -236,6 +219,7 @@ impl Content {
             tags: reading.tags.finish(reading.digest),
             recipes: reading.recipes,
             loot: reading.loot,
+            advancements: reading.advancements,
         })
     }
 
