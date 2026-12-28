@@ -46,6 +46,9 @@ async fn a_disc_goes_into_a_jukebox_by_hand_and_comes_out_again() {
     let instance = start(&world("survival", 0.5, None), "stone").await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let mut bob = Player::new(joined(&instance, "Bob").await);
+    // A disc hops off the top of the jukebox. On ground as high as that top, it stays within
+    // reach of the middle; from the jukebox down to lower ground it can slide past it.
+    instance.command("fill 0 63 0 2 63 2 stone");
     instance.command("setblock 1 63 1 jukebox");
     // Bob only listens: out of reach of the discs that drop.
     instance.command("tp Bob 5.5 64.0 5.5");
@@ -65,8 +68,8 @@ async fn a_disc_goes_into_a_jukebox_by_hand_and_comes_out_again() {
     ann.wait(200).await;
     assert!(!holds_a_disc(&ann));
 
-    // Ann picks up the disc that popped out, and loses both. The disc may have slid off the
-    // jukebox, so Ann stands where both heights are in reach.
+    // Ann picks up the disc that popped out, and loses both. Ann stands where a player reaches a
+    // disc on top of the jukebox and one in the hole that a broken jukebox leaves.
     instance.command("tp Ann 1.5 63.4 1.5");
     ann.until(|ann| discs(ann) == 2).await;
     instance.command("clear Ann");
