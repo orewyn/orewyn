@@ -22,7 +22,7 @@ const FILE: &str = "world_clocks.dat";
 pub const OVERWORLD_CLOCK: &str = "minecraft:overworld";
 /// The clock of the End.
 pub const END_CLOCK: &str = "minecraft:the_end";
-/// The file in which orewyn kept the time itself. What it holds wins over vanilla's files
+/// The file in which Orewyn kept the time itself. What it holds wins over vanilla's files
 /// until the first save moves it there.
 const OLD_FILE: &str = "orewyn-time.json";
 

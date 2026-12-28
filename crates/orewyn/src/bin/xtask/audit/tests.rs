@@ -92,5 +92,5 @@ fn a_row_that_says_too_little_is_refused() {
 #[test]
 fn the_page_needs_no_vanilla_data() {
     let page = reference("", &workspace_root()).unwrap();
-    assert!(page.contains("| `block_drops` | orewyn | done |"));
+    assert!(page.contains("| `block_drops` | Orewyn | done |"));
 }
