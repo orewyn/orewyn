@@ -9,22 +9,23 @@ use crate::nbt_data::Compound;
 use crate::world::host::blocks::level as host;
 
 impl Level<'_> {
-    /// Spawns a mob of the instance as a monster spawner does, if it may appear at `feet`. It
-    /// gets the spawn gear of its type, despawns and is saved as other vanilla mobs are, and
-    /// the provider of the world's mobs moves it. It is not your plugin's.
+    /// Spawns a mob of the instance as a monster spawner does. It gets the spawn gear of its
+    /// type. It despawns and is saved as other vanilla mobs are. The provider of the world's
+    /// mobs moves it. It is not your plugin's.
     ///
-    /// `kind` is a vanilla type that lives, and `data` its entity NBT, such as the `entity` of
-    /// the spawn data of a spawner. `light` is the lowest and highest block light and then
-    /// sky light that the mob needs in place of the light rules of its type, such as the
-    /// `custom_spawn_rules` of the spawn data.
+    /// `kind` is a vanilla type that lives, and `data` is its entity NBT. For a spawner that
+    /// is the `entity` of its spawn data. `light` is the least and most block light, and then
+    /// sky light. It takes the place of the light rules of the type, as the
+    /// `custom_spawn_rules` of spawn data do.
     ///
-    /// The answer is `false` where the rules or the light refuse the mob, where something is
-    /// in its way, and for a monster on peaceful. It appears when the hook is over.
+    /// The answer is `false` where the rules or the light refuse the mob. It is also `false`
+    /// where something is in its way, and for a monster on peaceful. The mob appears when
+    /// the hook is over.
     ///
     /// # Errors
     ///
-    /// Without the permission `host:entities/write`, for a type that is no mob, data over
-    /// 64 KiB, more than 256 mobs in one call, and in a question of a station.
+    /// Without the permission `host:entities/write`. Also for a type that is no mob, data
+    /// over 64 KiB, more than 256 mobs in one call, or a question of a station.
     pub fn spawn_natural(
         &mut self,
         kind: &str,
