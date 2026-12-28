@@ -1,6 +1,7 @@
 //! Who is in a block: keeps a full block from being put there, as vanilla does, or takes what a
 //! dispenser puts on.
 
+use orewyn_shared::world::PlacedBody;
 use orewyn_shared::world::behaviour::Pos;
 use orewyn_shared::world::physics::Aabb;
 
@@ -33,7 +34,11 @@ impl State {
         });
         let stand = self.chunks.get(world).is_some_and(|c| {
             let mut near = c.placed_near(pos).into_iter();
-            near.any(|p| p.hangs().is_none() && hits(p.position, STAND))
+            near.any(|p| {
+                // As vanilla, a cushion keeps no block out.
+                let low = matches!(p.body, PlacedBody::Cushion { .. });
+                !low && p.hangs().is_none() && hits(p.position, STAND)
+            })
         });
         players || mob || stand
     }
