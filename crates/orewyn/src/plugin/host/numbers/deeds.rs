@@ -178,15 +178,7 @@ pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, w, EntityDeed::FallingBlock { pos, state })
             })
         }
-        "spawn-minecart" => {
-            import.answer(|call, (w, name, x, y, z): (Id, String, f64, f64, f64)| {
-                let id = format!("minecraft:{}", name.trim_start_matches("minecraft:"));
-                let kind = CartKind::of(&id)
-                    .ok_or_else(|| failed(format!("`{name}` is not a minecart")))?;
-                let at = point([x, y, z])?;
-                ask(call, w, EntityDeed::Cart { at, kind })
-            })
-        }
+        "spawn-minecart" | "spawn-minecart-from" => return carts_made(import),
         "summon" => {
             type Summon = (Id, String, f64, f64, f64, f32, Vec<u8>);
             import.answer(|call, (w, kind, x, y, z, yaw, data): Summon| {
@@ -200,6 +192,32 @@ pub(super) fn spawns(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
                 ask(call, w, deed)
             })
         }
+        _ => return None,
+    })
+}
+
+/// The calls that make a minecart.
+fn carts_made(import: Import<'_, '_>) -> Option<wasmtime::Result<()>> {
+    type From = (Id, Vec<u8>, f64, f64, f64);
+    Some(match import.function {
+        "spawn-minecart" => {
+            import.answer(|call, (w, name, x, y, z): (Id, String, f64, f64, f64)| {
+                let id = format!("minecraft:{}", name.trim_start_matches("minecraft:"));
+                let kind = CartKind::of(&id)
+                    .ok_or_else(|| failed(format!("`{name}` is not a minecart")))?;
+                let at = point([x, y, z])?;
+                let data = None;
+                ask(call, w, EntityDeed::Cart { at, kind, data })
+            })
+        }
+        "spawn-minecart-from" => import.answer(|call, (w, item, x, y, z): From| {
+            let item = stack(call.by().0, &item)?;
+            let kind = CartKind::of(&item.kind.name)
+                .ok_or_else(|| failed(format!("`{}` is not a minecart", item.kind.name)))?;
+            let at = point([x, y, z])?;
+            let data = item.data_for(kind.id());
+            ask(call, w, EntityDeed::Cart { at, kind, data })
+        }),
         _ => return None,
     })
 }

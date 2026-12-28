@@ -150,6 +150,11 @@ interface write {
   /// `hopper_minecart`, `furnace_minecart` or `tnt_minecart`.
   spawn-minecart: func(target: world-handle, kind: string, x: f64, y: f64, z: f64) -> result<_, string>;
 
+  /// The minecart that `item` is, at rest at `x y z`, with what the item says of it: its
+  /// custom name and its `entity_data`, which counts only when it is for that type of cart.
+  /// `item` is as in `spawn-item`; it fails for an item that is no minecart.
+  spawn-minecart-from: func(target: world-handle, item: list<u8>, x: f64, y: f64, z: f64) -> result<_, string>;
+
   /// Drops `points` of experience at `x y z` as orbs of the sizes that vanilla splits it
   /// into, which scatter and go to the players near them. At most 32767 in one call; 0 drops
   /// nothing.

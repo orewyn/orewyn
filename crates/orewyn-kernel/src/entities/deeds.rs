@@ -66,6 +66,8 @@ pub enum EntityDeed {
         at: [f64; 3],
         /// Which one.
         kind: CartKind,
+        /// The entity NBT that its item gives it.
+        data: Option<Vec<u8>>,
     },
     /// A mob, as `summon` makes it.
     Summon {
@@ -143,8 +145,8 @@ impl State {
             } if self.loaded_at(world, at) => {
                 self.plugin_shot(world, at, velocity, &item, by);
             }
-            EntityDeed::Cart { at, kind } if self.loaded_at(world, at) => {
-                self.plugin_cart(world, at, kind);
+            EntityDeed::Cart { at, kind, data } if self.loaded_at(world, at) => {
+                self.plugin_cart(world, at, kind, data.as_deref());
             }
             EntityDeed::LeaveHive {
                 hive,

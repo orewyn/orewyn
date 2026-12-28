@@ -157,6 +157,36 @@ impl Ctx {
         Ok(write::spawn_minecart(world.to_wit(), kind, x, y, z)?)
     }
 
+    /// Puts the minecart that `item` is at rest at `position`, with the item's custom name
+    /// and its `entity_data`, as vanilla places one. The `entity_data` counts only when its
+    /// `id` is the type of the cart. Needs `host:entities/write`.
+    ///
+    /// ```
+    /// use orewyn::nbt_data::Tag;
+    /// use orewyn::prelude::*;
+    ///
+    /// fn lay(ctx: &mut Ctx, world: WorldHandle) -> Result<(), Error> {
+    ///     let name = Tag::String("Post".into());
+    ///     let cart = Item::new("chest_minecart").component("minecraft:custom_name", name);
+    ///     ctx.spawn_minecart_from(world, &cart, [0.5, 64.0, 0.5])
+    /// }
+    /// # let _ = lay;
+    /// ```
+    ///
+    /// # Errors
+    ///
+    /// As [`Ctx::spawn_tnt`], and when the item is no minecart or a value is not finite.
+    pub fn spawn_minecart_from(
+        &mut self,
+        world: WorldHandle,
+        item: &Item,
+        position: impl Into<Vec3>,
+    ) -> Result<(), Error> {
+        let Vec3 { x, y, z } = position.into();
+        let item = packed(item)?;
+        Ok(write::spawn_minecart_from(world.to_wit(), &item, x, y, z)?)
+    }
+
     /// Summons a mob as `/summon` does, with the NBT `data`, such as its `CustomName` and
     /// `equipment`. `kind` is a vanilla type that lives, such as `zombie`. It looks to
     /// `yaw`. With data it gets none of the random looks of a new mob.
