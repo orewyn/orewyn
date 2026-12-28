@@ -11,6 +11,8 @@ use crate::world::palette::ceil_log2;
 #[cfg(feature = "report")]
 use crate::world::registry::report::Report;
 
+mod entities;
+
 /// The properties of a block state as name and value, sorted by name. States with equal properties
 /// share one list, and every name and value is stored once. The report has 37,840 states, 6,496
 /// distinct lists and 238 distinct texts
@@ -45,8 +47,7 @@ impl StateInfo {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BlockRegistry {
     inner: Arc<Tables>,
-    /// The protocol ID of each block entity type, by name. Empty unless a server sets it.
-    block_entity_types: Arc<BTreeMap<String, i32>>,
+    entities: Arc<entities::BlockEntities>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -86,19 +87,6 @@ fn kind_of(name: &str, state: &StateInfo) -> u8 {
 }
 
 impl BlockRegistry {
-    /// Sets the protocol ID of each block entity type, which a chunk packet names.
-    #[must_use]
-    pub fn with_block_entity_types(mut self, types: BTreeMap<String, i32>) -> Self {
-        self.block_entity_types = Arc::new(types);
-        self
-    }
-
-    /// The protocol ID of a block entity type, such as `minecraft:chest`.
-    #[must_use]
-    pub fn block_entity_type(&self, name: &str) -> Option<i32> {
-        self.block_entity_types.get(name).copied()
-    }
-
     /// Reads the block report: an object of block names, each with `states` that have an `id`,
     /// an optional `default` flag and optional `properties`.
     ///
@@ -133,7 +121,7 @@ impl BlockRegistry {
             .map(|s| kind_of(&names[s.block as usize], s))
             .collect();
         Ok(Self {
-            block_entity_types: Arc::default(),
+            entities: Arc::default(),
             inner: Arc::new(Tables {
                 names,
                 by_name,
