@@ -283,6 +283,7 @@ let shot = MobAttack::Shoot(MobShot {
 |---|---|
 | `take` | The whole stack of the item with this ID goes into the empty main hand. The item must be wanted and within 1 block of the mob's box, and `mob_griefing` must be on. The stack drops for certain when the mob dies, and the mob no longer despawns |
 | `throw_item` | The mob throws what its main hand holds toward this point, at 0.3 blocks a tick. Nobody can pick it up for 10 ticks. A `throw_item` happens before a `take` |
+| `consumes` | One item of the main hand's stack is used up, as when the mob eats it. Nothing drops, and food effects, sounds and particles are not added. A `consumes` happens after a `throw_item` and before a `take` |
 | `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. Creative mode keeps the item. `None` does nothing |
 
 A click with a listed item goes to your mind and has no other use on the mob. Shears on a leashed mob, a name tag, a spawn egg and a lead still act first. Answer in the same tick that you see `clicked`: the click does not come again.
@@ -337,6 +338,7 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
 | `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling` |
 | `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`; `fox` |
+| `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |

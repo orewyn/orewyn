@@ -66,6 +66,10 @@ pub struct MobAction {
     pub take: Option<u128>,
     /// It throws what its main hand holds towards this point. It does so before it takes.
     pub throw_item: Option<[f64; 3]>,
+    /// It uses up one of what its main hand holds, as when it eats it. It does so after it
+    /// throws and before it takes. What using the item does, such as healing, is the mind's
+    /// to do. Only a plugin's mind sets it.
+    pub consumes: bool,
     /// What the click of [`MobSenses::clicked`] does.
     pub answer: Option<ClickAnswer>,
 }
@@ -95,6 +99,7 @@ impl MobAction {
             looks: MobLooks::default(),
             take: None,
             throw_item: None,
+            consumes: false,
             answer: None,
             throws: false,
             tames: false,
