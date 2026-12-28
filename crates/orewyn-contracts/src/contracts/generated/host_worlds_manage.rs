@@ -29,5 +29,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "move-player-to",
         "keep-chunk",
         "release-chunk",
+        "add-forced-chunk",
+        "remove-forced-chunk",
     ],
 };

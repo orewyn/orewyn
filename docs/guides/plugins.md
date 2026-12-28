@@ -250,7 +250,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | Contract | Permission | What it does |
 |---|---|---|
 | `host:worlds/read` | `host:worlds/read` | `all`, `default-world`, `lookup`, `id`, `kind`, `spawn`, `time`, `weather`, `difficulty`, `rule`, `border`, `player-count`, `world-of` |
-| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world (empty or from a template), `reset` it, `unload` it, `move-player`, `move-player-to`, `keep-chunk` and `release-chunk` (at most 256 chunks for each plugin, [ADR-0368](../adr/ADR-0368-world-and-chunk-events.md)), and set the [settings of a world](worlds.md#settings-of-a-world) |
+| `host:worlds/manage` | `host:worlds/manage` | `create` a temporary world (empty or from a template), `reset` it, `unload` it, `move-player`, `move-player-to`, `keep-chunk` and `release-chunk` (at most 256 chunks for each plugin, [ADR-0368](../adr/ADR-0368-world-and-chunk-events.md)), `add-forced-chunk` and `remove-forced-chunk` (the chunks of `/forceload`, saved and without a limit, [ADR-0812](../adr/ADR-0812-plugins-force-load-chunks.md)), and set the [settings of a world](worlds.md#settings-of-a-world) |
 | `host:saved-worlds/manage` | `host:saved-worlds/manage` | `create`, `load`, `copy` and `all`: worlds that outlast a restart ([worlds guide](worlds.md#saved-worlds)) |
 | `host:saved-worlds/delete` | `host:saved-worlds/delete` | `delete-world`: delete a saved world and its files |
 | `host:templates/write` | `host:templates/write` | `save-template`: write a copy of a template as a new template ([worlds guide](worlds.md#templates-and-copies)) |

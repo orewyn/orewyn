@@ -4,7 +4,9 @@
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::string::String;
+    use alloc::vec::Vec;
 
+    use crate::ChunkPos;
     use crate::Vec3;
     use crate::ctx::Ctx;
     use crate::error::Error;
@@ -32,6 +34,25 @@ mod calls {
         /// When the permission is missing.
         pub fn default_world(&self) -> Result<String, Error> {
             Ok(read::default_world()?)
+        }
+
+        /// The force loaded chunks of a world, in the order of `/forceload query`, as of the
+        /// last tick. [`Ctx::add_forced_chunk`] and `/forceload` add to them. Needs
+        /// `host:worlds/read`.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is not a live world handle.
+        pub fn forced_chunks(&self, world: WorldHandle) -> Result<Vec<ChunkPos>, Error> {
+            let lines = read::forced_chunks(world.to_wit())?;
+            let chunk = |line: &str| {
+                let (x, z) = line.split_once(' ')?;
+                Some(ChunkPos {
+                    x: x.parse().ok()?,
+                    z: z.parse().ok()?,
+                })
+            };
+            Ok(lines.lines().filter_map(chunk).collect())
         }
 
         /// The time of day of a world in ticks, counted over all days: 0 is

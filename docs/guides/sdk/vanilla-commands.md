@@ -36,7 +36,7 @@ The instance keeps `help`, `list`, `stop`, `op`, `deop`, `kick`, the ban and whi
 | `experience`, `xp` | `ctx.vitals`, `add_experience`, `set_level`, `set_progress` | |
 | `fill`, `setblock` | `ctx.block_state`, `set_blocks`, `fill`, `set_block_entities`, `break_naturally`; block data typed as text with `ctx.parse_snbt` | |
 | `fillbiome` | `ctx.biome_id`, `set_biomes` with each block of the box; `replace` with `ctx.biomes` | |
-| `forceload` | `ctx.keep_chunk`, `release_chunk` | Saved, listed, past 256: [#1745](https://github.com/orewyn/orewyn/issues/1745) |
+| `forceload` | `ctx.add_forced_chunk`, `remove_forced_chunk`, `forced_chunks` | |
 | `function`, `return`, `schedule` | `ctx.run_command("function …")` and `ctx.after` while the built-in `function` is there | The files and what a function returns: `data_packs` and `#[orewyn::command_ran]` ([data packs](data.md#data-packs)) |
 | `gamemode` | `ctx.set_game_mode` | |
 | `gamerule` | `ctx.game_rule`, `set_game_rule` | |

@@ -1,6 +1,20 @@
-//! The row of one world in the directory.
+//! The directory of worlds, and the row of one world in it.
+
+use std::collections::BTreeMap;
 
 use orewyn_contracts::contracts::Handle;
+
+use super::ClientRow;
+use crate::kernel::store::EntityId;
+
+/// The worlds, and where the players are.
+#[derive(Debug, Clone, Default)]
+pub(super) struct Directory {
+    pub(super) worlds: BTreeMap<String, WorldRow>,
+    pub(super) player_world: imbl::OrdMap<EntityId, String>,
+    /// What plugins can read about each player's client.
+    pub(super) player_client: imbl::OrdMap<EntityId, ClientRow>,
+}
 
 /// One world in the directory.
 #[derive(Debug, Clone)]

@@ -17,21 +17,15 @@ use std::collections::BTreeMap;
 use std::sync::{Arc, Mutex};
 
 use orewyn_contracts::contracts::Handle;
+use orewyn_shared::world::ChunkPos;
 
+use row::Directory;
 pub use row::WorldRow;
 use table::Table;
 
 use crate::kernel::handles::SharedHandles;
 use crate::kernel::store::EntityId;
 use crate::model::InstanceFacts;
-
-#[derive(Debug, Clone, Default)]
-struct Directory {
-    worlds: BTreeMap<String, WorldRow>,
-    player_world: imbl::OrdMap<EntityId, String>,
-    /// What plugins can read about each player's client.
-    player_client: imbl::OrdMap<EntityId, ClientRow>,
-}
 
 /// The worlds, shared between the kernel thread and the plugin host. The kernel publishes a
 /// copy of it, a view, that plugins read while the kernel changes this one (`view`): each
@@ -108,6 +102,8 @@ pub struct Worlds {
     timers: Arc<Mutex<timers::TimerBooks>>,
     /// The chunks that plugins keep loaded.
     tickets: Arc<Mutex<chunk_tickets::TicketBooks>>,
+    /// The force loaded chunks of each world, published by the kernel.
+    forced: Table<BTreeMap<String, Arc<[ChunkPos]>>>,
     /// What plugins read of their entities, published by the kernel.
     entity_views: Table<EntityViews>,
     /// What plugins read of entities that they name by UUID.
@@ -167,6 +163,7 @@ impl Worlds {
 mod advancements;
 mod blocks;
 mod chunk_tickets;
+pub use chunk_tickets::ChunkAsk;
 mod clients;
 mod collide;
 mod copies;
