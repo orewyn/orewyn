@@ -21,6 +21,18 @@ fn the_merge_queue_runs_the_checks_of_a_pull_request() {
     ));
 }
 
+/// A replaced group's run holds runners until something cancels it. The runs
+/// are listed before the branches, so a group that starts in between is kept.
+#[test]
+fn the_runs_of_a_replaced_queue_group_are_ended() {
+    let workflow = check_workflow();
+    let (_, sweep) = workflow.split_once("\n  sweep:\n").unwrap();
+    let runs = sweep.find("actions/runs?event=merge_group").unwrap();
+    let branches = sweep.find("matching-refs/heads/gh-readonly-queue").unwrap();
+    assert!(runs < branches);
+    assert!(sweep.find("/force-cancel").unwrap() > branches);
+}
+
 /// A draft runs no job. `Result` still runs and fails there, because a skipped
 /// job would count as passed for that commit.
 #[test]

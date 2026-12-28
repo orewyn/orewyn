@@ -103,7 +103,7 @@ Rule: a cluster with more than one game instance must have one or more proxy ins
 | Neutral type | A type that does not depend on one variant, such as a player profile. |
 | Protocol version | The number a Java client sends in the handshake. Java 26.4.1 uses 779. |
 | Schema | The TOML files in `schema/java/` that describe every packet. |
-| Codegen | `cargo xtask codegen`, which turns the schema into Rust code. |
+| Codegen | The build step that turns the schema into Rust code (`orewyn-codegen`). |
 | VarInt, VarLong | Variable-length integers, 7 bits per byte, low bits first. |
 | Network NBT | NBT whose root tag has no name. |
 | Known packs | Data packs that both sides already have. Registry entries from a known pack are sent without data. |

@@ -22,7 +22,7 @@ on:
     - cron: "13 1 * * *"
   workflow_dispatch:
 
-# Each job asks for what it needs. None but `prune` and `stop`, which run no code
+# Each job asks for what it needs. None but `prune`, `stop` and `sweep`, which run no code
 # of the repository, gets more than reading.
 permissions: {}
 
@@ -204,6 +204,38 @@ jobs:
         with:
           key: ${{ steps.built.outputs.cache-primary-key }}
           path: ${{ env.BUILT_PATHS }}
+
+  # GitHub leaves the runs of a merge group going when the queue replaces it, and
+  # they hold runners that pull requests wait for. This ends them. It needs no
+  # other job and runs no code of the repository.
+  sweep:
+    name: End replaced queue runs
+    if: >-
+      !github.event.repository.private &&
+      (github.event_name == 'merge_group' || github.event_name == 'push')
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    permissions:
+      actions: write # Cancels runs.
+      contents: read # Lists the branches of the queue.
+    steps:
+      - env:
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The runs first: the branch of a group that starts in between then exists.
+          runs=$(for status in in_progress queued pending; do
+            gh api "repos/$GH_REPO/actions/runs?event=merge_group&status=$status&per_page=100" \
+              --jq '.workflow_runs[] | "\(.id) \(.head_branch)"'
+          done)
+          live=$(gh api "repos/$GH_REPO/git/matching-refs/heads/gh-readonly-queue" \
+            --jq '.[].ref | ltrimstr("refs/heads/")')
+          while read -r id branch; do
+            if [ -n "$id" ] && ! grep -qxF -- "$branch" <<< "$live"; then
+              # It can end by itself in between.
+              gh api -X POST "repos/$GH_REPO/actions/runs/$id/force-cancel" || true
+            fi
+          done <<< "$runs"
 
   # Mojang's data, extracted once for each version of Minecraft.
   data:

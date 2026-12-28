@@ -11,7 +11,7 @@ Thank you for helping orewyn grow.
 ## Making a change
 
 1. Run `cargo xtask check --changed --fast`. It installs the git hooks, which run the fast checks of what you changed before each commit.
-2. Make the change. Packet changes go into `schema/java/`, followed by `cargo xtask codegen`. Never edit generated code.
+2. Make the change. Packet changes go into `schema/java/`; the build generates the codecs from it. Never edit generated code.
 3. Update the docs in the same commit when behaviour changes. Record decisions as ADRs in `docs/adr/`; [the rules](docs/adr/README.md) make them immutable.
 4. No hook runs tests. Run the tests you wrote first, by name: `cargo nextest run -p orewyn --all-features --test it <new test>` (`--lib` for a unit test). GitHub Actions lints a pull request from a branch of this repository and tests it in the merge queue, and it merges only when the `Result` check passed there; one from a fork is checked after a maintainer has read it ([guide](docs/guides/github-actions.md)). Tests need the vanilla data below and [cargo-nextest](https://nexte.st) (`cargo install cargo-nextest --locked`).
 5. Write commit messages as [Conventional Commits](https://www.conventionalcommits.org/), for example `feat(edge): send keep-alives`. A `fix:` commit must include a regression test that fails without the fix.
