@@ -99,6 +99,8 @@ pub fn plugin(args: TokenStream, item: TokenStream) -> TokenStream {
 /// | `#[orewyn::smith]` | to ask what a smithing table makes | `items: &[Option<Item>; 3]` `-> Option<Item>` |
 /// | `#[orewyn::forge]` | to ask what an anvil makes | `forging: &Forging` `-> Option<Forged>` |
 /// | `#[orewyn::grind]` | to ask what a grindstone makes | `items: &[Option<Item>; 2]` `-> Option<Ground>` |
+/// | `#[orewyn::weave]` | to ask what a loom makes | `items: &[Option<Item>; 3], pattern: &str` `-> Option<Item>` |
+/// | `#[orewyn::chart]` | to ask what a cartography table does | `items: &[Option<Item>; 2]` `-> Option<Charted>` |
 /// | `#[orewyn::beacon]` | to ask what a beacon gives | `beacon: &Beacon, near: &[Nearby]` `-> Vec<Gift>` |
 /// | `#[orewyn::conduit]` | to ask what a conduit gives | `frame: u8, near: &[Nearby]` `-> Vec<Gift>` |
 #[proc_macro_attribute]

@@ -2,7 +2,7 @@
 //! and minecarts.
 
 use crate::kernel::entities::naming::FLOATS;
-use crate::model::{Metadata, stored_without_gravity};
+use crate::model::{Metadata, stored_flag};
 
 /// Vanilla's `NoGravity`, which the kernel reads and never changes.
 #[derive(Debug, Clone, Copy, Default)]
@@ -15,7 +15,7 @@ pub(crate) enum Gravity {
 impl Gravity {
     /// What the stored NBT of one of them says.
     pub(crate) fn stored(nbt: &[u8]) -> Self {
-        if stored_without_gravity(nbt) {
+        if stored_flag(nbt, "NoGravity") {
             Self::Off
         } else {
             Self::Pulls

@@ -110,7 +110,7 @@ With the permission `host:data-packs/read` (a `world-plugin` or `stateful-world-
 
 The functions need no `ctx`, so a world generator and a job call them too, and decide may. A file is at most 16 MiB. A link that leaves its pack is an error.
 
-A plugin also uses what some of these files say ([ADR-0746](../../adr/ADR-0746-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla:
+A plugin also uses what some of these files say ([ADR-0749](../../adr/ADR-0749-plugins-use-predicates-item-modifiers-and-dialogs.md)). Each takes an ID, such as `acme:is_wet`, of a data pack or of vanilla:
 
 | Call | Does | Permission |
 |---|---|---|

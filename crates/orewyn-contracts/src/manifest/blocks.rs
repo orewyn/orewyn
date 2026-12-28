@@ -67,6 +67,10 @@ hooks! {
     Forge = "forge",
     /// A grindstone needs to know what its two inputs make and what experience that gives.
     Grind = "grind",
+    /// A loom needs to know what its inputs and the chosen pattern make.
+    Weave = "weave",
+    /// A cartography table needs to know what it does with its map.
+    Chart = "chart",
     /// An active beacon needs to know what it gives to whom.
     Beacon = "beacon",
     /// An active conduit needs to know what it gives to whom.
@@ -86,6 +90,8 @@ impl BlockHook {
                 | Self::Smith
                 | Self::Forge
                 | Self::Grind
+                | Self::Weave
+                | Self::Chart
                 | Self::Beacon
                 | Self::Conduit
         )
@@ -111,6 +117,8 @@ impl BlockHook {
             Self::Smith => "smith",
             Self::Forge => "forge",
             Self::Grind => "grind",
+            Self::Weave => "weave",
+            Self::Chart => "chart",
             Self::Beacon => "beacon",
             Self::Conduit => "conduit",
         }

@@ -82,11 +82,7 @@ impl State {
                 open.choice = None;
             }
             // A banner that takes no more layers loses the choice too.
-            (Kind::Loom, Some(loom))
-                if loom
-                    .weave(&[after(1), after(2), after(3)], Some(0))
-                    .is_none() =>
-            {
+            (Kind::Loom, Some(loom)) if after(1).is_some_and(|b| loom.full(b)) => {
                 open.choice = None;
             }
             (Kind::Loom, Some(loom)) => {
@@ -129,7 +125,8 @@ impl State {
         let inventory = self.inventories.players.get(&player);
         let chosen = weaving.zip(inventory).and_then(|(loom, i)| {
             let slot = |at: usize| i.table.get(at).and_then(Option::as_ref);
-            loom.weave(&[slot(1), slot(2), slot(3)], open.choice)?;
+            slot(1).filter(|banner| !loom.full(banner))?;
+            slot(2)?;
             // The only pattern of a pattern item is marked without a click.
             match loom.patterns(slot(3)) {
                 [_] => Some(0),
@@ -178,7 +175,7 @@ impl State {
                     self.ground(&open.world, open.used, points);
                 }
             }
-            Make::Weave(_) => {
+            Make::Weave => {
                 if let Some(open) = block {
                     self.block_sound(&open.world, open.used, WOVEN, 1.0);
                 }
