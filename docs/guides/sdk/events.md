@@ -303,7 +303,7 @@ fn hurry(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
 - Adding an ID again replaces the modifier. An attribute keeps 64 modifiers of plugins at most.
 - A modifier stays and ends as a base value does.
 - `attribute_modifiers` lists those that plugins added, not those of items and effects.
-- For a mob or a player that you name by UUID, `add_attribute_modifier_any` and `remove_attribute_modifier_any` need `host:entities/any`.
+- For a mob or a player that you name by UUID, `add_attribute_modifier_any` and `remove_attribute_modifier_any` change them, and `attribute_any` and `attribute_modifiers_any` [read them](data.md#read-an-attribute). All need `host:entities/any`.
 
 ### Hunger
 

@@ -14,7 +14,7 @@ mod named;
 mod players;
 pub use entities::{EntityTarget, EntityWrite};
 pub(super) use named::NamedEntities;
-pub(crate) use named::NamedValues;
+pub(crate) use named::{NamedAttributes, NamedValues};
 pub use players::PlayerWrite;
 pub(super) use players::Players;
 

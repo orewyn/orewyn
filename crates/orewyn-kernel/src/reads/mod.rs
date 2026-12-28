@@ -7,6 +7,7 @@
 //! the store say what changed. A debug build builds each map again from nothing and compares,
 //! so a change that goes past them fails the tests.
 
+mod attributes;
 mod eyes;
 mod named;
 mod tags;
@@ -26,6 +27,7 @@ pub(crate) struct Reads {
     targets: targets::Targets,
     tags: tags::Tagged,
     eyes: eyes::Eyes,
+    attributes: attributes::Published,
 }
 
 impl State {
@@ -41,6 +43,7 @@ impl State {
         self.publish_carts();
         self.publish_tags();
         self.publish_eyes(&changed);
+        self.publish_attributes(&changed);
     }
 
     /// The entities that changed since the last tick, each once. Some may be gone, and some

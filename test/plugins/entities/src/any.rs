@@ -24,8 +24,18 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
                 operation: ModifierOperation::AddValue,
             },
         ),
-        "unwither" => {
-            ctx.remove_attribute_modifier_any(uuid.parse()?, "max_health", "test:wither")
+        "unwither" => ctx.remove_attribute_modifier_any(uuid.parse()?, "max_health", "test:wither"),
+        "read" => {
+            let id = uuid.parse()?;
+            let base = ctx.attribute_any(id, "max_health")?;
+            let modifiers = ctx.attribute_modifiers_any(id, "max_health")?;
+            let modifiers: Vec<_> = modifiers
+                .iter()
+                .map(|m| format!("{} {}", m.id, m.amount))
+                .collect();
+            let line = format!("{} {base} [{}]", who.kind, modifiers.join(","));
+            let players = ctx.online_players()?;
+            players.into_iter().try_for_each(|p| ctx.tell(p, &line))
         }
         "damage" => ctx.damage_any(uuid, "magic", 2.0),
         "equip" => ctx.equip_any(

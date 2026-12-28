@@ -202,3 +202,21 @@ async fn a_plugin_reads_the_eye_height_of_a_player_in_each_pose_and_of_a_mob() {
     told(&instance, &mut ann, "eyes Ann", &standing).await;
     instance.shutdown().await;
 }
+
+#[tokio::test]
+async fn a_plugin_reads_the_attributes_of_a_mob_and_a_player() {
+    let dir = plugins::package_of("orewyn_test_entities");
+    let instance = start_plugins(&dir, &config(None)).await;
+    let mut ann = joined(&instance, "Ann").await;
+    summon(&instance, &mut ann).await;
+    // What nobody set is the value of the mob's own type (#2492).
+    let own = ["minecraft:cow 10 []"];
+    told(&instance, &mut ann, "read @e[type=cow]", &own).await;
+    instance.command("any shrink @e[type=cow]");
+    instance.command("any wither @e[type=cow]");
+    let both = ["minecraft:cow 5 [test:wither -6]"];
+    told(&instance, &mut ann, "read @e[type=cow]", &both).await;
+    let player = ["minecraft:player 20 []"];
+    told(&instance, &mut ann, "read Ann", &player).await;
+    instance.shutdown().await;
+}

@@ -224,6 +224,8 @@ Version 0.1.0; implemented by the host.
 - `add-effect(uuid: String, effect: String, amplifier: u32, duration: i32, particles: bool) -> ()`
 - `remove-effect(uuid: String, effect: String) -> ()`
 - `clear-effects(uuid: String) -> ()`
+- `attribute(uuid: String, name: String) -> f64`
+- `attribute-modifiers(uuid: String, name: String) -> Vec<attribute-modifier>`
 - `set-attribute(uuid: String, name: String, value: f64) -> ()`
 - `reset-attribute(uuid: String, name: String) -> ()`
 - `add-attribute-modifier(uuid: String, name: String, modifier: attribute-modifier) -> ()`

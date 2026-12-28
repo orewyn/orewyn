@@ -115,7 +115,7 @@ pub use advancement::{
     AdvancementCommand, AdvancementDisplay, AdvancementFrame, AdvancementNode, AdvancementScreen,
     BlockDeed, Deed, DeedBlock, DeedItem, Doer, Whereabouts,
 };
-pub use body::{BodyChange, MAX_VELOCITY, Modifiers, SETTABLE, Settable, Vitals};
+pub use body::{AttributesRead, BodyChange, MAX_VELOCITY, Modifiers, SETTABLE, Settable, Vitals};
 pub use chunk_change::ChunkChange;
 pub use client::{Abilities, GameMode};
 pub use client_info::{ClientChange, ClientInfo, Steering};
