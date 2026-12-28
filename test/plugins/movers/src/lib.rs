@@ -37,14 +37,17 @@ fn hop(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
     let above = BlockPos::new(at.x, at.y + 1, at.z);
     let below = BlockPos::new(at.x, at.y - 1, at.z);
     let from = level.container(above)?;
+    let fault = from.slots.iter().any(|(_, item)| item.is("bedrock"));
+    assert!(!fault, "bedrock in the source is a fault");
     let Some((slot, item)) = from.slots.iter().find(|(_, item)| item.is(MOVED)) else {
         return Ok(());
     };
     let Some((to, stack)) = room(&level.container(below)?, item) else {
         return Ok(());
     };
-    level.set_container(above, &[(*slot, less(item).as_ref())])?;
-    level.set_container(below, &[(to, Some(&stack))])
+    // The destination first: where that write fails, the item stays.
+    level.set_container(below, &[(to, Some(&stack))])?;
+    level.set_container(above, &[(*slot, less(item).as_ref())])
 }
 
 fn craft(ctx: &mut Ctx, level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {

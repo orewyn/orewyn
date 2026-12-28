@@ -76,9 +76,9 @@ impl State {
             .slots
             .iter_mut()
             .find(|s| !s.pause.is_paused() && *s.id() == id);
-        let (Some(slot), Some(chunks)) = (slot, self.chunks.remove(world)) else {
-            return None;
-        };
+        // A paused plugin has no slot: the chunks stay where they are.
+        let slot = slot?;
+        let chunks = self.chunks.remove(world)?;
         let seed = TickRandom::new(&[
             chunks.seed().cast_unsigned(),
             SALT,

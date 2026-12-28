@@ -60,7 +60,7 @@ mod view;
 pub(crate) use brewing::{Stand, Stands};
 pub(crate) use container::{Kind, resolve};
 pub use crafter::craft_grid;
-pub(crate) use furnace::Furnaces;
+pub(crate) use furnace::{Active, Furnaces};
 pub(crate) use layout::Open;
 pub(crate) use loot::unpack_loot;
 pub(crate) use outside::Before;

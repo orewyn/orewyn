@@ -271,10 +271,13 @@ fn pull(level: &mut Level<'_>, at: BlockPos) -> Result<(), Error> {
         return Ok(());
     }
     let left = (item.amount() > 1).then(|| item.clone().count(item.amount() - 1));
-    level.set_container(above, &[(*slot, left.as_ref())])?;
-    level.set_container(below, &[(0, Some(&item.clone().count(1)))])
+    // The destination first: where that write fails, the item stays.
+    level.set_container(below, &[(0, Some(&item.clone().count(1)))])?;
+    level.set_container(above, &[(*slot, left.as_ref())])
 }
 ```
+
+All the ticks of one world come in one call, with one deadline and one limit of 32,768 writes. Keep the work of each block small. A trap keeps the writes that were made before it, and a paused plugin leaves its blocks still.
 
 Your plugin decides the rules of each side of a container, such as which slot of a furnace takes fuel. Keep your own cooldowns. A minecart or boat with a chest is no block: reach its slots with `ctx.fetch_item_slots` and `ctx.set_item_slot`.
 

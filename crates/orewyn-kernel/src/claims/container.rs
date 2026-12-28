@@ -1,6 +1,6 @@
 //! The containers of the blocks that a claim call reads and writes. A write is in the block
-//! entity at once, so later writes of the same call see it: a block that is broken after it
-//! drops the new contents, and comparators hear of it in the order of the other writes.
+//! entity at once, so later reads and writes of the same call see it, and comparators hear of
+//! it in the order of the other writes.
 
 use std::sync::Arc;
 
@@ -9,7 +9,7 @@ use orewyn_shared::world::packed;
 
 use super::level::Level;
 use crate::kernel::blocks::write::Editor;
-use crate::kernel::inventory::{Kind, Stand, change_slots, resolve, unpack_loot};
+use crate::kernel::inventory::{Active, Kind, Stand, change_slots, resolve, unpack_loot};
 use crate::model::item::{ContainerData, ItemData, ItemStack, SlotStacks};
 use orewyn_contracts::contracts::Handle;
 
@@ -54,7 +54,9 @@ impl Level {
             .as_ref()
             .ok_or("this instance keeps no block entities")?;
         let stock = &mut self.stock;
-        if let Some(book) = &stock.loot
+        // Rolling loot writes the container.
+        if stock.writes
+            && let Some(book) = &stock.loot
             && let Some(unpacked) = unpack_loot(
                 &mut self.chunks,
                 &**format,
@@ -65,13 +67,13 @@ impl Level {
         {
             self.store(pos, kind, &unpacked.1)?;
         }
-        // An active furnace or stand holds its timers, which its block entity has late.
+        // An active furnace or stand holds its timers, which its block entity has late. One
+        // that another block replaced in this call is of no use.
         let (world, stock) = (&self.stock.world, &self.stock);
-        let active = self.chunks.block_entity(pos).and_then(|_| {
-            if let Some(furnace) = stock.furnaces.get(world, pos) {
-                return Some(furnace.data());
-            }
-            stock.stands.get(world, pos).map(Stand::data)
+        let active = self.chunks.block_entity(pos).and_then(|_| match kind {
+            Kind::Furnace(_) => stock.furnaces.get(world, pos).map(Active::data),
+            Kind::Brewing => stock.stands.get(world, pos).map(Stand::data),
+            _ => None,
         });
         Ok(active.unwrap_or_else(|| {
             let nbt = self.chunks.block_entity(pos);

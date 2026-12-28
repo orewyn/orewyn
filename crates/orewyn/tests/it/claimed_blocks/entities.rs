@@ -53,7 +53,7 @@ fn entity(id: &str, items: &[(i8, &str, i32)]) -> Vec<u8> {
 type Placed = ([i32; 3], &'static str, Option<Vec<u8>>);
 
 /// Flat stone with the two columns of containers.
-struct Machines(Arc<Flat>);
+struct Machines(Arc<Flat>, &'static [(i8, &'static str, i32)]);
 
 impl WorldGenerator for Machines {
     fn plan(&self, ctx: &WorldCtx) -> StatusPlan {
@@ -68,9 +68,8 @@ impl WorldGenerator for Machines {
         near: &[NeighbourRef<'_>],
     ) -> Result<Chunk, String> {
         let mut chunk = self.0.generate(ctx, chunk, status, near)?;
-        let dirt_and_stone = [(0, "dirt", 1), (1, "cobblestone", 3)];
         let blocks: [Placed; 6] = [
-            (SOURCE, "chest", Some(entity("chest", &dirt_and_stone))),
+            (SOURCE, "chest", Some(entity("chest", self.1))),
             ([2, 64, 0], "hopper", Some(entity("hopper", &[]))),
             (FURNACE, "furnace", Some(entity("furnace", &[]))),
             (
@@ -103,9 +102,10 @@ impl WorldGenerator for Machines {
     }
 }
 
-async fn start(dir: &Dir) -> Instance {
+async fn start(dir: &Dir, source: &'static [(i8, &'static str, i32)]) -> Instance {
     common::logs::capture();
-    let providers = WorldProviders::default().generator("test:flat", Arc::new(Machines(flat())));
+    let providers =
+        WorldProviders::default().generator("test:flat", Arc::new(Machines(flat(), source)));
     let config = config(dir, &world("creative", 0.5, None));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
@@ -122,7 +122,7 @@ async fn a_plugin_moves_and_crafts_items_from_the_block_entities_it_claims() {
     assert!(state("crafter").is_some());
     let movers = MOVERS.to_owned();
     let dir = stage(&[("orewyn_test_movers", &[movers])]);
-    let instance = start(&dir).await;
+    let instance = start(&dir, &[(0, "dirt", 1), (1, "cobblestone", 3)]).await;
     let mut ann = Player::new(joined(&instance, "Ann").await);
     // The comparator hears of the planks that the crafter put into the chest.
     let lit = state_of("comparator[facing=west,powered=true]");
@@ -145,5 +145,18 @@ async fn a_plugin_moves_and_crafts_items_from_the_block_entities_it_claims() {
     ann.close().await;
     ann.use_on(FURNACE).await;
     assert_eq!(slot(&ann, 0), Some((item("cobblestone"), 3)));
+    instance.shutdown().await;
+}
+
+/// A plugin that traps is paused, and the world with its claimed blocks stays.
+#[tokio::test]
+async fn a_paused_plugin_leaves_the_world_of_its_blocks() {
+    let dir = stage(&[("orewyn_test_movers", &[MOVERS.to_owned()])]);
+    let instance = start(&dir, &[(0, "bedrock", 1)]).await;
+    let mut ann = Player::new(joined(&instance, "Ann").await);
+    // Long enough to trap until it is paused, and for ticks in the pause.
+    seen(&mut ann.client, 2000).await;
+    ann.use_on(SOURCE).await;
+    assert_eq!(slot(&ann, 0), Some((item("bedrock"), 1)));
     instance.shutdown().await;
 }
