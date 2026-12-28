@@ -23,11 +23,13 @@ async fn start(block: &str, hooks: &str) -> (Dir, Instance, TestClient) {
     );
     let dir = stage(&[("orewyn_test_crops", &[manifest])]);
     let extra = format!(
-        "{}[tick]\nrandom-tick-speed = 4096\n",
+        "{}[tick]\nrandom-tick-speed = 0\n",
         world("creative", 0.5, None)
     );
     let instance = start_plugins(&dir, &extra).await;
     let client = joined(&instance, "Ann").await;
+    // Random ticks start only now: their load can keep the chunks from the joining player.
+    instance.command("gamerule random_tick_speed 4096");
     (dir, instance, client)
 }
 

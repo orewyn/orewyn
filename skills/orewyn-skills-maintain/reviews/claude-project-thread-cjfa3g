@@ -1,0 +1,7 @@
+crates/orewyn/src/bin/xtask/skills/drift.rs ad6c396cc7cc33af
+crates/orewyn/src/bin/xtask/skills/fingerprint.rs removed
+crates/orewyn/src/bin/xtask/skills/glob.rs 2bd5f96951125c40
+crates/orewyn/src/bin/xtask/skills/layout.rs 53e226ecdc8eb763
+crates/orewyn/src/bin/xtask/skills/mod.rs dc2c9a74d8c40eff
+crates/orewyn/src/bin/xtask/skills/tests.rs 9bba868e1225f86e
+docs/guides/sdk/skills.md 9da068aceeea9651
