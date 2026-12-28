@@ -1,6 +1,7 @@
 //! What a player's connection did: `orewyn:player/connection`.
 
-use super::{Event, Raised};
+use super::Raised;
+use super::decl::event;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -44,15 +45,8 @@ pub struct PlayerConnection {
     pub waiting_ms: u32,
 }
 
-impl Event for PlayerConnection {
-    const NAME: &'static str = "orewyn:player/connection";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerConnection(e) => Some(e),
-            _ => None,
-        }
-    }
+event! {
+    PlayerConnection => "orewyn:player/connection";
 }
 
 /// The typed event of the figures.

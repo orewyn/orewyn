@@ -6,78 +6,30 @@
 #[macro_export]
 macro_rules! __export_blocks {
     ($ty:ident) => {
+        $crate::__export_blocks!(
+            $ty,
+            random_ticks RandomTick,
+            scheduled_ticks Scheduled,
+            neighbour_changes Neighbour,
+            shapes Shape,
+            placings Placed,
+            removings Removed,
+            block_events Event,
+            entity_contacts Entity
+        );
+    };
+    ($ty:ident, $($batch:ident $hook:ident),*) => {
         impl $crate::world::exports::orewyn::block::behaviour::Guest for $ty {
-            fn random_ticks(
-                target: $crate::world::host::types::handles::WorldHandle,
-                seed: u64,
-                starts: $crate::__private::Vec<u64>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::batch(
-                    target,
-                    seed,
-                    $crate::rt::blocks::Hook::RandomTick,
-                    &starts,
-                )
-            }
-            fn scheduled_ticks(
-                target: $crate::world::host::types::handles::WorldHandle,
-                seed: u64,
-                starts: $crate::__private::Vec<u64>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::batch(
-                    target,
-                    seed,
-                    $crate::rt::blocks::Hook::Scheduled,
-                    &starts,
-                )
-            }
-            fn neighbour_changes(
-                target: $crate::world::host::types::handles::WorldHandle,
-                seed: u64,
-                starts: $crate::__private::Vec<u64>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::batch(
-                    target,
-                    seed,
-                    $crate::rt::blocks::Hook::Neighbour,
-                    &starts,
-                )
-            }
-            fn shapes(
-                target: $crate::world::host::types::handles::WorldHandle,
-                seed: u64,
-                starts: $crate::__private::Vec<u64>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Shape, &starts)
-            }
-            fn placings(
-                target: $crate::world::host::types::handles::WorldHandle,
-                seed: u64,
-                starts: $crate::__private::Vec<u64>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Placed, &starts)
-            }
-            fn removings(
-                target: $crate::world::host::types::handles::WorldHandle,
-                seed: u64,
-                starts: $crate::__private::Vec<u64>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Removed, &starts)
-            }
-            fn block_events(
-                target: $crate::world::host::types::handles::WorldHandle,
-                seed: u64,
-                starts: $crate::__private::Vec<u64>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Event, &starts)
-            }
-            fn entity_contacts(
-                target: $crate::world::host::types::handles::WorldHandle,
-                seed: u64,
-                starts: $crate::__private::Vec<u64>,
-            ) -> Result<(), $crate::__private::String> {
-                $crate::rt::blocks::batch(target, seed, $crate::rt::blocks::Hook::Entity, &starts)
-            }
+            $(
+                fn $batch(
+                    target: $crate::world::host::types::handles::WorldHandle,
+                    seed: u64,
+                    starts: $crate::__private::Vec<u64>,
+                ) -> Result<(), $crate::__private::String> {
+                    let hook = $crate::rt::blocks::Hook::$hook;
+                    $crate::rt::blocks::batch(target, seed, hook, &starts)
+                }
+            )*
             fn use_block(
                 target: $crate::world::host::types::handles::WorldHandle,
                 seed: u64,

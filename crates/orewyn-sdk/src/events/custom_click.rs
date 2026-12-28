@@ -1,8 +1,9 @@
 //! `orewyn:player/custom-click`.
 
+use super::decl::event;
 use alloc::string::String;
 
-use super::{Event, Raised};
+use super::Raised;
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -34,13 +35,6 @@ pub struct PlayerCustomClick {
     pub sign: Option<BlockPos>,
 }
 
-impl Event for PlayerCustomClick {
-    const NAME: &'static str = "orewyn:player/custom-click";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerCustomClick(p) => Some(p),
-            _ => None,
-        }
-    }
+event! {
+    PlayerCustomClick => "orewyn:player/custom-click";
 }

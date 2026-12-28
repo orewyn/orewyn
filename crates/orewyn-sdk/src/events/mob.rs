@@ -1,14 +1,14 @@
 //! `orewyn:world/entity-damage` and `entity-death`: the blows that mobs take, and their death.
 
+use super::decl::event;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::build::{BREAK_FIELDS, build_event};
+use super::build::{BREAK_FIELDS, drops};
 use super::damage::{DAMAGE_FIELDS, real};
-use super::decisions::{Cancellable, FieldDef};
 use super::drops::{Droppable, Experienced};
 use super::world_events::{EventEntity, event_entity};
-use super::{BlockDrop, Event, Raised};
+use super::{BlockDrop, Raised};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::plugin::types as t;
 
@@ -54,8 +54,10 @@ pub struct EntityDeath {
     pub experience: u32,
 }
 
-build_event!(EntityDamage, "orewyn:world/entity-damage", DAMAGE_FIELDS);
-build_event!(EntityDeath, "orewyn:world/entity-death", BREAK_FIELDS);
+event! {
+    EntityDamage => "orewyn:world/entity-damage", DAMAGE_FIELDS;
+    EntityDeath => "orewyn:world/entity-death", BREAK_FIELDS;
+}
 
 impl Droppable for EntityDeath {}
 impl Experienced for EntityDeath {}
@@ -77,12 +79,11 @@ pub(super) fn damage(r: t::EntityDamageRequest) -> Raised {
 }
 
 pub(super) fn death(r: t::EntityDeathRequest) -> Raised {
-    let drops = r.drops.into_iter();
     Raised::EntityDeath(EntityDeath {
         entity: event_entity(r.entity),
         killer: r.killer.map(PlayerHandle::from_wit),
         kind: r.kind,
-        drops: drops.map(|d| BlockDrop::new(d.item, d.count)).collect(),
+        drops: drops(r.drops),
         experience: r.experience,
     })
 }

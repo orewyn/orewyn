@@ -38,6 +38,17 @@ pub(crate) fn pack(out: &mut Vec<u8>, slot: u8, item: Option<&Item>) -> Result<(
     Ok(())
 }
 
+/// Entries packed one after another, as the host takes a list of them.
+pub(crate) fn packed<'a>(
+    slots: impl IntoIterator<Item = (u8, Option<&'a Item>)>,
+) -> Result<Vec<u8>, Error> {
+    let mut out = Vec::new();
+    for (slot, item) in slots {
+        pack(&mut out, slot, item)?;
+    }
+    Ok(out)
+}
+
 /// The slots that hold something.
 pub(crate) fn unpack(bytes: &[u8]) -> Result<Vec<(u8, Item)>, Error> {
     let bad = |_| Error::new("the instance sent items that do not read");

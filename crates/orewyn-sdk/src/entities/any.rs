@@ -1,13 +1,12 @@
 //! Any entity, a player or not, whoever spawned it, named by its UUID
 //! (`host:entities/any`).
 
-use alloc::vec::Vec;
-
+use super::placed::pack_slots;
 use crate::ctx::Ctx;
 use crate::entities::StandSlot;
 use crate::error::Error;
 use crate::handles::WorldHandle;
-use crate::items::{Item, pack};
+use crate::items::Item;
 use crate::world::host::entities::any;
 use crate::{Rotation, Vec3};
 
@@ -199,10 +198,6 @@ impl Ctx {
         uuid: &str,
         slots: &[(StandSlot, Option<Item>)],
     ) -> Result<(), Error> {
-        let mut items = Vec::new();
-        for (slot, item) in slots {
-            pack(&mut items, *slot as u8, item.as_ref())?;
-        }
-        Ok(any::equip(uuid, &items)?)
+        Ok(any::equip(uuid, &pack_slots(slots)?)?)
     }
 }

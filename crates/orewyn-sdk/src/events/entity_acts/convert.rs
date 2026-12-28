@@ -1,14 +1,13 @@
 //! The acts, as the host sends them.
 
-use alloc::vec::Vec;
-
 use super::{
     Impact, PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity, PlayerPlaceHanging,
     PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
 };
 use crate::BlockPos;
+use crate::events::build::drops;
 use crate::events::hit::hit_target;
-use crate::events::{BlockDrop, BlockFace, HitTarget, Raised, TargetEntity};
+use crate::events::{BlockFace, HitTarget, Raised, TargetEntity};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -22,12 +21,6 @@ fn entity(e: pe::TargetEntity) -> TargetEntity {
         // The case above is the only one that comes out of an entity.
         HitTarget::Player(_) => TargetEntity::default(),
     }
-}
-
-fn drops(d: Vec<pe::BlockDrop>) -> Vec<BlockDrop> {
-    d.into_iter()
-        .map(|d| BlockDrop::new(d.item, d.count))
-        .collect()
 }
 
 pub(in crate::events) fn leash(r: pe::LeashRequest) -> Raised {

@@ -4,108 +4,29 @@ use super::{
     PlayerBreakHanging, PlayerEditStand, PlayerFish, PlayerLeashEntity, PlayerPlaceHanging,
     PlayerShearEntity, PlayerShoot, PlayerUnleashEntity, ProjectileHit,
 };
-use crate::events::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
+use crate::events::decisions::{FieldDef, decide_fn};
+use crate::events::decl::{CANCEL, NUMBER, event, set_ops, value};
 use crate::events::drops::{Droppable, Experienced, element};
-use crate::events::{BlockDrop, Decisions, Event, Raised, Value};
+use crate::events::player::MOVE_FIELDS;
+use crate::events::{BlockDrop, Decisions, Value};
 
-const CANCEL_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
+const SHEAR_FIELDS: &[FieldDef] = &[CANCEL, set_ops("drops")];
 
-const SHEAR_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "drops",
-        rule: Rule::SetOps,
-        kinds: &[Kind::Add, Kind::Remove],
-    },
-];
+const FISH_FIELDS: &[FieldDef] = &[CANCEL, set_ops("catch"), value("experience", NUMBER)];
 
-const FISH_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "catch",
-        rule: Rule::SetOps,
-        kinds: &[Kind::Add, Kind::Remove],
-    },
-    FieldDef {
-        field: "experience",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set, Kind::Modify],
-    },
-];
+const SHOOT_FIELDS: &[FieldDef] = &[CANCEL, value("speed", NUMBER)];
 
-const SHOOT_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "speed",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set, Kind::Modify],
-    },
-];
-
-macro_rules! act_event {
-    ($event:ident, $name:literal, $fields:ident) => {
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-
-        impl Cancellable for $event {
-            const FIELDS: &'static [FieldDef] = $fields;
-        }
-    };
+event! {
+    PlayerLeashEntity => "orewyn:player/leash-entity", MOVE_FIELDS;
+    PlayerUnleashEntity => "orewyn:player/unleash-entity", MOVE_FIELDS;
+    PlayerShearEntity => "orewyn:player/shear-entity", SHEAR_FIELDS;
+    PlayerFish => "orewyn:player/fish", FISH_FIELDS;
+    PlayerShoot => "orewyn:player/shoot", SHOOT_FIELDS;
+    ProjectileHit => "orewyn:world/projectile-hit", MOVE_FIELDS;
+    PlayerEditStand => "orewyn:player/edit-stand", MOVE_FIELDS;
+    PlayerBreakHanging => "orewyn:player/break-hanging", MOVE_FIELDS;
+    PlayerPlaceHanging => "orewyn:player/place-hanging", MOVE_FIELDS;
 }
-
-act_event!(
-    PlayerLeashEntity,
-    "orewyn:player/leash-entity",
-    CANCEL_FIELDS
-);
-act_event!(
-    PlayerUnleashEntity,
-    "orewyn:player/unleash-entity",
-    CANCEL_FIELDS
-);
-act_event!(
-    PlayerShearEntity,
-    "orewyn:player/shear-entity",
-    SHEAR_FIELDS
-);
-act_event!(PlayerFish, "orewyn:player/fish", FISH_FIELDS);
-act_event!(PlayerShoot, "orewyn:player/shoot", SHOOT_FIELDS);
-act_event!(ProjectileHit, "orewyn:world/projectile-hit", CANCEL_FIELDS);
-act_event!(PlayerEditStand, "orewyn:player/edit-stand", CANCEL_FIELDS);
-act_event!(
-    PlayerBreakHanging,
-    "orewyn:player/break-hanging",
-    CANCEL_FIELDS
-);
-act_event!(
-    PlayerPlaceHanging,
-    "orewyn:player/place-hanging",
-    CANCEL_FIELDS
-);
 
 impl Droppable for PlayerShearEntity {}
 impl Experienced for PlayerFish {}

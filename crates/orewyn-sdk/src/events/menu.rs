@@ -1,8 +1,9 @@
 //! The events of what a player does on a plugin's menu.
 
+use super::decl::event;
 use alloc::string::String;
 
-use super::{Event, PlayerSwing, Raised};
+use super::{PlayerSwing, Raised};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -74,48 +75,11 @@ pub struct PlayerMenuTrade {
     pub times: u16,
 }
 
-impl Event for PlayerMenuTrade {
-    const NAME: &'static str = "orewyn:player/menu-trade";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerMenuTrade(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Event for PlayerMenuClick {
-    const NAME: &'static str = "orewyn:player/menu-click";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerMenuClick(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Event for PlayerMenuClosed {
-    const NAME: &'static str = "orewyn:player/menu-closed";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerMenuClosed(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Event for PlayerMenuText {
-    const NAME: &'static str = "orewyn:player/menu-text";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerMenuText(p) => Some(p),
-            _ => None,
-        }
-    }
+event! {
+    PlayerMenuTrade => "orewyn:player/menu-trade";
+    PlayerMenuClick => "orewyn:player/menu-click";
+    PlayerMenuClosed => "orewyn:player/menu-closed";
+    PlayerMenuText => "orewyn:player/menu-text";
 }
 
 /// The event of one menu action.

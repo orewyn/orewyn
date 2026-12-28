@@ -5,15 +5,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::tag::{Compound, Tag};
 
-use crate::text::{Click, Content, Extra, Hover, Span, Text, style};
-
-const STYLES: [(&str, u8); 5] = [
-    ("bold", style::BOLD),
-    ("italic", style::ITALIC),
-    ("underlined", style::UNDERLINED),
-    ("strikethrough", style::STRIKETHROUGH),
-    ("obfuscated", style::OBFUSCATED),
-];
+use crate::text::{Click, Content, Extra, Hover, STYLES, Span, Text};
 
 fn span(span: Span) -> Compound {
     let extra = span.extra.map(|e| *e).unwrap_or_default();

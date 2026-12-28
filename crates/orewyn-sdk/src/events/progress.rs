@@ -1,11 +1,10 @@
 //! The events of a player's advancements and statistics.
 
+use super::decl::event;
 use alloc::string::String;
 use alloc::string::ToString;
 
-use super::decisions::{Cancellable, FieldDef};
 use super::player::MOVE_FIELDS;
-use super::{Event, Raised};
 use crate::handles::PlayerHandle;
 use crate::progress::StatKind;
 
@@ -43,8 +42,10 @@ impl AdvancementDone {
     }
 }
 
-impl Cancellable for AdvancementDone {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
+event! {
+    AdvancementDone => "orewyn:advancement/done", MOVE_FIELDS;
+    AdvancementRevoke => "orewyn:advancement/revoke";
+    StatisticChange => "orewyn:statistic/change";
 }
 
 /// `orewyn:advancement/revoke`: a plugin revoked an advancement, or a criterion of it.
@@ -97,24 +98,3 @@ impl StatisticChange {
         })
     }
 }
-
-macro_rules! events {
-    ($($event:ident => $name:literal,)*) => {$(
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-    )*};
-}
-
-events!(
-    AdvancementDone => "orewyn:advancement/done",
-    AdvancementRevoke => "orewyn:advancement/revoke",
-    StatisticChange => "orewyn:statistic/change",
-);

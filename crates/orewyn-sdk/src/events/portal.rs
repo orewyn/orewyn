@@ -1,10 +1,11 @@
 //! `orewyn:player/portal`: a player is about to travel. A cancel keeps the player in the portal's
 //! world. The event comes again after the player steps out of the portal and back in.
 
+use super::decl::{CANCEL, TEXT, event, value};
 use alloc::string::String;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Value};
+use super::decisions::{FieldDef, decide_fn};
+use super::{Decisions, Raised, Value};
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -35,32 +36,10 @@ pub struct PlayerPortal {
 
 /// `orewyn:player/portal`: a player is about to travel. A cancel keeps the player in the portal's
 /// world. The event comes again after the player steps out of the portal and back in.
-pub const PORTAL_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "to",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set],
-    },
-];
+pub const PORTAL_FIELDS: &[FieldDef] = &[CANCEL, value("to", TEXT)];
 
-impl Event for PlayerPortal {
-    const NAME: &'static str = "orewyn:player/portal";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerPortal(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Cancellable for PlayerPortal {
-    const FIELDS: &'static [FieldDef] = PORTAL_FIELDS;
+event! {
+    PlayerPortal => "orewyn:player/portal", PORTAL_FIELDS;
 }
 
 impl Decisions<PlayerPortal> {

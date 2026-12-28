@@ -1,6 +1,7 @@
 //! `orewyn:world/gateway`: something is in an end gateway that has no exit.
 
-use super::{Event, EventEntity, Raised};
+use super::decl::event;
+use super::{EventEntity, Raised};
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::plugin::types as t;
@@ -29,15 +30,8 @@ pub struct GatewayEntry {
     pub traveller: GatewayTraveller,
 }
 
-impl Event for GatewayEntry {
-    const NAME: &'static str = "orewyn:world/gateway";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::GatewayEntry(g) => Some(g),
-            _ => None,
-        }
-    }
+event! {
+    GatewayEntry => "orewyn:world/gateway";
 }
 
 /// The typed event of an entry.

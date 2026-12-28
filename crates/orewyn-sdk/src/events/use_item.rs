@@ -1,12 +1,12 @@
 //! `orewyn:player/use-bucket` and `ignite`
 //! ([ADR-0426](../../../../docs/adr/ADR-0426-bucket-and-ignite-events.md)).
 
+use super::decl::event;
 use alloc::string::String;
 use alloc::vec::Vec;
 
+use super::Raised;
 use super::build::{self, BlockUpdate, PLACE_FIELDS};
-use super::decisions::{Cancellable, FieldDef};
-use super::{Event, Raised};
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -41,19 +41,8 @@ pub struct PlayerIgnite {
 
 macro_rules! use_event {
     ($event:ident, $name:literal, $raised:ident) => {
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-
-        impl Cancellable for $event {
-            const FIELDS: &'static [FieldDef] = PLACE_FIELDS;
+        event! {
+            $event => $name, PLACE_FIELDS;
         }
 
         pub(super) fn $raised(r: pe::UseRequest) -> Raised {

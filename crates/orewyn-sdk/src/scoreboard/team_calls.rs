@@ -69,11 +69,7 @@ impl Ctx {
     pub fn instance_teams(&self) -> Result<Vec<TeamInfo>, Error> {
         let packed = read::teams().map_err(Error::new)?;
         let mut list = packed.as_slice();
-        let mut teams = Vec::new();
-        while let Some(team) = team(&mut list) {
-            teams.push(team);
-        }
-        Ok(teams)
+        Ok(core::iter::from_fn(|| team(&mut list)).collect())
     }
 
     /// The team of a holder, `None` when it is in none.
@@ -94,11 +90,8 @@ impl Ctx {
     pub fn team_members(&self, team: &str) -> Result<Vec<String>, Error> {
         let packed = read::team_members(team).map_err(Error::new)?;
         let mut list = packed.as_slice();
-        let mut members = Vec::new();
-        while let Some((member, _)) = entry(&mut list, 0) {
-            members.push(member);
-        }
-        Ok(members)
+        let members = core::iter::from_fn(|| entry(&mut list, 0));
+        Ok(members.map(|(member, _)| member).collect())
     }
 
     /// Says something to the players of a team who are online on this instance. Needs

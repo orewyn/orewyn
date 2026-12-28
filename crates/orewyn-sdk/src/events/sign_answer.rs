@@ -1,8 +1,8 @@
 //! `orewyn:player/sign-answer`.
 
+use super::decl::event;
 use alloc::string::String;
 
-use super::{Event, Raised};
 use crate::handles::PlayerHandle;
 
 /// `orewyn:player/sign-answer`: what a player left in a sign editor that
@@ -22,13 +22,6 @@ pub struct PlayerSignAnswer {
     pub lines: [String; 4],
 }
 
-impl Event for PlayerSignAnswer {
-    const NAME: &'static str = "orewyn:player/sign-answer";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerSignAnswer(p) => Some(p),
-            _ => None,
-        }
-    }
+event! {
+    PlayerSignAnswer => "orewyn:player/sign-answer";
 }

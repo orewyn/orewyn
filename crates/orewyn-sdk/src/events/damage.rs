@@ -1,11 +1,12 @@
 //! `orewyn:player/damage`: a player that is about to be hurt
 //! ([ADR-0266](../../../../docs/adr/ADR-0266-melee-damage-is-a-kernel-pipeline-with-stage-events.md)).
 
+use super::decl::{CANCEL, NUMBER, event, value};
 use alloc::string::String;
 
 use super::EntityDamage;
-use super::decisions::{Cancellable, FieldDef, Hit, Kind, Modifier, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Value};
+use super::decisions::{FieldDef, Hit, Modifier, decide_fn};
+use super::{Decisions, Raised, Value};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 
@@ -35,45 +36,20 @@ pub struct PlayerDamage {
     pub absorption: f32,
 }
 
-const NUMBER: &[Kind] = &[Kind::Override, Kind::Set, Kind::Modify];
-
-const fn number(field: &'static str) -> FieldDef {
-    FieldDef {
-        field,
-        rule: Rule::Value,
-        kinds: NUMBER,
-    }
-}
-
 /// The fields of `orewyn:player/damage`.
 pub const DAMAGE_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    number("damage"),
-    number("armor"),
-    number("toughness"),
-    number("armor-effectiveness"),
-    number("resistance"),
-    number("protection"),
-    number("absorption"),
+    CANCEL,
+    value("damage", NUMBER),
+    value("armor", NUMBER),
+    value("toughness", NUMBER),
+    value("armor-effectiveness", NUMBER),
+    value("resistance", NUMBER),
+    value("protection", NUMBER),
+    value("absorption", NUMBER),
 ];
 
-impl Event for PlayerDamage {
-    const NAME: &'static str = "orewyn:player/damage";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerDamage(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl Cancellable for PlayerDamage {
-    const FIELDS: &'static [FieldDef] = DAMAGE_FIELDS;
+event! {
+    PlayerDamage => "orewyn:player/damage", DAMAGE_FIELDS;
 }
 
 /// The event carries thousandths.

@@ -3,6 +3,7 @@
 use alloc::string::{String, ToString};
 use alloc::vec::Vec;
 
+use super::instance::State;
 use super::{Instance, SLOT};
 
 fn run<R>(
@@ -20,7 +21,7 @@ fn run<R>(
 ///
 /// The plugin's own error.
 pub fn save() -> Result<Vec<u8>, String> {
-    run(Instance::save)
+    run(State::save)
 }
 
 /// `restore` of the lifecycle hooks.

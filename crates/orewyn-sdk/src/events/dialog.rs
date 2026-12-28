@@ -1,9 +1,9 @@
 //! `orewyn:player/dialog-answer`.
 
+use super::decl::event;
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::{Event, Raised};
 use crate::handles::PlayerHandle;
 
 /// What one input of a dialog held.
@@ -69,13 +69,6 @@ impl PlayerDialogAnswer {
     }
 }
 
-impl Event for PlayerDialogAnswer {
-    const NAME: &'static str = "orewyn:player/dialog-answer";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerDialogAnswer(p) => Some(p),
-            _ => None,
-        }
-    }
+event! {
+    PlayerDialogAnswer => "orewyn:player/dialog-answer";
 }

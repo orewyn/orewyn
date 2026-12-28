@@ -28,34 +28,20 @@ pub struct Container {
 /// Items packed one after another, as the host takes a list of them.
 #[cfg(orewyn_worlds)]
 pub(crate) fn packed_from(items: &[Item]) -> Result<Vec<u8>, crate::error::Error> {
-    let mut out = Vec::new();
-    for item in items {
-        crate::items::pack(&mut out, 0, Some(item))?;
-    }
-    Ok(out)
+    crate::items::packed(items.iter().map(|item| (0, Some(item))))
 }
 
 #[cfg(orewyn_worlds)]
 mod calls {
     use alloc::vec::Vec;
 
-    use super::Container;
+    use super::{Container, packed_from};
     use crate::chunks::BlockPos;
     use crate::ctx::Ctx;
     use crate::error::Error;
     use crate::handles::{PlayerHandle, WorldHandle};
-    use crate::items::{Item, pack, unpack};
+    use crate::items::{Item, packed, unpack};
     use crate::world::host::inventory::{read, write};
-
-    fn packed<'a>(
-        slots: impl IntoIterator<Item = (u8, Option<&'a Item>)>,
-    ) -> Result<Vec<u8>, Error> {
-        let mut out = Vec::new();
-        for (slot, item) in slots {
-            pack(&mut out, slot, item)?;
-        }
-        Ok(out)
-    }
 
     impl Ctx {
         /// The slots 5 to 45 of a player that hold something ([`slot`](crate::items::slot)).
@@ -114,7 +100,7 @@ mod calls {
         ///
         /// As for [`Ctx::set_slot`].
         pub fn give_items(&mut self, player: PlayerHandle, items: &[Item]) -> Result<(), Error> {
-            let bytes = packed(items.iter().map(|i| (0, Some(i))))?;
+            let bytes = packed_from(items)?;
             Ok(write::give(player.to_wit(), &bytes)?)
         }
 

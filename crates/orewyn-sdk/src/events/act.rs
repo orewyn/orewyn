@@ -2,11 +2,12 @@
 //! ([ADR-0580](../../../../docs/adr/ADR-0580-interact-and-more-player-acts.md)). Each can be
 //! cancelled, and nothing happens until the answer.
 
+use super::decl::{CANCEL, NUMBER, TEXT, event, value};
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Modifier, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Value};
+use super::decisions::{FieldDef, Modifier, decide_fn};
+use super::{Decisions, Value};
 use crate::BlockPos;
 use crate::handles::PlayerHandle;
 pub use crate::world::orewyn::player::events::ExperienceCause;
@@ -92,23 +93,6 @@ pub struct PlayerExperience {
     pub cause: ExperienceCause,
 }
 
-const CANCEL: FieldDef = FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-};
-
-const fn value(field: &'static str, kinds: &'static [Kind]) -> FieldDef {
-    FieldDef {
-        field,
-        rule: Rule::Value,
-        kinds,
-    }
-}
-
-const TEXT: &[Kind] = &[Kind::Override, Kind::Set];
-const NUMBER: &[Kind] = &[Kind::Override, Kind::Set, Kind::Modify];
-
 /// The fields of the acts that have only `cancel`.
 pub const ACT_FIELDS: &[FieldDef] = &[CANCEL];
 /// The fields of `orewyn:player/edit-sign`.
@@ -120,43 +104,14 @@ pub const ENCHANT_FIELDS: &[FieldDef] = &[CANCEL, value("cost", NUMBER)];
 /// The fields of `orewyn:player/experience`.
 pub const EXPERIENCE_FIELDS: &[FieldDef] = &[CANCEL, value("amount", NUMBER)];
 
-macro_rules! act_event {
-    ($event:ident, $name:literal, $fields:ident) => {
-        impl Event for $event {
-            const NAME: &'static str = $name;
-
-            fn from_raised(raised: &Raised) -> Option<&Self> {
-                match raised {
-                    Raised::$event(e) => Some(e),
-                    _ => None,
-                }
-            }
-        }
-
-        impl Cancellable for $event {
-            const FIELDS: &'static [FieldDef] = $fields;
-        }
-    };
+event! {
+    PlayerStepOnBlock => "orewyn:player/step-on-block", ACT_FIELDS;
+    PlayerEditSign => "orewyn:player/edit-sign", SIGN_FIELDS;
+    PlayerEditBook => "orewyn:player/edit-book", BOOK_FIELDS;
+    PlayerTakeLecternBook => "orewyn:player/take-lectern-book", ACT_FIELDS;
+    PlayerEnchantItem => "orewyn:player/enchant-item", ENCHANT_FIELDS;
+    PlayerExperience => "orewyn:player/experience", EXPERIENCE_FIELDS;
 }
-
-act_event!(PlayerStepOnBlock, "orewyn:player/step-on-block", ACT_FIELDS);
-act_event!(PlayerEditSign, "orewyn:player/edit-sign", SIGN_FIELDS);
-act_event!(PlayerEditBook, "orewyn:player/edit-book", BOOK_FIELDS);
-act_event!(
-    PlayerTakeLecternBook,
-    "orewyn:player/take-lectern-book",
-    ACT_FIELDS
-);
-act_event!(
-    PlayerEnchantItem,
-    "orewyn:player/enchant-item",
-    ENCHANT_FIELDS
-);
-act_event!(
-    PlayerExperience,
-    "orewyn:player/experience",
-    EXPERIENCE_FIELDS
-);
 
 fn strings(lines: impl IntoIterator<Item = impl Into<String>>) -> Value {
     Value::Strings(lines.into_iter().map(Into::into).collect())

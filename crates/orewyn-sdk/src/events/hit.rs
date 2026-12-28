@@ -2,10 +2,11 @@
 //! an entity
 //! ([ADR-0435](../../../../docs/adr/ADR-0435-hit-and-use-events-name-any-entity.md)).
 
+use super::decl::event;
 use alloc::string::String;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule};
-use super::{Event, Hand, Raised};
+use super::player::MOVE_FIELDS;
+use super::{Hand, Raised};
 use crate::Vec3;
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
@@ -66,42 +67,9 @@ pub struct PlayerInteractEntity {
     pub target: HitTarget,
 }
 
-/// The fields of `orewyn:player/attack`.
-const ATTACK_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
-
-impl Event for PlayerAttack {
-    const NAME: &'static str = "orewyn:player/attack";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerAttack(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-impl Cancellable for PlayerAttack {
-    const FIELDS: &'static [FieldDef] = ATTACK_FIELDS;
-}
-
-impl Event for PlayerInteractEntity {
-    const NAME: &'static str = "orewyn:player/interact-entity";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerInteractEntity(e) => Some(e),
-            _ => None,
-        }
-    }
-}
-
-// The same one `cancel` field as an attack.
-impl Cancellable for PlayerInteractEntity {
-    const FIELDS: &'static [FieldDef] = ATTACK_FIELDS;
+event! {
+    PlayerAttack => "orewyn:player/attack", MOVE_FIELDS;
+    PlayerInteractEntity => "orewyn:player/interact-entity", MOVE_FIELDS;
 }
 
 /// The typed event of a swing.

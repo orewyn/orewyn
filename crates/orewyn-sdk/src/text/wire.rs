@@ -13,7 +13,7 @@ pub(crate) use read::parts as read_parts;
 const EXTRAS: u8 = 0x80;
 
 /// Bytes with a four-byte length, little-endian.
-fn block(out: &mut Vec<u8>, bytes: &[u8]) {
+pub(crate) fn block(out: &mut Vec<u8>, bytes: &[u8]) {
     out.extend_from_slice(&u32::try_from(bytes.len()).unwrap_or(0).to_le_bytes());
     out.extend_from_slice(bytes);
 }

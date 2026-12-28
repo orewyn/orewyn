@@ -1,10 +1,11 @@
 //! The player events: login, join and what a client does in play.
 
+use super::decl::{CANCEL, TEXT, event, value};
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule, decide_fn};
-use super::{Decisions, Event, Raised, Step};
+use super::decisions::{FieldDef, Kind, Rule, decide_fn};
+use super::{Decisions, Raised, Step};
 use crate::handles::PlayerHandle;
 use crate::world::orewyn::player::events as pe;
 use crate::{Rotation, Vec3};
@@ -86,30 +87,10 @@ pub struct PlayerPong {
 }
 
 /// The fields of `orewyn:player/move`.
-pub const MOVE_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
+pub const MOVE_FIELDS: &[FieldDef] = &[CANCEL];
 
 /// The fields of `orewyn:player/login`.
-pub const LOGIN_FIELDS: &[FieldDef] = &[
-    FieldDef {
-        field: "cancel",
-        rule: Rule::Veto,
-        kinds: &[Kind::Allow, Kind::Cancel],
-    },
-    FieldDef {
-        field: "reason",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set],
-    },
-    FieldDef {
-        field: "instance",
-        rule: Rule::Value,
-        kinds: &[Kind::Override, Kind::Set],
-    },
-];
+pub const LOGIN_FIELDS: &[FieldDef] = &[CANCEL, value("reason", TEXT), value("instance", TEXT)];
 
 /// The fields of `orewyn:player/join`.
 pub const JOIN_FIELDS: &[FieldDef] = &[
@@ -125,56 +106,11 @@ pub const JOIN_FIELDS: &[FieldDef] = &[
     },
 ];
 
-impl Event for PlayerLogin {
-    const NAME: &'static str = "orewyn:player/login";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerLogin(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Event for PlayerJoin {
-    const NAME: &'static str = "orewyn:player/join";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerJoin(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Event for PlayerMove {
-    const NAME: &'static str = "orewyn:player/move";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerMove(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Event for PlayerPong {
-    const NAME: &'static str = "orewyn:player/pong";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerPong(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Cancellable for PlayerMove {
-    const FIELDS: &'static [FieldDef] = MOVE_FIELDS;
-}
-
-impl Cancellable for PlayerLogin {
-    const FIELDS: &'static [FieldDef] = LOGIN_FIELDS;
+event! {
+    PlayerLogin => "orewyn:player/login", LOGIN_FIELDS;
+    PlayerJoin => "orewyn:player/join";
+    PlayerMove => "orewyn:player/move", MOVE_FIELDS;
+    PlayerPong => "orewyn:player/pong";
 }
 
 impl Decisions<PlayerJoin> {

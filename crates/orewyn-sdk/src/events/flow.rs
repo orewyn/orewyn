@@ -1,10 +1,9 @@
 //! `orewyn:world/item-flow`: where items come from and where they go.
 
+use super::decl::event;
 use alloc::string::String;
 use alloc::string::ToString;
 use core::fmt::Write as _;
-
-use super::{Event, Raised};
 
 /// Who holds items.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -163,13 +162,6 @@ impl ItemFlow {
     }
 }
 
-impl Event for ItemFlow {
-    const NAME: &'static str = "orewyn:world/item-flow";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::ItemFlow(e) => Some(e),
-            _ => None,
-        }
-    }
+event! {
+    ItemFlow => "orewyn:world/item-flow";
 }

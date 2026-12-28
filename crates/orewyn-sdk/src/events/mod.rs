@@ -37,6 +37,7 @@ mod custom;
 mod custom_click;
 mod damage;
 mod decisions;
+mod decl;
 mod dialog;
 mod drops;
 mod entity_acts;

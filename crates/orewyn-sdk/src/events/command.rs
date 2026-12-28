@@ -3,11 +3,11 @@
 //! command. To add a command, do not handle this event. Write a `#[orewyn::command]` method (see
 //! [`crate::cmd`]).
 
+use super::decl::{CANCEL, event};
 use alloc::string::String;
 use alloc::vec::Vec;
 
-use super::decisions::{Cancellable, FieldDef, Kind, Rule};
-use super::{Event, Raised};
+use super::decisions::FieldDef;
 use crate::cmd::{Arg, Entity};
 use crate::handles::PlayerHandle;
 use crate::{BlockPos, Rotation, Vec3};
@@ -112,25 +112,11 @@ pub enum CommandHeard {
 }
 
 /// The fields of `orewyn:player/command`.
-pub const COMMAND_FIELDS: &[FieldDef] = &[FieldDef {
-    field: "cancel",
-    rule: Rule::Veto,
-    kinds: &[Kind::Allow, Kind::Cancel],
-}];
+pub const COMMAND_FIELDS: &[FieldDef] = &[CANCEL];
 
-impl Event for PlayerCommand {
-    const NAME: &'static str = "orewyn:player/command";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerCommand(p) => Some(p),
-            _ => None,
-        }
-    }
-}
-
-impl Cancellable for PlayerCommand {
-    const FIELDS: &'static [FieldDef] = COMMAND_FIELDS;
+event! {
+    PlayerCommand => "orewyn:player/command", COMMAND_FIELDS;
+    PlayerCommandSuggest => "orewyn:player/command-suggest";
 }
 
 /// `orewyn:player/command-suggest`: a player is typing an argument that a
@@ -152,15 +138,4 @@ pub struct PlayerCommandSuggest {
     pub argument: String,
     /// What is typed of it.
     pub typed: String,
-}
-
-impl Event for PlayerCommandSuggest {
-    const NAME: &'static str = "orewyn:player/command-suggest";
-
-    fn from_raised(raised: &Raised) -> Option<&Self> {
-        match raised {
-            Raised::PlayerCommandSuggest(p) => Some(p),
-            _ => None,
-        }
-    }
 }
