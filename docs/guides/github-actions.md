@@ -2,6 +2,10 @@
 
 Pull requests, the merge queue and main are checked by [`check.yml`](../../.github/workflows/check.yml). [`advisories.yml`](../../.github/workflows/advisories.yml) looks each day for a security advisory among the dependencies. [`codeql.yml`](../../.github/workflows/codeql.yml) looks each day for security flaws in the code of main ([ADR-0618](../adr/ADR-0618-codeql-scans-main-once-a-day.md)). [`recordings.yml`](../../.github/workflows/recordings.yml) records the vanilla server for the tests. [`benchmark.yml`](../../.github/workflows/benchmark.yml) runs a benchmark that you pick ([guide](benchmarks.md#run-a-benchmark-on-github)). Why they are built this way: [ADR-0603](../adr/ADR-0603-github-actions-check-pull-requests.md).
 
+## The code scan
+
+The findings of `codeql.yml` are under **Security**, **Code scanning**. [`codeql-config.yml`](../../.github/codeql/codeql-config.yml) leaves test code out of the scan ([ADR-0832](../adr/ADR-0832-the-code-scan-leaves-out-test-code.md)). Put unit tests that hold a fixed key or password in a `tests.rs` file. When a finding in shipped code is false, reword the code so that it says what it does, or dismiss the finding with its reason.
+
 ## The merge queue
 
 The ruleset of main requires the merge queue ([ADR-0775](../adr/ADR-0775-pull-requests-merge-through-a-merge-queue.md)). A pull request enters the queue when `Result` passed on it. Run `cargo xtask merge <number>` right after you open one: before the checks passed, it turns on auto-merge, and GitHub queues the pull request once they do.
