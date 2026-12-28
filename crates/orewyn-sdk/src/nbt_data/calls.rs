@@ -4,7 +4,7 @@ use alloc::vec::Vec;
 
 use orewyn_shared::world::tag::{Compound, Tag, binary};
 
-use super::{DataTarget, Edited, TagEdit, edited, matches};
+use super::{DataTarget, Edited, TagEdit, matches};
 use crate::Ticket;
 use crate::ctx::Ctx;
 use crate::error::Error;
@@ -27,6 +27,28 @@ fn packed(value: Tag) -> Vec<u8> {
     let mut held = Compound::new();
     held.insert("v".into(), value);
     binary::write(&held)
+}
+
+/// The answer of a change: what it did, and the value as it is now if it changed.
+fn edited(bytes: &[u8]) -> Option<(Edited, Option<Compound>)> {
+    let (&code, rest) = bytes.split_first()?;
+    let fault = match code {
+        0 => {
+            let (count, new) = rest.split_first_chunk::<4>()?;
+            let count = u32::from_le_bytes(*count) as usize;
+            let new = match count {
+                0 => None,
+                _ => Some(binary::read(new).ok()?),
+            };
+            return Some((Edited::Changed(count), new));
+        }
+        1 => Edited::NothingFound,
+        2 => Edited::NotCompound,
+        3 => Edited::NotList,
+        5 => Edited::BadIndex,
+        _ => Edited::WrongType,
+    };
+    Some((fault, None))
 }
 
 impl Ctx {

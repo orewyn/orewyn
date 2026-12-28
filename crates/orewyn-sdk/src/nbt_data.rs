@@ -79,28 +79,6 @@ pub enum Edited {
     BadIndex,
 }
 
-/// The answer of a change: what it did, and the value as it is now if it changed.
-fn edited(bytes: &[u8]) -> Option<(Edited, Option<Compound>)> {
-    let (&code, rest) = bytes.split_first()?;
-    let fault = match code {
-        0 => {
-            let (count, new) = rest.split_first_chunk::<4>()?;
-            let count = u32::from_le_bytes(*count) as usize;
-            let new = match count {
-                0 => None,
-                _ => Some(binary::read(new).ok()?),
-            };
-            return Some((Edited::Changed(count), new));
-        }
-        1 => Edited::NothingFound,
-        2 => Edited::NotCompound,
-        3 => Edited::NotList,
-        5 => Edited::BadIndex,
-        _ => Edited::WrongType,
-    };
-    Some((fault, None))
-}
-
 /// The value that the instance packs as `{v: value}`.
 fn value(bytes: &[u8]) -> Option<Tag> {
     binary::read(bytes).ok()?.remove("v")
