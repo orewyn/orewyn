@@ -30,7 +30,9 @@ async fn views(admin: &mut Rcon, ann: &mut TestClient, line: &str, wanted: &[i32
 #[tokio::test]
 async fn a_spectator_views_through_the_entity_that_a_plugin_names() {
     let settings = format!("{}{RCON}", config(None));
-    let instance = start_plugins(&only("test:commands"), &settings).await;
+    // Held to the end: the instance reloads without its plugins when the folder goes.
+    let dir = only("test:commands");
+    let instance = start_plugins(&dir, &settings).await;
     let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
     assert!(admin.login("eight888").await.unwrap());
     let (mut ann, info) = join(&instance, "Ann").await;
