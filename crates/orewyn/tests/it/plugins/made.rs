@@ -2,13 +2,13 @@
 //! falling blocks and minecarts that the core runs, and finds, takes and pushes them. It
 //! also summons a mob with NBT.
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use crate::common;
 
 use common::building::{joined, registry_id, start_plugins, world};
 use common::plugins::{self, Dir};
-use common::worlds::{entity_kind, seen};
+use common::worlds::{entity_kind, join, seen};
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, Seen, TestClient};
 
@@ -105,6 +105,7 @@ async fn guard_in(client: &mut TestClient) {
     let helmet = registry_id("item", "iron_helmet");
     let sword = registry_id("item", "iron_sword");
     let mut seen = Vec::new();
+    let deadline = Instant::now() + Duration::from_secs(10);
     loop {
         let found = seen.iter().find_map(|o| match o {
             Other::Spawned { id, kind, .. } if *kind == zombie => Some(*id),
@@ -126,7 +127,7 @@ async fn guard_in(client: &mut TestClient) {
             return;
         }
         let more = client.others_for(Duration::from_millis(300)).await.unwrap();
-        assert!(!more.is_empty(), "no guard: {seen:?}");
+        assert!(Instant::now() < deadline, "no guard: {seen:?} {more:?}");
         seen.extend(more);
     }
 }
@@ -144,7 +145,8 @@ async fn a_summoned_mob_has_its_name_and_gear_also_after_a_restart() {
     instance.shutdown().await;
 
     let instance = start_plugins(&plugins_dir, &extra).await;
-    let mut ann = joined(&instance, "Ann").await;
+    // Waiting for the chunks would drop the zombie, which comes with them.
+    let (mut ann, _) = join(&instance, "Ann").await;
     guard_in(&mut ann).await;
     instance.shutdown().await;
 }
