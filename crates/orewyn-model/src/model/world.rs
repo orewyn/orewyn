@@ -188,9 +188,8 @@ pub enum PlayerCommand {
     ShowDialog(Box<crate::model::Dialog>),
     /// Shows the dialog with this ID in the dialog registry (`/dialog show`).
     ShowRegistryDialog(i32),
-    /// Shows the first of these dialogs written out as encoded NBT, as a sign or a data
-    /// pack holds them. A [`DIALOG_LINK`](crate::model::DIALOG_LINK) click shows the one
-    /// with the ID in its payload.
+    /// Shows the first of these written-out dialogs (encoded NBT), as of a sign or a data
+    /// pack; a [`DIALOG_LINK`](crate::model::DIALOG_LINK) click shows one by its ID.
     ShowInlineDialog(Vec<(String, Vec<u8>)>),
     /// Closes the dialog: a plugin's own, or with `None` whatever is shown.
     CloseDialog(Option<crate::model::menu::MenuId>),
