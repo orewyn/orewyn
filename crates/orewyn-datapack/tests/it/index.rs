@@ -52,3 +52,27 @@ fn a_link_that_leaves_its_pack_is_not_followed() {
     let read = copy(&open(&folder), "data/acme/recipe/link.json", 0);
     assert_eq!(read, Some(Err("a link that leaves its pack".to_owned())));
 }
+
+#[test]
+fn a_dialog_holds_the_dialogs_of_the_packs_that_it_names() {
+    let root = tempfile::tempdir().unwrap();
+    let root = root.path();
+    pack(root, "a", META);
+    let list = r##"{"type": "minecraft:dialog_list", "title": "L",
+        "dialogs": ["acme:one", "quick_actions", "#minecraft:pause_screen_additions"]}"##;
+    put(root, "a/data/acme/dialog/list.json", list);
+    let one = r#"{"type": "minecraft:notice", "title": "One"}"#;
+    put(root, "a/data/acme/dialog/one.json", one);
+    let astray = r#"{"type": "dialog_list", "title": "L", "dialogs": "acme:none"}"#;
+    put(root, "a/data/acme/dialog/lost.json", astray);
+    let packs = open(root);
+    let known = |name: &str| name.starts_with('#') || name == "minecraft:quick_actions";
+
+    let held = packs.dialog("acme:list", &known).unwrap().unwrap();
+    assert_eq!(held["dialogs"][0]["title"], "One");
+    assert_eq!(held["dialogs"][1], "quick_actions");
+    assert_eq!(held["dialogs"][2], "#minecraft:pause_screen_additions");
+    let why = packs.dialog("acme:lost", &known).unwrap().unwrap_err();
+    assert_eq!(why, "there is no dialog `acme:none`");
+    assert!(packs.dialog("acme:none", &known).is_none());
+}

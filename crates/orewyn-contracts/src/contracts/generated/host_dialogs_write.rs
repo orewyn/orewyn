@@ -22,7 +22,13 @@ pub const INFO: ContractInfo = ContractInfo {
     version: "0.2.0",
     exclusive: true,
     engine: false,
-    functions: &["show", "close", "open-book", "open-sign-editor"],
+    functions: &[
+        "show",
+        "show-named",
+        "close",
+        "open-book",
+        "open-sign-editor",
+    ],
 };
 
 /// The contract `host:dialogs/write`.
@@ -33,6 +39,12 @@ pub trait DialogsWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn show(&self, player: Handle, dialog: u32, definition: Vec<u8>) -> Result<(), ContractError>;
+    /// `show-named`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn show_named(&self, player: Handle, dialog: String) -> Result<(), ContractError>;
     /// `close`.
     ///
     /// # Errors
@@ -70,6 +82,12 @@ impl DialogsWrite for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.show(player, dialog, definition)
+    }
+    fn show_named(&self, player: Handle, dialog: String) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.show_named(player, dialog)
     }
     fn close(&self, player: Handle, dialog: u32) -> Result<(), ContractError> {
         if !self.handles.is_valid(player) {
@@ -109,6 +127,13 @@ impl DynContract for Adapter {
                 let definition = a.bytes()?;
                 a.done()?;
                 self.0.show(player, dialog, definition).map(Value::from)
+            }
+            "show-named" => {
+                let mut a = Args::new("show-named", args);
+                let player = a.handle()?;
+                let dialog = a.string()?;
+                a.done()?;
+                self.0.show_named(player, dialog).map(Value::from)
             }
             "close" => {
                 let mut a = Args::new("close", args);
@@ -152,6 +177,12 @@ impl DialogsWrite for Proxy {
                 Value::from(definition),
             ],
         )?)
+    }
+    fn show_named(&self, player: Handle, dialog: String) -> Result<(), ContractError> {
+        from_value(
+            self.0
+                .call("show-named", vec![Value::from(player), Value::from(dialog)])?,
+        )
     }
     fn close(&self, player: Handle, dialog: u32) -> Result<(), ContractError> {
         from_value(

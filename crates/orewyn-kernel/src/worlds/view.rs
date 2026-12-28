@@ -117,7 +117,8 @@ impl Worlds {
         components,
         progressed,
         folder_files,
-        instance
+        instance,
+        dialogs
     );
 
     /// The number of this view; a later view has a higher one.

@@ -1,16 +1,17 @@
-//! `host:data-packs` and the value that a plugin gets for a function of a data pack
-//! (ADR-0708).
+//! `host:data-packs`, the value that a plugin gets for a function of a data pack
+//! (ADR-0708), and the predicates, item modifiers and dialogs that it uses.
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
 use std::path::Path;
 
 use orewyn::instance::Instance;
+use orewyn::tools::testclient::{Seen, TestClient};
 
 use crate::common::building::{joined, providers};
 use crate::common::folders::pack_meta;
 use crate::common::lists::Lists;
-use crate::common::plugins;
+use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{message, seen};
 
 fn put(world: &Path, file: &str, text: &str) {
@@ -43,13 +44,14 @@ fn packs(world: &Path) {
     put(world, "base/data/t/tags/function/both.json", tag);
 }
 
-#[tokio::test]
-async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
+/// An instance with the data packs that `fill` writes, and Ann in it as an operator. The
+/// folders are removed when they are dropped, so the test holds them while it runs.
+async fn started(name: &str, fill: fn(&Path)) -> (Instance, TestClient, (Dir, Lists)) {
     let dir = plugins::package_of("orewyn_test_data_packs");
     let world = dir.path.join("world");
     std::fs::create_dir_all(&world).unwrap();
-    packs(&world);
-    let lists = Lists::new("pack-plugin");
+    fill(&world);
+    let lists = Lists::new(name);
     lists.write("ops.json", "[]");
     let path = world.display().to_string();
     let worlds = format!(
@@ -64,6 +66,13 @@ async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
     let mut ann = joined(&instance, "Ann").await;
     instance.command("op Ann");
     seen(&mut ann, 600).await;
+
+    (instance, ann, (dir, lists))
+}
+
+#[tokio::test]
+async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
+    let (instance, mut ann, _folders) = started("pack-plugin", packs).await;
 
     for (line, told) in [
         ("pack-run function t:value", "ran 7"),
@@ -84,5 +93,69 @@ async fn a_plugin_reads_the_data_packs_and_what_their_functions_return() {
         let heard = seen(&mut ann, 600).await;
         assert!(heard.contains(&message(told)), "{line}: {heard:?}");
     }
+    instance.shutdown().await;
+}
+
+/// A pack with a predicate on the block underfoot, an item modifier and two dialogs, the
+/// first of which leads to the second.
+fn used(world: &Path) {
+    pack_meta(world, "used");
+    let below = |block: &str| {
+        format!(
+            r#"{{"type": "minecraft:location_check", "offsetY": -1,
+                "predicate": {{"block": {{"blocks": "minecraft:{block}"}}}}}}"#
+        )
+    };
+    let file = |path: &str, text: &str| put(world, &format!("used/data/t/{path}.json"), text);
+    file("predicate/on_stone", &below("stone"));
+    file("predicate/on_dirt", &below("dirt"));
+    file(
+        "item_modifier/five",
+        r#"{"type": "minecraft:set_count", "count": 5}"#,
+    );
+    file(
+        "dialog/first",
+        r#"{"type": "minecraft:notice", "title": "First", "action": {"label": "Next",
+            "action": {"type": "show_dialog", "dialog": "t:second"}}}"#,
+    );
+    file(
+        "dialog/second",
+        r#"{"type": "minecraft:notice", "title": "Second"}"#,
+    );
+    file(
+        "dialog/round",
+        r#"{"type": "minecraft:dialog_list", "title": "Round", "dialogs": "t:round"}"#,
+    );
+}
+
+#[tokio::test]
+async fn a_plugin_uses_the_predicates_item_modifiers_and_dialogs_of_the_packs() {
+    let (instance, mut ann, _folders) = started("pack-plugin-uses", used).await;
+
+    for (line, told) in [
+        ("pack-test t:on_stone", "predicate true"),
+        ("pack-test t:on_dirt", "predicate false"),
+        ("pack-test t:none", "t:none: unknown predicate `t:none`"),
+        ("pack-modify t:five", "minecraft:stick x5"),
+        ("pack-dialog t:none", "there is no dialog `t:none`"),
+        (
+            "pack-dialog t:round",
+            "the dialog `t:round`: it leads back to itself",
+        ),
+    ] {
+        ann.command(line).await.unwrap();
+        let heard = seen(&mut ann, 600).await;
+        assert!(heard.contains(&message(told)), "{line}: {heard:?}");
+    }
+
+    ann.command("pack-dialog t:first").await.unwrap();
+    let heard = seen(&mut ann, 600).await;
+    let shown = heard.iter().find_map(|s| match s {
+        Seen::Dialog(d) => Some(d),
+        _ => None,
+    });
+    let shown = shown.unwrap_or_else(|| panic!("{heard:?}"));
+    let behind: Vec<_> = shown.dialogs.iter().map(|d| d.title.as_str()).collect();
+    assert_eq!((shown.title.as_str(), behind), ("First", vec!["Second"]));
     instance.shutdown().await;
 }

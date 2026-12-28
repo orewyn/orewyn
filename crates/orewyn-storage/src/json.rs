@@ -1,6 +1,6 @@
 //! JSON as NBT and back, for the worlds that are upgraded and for loot.
 
-use crate::wire::{Nbt, NbtCompound};
+use crate::wire::{Encode, Nbt, NbtCompound};
 use serde_json::Value;
 
 use crate::storage::upgrade::nbt_list;
@@ -54,6 +54,14 @@ fn number(n: &serde_json::Number) -> Option<Nbt> {
     } else {
         Nbt::Double(d)
     })
+}
+
+/// [`from_json`] in the bytes of network NBT.
+#[must_use]
+pub fn to_nbt_bytes(value: &Value) -> Option<Vec<u8>> {
+    let mut bytes = Vec::new();
+    from_json(value)?.encode(&mut bytes);
+    Some(bytes)
 }
 
 /// NBT as JSON, as vanilla converts it: every number type becomes a number.

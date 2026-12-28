@@ -123,7 +123,10 @@ pub fn read_only(contract: &str, function: &str) -> bool {
         return function == "tags";
     }
     if contract == "host:loot/tables" {
-        return matches!(function, "vanilla" | "roll" | "roll-with" | "roll-fishing");
+        return matches!(
+            function,
+            "vanilla" | "roll" | "roll-with" | "roll-fishing" | "test" | "modify"
+        );
     }
     matches!(
         contract,

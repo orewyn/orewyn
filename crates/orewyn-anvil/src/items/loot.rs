@@ -9,6 +9,17 @@ use super::{VanillaContainers, decode, held, int, read_stack};
 use orewyn_storage::json::{from_json, to_json};
 
 impl KeptFormat for VanillaContainers {
+    fn changed_stack(
+        &self,
+        table: &ItemTable,
+        original: &ItemStack,
+        item: &str,
+        count: i32,
+        components: &str,
+    ) -> Option<ItemStack> {
+        changed(table, original, item, count, components)
+    }
+
     fn entity_components(&self, table: &ItemTable, nbt: &[u8]) -> (Vec<u8>, String) {
         let components = held::picked(table, nbt, &[], true);
         let json = to_json(&Nbt::Compound(decode(&components))).to_string();
@@ -60,6 +71,39 @@ pub(super) fn stack(
         .with("count", Nbt::Int(count));
     if let Some(components) = from_json(&components) {
         c.insert("components", components);
+    }
+    read_stack(table, &c)
+}
+
+/// `original` as an item modifier left it. A component that reads as before keeps its NBT.
+pub(super) fn changed(
+    table: &ItemTable,
+    original: &ItemStack,
+    item: &str,
+    count: i32,
+    components: &str,
+) -> Option<ItemStack> {
+    if count <= 0 || item == "minecraft:air" {
+        return None;
+    }
+    let components: serde_json::Map<String, Value> = serde_json::from_str(components).ok()?;
+    let old = original.to_nbt();
+    let old = old.get("components").and_then(Nbt::as_compound);
+    let mut kept = NbtCompound::new();
+    for (key, value) in &components {
+        let same = old
+            .and_then(|old| old.get(key))
+            .filter(|was| to_json(was) == *value);
+        if let Some(nbt) = same.cloned().or_else(|| from_json(value)) {
+            kept.insert(key.as_str(), nbt);
+        }
+    }
+    let count = count.min(i32::from(u8::MAX));
+    let mut c = NbtCompound::new()
+        .with("id", Nbt::String(item.to_owned()))
+        .with("count", Nbt::Int(count));
+    if !components.is_empty() {
+        c.insert("components", Nbt::Compound(kept));
     }
     read_stack(table, &c)
 }

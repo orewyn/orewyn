@@ -1,5 +1,5 @@
-# Reads the files of data packs and runs their functions, for the integration test of
-# `host:data-packs`.
+# Reads the files of data packs, runs their functions and uses their predicates, item
+# modifiers and dialogs, for the integration tests of the data packs.
 [[plugin]]
 id = "test:data-packs"
 version = "0.1.0"
@@ -8,6 +8,9 @@ version = "0.1.0"
 request = [
     "host:commands/run",
     "host:data-packs/read",
+    "host:dialogs/write",
+    "host:loot/write",
+    "host:worlds/read",
     "host:display/write",
     "host:players/message",
 ]
