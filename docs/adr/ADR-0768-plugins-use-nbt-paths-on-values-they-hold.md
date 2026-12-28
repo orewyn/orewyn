@@ -1,4 +1,4 @@
-# ADR-0767. Plugins use NBT paths on values they hold
+# ADR-0768. Plugins use NBT paths on values they hold
 
 ## Context
 

@@ -1,5 +1,6 @@
 # Reads the files of data packs, runs their functions and uses their predicates, item
-# modifiers and dialogs, for the integration tests of the data packs.
+# modifiers and dialogs, and reads saved structures, for the integration tests of the data
+# packs and of structure blocks.
 [[plugin]]
 id = "test:data-packs"
 version = "0.1.0"
@@ -10,6 +11,7 @@ request = [
     "host:data-packs/read",
     "host:dialogs/write",
     "host:loot/write",
+    "host:structures/read",
     "host:worlds/read",
     "host:display/write",
     "host:players/message",

@@ -32,8 +32,8 @@ pub(crate) struct Work {
     pub(crate) shared: Arc<Shared>,
     pub(crate) input: Vec<u8>,
     pub(crate) reply: HostReply,
-    /// `host:vanilla-data` and `host:data-packs`, which a job reads besides the log, the
-    /// telemetry and the cache.
+    /// `host:vanilla-data`, `host:data-packs` and `host:structures/saved`, which a job reads
+    /// besides the log, the telemetry and the cache.
     pub(crate) files: Files,
 }
 

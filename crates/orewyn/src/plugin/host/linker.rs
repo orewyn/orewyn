@@ -15,6 +15,7 @@ use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
 use crate::plugin::host::host_data_packs::{self, PackFiles};
+use crate::plugin::host::host_saved_structures::{self, Saves};
 use crate::plugin::host::host_telemetry;
 use crate::plugin::host::host_vanilla::{self, VanillaFiles};
 use crate::plugin::host::services::HostServices;
@@ -124,6 +125,7 @@ fn returns_result(ty: &ComponentFunc) -> Result<(), &'static str> {
 pub(crate) struct Files {
     vanilla: Arc<VanillaFiles>,
     data_packs: Arc<PackFiles>,
+    saved: Saves,
 }
 
 impl Files {
@@ -131,6 +133,7 @@ impl Files {
         Self {
             vanilla: Arc::clone(&services.vanilla),
             data_packs: Arc::clone(&services.data_packs),
+            saved: services.saved_structures.clone(),
         }
     }
 }
@@ -158,6 +161,7 @@ fn link_worldless(
         }
         host_api::VANILLA_DATA => host_vanilla::link(def, function, &files.vanilla),
         host_api::DATA_PACKS => host_data_packs::link(def, function, &files.data_packs),
+        host_api::SAVED_STRUCTURES => host_saved_structures::link(def, function, &files.saved),
         _ => return None,
     })
 }
@@ -187,6 +191,7 @@ pub(crate) fn build_job(
             crate::plugin::host_contracts::CACHE,
             host_api::VANILLA_DATA,
             host_api::DATA_PACKS,
+            host_api::SAVED_STRUCTURES,
         ]
         .contains(&contract)
         {

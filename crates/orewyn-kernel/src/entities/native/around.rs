@@ -4,16 +4,15 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use orewyn_shared::world::mobs::{
     MOBS_NEAR, MobBatch, MobClick, MobForage, MobItem, MobNear, MobPeer, MobPlayer, MobSense,
-    MobSenses, MobStack,
+    MobSenses,
 };
 
-use super::carried::nearest;
+use super::carried::{main_hand, nearest, variant};
 use crate::kernel::combat::Difficulty;
 use crate::kernel::entities::Entity;
 use crate::kernel::entities::clicked::Clicked;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
-use crate::model::EquipmentSlot;
 
 /// How far a mob of a plugin is told of mobs of other types, unless its type has a longer
 /// `follow_range`.
@@ -83,6 +82,7 @@ impl Around {
             tamed: e.tame.is_some(),
             attributes: e.attributes,
             parents: e.parents,
+            variant: None,
         })
     }
 }
@@ -110,6 +110,7 @@ impl Around {
             tamed: s.tamed,
             attributes: s.attributes,
             parents: s.parents,
+            variant: variant(e),
             number: id.0,
             kind: e.kind.info()?.name.to_owned(),
             seed: e.uuid.as_u64_pair().1,
@@ -135,14 +136,7 @@ impl Around {
             near: Vec::new(),
             hurt_by: self.attackers.get(&id).copied(),
             items: Vec::new(),
-            held: e
-                .gear
-                .as_ref()
-                .and_then(|g| g.get(EquipmentSlot::MainHand))
-                .map(|s| MobStack {
-                    item: s.kind.name.clone(),
-                    count: s.count,
-                }),
+            held: main_hand(e),
             clicked: self.clicked.get(&id).cloned(),
         })
     }

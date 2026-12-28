@@ -30,6 +30,8 @@ pub struct HostServices {
     pub vanilla: std::sync::Arc<VanillaFiles>,
     /// `host:data-packs`.
     pub data_packs: std::sync::Arc<PackFiles>,
+    /// `host:structures/saved`.
+    pub saved_structures: Option<std::sync::Arc<dyn crate::model::GameTests>>,
     /// `host:images`.
     pub images: Renderer,
     /// `host:jobs`.
@@ -52,12 +54,14 @@ impl HostServices {
     pub(crate) fn unanswered(
         config: &crate::config::Config,
         packs: std::sync::Arc<orewyn_datapack::Packs>,
+        saved_structures: Option<std::sync::Arc<dyn crate::model::GameTests>>,
     ) -> std::sync::Arc<Self> {
         std::sync::Arc::new(Self {
             offline_mode: config.offline_mode(),
             instance_name: config.instance_name.clone(),
             vanilla: VanillaFiles::new(&config.data_dir),
             data_packs: PackFiles::new(packs),
+            saved_structures,
             ..Self::default()
         })
     }

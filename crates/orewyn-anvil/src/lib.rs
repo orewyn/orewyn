@@ -77,7 +77,7 @@ pub use storage::AnvilStorage;
 pub use structures::structures_opaque;
 pub use template::from_json::parse_structure_json;
 pub use template::json::{structure_file_json, structure_json, template_json, typed_entries};
-pub use template::{parse_structure, read_structure, write_structure};
+pub use template::{parse_structure, read_structure, structure_bytes, write_structure};
 pub use upgrade::{Backup, RegionJob, RegionReport, Upgrade};
 pub use world::{Regions, WorldFolder, read_gzip_nbt};
 #[cfg(test)]

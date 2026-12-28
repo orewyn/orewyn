@@ -13,6 +13,8 @@ fn remainder(item: &str) -> Option<&'static str> {
         "beetroot_soup" | "mushroom_stew" | "rabbit_stew" | "suspicious_stew" => Some("bowl"),
         "honey_bottle" | "potion" => Some("glass_bottle"),
         "milk_bucket" => Some("bucket"),
+        // Fed to an axolotl, which keeps the fish only.
+        "tropical_fish_bucket" => Some("water_bucket"),
         _ => None,
     }
 }

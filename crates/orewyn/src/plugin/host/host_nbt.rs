@@ -1,7 +1,7 @@
 //! The host contracts `host:nbt/read` and `write`
 //! ([ADR-0727](../../../docs/adr/ADR-0727-plugins-read-and-change-data-as-nbt.md)), and
 //! `path`, which works on a value that the plugin holds
-//! ([ADR-0767](../../../docs/adr/ADR-0767-plugins-use-nbt-paths-on-values-they-hold.md)).
+//! ([ADR-0768](../../../docs/adr/ADR-0768-plugins-use-nbt-paths-on-values-they-hold.md)).
 
 mod path;
 

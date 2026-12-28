@@ -1,16 +1,19 @@
 //! `host:data-packs`, the value that a plugin gets for a function of a data pack
-//! (ADR-0708), and the predicates, item modifiers and dialogs that it uses.
+//! (ADR-0708), and the predicates, item modifiers and dialogs that it uses. Also
+//! `host:structures/saved`, the structures that structure blocks saved.
 
 use std::path::Path;
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Seen, TestClient};
 
-use crate::common::building::{joined, providers};
+use crate::common::building::{joined, place, providers};
 use crate::common::folders::pack_meta;
 use crate::common::lists::Lists;
 use crate::common::plugins::{self, Dir};
 use crate::common::worlds::{message, seen};
+use crate::structure_blocks::{press, screen};
+use orewyn::tools::testclient::protocol::generated::types::{StructureMode, StructureUpdateType};
 
 fn put(world: &Path, file: &str, text: &str) {
     let path = world.join("datapacks").join(file);
@@ -155,5 +158,25 @@ async fn a_plugin_uses_the_predicates_item_modifiers_and_dialogs_of_the_packs() 
     let shown = shown.unwrap_or_else(|| panic!("{heard:?}"));
     let behind: Vec<_> = shown.dialogs.iter().map(|d| d.title.as_str()).collect();
     assert_eq!((shown.title.as_str(), behind), ("First", vec!["Second"]));
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn a_plugin_reads_what_a_structure_block_saved() {
+    let (instance, mut ann, _folders) = started("pack-plugin-saved", |_| {}).await;
+    place(&mut ann, "structure_block", [1, 62, 2], 1).await;
+    seen(&mut ann, 600).await;
+    let save = screen(StructureMode::Save, "acme:house", [3, 1, 2]);
+    press(&mut ann, StructureUpdateType::SaveArea, &save).await;
+
+    for (line, told) in [
+        ("pack-saved acme:house", "saved 3x1x2"),
+        ("pack-saved acme:none", "saved none"),
+        ("pack-saved ..:house", "saved none"),
+    ] {
+        ann.command(line).await.unwrap();
+        let heard = seen(&mut ann, 600).await;
+        assert!(heard.contains(&message(told)), "{line}: {heard:?}");
+    }
     instance.shutdown().await;
 }
