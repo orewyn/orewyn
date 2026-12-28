@@ -28,6 +28,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "set-statistic",
         "add-statistic",
         "used-ender-eye",
+        "villager-trade",
         "toast",
     ],
 };
@@ -76,6 +77,17 @@ pub trait ProgressWrite: Send + Sync {
     ///
     /// The provider's error, or why the call failed.
     fn used_ender_eye(&self, player: Handle, x: i32, z: i32) -> Result<(), ContractError>;
+    /// `villager-trade`.
+    ///
+    /// # Errors
+    ///
+    /// The provider's error, or why the call failed.
+    fn villager_trade(
+        &self,
+        player: Handle,
+        villager: String,
+        item: Vec<u8>,
+    ) -> Result<(), ContractError>;
     /// `toast`.
     ///
     /// # Errors
@@ -138,6 +150,17 @@ impl ProgressWrite for Guard {
             return Err(ContractError::InvalidHandle(player));
         }
         self.inner.used_ender_eye(player, x, z)
+    }
+    fn villager_trade(
+        &self,
+        player: Handle,
+        villager: String,
+        item: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        if !self.handles.is_valid(player) {
+            return Err(ContractError::InvalidHandle(player));
+        }
+        self.inner.villager_trade(player, villager, item)
     }
     fn toast(
         &self,
@@ -204,6 +227,16 @@ impl DynContract for Adapter {
                 let z = a.s32()?;
                 a.done()?;
                 self.0.used_ender_eye(player, x, z).map(Value::from)
+            }
+            "villager-trade" => {
+                let mut a = Args::new("villager-trade", args);
+                let player = a.handle()?;
+                let villager = a.string()?;
+                let item = a.bytes()?;
+                a.done()?;
+                self.0
+                    .villager_trade(player, villager, item)
+                    .map(Value::from)
             }
             "toast" => {
                 let mut a = Args::new("toast", args);
@@ -281,6 +314,21 @@ impl ProgressWrite for Proxy {
         from_value(self.0.call(
             "used-ender-eye",
             vec![Value::from(player), Value::from(x), Value::from(z)],
+        )?)
+    }
+    fn villager_trade(
+        &self,
+        player: Handle,
+        villager: String,
+        item: Vec<u8>,
+    ) -> Result<(), ContractError> {
+        from_value(self.0.call(
+            "villager-trade",
+            vec![
+                Value::from(player),
+                Value::from(villager),
+                Value::from(item),
+            ],
         )?)
     }
     fn toast(

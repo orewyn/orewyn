@@ -64,6 +64,7 @@ Not checked yet: the item component predicates in `crates/orewyn-behaviour/tests
 | `player_killed_entity` | A player killing a farm animal or another player. The blow is not known, so a condition on it is undecided |
 | `entity_killed_player` | A player killed by another player |
 | `used_ender_eye` | A plugin that throws an eye of ender and tells of it |
+| `villager_trade` | A trade on a villager's screen, and a trade that a plugin runs and tells of. A condition on more than the type of the villager and the ID and count of the item is undecided |
 | `used_totem` | A [totem of undying](../adr/ADR-0488-the-totem-of-undying.md) saving a player |
 | `killed_by_arrow`, `kill_mob_near_sculk_catalyst`, `spear_mobs`, `levitation` | Telling advancements of projectiles' kills, effects and mobs |
 | `shot_crossbow` | Shooting a loaded crossbow |
@@ -72,7 +73,7 @@ Not checked yet: the item component predicates in `crates/orewyn-behaviour/tests
 | `fishing_rod_hooked` | Reeling in a fishing rod with a catch, or with an item on the bobber. Which entity the bobber hung on is not told, so a condition on it is undecided |
 | `target_hit`, `avoid_vibration` | Projectiles and vibrations |
 | `bred_animals` | A baby of two animals that the player fed. A condition on more than the type of the parents or the child is undecided |
-| `tame_animal`, `cured_zombie_villager`, `villager_trade`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
+| `tame_animal`, `cured_zombie_villager`, `player_interacted_with_entity`, `player_sheared_equipment`, `thrown_item_picked_up_by_entity`, `thrown_item_picked_up_by_player`, `allay_drop_item_on_block`, `bee_nest_destroyed`, `hero_of_the_village`, `voluntary_exile` | Mobs and what players do with them |
 | `summoned_entity` | A golem or the wither built from blocks, told to the players within 5 blocks of a golem and 50 of the wither |
 | `construct_beacon` | A beacon beginning to shine, told to the players near its pyramid |
 | `brewed_potion` | Taking a potion out of a bottle slot of a brewing stand |
