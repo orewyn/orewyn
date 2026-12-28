@@ -2,7 +2,10 @@
 //! ([ADR-0340](../../../docs/adr/ADR-0340-plugins-change-the-player-s-body.md)).
 
 use crate::kernel::{ClientOp, Sender, Worlds};
-use crate::model::{BodyChange, Effect, EffectInstance, MAX_VELOCITY, Settable, Text, Vitals};
+use crate::model::{
+    AttributeModifier, BodyChange, Effect, EffectInstance, MAX_VELOCITY, Operation, Settable, Text,
+    Vitals, full_id, is_identifier,
+};
 use crate::plugin::contracts::{ContractError, Handle, Value};
 use crate::plugin::host::host_api::{bad, failed};
 use crate::plugin::host::host_worlds::done;
@@ -57,6 +60,11 @@ pub(crate) fn call(
         ("host:players/change", "reset-attribute", [Value::Str(name)]) => {
             BodyChange::Attribute(attribute(name)?.name, None)
         }
+        (
+            "host:players/change",
+            "remove-attribute-modifier",
+            [Value::Str(name), Value::Str(id)],
+        ) => remove_modifier(name, id)?,
         (_, f, _) => return Err(bad(f)),
     };
     done(worlds.client_op(by, player, ClientOp::Body(change)))
@@ -103,6 +111,42 @@ pub(super) fn set_attribute(name: &str, value: f64) -> Result<BodyChange, Contra
         return Err(failed(format!("`{}` is from {least} to {most}", a.name)));
     }
     Ok(BodyChange::Attribute(a.name, Some(value)))
+}
+
+pub(super) fn remove_modifier(name: &str, id: &str) -> Result<BodyChange, ContractError> {
+    let name = attribute(name)?.name;
+    Ok(BodyChange::RemoveModifier(name, modifier_id(id)?))
+}
+
+/// The longest ID of a modifier, in bytes.
+const LONGEST_ID: usize = 256;
+
+/// The ID of a modifier as it is kept: without `minecraft:`.
+fn modifier_id(id: &str) -> Result<String, ContractError> {
+    let short = id.strip_prefix("minecraft:").unwrap_or(id);
+    if id.len() > LONGEST_ID || !is_identifier(&full_id(short)) {
+        let why = "a modifier ID is `namespace:path`";
+        return Err(failed(format!("{why}, at most {LONGEST_ID} bytes")));
+    }
+    Ok(short.to_owned())
+}
+
+pub(super) fn add_modifier(
+    name: &str,
+    id: &str,
+    amount: f64,
+    operation: Operation,
+) -> Result<BodyChange, ContractError> {
+    let name = attribute(name)?.name;
+    if !amount.is_finite() {
+        return Err(failed("an amount is finite"));
+    }
+    let modifier = AttributeModifier {
+        id: modifier_id(id)?,
+        amount,
+        operation,
+    };
+    Ok(BodyChange::AddModifier(name, modifier))
 }
 
 pub(super) fn damage(kind: &str, amount: f32) -> Result<BodyChange, ContractError> {

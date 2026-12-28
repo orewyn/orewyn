@@ -212,7 +212,11 @@ impl State {
             BodyChange::ClearEffects => {
                 self.take_mob_effects(id, None);
             }
-            BodyChange::Attribute(name, value) => self.set_mob_attribute(id, name, value),
+            BodyChange::Attribute(name, value) => self.set_mob_base(id, name, value),
+            BodyChange::AddModifier(name, modifier) => self.add_mob_modifier(id, name, modifier),
+            BodyChange::RemoveModifier(name, modifier) => {
+                self.remove_mob_modifier(id, name, &modifier);
+            }
             // What only a player has.
             BodyChange::Vitals { .. } | BodyChange::Experience { .. } => {}
         }
