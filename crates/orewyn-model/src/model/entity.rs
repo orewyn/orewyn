@@ -135,6 +135,8 @@ pub enum MetadataValue {
     },
     /// The entity that a fishing bobber hangs on, or none.
     Hooked(Option<Hooked>),
+    /// The number of what a sniffer does, from 0 (idling) to 6 (rising).
+    SnifferState(u8),
 }
 
 /// The registry of a [`MetadataValue::Variant`].

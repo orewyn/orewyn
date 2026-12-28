@@ -178,7 +178,7 @@ pub fn pipeline(
         commands: busy_commands(),
         players: orewyn::kernel::PlayerSettings::default(),
         loot: None,
-        path_report: PathBuf::new(),
+        paths: None,
         facts: None,
     }
 }

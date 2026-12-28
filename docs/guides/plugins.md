@@ -83,7 +83,7 @@ Permissions:
 | `host:instance/read` | Reading facts about the instance: offline mode, versions, tick time, player limit, instance name and the plugins that run with their versions. |
 | `host:instance/manage` | Setting the ticks of the instance: rate, freeze, step and sprint. A frozen or sprinting instance affects every player. |
 | `host:old-chunks/read` | Reading the chunks of an older version, for a generator that blends with them. |
-| `host:registry/read` | Reading tags and properties of blocks and items, and names and climates of biomes. |
+| `host:registry/read` | Reading properties of blocks and items, names and climates of biomes, and tags of blocks, items, fluids, biomes, enchantments and entity types. |
 | `host:cache/use` | Sharing values between the copies of the plugin ([generators](sdk/generators.md#share-values-between-the-copies)). |
 | `host:vanilla-data/read` | Reading the files of the extracted vanilla data ([Vanilla data](sdk/data.md#vanilla-data)). |
 | `host:data-packs/read` | Reading the files of the data packs of the default world ([Data packs](sdk/data.md#data-packs)). |
@@ -308,7 +308,7 @@ The instance refuses `worlds` and `scope` in a plugin's table (`the plugin now r
 | `host:instance/manage` | `host:instance/manage` | `set-tick-rate` (1 to 10000), `set-frozen`, `step` and `sprint`, as `/tick` does ([ticks](sdk/data.md#the-ticks-of-the-instance)); they apply during the tick and are not saved; decide cannot call them |
 | `host:rays/query` | `host:rays/read` | `trace`: the first block, fluid, entity or player on each of many lines, with the point and the side, in the call; decide may call it ([rays](sdk/data.md#rays)) |
 | `host:vibrations/listen` | `host:vibrations/read` | Listeners in blocks and in the plugin's mobs hear steps, landings, blocks, chests and projectiles, one tick later for each block ([vibrations](sdk/data.md#hear-vibrations)) |
-| `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block and item tags), `correct-tool`, `with-property` (a state with one property changed), `biome-id`, `biome-name` and `biome-climate`; decide may call them |
+| `host:registry/read` | `host:registry/read` | `block` and `item` (properties), `tag` and `tagged` (block, item, fluid, biome, enchantment and entity type tags, with what data packs add), `correct-tool`, `with-property` (a state with one property changed), `biome-id`, `biome-name` and `biome-climate`; decide may call them |
 | `host:cache/shared` | `host:cache/use` | `get`, `claim`, `wait` and `put` of the values that the copies of a plugin share; works in a generator and a job; decide may call them ([generators](sdk/generators.md#share-values-between-the-copies)) |
 | `host:vanilla-data/files` | `host:vanilla-data/read` | `list`, `size` and `read` (at most 1 MiB from an offset) of the files of `data/vanilla/<version>`; works in a generator and a job; decide may call them ([Vanilla data](sdk/data.md#vanilla-data)) |
 | `host:structures/saved` | `host:structures/read` | `read` (at most 1 MiB from an offset) of the file that a structure block saved, empty when none did; works in a generator and a job |

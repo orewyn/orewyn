@@ -26,11 +26,13 @@ The settings of the queue are in the ruleset:
 
 | Job | What it does |
 |---|---|
-| Gate | Refuses a pull request from a fork or a draft, and decides whether the change needs tests: a change to documents that no test reads does not |
+| Gate | Refuses a pull request from a fork, a draft, or one that conflicts with main, and decides whether the change needs tests: a change to documents that no test reads does not |
 | Lint | `actions.lock` against the workflows, `actionlint` and `zizmor` on them, `cargo deny` without the advisories over each lock file, `cargo xtask check --fast` (in a pull request with `--changed`), and the title of the pull request, which becomes the commit |
-| Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft |
+| End replaced queue runs | In the merge queue and on main: cancels every `merge_group` run whose queue branch is gone. GitHub leaves such a run going when the queue replaces its group, and it holds runners that pull requests wait for ([ADR-2632](../adr/ADR-2632-the-check-ends-replaced-queue-runs.md)) |
+| Vanilla data | Extracts Mojang's data when no cache has it, once for each version of Minecraft and of the extraction |
 | Tests of the change | In the merge queue, not in pull requests: `cargo xtask check --changed --tests`, the whole suite of each changed crate, and for `orewyn` the tests beside each changed file. A changed helper under `tests/` selects the module whose folder it is in and the test files that name it with its parent, such as `common::building`; a file that only declares modules selects nothing. When the recordings are there, a missing one fails. On main it only builds the tests and the test plugins, for the queue to start from |
 | Result | Passes when Lint passed and, outside pull requests, Tests of the change. The ruleset of main requires it, and no other job ([ADR-0728](../adr/ADR-0728-a-merge-waits-for-the-result-check.md)) |
+| Stop a run that cannot merge | In the merge queue, when Lint failed: cancels the run, so that `Result` fails without waiting for the tests ([ADR-2653](../adr/ADR-2653-a-run-that-cannot-merge-ends.md)) |
 | Build the tests | Builds the test plugins and every test once, in the nightly run |
 | Full suite | Runs what was built, in shards, in the nightly run. When the recordings are there, a missing one fails |
 | Doc tests, Compile errors of the SDK, Templates, Skill examples | The rest of the full check, in the nightly run |
@@ -39,7 +41,7 @@ A merge of documents that no test reads starts no job on main but Gate.
 
 Every test runs once a night on main, and when someone starts the workflow by hand, and not after a change ([ADR-0732](../adr/ADR-0732-the-full-suite-runs-nightly.md)). So a change that breaks a test of a crate that it did not touch shows in the next nightly run.
 
-[`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version and a number. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
+[`recordings.yml`](../../.github/workflows/recordings.yml) makes the recordings of the vanilla server with [`test-data.sh`](../../.github/scripts/test-data.sh), which takes hours, and keeps them in a cache named by the Minecraft version, a number and a hash of the data extraction. Until it has, the tests that read a recording skip themselves. GitHub can also drop either data cache while a run goes on. A job that then finds no data extracts it itself, and requires the recordings only when it restored them.
 
 CI runs only on a pull request that is ready. On a draft every job is skipped but `Result`, which fails: a skipped job counts as passed, and it would stay the answer for that commit while the run of the ready pull request starts. Marking a draft ready starts the run, and turning a pull request into a draft ends the one that goes on. The merge queue is not affected, as a draft cannot enter it.
 
@@ -47,7 +49,7 @@ A new push to a pull request ends its older run, and so does its merge. On main 
 
 Lint and Tests of the change start from the build of main, which main keeps in a cache named by its commit. [`keep-built.sh`](../../.github/scripts/keep-built.sh) gives each file that did not change the time it had at that build, so cargo compiles only the others again. They are slow after a change that everything depends on. [`trim-built.sh`](../../.github/scripts/trim-built.sh) first drops the compiler's state that nothing reads: of the build before the last, and of crates whose dependencies have changed since. Tests of the change builds the test plugins without link-time optimisation, so that they compile again in seconds. Main starts from nothing when its build has grown past 16 GB. It keeps a build only from a job that passed. Lint builds without the compiler's incremental state, so that both builds fit in the cache. The nightly run restores no build.
 
-GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It is the only job of the check that may write, and it runs no code of the repository. The old and the new builds are over 10 GB together until then, so a job downloads the recordings right before it saves a build, and GitHub drops an older build first ([ADR-0695](../adr/ADR-0695-a-build-is-saved-after-the-recordings-are-used.md)).
+GitHub keeps 10 GB of caches for a repository and deletes the others by last use. So main keeps only its newest build: `Delete older builds` deletes the rest. It, `End replaced queue runs` and `Stop a run that cannot merge` are the only jobs of the check that may write, and none runs code of the repository. The old and the new builds are over 10 GB together until then, so a job downloads the recordings right before it saves a build, and GitHub drops an older build first ([ADR-0695](../adr/ADR-0695-a-build-is-saved-after-the-recordings-are-used.md)).
 
 ## Before the repository is public
 
@@ -93,7 +95,7 @@ If it says that a lock file needs an update, run `cargo xtask sync-locks` and co
 - Read the diff of `actions.lock` as you read code: a changed `commit` is what runs next, and a changed `owner_id` or `repo_id` means that another repository answers to the name.
 - Dependabot opens a pull request with new versions and their lock entries once a week, a week after their release.
 - A tool is a line in [`install-tool.sh`](../../.github/scripts/install-tool.sh) with its address and checksum.
-- Raise the number in [`data-key.sh`](../../.github/scripts/data-key.sh) when a change to `test-data.sh` or to a recorder needs new data for the same Minecraft version. Nothing overwrites a cache. Run *Recordings* and then *Check* by hand on the branch to test the change with new recordings before the merge.
+- Raise the number in [`data-key.sh`](../../.github/scripts/data-key.sh) when a change to `test-data.sh` or to a recorder needs new data for the same Minecraft version. Nothing overwrites a cache. A change to the data extraction needs no raise: the name of the cache holds its hash ([ADR-2664](../adr/ADR-2664-the-data-cache-is-named-by-the-extraction.md)). Run *Recordings* and then *Check* by hand on the branch to test the change with new recordings before the merge.
 - Call the standard actions directly: this repository has no actions of its own.
 - Give a job `permissions` of its own, and check out with `persist-credentials: false`.
 - Pass a title, a branch name or any other text of a pull request through `env`, never inside `run`.
