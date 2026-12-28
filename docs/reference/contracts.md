@@ -546,6 +546,8 @@ Version 0.1.0; implemented by the host.
 - `revoke(player: Handle, name: String, criterion: String) -> ()`
 - `set-statistic(player: Handle, kind: String, key: String, value: i32) -> ()`
 - `add-statistic(player: Handle, kind: String, key: String, amount: i32) -> ()`
+- `give-recipe(player: Handle, name: String) -> ()`
+- `take-recipe(player: Handle, name: String) -> ()`
 - `used-ender-eye(player: Handle, x: i32, z: i32) -> ()`
 - `villager-trade(player: Handle, villager: String, item: Vec<u8>) -> ()`
 - `toast(player: Handle, icon: String, title: String, frame: String) -> ()`

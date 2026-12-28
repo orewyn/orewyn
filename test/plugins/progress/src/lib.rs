@@ -1,8 +1,8 @@
 //! `test:progress` acts on the hotbar slot that a player picks: 1 grants two advancements, 2
 //! reads and revokes one, 3 changes and reads a statistic, 4 shows a toast, 5 uses an eye
-//! of ender that flies far, 6 one that flies near, and any other asks for what does not exist.
-//! A use of an entity tells of a trade with it: of a bread with the main hand, and of two
-//! emeralds with the other.
+//! of ender that flies far, 6 one that flies near, 8 gives a recipe, 0 takes every recipe, and
+//! any other asks for what does not exist. A use of an entity tells of a trade with it: of a
+//! bread with the main hand, and of two emeralds with the other.
 #![no_std]
 extern crate alloc;
 
@@ -63,15 +63,18 @@ fn act(ctx: &mut Ctx, player: PlayerHandle, slot: u8) -> Result<(), Error> {
             }
         }
         4 => ctx.show_toast(player, "minecraft:diamond", "A toast", Frame::Goal),
+        8 => ctx.give_recipe(player, "chest"),
+        0 => ctx.take_recipe(player, "*"),
         // Spawn is at 0.5, 0.5: the near one is far only if its height counted.
         5 => ctx.raise_used_ender_eye(player, BlockPos::new(300, 0, 0)),
         6 => ctx.raise_used_ender_eye(player, BlockPos::new(50, 1000, 0)),
         _ => {
-            let wrong: [Result<(), Error>; 4] = [
+            let wrong: [Result<(), Error>; 5] = [
                 ctx.grant_advancement(player, "test:nowhere"),
                 ctx.grant_criterion(player, HEARD, "nothing"),
                 ctx.add_statistic(player, StatKind::Custom, "test:made_up", 1),
                 ctx.show_toast(player, "minecraft:no_such_item", "no", Frame::Task),
+                ctx.give_recipe(player, "test:no_recipe"),
             ];
             for why in wrong.into_iter().filter_map(Result::err) {
                 ctx.tell(player, why.message())?;

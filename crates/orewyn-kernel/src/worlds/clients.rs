@@ -103,6 +103,13 @@ pub enum ClientOp {
     Body(BodyChange),
     /// Put the player to sleep, wake it or set its respawn point.
     Rest(crate::kernel::RestChange),
+    /// Unlock or lock a recipe of the player's recipe book.
+    Recipe {
+        /// Its name, or `*` for every recipe.
+        name: String,
+        /// Unlock it; else lock it.
+        give: bool,
+    },
     /// Set a statistic, or add to it.
     Statistic {
         /// What it counts.

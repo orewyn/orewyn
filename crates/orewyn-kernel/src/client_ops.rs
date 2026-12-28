@@ -68,6 +68,9 @@ impl State {
                 criterion,
                 grant,
             } => return self.change_advancement(entity, &id, criterion.as_deref(), grant),
+            ClientOp::Recipe { name, give } => {
+                return self.change_recipes(entity, &name, give);
+            }
             ClientOp::EnderEye(target) => {
                 return self.deed(entity, || Deed::UsedEnderEye { target });
             }
