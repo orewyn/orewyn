@@ -21,7 +21,7 @@ An engine without a plugin does nothing: the spawn cycle spawns no mob, the craf
 | Worlds | Storage formats, upgrades, light, templates, a flat world, the contract for generators | The vanilla generators, their structures and features |
 | Movement | Physics, collision, move checks, riding, boats, elytra | Rails and minecarts |
 | Blocks | Placing, breaking, support and shape, doors and gates by hand, signs, chests, flowing water and lava, falling blocks, TNT and explosions, the queue of block ticks | Growth, decay, fire spread, oxidation, dripstone; circuits, pistons, hoppers, dispensers |
-| Items | Inventories, containers, screens, menus, dropped items, item components, the recipe matcher | The vanilla recipes; the work of furnaces, brewing stands, enchanting tables, smithing tables, anvils, grindstones, looms, cartography tables and beacons |
+| Items | Inventories, containers, screens, menus, dropped items, item components, the recipe matcher | The vanilla recipes; the work of furnaces, brewing stands, enchanting tables, smithing tables, anvils, grindstones, looms, cartography tables and beacons; the new map of a used empty map |
 | Players | Health, using food and drink, effects, experience, death, respawn, game modes | Hunger, what food gives, healing by food, starving; beds and anchors as respawn points |
 | Combat | Damage stages, armour, enchantments in a fight, shields, melee, projectiles | |
 | Entities | Tracking, saving, the body of a mob: health, gear, effects, drops, leads, riders; the contract for mobs | The mind of a mob, breeding, taming, trading, hives |

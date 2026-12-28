@@ -20,6 +20,7 @@ pub(super) enum Limit {
     Items,
     Restored,
     BlockEntities,
+    Maps,
 }
 
 /// The uses of this tick.

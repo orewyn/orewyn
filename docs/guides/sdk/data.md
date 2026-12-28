@@ -593,6 +593,14 @@ fn told(_ctx: &mut Ctx, reply: &Answer<ItemSlots>) {
 - A mob `villager.` slot is saved with the mob. Vanilla packs that inventory from the first slot when it loads it.
 - `Item::components()` lists the changed components of an item, such as to write it as NBT.
 
+## Make maps
+
+With `host:maps/write`, `ctx.create_map(world, x, z, scale)` makes a blank map and returns its number. The map covers the cell of its scale, 0 to 4, that holds the block. An item `filled_map` with the component `minecraft:map_id` shows it.
+
+The instance does nothing when a player uses an empty map. A plugin reacts to `orewyn:player/use-item`, makes the map, takes the empty map with `ctx.take_items` or `ctx.set_slot` and gives the filled one. `orewyn::maps` shows the item.
+
+A new map is blank. No plugin can draw on it yet ([orewyn#533](https://github.com/orewyn/orewyn/issues/533)).
+
 ## Values on items, worlds, chunks, blocks, players and entities
 
 A plugin stores values where they are saved: on an item, a world, a chunk, a block, a player or an entity. A key is `<plugin ID>/<name>`. A `DataValue` is a boolean, a whole or decimal number, a text, bytes, a list or a group, and reading a missing key or another kind gives `None`.

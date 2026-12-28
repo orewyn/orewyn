@@ -419,6 +419,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "orewyn-test-maps"
+version = "0.0.2"
+dependencies = [
+ "orewyn-sdk",
+]
+
+[[package]]
 name = "orewyn-test-mob-body"
 version = "0.0.2"
 dependencies = [
