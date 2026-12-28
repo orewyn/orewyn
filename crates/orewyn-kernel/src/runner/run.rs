@@ -47,6 +47,7 @@ fn ticks(state: &mut State, stop: &AtomicBool) {
         }
         let started = clock::now();
         state.run_tick();
+        state.stats.pace().skipped();
         let took = started.elapsed();
         state.stats.add_busy(took);
         state.tick_times.add(took);

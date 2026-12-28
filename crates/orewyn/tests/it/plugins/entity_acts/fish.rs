@@ -1,5 +1,6 @@
 //! `fish`: the cast, the bite, the miss and the reel.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -54,7 +55,7 @@ async fn a_line_is_heard_as_it_is_cast_bitten_missed_and_reeled_in() {
 async fn a_stopped_cast_shows_no_bobber() {
     let (instance, mut ann, mut bob, _dir) = pool("test:entity-acts-stop").await;
     use_rod(&mut ann, EAST, 1).await;
-    let seen = bob.others_for(Duration::from_secs(1)).await.unwrap();
+    let seen = bob.others_in(Duration::from_secs(1)).await.unwrap();
     assert_eq!(bobber(&seen), None, "{seen:?}");
     instance.shutdown().await;
 }
@@ -66,10 +67,10 @@ async fn a_stopped_bite_and_reel_leave_the_bobber_in_the_water() {
     let cast = others_until(&mut bob, |o| bobber(o).is_some()).await;
     let id = bobber(&cast).unwrap();
     // With this lure a fish would have bitten by now.
-    let got = ann.client.seen_for(Duration::from_secs(30)).await.unwrap();
+    let got = ann.client.seen_in(Duration::from_secs(30)).await.unwrap();
     assert!(!splashed(&got), "{got:?}");
     use_rod(&mut ann, EAST, 2).await;
-    let got = bob.others_for(Duration::from_secs(1)).await.unwrap();
+    let got = bob.others_in(Duration::from_secs(1)).await.unwrap();
     assert!(!removed(&got, id), "{got:?}");
     instance.shutdown().await;
 }

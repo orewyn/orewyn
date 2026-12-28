@@ -2,6 +2,7 @@
 //! left (milestone 0.2.0).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
 use std::time::Duration;
@@ -73,6 +74,7 @@ async fn start(plugin: &str, extra: &str) -> (Instance, Dir) {
     let config = common::plugins::config(&dir, extra);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .unwrap();
     (instance, dir)
 }

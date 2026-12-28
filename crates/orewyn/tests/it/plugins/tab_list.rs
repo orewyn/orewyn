@@ -2,6 +2,7 @@
 //! listed, for everyone or for one viewer (ADR-0362).
 
 use crate::common;
+use crate::common::clock::InGame;
 
 use std::time::Duration;
 
@@ -12,7 +13,7 @@ use orewyn::tools::testclient::auth::offline_uuid;
 use orewyn::tools::testclient::{Other, TestClient};
 
 async fn seen(client: &mut TestClient) -> Vec<Other> {
-    client.others_for(Duration::from_millis(600)).await.unwrap()
+    client.others_in(Duration::from_millis(600)).await.unwrap()
 }
 
 fn headers(seen: &[Other]) -> Vec<(&str, &str)> {
@@ -82,7 +83,7 @@ async fn a_plugin_changes_the_tab_list_until_it_is_turned_off() {
 
     // Without its package, the next reload removes the plugin.
     std::fs::remove_dir_all(&dir.path).unwrap();
-    let got = ann.others_for(Duration::from_secs(4)).await.unwrap();
+    let got = ann.others_in(Duration::from_secs(4)).await.unwrap();
     assert_eq!(headers(&got), [("", "")], "{got:?}");
     assert_eq!(entry(&got, a), Some((None, 0, true)), "{got:?}");
     assert_eq!(entry(&got, b), Some((None, 0, true)), "{got:?}");

@@ -71,20 +71,16 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     crate::layering::run()?;
     crate::instance_files::check(root)?;
     standards::check(root, members, full)?;
-    // These two take tens of seconds, so they run only after a change to their
-    // inputs, their output or their generator, and beside the lints.
-    let codegen = scope.touches(&["schema/", "codegen", "generated", "version.rs"]);
-    let contracts = scope.touches(&["wit/", "contracts", "witgen", "guest"]);
+    crate::worlds::check(root)?;
+    // This takes tens of seconds, so it runs only after a change to its input,
+    // its output or its generator, and beside the lints.
+    let codegen = scope.touches(&["schema/", "codegen"]);
     let verify = ["--check".to_owned()];
     thread::scope(|threads| {
         let generated = threads.spawn(|| {
             if codegen {
                 eprintln!("check: codegen");
                 crate::codegen::run(&verify)?;
-            }
-            if contracts {
-                eprintln!("check: contracts");
-                crate::contracts::run(&verify)?;
             }
             anyhow::Ok(())
         });

@@ -149,15 +149,16 @@ impl State {
     /// a lit fuse.
     fn minded(&mut self, clicks: &BTreeMap<EntityId, Clicked>) -> BTreeMap<String, Vec<EntityId>> {
         let walkers = self.entities.all.with(Role::Living);
-        let active: Vec<(EntityId, &str, &str, u64)> = walkers
+        let active: Vec<(EntityId, &str, &str, u64, Option<bool>)> = walkers
             .into_iter()
             .filter_map(|id| Some((id, self.entities.all.get(&id)?)))
             .filter(|(_, e)| e.owner.is_none() && !e.steered && !e.wounds.is_dying())
-            .filter(|(_, e)| e.vehicle.is_none() && self.simulates(e))
+            .filter(|(_, e)| self.simulates(e))
             .filter(|(id, e)| !e.no_ai || clicks.contains_key(id) || e.ignited())
             .filter_map(|(id, e)| {
                 let seed = e.uuid.as_u64_pair().1;
-                Some((id, e.world().as_str(), e.kind.info()?.name, seed))
+                let seated = e.vehicle.map(|_| e.no_ai);
+                Some((id, e.world().as_str(), e.kind.info()?.name, seed, seated))
             })
             .collect();
         let mut herds: BTreeMap<String, Vec<EntityId>> = BTreeMap::new();
@@ -165,11 +166,15 @@ impl State {
         let Ok(minds) = self.entities.minds.get_mut() else {
             return herds;
         };
-        for (id, world, kind, seed) in active {
+        for (id, world, kind, seed, seated) in active {
             let providers = self.chunks.get(world).map(|c| &c.providers);
             let Some(mobs) = providers.and_then(|p| p.mobs.as_ref()) else {
                 continue;
             };
+            // Only a plugin's mind is asked about a mob that rides, and not one with `NoAI`.
+            if seated.is_some_and(|no_ai| no_ai || mobs.remote().is_none()) {
+                continue;
+            }
             if mobs.remote().is_none()
                 && let std::collections::btree_map::Entry::Vacant(new) = minds.entry(id)
                 && let Some(mind) = mobs.mind(kind, seed)

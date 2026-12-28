@@ -1,6 +1,7 @@
 //! Sheep that eat grass: a client shears a pen of them and sees one lower its head, the
 //! grass go and its wool come back.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -100,7 +101,7 @@ async fn a_shorn_sheep_eats_a_grass_block_and_can_be_shorn_again() {
         .use_entity(sheep, InteractionHand::MainHand)
         .await
         .unwrap();
-    let got = pen.bob.others_for(Duration::from_secs(1)).await.unwrap();
+    let got = pen.bob.others_in(Duration::from_secs(1)).await.unwrap();
     let wool = dropped(&got);
     assert!(!wool.is_empty(), "{got:?}");
     assert!(wool.iter().all(|&w| w == item("white_wool")), "{got:?}");

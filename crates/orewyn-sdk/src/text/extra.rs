@@ -10,6 +10,7 @@ use super::{Rgb, Span, Text};
 
 /// What a click on a span does.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Click {
     /// Sends this command as the player.
     Run(String),
@@ -34,6 +35,7 @@ pub enum Click {
 
 /// What the client shows while the mouse is over a span.
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub enum Hover {
     /// A text.
     Text(Text),
@@ -48,6 +50,7 @@ pub enum Hover {
 
 /// What the words of a span are.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
+#[non_exhaustive]
 pub enum Content {
     /// The characters as they are.
     #[default]

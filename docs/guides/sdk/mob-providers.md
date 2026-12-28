@@ -104,6 +104,27 @@ let action = MobAction {
 
 The `breeding` rule of the mob that names the mate counts for both parents and the baby. A baby of a third type, such as a mule, takes no looks from its parents.
 
+## Turn into another type
+
+Set `becomes` in a `MobAction` to turn the mob into one of another type where it stands, as vanilla does when a zombie drowns.
+
+```rust,ignore
+use orewyn::chunks::mobs::MobAction;
+
+let action = MobAction {
+    becomes: Some("drowned".into()),
+    ..MobAction::facing(senses.yaw)
+};
+```
+
+- The new mob keeps the name, gear, age, vehicle, riders, lead, tags and plugin values of the old one. It has the health and looks of a new mob.
+- A chest on a mount falls off with what it holds. Tameness and other stored data do not carry over.
+- A mob that does not despawn still does not. One that can despawn still can.
+- The new mob has a new ID, so it gets a new mind. Give its type in `types`, or it stands still.
+- A baby that turns into a type with no babies is grown.
+- The mob's own type, and a name that is not a mob, change nothing.
+- A mob that rides something is asked too. Of its answer, only `looks` and `becomes` count.
+
 ## Mounts
 
 A type with a `mount` can be ridden. Without one, players cannot ride it.
@@ -180,6 +201,10 @@ Your mind decides when the mob gives in:
 `senses.tamed` says whether the mob has an owner. A horse and its kin (also donkeys, mules, llamas and camels) are not told to sit. A baby gets the owner of a tamed parent. Set `wild_young` in the `MobRules` of the baby's type to have it born wild, as vanilla's foals are.
 
 `senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
+
+## Parrots
+
+A parrot walks, and flies while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly`, or drive it up and down yourself. Vanilla's flying speed is 0.4. With no `flight` it sinks slowly, and no fall hurts it. Sitting, following and dancing are yours.
 
 ## Axolotls
 
@@ -283,6 +308,8 @@ let shot = MobAttack::Shoot(MobShot {
 |---|---|
 | `take` | The whole stack of the item with this ID goes into the empty main hand. The item must be wanted and within 1 block of the mob's box, and `mob_griefing` must be on. The stack drops for certain when the mob dies, and the mob no longer despawns |
 | `throw_item` | The mob throws what its main hand holds toward this point, at 0.3 blocks a tick. Nobody can pick it up for 10 ticks. A `throw_item` happens before a `take` |
+| `consumes` | One item of the main hand's stack is used up, as when the mob eats it. Nothing drops, and food effects, sounds and particles are not added. A `consumes` happens after a `throw_item` and before a `take` |
+| `keep` | What the main hand holds drops for certain when the mob dies, as what it took, and the mob no longer despawns. Set it while the mob holds an item that you put there with `ctx.equip_any` (`host:entities/any`), such as one from a chest. A mob keeps the chance until it throws the item |
 | `answer` | `ClickAnswer::Use` uses up one of the clicked item. `ClickAnswer::Become(item)` turns one into `item`. `ClickAnswer::Give` puts one into the mob's empty main hand. `ClickAnswer::Take` gives the player what the mob holds. Creative mode keeps the item. `None` does nothing |
 | `wants` | This mob looks for these items from now on, not for the `wants` of its type. An empty list is none. At most 64. They are not saved |
 
@@ -387,9 +414,11 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `markings` | `name` | `horse` |
 | `collar_color` | `name` | A dye colour, for a `wolf` or `cat` that is `tamed` |
 | `pose` | `name` | Any type, such as `standing`, `sleeping`, `sitting` or `croaking`. A model that has no such pose looks as before |
-| `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling` |
+| `state` | `name` | `armadillo`: `idle`, `rolling`, `scared`, `unrolling`. `copper_golem`: `idle`, `getting_item`, `getting_no_item`, `dropping_item`, `dropping_no_item`. `sniffer`: `idling`, `feeling_happy`, `scenting`, `sniffing`, `searching`, `digging`, `rising` |
 | `puff_state` | `number` | `pufferfish`: 0 small, 1 half puffed up, 2 puffed up. The mob's box grows with it, to 1.4 and 2 times |
-| `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`; `fox` |
+| `weather_state` | `name` | `copper_golem`: `unaffected`, `exposed`, `weathered`, `oxidized` |
+| `sitting`, `sleeping` | `flag` | `wolf`, `cat`, `parrot`, `fox`, `panda`; `fox` |
+| `crouching`, `interested`, `pouncing`, `faceplanted` | `flag` | `fox`: it crouches, tilts its head, dives in a pounce or sticks head first in the snow. It keeps each one until you set it to `false` |
 | `tamed` | `flag` | `wolf`, `cat`, `parrot`, `nautilus`, `zombie_nautilus`. It does not give the mob an owner |
 | `sheared` | `flag` | `sheep`, `bogged` |
 | `charged` | `flag` | `creeper`, `blaze`, `ghast` |
@@ -398,7 +427,11 @@ let action = MobAction { looks, ..MobAction::facing(senses.yaw) };
 | `playing_dead` | `flag` | `axolotl` |
 | `resting` | `flag` | `bat`, hanging from a ceiling |
 | `dancing` | `flag` | `allay` |
+| `rolling`, `sneezing`, `on_back` | `flag` | `panda` |
+| `eating` | `flag` | `panda`, chewing what it holds in its main hand |
 | `profession`, `villager_type`, `level` | `name`, `name`, `number` | `villager`, `zombie_villager`. Set the three together: one that you leave out becomes `none`, `plains` or 1 |
+
+A panda's genes have no key: write `MainGene` and `HiddenGene` into its entity data, and clients see them.
 
 `baby` and `size` are refused, because they change the body. When a type does not have a key, or a key does not take its value, the instance logs it and changes none of the looks of that answer. The rest of the answer applies.
 

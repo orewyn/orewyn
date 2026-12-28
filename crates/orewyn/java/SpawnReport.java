@@ -10,19 +10,21 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.server.Bootstrap;
 import net.minecraft.server.packs.PackType;
 import net.minecraft.server.packs.repository.ServerPacksSource;
 import net.minecraft.server.packs.resources.MultiPackResourceManager;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.tags.TagLoader;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.level.EmptyBlockGetter;
-import net.minecraft.world.level.NaturalSpawner;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.phys.AABB;
@@ -33,8 +35,12 @@ import net.minecraft.world.phys.AABB;
  * state the types that may stand on it and in it. Run by {@code cargo xtask extract-data}; the
  * output is not committed.
  *
- * <p>{@code on} and {@code inside} are hexadecimal bit sets over {@code types}, in its order.
- * {@code flags}: 1 redstone conductor, 2 water, 4 lava, 8 air.
+ * <p>Every block tag is empty here: the cycle applies the tags of the world's packs (ADR-2585).
+ * {@code on} and {@code hurts} are hexadecimal bit sets over {@code types}, in its order:
+ * the types that may stand on the state, and those that it endangers whatever its tags.
+ * {@code flags}: 1 redstone conductor, 2 water, 4 lava, 8 air, 16 a mob has room in it,
+ * 32 a redstone conductor if it is in {@code #causes_suffocation}. A type's {@code immune}
+ * is the block tag that keeps blocks from endangering it.
  */
 public final class SpawnReport {
     public static void main(String[] args) throws Exception {
@@ -55,8 +61,10 @@ public final class SpawnReport {
             AABB box = type.getSpawnAABB(0.0, 0.0, 0.0);
             types.add("{\"name\":\"" + BuiltInRegistries.ENTITY_TYPE.getKey(type) + "\",\"category\":\""
                     + type.getCategory().getName() + "\",\"width\":" + box.getXsize() + ",\"height\":" + box.getYsize()
-                    + ",\"far\":" + type.canSpawnFarFromPlayer() + "}");
+                    + ",\"far\":" + type.canSpawnFarFromPlayer() + ",\"fire_immune\":" + type.fireImmune()
+                    + ",\"immune\":\"" + ((TagKey<?>) field(EntityType.class, "immuneTo", type)).location() + "\"}");
         }
+        Object byDefault = field(BlockBehaviour.Properties.class, "isRedstoneConductor", BlockBehaviour.Properties.of());
         Map<String, Integer> ids = new LinkedHashMap<>();
         StringBuilder states = new StringBuilder();
         for (int id = 0; id < Block.BLOCK_STATE_REGISTRY.size(); id++) {
@@ -64,7 +72,7 @@ public final class SpawnReport {
             if (s == null) {
                 throw new IllegalStateException("gap in state ids at " + id);
             }
-            String kind = kind(s, mobs);
+            String kind = kind(s, mobs, byDefault);
             Integer known = ids.get(kind);
             if (known == null) {
                 known = ids.size();
@@ -80,28 +88,41 @@ public final class SpawnReport {
     }
 
     /** One block state as the report has it; states that read the same share one entry. */
-    private static String kind(BlockState s, List<EntityType<?>> mobs) {
+    private static String kind(BlockState s, List<EntityType<?>> mobs, Object byDefault)
+            throws ReflectiveOperationException {
         var level = EmptyBlockGetter.INSTANCE;
         FluidState fluid = s.getFluidState();
         java.math.BigInteger on = java.math.BigInteger.ZERO;
-        java.math.BigInteger inside = java.math.BigInteger.ZERO;
+        java.math.BigInteger hurts = java.math.BigInteger.ZERO;
         for (int i = 0; i < mobs.size(); i++) {
             EntityType<?> type = mobs.get(i);
             if (s.isValidSpawn(level, BlockPos.ZERO, type)) {
                 on = on.setBit(i);
             }
-            if (NaturalSpawner.isValidEmptySpawnBlock(level, BlockPos.ZERO, s, fluid, type)) {
-                inside = inside.setBit(i);
+            if (type.isBlockDangerous(s)) {
+                hurts = hurts.setBit(i);
             }
         }
+        // What NaturalSpawner.isValidEmptySpawnBlock asks, without tags and dangers.
+        boolean full = s.isCollisionShapeFullBlock(level, BlockPos.ZERO);
+        boolean room = !full && !s.isSignalSource() && fluid.isEmpty();
+        boolean usual = field(BlockBehaviour.BlockStateBase.class, "isRedstoneConductor", s) == byDefault;
         int flags = (s.isRedstoneConductor(level, BlockPos.ZERO) ? 1 : 0)
+                | (room ? 16 : 0)
+                | (usual && full ? 32 : 0)
                 | (fluid.is(FluidTags.WATER) ? 2 : 0)
                 | (fluid.is(FluidTags.LAVA) ? 4 : 0)
                 | (s.isAir() ? 8 : 0);
-        return "{\"on\":\"" + on.toString(16) + "\",\"inside\":\"" + inside.toString(16) + "\",\"flags\":" + flags + "}";
+        return "{\"on\":\"" + on.toString(16) + "\",\"hurts\":\"" + hurts.toString(16) + "\",\"flags\":" + flags + "}";
     }
 
-    /** The block and fluid tags of the vanilla pack, which the spawn checks read. */
+    private static Object field(Class<?> of, String name, Object on) throws ReflectiveOperationException {
+        var field = of.getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(on);
+    }
+
+    /** The fluid tags of the vanilla pack, and every block tag empty. */
     private static void loadTags() throws IOException {
         var resources = new MultiPackResourceManager(PackType.SERVER_DATA,
                 List.of(ServerPacksSource.createVanillaPackSource().fullResources()));
@@ -109,5 +130,6 @@ public final class SpawnReport {
         for (Registry.PendingTags<?> tags : TagLoader.loadTagsForExistingRegistries(resources, builtin)) {
             tags.apply();
         }
+        BuiltInRegistries.BLOCK.prepareTagReload(new TagLoader.LoadResult<>(Registries.BLOCK, Map.of())).apply();
     }
 }

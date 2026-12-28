@@ -6,9 +6,9 @@
 
 mod code;
 mod coverage;
+mod drift;
 pub mod eval;
 pub mod examples;
-mod fingerprint;
 mod glob;
 mod layout;
 mod names;
@@ -19,7 +19,7 @@ mod tests;
 use std::collections::BTreeSet;
 use std::fs;
 
-use anyhow::{Result, bail};
+use anyhow::{Context, Result, bail};
 
 use crate::workspace_root;
 
@@ -33,20 +33,26 @@ pub fn run(args: &[String]) -> Result<()> {
         let Some(found) = skills.iter().find(|s| &s.name == name) else {
             bail!("no skill {name:?} in skills/")
         };
-        return fingerprint::accept(&root, found);
+        let changes = drift::Changes::since_main(&root)?
+            .context("--accept needs origin/main; run `git fetch origin main`")?;
+        return drift::accept(&root, found, &changes, &drift::branch(&root)?);
     }
     check(&root, &skills)
 }
 
 fn check(root: &std::path::Path, skills: &[skill::Skill]) -> Result<()> {
-    eprintln!("check: skills (layout, names, code, coverage, fingerprints)");
+    eprintln!("check: skills (layout, names, code, coverage, drift)");
     let mut problems = Vec::new();
     layout::check(root, skills, &mut problems);
     let known = names::Known::read(root);
+    let changes = drift::Changes::since_main(root)?;
+    if changes.is_none() {
+        eprintln!("check: no origin/main to compare with, so no drift check");
+    }
     for s in skills {
         let own = example_ids(&s.dir.join("examples"));
         names::check(root, s, &known, &own, &mut problems);
-        fingerprint::check(root, s, &mut problems);
+        drift::check(root, s, changes.as_ref(), &mut problems);
     }
     // Compile only when the cheap checks found nothing: one error at a time reads better.
     if problems.is_empty() {

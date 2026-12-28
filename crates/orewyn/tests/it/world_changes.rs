@@ -3,6 +3,7 @@
 //! or is pushed into water sets no more than powder that water reaches.
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use common::building::{assert_blocks, joined, providers, state_of, world};
 use common::clients::only;
@@ -50,6 +51,7 @@ async fn a_plugin_keeps_blocks_as_they_are() {
     let config = plugins::config(&dir, &text);
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let mut ann = joined(&instance, "Ann").await;
     for (z, beside, before, _) in PAIRS {
@@ -102,6 +104,7 @@ async fn a_plugin_keeps_concrete_powder_that_falls_or_is_moved_into_water() {
     let config = plugins::config(&dir, &world("creative", 0.5, None));
     let instance = Instance::start_full(&config, Vec::new(), None, &providers("stone"))
         .await
+        .inspect(count_ticks)
         .expect("instance starts");
     let mut ann = joined(&instance, "Ann").await;
     let set = |x: i32, y: i32, z: i32, block: &str| {

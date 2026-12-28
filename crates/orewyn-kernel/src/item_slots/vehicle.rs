@@ -6,12 +6,9 @@ use orewyn_shared::world::{PlacedBody, SavedPlaced};
 use uuid::Uuid;
 
 use super::{Owner, SlotStack};
-use crate::kernel::boat::Boat;
 use crate::kernel::inventory::Holding;
-use crate::kernel::minecart::Cart;
 use crate::kernel::placed::PlacedEdit;
 use crate::kernel::tick::State;
-use crate::kernel::vehicle::Fleet;
 use crate::model::item::ItemStack;
 
 /// The slot numbers of the equipment of a stand, in its order.
@@ -27,16 +24,8 @@ const STAND: [u8; 6] = [
 impl State {
     pub(super) fn vehicle_or_placed(&self, uuid: Uuid) -> Option<Owner> {
         for (world, chunks) in &self.chunks {
-            let cart = chunks.carts.iter().map(|(n, _)| n);
-            let cart = cart
-                .into_iter()
-                .find(|&n| Fleet::<Cart>::uuid(world, n) == uuid)
-                .map(Holding::Cart);
-            let boat = || {
-                let mut boats = chunks.boats.iter().map(|(n, _)| n);
-                let found = boats.find(|&n| Fleet::<Boat>::uuid(world, n) == uuid);
-                found.map(Holding::Boat)
-            };
+            let cart = chunks.carts.find(world, uuid).map(Holding::Cart);
+            let boat = || chunks.boats.find(world, uuid).map(Holding::Boat);
             if let Some(held) = cart.or_else(boat) {
                 return Some(Owner::Vehicle(world.clone(), held));
             }

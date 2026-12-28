@@ -16,7 +16,7 @@ pub struct ItemEntity {
 }
 
 /// The data that `summon` gives an entity.
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub struct SummonData {
     /// The data as network NBT.
     pub nbt: Vec<u8>,
@@ -39,8 +39,20 @@ impl SummonData {
     /// The data of its SNBT `text`; `None` for text that is no compound.
     #[must_use]
     pub fn parse(text: &str) -> Option<Self> {
-        let data = snbt::parse(text).ok()?;
-        Some(Self {
+        Some(Self::of(&snbt::parse(text).ok()?))
+    }
+
+    /// The data of network NBT that is exactly one compound.
+    #[must_use]
+    pub fn decode(mut bytes: &[u8]) -> Option<Self> {
+        let data = NbtCompound::decode_stored(&mut bytes).ok()?;
+        bytes.is_empty().then(|| Self::of(&data))
+    }
+
+    /// What the entity NBT `data` says.
+    #[must_use]
+    pub fn of(data: &NbtCompound) -> Self {
+        Self {
             trap: data.get("SkeletonTrap") == Some(&Nbt::Byte(1)),
             age: match data.get("Age") {
                 Some(&Nbt::Int(age)) => Some(age),
@@ -52,9 +64,9 @@ impl SummonData {
                 Some(&Nbt::Int(love)) => u16::try_from(love).unwrap_or_default(),
                 _ => 0,
             },
-            tame: tame_of(&data),
-            nbt: encode_to_vec(&data),
-        })
+            tame: tame_of(data),
+            nbt: encode_to_vec(data),
+        }
     }
 }
 

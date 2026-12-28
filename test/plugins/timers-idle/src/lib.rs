@@ -13,6 +13,8 @@ struct Idle {
 // plugin every tick. `Handlers::tick` still runs at the end of each call that does happen.
 impl orewyn::plugin::StationHandlers for Idle {}
 
+impl orewyn::plugin::BlockHandlers for Idle {}
+
 impl orewyn::plugin::Handlers for Idle {
     fn world_event(&mut self, ctx: &mut Ctx, event: &WorldEvent) {
         self.player = Some(event.player);

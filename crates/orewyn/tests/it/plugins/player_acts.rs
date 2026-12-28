@@ -4,6 +4,7 @@
 mod interact;
 mod items;
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -171,9 +172,9 @@ async fn others_see_no_swing_that_a_plugin_refuses() {
     for (id, swings) in [(SEE, true), (STOP, false)] {
         let (instance, mut ann, _dir) = ann_with(id).await;
         let mut bob = joined(&instance, "Bob").await;
-        bob.others_for(Duration::from_millis(500)).await.unwrap();
+        bob.others_in(Duration::from_millis(500)).await.unwrap();
         ann.client.swing().await.unwrap();
-        let got: Vec<Other> = bob.others_for(Duration::from_millis(1200)).await.unwrap();
+        let got: Vec<Other> = bob.others_in(Duration::from_millis(1200)).await.unwrap();
         let swung = got.iter().any(|o| matches!(o, Other::Swung { .. }));
         assert_eq!(swung, swings, "{id} {got:?}");
         instance.shutdown().await;

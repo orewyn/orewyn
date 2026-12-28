@@ -1,5 +1,6 @@
 //! Filled maps: what a client sees of the maps that it and others hold and hang.
 
+use crate::common::clock::InGame;
 use std::path::Path;
 use std::time::Duration;
 
@@ -62,7 +63,7 @@ pub(super) async fn take_map(client: &mut TestClient, id: i32) {
 
 /// Ann's picture of the maps that reach her in the next `ms` milliseconds.
 pub(super) async fn watch(client: &mut TestClient, picture: &mut MapPicture, ms: u64) {
-    for seen in client.seen_for(Duration::from_millis(ms)).await.unwrap() {
+    for seen in client.seen_in(Duration::from_millis(ms)).await.unwrap() {
         if let Seen::MapData(update) = seen {
             picture.apply(&update);
         }
@@ -133,7 +134,7 @@ async fn a_plugin_makes_the_new_map_of_a_used_empty_map() {
     assert_eq!(picture.id, 0);
     assert!(picture.colors.iter().all(|c| *c == 0));
     // Nothing changes, so nothing is sent again.
-    let still = ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    let still = ann.seen_in(Duration::from_secs(1)).await.unwrap();
     assert!(!still.iter().any(|s| matches!(s, Seen::MapData(_))));
     instance.shutdown().await;
     assert_eq!(saved_colors(dir.path()), picture.colors);
@@ -146,7 +147,7 @@ async fn without_a_plugin_a_used_empty_map_makes_nothing() {
     let instance = start(&config, "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     use_map(&instance, &mut ann).await;
-    let seen = ann.seen_for(Duration::from_secs(1)).await.unwrap();
+    let seen = ann.seen_in(Duration::from_secs(1)).await.unwrap();
     assert!(!seen.iter().any(|s| matches!(s, Seen::MapData(_))));
     instance.shutdown().await;
     assert!(!dir.path().join("data/minecraft/maps/0.dat").exists());

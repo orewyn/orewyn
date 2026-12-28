@@ -2,6 +2,7 @@
 //! (issues #643, #644 and #675 for crossbows). The submodule holds the other items that
 //! are used over time.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use orewyn::instance::Instance;
@@ -27,8 +28,8 @@ async fn duel(east: f64, gives: &[&str]) -> (Instance, TestClient, TestClient) {
     for item in gives {
         instance.command(&format!("give Ann {item}"));
     }
-    ann.others_for(Duration::from_millis(600)).await.unwrap();
-    bob.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(600)).await.unwrap();
+    bob.others_in(Duration::from_millis(300)).await.unwrap();
     (instance, ann, bob)
 }
 
@@ -48,7 +49,7 @@ pub(crate) async fn shoot(client: &mut TestClient, look: (f32, f32), ms: u64) {
         .use_item(InteractionHand::MainHand, look, 1)
         .await
         .unwrap();
-    client.seen_for(Duration::from_millis(ms)).await.unwrap();
+    client.seen_in(Duration::from_millis(ms)).await.unwrap();
     client
         .dig(
             PlayerActionKind::ReleaseUseItem,
@@ -71,7 +72,7 @@ async fn a_full_draw_hurts_the_player_it_hits() {
     let (instance, mut ann, mut bob) = archers().await;
     // A little up, as the arrow falls on the way.
     shoot(&mut ann, (EAST, -2.0), 1300).await;
-    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(800)).await.unwrap();
     let health = got.iter().find_map(|f| match f {
         Fought::Health(h) => Some(*h),
         _ => None,
@@ -96,7 +97,7 @@ async fn an_arrow_in_the_ground_is_picked_up_again() {
 async fn a_bow_without_arrows_shoots_nothing() {
     let (instance, mut ann, mut bob) = duel(6.5, &["bow 1"]).await;
     shoot(&mut ann, (180.0, -10.0), 1100).await;
-    let got = bob.others_for(Duration::from_millis(500)).await.unwrap();
+    let got = bob.others_in(Duration::from_millis(500)).await.unwrap();
     assert_eq!(spawned(&got), 0, "{got:?}");
     instance.shutdown().await;
 }
@@ -105,7 +106,7 @@ async fn a_bow_without_arrows_shoots_nothing() {
 async fn a_thrown_trident_does_eight_damage() {
     let (instance, mut ann, mut bob) = trident().await;
     shoot(&mut ann, (EAST, 0.0), 700).await;
-    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(800)).await.unwrap();
     assert!(got.contains(&Fought::Health(12.0)), "{got:?}");
     instance.shutdown().await;
 }
@@ -139,7 +140,7 @@ async fn a_loaded_crossbow_keeps_its_arrow_and_shoots_it_later() {
     ann.use_item(InteractionHand::MainHand, (EAST, 0.0), 1)
         .await
         .unwrap();
-    ann.seen_for(Duration::from_millis(1600)).await.unwrap();
+    ann.seen_in(Duration::from_millis(1600)).await.unwrap();
     ann.dig(
         PlayerActionKind::ReleaseUseItem,
         [0, 0, 0],
@@ -154,7 +155,7 @@ async fn a_loaded_crossbow_keeps_its_arrow_and_shoots_it_later() {
     ann.use_item(InteractionHand::MainHand, (EAST, 0.0), 2)
         .await
         .unwrap();
-    let got = bob.fought_for(Duration::from_millis(800)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(800)).await.unwrap();
     let health = got.iter().find_map(|f| match f {
         Fought::Health(h) => Some(*h),
         _ => None,
@@ -172,16 +173,16 @@ async fn flies_past(instance: Instance, mut ann: TestClient, mut bob: TestClient
     instance.command("gamerule pvp false");
     // A wall behind Bob, so that what passes them stops where Ann still sees it.
     instance.command("fill 10 63 -2 10 68 3 stone");
-    ann.others_for(Duration::from_millis(300)).await.unwrap();
+    ann.others_in(Duration::from_millis(300)).await.unwrap();
     shoot(&mut ann, (EAST, -2.0), ms).await;
-    let flown = ann.others_for(Duration::from_millis(1500)).await.unwrap();
+    let flown = ann.others_in(Duration::from_millis(1500)).await.unwrap();
     let farthest = flown.iter().filter_map(|o| match o {
         Other::Moved { position, .. } => Some(position.0),
         _ => None,
     });
     let farthest = farthest.fold(0.0, f64::max);
     assert!(farthest > 8.0, "{farthest}: {flown:?}");
-    let got = bob.fought_for(Duration::from_millis(300)).await.unwrap();
+    let got = bob.fought_in(Duration::from_millis(300)).await.unwrap();
     let hurt = got.iter().any(|f| matches!(f, Fought::Health(_)));
     assert!(!hurt, "{got:?}");
     instance.shutdown().await;

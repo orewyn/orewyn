@@ -4,7 +4,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use super::skill::{Skill, front_matter};
-use super::{code, coverage, fingerprint, glob, layout, names};
+use super::{code, coverage, drift, glob, layout, names};
 use crate::workspace_root;
 
 fn temp(tag: &str) -> PathBuf {
@@ -109,40 +109,48 @@ fn a_flag_that_does_not_exist_and_a_link_that_does_not_resolve_fail() {
 }
 
 #[test]
-fn a_changed_source_fails_until_accepted() {
-    let root = temp("print");
+fn a_changed_source_fails_until_the_skill_folder_changes() {
+    let root = temp("drift");
     let skill = skill_in(&root, "orewyn-demo", GOOD);
     fs::write(root.join("src.txt"), "one").unwrap_or_default();
     fs::write(skill.dir.join("sources.toml"), "sources = [\"src.txt\"]\n").unwrap_or_default();
-    fingerprint::accept(&root, &skill).unwrap_or_else(|e| panic!("{e}"));
-    let mut problems = Vec::new();
-    fingerprint::check(&root, &skill, &mut problems);
-    assert!(problems.is_empty(), "{problems:?}");
-    fs::write(root.join("src.txt"), "two").unwrap_or_default();
-    fingerprint::check(&root, &skill, &mut problems);
-    assert!(
+    let git = |args: &[&str]| {
+        let done = std::process::Command::new("git")
+            .current_dir(&root)
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(["-c", "commit.gpgsign=false", "-c", "core.hooksPath=none"])
+            .args(args)
+            .output();
+        assert!(done.is_ok_and(|o| o.status.success()), "git {args:?}");
+    };
+    git(&["init", "-q"]);
+    git(&["add", "-A"]);
+    git(&["commit", "-qm", "base"]);
+    git(&["update-ref", "refs/remotes/origin/main", "HEAD"]);
+    let problems = || {
+        let changes = drift::Changes::since_main(&root).unwrap_or_else(|e| panic!("{e}"));
+        let mut problems = Vec::new();
+        drift::check(&root, &skill, changes.as_ref(), &mut problems);
         problems
+    };
+    assert!(problems().is_empty(), "{:?}", problems());
+
+    fs::write(root.join("src.txt"), "two").unwrap_or_default();
+    let found = problems();
+    assert!(
+        found
             .iter()
             .any(|p| p.contains("src.txt") && p.contains("--accept orewyn-demo")),
-        "{problems:?}"
+        "{found:?}"
     );
-    fingerprint::accept(&root, &skill).unwrap_or_else(|e| panic!("{e}"));
-    let mut again = Vec::new();
-    fingerprint::check(&root, &skill, &mut again);
-    assert!(again.is_empty(), "{again:?}");
-}
 
-#[test]
-fn accept_solves_a_merge_conflict_in_the_fingerprints() {
-    let root = temp("conflict");
-    let skill = skill_in(&root, "orewyn-demo", GOOD);
-    fs::write(root.join("src.txt"), "one").unwrap_or_default();
-    let conflicted = "sources = [\"src.txt\"]\n\n[fingerprint]\n<<<<<<< HEAD\n\"src.txt\" = \"a\"\n=======\n\"src.txt\" = \"b\"\n>>>>>>> main\n";
-    fs::write(skill.dir.join("sources.toml"), conflicted).unwrap_or_default();
-    fingerprint::accept(&root, &skill).unwrap_or_else(|e| panic!("{e}"));
-    let mut problems = Vec::new();
-    fingerprint::check(&root, &skill, &mut problems);
-    assert!(problems.is_empty(), "{problems:?}");
+    let changes = drift::Changes::since_main(&root)
+        .ok()
+        .flatten()
+        .unwrap_or_else(|| panic!("no origin/main"));
+    drift::accept(&root, &skill, &changes, "a/branch").unwrap_or_else(|e| panic!("{e}"));
+    assert!(problems().is_empty(), "{:?}", problems());
+    assert!(skill.dir.join("reviews/a-branch").exists());
 }
 
 #[test]

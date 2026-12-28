@@ -9,7 +9,9 @@
 
 use std::collections::BTreeMap;
 
-use crate::model::{Tracked, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget};
+use crate::model::{
+    PlayerWaypoint, Tracked, WaypointChange, WaypointIcon, WaypointOp, WaypointTarget,
+};
 
 mod beacon;
 mod roster;
@@ -53,6 +55,15 @@ impl State {
             icons.remove(&player);
         } else {
             icons.insert(player, icon);
+        }
+    }
+
+    /// A player's waypoint, for plugins to read.
+    pub(crate) fn waypoint_of(&self, player: EntityId) -> PlayerWaypoint {
+        let body = self.bodies.get(&player).copied().unwrap_or_default();
+        PlayerWaypoint {
+            transmits: self.transmits(player, body.stance),
+            icon: self.waypoint_icon(player),
         }
     }
 

@@ -25,7 +25,18 @@ impl State {
     }
 
     /// Does what the mind of `id` chose in this tick.
-    pub(super) fn act(&mut self, id: EntityId, action: MobAction) {
+    pub(super) fn act(&mut self, id: EntityId, mut action: MobAction) {
+        // What rides something does not move itself: of its answer, only what it looks
+        // like and what it turns into count.
+        let riding = self
+            .entities
+            .all
+            .get(&id)
+            .is_some_and(|e| e.vehicle.is_some());
+        if riding {
+            self.change_only(id, &action);
+            return;
+        }
         self.act_on_riders(id, &action);
         // The client of its rider moves it.
         let reined = self.is_reined(id);
@@ -37,9 +48,7 @@ impl State {
             return;
         }
         if reined {
-            if !action.looks.is_empty() {
-                self.dress(id, &action.looks);
-            }
+            self.change_only(id, &action);
             return;
         }
         if let Some(to) = action.teleport {
@@ -53,11 +62,11 @@ impl State {
             Some(Jet::Glide) => e.velocity = e.velocity.map(|v| v * 0.9),
             None => {}
         }
-        if let Some(body) = &mut e.living {
-            body.drive = Some(action.drive);
-        }
+        e.living
+            .iter_mut()
+            .for_each(|body| body.drive = Some(action.drive));
         self.choose_target(id, action.target);
-        self.act_with_items(id, action.wants, action.throw_item, action.take);
+        self.act_with_items(id, &mut action);
         if !action.looks.is_empty() {
             self.dress(id, &action.looks);
         }
@@ -76,9 +85,7 @@ impl State {
         if let Some(step) = action.curl {
             self.curl(id, step);
         }
-        if let Some(power) = action.hop {
-            self.hop(id, power);
-        }
+        action.hop.into_iter().for_each(|power| self.hop(id, power));
         if action.lays {
             self.lay(id);
         }
@@ -91,20 +98,42 @@ impl State {
         if let Some(attack) = action.attack {
             self.mob_attack(id, attack);
         }
+        // Last, so that the old mob does what else its mind chose.
+        if let Some(kind) = &action.becomes {
+            self.become_kind(id, kind);
+        }
     }
 
-    /// What the mob looks for, throws and takes.
-    fn act_with_items(
-        &mut self,
-        id: EntityId,
-        wants: Option<Vec<String>>,
-        throw: Option<[f64; 3]>,
-        take: Option<u128>,
-    ) {
-        if let Some(wants) = wants {
+    /// Shows the looks and turns the mob, which its mind does not move.
+    fn change_only(&mut self, id: EntityId, action: &MobAction) {
+        if self
+            .entities
+            .all
+            .get(&id)
+            .is_none_or(|e| e.wounds.is_dying())
+        {
+            return;
+        }
+        if !action.looks.is_empty() {
+            self.dress(id, &action.looks);
+        }
+        if let Some(kind) = &action.becomes {
+            self.become_kind(id, kind);
+        }
+    }
+
+    /// What the mob looks for, throws, uses up, takes and keeps.
+    fn act_with_items(&mut self, id: EntityId, action: &mut MobAction) {
+        if let Some(wants) = action.wants.take() {
             self.set_wants(id, wants);
         }
-        self.mob_carry(id, throw, take);
+        self.mob_carry(
+            id,
+            action.throw_item,
+            action.consumes,
+            action.take,
+            action.keep,
+        );
     }
 
     /// The baby that the mob has, and the copy that it makes of itself.

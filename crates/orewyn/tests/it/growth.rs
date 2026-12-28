@@ -2,6 +2,7 @@
 //! and bone meal that the client uses grows wheat (milestone 0.2.3).
 
 use crate::common;
+use crate::common::clock::count_ticks;
 
 use std::sync::Arc;
 
@@ -83,6 +84,7 @@ async fn start(random_tick_speed: u32) -> Instance {
     let providers = WorldProviders::default().generator("test:flat", Arc::new(Garden::new()));
     Instance::start_full(&config, Vec::new(), None, &providers)
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

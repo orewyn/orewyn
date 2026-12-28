@@ -62,9 +62,9 @@ bench = ["testclient", "dep:rlimit", "dep:sysinfo", "orewyn-behaviour/bench", "o
 # The plugin test harness, `orewyn::test` in the SDK.
 harness = ["instance", "testclient", "dep:tempfile", "orewyn-model/harness"]
 # The contract generator.
-witgen = ["dep:tempfile", "dep:wit-bindgen-core", "dep:wit-bindgen-rust", "dep:wit-parser"]
+witgen = ["dep:orewyn-witgen"]
 cargo-orewyn = ["witgen"]
-xtask = ["witgen", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
+xtask = ["witgen", "dep:orewyn-codegen", "dep:tempfile", "dep:proc-macro2", "dep:quote", "dep:sha1", "dep:syn", "dep:ureq"]
 # The counting allocator (ADR-0055).
 metrics = ["instance", "dep:stats_alloc"]
 # `Arbitrary` packets, for the codec round trips.
@@ -88,6 +88,8 @@ orewyn-slime = { path = "../orewyn-slime" }
 orewyn-datapack = { path = "../orewyn-datapack" }
 orewyn-storage = { path = "../orewyn-storage" }
 orewyn-telemetry = { path = "../orewyn-telemetry" }
+orewyn-codegen = { path = "../orewyn-codegen", optional = true }
+orewyn-witgen = { path = "../orewyn-witgen", optional = true }
 orewyn-testclient = { path = "../orewyn-testclient", optional = true }
 anyhow = { workspace = true }
 bytes = { workspace = true }
@@ -149,9 +151,6 @@ tracing-opentelemetry = { workspace = true, optional = true }
 tracing-subscriber = { workspace = true, optional = true }
 ureq = { workspace = true, optional = true }
 wasmtime = { workspace = true, features = ["runtime", "cranelift", "component-model", "pooling-allocator", "std", "cache"], optional = true }
-wit-bindgen-core = { workspace = true, optional = true }
-wit-bindgen-rust = { workspace = true, optional = true }
-wit-parser = { workspace = true, optional = true }
 
 [target.'cfg(unix)'.dependencies]
 # The console reads the terminal.

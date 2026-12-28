@@ -54,8 +54,13 @@ pub enum BlockDeed {
 /// Something that a player did or that happened to them.
 #[derive(Debug, Clone, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Deed {
-    /// One tick of holding the use of an item, such as a spyglass.
-    UsingItem(DeedItem),
+    /// One tick of holding the use of an item.
+    UsingItem {
+        /// The item in use.
+        item: DeedItem,
+        /// The type of the entity that the player sees through a spyglass.
+        looking_at: Option<String>,
+    },
     /// One second online: vanilla's `tick` and `location`.
     Second,
     /// A stack of the inventory changed.
@@ -154,8 +159,13 @@ pub enum Deed {
     Crafted(String),
     /// The player unlocked the recipe.
     Unlocked(String),
-    /// A trade with a villager: what it gave.
-    Traded(DeedItem),
+    /// A trade with a villager.
+    Traded {
+        /// The type of what the player traded with, with its namespace.
+        villager: String,
+        /// What it gave.
+        item: DeedItem,
+    },
     /// The player lay down in a bed.
     SleptInBed,
     /// Two animals that the player fed had a baby: their type, with its namespace.

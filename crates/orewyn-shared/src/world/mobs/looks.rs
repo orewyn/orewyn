@@ -13,7 +13,13 @@ pub struct MobLooks(Compound);
 
 impl MobLooks {
     /// Sets a key that takes a name of vanilla, without `minecraft:`: `variant`, `color`,
-    /// `markings`, `collar_color`, `pose`, `state`, `profession` or `villager_type`.
+    /// `markings`, `collar_color`, `pose`, `state`, `weather_state`, `profession` or
+    /// `villager_type`.
+    ///
+    /// The `state` of an armadillo is `idle`, `rolling`, `scared` or `unrolling`. That of a
+    /// copper golem is `idle`, `getting_item`, `getting_no_item`, `dropping_item` or
+    /// `dropping_no_item`. That of a sniffer is `idling`, `feeling_happy`, `scenting`,
+    /// `sniffing`, `searching`, `digging` or `rising`.
     #[must_use]
     pub fn name(mut self, key: &str, name: &str) -> Self {
         self.0.insert(key.into(), Tag::String(name.into()));
@@ -21,7 +27,9 @@ impl MobLooks {
     }
 
     /// Sets a key that is on or off: `sitting`, `sleeping`, `tamed`, `sheared`, `charged`,
-    /// `pumpkin`, `standing`, `resting` or `dancing`.
+    /// `pumpkin`, `standing`, `resting`, `dancing` or `playing_dead`. A fox also has `crouching`,
+    /// `interested`, `pouncing` and `faceplanted`. A panda also has `eating`, `rolling`,
+    /// `sneezing` and `on_back`.
     #[must_use]
     pub fn flag(mut self, key: &str, on: bool) -> Self {
         self.0.insert(key.into(), Tag::Byte(on.into()));

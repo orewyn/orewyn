@@ -61,6 +61,10 @@ impl GameEdge {
             // client has no hardcore hearts. Upgrade path: add it to the view.
             hardcore: BTreeSet::new(),
         };
+        let mut registries = self.front.registries.clone();
+        if !view.tags.is_empty() {
+            registries.tags = view.tags;
+        }
         let parts = Parts {
             players: None,
             link: self.link.clone(),
@@ -68,7 +72,7 @@ impl GameEdge {
             blocks: Arc::clone(&self.front.blocks),
             access: Arc::clone(&self.front.access),
             spawns,
-            registries: &self.front.registries,
+            registries: &registries,
         };
         let front = &self.front;
         let edge = front

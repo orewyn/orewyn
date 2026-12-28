@@ -4,14 +4,11 @@
 //! the `Age` of a baby animal, the `Owner`, `Sitting`, `Trusting` and `InLove` of an animal, and `IsBaby` and `CanBreakDoors` of a zombie, and the `Tags` of any of them; the rest is kept and saved with it, as a
 //! spawn egg's. Upgrade path: the other entity types and what the kernel runs of saved mobs.
 
-use orewyn_shared::world::spawning::Looks;
-
 use crate::model::command::Invocation;
 use crate::model::item::SummonData;
 
 use super::Source;
 use crate::kernel::lightning::Cause;
-use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
 pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
@@ -44,34 +41,10 @@ pub(super) fn summon(st: &mut State, by: &Source, i: &Invocation) {
             return st.reply(by, "Unable to summon entity: its data is not supported");
         }
         st.lightning_strikes(&world, at, Cause::Command);
-    } else {
-        // As vanilla, one summoned with data gets none of the random looks of a new mob.
-        let looks = data.as_ref().map(|_| Looks::default());
-        let Some(id) = st.add_made(&world, kind, at, 0.0, looks) else {
-            return st.reply(by, "Unable to summon entity");
-        };
-        if let Some(data) = data {
-            apply(st, id, kind, data);
-        }
+    } else if !st.summon_mob(&world, kind, at, 0.0, data) {
+        return st.reply(by, "Unable to summon entity");
     }
     st.success(by, &format!("Summoned new {}", title(kind)));
-}
-
-/// Gives the summoned mob `id` what its data says.
-fn apply(st: &mut State, id: EntityId, kind: &str, data: SummonData) {
-    // Both horns first, so that the data may say otherwise.
-    if kind == "goat" {
-        st.horn_goat(id);
-    }
-    if kind == "zombie" {
-        st.set_zombie(id, data.baby, data.breaks_doors);
-    }
-    if let Some(age) = data.age {
-        st.set_young(id, age);
-    }
-    st.wear(id, kind, data.nbt);
-    // After its looks, which the flags of a tamed one add to.
-    st.set_bond(id, data.tame, data.love);
 }
 
 /// Whether vanilla lets an entity be summoned at `at`.

@@ -1,5 +1,6 @@
 //! What a hand gets from the dragon egg, a beehive and a copper golem statue: what a client sees.
 
+use crate::common::clock::InGame;
 use std::time::Duration;
 
 use crate::common;
@@ -21,7 +22,7 @@ async fn with_block(mode: &str, block: &str) -> (Instance, TestClient) {
     let instance = start(&world(mode, 0.5, None), "stone").await;
     let mut ann = joined(&instance, "Ann").await;
     instance.command(&format!("setblock 2 63 0 {block}"));
-    ann.others_for(Duration::from_millis(500)).await.unwrap();
+    ann.others_in(Duration::from_millis(500)).await.unwrap();
     (instance, ann)
 }
 
@@ -29,7 +30,7 @@ async fn with_block(mode: &str, block: &str) -> (Instance, TestClient) {
 async fn use_on_block(ann: &mut TestClient, name: &str) -> Vec<i32> {
     ann.set_creative_slot(HOTBAR, item(name)).await.unwrap();
     ann.use_item_on(AT, BlockFace::Up, 1).await.unwrap();
-    let got = ann.others_for(Duration::from_millis(1_500)).await.unwrap();
+    let got = ann.others_in(Duration::from_millis(1_500)).await.unwrap();
     got.iter()
         .filter_map(|o| match o {
             Other::Spawned { kind, .. } => Some(*kind),

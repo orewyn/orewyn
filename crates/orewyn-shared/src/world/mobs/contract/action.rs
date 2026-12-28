@@ -150,12 +150,15 @@ impl Wire for MobAnswer {
             put_id(item, out);
         }
         put_maybe(a.throw_item, out);
+        u8::from(a.consumes).put(out);
         a.answer.put(out);
+        a.becomes.put(out);
         u8::from(a.throws).put(out);
         u8::from(a.tames).put(out);
         a.attributes.put(out);
         a.wants.put(out);
         u8::from(a.duplicate).put(out);
+        u8::from(a.keep).put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -207,12 +210,15 @@ impl Wire for MobAnswer {
                 _ => Some(take_id(input)?),
             },
             throw_item: maybe(input)?,
+            consumes: u8::take(input)? != 0,
             answer: Wire::take(input)?,
+            becomes: Wire::take(input)?,
             throws: u8::take(input)? != 0,
             tames: u8::take(input)? != 0,
             attributes: Wire::take(input)?,
             wants: Wire::take(input)?,
             duplicate: u8::take(input)? != 0,
+            keep: u8::take(input)? != 0,
         };
         Some(Self { number, action })
     }

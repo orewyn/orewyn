@@ -1,5 +1,6 @@
 //! What a client sees of a world.
 
+use crate::common::clock::count_ticks;
 use std::fmt::Write as _;
 use std::path::Path;
 use std::time::Duration;
@@ -44,6 +45,7 @@ pub fn config_at(world: &Path, worlds: &str, spawn: [i32; 3]) -> Config {
 pub async fn start(world: &Path) -> Instance {
     Instance::start(&config(world, ""))
         .await
+        .inspect(count_ticks)
         .expect("instance starts")
 }
 

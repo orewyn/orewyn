@@ -8,6 +8,8 @@ use orewyn_shared::world::tag::{Compound, Tag};
 
 use crate::model::{Metadata, MetadataValue, VariantRegistry};
 
+mod states;
+
 use super::names::{
     AGEABLE, CATS, CLIMATES, DYES, NAUTILUSES, PROFESSIONS, RABBITS, VILLAGER_TYPES, WOLVES,
 };
@@ -38,6 +40,12 @@ pub enum Out {
     Bool,
     /// The state of an armadillo, an enum of its own on the wire.
     ArmadilloState,
+    /// What a copper golem does, an enum of its own on the wire.
+    CopperGolemState,
+    /// The stage of weathered copper, an enum of its own on the wire.
+    WeatheringCopperState,
+    /// What a sniffer does, an enum of its own on the wire.
+    SnifferState,
 }
 
 pub struct Row {
@@ -67,15 +75,6 @@ const fn boolean(index: u8) -> Row {
         index,
         form: Form::Flag(1),
         out: Out::Bool,
-    }
-}
-
-const fn shell(index: u8) -> Row {
-    let states = &["idle", "rolling", "scared", "unrolling"];
-    Row {
-        index,
-        form: Form::Choice(states, 0),
-        out: Out::ArmadilloState,
     }
 }
 
@@ -139,6 +138,20 @@ fn colours(kind: &str, key: &str) -> Option<Row> {
     })
 }
 
+/// What a panda does: its eat counter, which clients count on from 1, and its flags. Its
+/// genes are data of the entity (`MainGene`, `HiddenGene`), which shows them.
+fn panda(key: &str) -> Option<Row> {
+    let flag = match key {
+        "eating" => return Some(int(20, Form::Flag(1))),
+        "sneezing" => 0x02,
+        "rolling" => 0x04,
+        "sitting" => 0x08,
+        "on_back" => 0x10,
+        _ => return None,
+    };
+    Some(byte(23, Form::Flag(flag)))
+}
+
 /// Where a key of a kind goes, and what it takes. A villager's keys are those
 /// of [`villager`], and those of displays are those of `describe`.
 #[must_use]
@@ -149,24 +162,28 @@ pub fn row(kind: &str, key: &str) -> Option<Row> {
         // flag, that it hangs, sits in the same place.
         ("blaze", "charged") | ("bat", "resting") => byte(16, Form::Flag(0x01)),
         (_, "baby") if AGEABLE.contains(&kind) => boolean(16),
-        ("armadillo", "state") => shell(18),
         ("pufferfish", "puff_state") => int(17, Form::Int(0, 2)),
         ("sheep", "sheared") => byte(18, Form::Flag(0x10)),
         ("polar_bear", "standing") => boolean(18),
         ("bogged", "sheared") | ("ghast", "charged") | ("allay", "dancing") => boolean(16),
+        ("panda", _) => return panda(key),
         ("wolf" | "cat" | "parrot", "sitting") => byte(18, Form::Flag(0x01)),
         ("wolf" | "cat" | "parrot" | "nautilus" | "zombie_nautilus", "tamed") => {
             byte(18, Form::Flag(0x04))
         }
         ("fox", "sitting") => byte(19, Form::Flag(0x01)),
+        ("fox", "crouching") => byte(19, Form::Flag(0x04)),
+        ("fox", "interested") => byte(19, Form::Flag(0x08)),
+        ("fox", "pouncing") => byte(19, Form::Flag(0x10)),
         ("fox", "sleeping") => byte(19, Form::Flag(0x20)),
+        ("fox", "faceplanted") => byte(19, Form::Flag(0x40)),
         ("snow_golem", "pumpkin") => byte(16, Form::Flag(0x10)),
         ("slime" | "magma_cube" | "sulfur_cube", "size") => int(18, Form::Int(1, 127)),
         ("phantom", "size") => int(16, Form::Int(0, 64)),
         ("armor_stand", "small") => byte(15, Form::Flag(0x01)),
         ("armor_stand", "arms") => byte(15, Form::Flag(0x04)),
         ("armor_stand", "no_base_plate") => byte(15, Form::Flag(0x08)),
-        _ => return colours(kind, key),
+        _ => return states::row(kind, key).or_else(|| colours(kind, key)),
     })
 }
 

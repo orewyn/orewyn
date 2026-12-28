@@ -1,5 +1,5 @@
 //! What the mind of a plugin has a mob do with items: take a loose one into its hand, throw
-//! what it holds, and spawn with gear
+//! or use up what it holds, and spawn with gear
 //! ([ADR-0735](../../../../../docs/adr/ADR-0735-the-provider-of-mobs-carries-items-and-answers-clicks.md)).
 
 use orewyn_shared::world::game_rules::MOB_GRIEFING;
@@ -7,7 +7,7 @@ use orewyn_shared::world::mobs::GearSlot;
 use orewyn_shared::world::ticks::TickRandom;
 
 use crate::kernel::entities::wounds::mob_size;
-use crate::kernel::item_flow::Cause;
+use crate::kernel::item_flow::{Cause, Holder};
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 use crate::model::EquipmentSlot;
@@ -21,18 +21,28 @@ const THROW: f64 = 0.3;
 const THROWN_DELAY: u32 = 10;
 
 impl State {
-    /// Throws what the mob holds and then takes a loose item, as its mind chose.
+    /// Throws what the mob holds, uses one of it up, takes a loose item and keeps what it
+    /// holds, as its mind
+    /// chose.
     pub(in crate::entities) fn mob_carry(
         &mut self,
         id: EntityId,
         throw: Option<[f64; 3]>,
+        consume: bool,
         take: Option<u128>,
+        keep: bool,
     ) {
         if let Some(at) = throw {
             self.mob_throw(id, at);
         }
+        if consume {
+            self.mob_consume(id);
+        }
         if let Some(item) = take {
             self.mob_take(id, item);
+        }
+        if keep {
+            self.mob_keep(id);
         }
     }
 
@@ -76,18 +86,22 @@ impl State {
     /// longer despawns.
     pub(in crate::entities) fn keep_in_hand(&mut self, id: EntityId, stack: ItemStack) {
         self.set_gear(id, EquipmentSlot::MainHand, Some(stack));
-        if let Some(e) = self.entities.all.get_mut(&id) {
-            e.gear.get_or_insert_default().chances[index_of(EquipmentSlot::MainHand)] = KEPT_CHANCE;
-            // What took something keeps it, so it stays.
-            e.natural = None;
-        }
+        self.mob_keep(id);
     }
 
-    /// Takes away what the main hand of the mob holds.
-    pub(in crate::entities) fn empty_hand(&mut self, id: EntityId) {
-        self.set_gear(id, EquipmentSlot::MainHand, None);
-        if let Some(gear) = self.entities.all.get_mut(&id).and_then(|e| e.gear.as_mut()) {
-            gear.chances[index_of(EquipmentSlot::MainHand)] = DROP_CHANCE;
+    /// Makes what the main hand of the mob holds drop for certain.
+    fn mob_keep(&mut self, id: EntityId) {
+        let Some(e) = self.entities.all.get_mut(&id) else {
+            return;
+        };
+        let held = e
+            .gear
+            .as_mut()
+            .filter(|g| g.get(EquipmentSlot::MainHand).is_some());
+        if let Some(gear) = held {
+            gear.chances[index_of(EquipmentSlot::MainHand)] = KEPT_CHANCE;
+            // What keeps something stays.
+            e.natural = None;
         }
     }
 
@@ -119,6 +133,36 @@ impl State {
         };
         self.empty_hand(id);
         self.spawn_item(&world, from, velocity, stack, THROWN_DELAY);
+    }
+
+    /// Uses up one of what the main hand of the mob holds.
+    fn mob_consume(&mut self, id: EntityId) {
+        let Some(e) = self.entities.all.get(&id) else {
+            return;
+        };
+        let held = e.gear.as_ref().and_then(|g| g.get(EquipmentSlot::MainHand));
+        let Some(mut stack) = held.cloned() else {
+            return;
+        };
+        let holder = Holder::Entity(e.uuid);
+        if self.flowing() {
+            let flow = &mut self.inventories.flow;
+            flow.note(holder, Some(&stack.kind.name), Cause::Used);
+        }
+        stack.count -= 1;
+        if stack.count == 0 {
+            self.empty_hand(id);
+        } else {
+            self.set_gear(id, EquipmentSlot::MainHand, Some(stack));
+        }
+    }
+
+    /// Takes what the main hand holds away, and with it that it drops for certain.
+    pub(in crate::entities) fn empty_hand(&mut self, id: EntityId) {
+        self.set_gear(id, EquipmentSlot::MainHand, None);
+        if let Some(gear) = self.entities.all.get_mut(&id).and_then(|e| e.gear.as_mut()) {
+            gear.chances[index_of(EquipmentSlot::MainHand)] = DROP_CHANCE;
+        }
     }
 
     /// Puts on a new mob the gear that the rules of its type give it.
