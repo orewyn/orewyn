@@ -28,6 +28,8 @@ pub(crate) fn unaddressed(
         ("command-result", [Value::U32(console), Value::S32(value)]) => {
             done(worlds.command_result(by, *console, *value))
         }
+        ("command-wait", [Value::U32(console)]) => done(worlds.command_wait(by, *console)),
+        ("command-done", [Value::U32(console)]) => done(worlds.command_done(by, *console)),
         (
             "command-success",
             [

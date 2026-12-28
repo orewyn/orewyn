@@ -806,6 +806,35 @@ fn heal(ctx: &mut Ctx, uuid: &str) -> Result<(), Error> {
 - A player's changes are also written to the player file. Keys that orewyn does not run are kept and change nothing in the game. A change of `recipeBook`, statistics or the last death is not applied.
 - Command storage is saved in `data/<namespace>/command_storage.dat` of the default world.
 
+### Answer a command after a read
+
+A command that reads data keeps its sender with `cmd.later(ctx)` and answers at `#[orewyn::data_read]` ([an answer in a later tick](events.md#commands)). Without it, standard input and RCON have their answer before the data is read.
+
+```rust
+use orewyn::cmd::Later;
+use orewyn::nbt_data::{DataTarget, Tag};
+use orewyn::prelude::*;
+use orewyn::{Answer, Ticket};
+
+/// The body of the command method.
+fn ask(ctx: &mut Ctx, cmd: &Command, asked: &mut Vec<(Ticket, Later)>) -> Result<(), Error> {
+    let ticket = ctx.fetch_data(DataTarget::Storage("acme:arena"), "round")?;
+    asked.push((ticket, cmd.later(ctx)));
+    Ok(())
+}
+
+/// The body of the `#[orewyn::data_read]` method.
+fn answer(ctx: &mut Ctx, asked: &mut Vec<(Ticket, Later)>, reply: &Answer<Vec<Tag>>) {
+    let Some(at) = asked.iter().position(|(t, _)| *t == reply.ticket) else {
+        return;
+    };
+    let (_, later) = asked.remove(at);
+    later.reply(ctx, format!("{:?}", reply.result));
+    later.done(ctx);
+}
+# let _ = (ask, answer);
+```
+
 ## Any entity
 
 A command that takes `<targets:entities>` can act on every entity that the selector names, also one that your plugin did not spawn. Ask for the permission `host:entities/any` and pass the `uuid` of the entity:

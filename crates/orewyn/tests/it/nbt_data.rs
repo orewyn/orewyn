@@ -13,21 +13,22 @@ use tokio::time::Instant;
 use crate::common::building::{joined, providers};
 use crate::common::inventory::Player;
 use crate::common::plugins;
+use crate::common::rcon::Rcon;
 
-fn config(dir: &plugins::Dir, world: &Path) -> orewyn::config::Config {
+fn config(dir: &plugins::Dir, world: &Path, more: &str) -> orewyn::config::Config {
     let path = world.display().to_string();
     // The test makes an operator, and the default file would land in the checkout.
     let ops = world.with_file_name("ops.json").display().to_string();
     let extra = format!(
         "ops-file = {ops:?}\ngamemode = \"creative\"\n[worlds.\"orewyn:world\"]\ngenerator = \"test:flat\"\n\
-         storage = \"vanilla:anvil\"\npath = {path:?}\nspawn = [0.5, 63.0, 0.5]\n"
+         storage = \"vanilla:anvil\"\npath = {path:?}\nspawn = [0.5, 63.0, 0.5]\n{more}"
     );
     plugins::config(dir, &extra)
 }
 
 async fn start(dir: &plugins::Dir, world: &Path) -> Instance {
     let flat = providers("stone");
-    let config = config(dir, world);
+    let config = config(dir, world, "");
     let instance = Instance::start_full(&config, Vec::new(), None, &flat);
     instance.await.unwrap()
 }
@@ -176,5 +177,29 @@ async fn a_written_book_shows_what_a_command_storage_holds() {
     let mut ann = Player::new(joined(&instance, "Ann").await);
     let shown = lectern_book(&instance, &mut ann, -1).await;
     assert!(shown.contains("stored-value"), "{shown}");
+    instance.shutdown().await;
+}
+
+#[tokio::test]
+async fn rcon_gets_the_answer_of_a_command_that_reads_data() {
+    let dir = plugins::package_of("orewyn_test_nbt_data");
+    let world = dir.path.join("world");
+    let rcon = "[rcon]\nenabled = true\nport = 0\npassword = \"eight888\"\n";
+    let config = config(&dir, &world, rcon);
+    let flat = providers("stone");
+    let instance = Instance::start_full(&config, Vec::new(), None, &flat)
+        .await
+        .unwrap();
+    let mut admin = Rcon::connect(instance.rcon_addr().unwrap()).await;
+    assert!(admin.login("eight888").await.unwrap());
+
+    assert_eq!(admin.run("nbt-box-merge {a:1}").await, "");
+    // The answer is said in the tick that reads the data, after the command's own.
+    assert_eq!(admin.run("nbt-box-get a").await, "a: [Int(1)]");
+    // A command that never ends is answered after its 100 ticks.
+    assert_eq!(
+        admin.run("nbt-forget").await,
+        "forgotten\nThe plugin of the command did not finish it in time"
+    );
     instance.shutdown().await;
 }
