@@ -160,6 +160,29 @@ async fn a_plugin_pauses_a_clock_and_sets_its_rate() {
     instance.shutdown().await;
 }
 
+/// The plugin's answer to `timers read`.
+async fn read_timers(client: &mut TestClient) -> String {
+    client.command("timers read").await.unwrap();
+    let until = tokio::time::Instant::now() + Duration::from_secs(10);
+    loop {
+        if let Some(Seen::Message(m)) = client.next_seen(Duration::from_millis(100)).await.unwrap()
+            && m.contains("timers ")
+        {
+            return m;
+        }
+        assert!(tokio::time::Instant::now() < until, "no timers");
+    }
+}
+
+/// The log lines about the weather.
+fn weather_log() -> Vec<String> {
+    let lines = common::logs::lines();
+    lines
+        .into_iter()
+        .filter(|l| l.contains("weather"))
+        .collect()
+}
+
 /// The messages of the next half second.
 async fn messages(client: &mut TestClient) -> Vec<String> {
     let mut got = Vec::new();
@@ -189,24 +212,31 @@ async fn a_plugin_reads_and_sets_how_long_the_weather_lasts_over_a_restart() {
     let (mut ann, _) = join(&instance, "Ann").await;
     instance.command("weather rain 100s");
     expect_messages(&mut ann, &["changed orewyn:world Weather"]).await;
-    ann.command("timers read").await.unwrap();
-    expect_messages(&mut ann, &["timers 0 2000 2000 true false"]).await;
+    let read = read_timers(&mut ann).await;
+    assert!(
+        read.contains("timers 0 2000 2000 true false"),
+        "after /weather: {read}; {:?}",
+        weather_log()
+    );
     instance.shutdown().await;
     let saved = WorldFolder::new(save.path()).read_weather().unwrap();
     assert_eq!(saved.map(|w| w.rain_time), Some(2000), "what was saved");
 
     let instance = start().await.unwrap();
     let (mut ann, _) = join(&instance, "Ann").await;
-    instance.command("say restarted");
-    ann.command("timers read").await.unwrap();
-    expect_messages(&mut ann, &["timers 0 2000 2000 true false"]).await;
+    let read = read_timers(&mut ann).await;
+    assert!(
+        read.contains("timers 0 2000 2000 true false"),
+        "after the restart: {read}; {:?}",
+        weather_log()
+    );
 
     // It rains as before, so a new length alone is not told.
     ann.command("timers write").await.unwrap();
     let got = messages(&mut ann).await;
     assert!(!got.iter().any(|m| m.contains("changed")), "{got:?}");
-    ann.command("timers read").await.unwrap();
-    expect_messages(&mut ann, &["timers 0 500 700 true false"]).await;
+    let read = read_timers(&mut ann).await;
+    assert!(read.contains("timers 0 500 700 true false"), "{read}");
 
     // The plugin's timers start the rain again after `/weather clear`, which is told.
     instance.command("weather clear 100s");
