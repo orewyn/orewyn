@@ -93,6 +93,9 @@ pub(super) fn value(
         MetadataValue::WeatheringCopperState(state) => EntityDataValue::WeatheringCopperState {
             value: VarInt(state.into()),
         },
+        MetadataValue::SnifferState(state) => EntityDataValue::SnifferState {
+            value: VarInt(state.into()),
+        },
         MetadataValue::Item(ref stack) => EntityDataValue::ItemStack {
             value: wire(&ctx.components, Some(stack)),
         },
