@@ -48,7 +48,7 @@ fn pack(folder: &Path) {
 }
 
 /// The ID of `name` in a built-in registry.
-fn id(registry: &str, name: &str) -> i32 {
+pub(crate) fn id(registry: &str, name: &str) -> i32 {
     let data = Path::new(concat!(env!("CARGO_MANIFEST_DIR"), "/../../data/vanilla"));
     let report = data.join(orewyn::version::VERSION_NAME);
     let report = std::fs::read(report.join("reports/registries.json")).unwrap();
@@ -57,7 +57,7 @@ fn id(registry: &str, name: &str) -> i32 {
     i32::try_from(entry["protocol_id"].as_i64().unwrap()).unwrap()
 }
 
-fn tag<'a>(seen: &'a Configured, registry: &str, name: &str) -> &'a [i32] {
+pub(crate) fn tag<'a>(seen: &'a Configured, registry: &str, name: &str) -> &'a [i32] {
     let (_, tags) = seen.tags.iter().find(|(r, _)| r == registry).unwrap();
     &tags.iter().find(|(t, _)| t == name).unwrap().1
 }

@@ -59,7 +59,7 @@ The threat model, the rules and the check behind each rule are in [security.md](
 
 ## Proxy
 
-- The proxy holds the client view: the entity ID map, the loaded chunks, and the cache of encoded packets. It is the edge of a standalone instance over the link ([ADR-0293](../adr/ADR-0293-the-client-view-in-the-proxy.md)).
+- The proxy holds the client view: the entity ID map, the loaded chunks, and the cache of encoded packets. It is the edge of a standalone instance over the link ([ADR-0293](../adr/ADR-0293-the-client-view-in-the-proxy.md)). The tags that its clients get come from the game instance, whose data packs change them ([ADR-0826](../adr/ADR-0826-a-game-instance-sends-its-tags-to-the-proxy.md)).
 - The benchmark measures the CPU and memory of the proxy, and the latency that the proxy hop adds.
 - The proxy moves a player between game instances on the same connection: it asks the new one, then takes the client back to configuration ([ADR-0294](../adr/ADR-0294-switching-instances.md)).
 - Movement validation stays on the game instance. The proxy forwards movement with the sequence numbers and acknowledgements of the client.
