@@ -145,6 +145,22 @@ impl Ctx {
         Ok(change::give_experience(player.to_wit(), points)?)
     }
 
+    /// Adds `amount` experience points, or with `levels` whole levels. A negative
+    /// amount takes them, as in `/experience add`. Taken points leave the total too,
+    /// and taking more levels than there are empties the bar. Changes of one tick add up.
+    ///
+    /// # Errors
+    ///
+    /// When the handle is stale.
+    pub fn add_experience(
+        &mut self,
+        player: PlayerHandle,
+        amount: i32,
+        levels: bool,
+    ) -> Result<(), Error> {
+        Ok(change::add_experience(player.to_wit(), amount, levels)?)
+    }
+
     /// The base value of an attribute, such as `movement_speed`.
     ///
     /// # Errors

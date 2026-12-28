@@ -87,6 +87,17 @@ async fn a_plugin_sets_health_food_and_experience() {
     let report = ask(&mut ann, "report").await;
     assert!(report.contains("level 5 progress 0.6176"), "{report}");
 
+    for (what, left) in [
+        ("add", "level 9 progress 0.6176"),
+        ("take", "level 9 progress 0.537647 total 0 "),
+        ("spend", "level 0 progress 0 total 0 "),
+    ] {
+        ann.command(&format!("body {what}")).await.unwrap();
+        seen(&mut ann, 700).await;
+        let report = ask(&mut ann, "report").await;
+        assert!(report.contains(left), "{what}: {report}");
+    }
+
     let refused = ask(&mut ann, "refused").await;
     for reason in [
         "`health=-1` cannot be set",

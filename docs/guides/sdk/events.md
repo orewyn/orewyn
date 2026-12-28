@@ -265,7 +265,7 @@ With `host:players/state` a plugin reads a player, and with `host:players/change
 |---|---|
 | `ctx.vitals(player)` | Reads `health`, `max_health`, `food`, `saturation`, `level`, `progress` and more |
 | `ctx.set_health`, `set_food`, `set_saturation` | Heals and feeds |
-| `ctx.set_level`, `set_progress`, `give_experience` | Changes experience |
+| `ctx.set_level`, `set_progress`, `give_experience`, `add_experience` | Changes experience |
 | `ctx.effects`, `add_effect`, `remove_effect`, `clear_effects` | Status effects; `add_effect(player, "speed", 1, 600, false)` takes the amplifier, the ticks or -1, and whether particles show |
 | `ctx.attribute`, `set_attribute`, `reset_attribute` | Base values; vanilla `movement_speed` is 0.1 |
 | `ctx.damage_player(player, "starve", 1.0)` | Hurts by a damage type, through armour, effects and `orewyn:player/damage` |
@@ -844,7 +844,7 @@ A decide handler tells the player nothing: keep what you saw in `self` and use i
 | `orewyn:player/enchant-item` | `PlayerEnchantItem` | `player`, `block`, `item`, `button`, `level`, `cost` | `cancel`, `set_cost`, `modify_cost` | Nothing is enchanted or paid |
 | `orewyn:player/experience` | `PlayerExperience` | `player`, `amount`, `levels`, `cause` (`ExperienceCause`) | `cancel`, `set_amount`, `modify_amount` | The experience does not change |
 
-`experience` is raised for orbs, advancements, `ctx.give_experience` and the payments of an enchanting table and an anvil. A cancelled payment makes the work free. A death takes experience without the event ([`death`](#death-and-respawn) decides that), and so does a plugin that sets a level. Only players raise `step-on-block`. Like the events below, these change nothing until the plugins have answered.
+`experience` is raised for orbs, advancements, `ctx.give_experience`, `ctx.add_experience` and the payments of an enchanting table and an anvil. A cancelled payment makes the work free. A death takes experience without the event ([`death`](#death-and-respawn) decides that), and so does a plugin that sets a level. Only players raise `step-on-block`. Like the events below, these change nothing until the plugins have answered.
 
 ### Clicks in messages
 

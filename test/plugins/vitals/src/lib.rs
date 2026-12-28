@@ -50,6 +50,12 @@ fn levels(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.give_experience(player, 2)
 }
 
+/// Two changes in one tick, which both count.
+fn twice(ctx: &mut Ctx, player: PlayerHandle, amount: i32, levels: bool) -> Result<(), Error> {
+    ctx.add_experience(player, amount, levels)?;
+    ctx.add_experience(player, amount, levels)
+}
+
 fn boost(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     ctx.add_effect(player, "speed", 1, 600, false)?;
     ctx.add_effect(player, "minecraft:night_vision", 0, -1, false)?;
@@ -111,6 +117,9 @@ impl Body {
             "hurt" => hurt(ctx, player)?,
             "mend" => mend(ctx, player)?,
             "levels" => levels(ctx, player)?,
+            "add" => twice(ctx, player, 2, true)?,
+            "take" => twice(ctx, player, -1, false)?,
+            "spend" => twice(ctx, player, -100, true)?,
             "boost" => boost(ctx, player)?,
             "calm" => calm(ctx, player)?,
             "launch" => ctx.set_velocity(player, [0.5, 1.5, 0.0])?,
