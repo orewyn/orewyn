@@ -67,7 +67,7 @@ world = true
 [event."orewyn:player/exertion"]
 world = true
 
-# What a player did, told after it happened (ADR-0797). No field: it has happened.
+# What a player did, told after it happened (ADR-1619). No field: it has happened.
 [event."orewyn:player/used"]
 world = true
 

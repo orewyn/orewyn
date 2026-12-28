@@ -22,73 +22,38 @@ fn killer(rest: &[u8]) -> Option<Killer> {
     }
 }
 
-impl PlayerUsed {
-    fn from_payload(payload: &[u8]) -> Option<Self> {
-        let (player, rest) = player(payload)?;
-        let item = text(rest)?;
-        Some(Self { player, item })
-    }
+/// Reads the facts whose payload is one name.
+macro_rules! named {
+    ($($event:ident.$field:ident)*) => {$(
+        impl $event {
+            fn from_payload(payload: &[u8]) -> Option<Self> {
+                let (player, rest) = player(payload)?;
+                let $field = text(rest)?;
+                Some(Self { player, $field })
+            }
+        }
+    )*};
 }
 
-impl PlayerCrafted {
-    fn from_payload(payload: &[u8]) -> Option<Self> {
-        let (player, rest) = player(payload)?;
-        let (count, item) = counted(rest)?;
-        Some(Self {
-            player,
-            item,
-            count,
-        })
-    }
+/// Reads the facts whose payload is a count and an item.
+macro_rules! counts {
+    ($($event:ident)*) => {$(
+        impl $event {
+            fn from_payload(payload: &[u8]) -> Option<Self> {
+                let (player, rest) = player(payload)?;
+                let (count, item) = counted(rest)?;
+                Some(Self {
+                    player,
+                    item,
+                    count,
+                })
+            }
+        }
+    )*};
 }
 
-impl PlayerDropped {
-    fn from_payload(payload: &[u8]) -> Option<Self> {
-        let (player, rest) = player(payload)?;
-        let (count, item) = counted(rest)?;
-        Some(Self {
-            player,
-            item,
-            count,
-        })
-    }
-}
-
-impl PlayerPickedUp {
-    fn from_payload(payload: &[u8]) -> Option<Self> {
-        let (player, rest) = player(payload)?;
-        let (count, item) = counted(rest)?;
-        Some(Self {
-            player,
-            item,
-            count,
-        })
-    }
-}
-
-impl PlayerMined {
-    fn from_payload(payload: &[u8]) -> Option<Self> {
-        let (player, rest) = player(payload)?;
-        let block = text(rest)?;
-        Some(Self { player, block })
-    }
-}
-
-impl PlayerBroke {
-    fn from_payload(payload: &[u8]) -> Option<Self> {
-        let (player, rest) = player(payload)?;
-        let item = text(rest)?;
-        Some(Self { player, item })
-    }
-}
-
-impl PlayerInteracted {
-    fn from_payload(payload: &[u8]) -> Option<Self> {
-        let (player, rest) = player(payload)?;
-        let act = text(rest)?;
-        Some(Self { player, act })
-    }
-}
+named!(PlayerUsed.item PlayerMined.block PlayerBroke.item PlayerInteracted.act);
+counts!(PlayerCrafted PlayerDropped PlayerPickedUp);
 
 impl PlayerFell {
     fn from_payload(payload: &[u8]) -> Option<Self> {

@@ -5,6 +5,7 @@ use crate::handles::PlayerHandle;
 use alloc::string::String;
 
 /// What killed a player.
+// closed: whatever kills is nothing alive, a mob or a player.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Killer {
     /// Nothing that lives, such as lava.
@@ -142,8 +143,9 @@ pub struct PlayerQuit {
     pub player: PlayerHandle,
 }
 
-/// One of the events of [`super::facts`].
+/// One of the events that tell what a player did.
 #[derive(Debug, Clone, PartialEq)]
+#[non_exhaustive]
 pub enum Fact {
     /// [`PlayerUsed`].
     PlayerUsed(PlayerUsed),
