@@ -229,6 +229,7 @@ Version 0.1.0; implemented by the host.
 - `add-tag(uuid: String, tag: String) -> ()`
 - `remove-tag(uuid: String, tag: String) -> ()`
 - `tags(uuid: String) -> Vec<u8>`
+- `eye-height(uuid: String) -> Option<f32>`
 
 ## `host:entities/read`
 

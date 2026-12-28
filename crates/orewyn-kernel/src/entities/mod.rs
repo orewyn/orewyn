@@ -77,7 +77,7 @@ use orewyn_shared::world::mobs::MobMind;
 pub(crate) use parts::{Kept, Natural};
 pub(crate) use plugins::{REMOVED, SPAWNED};
 pub use sizes::living_size;
-pub(crate) use sizes::{kind_size, target_size};
+pub(crate) use sizes::{eye_height, kind_size, target_size};
 pub(crate) use table::{Entity, Role};
 use uuid::Uuid;
 pub(crate) use zombies::Doors;
