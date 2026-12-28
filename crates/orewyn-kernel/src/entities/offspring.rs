@@ -87,9 +87,9 @@ pub(super) fn inherited(like: &Entity) -> Vec<Metadata> {
 /// What a baby takes from the looks of the parent: not what the parent is doing.
 fn looks_of(parent: &Entity, kind: &str) -> Vec<Metadata> {
     let mut looks = inherited(parent);
-    // Whether it is rolled up, sits or carries nectar, and the size of a grown cube.
+    // Whether it is rolled up, sits, trusts or carries nectar, and the size of a grown cube.
     let doing = match kind {
-        "armadillo" | "bee" | "sulfur_cube" => Some(18),
+        "armadillo" | "bee" | "ocelot" | "sulfur_cube" => Some(18),
         "fox" => Some(19),
         _ => None,
     };
