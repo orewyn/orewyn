@@ -7,12 +7,12 @@ use crate::vanilla::worldgen::features::pos::{Pos, above, below, rel};
 use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::features::provider::IntProvider;
 use crate::vanilla::worldgen::math::java;
-use crate::vanilla::worldgen::random::{RandomSource, shuffle};
+use crate::vanilla::worldgen::random::RandomSource;
 
 /// `Direction.allShuffled(random)` without the vertical directions.
 fn shuffled_horizontal<R: RandomSource>(random: &mut R) -> Vec<Dir> {
     let mut all = Dir::ALL.to_vec();
-    shuffle(&mut all, random);
+    random.shuffle(&mut all);
     all.retain(|d| !matches!(d, Dir::Down | Dir::Up));
     all
 }

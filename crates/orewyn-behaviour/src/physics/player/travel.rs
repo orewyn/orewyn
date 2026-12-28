@@ -1,8 +1,8 @@
-//! `travel`: how input, gravity and drag change the speed, in the air, in a
-//! fluid and on an elytra.
+//! `travel`: how input, gravity and drag change the speed in the air, in a fluid and on an elytra.
 
-use super::math::{DEGREE, add, cos, floor, look, sin, times};
+use super::math::{DEGREE, add, cos, look, sin, times};
 use super::{FLY_SPEED, Step, size};
+use crate::vanilla::physics::collide::floor;
 
 /// The attributes of a player.
 pub(super) const GRAVITY: f64 = 0.08;

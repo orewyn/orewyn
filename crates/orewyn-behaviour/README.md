@@ -24,7 +24,7 @@ Tests: unit tests next to the code, and the integration tests that need only thi
 
 Purpose: what vanilla world data drives in a running world. The core generates no vanilla terrain ([ADR-0564](../../docs/adr/ADR-0564-the-core-does-not-generate-vanilla-terrain.md)).
 
-- `random`: `RandomSource` and `PositionalFactory`, with `LegacyRandom`, `XoroshiroRandom` and their factories, `JavaRandom` (`java.util.Random`), `get_seed` (`Mth.getSeed`), `java_string_hash` and `seed_from_text`.
+- `random`: `RandomSource` and `PositionalFactory`, with `LegacyRandom`, `XoroshiroRandom` and their factories, `get_seed` (`Mth.getSeed`), `java_string_hash` and `seed_from_text`.
 - `math`: `strict_sin` and `strict_cos` (fdlibm, for arguments below 12), `sin` and `cos` (the `Mth` tables, built with fdlibm's `sin`), `floor`, `lerp`, `lerp2`, `lerp3`, `smoothstep`, `pow2` and `log`, fdlibm's `__ieee754_log`, which is what `StrictMath.log` runs. The crate-private `math::java` holds Java's number conversions (`l2i`, `d2i`, `i2f` and the rest) and the conversions between `int` and `usize`; the generator has no cast lint exception, so it converts through these, `From` and `cast_signed`/`cast_unsigned`.
 - `features`: the features of the vanilla data for `/place feature` and tree growth, the behaviour of block states (`State`, flags, survival) and the placement of templates and jigsaw pieces.
 - `structure`: jigsaw assembly over template pools, for `/place jigsaw` and jigsaw blocks.
@@ -115,7 +115,7 @@ Purpose: the vanilla rules that hold for a whole world: game rules, the weather 
 Public API:
 
 - `game_rules`: `GameRule` (every rule of 26.4.1: ID, category, type, default, bounds), the typed keys such as `KEEP_INVENTORY` and `RANDOM_TICK_SPEED`, and `GameRules`, the values of a world. `set` returns a `RuleChange`, the change event.
-- `weather`: `Weather` (the saved timers), `WeatherLevels` and `tick` (the fading levels and what players are told), `precipitation`, `is_raining_at`, `freezes`, `snow_layers`, `is_precipitation_tick` and `BlockRandom`.
+- `weather`: `Weather` (the saved timers), `WeatherLevels` and `tick` (the fading levels and what players are told), `precipitation`, `freezes` and `snow_layers`.
 - `sleep`: `Sleepers` (counted by region, added up for the world) and `NightSkip`.
 - `border`: `Border` (size, centre, change over ticks, warning values, damage), `Bounds` (containment) and `BorderSettings` (what is saved).
 
@@ -153,7 +153,7 @@ for done in outcome.completed {
 let changes = player.take_update(&catalogue);
 ```
 
-A new trigger is a file in `src/progress/trigger/types/` and a line in the table of `src/progress/trigger/mod.rs`.
+A new trigger is a line in the table of `src/progress/trigger/mod.rs`.
 
 Tests need the vanilla data (`cargo xtask extract-data`) and skip without it. `cargo bench -p orewyn --bench dispatch` measures trigger dispatch.
 

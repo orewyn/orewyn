@@ -7,7 +7,7 @@ use self::shape::Shape;
 use super::placer::Placer;
 use crate::vanilla::worldgen::features::pos::Pos;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::promote::update_shape;
+use crate::vanilla::worldgen::features::promote::update_at;
 
 /// Sets the leaf distances of the tree in `p` and updates the shapes at its edge.
 // complexity: 23, from before the limit (#1446)
@@ -72,15 +72,7 @@ pub(super) fn update(p: &mut Placer) {
 /// gives them.
 fn update_edges(p: &mut Placer, shape: &Shape) {
     shape.for_all_faces(|at, towards| {
-        update_at(p, at, towards);
-        update_at(p, towards.from(at), towards.opposite());
+        update_at(p.region, at, towards);
+        update_at(p.region, towards.from(at), towards.opposite());
     });
-}
-
-fn update_at(p: &mut Placer, at: Pos, towards: Dir) {
-    let state = p.get(at);
-    let new = update_shape(p.region, state, at, towards);
-    if new != state {
-        p.region.set(at[0], at[1], at[2], new);
-    }
 }

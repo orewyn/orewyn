@@ -9,9 +9,11 @@ use serde_json::{Map, Value};
 
 use super::State;
 use crate::vanilla::loot::context::{BlockState, Entity, LootContext, LootWorld};
+use crate::vanilla::loot::entry::LootTable;
 use crate::vanilla::loot::fill::fill;
-use crate::vanilla::loot::item::{Components, ItemStack, id};
+use crate::vanilla::loot::item::{Components, Id, ItemStack, id};
 use crate::vanilla::loot::random::{LootRandom, RandomSequences};
+use crate::vanilla::loot::tables::LootTables;
 use crate::vanilla::worldgen::random::LegacyRandom;
 
 /// The player of a roll, as far as conditions ask.
@@ -72,14 +74,27 @@ pub(super) fn asked<'a>(
         .or_insert_with(|| RandomSequences::new(world_seed))
 }
 
+/// The random sequences of a world, which the tick draws from.
+pub(super) fn of_world<'a>(
+    all: &'a mut BTreeMap<String, RandomSequences>,
+    world: &str,
+    world_seed: i64,
+) -> &'a mut RandomSequences {
+    all.entry(world.to_owned())
+        .or_insert_with(|| RandomSequences::new(world_seed))
+}
+
+/// The table `name`; the refusal names it when there is none.
+pub(super) fn found<'a>(tables: &'a LootTables, name: &Id) -> Result<&'a LootTable, Refused> {
+    let table = tables.get(name);
+    table.ok_or_else(|| format!("there is no loot table `{name}`"))
+}
+
 impl State {
     /// [`LootBook::roll`](orewyn_shared::world::loot::LootBook::roll).
     pub(super) fn lines(&self, table: &str, seed: i64) -> Result<String, Refused> {
         let name = id(table);
-        let table = self
-            .tables
-            .get(&name)
-            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
+        let table = found(&self.tables, &name)?;
         let mut out = Vec::new();
         let mut random = LegacyRandom::new(seed);
         let context = LootContext::default();
@@ -107,14 +122,8 @@ impl State {
         table: &str,
     ) -> Result<Vec<LootStack>, Refused> {
         let name = id(table);
-        let table = self
-            .tables
-            .get(&name)
-            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
-        let sequences = self
-            .sequences
-            .entry(world.to_owned())
-            .or_insert_with(|| RandomSequences::new(world_seed));
+        let table = found(&self.tables, &name)?;
+        let sequences = of_world(&mut self.sequences, world, world_seed);
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
         let winner = player();
         let context = LootContext {
@@ -129,16 +138,10 @@ impl State {
     /// The roll of a fishing catch.
     pub(super) fn fishing(&mut self, loot: FishingLoot<'_>) -> Result<Vec<LootStack>, Refused> {
         let name = id(loot.table);
-        let table = self
-            .tables
-            .get(&name)
-            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
+        let table = found(&self.tables, &name)?;
         let sequences = match loot.plugin {
             Some(plugin) => asked(&mut self.asked, plugin, loot.world, loot.world_seed),
-            None => self
-                .sequences
-                .entry(loot.world.to_owned())
-                .or_insert_with(|| RandomSequences::new(loot.world_seed)),
+            None => of_world(&mut self.sequences, loot.world, loot.world_seed),
         };
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
         let rod = tool(loot.tool);
@@ -167,10 +170,7 @@ impl State {
         let Some(table) = self.tables.get(&name) else {
             return Vec::new();
         };
-        let sequences = self
-            .sequences
-            .entry(loot.world.to_owned())
-            .or_insert_with(|| RandomSequences::new(loot.world_seed));
+        let sequences = of_world(&mut self.sequences, loot.world, loot.world_seed);
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
         let held = loot.tool.map(tool);
         let breaker = loot.by_player.then(player);
@@ -198,16 +198,10 @@ impl State {
         free: Vec<usize>,
     ) -> Result<Vec<(usize, LootStack)>, Refused> {
         let name = id(loot.table);
-        let table = self
-            .tables
-            .get(&name)
-            .ok_or_else(|| format!("there is no loot table `{name}`"))?;
+        let table = found(&self.tables, &name)?;
         let mut seeded;
         let random: &mut dyn LootRandom = if loot.seed == 0 {
-            let sequences = self
-                .sequences
-                .entry(loot.world.to_owned())
-                .or_insert_with(|| RandomSequences::new(loot.world_seed));
+            let sequences = of_world(&mut self.sequences, loot.world, loot.world_seed);
             sequences.get(table.random_sequence().unwrap_or(&name))
         } else {
             seeded = LegacyRandom::new(loot.seed);

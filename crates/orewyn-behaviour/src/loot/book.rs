@@ -34,7 +34,7 @@ const MAX_JSON: usize = 64 * 1024;
 const MAX_EDITS: usize = 1024;
 
 /// What one plugin changes in one table.
-#[derive(Debug, Default)]
+#[derive(Clone, Debug, Default)]
 struct Edit {
     whole: Option<Value>,
     /// By pool name, so a pool added again replaces itself.
@@ -120,10 +120,7 @@ impl Book {
                 .sum::<usize>();
             let by = state.edits.entry(Id::clone(&table)).or_default();
             let before = by.remove(plugin);
-            let mut edit = Edit {
-                whole: before.as_ref().and_then(|e| e.whole.clone()),
-                pools: before.as_ref().map(|e| e.pools.clone()).unwrap_or_default(),
-            };
+            let mut edit = before.clone().unwrap_or_default();
             change(&mut edit);
             by.insert(plugin.to_owned(), edit);
             let result = if count >= MAX_EDITS {

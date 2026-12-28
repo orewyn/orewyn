@@ -69,20 +69,16 @@ fn mix(z: i64) -> i64 {
 }
 
 /// `RandomSequence`: the source of the sequence `name` in a world.
-fn sequence(seed: i64, name: Option<&str>) -> XoroshiroRandom {
-    let mut lo = seed ^ SILVER;
-    let mut hi = lo.wrapping_add(GOLDEN);
-    if let Some(name) = name {
-        let digest: [u8; 16] = Md5::digest(name.as_bytes()).into();
-        let whole = u128::from_be_bytes(digest);
-        let half = |value: u128| {
-            let bytes = u64::try_from(value & u128::from(u64::MAX)).unwrap_or_default();
-            bytes.cast_signed()
-        };
-        lo ^= half(whole >> 64);
-        hi ^= half(whole);
-    }
-    XoroshiroRandom::from_halves(mix(lo), mix(hi))
+fn sequence(seed: i64, name: &str) -> XoroshiroRandom {
+    let lo = seed ^ SILVER;
+    let hi = lo.wrapping_add(GOLDEN);
+    let digest: [u8; 16] = Md5::digest(name.as_bytes()).into();
+    let whole = u128::from_be_bytes(digest);
+    let half = |value: u128| {
+        let bytes = u64::try_from(value & u128::from(u64::MAX)).unwrap_or_default();
+        bytes.cast_signed()
+    };
+    XoroshiroRandom::from_halves(mix(lo ^ half(whole >> 64)), mix(hi ^ half(whole)))
 }
 
 /// `RandomSequences`: one source for each sequence ID a world has used.
@@ -93,9 +89,6 @@ fn sequence(seed: i64, name: Option<&str>) -> XoroshiroRandom {
 #[derive(Debug)]
 pub struct RandomSequences {
     world_seed: i64,
-    salt: i32,
-    include_world_seed: bool,
-    include_id: bool,
     sequences: BTreeMap<Id, XoroshiroRandom>,
 }
 
@@ -103,37 +96,16 @@ impl RandomSequences {
     /// The sequences of a world with `world_seed` and vanilla's default settings.
     #[must_use]
     pub fn new(world_seed: i64) -> Self {
-        Self::with_settings(world_seed, 0, true, true)
-    }
-
-    /// The sequences with the settings of `/random reset`.
-    #[must_use]
-    pub fn with_settings(
-        world_seed: i64,
-        salt: i32,
-        include_world_seed: bool,
-        include_id: bool,
-    ) -> Self {
         Self {
             world_seed,
-            salt,
-            include_world_seed,
-            include_id,
             sequences: BTreeMap::new(),
         }
     }
 
     /// The source of the sequence `id`, made on first use.
     pub fn get(&mut self, id: &Id) -> &mut XoroshiroRandom {
-        let world = if self.include_world_seed {
-            self.world_seed
-        } else {
-            0
-        };
-        let seed = world ^ i64::from(self.salt);
-        let name = self.include_id.then_some(&**id);
         self.sequences
             .entry(Id::clone(id))
-            .or_insert_with(|| sequence(seed, name))
+            .or_insert_with(|| sequence(self.world_seed, id))
     }
 }

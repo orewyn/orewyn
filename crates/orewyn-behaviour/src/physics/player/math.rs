@@ -75,12 +75,3 @@ pub(crate) fn normalize(v: [f64; 3]) -> [f64; 3] {
         v.map(|c| c / length)
     }
 }
-
-/// The floor of `v` as an `i32`.
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a block coordinate; saturates"
-)]
-pub(crate) fn floor(v: f64) -> i32 {
-    v.floor() as i32
-}

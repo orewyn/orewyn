@@ -2,11 +2,12 @@
 
 use serde_json::Value;
 
-use super::{Ctx, int, state};
+use super::{Ctx, state};
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::library::Library;
-use crate::vanilla::worldgen::features::positions::{manhattan, within_box_by_manhattan};
-use crate::vanilla::worldgen::features::provider::IntProvider;
+use crate::vanilla::worldgen::features::pos::dist_manhattan;
+use crate::vanilla::worldgen::features::positions::within_box_by_manhattan;
+use crate::vanilla::worldgen::features::provider::{IntProvider, int_provider};
 use crate::vanilla::worldgen::features::registry::State;
 
 /// The config of `netherrack_replace_blobs`.
@@ -21,7 +22,7 @@ impl Blobs {
         Ok(Self {
             target: state(lib, v, "target")?,
             state: state(lib, v, "state")?,
-            radius: int(v, "radius")?,
+            radius: int_provider(v, "radius")?,
         })
     }
 
@@ -46,7 +47,7 @@ impl Blobs {
         let furthest = reach[0].max(reach[1]).max(reach[2]);
         let mut placed = false;
         for pos in within_box_by_manhattan(start, reach) {
-            if manhattan(pos, start) > furthest {
+            if dist_manhattan(pos, start) > furthest {
                 break;
             }
             if is_target(ctx, pos) {

@@ -5,9 +5,6 @@
 //! sends a packet, touches a file or starts a thread: the caller passes the few
 //! values a decision needs and applies what comes back, and `crate::storage::anvil` saves
 //! the state. Nothing allocates, so all of it can run each tick.
-//!
-//! Randomness comes from a [`crate::vanilla::worldgen::random::RandomSource`] that the
-//! caller seeds, so a run can be repeated.
 
 mod pos;
 pub mod weather;

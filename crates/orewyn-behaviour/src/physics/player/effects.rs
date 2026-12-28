@@ -4,8 +4,8 @@
 use super::Step;
 use orewyn_shared::world::physics::Aabb;
 
-use super::math::floor;
 use crate::vanilla::physics::block::{Inside, Kind, Traits};
+use crate::vanilla::physics::collide::floor;
 
 type Cell = [i32; 3];
 

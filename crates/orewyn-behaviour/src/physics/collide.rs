@@ -18,7 +18,7 @@ const MAX_SPAN: i32 = 64;
     clippy::cast_possible_truncation,
     reason = "a block coordinate; saturates"
 )]
-fn floor(v: f64) -> i32 {
+pub(super) fn floor(v: f64) -> i32 {
     v.floor() as i32
 }
 

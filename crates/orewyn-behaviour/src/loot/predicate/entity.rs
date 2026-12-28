@@ -32,8 +32,8 @@ impl EntityPredicate {
         }
         if let Some(flags) = fields.take("minecraft:flags") {
             let mut flags = Fields::new(flags, at)?;
-            out.on_fire = optional_flag(&mut flags, "is_on_fire")?;
-            out.baby = optional_flag(&mut flags, "is_baby")?;
+            out.on_fire = flags.optional_flag("is_on_fire")?;
+            out.baby = flags.optional_flag("is_baby")?;
             flags.finish()?;
         }
         if let Some(vehicle) = fields.take("minecraft:vehicle") {
@@ -113,16 +113,6 @@ impl EntityPredicate {
                 let mut have = entity.components.iter();
                 have.any(|(k, v)| *k == &**key && v == value)
             })
-    }
-}
-
-fn optional_flag(fields: &mut Fields<'_>, key: &str) -> Result<Option<bool>, LootError> {
-    match fields.take(key) {
-        None => Ok(None),
-        Some(v) => v
-            .as_bool()
-            .map(Some)
-            .ok_or_else(|| LootError::invalid(fields.at, format!("`{key}` is not a boolean"))),
     }
 }
 

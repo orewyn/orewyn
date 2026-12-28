@@ -4,11 +4,11 @@
 use crate::vanilla::worldgen::math::java;
 use serde_json::Value;
 
-use super::{Ctx, int, predicate};
+use super::{Ctx, predicate};
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::library::Library;
 use crate::vanilla::worldgen::features::predicate::{BlockPredicate, Dir};
-use crate::vanilla::worldgen::features::provider::{IntProvider, bad};
+use crate::vanilla::worldgen::features::provider::{IntProvider, bad, int_provider};
 use crate::vanilla::worldgen::features::state_provider::StateProvider;
 use crate::vanilla::worldgen::random::RandomSource;
 
@@ -24,7 +24,7 @@ impl PatchySquare {
     pub(super) fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
         Ok(Self {
             block: StateProvider::parse(lib, &v["block"])?,
-            size: int(v, "size")?,
+            size: int_provider(v, "size")?,
             max_projection_height: java::l2i(
                 v["max_projection_height"]
                     .as_i64()

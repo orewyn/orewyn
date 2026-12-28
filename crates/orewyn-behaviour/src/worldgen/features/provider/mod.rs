@@ -98,11 +98,3 @@ pub fn next_int<R: RandomSource>(random: &mut R, min: i32, max: i32) -> i32 {
         random.next_int_bounded(max - min + 1) + min
     }
 }
-
-/// A shuffle with vanilla's draws.
-pub fn shuffle<T, R: RandomSource>(list: &mut [T], random: &mut R) {
-    for i in (2..=list.len()).rev() {
-        let to = java::index(random.next_int_bounded(java::count(i)));
-        list.swap(i - 1, to);
-    }
-}

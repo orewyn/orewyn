@@ -42,10 +42,15 @@ impl<'a> Fields<'a> {
     }
 
     pub(crate) fn flag(&mut self, key: &str, default: bool) -> Result<bool, LootError> {
+        Ok(self.optional_flag(key)?.unwrap_or(default))
+    }
+
+    pub(crate) fn optional_flag(&mut self, key: &str) -> Result<Option<bool>, LootError> {
         match self.take(key) {
-            None => Ok(default),
+            None => Ok(None),
             Some(v) => v
                 .as_bool()
+                .map(Some)
                 .ok_or_else(|| LootError::invalid(self.at, format!("`{key}` is not a boolean"))),
         }
     }

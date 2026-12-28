@@ -171,12 +171,6 @@ impl LightProps {
     pub fn air(&self) -> u16 {
         self.air
     }
-
-    /// All classes.
-    #[must_use]
-    pub fn classes(&self) -> &[StateLight] {
-        &self.classes
-    }
 }
 
 /// `light.json`: the distinct face shapes, and one row for each state ID: emission, dampening,

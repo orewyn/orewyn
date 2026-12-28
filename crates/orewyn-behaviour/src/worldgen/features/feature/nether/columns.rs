@@ -2,13 +2,14 @@
 
 use serde_json::Value;
 
-use super::{Ctx, int, predicate};
+use super::{Ctx, predicate};
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::blockset::BlockSet;
 use crate::vanilla::worldgen::features::library::Library;
-use crate::vanilla::worldgen::features::positions::{manhattan, square};
+use crate::vanilla::worldgen::features::pos::dist_manhattan;
+use crate::vanilla::worldgen::features::positions::square;
 use crate::vanilla::worldgen::features::predicate::{BlockPredicate, Dir};
-use crate::vanilla::worldgen::features::provider::{IntProvider, random_between};
+use crate::vanilla::worldgen::features::provider::{IntProvider, int_provider, random_between};
 use crate::vanilla::worldgen::features::registry::flag;
 use crate::vanilla::worldgen::features::state_provider::StateProvider;
 
@@ -31,10 +32,10 @@ impl Columns {
             continue_through: predicate(lib, v, "continue_through")?,
             can_replace: predicate(lib, v, "can_replace")?,
             cannot_place_on: BlockSet::parse(&v["cannot_place_on"])?,
-            cluster_reach: int(v, "cluster_reach")?,
-            column_count: int(v, "column_count")?,
-            column_reach: int(v, "column_reach")?,
-            height: int(v, "height")?,
+            cluster_reach: int_provider(v, "cluster_reach")?,
+            column_count: int_provider(v, "column_count")?,
+            column_reach: int_provider(v, "column_reach")?,
+            height: int_provider(v, "height")?,
         })
     }
 
@@ -50,7 +51,7 @@ impl Columns {
             let x = random_between(ctx.random, origin[0] - reach, origin[0] + reach);
             let y = random_between(ctx.random, origin[1], origin[1]);
             let z = random_between(ctx.random, origin[2] - reach, origin[2] + reach);
-            let left = height - manhattan([x, y, z], origin);
+            let left = height - dist_manhattan([x, y, z], origin);
             if left >= 0 {
                 let width = self.column_reach.sample(ctx.random);
                 placed |= self.column(ctx, [x, y, z], left, width);
@@ -63,7 +64,7 @@ impl Columns {
     fn column(&self, ctx: &mut Ctx, origin: [i32; 3], height: i32, reach: i32) -> bool {
         let mut placed = false;
         for at in square(origin, reach) {
-            let distance = manhattan(at, origin);
+            let distance = dist_manhattan(at, origin);
             let base = if self.can_replace.test(ctx.region, at) {
                 self.find_surface(ctx, at, distance)
             } else {

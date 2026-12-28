@@ -32,7 +32,7 @@ fn frozen_temperature_noise() -> &'static NoiseStack {
 }
 
 /// The noise of biome colours and placement.
-fn biome_info_noise() -> &'static SimplexNoise {
+pub(crate) fn biome_info_noise() -> &'static SimplexNoise {
     static NOISE: OnceLock<SimplexNoise> = OnceLock::new();
     NOISE.get_or_init(|| SimplexNoise::new(&mut LegacyRandom::new(2345), true))
 }

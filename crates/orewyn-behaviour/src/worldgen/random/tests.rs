@@ -1,18 +1,16 @@
 //! Tests of the random sources against fixed values from vanilla.
 
-use super::{
-    JavaRandom, LegacyRandom, RandomSource, XoroshiroRandom, java_string_hash, seed_from_text,
-};
+use super::{LegacyRandom, RandomSource, XoroshiroRandom, java_string_hash, seed_from_text};
 
 #[test]
-fn consume_count_and_java_random_match_vanilla() {
+fn consume_count_and_legacy_draws_match_vanilla() {
     let mut x = XoroshiroRandom::new(1);
     x.consume_count(5);
     assert_eq!(x.next_long(), 2_779_418_831_538_184_155);
     let mut l = LegacyRandom::new(1);
     l.consume_count(5);
     assert_eq!(l.next_long(), 668_424_937_071_768_037);
-    let mut j = JavaRandom::new(12345);
+    let mut j = LegacyRandom::new(12345);
     assert_eq!(j.next_int(), 1_553_932_502);
     assert_eq!(j.next_long(), -8_979_699_159_253_079_774);
     assert_eq!(
@@ -33,6 +31,9 @@ fn consume_count_and_java_random_match_vanilla() {
 fn position_seed_and_string_hash_match_vanilla() {
     assert_eq!(super::get_seed(10, -64, -300_000), -124_334_147_569_359);
     assert_eq!(super::get_seed(-7, 300, 123_456_789), 41_048_933_864_070);
+    assert_eq!(super::get_seed(0, 0, 0), 0);
+    assert_eq!(super::get_seed(1, 2, 3), -33_674_130_277_896);
+    assert_eq!(super::get_seed(-5199, 40, -797), -130_231_110_148_419);
     assert_eq!(java_string_hash("minecraft:terrain"), 1_657_813_608);
     assert_eq!(java_string_hash("aquifer"), -760_080_817);
     assert_eq!(java_string_hash(""), 0);

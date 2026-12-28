@@ -12,9 +12,9 @@ use crate::light::reference;
 
 use std::sync::Arc;
 
-use orewyn_behaviour::light::{LightProps, Mask, StateLight, VanillaLighting};
-use orewyn_shared::world::provider::NeighbourRef;
-use orewyn_shared::world::{Chunk, ChunkPos, Dimension, Formats, Strategy};
+use crate::light::common::formats;
+use orewyn_behaviour::light::{LightProps, Mask, StateLight};
+use orewyn_shared::world::{Chunk, ChunkPos, Dimension};
 use proptest::prelude::*;
 
 const DIM: Dimension = Dimension {
@@ -78,14 +78,10 @@ fn bands() -> impl Strategy_<Value = Vec<Band>> {
 use proptest::strategy::Strategy as Strategy_;
 
 fn chunk(x: i32, z: i32, seed: u64, bands: &[Band], sky_light: bool) -> Chunk {
-    let formats = Formats {
-        blocks: Strategy::Blocks { global_bits: 4 },
-        biomes: Strategy::Biomes { global_bits: 1 },
-    };
     let mut c = Chunk::empty(
         ChunkPos { x, z },
         Dimension { sky_light, ..DIM },
-        formats,
+        formats(),
         0,
         0,
     );
@@ -113,31 +109,11 @@ proptest! {
     #[test]
     fn both_engines_give_the_same_light(worlds in bands(), seed in any::<u64>(), missing in 0u16..512, sky_light in any::<bool>()) {
         let props = Arc::new(LightProps::from_states(&states()).unwrap());
-        let chunks: Vec<(i8, i8, Chunk)> = (0..9)
-            .map(|i| {
-                let (dx, dz) = ((i % 3) as i8 - 1, (i / 3) as i8 - 1);
-                (dx, dz, chunk(dx.into(), dz.into(), seed.wrapping_mul(i + 2), &worlds, sky_light))
-            })
-            .collect();
-        let around: Vec<NeighbourRef<'_>> = chunks
-            .iter()
-            .enumerate()
+        reference::compare(
+            &props,
+            |i, x, z| chunk(x, z, seed.wrapping_mul(i as u64 + 2), &worlds, sky_light),
             // A bit of `missing` drops a neighbour, but most cases keep most of them.
-            .filter(|(i, _)| *i != 4 && (missing >> i & 1 == 0 || !seed.is_multiple_of(4)))
-            .map(|(_, (dx, dz, chunk))| NeighbourRef { dx: *dx, dz: *dz, chunk })
-            .collect();
-        let middle = &chunks[4].2;
-        let want = reference::light(&props, middle, &around);
-        let got = VanillaLighting::new(Arc::clone(&props)).light_chunk(middle, &around).unwrap();
-        for (name, got, want) in [("sky", &got.sky, &want.sky), ("block", &got.block, &want.block)] {
-            for (s, (got, want)) in got.iter().zip(want).enumerate() {
-                for i in 0..4096 {
-                    let (x, y, z) = (i & 15, i >> 8, (i >> 4) & 15);
-                    prop_assert_eq!(got.get(x, y, z), want.get(x, y, z), "{} section {} at {} {} {}", name, s, x, y, z);
-                }
-                prop_assert!(got == want, "{} section {} has another form", name, s);
-            }
-            prop_assert_eq!(got.len(), want.len());
-        }
+            |i| missing >> i & 1 == 0 || !seed.is_multiple_of(4),
+        )?;
     }
 }

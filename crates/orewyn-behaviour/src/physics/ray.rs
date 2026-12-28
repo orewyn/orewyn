@@ -6,7 +6,8 @@ use orewyn_shared::world::physics::{Aabb, BlockReader};
 use orewyn_shared::world::rays::{BlockHit, Blocks, Fluids, MAX_RAY_BLOCKS, Shape};
 
 use crate::vanilla::physics::VanillaPhysics;
-use walk::{floor, walk};
+use crate::vanilla::physics::collide::floor;
+use walk::walk;
 
 mod walk;
 
@@ -129,11 +130,7 @@ impl VanillaPhysics {
         let above = self
             .traits_of(blocks.block(x, y.saturating_add(1), z))
             .fluid;
-        let height = if above.is_some_and(|a| a.lava == fluid.lava) {
-            1.0
-        } else {
-            f64::from(f32::from(fluid.amount) / 9.0)
-        };
+        let height = fluid.height(above.is_some_and(|a| a.lava == fluid.lava));
         Some(Aabb {
             min: [0.0; 3],
             max: [1.0, height, 1.0],
@@ -156,11 +153,7 @@ impl VanillaPhysics {
             range(1).any(|y| {
                 range(2).any(|z| {
                     water(x, y, z).is_some_and(|f| {
-                        let surface = if water(x, y + 1, z).is_some() {
-                            1.0
-                        } else {
-                            f64::from(f32::from(f.amount) / 9.0)
-                        };
+                        let surface = f.height(water(x, y + 1, z).is_some());
                         f64::from(y) + surface >= body.min[1]
                     })
                 })

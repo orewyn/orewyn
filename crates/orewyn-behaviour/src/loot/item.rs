@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
-use serde_json::{Map, Value};
+use serde_json::Value;
 
 /// A namespaced ID such as `minecraft:stick`. Cloning it never allocates.
 pub type Id = Arc<str>;
@@ -66,19 +66,5 @@ impl ItemStack {
 
     pub(crate) fn set(&mut self, component: &str, value: Value) {
         self.components.insert(Id::from(component), Arc::new(value));
-    }
-
-    /// The stack as vanilla's item codec writes it.
-    #[must_use]
-    pub fn to_json(&self) -> Value {
-        let mut out = Map::new();
-        out.insert("id".to_owned(), Value::from(&*self.item));
-        out.insert("count".to_owned(), Value::from(self.count));
-        if !self.components.is_empty() {
-            let map = self.components.iter();
-            let map = map.map(|(k, v)| (k.to_string(), Value::clone(v)));
-            out.insert("components".to_owned(), Value::Object(map.collect()));
-        }
-        Value::Object(out)
     }
 }

@@ -1,6 +1,6 @@
 //! Decorators that hang blocks on leaves or logs.
 
-use crate::vanilla::worldgen::features::provider::int;
+use crate::vanilla::worldgen::features::provider::{float, int};
 use crate::vanilla::worldgen::math::java;
 use std::collections::BTreeSet;
 
@@ -14,7 +14,6 @@ use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::features::provider::bad;
 use crate::vanilla::worldgen::features::state_provider::StateProvider;
 use crate::vanilla::worldgen::random::RandomSource;
-use crate::vanilla::worldgen::random::shuffle;
 
 fn directions(v: &Value) -> Result<Vec<Dir>, DataError> {
     v["directions"]
@@ -27,13 +26,6 @@ fn directions(v: &Value) -> Result<Vec<Dir>, DataError> {
                 .ok_or_else(|| bad("direction"))
         })
         .collect()
-}
-
-fn prob(v: &Value) -> Result<f32, DataError> {
-    v["probability"]
-        .as_f64()
-        .map(java::d2f)
-        .ok_or_else(|| bad("probability"))
 }
 
 /// `attached_to_leaves`.
@@ -49,7 +41,7 @@ pub struct ToLeaves {
 impl ToLeaves {
     pub(super) fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
         Ok(Self {
-            probability: prob(v)?,
+            probability: float(v, "probability")?,
             radius_xz: int(v, "exclusion_radius_xz")?,
             radius_y: int(v, "exclusion_radius_y")?,
             provider: StateProvider::parse(lib, &v["block_provider"])?,
@@ -61,7 +53,7 @@ impl ToLeaves {
     pub(super) fn place(&self, c: &mut Context) {
         let mut blacklist: BTreeSet<Pos> = BTreeSet::new();
         let mut leaves = c.leaves.clone();
-        shuffle(&mut leaves, c.p.random);
+        c.p.random.shuffle(&mut leaves);
         for leaf in leaves {
             let i = java::index(
                 c.p.random
@@ -98,7 +90,7 @@ pub struct ToLogs {
 impl ToLogs {
     pub(super) fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
         Ok(Self {
-            probability: prob(v)?,
+            probability: float(v, "probability")?,
             provider: StateProvider::parse(lib, &v["block_provider"])?,
             directions: directions(v)?,
         })
@@ -106,7 +98,7 @@ impl ToLogs {
 
     pub(super) fn place(&self, c: &mut Context) {
         let mut logs = c.logs.clone();
-        shuffle(&mut logs, c.p.random);
+        c.p.random.shuffle(&mut logs);
         for log in logs {
             let i = java::index(
                 c.p.random

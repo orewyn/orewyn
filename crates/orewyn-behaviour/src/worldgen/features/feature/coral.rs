@@ -4,7 +4,6 @@ use super::Ctx;
 use crate::vanilla::worldgen::features::library::PlacedFeature;
 use crate::vanilla::worldgen::features::placed::place_placed;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::provider::shuffle;
 use crate::vanilla::worldgen::math::java;
 use crate::vanilla::worldgen::random::RandomSource;
 
@@ -19,7 +18,7 @@ pub(super) fn tree(ctx: &mut Ctx, part: &PlacedFeature, origin: [i32; 3]) -> boo
     let top = pos;
     let branches = ctx.random.next_int_bounded(3) + 2;
     let mut directions = Dir::HORIZONTAL;
-    shuffle(&mut directions, ctx.random);
+    ctx.random.shuffle(&mut directions);
     for &side in directions.iter().take(java::index(branches)) {
         let mut pos = side.from(top);
         let height = ctx.random.next_int_bounded(5) + 2;
@@ -56,7 +55,7 @@ pub(super) fn claw(ctx: &mut Ctx, part: &PlacedFeature, origin: [i32; 3]) -> boo
     let branches = ctx.random.next_int_bounded(2) + 2;
     let (clockwise, counter) = turns(claw);
     let mut directions = [claw, clockwise, counter];
-    shuffle(&mut directions, ctx.random);
+    ctx.random.shuffle(&mut directions);
     for &side in directions.iter().take(java::index(branches)) {
         let sideways = ctx.random.next_int_bounded(2) + 1;
         let mut pos = side.from(origin);

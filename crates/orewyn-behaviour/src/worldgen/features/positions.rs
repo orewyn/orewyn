@@ -1,11 +1,5 @@
 //! `BlockPos` iteration orders that features draw and place in.
 
-/// The Manhattan distance.
-#[must_use]
-pub fn manhattan(a: [i32; 3], b: [i32; 3]) -> i32 {
-    (a[0] - b[0]).abs() + (a[1] - b[1]).abs() + (a[2] - b[2]).abs()
-}
-
 /// `BlockPos.withinBoxByManhattanDistance(origin, reach)`: nearest first; at equal distance by x,
 /// then y, and each positive z offset before its mirror.
 pub fn within_box_by_manhattan(

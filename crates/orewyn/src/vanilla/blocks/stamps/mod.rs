@@ -8,7 +8,7 @@ use orewyn_shared::world::behaviour::{
 };
 
 use super::VanillaBlocks;
-use crate::vanilla::worldgen::random::JavaRandom;
+use crate::vanilla::worldgen::random::{LegacyRandom, RandomSource};
 use crate::vanilla::worldgen::structure::{Mirror, Rotation};
 
 impl Stamps for VanillaBlocks {
@@ -21,7 +21,7 @@ impl Stamps for VanillaBlocks {
     }
 
     fn kept(&self, count: usize, integrity: f32, seed: i64) -> Vec<bool> {
-        let mut random = JavaRandom::new(seed);
+        let mut random = LegacyRandom::new(seed);
         // Vanilla first picks the palette of the template with the same source, which draws
         // once even where there is only one.
         random.next_float();

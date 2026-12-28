@@ -26,6 +26,15 @@ use crate::vanilla::worldgen::features::pos::Pos;
 use crate::vanilla::worldgen::features::provider::bad;
 use crate::vanilla::worldgen::features::state_provider::StateProvider;
 
+fn decorators(lib: &Library, v: &Value, key: &str) -> Result<Vec<Decorator>, DataError> {
+    v[key]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .map(|d| Decorator::parse(lib, d))
+        .collect()
+}
+
 /// A configured `tree` feature.
 pub struct Tree {
     providers: Providers,
@@ -53,12 +62,7 @@ pub(super) fn place_named(p: &mut Placer, name: &str, origin: Pos) {
 impl Tree {
     pub(super) fn parse(lib: &Library, v: &Value) -> Result<Self, DataError> {
         let provider = |key: &str| StateProvider::parse(lib, v.get(key).ok_or_else(|| bad(key))?);
-        let decorators = v["decorators"]
-            .as_array()
-            .into_iter()
-            .flatten()
-            .map(|d| Decorator::parse(lib, d))
-            .collect::<Result<_, _>>()?;
+        let decorators = decorators(lib, v, "decorators")?;
         Ok(Self {
             providers: Providers {
                 trunk: provider("trunk_provider")?,

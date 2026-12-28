@@ -3,14 +3,9 @@
 //! and snow do to a chunk.
 
 mod precipitation;
-mod random;
 
 pub use orewyn_shared::world::weather::{Weather, WeatherChange, WeatherLevels, has_weather, tick};
-pub use precipitation::{
-    Precipitation, SnowSpot, Spot, freezes, is_precipitation_tick, is_raining_at, precipitation,
-    snow_layers,
-};
-pub use random::BlockRandom;
+pub use precipitation::{Precipitation, SnowSpot, Spot, freezes, precipitation, snow_layers};
 
 #[cfg(test)]
 mod tests;

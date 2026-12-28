@@ -5,8 +5,8 @@ use super::vein::Spreader;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::feature::multiface::spread::has_face;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::provider::shuffle;
 use crate::vanilla::worldgen::features::registry::{State, flag};
+use crate::vanilla::worldgen::random::RandomSource;
 
 /// Which `SculkBehaviour` a block has.
 #[derive(Clone, Copy, PartialEq)]
@@ -151,7 +151,7 @@ impl Cursor {
     /// A neighbouring sculk block or vein, preferring one that can still spread.
     fn movement(&self, ctx: &mut Ctx, blocks: &Blocks, origin: [i32; 3]) -> Option<[i32; 3]> {
         let mut offsets = neighbour_offsets();
-        shuffle(&mut offsets, ctx.random);
+        ctx.random.shuffle(&mut offsets);
         let mut found = None;
         for offset in offsets {
             let next = [0, 1, 2].map(|i| self.pos[i] + offset[i]);

@@ -3,10 +3,9 @@
 use orewyn_shared::world::loot::{EntityLoot, LootStack, Slayer};
 
 use super::State;
-use super::rolls::{neutral, player, tool};
+use super::rolls::{neutral, of_world, player, tool};
 use crate::vanilla::loot::context::{Entity, LootContext};
 use crate::vanilla::loot::item::id;
-use crate::vanilla::loot::random::RandomSequences;
 
 impl State {
     /// [`LootBook::entity_drops`](orewyn_shared::world::loot::LootBook::entity_drops).
@@ -17,10 +16,7 @@ impl State {
         let Some(table) = self.tables.get(&name) else {
             return Vec::new();
         };
-        let sequences = self
-            .sequences
-            .entry(loot.world.to_owned())
-            .or_insert_with(|| RandomSequences::new(loot.world_seed));
+        let sequences = of_world(&mut self.sequences, loot.world, loot.world_seed);
         let random = sequences.get(table.random_sequence().unwrap_or(&name));
         let held = match loot.killer {
             Some(Slayer::Player(held)) => held.map(tool),

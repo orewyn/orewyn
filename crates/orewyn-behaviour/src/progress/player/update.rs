@@ -4,10 +4,6 @@ use super::{Progress, visibility};
 use crate::vanilla::progress::catalogue::{AdvIdx, CritIdx};
 use crate::vanilla::progress::{Catalogue, Timestamp};
 
-/// An advancement the client has not heard of. Its definition is in the
-/// [`Catalogue`], including its position.
-pub type Added = AdvIdx;
-
 /// The progress of one visible advancement.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ProgressEntry {
@@ -22,8 +18,9 @@ pub struct ProgressEntry {
 pub struct Update {
     /// Whether the client must forget what it had.
     pub reset: bool,
-    /// Advancements that became visible.
-    pub added: Vec<Added>,
+    /// Advancements that became visible. Their definitions, with their positions,
+    /// are in the [`Catalogue`].
+    pub added: Vec<AdvIdx>,
     /// Advancements that stopped being visible.
     pub removed: Vec<AdvIdx>,
     /// Progress of visible advancements that changed or were added.

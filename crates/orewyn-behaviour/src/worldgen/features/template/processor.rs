@@ -11,13 +11,13 @@ use orewyn_shared::world::Tag;
 pub(in crate::worldgen::features) use parse::parse_processors;
 pub(in crate::worldgen::features) use rules::Rule;
 
-use super::place::{Info, position_seed};
+use super::place::Info;
 use super::settings::{PlaceRandom, Placement};
 use crate::vanilla::worldgen::features::blockset::BlockSet;
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::heightmap::Heightmap;
 use crate::vanilla::worldgen::features::registry::{State, StateRegistry, flag};
-use crate::vanilla::worldgen::random::{LegacyRandom, PositionalFactory, RandomSource, shuffle};
+use crate::vanilla::worldgen::random::{LegacyRandom, PositionalFactory, RandomSource, get_seed};
 
 /// A `StructureProcessor`.
 pub(in crate::worldgen::features) enum Processor {
@@ -83,9 +83,7 @@ impl Processor {
                 }
                 let draw = match placement.random {
                     PlaceRandom::Decoration => ctx.random.next_float(),
-                    PlaceRandom::Position => {
-                        LegacyRandom::new(position_seed(info.pos)).next_float()
-                    }
+                    PlaceRandom::Position => LegacyRandom::new(get_seed(x, y, z)).next_float(),
                 };
                 (draw <= *integrity).then_some(info)
             }
@@ -96,7 +94,7 @@ impl Processor {
             Self::Rules(rules) => Some(rules::apply(rules, ctx, info, placement)),
             Self::Capped { .. } => Some(info),
             Self::Age { mossiness } => {
-                let mut random = LegacyRandom::new(position_seed(info.pos));
+                let mut random = LegacyRandom::new(get_seed(x, y, z));
                 info.state = age::aged(&ctx.region.shared, info.state, *mossiness, &mut random);
                 Some(info)
             }
@@ -138,7 +136,7 @@ impl Processor {
             .fork_positional()
             .at(x, y, z);
         let mut indices: Vec<usize> = (0..processed.len()).collect();
-        shuffle(&mut indices, &mut random);
+        random.shuffle(&mut indices);
         let mut replaced = 0;
         for index in indices {
             if replaced >= max {

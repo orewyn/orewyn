@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use serde_json::Value;
 
 pub use dispatch::Outcome;
-pub use update::{Added, ProgressEntry, Update};
+pub use update::{ProgressEntry, Update};
 
 use crate::vanilla::progress::catalogue::{AdvIdx, CritIdx};
 use crate::vanilla::progress::{Catalogue, Timestamp, Trigger};

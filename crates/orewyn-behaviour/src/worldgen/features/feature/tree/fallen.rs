@@ -1,10 +1,10 @@
 //! The `fallen_tree` feature: a stump and a log lying next to it.
 
-use crate::vanilla::worldgen::math::java;
 use serde_json::Value;
 
 use super::Ctx;
 use super::decorator::{Context, Decorator};
+use super::decorators;
 use super::placer::{Kind, Placer, Providers};
 use super::posset::PosSet;
 use crate::vanilla::worldgen::data::DataError;
@@ -12,7 +12,6 @@ use crate::vanilla::worldgen::features::library::Library;
 use crate::vanilla::worldgen::features::pos::{Pos, below, rel};
 use crate::vanilla::worldgen::features::predicate::Dir;
 use crate::vanilla::worldgen::features::provider::{IntProvider, bad};
-use crate::vanilla::worldgen::features::registry::flag;
 use crate::vanilla::worldgen::features::state_provider::StateProvider;
 use crate::vanilla::worldgen::random::RandomSource;
 
@@ -24,22 +23,9 @@ pub struct Fallen {
     log_decorators: Vec<Decorator>,
 }
 
-fn decorators(lib: &Library, v: &Value, key: &str) -> Result<Vec<Decorator>, DataError> {
-    v[key]
-        .as_array()
-        .into_iter()
-        .flatten()
-        .map(|d| Decorator::parse(lib, d))
-        .collect()
-}
-
 /// The block below has a sturdy top face.
 fn over_solid_ground(p: &Placer, pos: Pos) -> bool {
-    let up = java::count(Dir::ALL.iter().position(|d| *d == Dir::Up).unwrap_or(1)).cast_unsigned();
-    p.region
-        .shared
-        .registry
-        .has(p.get(below(pos)), 1 << (flag::STURDY_SHIFT + up))
+    p.region.is_sturdy(below(pos), Dir::Up)
 }
 
 fn may_place_on(p: &Placer, pos: Pos) -> bool {

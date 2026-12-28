@@ -3,12 +3,12 @@
 
 use serde_json::Value;
 
-use super::{Ctx, int, predicate};
+use super::{Ctx, predicate};
 use crate::vanilla::worldgen::data::DataError;
 use crate::vanilla::worldgen::features::blockset::BlockSet;
 use crate::vanilla::worldgen::features::library::Library;
 use crate::vanilla::worldgen::features::predicate::{BlockPredicate, Dir};
-use crate::vanilla::worldgen::features::provider::IntProvider;
+use crate::vanilla::worldgen::features::provider::{IntProvider, int_provider};
 use crate::vanilla::worldgen::features::state_provider::StateProvider;
 
 /// The config of `random_neighbor_spread`.
@@ -27,9 +27,9 @@ impl Spread {
             block: StateProvider::parse(lib, &v["block"])?,
             accepted: BlockSet::parse(&v["accepted_neighbors"])?,
             can_replace: predicate(lib, v, "can_replace")?,
-            attempts: int(v, "attempts")?,
-            xz_offset: int(v, "xz_offset")?,
-            y_offset: int(v, "y_offset")?,
+            attempts: int_provider(v, "attempts")?,
+            xz_offset: int_provider(v, "xz_offset")?,
+            y_offset: int_provider(v, "y_offset")?,
         })
     }
 

@@ -1,15 +1,9 @@
 //! The blocks that a line crosses, in vanilla's order.
 
+use crate::vanilla::physics::collide::floor;
+
 /// Vanilla moves both ends of a line by this share of it, outwards.
 const NUDGE: f64 = 1.0e-7;
-
-#[expect(
-    clippy::cast_possible_truncation,
-    reason = "a block coordinate; saturates"
-)]
-pub(super) fn floor(v: f64) -> i32 {
-    v.floor() as i32
-}
 
 /// The walk of a line along one axis: the block, the next one, and the share of the line at
 /// which it gets there.

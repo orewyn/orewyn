@@ -56,11 +56,6 @@ impl Tags {
         Ok(tags)
     }
 
-    /// Adds a tag, for plugin data and tests.
-    pub fn insert(&mut self, kind: TagKind, tag: Id, members: BTreeSet<Id>) {
-        self.0.insert((kind, tag), members);
-    }
-
     /// The members of a tag; `None` when the tag is not known.
     #[must_use]
     pub fn get(&self, kind: TagKind, tag: &Id) -> Option<&BTreeSet<Id>> {

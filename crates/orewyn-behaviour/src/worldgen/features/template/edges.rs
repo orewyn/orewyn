@@ -6,23 +6,13 @@ use orewyn_shared::world::behaviour::{Pos, Side};
 
 use crate::vanilla::worldgen::features::feature::Ctx;
 use crate::vanilla::worldgen::features::predicate::Dir;
-use crate::vanilla::worldgen::features::promote::update_shape;
+use crate::vanilla::worldgen::features::promote::update_at;
 use crate::vanilla::worldgen::features::region::Region;
-
-/// Gives the block at `pos` the shape that its neighbour on `side` gives it.
-fn update_one(region: &mut Region, pos: Pos, side: Dir) {
-    let [x, y, z] = pos;
-    let state = region.get(x, y, z);
-    let next = update_shape(region, state, pos, side);
-    if next != state {
-        region.set(x, y, z, next);
-    }
-}
 
 /// Both sides of a face of the placed shape: the block, then its neighbour.
 fn face(region: &mut Region, pos: Pos, side: Side) {
-    update_one(region, pos, dir(side));
-    update_one(region, side.from(pos), dir(side.opposite()));
+    update_at(region, pos, dir(side));
+    update_at(region, side.from(pos), dir(side.opposite()));
 }
 
 const fn dir(side: Side) -> Dir {
@@ -74,7 +64,7 @@ pub(super) fn update(ctx: &mut Ctx, placed: &[Pos]) {
     }
     for &pos in placed {
         for side in Side::SHAPE_ORDER {
-            update_one(ctx.region, pos, dir(side));
+            update_at(ctx.region, pos, dir(side));
         }
     }
 }
