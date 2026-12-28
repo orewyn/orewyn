@@ -84,9 +84,21 @@ fn modify(ctx: &mut Ctx, player: PlayerHandle) -> Result<(), Error> {
     use ModifierOperation::{AddMultipliedTotal, AddValue};
     let speed = "movement_speed";
     ctx.add_attribute_modifier(player, speed, &modifier("test:more", 0.1, AddValue))?;
-    ctx.add_attribute_modifier(player, speed, &modifier("test:twice", 3.0, AddMultipliedTotal))?;
-    ctx.add_attribute_modifier(player, speed, &modifier("test:twice", 1.0, AddMultipliedTotal))?;
-    ctx.add_attribute_modifier(player, "max_health", &modifier("test:hearts", 10.0, AddValue))
+    ctx.add_attribute_modifier(
+        player,
+        speed,
+        &modifier("test:twice", 3.0, AddMultipliedTotal),
+    )?;
+    ctx.add_attribute_modifier(
+        player,
+        speed,
+        &modifier("test:twice", 1.0, AddMultipliedTotal),
+    )?;
+    ctx.add_attribute_modifier(
+        player,
+        "max_health",
+        &modifier("test:hearts", 10.0, AddValue),
+    )
 }
 
 fn modifiers(ctx: &mut Ctx, player: PlayerHandle) -> Result<String, Error> {

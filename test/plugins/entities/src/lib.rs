@@ -8,6 +8,7 @@ mod any;
 mod displays;
 mod made;
 mod placed;
+mod riding;
 
 use orewyn::entities::EntityData;
 use orewyn::prelude::*;
@@ -174,6 +175,16 @@ impl Stand {
         };
         who.iter()
             .try_for_each(|one| ctx.mount_any(&one.uuid, &vehicle.uuid))
+    }
+
+    #[orewyn::command("riding <who:entities>")]
+    fn riding(
+        &mut self,
+        ctx: &mut Ctx,
+        _cmd: &Command,
+        who: &[orewyn::cmd::Entity],
+    ) -> Result<(), Error> {
+        riding::tell(ctx, who)
     }
 
     #[orewyn::command("hit-at <who:entities> <amount:decimal> <x:decimal>")]

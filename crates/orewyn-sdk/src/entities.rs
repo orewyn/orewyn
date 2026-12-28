@@ -40,6 +40,8 @@ mod mob;
 #[cfg(orewyn_worlds)]
 mod mounts;
 #[cfg(orewyn_worlds)]
+pub use mounts::Seating;
+#[cfg(orewyn_worlds)]
 mod placed;
 #[cfg(orewyn_worlds)]
 mod spawn;

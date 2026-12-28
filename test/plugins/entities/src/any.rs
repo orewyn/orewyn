@@ -25,9 +25,7 @@ pub fn act(ctx: &mut Ctx, what: &str, who: &Entity) -> Result<(), Error> {
                 operation: ModifierOperation::AddValue,
             },
         ),
-        "unwither" => {
-            ctx.remove_attribute_modifier_any(uuid.parse()?, "max_health", "test:wither")
-        }
+        "unwither" => ctx.remove_attribute_modifier_any(uuid.parse()?, "max_health", "test:wither"),
         "damage" => ctx.damage_any(uuid, "magic", 2.0),
         "equip" => ctx.equip_any(
             uuid,

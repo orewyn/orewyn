@@ -226,6 +226,7 @@ Version 0.1.0; implemented by the host.
 - `equip(uuid: String, items: Vec<u8>) -> ()`
 - `mount(uuid: String, vehicle: String) -> ()`
 - `dismount(uuid: String) -> ()`
+- `riding(uuid: String) -> String`
 - `add-tag(uuid: String, tag: String) -> ()`
 - `remove-tag(uuid: String, tag: String) -> ()`
 - `tags(uuid: String) -> Vec<u8>`

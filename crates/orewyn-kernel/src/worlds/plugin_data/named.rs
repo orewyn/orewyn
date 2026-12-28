@@ -9,6 +9,7 @@ use uuid::Uuid;
 use super::super::published::Wanted;
 use super::super::table::{Table, Writer};
 use super::super::{Worlds, lock_err};
+use super::rides::Seatings;
 use orewyn_contracts::contracts::Handle;
 
 /// What each entity of a world holds, by its world and UUID.
@@ -24,6 +25,7 @@ pub(crate) struct NamedEntities {
     values: Wanted<NamedValues>,
     /// Published whether wanted or not: only what changes costs anything.
     tags: Table<NamedTags>,
+    pub(super) seatings: Wanted<Seatings>,
 }
 
 impl NamedEntities {
@@ -31,11 +33,14 @@ impl NamedEntities {
         Self {
             values: self.values.freeze(),
             tags: self.tags.freeze(),
+            seatings: self.seatings.freeze(),
         }
     }
 
     pub(in super::super) fn same(&self, view: &Self) -> bool {
-        self.values.same(&view.values) && self.tags.same(&view.tags)
+        self.values.same(&view.values)
+            && self.tags.same(&view.tags)
+            && self.seatings.same(&view.seatings)
     }
 }
 

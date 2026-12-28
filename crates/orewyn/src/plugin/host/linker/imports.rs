@@ -39,6 +39,9 @@ pub(super) fn link_host(
     ) {
         worlds.want_named_entities();
     }
+    if (contract, function) == ("host:entities/any", "riding") {
+        worlds.want_seatings();
+    }
     if contract == "host:progress/read" {
         worlds.want_progress();
     }
