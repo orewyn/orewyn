@@ -3,7 +3,7 @@
 
 #![allow(clippy::unwrap_used, reason = "tests fail loudly")]
 
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use orewyn::instance::Instance;
 use orewyn::tools::testclient::{Other, TestClient};
@@ -11,7 +11,7 @@ use orewyn::tools::testclient::{Other, TestClient};
 use crate::common;
 use crate::mobs_hurt::{next, spawned};
 use common::building::{joined, providers, world};
-use common::plugins;
+use common::{logs, plugins};
 
 fn gone(seen: &[Other], of: i32) -> bool {
     seen.iter()
@@ -25,14 +25,25 @@ async fn bee_after(instance: &Instance, ann: &mut TestClient, command: &str) -> 
     spawned(&seen, "bee")[0]
 }
 
-/// Runs `command` and waits until the bee `of` has left the world.
+/// Runs `command` until the bee `of` has left the world. A selector can run before it
+/// sees a bee that the client was only just told of, so the command is repeated.
 async fn taken(instance: &Instance, ann: &mut TestClient, command: &str, of: i32) {
-    instance.command(command);
-    next(ann, |s| gone(s, of)).await;
+    let deadline = Instant::now() + Duration::from_secs(30);
+    let mut seen = Vec::new();
+    while !gone(&seen, of) {
+        assert!(
+            Instant::now() < deadline,
+            "{of} stays: {:#?}",
+            logs::lines()
+        );
+        instance.command(command);
+        seen.extend(ann.others_for(Duration::from_secs(1)).await.unwrap());
+    }
 }
 
 #[tokio::test]
 async fn a_plugin_keeps_a_bee_and_lets_it_out_with_its_data() {
+    logs::capture();
     let dir = plugins::package_of("orewyn_test_hives").toggle("vanilla:hives", false);
     let physics = "physics = \"vanilla:physics\"\nmobs = \"vanilla:mobs\"\ngenerator";
     let extra = world("survival", 0.5, None).replace("generator", physics);
