@@ -8,7 +8,7 @@ use std::thread;
 
 use anyhow::{Context, Result, anyhow, ensure};
 
-use crate::cargo_orewyn::{deny_warnings, lock_like_workspace, nested, target_dir};
+use crate::cargo_orewyn::{lock_like_workspace, nested, target_dir, with_bindings};
 
 /// Copies the template with `cargo orewyn new`, builds it, and writes both packages to `out`.
 pub fn build(root: &Path, out: &Path) -> Result<()> {
@@ -18,7 +18,8 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     std::fs::create_dir_all(&work)?;
     let orewyn = |dir: &Path, target: &Path, args: &[&str]| -> Result<()> {
         let mut command = Command::new(crate::cargo_orewyn::path(root));
-        let status = deny_warnings(nested(root, &mut command))
+        let plugin = dir.file_name().unwrap_or_default().to_string_lossy();
+        let status = with_bindings(root, nested(root, &mut command), &plugin)
             .env("CARGO_TARGET_DIR", target)
             .current_dir(dir)
             .arg("orewyn")
@@ -31,10 +32,8 @@ pub fn build(root: &Path, out: &Path) -> Result<()> {
     let shared = target_dir(root);
     orewyn(&work, &shared, &["new", "ff", "--template", "provider"])?;
     lock_like_workspace(root, &work.join("ff"))?;
-    // Each has other bindings, an input of the SDK. In one target folder cargo would
-    // compile the SDK for both again on every run.
     let one = |crate_dir: &str, name: &str, to: &str| -> Result<()> {
-        let target = shared.join("with-wit").join(crate_dir);
+        let target = shared.join("packages").join(crate_dir);
         orewyn(&work.join("ff").join(crate_dir), &target, &["build"])?;
         // The code only: the tests embed the manifests themselves, so they can change them.
         // `cargo orewyn` compiles a plugin with bindings of its own in this folder.
