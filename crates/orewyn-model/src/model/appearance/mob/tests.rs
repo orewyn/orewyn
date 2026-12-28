@@ -53,6 +53,14 @@ fn a_polar_bear_stands_up_and_comes_down() {
 }
 
 #[test]
+fn a_pufferfish_puffs_up_to_two() {
+    let full = mob_looks("pufferfish", &[], &look("puff_state", Tag::Int(2))).unwrap();
+    assert_eq!(full, vec![(17, MetadataValue::Int(2))]);
+    let refused = mob_looks("pufferfish", &[], &look("puff_state", Tag::Int(3)));
+    assert_eq!(refused, Err("puff_state".to_owned()));
+}
+
+#[test]
 fn a_bat_hangs_and_takes_off() {
     let hung = mob_looks("bat", &[], &look("resting", Tag::Byte(1))).unwrap();
     assert_eq!(hung, vec![(16, MetadataValue::Byte(1))]);

@@ -92,5 +92,15 @@ fn lines(ctx: &mut Ctx, player: PlayerHandle) -> Result<Vec<String>, Error> {
             mapped(ctx, "minecraft:air")?
         ),
         format!("heights {}", heights(ctx, player)?),
+        entities(ctx)?,
     ])
+}
+
+fn entities(ctx: &mut Ctx) -> Result<String, Error> {
+    let mut kinds = Vec::new();
+    for block in ["minecraft:chest", "minecraft:oak_sign", "minecraft:stone"] {
+        let state = ctx.block_state(block)?;
+        kinds.push(ctx.block_entity_type(state)?);
+    }
+    Ok(format!("{kinds:?}"))
 }

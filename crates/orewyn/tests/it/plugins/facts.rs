@@ -37,6 +37,7 @@ async fn a_plugin_reads_the_facts_of_blocks_items_and_biomes() {
             "0 true",
             "map 11/11 12/12 13/12 0/0",
             "heights true",
+            "[Some(\"minecraft:chest\"), Some(\"minecraft:sign\"), None]",
         ]
     );
     instance.shutdown().await;
