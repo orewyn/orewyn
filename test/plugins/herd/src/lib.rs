@@ -5,13 +5,14 @@
 //! player's hand says: see [`Hunter`]. Bats, cats, creepers, foxes and pigs change their looks:
 //! see [`Dresser`]. A horse, a donkey and a cow eat golden carrots; a horse in love has a mule
 //! with a donkey in love, and names a cow as its mate with no baby: see [`Mare`]. A goat carries items and answers clicks, and spawns with a helmet: see
-//! [`Porter`].
+//! [`Porter`]. A donkey is tamed by riding and has values of its own: see [`Bronco`].
 
 #![no_std]
 #![forbid(unsafe_code)]
 
 extern crate alloc;
 
+mod bronco;
 mod cross;
 mod dresser;
 mod hunter;
@@ -31,6 +32,7 @@ use orewyn::mob_provider::{Minds, spawns, types};
 use orewyn::prelude::Ctx;
 use orewyn::world::host::types::handles::WorldHandle;
 
+use bronco::Bronco;
 use cross::{Mare, eats};
 use dresser::Dresser;
 use hunter::Hunter;
@@ -98,6 +100,7 @@ fn rules(kind: &str) -> MobRules {
             })
             .into_iter()
             .collect(),
+        wild_young: matches!(kind, "horse" | "donkey" | "mule"),
         ..MobRules::default()
     }
 }
@@ -121,6 +124,10 @@ fn mount(kind: &str) -> Option<Mount> {
     };
     match kind {
         "horse" => Some(ridden(2, "minecraft:saddle")),
+        "donkey" => Some(Mount {
+            breaks_in: true,
+            ..ridden(1, "minecraft:saddle")
+        }),
         "strider" => Some(Mount {
             steer: Some("minecraft:warped_fungus_on_a_stick".to_string()),
             ..ridden(1, "minecraft:saddle")
@@ -218,6 +225,7 @@ impl Herd {
                 })),
                 "skeleton" => Box::new(Hunter::default()) as Box<dyn MobMind>,
                 "goat" => Box::new(Porter::default()),
+                "donkey" => Box::new(Bronco),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some(),

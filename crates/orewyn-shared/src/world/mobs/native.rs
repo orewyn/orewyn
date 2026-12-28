@@ -8,7 +8,7 @@ pub use steps::{Curl, Graze, Jet};
 
 use alloc::string::String;
 
-use super::{MobAction, MobClick, MobItem, MobNear, MobStack};
+use super::{MobAction, MobAttributes, MobClick, MobItem, MobNear, MobStack};
 use crate::world::paths::{FoundPath, PathQuery};
 
 /// A player that mobs can notice: no spectator and not dead.
@@ -139,6 +139,12 @@ pub struct MobSenses<'a> {
     /// The players who ride it, the one who steers first. Only the mobs of a plugin are
     /// told.
     pub riders: &'a [u128],
+    /// It has an owner. Only the mobs of a plugin are told, as the two below.
+    pub tamed: bool,
+    /// What it has of its own. `None` until its mind gives it some.
+    pub attributes: Option<MobAttributes>,
+    /// What its parents have, for a baby of two that had their own, until it has its own.
+    pub parents: Option<[MobAttributes; 2]>,
 }
 
 /// The blocks and paths that a mob can ask for.

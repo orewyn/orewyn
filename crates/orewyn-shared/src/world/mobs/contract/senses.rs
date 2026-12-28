@@ -6,7 +6,7 @@ use alloc::vec::Vec;
 use super::parts::{maybe, point, put_id, put_maybe, put_point, take_id};
 use super::{MobForage, MobPeer, MobPlayer};
 use crate::world::db::Wire;
-use crate::world::mobs::{MobClick, MobItem, MobStack};
+use crate::world::mobs::{MobAttributes, MobClick, MobItem, MobStack};
 use crate::world::mobs::{MobNear, MobSenses};
 
 /// The mobs of one world that act in a tick.
@@ -87,6 +87,12 @@ pub struct MobSense {
     pub clicked: Option<MobClick>,
     /// The players who ride it, the one who steers first.
     pub riders: Vec<u128>,
+    /// It has an owner.
+    pub tamed: bool,
+    /// What it has of its own.
+    pub attributes: Option<MobAttributes>,
+    /// What its parents have.
+    pub parents: Option<[MobAttributes; 2]>,
 }
 
 impl MobBatch {
@@ -127,6 +133,9 @@ impl MobBatch {
             held: mob.held.as_ref(),
             clicked: mob.clicked.as_ref(),
             riders: &mob.riders,
+            tamed: mob.tamed,
+            attributes: mob.attributes,
+            parents: mob.parents,
         }
     }
 }
@@ -151,6 +160,7 @@ impl Wire for MobSense {
             self.sees_target,
             self.ignited,
             self.breaks_doors,
+            self.tamed,
         ];
         let bits = flags
             .iter()
@@ -173,6 +183,8 @@ impl Wire for MobSense {
         for &rider in self.riders.iter().take(usize::from(u8::MAX)) {
             put_id(rider, out);
         }
+        self.attributes.put(out);
+        self.parents.put(out);
     }
 
     fn take(input: &mut &[u8]) -> Option<Self> {
@@ -198,6 +210,7 @@ impl Wire for MobSense {
             &mut mob.sees_target,
             &mut mob.ignited,
             &mut mob.breaks_doors,
+            &mut mob.tamed,
         ];
         for (n, flag) in flags.into_iter().enumerate() {
             *flag = bits & (1 << n) != 0;
@@ -222,6 +235,8 @@ impl Wire for MobSense {
         for _ in 0..u8::take(input)? {
             mob.riders.push(take_id(input)?);
         }
+        mob.attributes = Wire::take(input)?;
+        mob.parents = Wire::take(input)?;
         Some(mob)
     }
 }

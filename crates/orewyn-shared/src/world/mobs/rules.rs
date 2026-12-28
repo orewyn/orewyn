@@ -19,6 +19,9 @@ pub struct MobRules {
     pub breeding: Option<Breeding>,
     /// An item tames it.
     pub taming: Option<Taming>,
+    /// The babies of its tamed ones are born without an owner. A type without it gives them
+    /// the owner of a parent.
+    pub wild_young: bool,
     /// Shears take something from it.
     pub shearing: Option<Shearing>,
     /// What a bite of grass does.

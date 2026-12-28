@@ -80,8 +80,7 @@ impl State {
         }
         let mobs = self.chunks.get(e.world())?.providers.mobs.as_ref();
         let name = e.kind.info()?.name;
-        let own = e.body.as_ref().map(|body| body.health);
-        let max = if let Some(max) = e.max_health.or(own) {
+        let max = if let Some(max) = e.own_max_health() {
             max
         } else {
             let of_type = mobs?.health(name, e.tame.is_some())?;

@@ -80,6 +80,9 @@ impl Around {
             held: None,
             clicked: None,
             riders: &[],
+            tamed: e.tame.is_some(),
+            attributes: e.attributes,
+            parents: e.parents,
         })
     }
 }
@@ -104,6 +107,9 @@ impl Around {
         let s = self.senses(id, e)?;
         Some(MobSense {
             riders: Vec::new(),
+            tamed: s.tamed,
+            attributes: s.attributes,
+            parents: s.parents,
             number: id.0,
             kind: e.kind.info()?.name.to_owned(),
             seed: e.uuid.as_u64_pair().1,
