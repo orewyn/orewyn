@@ -246,6 +246,7 @@ impl Herd {
             "happy_ghast",
             "bat",
             "panda",
+            "sniffer",
             "donkey",
             "mule",
             "llama",

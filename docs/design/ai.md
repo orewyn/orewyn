@@ -31,7 +31,7 @@ Numbers are those of the 26.4.1 classes.
 
 `crates/orewyn/tests/path/recording.json` holds, for each case of `cases.json`, the blocks, what the mob is, and the path that a vanilla server found. The test `kernel::path_vanilla` asks `find_path` the same and wants the same nodes, types, costs, target and distance. The cases cover walking, climbing, swimming and flying.
 
-What each block state is to pathfinding comes from `reports/path.json`, which `cargo xtask extract-data` writes with the server's classes (`java/PathReport.java`) and `PathStates` reads. A world of real states answers `PathWorld::collides` with `orewyn:physics/api`; the default, which `MapWorld` keeps, treats a shape as full width.
+What each block state is to pathfinding comes from `reports/path.json`, which `cargo xtask extract-data` writes with the server's classes (`java/PathReport.java`) and `PathStates` reads. The report gives the path type of a block in no block tag, and `PathStates` applies the block tags of the world's packs, such as `#minecraft:fences` and `#minecraft:pathfinding/rails` ([ADR-2585](../adr/ADR-2585-path-and-spawn-data-follow-the-tags-of-packs.md)). A world of real states answers `PathWorld::collides` with `orewyn:physics/api`; the default, which `MapWorld` keeps, treats a shape as full width.
 
 Not compared, because they are not built: amphibious mobs, striders and the random start cell of a small flying mob that starts inside a block.
 
@@ -115,7 +115,7 @@ Not yet as in vanilla: worlds have no peaceful difficulty and no effect makes a 
 
 ## Spawning
 
-`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR-0275](../adr/ADR-0275-the-spawn-cycle.md)).
+`vanilla:spawning` (`orewyn::vanilla::spawning`) runs vanilla 26.4.1's cycle for each world that moves by `vanilla:physics` ([ADR-0275](../adr/ADR-0275-the-spawn-cycle.md)). The blocks a mob has room in, those that endanger it and the redstone conductors follow the block tags of the world's packs ([ADR-2585](../adr/ADR-2585-path-and-spawn-data-follow-the-tags-of-packs.md)).
 
 | Piece | What it does |
 |---|---|

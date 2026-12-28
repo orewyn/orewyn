@@ -74,7 +74,7 @@ fn static_checks(root: &Path, members: &[Member], scope: &Selection, full: bool)
     crate::worlds::check(root)?;
     // This takes tens of seconds, so it runs only after a change to its input,
     // its output or its generator, and beside the lints.
-    let codegen = scope.touches(&["schema/", "codegen", "generated", "version.rs"]);
+    let codegen = scope.touches(&["schema/", "codegen"]);
     let verify = ["--check".to_owned()];
     thread::scope(|threads| {
         let generated = threads.spawn(|| {

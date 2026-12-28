@@ -6,6 +6,7 @@ use orewyn_shared::world::physics::Aabb;
 use crate::model::EquipmentSlot;
 
 use crate::kernel::combat::Surroundings;
+use crate::kernel::movement::eye_height;
 use crate::kernel::store::EntityId;
 use crate::kernel::tick::State;
 
@@ -19,8 +20,6 @@ pub(super) const WIDTH: f64 = 0.6;
 pub(super) const DEFLATE: f64 = 1.0e-3;
 /// How far under the world the void starts to hurt.
 const VOID_DEPTH: f64 = 64.0;
-/// Vanilla's eye heights: standing, sneaking, swimming or gliding.
-const EYES: [f64; 3] = [1.62, 1.27, 0.4];
 
 const ARMOR: [EquipmentSlot; 4] = [
     EquipmentSlot::Feet,
@@ -87,12 +86,7 @@ impl State {
             .get(&player)
             .map(|b| b.stance)
             .unwrap_or_default();
-        let pose = if stance.gliding || stance.swimming {
-            2
-        } else {
-            usize::from(stance.sneaking)
-        };
-        let eye = p.y + EYES.get(pose).copied().unwrap_or(EYES[0]);
+        let eye = p.y + eye_height(stance);
         let feet = [p.x, p.y, p.z];
         cells_of.above(&mut at, feet, [WIDTH, self.player_height(player), eye]);
         self.heat_underfoot(player, &mut at);

@@ -14,6 +14,7 @@ use common::worlds::join;
 
 mod gear;
 mod hits;
+mod poses;
 mod range;
 mod use_range;
 

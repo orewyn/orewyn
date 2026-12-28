@@ -69,6 +69,25 @@ fn a_bat_hangs_and_takes_off() {
 }
 
 #[test]
+fn a_sniffer_takes_every_state_of_vanilla() {
+    let states = [
+        "idling",
+        "feeling_happy",
+        "scenting",
+        "sniffing",
+        "searching",
+        "digging",
+        "rising",
+    ];
+    // The mob shows none yet, so idling is told too.
+    for (number, state) in states.into_iter().enumerate() {
+        let shown = mob_looks("sniffer", &[], &look("state", name(state))).unwrap();
+        let number = u8::try_from(number).unwrap();
+        assert_eq!(shown, vec![(18, MetadataValue::SnifferState(number))]);
+    }
+}
+
+#[test]
 fn a_panda_rolls_while_it_sits_and_stops() {
     let sits = mob_looks("panda", &[], &look("sitting", Tag::Byte(1))).unwrap();
     assert_eq!(sits, vec![(23, MetadataValue::Byte(0x08))]);
