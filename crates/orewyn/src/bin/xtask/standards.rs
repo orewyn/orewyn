@@ -87,7 +87,7 @@ pub(crate) fn check(root: &Path, members: &[Member], full: bool) -> Result<()> {
     naming::check(root, &mut problems)?;
     independence::check(root, &mut problems)?;
     releases::check(root, full, &mut problems)?;
-    let found = crate::markers::find(root, None, &[])?;
+    let found = crate::markers::find(root)?;
     problems.extend(
         found
             .iter()

@@ -74,9 +74,13 @@ impl State {
         self.show_window(player);
     }
 
-    /// Keeps the function for the `orewyn:advancement/reward` of the next tick. A reward is
-    /// paid while the events of a tick run, so it cannot be raised from here.
+    /// Keeps the function for the next tick, which runs the function of a data pack and
+    /// raises `orewyn:advancement/reward`. A reward is paid while the events of a tick or a
+    /// command run, so neither can happen from here.
     fn reward_function(&mut self, player: EntityId, function: String) {
+        if self.commands.functions.functions.contains_key(&function) {
+            self.functions.rewards.push((player, function.clone()));
+        }
         if let Some(watched) = self.advancements.get_mut(&player) {
             watched.functions.push(function);
         }
