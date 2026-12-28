@@ -6,13 +6,13 @@ use std::path::Path;
 use toml::{Table, Value};
 
 use super::Draft;
-use crate::config::{DIMENSION_TYPES, PRESETS};
+use crate::config::{DIMENSION_TYPES, FALLOW_GENERATOR, PRESETS};
 
-/// The ID and generator of each dimension, in the order of [`DIMENSION_TYPES`].
-const DIMENSIONS: [(&str, &str); 3] = [
-    ("orewyn:world", "fallow:world-gen"),
-    ("orewyn:world_nether", "fallow:world-gen"),
-    ("orewyn:world_the_end", "fallow:world-gen"),
+/// The ID of each dimension, in the order of [`DIMENSION_TYPES`].
+const DIMENSIONS: [&str; 3] = [
+    "orewyn:world",
+    "orewyn:world_nether",
+    "orewyn:world_the_end",
 ];
 
 /// Writes the three worlds, which share the save of the vanilla server.
@@ -45,11 +45,11 @@ pub(super) fn apply(draft: &mut Draft, server: &Path) {
             shared.insert(key.to_owned(), flag.into());
         }
     }
-    draft.set(&["worlds", "default"], DIMENSIONS[0].0);
-    for ((id, generator), dimension) in DIMENSIONS.into_iter().zip(DIMENSION_TYPES) {
+    draft.set(&["worlds", "default"], DIMENSIONS[0]);
+    for (id, dimension) in DIMENSIONS.into_iter().zip(DIMENSION_TYPES) {
         let mut table = shared.clone();
         table.insert("type".to_owned(), dimension.into());
-        table.insert("generator".to_owned(), generator.into());
+        table.insert("generator".to_owned(), FALLOW_GENERATOR.into());
         draft.set(&["worlds", id], table);
     }
     preset(draft);
@@ -66,11 +66,11 @@ fn preset(draft: &mut Draft) {
         let why = "orewyn does not make this world type; the overworld is `normal`";
         draft.note("level-type", why);
     } else if name != "normal" {
-        draft.set(&["worlds", DIMENSIONS[0].0, "preset"], name);
+        draft.set(&["worlds", DIMENSIONS[0], "preset"], name);
     }
     let Some(settings) = settings else { return };
     match (name, flat(&settings)) {
-        ("flat", Some(table)) => draft.set(&["worlds", DIMENSIONS[0].0, "flat"], table),
+        ("flat", Some(table)) => draft.set(&["worlds", DIMENSIONS[0], "flat"], table),
         _ => draft.note(
             "generator-settings",
             "only the layers, biome, features, lakes and structure sets of a flat world \

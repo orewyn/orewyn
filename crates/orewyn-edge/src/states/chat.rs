@@ -70,9 +70,12 @@ pub(crate) struct ChatGate {
 }
 
 /// A section sign or a control character, which vanilla refuses.
+pub(crate) const fn illegal_char(c: char) -> bool {
+    matches!(c, '\0'..='\u{1f}' | '\u{7f}' | '\u{a7}')
+}
+
 fn illegal(text: &str) -> bool {
-    text.chars()
-        .any(|c| c == '\u{a7}' || c < ' ' || c == '\u{7f}')
+    text.chars().any(illegal_char)
 }
 
 impl ChatGate {

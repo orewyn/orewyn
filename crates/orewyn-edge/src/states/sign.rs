@@ -2,11 +2,11 @@
 
 use crate::edge::error::EdgeError;
 use crate::edge::io::Io;
-use crate::edge::states::world::setup;
+use crate::edge::states::position::{coords, position};
 use crate::model::{ClientAction, SignSubmit};
 use crate::protocol::generated::play::Serverbound;
 use crate::protocol::generated::play::clientbound::OpenSignEditor;
-use crate::protocol::{Position, VarInt, marker};
+use crate::protocol::{VarInt, marker};
 
 /// Vanilla's `SignTextSlot`: 0 is the back, 1 the front.
 const FRONT: i32 = 1;
@@ -30,7 +30,7 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
         return None;
     };
     Some(ClientAction::SignText(Box::new(SignSubmit {
-        pos: [s.pos.x(), s.pos.y(), s.pos.z()],
+        pos: coords(s.pos),
         front: s.slot.0 == FRONT,
         lines: s.lines.each_ref().map(|l| stripped(l.as_str())),
     })))
@@ -39,10 +39,10 @@ pub(crate) fn action(packet: &Serverbound) -> Option<ClientAction> {
 /// Opens the editor on one face of the sign at `pos`.
 pub(crate) async fn open(
     io: &mut Io<marker::Play>,
-    [x, y, z]: [i32; 3],
+    at: [i32; 3],
     front: bool,
 ) -> Result<(), EdgeError> {
-    let pos = Position::new(x, y, z).map_err(|e| setup(&e))?;
+    let pos = position(at)?;
     let slot = VarInt(if front { FRONT } else { 0 });
     io.send(&OpenSignEditor { pos, slot }).await
 }

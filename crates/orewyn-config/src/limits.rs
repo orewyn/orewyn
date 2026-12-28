@@ -4,8 +4,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::plugins::bad;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 /// The `[plugin-limits]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -109,43 +108,43 @@ const MAX_JOB_DEADLINE_MS: u64 = 60_000;
 
 pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
     if f.hard_deadline_ms >= HALF_TICK_MS || f.hard_deadline_ms == 0 {
-        return Err(bad(
+        return Err(value(
             "plugin-limits.hard-deadline-ms",
             "must be at least 1 and under 25 (half a tick)",
         ));
     }
     if f.soft_deadline_ms == 0 || f.soft_deadline_ms >= f.hard_deadline_ms {
-        return Err(bad(
+        return Err(value(
             "plugin-limits.soft-deadline-ms",
             "must be at least 1 and less than the hard deadline",
         ));
     }
     if f.memory_mib == 0 || f.memory_mib > 4096 {
-        return Err(bad("plugin-limits.memory-mib", "must be 1 to 4096"));
+        return Err(value("plugin-limits.memory-mib", "must be 1 to 4096"));
     }
     if f.shared_cache_mib > 4096 {
-        return Err(bad("plugin-limits.shared-cache-mib", "must be 0 to 4096"));
+        return Err(value("plugin-limits.shared-cache-mib", "must be 0 to 4096"));
     }
     if f.view_memory_mib == 0 || f.view_memory_mib > 4096 {
-        return Err(bad("plugin-limits.view-memory-mib", "must be 1 to 4096"));
+        return Err(value("plugin-limits.view-memory-mib", "must be 1 to 4096"));
     }
     if f.job_deadline_ms == 0 || f.job_deadline_ms > MAX_JOB_DEADLINE_MS {
-        return Err(bad("plugin-limits.job-deadline-ms", "must be 1 to 60000"));
+        return Err(value("plugin-limits.job-deadline-ms", "must be 1 to 60000"));
     }
     if f.traps_before_disable.is_some() {
-        return Err(bad(
+        return Err(value(
             "plugin-limits.traps-before-disable",
             "is now `traps-before-pause`: a plugin is paused, not turned off",
         ));
     }
     if f.traps_before_pause == 0 {
-        return Err(bad(
+        return Err(value(
             "plugin-limits.traps-before-pause",
             "must be at least 1",
         ));
     }
     if f.entities == 0 || f.entities > MAX_ENTITIES {
-        return Err(bad("plugin-limits.entities", "must be 1 to 1000000"));
+        return Err(value("plugin-limits.entities", "must be 1 to 1000000"));
     }
     for (key, set) in [
         ("plugin-limits.max-copies", &f.max_copies),
@@ -156,7 +155,7 @@ pub(crate) fn limits(f: &LimitsFile) -> Result<PluginLimits, ConfigError> {
         ),
     ] {
         if set.is_some() {
-            return Err(bad(key, crate::config::plugins::RUNS_ONCE));
+            return Err(value(key, crate::config::plugins::RUNS_ONCE));
         }
     }
     Ok(PluginLimits {

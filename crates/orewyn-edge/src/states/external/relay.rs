@@ -11,7 +11,7 @@ use super::Relayed;
 use super::watch::{Said, Watch};
 use crate::edge::context::EdgeContext;
 use crate::edge::error::EdgeError;
-use crate::edge::io::{Io, payload_into};
+use crate::edge::io::{Io, payload};
 use crate::edge::rate::PacketBudget;
 use crate::edge::states::switch::{self, Next, Switching};
 use crate::edge::states::world;
@@ -146,9 +146,7 @@ async fn ask(
     match switch::start(ctx, Some(here), to, player.profile, player.connection) {
         Ok(moving) => {
             for request in moving.requests() {
-                let mut payload = Vec::new();
-                payload_into(&mut payload, &request);
-                client.write_frame(&payload).await?;
+                client.write_frame(&payload(&request)).await?;
             }
             Ok(Some(moving))
         }
@@ -158,9 +156,8 @@ async fn ask(
 
 /// Puts a message of the proxy into the chat of a client in play.
 async fn say(client: &mut Connection, text: &Text) -> Result<(), EdgeError> {
-    let mut payload = Vec::new();
-    payload_into(&mut payload, &world::system_chat(text)?);
-    client.write_frame(&payload).await?;
+    let packet = world::system_chat(text)?;
+    client.write_frame(&payload(&packet)).await?;
     Ok(())
 }
 

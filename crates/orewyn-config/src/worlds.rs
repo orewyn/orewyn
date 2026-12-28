@@ -178,14 +178,6 @@ pub(crate) fn settings(f: WorldsFile) -> Result<WorldSettings, ConfigError> {
     let max = f.max as usize;
     let mut worlds = Vec::new();
     for (id, t) in f.entries {
-        if !valid_world_id(&id) {
-            return Err(bad(format!("`{id}` is not a world ID (`namespace:name`)")));
-        }
-        if id.starts_with("minecraft:") {
-            return Err(bad(format!(
-                "`{id}` uses the reserved namespace `minecraft`"
-            )));
-        }
         worlds.push(world_table::check(id, t)?);
     }
     let fallback = worlds.is_empty();

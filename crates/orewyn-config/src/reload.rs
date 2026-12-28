@@ -5,8 +5,7 @@ use std::time::Duration;
 
 use serde::{Deserialize, Serialize};
 
-use crate::config::plugins::bad;
-use crate::config::settings::ConfigError;
+use crate::config::settings::{ConfigError, value};
 
 /// The `[plugin-reload]` table as written.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -58,43 +57,40 @@ pub struct ReloadSettings {
 
 impl Default for ReloadSettings {
     fn default() -> Self {
-        // The defaults are valid; a test checks it.
-        settings(&ReloadFile::default()).unwrap_or(Self {
-            enabled: true,
-            poll: Duration::from_secs(1),
-            debounce: Duration::from_millis(500),
-            budget: Duration::from_millis(25),
-            save_interval_ticks: 100,
-            state_max_bytes: 16 << 20,
-        })
+        // The defaults of the file are valid; a test checks it.
+        unchecked(&ReloadFile::default())
     }
 }
 
 pub(crate) fn settings(f: &ReloadFile) -> Result<ReloadSettings, ConfigError> {
     if f.budget_ms == 0 || f.budget_ms >= 50 {
-        return Err(bad(
+        return Err(value(
             "plugin-reload.budget-ms",
             "must be at least 1 and under 50, one tick",
         ));
     }
     if f.save_interval_ticks == 0 {
-        return Err(bad(
+        return Err(value(
             "plugin-reload.save-interval-ticks",
             "must be at least 1",
         ));
     }
     if f.poll_ms == 0 {
-        return Err(bad("plugin-reload.poll-ms", "must be at least 1"));
+        return Err(value("plugin-reload.poll-ms", "must be at least 1"));
     }
     if f.state_max_mib == 0 {
-        return Err(bad("plugin-reload.state-max-mib", "must be at least 1"));
+        return Err(value("plugin-reload.state-max-mib", "must be at least 1"));
     }
-    Ok(ReloadSettings {
+    Ok(unchecked(f))
+}
+
+fn unchecked(f: &ReloadFile) -> ReloadSettings {
+    ReloadSettings {
         enabled: f.enabled,
         poll: Duration::from_millis(f.poll_ms),
         debounce: Duration::from_millis(f.debounce_ms),
         budget: Duration::from_millis(f.budget_ms),
         save_interval_ticks: f.save_interval_ticks,
         state_max_bytes: usize::try_from(f.state_max_mib).unwrap_or(16) << 20,
-    })
+    }
 }

@@ -4,7 +4,9 @@ use alloc::vec::Vec;
 use super::{ListedMob, MobAnswer, MobBatch, MobSense, MobType, SpawnList, SpawnPlace};
 use crate::world::StatusEffect;
 use crate::world::db::{decode, encode};
-use crate::world::mobs::{ClickAnswer, GearSlot, MobClick, MobItem, MobRules, MobStack, SpawnGear};
+use crate::world::mobs::{
+    ClickAnswer, GearSlot, MobAttributes, MobClick, MobItem, MobRules, MobStack, SpawnGear,
+};
 use crate::world::mobs::{
     Curl, DoorStrike, Fuse, Graze, Jet, MAX_SHOT_SPEED, MobAction, MobAttack, MobForage, MobHit,
     MobHive, MobLooks, MobNear, MobPeer, MobPlayer, MobProjectile, MobShot, MobSurroundings,
@@ -64,6 +66,13 @@ fn a_batch_round_trips() {
                 item: String::from("minecraft:carrot"),
             }),
             riders: Vec::from([11, 12]),
+            tamed: true,
+            attributes: Some(MobAttributes {
+                speed: 0.25,
+                jump: 0.5,
+                health: 20.0,
+            }),
+            parents: Some([MobAttributes::default(); 2]),
             target: Some([5.0; 3]),
             forage: Some(MobForage {
                 nectar: true,
@@ -129,6 +138,12 @@ fn an_answer_round_trips() {
             throw_item: Some([4.0; 3]),
             answer: Some(ClickAnswer::Become(String::from("minecraft:milk_bucket"))),
             throws: true,
+            tames: true,
+            attributes: Some(MobAttributes {
+                speed: 0.25,
+                jump: 0.5,
+                health: 20.0,
+            }),
         },
     };
     assert_eq!(decode(&encode(&answer)), Some(answer));
@@ -159,6 +174,7 @@ fn a_type_round_trips() {
             ..MobRules::default()
         },
         mount: Some(Mount {
+            breaks_in: true,
             seats: 2,
             saddle: Some(String::from("minecraft:saddle")),
             steer: None,

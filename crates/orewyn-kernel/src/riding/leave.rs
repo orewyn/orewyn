@@ -60,7 +60,10 @@ impl State {
             uuid,
             position: riding.hull(vehicle)?.position,
             steering: riding.riders(vehicle).first() == Some(&rider)
-                && self.has_steering_item(rider, vehicle),
+                && self.has_steering_item(rider, vehicle)
+                && self
+                    .mount_of(vehicle)
+                    .is_none_or(|m| self.is_saddled(vehicle, &m)),
         })
     }
 

@@ -4,7 +4,7 @@ use crate::protocol::generated::types::{
     BrewingFuel, CookingFuel, GlobalPos, Instrument, JukeboxSong, LodestoneTracker, MobVisibility,
     PotionContents, SoundEvent,
 };
-use crate::protocol::{Either, Identifier, Nbt, NbtCompound, Position, PrefixedVec};
+use crate::protocol::{Either, Identifier, Nbt, Position, PrefixedVec};
 
 use crate::edge::components::form::{Form, Opt, Or, Record, Req, Std, Stored, record};
 use crate::edge::components::refs::{Entry, Holder, Set};
@@ -51,29 +51,13 @@ record!(LodestoneTracker {
     tracked: Or(true, Std),
 });
 
-/// Vanilla also takes the potion's name alone.
-impl Record for PotionContents {
-    fn put(&self, into: &mut NbtCompound, regs: &Registries) -> Option<()> {
-        use crate::edge::components::form::Field;
-        if let Some(potion) = &self.potion {
-            into.insert("potion", Entry("potion").save(potion, regs)?);
-        }
-        Opt(Std).put(into, "custom_color", &self.custom_color, regs)?;
-        let empty = PrefixedVec::default();
-        Or(empty, Std).put(into, "custom_effects", &self.custom_effects, regs)?;
-        Opt(Std).put(into, "custom_name", &self.custom_name, regs)
-    }
-
-    fn take(from: &NbtCompound, regs: &Registries) -> Option<Self> {
-        use crate::edge::components::form::Field;
-        Some(Self {
-            potion: Opt(Entry("potion")).take(from, "potion", regs)?,
-            custom_color: Opt(Std).take(from, "custom_color", regs)?,
-            custom_effects: Or(PrefixedVec::default(), Std).take(from, "custom_effects", regs)?,
-            custom_name: Opt(Std).take(from, "custom_name", regs)?,
-        })
-    }
-}
+// Stored by hand below: a potion may be its name alone.
+record!(@fields PotionContents {
+    potion: Opt(Entry("potion")),
+    custom_color: Opt(Std),
+    custom_effects: Or(PrefixedVec::default(), Std),
+    custom_name: Opt(Std),
+});
 
 impl Stored for PotionContents {
     fn load(nbt: &Nbt, regs: &Registries) -> Option<Self> {

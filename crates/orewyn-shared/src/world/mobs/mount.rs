@@ -4,12 +4,12 @@
 
 use alloc::string::String;
 
+use super::attributes::FASTEST;
+
 /// The most riders that one mount carries.
 const MOST_SEATS: u8 = 4;
 /// The longest item name.
 const LONGEST: usize = 256;
-/// The fastest that a mount can be: its `movement_speed`, `jump_strength` or `flying_speed`.
-const FASTEST: f64 = 2.0;
 
 /// How a mob of a type is ridden.
 #[derive(Debug, Clone, PartialEq, Default)]
@@ -27,6 +27,9 @@ pub struct Mount {
     pub jump: f64,
     /// Its `flying_speed`, for a mount that flies.
     pub flight: Option<f64>,
+    /// It is tamed by riding, as a horse. A player gets on without the saddle, but then does
+    /// not steer. It takes no saddle until it has an owner.
+    pub breaks_in: bool,
 }
 
 impl Mount {

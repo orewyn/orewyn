@@ -9,10 +9,10 @@ mod text;
 
 use crate::protocol::{Identifier, Nbt, NbtCompound};
 
-use super::form::{Form, Stored};
+use super::form::Form;
 use super::refs::Set;
 use super::registries::Registries;
-use super::values::entries;
+use super::values::{entries, number, whole};
 
 pub(super) use components::allows;
 
@@ -69,27 +69,6 @@ fn fields_pass(compound: &NbtCompound, fields: &[(&str, bool, Shape)], regs: &Re
             .get(key)
             .map_or(!required, |value| shape.passes(value, regs))
     })
-}
-
-#[allow(
-    clippy::cast_precision_loss,
-    reason = "no limit is near the precision that a long loses"
-)]
-fn number(nbt: &Nbt) -> Option<f64> {
-    match *nbt {
-        Nbt::Byte(n) => Some(n.into()),
-        Nbt::Short(n) => Some(n.into()),
-        Nbt::Int(n) => Some(n.into()),
-        Nbt::Long(n) => Some(n as f64),
-        Nbt::Float(n) => Some(n.into()),
-        Nbt::Double(n) => Some(n),
-        _ => None,
-    }
-}
-
-/// A whole number.
-fn whole(nbt: &Nbt, regs: &Registries) -> Option<i32> {
-    i32::load(nbt, regs)
 }
 
 const NOT_NEGATIVE: Shape = Shape::Within(0.0, f64::MAX);

@@ -5,8 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use crate::model::board::{BoardCommand, ScoreSlot};
 use crate::model::scoreboard::Slot;
-use crate::protocol::generated::play::clientbound::{SetDisplayObjective, SetObjective};
-use crate::protocol::generated::types::{ObjectiveChange, ObjectiveDisplay};
+use crate::protocol::generated::play::clientbound::{
+    SetDisplayObjective, SetObjective, SetPlayerTeam,
+};
+use crate::protocol::generated::types::{ObjectiveChange, ObjectiveDisplay, TeamChange};
 use crate::protocol::{BoundedString, VarInt, marker};
 
 use crate::edge::error::EdgeError;
@@ -79,6 +81,11 @@ async fn objective(
         .await?;
     }
     Ok(())
+}
+
+async fn send(io: &mut Io<marker::Play>, team: &str, change: TeamChange) -> Result<(), EdgeError> {
+    let name = name(team);
+    io.send(&SetPlayerTeam { name, change }).await
 }
 
 async fn remove_objective(io: &mut Io<marker::Play>, objective: &str) -> Result<(), EdgeError> {

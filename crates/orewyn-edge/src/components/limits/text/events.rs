@@ -2,9 +2,10 @@
 
 mod url;
 
+use crate::edge::states::chat::illegal_char;
 use crate::protocol::Nbt;
 
-use super::super::super::registries::Registries;
+use super::super::super::registries::{Registries, full};
 use super::super::super::table;
 use super::super::super::values::entries;
 use super::super::Shape::{self, Check, Entry, Fields, Identifier, Number, Text, Within};
@@ -66,10 +67,7 @@ pub(super) fn hover(nbt: &Nbt, regs: &Registries) -> bool {
 
 /// No control characters and no `§`.
 fn chat_string(nbt: &Nbt, _: &Registries) -> bool {
-    nbt.as_str().is_some_and(|s| {
-        s.chars()
-            .all(|c| c >= ' ' && c != '\u{7f}' && c != '\u{a7}')
-    })
+    nbt.as_str().is_some_and(|s| !s.chars().any(illegal_char))
 }
 
 /// A dialog of a registry, or one written out.
@@ -107,14 +105,6 @@ fn item_components(nbt: &Nbt, regs: &Registries) -> bool {
             }
         })
     })
-}
-
-fn full(name: &str) -> String {
-    if name.contains(':') {
-        name.to_owned()
-    } else {
-        format!("minecraft:{name}")
-    }
 }
 
 /// Four whole numbers, or the text form.

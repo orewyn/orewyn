@@ -93,18 +93,6 @@ impl LpVec3 {
         };
         (unpack(3), unpack(18), unpack(33))
     }
-
-    /// The low 48 wire bits.
-    #[must_use]
-    pub const fn bits(self) -> u64 {
-        self.bits
-    }
-
-    /// The extra scale bits.
-    #[must_use]
-    pub const fn extra(self) -> i32 {
-        self.extra
-    }
 }
 
 impl Encode for LpVec3 {
