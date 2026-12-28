@@ -79,10 +79,9 @@ fn data(out: &mut Vec<u8>, data: Data, origin: Vec3) {
     }
 }
 
-/// The bytes of one call. Offsets are from the first dot, so `f32` is exact
-/// enough wherever the effect is.
-fn encode(styles: &[Particle], dots: &[Dot]) -> Vec<u8> {
-    let origin = dots.first().map(|d| d.at).unwrap_or_default();
+/// The bytes of one call. Offsets are from `origin`, a point of the effect, so
+/// `f32` is exact enough wherever it is.
+fn encode(styles: &[Particle], dots: &[Dot], origin: Vec3) -> Vec<u8> {
     let mut out = Vec::with_capacity(64 + dots.len() * 25);
     for n in [origin.x, origin.y, origin.z] {
         out.extend_from_slice(&n.to_le_bytes());
@@ -105,16 +104,112 @@ fn encode(styles: &[Particle], dots: &[Dot]) -> Vec<u8> {
     out
 }
 
+/// The bytes of a burst: one kind, no dots, and the centre as the origin.
+#[cfg_attr(
+    not(orewyn_worlds),
+    allow(dead_code, reason = "only the host calls need it")
+)]
+fn kind(particle: &Particle, centre: Vec3) -> Vec<u8> {
+    encode(core::slice::from_ref(particle), &[], centre)
+}
+
 /// The calls that show a frame.
 #[cfg_attr(
     not(orewyn_worlds),
     allow(dead_code, reason = "only the host calls need it")
 )]
-pub(super) fn calls(frame: &Frame) -> impl Iterator<Item = Vec<u8>> {
-    frame
-        .dots()
-        .chunks(CALL)
-        .map(|dots| encode(frame.styles(), dots))
+fn calls(frame: &Frame) -> impl Iterator<Item = Vec<u8>> {
+    frame.dots().chunks(CALL).map(|dots| {
+        let origin = dots.first().map(|d| d.at).unwrap_or_default();
+        encode(frame.styles(), dots, origin)
+    })
+}
+
+#[cfg(orewyn_worlds)]
+mod host {
+    use super::{Frame, Particle, Vec3, calls, kind};
+    use crate::ctx::Ctx;
+    use crate::error::Error;
+    use crate::handles::PlayerHandle;
+    use crate::world::host::display::write;
+
+    impl Ctx {
+        /// Shows `count` particles to this player, at most 1000. The particle is a vanilla
+        /// one that takes no options, such as `flame` or `heart`. The particles spread
+        /// around `at` by `spread` blocks on each axis.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, a value is not finite or `count` is too high.
+        pub fn particle(
+            &mut self,
+            player: PlayerHandle,
+            particle: &str,
+            at: impl Into<Vec3>,
+            spread: impl Into<Vec3>,
+            count: u32,
+        ) -> Result<(), Error> {
+            let Vec3 { x, y, z } = at.into();
+            let [dx, dy, dz] = <[f64; 3]>::from(spread.into());
+            Ok(write::particle(
+                player.to_wit(),
+                particle,
+                x,
+                y,
+                z,
+                dx,
+                dy,
+                dz,
+                count,
+            )?)
+        }
+
+        /// Shows this player one packet of a particle with its options, as vanilla's
+        /// `/particle` does. The `count` particles, at most 16384, spread around `at`
+        /// by `spread` blocks on each axis, and each flies off with at most `speed`.
+        /// A `count` of 0 shows one particle that flies the way of `spread`, `speed`
+        /// times as fast. [`Particle::forced`] is the `force` of the command.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, a value is not finite, `speed` is negative,
+        /// `count` is too high or a block state does not exist.
+        pub fn particle_burst(
+            &mut self,
+            player: PlayerHandle,
+            particle: &Particle,
+            at: impl Into<Vec3>,
+            spread: impl Into<Vec3>,
+            speed: f32,
+            count: u32,
+        ) -> Result<(), Error> {
+            #[allow(clippy::cast_possible_truncation, reason = "an f32 on the wire")]
+            let [dx, dy, dz] = <[f64; 3]>::from(spread.into()).map(|v| v as f32);
+            let kind = kind(particle, at.into());
+            Ok(write::particle_burst(
+                player.to_wit(),
+                &kind,
+                dx,
+                dy,
+                dz,
+                speed,
+                count,
+            )?)
+        }
+
+        /// Shows a [`Frame`] of particles to this
+        /// player: colours, options and velocities, in as few calls as fit.
+        ///
+        /// # Errors
+        ///
+        /// When the handle is stale, or a block state does not exist.
+        pub fn show(&mut self, player: PlayerHandle, frame: &Frame) -> Result<(), Error> {
+            for batch in calls(frame) {
+                write::particles(player.to_wit(), &batch)?;
+            }
+            Ok(())
+        }
+    }
 }
 
 #[cfg(test)]

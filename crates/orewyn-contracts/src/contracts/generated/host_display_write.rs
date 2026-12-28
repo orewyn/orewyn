@@ -38,6 +38,7 @@ pub const INFO: ContractInfo = ContractInfo {
         "reset-player-border",
         "particle",
         "particles",
+        "particle-burst",
         "sound",
         "player-sound",
         "npc-sound",
