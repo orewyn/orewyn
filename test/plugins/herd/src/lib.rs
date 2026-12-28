@@ -12,7 +12,7 @@
 //! chest of the strength that its mind gives it: see [`Pack`]. An axolotl swims, plays dead and
 //! breeds on buckets of tropical fish: see [`Axolotl`]. A zombie turns into a drowned: see
 //! [`Changeling`]. A copper golem keeps what the plugin puts in its hand and shows that it
-//! weathered: see [`Golem`].
+//! weathered: see [`Golem`]. A parrot flies: see [`Parrot`].
 
 #![no_std]
 #![forbid(unsafe_code)]
@@ -28,6 +28,7 @@ mod fox;
 mod golem;
 mod hunter;
 mod pack;
+mod parrot;
 mod porter;
 
 use alloc::boxed::Box;
@@ -53,6 +54,7 @@ use fox::Fox;
 use golem::Golem;
 use hunter::Hunter;
 use pack::Pack;
+use parrot::Parrot;
 use porter::Porter;
 
 #[derive(Debug)]
@@ -233,6 +235,7 @@ impl Herd {
             "fox",
             "cat",
             "ocelot",
+            "parrot",
             "pig",
             "goat",
             "horse",
@@ -293,6 +296,7 @@ impl Herd {
                 "llama" => Box::new(Pack),
                 "zombie" => Box::new(Changeling),
                 "copper_golem" => Box::new(Golem),
+                "parrot" => Box::new(Parrot::default()),
                 _ => Box::new(Walker {
                     fragile: kind == "sheep",
                     still: mount(kind).is_some() || kind == "ocelot",

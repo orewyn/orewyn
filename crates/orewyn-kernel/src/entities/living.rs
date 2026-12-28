@@ -79,7 +79,7 @@ impl Walk<'_> {
         let body = &mut self.body;
         self.physics
             .live(&Loaded(Some(self.chunks)), body, self.drive);
-        // A chicken flaps as it falls, as vanilla does.
+        // A chicken and a parrot flap as they fall, as vanilla does.
         if self.flaps && !body.on_ground && body.velocity[1] < 0.0 {
             body.velocity[1] *= 0.6;
         }
@@ -134,7 +134,7 @@ impl State {
         if !body.swims && !kind.is_some_and(|k| FLYERS.contains(&k)) {
             drive.flight = None;
         }
-        let flaps = kind == Some("chicken");
+        let flaps = matches!(kind, Some("chicken" | "parrot"));
         Some(Walk {
             id,
             chunks,

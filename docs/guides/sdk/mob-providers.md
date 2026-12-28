@@ -202,6 +202,10 @@ Your mind decides when the mob gives in:
 
 `senses.variant` is the name of the variant that a mob was given, by your mind, a bucket, its parents or a save, and `None` for a new one, which shows the first. A baby starts with the variant of one parent. For a rarer one, such as the blue axolotl, set another when you first see the baby: it has `senses.parents` and no `attributes` when both parents have [attributes](#attributes-of-one-mob).
 
+## Parrots
+
+A parrot walks, and flies while its drive has a `flight`: follow a `PathMode::Fly` path with `walk.fly`, or drive it up and down yourself. Vanilla's flying speed is 0.4. With no `flight` it sinks slowly, and no fall hurts it. Sitting, following and dancing are yours.
+
 ## Axolotls
 
 An axolotl swims as a fish does (follow a `PathMode::Swim` path with `walk.swim`) and walks on land. The instance never drowns it or lets it flop, so drying out is yours: count the ticks out of water and use `ctx.damage_any` with `minecraft:dry_out`. To play dead, set the look `playing_dead` and stand still, and heal it with `ctx.add_effect_any`. Both need `host:entities/any`. A bucket of tropical fish that you list in `eats` leaves its water bucket.
