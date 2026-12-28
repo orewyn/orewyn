@@ -119,6 +119,8 @@ pub async fn play(case: &Case, states: &StateRegistry) -> Vec<String> {
             Step::Ticks(n) => {
                 for _ in 0..*n {
                     pace.step_block_ticks();
+                    // A step is taken as its blocks tick, so what is sent after this wait
+                    // finds them ticked.
                     while pace.has_block_steps() {
                         tokio::time::sleep(Duration::from_millis(1)).await;
                     }
