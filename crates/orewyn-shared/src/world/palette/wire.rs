@@ -1,8 +1,9 @@
 //! A container as the edge copies it to the wire, and the way back.
 
+use super::count::any_from;
 use super::strategy::Config;
 use super::{PalettedContainer, Repr, Strategy};
-use crate::world::bits::{BitStorage, unpack};
+use crate::world::bits::BitStorage;
 use crate::world::error::WorldError;
 use crate::world::prelude::*;
 
@@ -79,9 +80,9 @@ pub fn from_wire(
                 return Err(bad("the palette is empty or longer than its bits allow"));
             }
             let storage = BitStorage::from_words(bits, strategy.size(), words)?;
-            let mut indices = [0u32; 4096];
-            unpack(bits, storage.words(), &mut indices);
-            if indices.iter().any(|&i| i as usize >= palette.len()) {
+            // A full palette has a value for every index.
+            let past = palette.len() as u64;
+            if past < 1 << bits && any_from(bits, storage.words(), strategy.size(), past) {
                 return Err(bad("an entry indexes outside the palette"));
             }
             Repr::Indirect {
