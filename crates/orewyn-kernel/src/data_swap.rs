@@ -69,12 +69,19 @@ pub struct Swap {
     pub reply: Box<HostReply>,
     /// What was read.
     pub data: Result<Box<DataSet>, String>,
+    /// Dropped once the tick has taken this, which frees the host for the next reload.
+    pub held: Box<dyn std::any::Any + Send>,
 }
 
 impl State {
     /// Takes what a reload read, if one ended, and answers the plugin that asked.
     pub(crate) fn apply_data_swap(&mut self) {
-        let Some(Swap { mut reply, data }) = self.worlds.take_data_swap() else {
+        let Some(Swap {
+            mut reply,
+            data,
+            held: _held,
+        }) = self.worlds.take_data_swap()
+        else {
             return;
         };
         let done = data.and_then(|data| self.swap_data(*data));

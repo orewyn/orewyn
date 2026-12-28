@@ -125,6 +125,7 @@ pub(crate) fn services(
         structures: Locator::new(link.clone())?,
         vanilla: VanillaFiles::new(&config.data_dir),
         data_packs: PackFiles::new(packs),
+        reload: Arc::default(),
         saved_structures,
         images: Renderer::new(link.clone())?,
         jobs: JobPool::new(link)?,

@@ -8,7 +8,7 @@ use crate::plugin::host::{
 };
 
 pub(crate) use crate::plugin::host_contracts::{
-    CLUSTER, DATA_PACKS, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY,
+    CLUSTER, DATA_PACKS, DATA_PACKS_MANAGE, DATABASE, HTTP_SEND, IMAGES, INSTANCE, JOBS, LEVEL, PROFILES, REGISTRY,
     SAVED_STRUCTURES, STRUCTURES, TELEMETRY, VANILLA_DATA, VIEWS,
 };
 pub use crate::plugin::host_contracts::{HOST_CONTRACTS, read_only};

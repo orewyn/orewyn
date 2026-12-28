@@ -9,7 +9,7 @@ use orewyn_datapack::Packs;
 
 use crate::config::{Cluster, Config, Mode, WorldDef};
 use crate::instance::first_party::ANVIL;
-use crate::kernel::CommandEnv;
+use crate::kernel::{CommandEnv, CommandTags};
 use crate::model::access::{Access, AccessFiles};
 use crate::model::rules::{BorderSlot, RulesSlot, WeatherSlot};
 use crate::model::tickets::SavedTickets;
@@ -189,6 +189,17 @@ pub(crate) fn restore_default_game_mode(
     Ok(mode)
 }
 
+/// The tags that commands read.
+pub(crate) fn command_tags(all: &orewyn_datapack::Tags) -> CommandTags {
+    CommandTags {
+        dialog: ordered_tags(all, "dialog"),
+        block: tags(all, "block"),
+        entity: tags(all, "entity_type"),
+        biome: tags(all, "worldgen/biome"),
+        poi: tags(all, "point_of_interest_type"),
+    }
+}
+
 /// The command settings of an instance.
 pub(crate) fn env(
     config: &Config,
@@ -210,6 +221,7 @@ pub(crate) fn env(
     if !parts.on(Part::Commands) {
         disabled.extend(crate::kernel::game_commands());
     }
+    let read = command_tags(tags_of);
     CommandEnv {
         functions: Arc::new(crate::instance::functions::of(packs, parts)),
         disabled,
@@ -224,11 +236,11 @@ pub(crate) fn env(
         pregeneration: Some(Arc::new(crate::instance::pregen_file::RunsFile(
             config.pregenerate_file.clone(),
         ))),
-        dialog_tags: Arc::new(ordered_tags(tags_of, "dialog")),
-        block_tags: Arc::new(tags(tags_of, "block")),
-        entity_tags: Arc::new(tags(tags_of, "entity_type")),
-        biome_tags: Arc::new(tags(tags_of, "worldgen/biome")),
-        poi_tags: Arc::new(tags(tags_of, "point_of_interest_type")),
+        dialog_tags: Arc::new(read.dialog),
+        block_tags: Arc::new(read.block),
+        entity_tags: Arc::new(read.entity),
+        biome_tags: Arc::new(read.biome),
+        poi_tags: Arc::new(read.poi),
         block_entities: Arc::new(block_entities(&config.data_dir)),
         seeds: BTreeMap::new(),
         broadcast_console: config.broadcast_to_ops.console,

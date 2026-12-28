@@ -15,6 +15,7 @@ use crate::plugin::host::allow::allow;
 use crate::plugin::host::ctx::Ctx;
 use crate::plugin::host::host_api::{self, HOST_CONTRACTS};
 use crate::plugin::host::host_data_packs::{self, PackFiles};
+use crate::plugin::host::host_pack_manage;
 use crate::plugin::host::host_saved_structures::{self, Saves};
 use crate::plugin::host::host_telemetry;
 use crate::plugin::host::host_vanilla::{self, VanillaFiles};
@@ -80,6 +81,8 @@ pub fn build(
                 crate::plugin::host::host_cache::link(&mut def, &f)
             } else if contract == host_api::JOBS {
                 crate::plugin::host::host_jobs::link(&mut def, &f, services, worlds)
+            } else if contract == host_api::DATA_PACKS_MANAGE {
+                host_pack_manage::link(&mut def, &f, &services.reload, worlds)
             } else if contract == host_api::CLUSTER {
                 crate::plugin::host::host_cluster::link(&mut def, &f, services, worlds)
             } else if contract == host_api::PROFILES {

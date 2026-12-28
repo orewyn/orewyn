@@ -396,6 +396,7 @@ world world-plugin {
   import host:vanilla-data/files@0.1.0;
   import host:old-chunks/read@0.1.0;
   import host:data-packs/files@0.1.0;
+  import host:data-packs/manage@0.1.0;
   import host:templates/write@0.1.0;
   import host:saved-worlds/manage@0.1.0;
   import host:saved-worlds/delete@0.1.0;

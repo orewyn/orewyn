@@ -10,7 +10,7 @@ use crate::config::Config;
 use crate::instance::cluster::{Outbox, PlayerHolds};
 use crate::instance::world_providers::{self, WorldProviders};
 use crate::instance::{
-    advancements, commands, facts, hardcore, player_store, replay, settings, vanilla,
+    advancements, commands, facts, hardcore, pack_reload, player_store, replay, settings, vanilla,
 };
 use crate::kernel::CommandEnv;
 use crate::kernel::replay::RecordingRequest;
@@ -92,7 +92,9 @@ pub(super) fn load(
     let mut players =
         player_store::settings(config, chunked.physics, &items, shared, &packs, &content)?;
     players.hardcore.clone_from(&worlds.hardcore);
-    players.advancements = advancements::of(config, &players.items, biomes, shared, &content);
+    let (book, advancements) =
+        advancements::of(config, &players.items, biomes, shared, &content);
+    players.advancements = book;
     players.statistic_keys = vanilla::statistic_keys(&config.data_dir);
     let services = settings::services(
         config,
@@ -105,6 +107,16 @@ pub(super) fn load(
     let database = services.database.database();
     commands.backups = Some(crate::instance::backup::store(config, database));
     let facts = facts::facts(&config.data_dir, &players.items, &registries, &content);
+    let loot = vanilla::loot(&config.data_dir, &content);
+    services.pack_reload(pack_reload::Reload::new(pack_reload::Parts {
+        config: config.clone(),
+        packs: Arc::clone(&packs),
+        items: Arc::clone(&players.items),
+        loot: Arc::clone(&loot),
+        advancements,
+        files: Arc::clone(&services.data_packs),
+        blocks: Arc::clone(&chunked.blocks),
+    }));
     let host = Host::start(
         &config.plugins,
         config.plugin_limits,
@@ -124,7 +136,7 @@ pub(super) fn load(
             mobs: chunked.mobs,
             commands,
             players,
-            loot: Some(vanilla::loot(&config.data_dir, &content)),
+            loot: Some(loot),
             paths: Some(PathData::new(&config.data_dir, &chunked.blocks, &content)),
             facts: Some(facts),
             services,

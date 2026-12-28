@@ -12,6 +12,7 @@ mod commands;
 pub mod convert;
 mod crash;
 mod data_packs;
+mod pack_reload;
 mod directory;
 mod export;
 mod facts;

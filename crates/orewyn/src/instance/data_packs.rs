@@ -4,7 +4,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use orewyn_datapack::Packs;
+use orewyn_datapack::{Lists, Packs};
 
 use crate::config::Config;
 use crate::storage::anvil::WorldFolder;
@@ -39,10 +39,15 @@ pub(super) fn open(world: &Path) -> Arc<Packs> {
     let Ok(lists) = lists else {
         return Arc::default();
     };
+    Arc::new(open_listed(world, &lists))
+}
+
+/// The packs of the world folder `world` as `lists` orders them.
+pub(super) fn open_listed(world: &Path, lists: &Lists) -> Packs {
     let format = crate::version::DATA_PACK_FORMAT;
-    let packs = Packs::open(&world.join("datapacks"), &lists, format);
+    let packs = Packs::open(&world.join("datapacks"), lists, format);
     packs.warn_unread(&READ);
-    Arc::new(packs)
+    packs
 }
 
 /// The packs of the default world, if a folder keeps it.

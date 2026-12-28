@@ -7,6 +7,7 @@ use crate::kernel::PluginFolder;
 use crate::plugin::host::db::PluginDb;
 use crate::plugin::host::host_cluster::ClusterCalls;
 use crate::plugin::host::host_data_packs::PackFiles;
+use crate::plugin::host::host_pack_manage::{PackReload, Reloading};
 use crate::plugin::host::host_fetch::PluginFetch;
 use crate::plugin::host::host_profiles::PluginProfiles;
 use crate::plugin::host::host_vanilla::VanillaFiles;
@@ -30,6 +31,8 @@ pub struct HostServices {
     pub vanilla: std::sync::Arc<VanillaFiles>,
     /// `host:data-packs`.
     pub data_packs: std::sync::Arc<PackFiles>,
+    /// `host:data-packs/manage`.
+    pub reload: std::sync::Arc<Reloading>,
     /// `host:structures/saved`.
     pub saved_structures: Option<std::sync::Arc<dyn crate::model::GameTests>>,
     /// `host:images`.
@@ -50,6 +53,11 @@ pub struct HostServices {
 }
 
 impl HostServices {
+    /// Takes what reads the data packs again, once the instance has read them.
+    pub(crate) fn pack_reload(&self, reload: std::sync::Arc<dyn PackReload>) {
+        self.reload.set(reload);
+    }
+
     /// For a replay: the services that answer later stay off, the config's facts do not.
     pub(crate) fn unanswered(
         config: &crate::config::Config,
