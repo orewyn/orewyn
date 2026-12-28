@@ -19,12 +19,23 @@ pub(super) const HORSE_TAMED: i8 = 0x02;
 /// The entity events that show smoke and hearts.
 const SMOKE: i8 = 6;
 const HEARTS: i8 = 7;
+/// Those of an ocelot, and its own flag of trust.
+const OCELOT_SMOKE: i8 = 40;
+const OCELOT_HEARTS: i8 = 41;
+const TRUSTING: u8 = 18;
 const SALT: u64 = 0x7461_6d65;
 
 impl Entity {
     /// Takes an owner, and shows it.
     pub(super) fn tamed(&mut self, tame: Tame) {
         self.tame = Some(tame);
+        // Only an ocelot's client has a flag to show trust with.
+        if tame.is_trust() {
+            if self.kind.info().is_some_and(|k| k.name == "ocelot") {
+                self.describe(vec![(TRUSTING, MetadataValue::Bool(true))]);
+            }
+            return;
+        }
         let horse = self.kind.info().is_some_and(|k| is_horse_kin(k.name));
         let was = self.metadata.iter().find(|(index, _)| *index == FLAGS);
         let bits = match was {
@@ -62,9 +73,9 @@ impl Entity {
         }
     }
 
-    /// Gives a baby the owner of its parent. It is born standing.
+    /// Gives a baby the owner of its parent. It is born standing. Trust is not inherited.
     pub(super) fn born_tamed(&mut self, parent: Option<Tame>) {
-        if let Some(tame) = parent {
+        if let Some(tame) = parent.filter(|t| !t.is_trust()) {
             self.tamed(Tame {
                 sitting: false,
                 ..tame
@@ -160,26 +171,38 @@ impl State {
         let (Some((slot, item)), Some(taming)) = (used.held, taming) else {
             return false;
         };
-        if item != taming.item {
+        if !taming.items.contains(&item) {
             return false;
         }
         let mut random = TickRandom::new(&[self.tick, SALT, target.0]);
         let tamed = random.next_below(taming.one_in) == 0;
         if tamed {
-            let owner = uuid.into_bytes();
-            if let Some(e) = self.entities.all.get_mut(&target) {
-                e.tamed(Tame {
-                    owner,
+            let tame = if taming.trusts {
+                Tame::TRUSTING
+            } else {
+                Tame {
+                    owner: uuid.into_bytes(),
                     sitting: !ridden,
-                });
+                }
+            };
+            if let Some(e) = self.entities.all.get_mut(&target) {
+                e.tamed(tame);
                 e.natural = None;
                 // It has the health of a tamed one, all of it.
                 e.wounds.health = None;
             }
-            let kind = format!("minecraft:{}", used.kind);
-            self.deed(player, || Deed::TamedAnimal(kind));
+            // Vanilla counts no ocelot as tamed.
+            if !taming.trusts {
+                let kind = format!("minecraft:{}", used.kind);
+                self.deed(player, || Deed::TamedAnimal(kind));
+            }
         }
-        let status = if tamed { HEARTS } else { SMOKE };
+        let status = match (tamed, taming.trusts) {
+            (true, false) => HEARTS,
+            (false, false) => SMOKE,
+            (true, true) => OCELOT_HEARTS,
+            (false, true) => OCELOT_SMOKE,
+        };
         self.tracking.status(used.world, target, status);
         if self.mode_of(player) != GameMode::Creative {
             self.use_up(player, slot, &item);
